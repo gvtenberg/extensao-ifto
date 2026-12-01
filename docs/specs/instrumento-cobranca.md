@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft, waiting for the pages and the user's description of the 6 tabs (the site was down on 23/11/2026)
+- **Status:** draft; D23–D25 answered on 01/12/2026; waiting for the pages (section 5) and the user's description of the 6 tabs (D9) before any code
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -39,6 +39,9 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [ ] D19 – Continuing contracts with two empenhos and different subelementos: each case when it comes up (user).
 - [ ] D20 – Link of an empenho substitutivo: each has its own ID (D5), so the process alone may not be enough. Suggestion: save the empenho number with the ID and choose the link by the empenho; a continuing contract is chosen by the contract number on the invoice when the process has more than one ID (D6).
 - [ ] D21 – Empenho named in the ateste or invoice not found in the process: red or yellow? Suggestion: yellow (it may be in another process), and the user confirms the number in the summary.
+- [x] D23 – How the extension learns each ID (01/12/2026, user): **on the site**. When a contract page is opened on Contratos.gov.br, the extension reads the ID from the address (`/meus-contratos/<id>/…`) and the number, company, CNPJ and UASG from the page, and asks "Ligar ao processo …?" (the user confirms). Typing by hand in the settings stays as a fallback. Needs a saved contract page.
+- [x] D24 – Which ID the SEI button uses (01/12/2026, user): the SEI **process number** picks the ID; with more than one ID in the process, the contract number (or the empenho, for substitutivos, D20) read from the invoice or ateste decides; still in doubt, the user picks (D6).
+- [x] D25 – Order of work (01/12/2026, user): **plan everything first**: collect the pages and answer D9–D13 before coding any stage.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
 ## 4. Decided rules
@@ -63,13 +66,13 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - Sites: `contratos.sistema.gov.br` (new **optional** permission, off by default, explained in the settings) and the SEI process screen.
 - Data read: invoice, ateste, empenho, list of ICs. Written: IC in Contratos.gov.br; PDF in the SEI Anexo.
 - Screens: settings (links process → ID), SEI bar button, summary window, notices on the site.
-- Samples (`ferramentas-de-teste/paginas-contratos-instrumento-cobranca/`, outside git): file 1 = list page **without rows** (columns and filters readable; rows come from `…/instrumento-cobranca/search`); file 2 = Cloudflare error page (only its `instrumento-cobranca.js` is useful). Still needed, copied with F12: `formulario.html` (6 tabs), `lista.html` (with rows), `ver.html`, and an invoice + empenho + ateste of an empenho substitutivo with two or more subelementos, and `formulario-substitutivo.html` (form with an item added in the Itens tab). Saving the page with Ctrl+S fails: use F12 > copy outer HTML, without saving the form on the site.
+- Samples (`ferramentas-de-teste/paginas-contratos-instrumento-cobranca/`, outside git): file 1 = list page **without rows** (columns and filters readable; rows come from `…/instrumento-cobranca/search`); file 2 = Cloudflare error page (only its `instrumento-cobranca.js` is useful). Still needed, copied with F12: `contrato.html` (a contract's own page, for D23), `formulario.html` (6 tabs), `lista.html` (with rows), `ver.html`, and an invoice + empenho + ateste of an empenho substitutivo with two or more subelementos, and `formulario-substitutivo.html` (form with an item added in the Itens tab). Saving the page with Ctrl+S fails: use F12 > copy outer HTML, without saving the form on the site.
 
 ## 6. Stages
 
 Provisional, to review after the open decisions (continuing contracts first, as they are simpler):
 
-- [ ] Stage 1 – Optional permission and process → ID links in the settings
+- [ ] Stage 1 – Optional permission; process → ID links learned on the contract page (D23) and typed in the settings; SEI button opens `…/<id>/instrumento-cobranca/create` on the right ID (D24)
 - [ ] Stage 2 – SEI button and checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
 - [ ] Stage 3 – Fill the 6 tabs without saving (Crítico)
 - [ ] Stage 3b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico)
