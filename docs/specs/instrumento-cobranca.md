@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft; D10–D35 answered (D11, D19, D20 postponed: first version = continuing contracts only); open: D9 (last details, see chat of 01/12/2026), D29 (to test), D36 (user researching; no preselection meanwhile)
+- **Status:** draft; D10–D35 answered (D11, D19, D20 postponed: first version = continuing contracts only); open: D29 (to test), D36 (user researching; no preselection meanwhile)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -28,7 +28,7 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D6 – More than one ID per process? Answer: yes; with more than one, the extension asks which for each invoice.
 - [x] D7 – Several invoices: one at a time (summary, click, save, next).
 - [x] D8 – Doubt (scanned invoice, missing field, value refused by the site; data that was read and differs follows D14): do not save; fill what is possible, highlight the doubt, leave the form open and the user clicks Salvar.
-- [ ] D9 – Fields of the 6 tabs: source of each value, fixed values and what varies by contract. (User will describe when the site is back.)
+- [x] D9 – Fields of the 6 tabs: answered by D28, D31, D33–D38 (01/12/2026).
 - [x] D10 – IC PDF (01/12/2026, user): the extension builds it from the "Visualizar" page (`…/<ic>/show`) with `comum/pdf-texto.js`, like the Simples Nacional PDF: real text, no print window; then attaches it to the SEI Anexo.
 - [ ] D11 – Value check against earlier ICs: **postponed** (user, 01/12/2026). The IC list shows ICs of every IFTO unit, not only Campus Palmas.
 - [x] D12 – Invoice already registered: the site refuses a repeated invoice; the extension checks too and never registers again. Answer (01/12/2026): warn "Esta nota já tem Instrumento de Cobrança" and offer to put that IC's PDF into the SEI Anexo.
@@ -54,6 +54,9 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D33 – Tributações, Atestado Por, TRD, Informações Complementares stay blank (Finance fills them); "Optante pelo simples" (01/12/2026, user): from the Simples Nacional lookup; without a lookup, from the invoice; neither = "Não".
 - [x] D34 – Items of a continuing contract (01/12/2026, user): **one item for all posts**, quantity 1, unit value = total = invoice value (as IC 1238 and the other contracts). Item values come from the apostilamento in the bidding contract: not read by the extension. Possible later: save each item's quantity and unit value in the settings and ask to update them when the value changes.
 - [x] D35 – Tipo Lista (Fornecimento de bens, Locações, Pequenos credores, Prestação de serviços, Realização de obras, Vinculações específicas) (01/12/2026, user): **asked every time** the user starts the IC; usually Prestação de serviços or Fornecimento de bens, sometimes another.
+- [x] D37 – "Itens do histórico" with several items (01/12/2026, user): the user picks the item the first time; saved with the contract ID and reused (asked again if it leaves the histórico).
+- [x] D38 – Justificativa Dt. Limite Pagamento (01/12/2026, user): blank when the date is the site's own; if the site demands it, stop and ask the user.
+- [x] D39 – Version (01/12/2026, user): stage 1 starts in a new round, after round v0.39.0 (printing) is merged.
 - [ ] D36 – Tipo Lista suggestion rule (**pending, user will research**): a materials empenho (339030 or 449052) = Fornecimento de bens; a services empenho may also be goods (e.g. meals contracted as a service but paid as material). Follow the invoice (DANFE = goods, else services) or the empenho? Until then, no preselection.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
