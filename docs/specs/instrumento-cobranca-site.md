@@ -45,6 +45,15 @@ Form `…/create`, 6 tabs (`#tab_dados-basicos`, `#tab_itens`, `#tab_trd`, `#tab
 - **Repeatable groups** (`ic-preenchido-contrato-144270.html`): item row `contratofaturasitem[0][valorunitario_faturado|quantidade_faturado|valortotal_faturado|paisfabricacao_id]` ("Não se aplica"), with hidden `saldohistoricoitens_id`, `contratohistorico_id`, `quantidade`, `valorunitario` and the item text (e.g. "24015 - SERVIÇO DE VIGILÂNCIA ARMADA"); Referência `contratofaturasmesano[0][mesref|anoref|valorref]`; Empenhos `contratofaturasempenhos[0][empenho|subelemento|valorref]` (subelemento e.g. "03 - VIGILANCIA OSTENSIVA"). Hidden `valorfaturado`/`valorliquido` follow the items (42.705,02); `data_max_vencimento` is computed by the site (04/01/2027 for emission 11/11/2026?).
 - "Copy outer HTML" does **not** keep typed values (only attributes): to see a filled form, use the read-only console line in the chat of 01/12/2026 or the "Ver" page.
 
+## After filling: save, find, print
+
+- "Criar Instrumento de Cobrança" → back to the list → filter Situação = Pendentes (`?situacao=PEN`, `ic-situacao-pendente.html`). List of one contract; columns Contrato, UG do Contrato, Fornecedor, Tipo Lista, Tipo de Instrumento, Número - Série, Dt. Limite de Pagamento, Valor, Situação, Ações. Old ICs from 2025 still "Pendente"; numbers written in many ways ("704", "00001202", "576.1"): compare without leading zeros, plus value.
+- "Visualizar" = `…/meus-contratos/<id>/instrumento-cobranca/<ic>/show` (`detalhes-ic.html`; old folder: `Visualizar Instrumentos de cobrança __ Contratos.gov.br.html` and its printed `.pdf`). Shows every field, "Arquivo do Instrumento do Cobrança: Baixar Arquivo" (`/storage/contratofatura/…pdf`, the invoice uploaded), Editar, Excluir. Printer link = `window.print()`; the user saves to PDF and attaches it in the SEI.
+
+## Sample filled IC (1238, contract 144270)
+
+Read with the console line (`valores-ic-preenchido.json`, from the Edit page) and `detalhes-ic.html`: Unidade 158336 · Processo **23236.010039/2022-91** (payment process, replacing the prefilled contracting one) · Tipo Lista Prestação de serviços · Tipo Nota Fiscal · Número 1238 · Emissão 20/06/2026 (invoice says 11/11/2026: asked) · Glosa, Juros, Multa 0,00 · one item, quantity 1, unit = total = 42.705,02, país Não se aplica · Repactuação Não · Referência 10/2026 (invoice "Período: OUTUBRO/2026") 42.705,02 · Empenho 2026NE000013 (list text "2026NE000013 - (UG 158336) - CNPJ - date - Saldo Empenho a Liquidar"), subelemento 03, 42.705,02 · Optante Não · Recebimento and Liquidação 17/11/2026 · Limite 02/12/2026 (= site's `data_max_vencimento`) · Tributações, Atestado Por, TRD, Informações Complementares: blank.
+
 ## Still unknown
 
 - Sub-fields of Tributações and Atestado Por (appear after their "+").
