@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft; D10–D35 answered (D11, D19, D20 postponed: first version = continuing contracts only); open: D29 (to test), D36 (user researching; no preselection meanwhile)
+- **Status:** draft; D10–D35 answered (D11, D19, D20 postponed: first version = continuing contracts only); open: D29 (to test), saved TCU pages (D43), D36 (user researching; no preselection meanwhile)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -57,6 +57,10 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D37 – "Itens do histórico" with several items (01/12/2026, user): the user picks the item the first time; saved with the contract ID and reused (asked again if it leaves the histórico).
 - [x] D38 – Justificativa Dt. Limite Pagamento (01/12/2026, user): blank when the date is the site's own; if the site demands it, stop and ask the user.
 - [x] D39 – Version (01/12/2026, user): stage 1 starts in a new round, after round v0.39.0 (printing) is merged.
+- [x] D40 – Saving a contract (01/12/2026, user; refines D23, D35): on the site's "Cadastrar instrumento de cobrança" page (`…/<id>/instrumento-cobranca/create`, whose header has Unidade, Contrato, Fornecedor with CNPJ) a box asks "Salvar este contrato para o processo …?" with the Tipo Lista; the process number comes from the SEI click and can be corrected; "Salvar" keeps process, ID, contract, company, CNPJ, UASG and Tipo Lista; "Agora não" saves nothing. Saved contract = Tipo Lista reused (useful for continuing contracts); not saved = asked every time. Typing in the settings stays as a fallback.
+- [x] D41 – SEI button (01/12/2026, user): exactly the SICAF rules (option "Automática" = CGOC only, process with an invoice after the last Folha), plus the new option on; saved contract = opens the create page of its ID; none = opens Contratos.gov.br and waits for D40.
+- [x] D42 – Missing or empty documents (01/12/2026, user): the bar notice that counts invoices without SICAF or Simples also counts invoices without TCU (when chosen) or without Instrumento de Cobrança, including an IC Anexo **with a name but no PDF** (many processes have it). In the invoices window, the Instrumento de Cobrança box looks for the IC PDF on Contratos.gov.br and puts it into the empty Anexo (blank documents are reused, as today, after the confirmation window).
+- [x] D43 – TCU (01/12/2026, user): when the TCU box is checked, the extension fetches the Consulta Consolidada do TCU too (a new stage; needs saved TCU pages first, rule "External sites: evidence first"). Most processes use SICAF + Simples + IC; a few swap SICAF or Simples for the TCU: after a search the extension asks to save the boxes chosen for that contract/process and reuses them.
 - [ ] D36 – Tipo Lista suggestion rule (**pending, user will research**): a materials empenho (339030 or 449052) = Fornecimento de bens; a services empenho may also be goods (e.g. meals contracted as a service but paid as material). Follow the invoice (DANFE = goods, else services) or the empenho? Until then, no preselection.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
@@ -88,8 +92,9 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 
 Provisional, to review after the open decisions (continuing contracts first, as they are simpler):
 
-- [ ] Stage 1 – Optional permission; process → ID links learned on the contract page (D23) and typed in the settings; SEI button opens `…/<id>/instrumento-cobranca/create` on the right ID (D24)
-- [ ] Stage 2 – Missing IC PDF (D26, D27): find empty Anexos and invoices without an Anexo, find the IC on the site by invoice number, PDF into the SEI Anexo (Crítico)
+- [ ] Stage 1 – Optional permission; process → ID links saved on the create page (D40) and typed in the settings; SEI button opens `…/<id>/instrumento-cobranca/create` on the right ID (D24, D41)
+- [ ] Stage 2 – Missing IC PDF (D26, D27): count empty IC Anexos (name, no PDF) and invoices without one in the bar notice; the invoices window's IC box finds the IC on the site by invoice number and puts its PDF into the Anexo (D42) (Crítico)
+- [ ] Stage 2b – TCU lookup and boxes saved per contract/process (D43; needs saved TCU pages)
 - [ ] Stage 3 – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
 - [ ] Stage 4 – Fill the 6 tabs without saving (Crítico)
 - [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico) — **postponed** (D20)
