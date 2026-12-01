@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft; D12, D13, D18, D21, D23–D25 answered on 01/12/2026; D26–D27 too; waiting for the new pages (section 5; old samples outdated) and the user's description of the 6 tabs (D9) before any code
+- **Status:** draft; D10, D12, D13, D18, D21, D23–D28 answered on 01/12/2026; D26–D27 too; waiting for the new pages (section 5; old samples outdated) and the user's description of the 6 tabs (D9) before any code
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -29,7 +29,7 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D7 – Several invoices: one at a time (summary, click, save, next).
 - [x] D8 – Doubt (scanned invoice, missing field, value refused by the site; data that was read and differs follows D14): do not save; fill what is possible, highlight the doubt, leave the form open and the user clicks Salvar.
 - [ ] D9 – Fields of the 6 tabs: source of each value, fixed values and what varies by contract. (User will describe when the site is back.)
-- [ ] D10 – How to get the IC PDF (the user prints the "Ver" page today). Depends on `ver.html` and on what Firefox and Chrome allow.
+- [x] D10 – IC PDF (01/12/2026, user): the extension builds it from the "Visualizar" page (`…/<ic>/show`) with `comum/pdf-texto.js`, like the Simples Nacional PDF: real text, no print window; then attaches it to the SEI Anexo.
 - [ ] D11 – Value check: which earlier ICs count (how many months, which Situação) and any tolerance for small differences. Depends on `lista.html`.
 - [x] D12 – Invoice already registered: the site refuses a repeated invoice; the extension checks too and never registers again. Answer (01/12/2026): warn "Esta nota já tem Instrumento de Cobrança" and offer to put that IC's PDF into the SEI Anexo.
 - [x] D13 – UASG open on the site differs from the contract's (01/12/2026): warn and stop ("Troque a UASG para <n> no site e clique de novo"), nothing filled. Review after testing (user recalls ICs are made in the UASG that published the contract, today 158131).
@@ -46,6 +46,9 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D25 – Order of work (01/12/2026, user): **plan everything first**: collect the pages and answer D9–D13 before coding any stage.
 - [x] D26 – IC already registered but its PDF missing in the SEI (01/12/2026, user): the extension flags both an "Anexo Instrumento de Cobrança" without a PDF and an invoice without any IC Anexo; it looks for that invoice's IC on the site by invoice number (D12) and offers to attach its PDF.
 - [x] D27 – Order (01/12/2026, user): attaching the PDF of an existing IC comes before filling the 6 tabs (needs only `lista.html` and `ver.html`).
+- [x] D28 – Dates (01/12/2026, user): Dt. Emissão = date printed on the invoice; Dt. Recebimento = Dt. Liquidação de Despesa = date the invoice arrived in the SEI process (how to read it in the SEI: to check); Dt. Limite Pagamento = the site's own value.
+- [ ] D29 – Tipo de Instrumento (01/12/2026, user, **to test after the site update**): "Nota Fiscal Eletrônica" requires the invoice key (NF-e/DANFE of materials, 44 digits); NFS-e = "Nota Fiscal"; Fatura = "Fatura".
+- [ ] D30 – The site is unstable and once changed every date by itself (01/12/2026). Suggestion: after saving, read the "Visualizar" page and compare every field with what was filled; any difference = red warning, no PDF until fixed.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
 ## 4. Decided rules
