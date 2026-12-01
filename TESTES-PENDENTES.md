@@ -682,3 +682,6 @@ E: Desmarcada, a tela de impressão volta a ser só como o site quer (sem Retrat
 ### T326 – Liberar em todos os sites (v0.39.0)
 F: Nas configurações (Geral), clique em "Liberar em todos os sites" e aceite o pedido do navegador. Abra outro site que só imprime em retrato, recarregue (F5) e aperte Ctrl+P.
 E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tela de impressão mostra Retrato/Paisagem.
+### T327 – Remover de todos os sites (v0.39.0)
+F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
+E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o Contratos.gov.br continua com paisagem).

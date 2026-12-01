@@ -25,3 +25,11 @@ test('impressão: sozinha no Contratos.gov.br; nos outros sites, só com permiss
     assert.ok(!manifesto.host_permissions.includes(origem))
   }
 })
+
+test('impressão: "todos os sites" não conta como permissão do Compras IFTO nem do Gov.br (revisão)', () => {
+  const compras = ['https://compras-ifto-teste-v1-mbro.onrender.com/*']
+  assert.equal(impressao.acessoProprio(['*://*/*'], compras, false), false)
+  assert.equal(impressao.acessoProprio(['*://*/*', ...compras], compras, false), true)
+  assert.equal(impressao.acessoProprio(['*://*/*'], compras, true), true) // anotado no clique do botão do site
+  assert.equal(impressao.acessoProprio(undefined, compras, false), false)
+})

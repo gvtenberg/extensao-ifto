@@ -110,29 +110,39 @@
   const botaoCompras = document.getElementById('permitirCompras')
   const comprasPermitido = document.getElementById('comprasPermitido')
   const mostrarCompras = sim => { botaoCompras.hidden = sim; comprasPermitido.hidden = !sim }
-  navegador.permissions.contains(pedidoCompras).then(mostrarCompras)
-  botaoCompras.addEventListener('click', () => {
-    navegador.permissions.request(pedidoCompras).then(mostrarCompras)
+  const { temAcessoProprio, anotarAcessoProprio } = globalThis.ExtensaoIFTO.impressao
+  temAcessoProprio(navegador, pedidoCompras.origins, 'comprasIfto').then(mostrarCompras)
+  botaoCompras.addEventListener('click', async () => {
+    const sim = await navegador.permissions.request(pedidoCompras).catch(() => false)
+    if (sim) await anotarAcessoProprio(navegador, 'comprasIfto', true)
+    mostrarCompras(sim)
   })
   // v0.39.0: impressão em paisagem em todos os sites (permissão opcional; o pedido sai direto do clique).
   const pedidoImpressao = { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }
   const botaoImpressao = document.getElementById('permitirImpressao')
   const impressaoPermitida = document.getElementById('impressaoPermitida')
-  const mostrarImpressao = sim => { botaoImpressao.hidden = sim; impressaoPermitida.hidden = !sim }
+  // v0.39.0 (revisão): "Remover de todos os sites" desfaz a permissão.
+  const removerImpressao = document.getElementById('removerImpressao')
+  const mostrarImpressao = sim => { botaoImpressao.hidden = sim; impressaoPermitida.hidden = !sim; removerImpressao.hidden = !sim }
   navegador.permissions.contains(pedidoImpressao).then(mostrarImpressao)
   botaoImpressao.addEventListener('click', () => {
     navegador.permissions.request(pedidoImpressao).then(mostrarImpressao)
+  })
+  removerImpressao.addEventListener('click', async () => {
+    await navegador.permissions.remove(pedidoImpressao).catch(() => {})
+    mostrarImpressao(await navegador.permissions.contains(pedidoImpressao))
   })
 
   // v0.21.3: entrada com SerproID no Gov.br. Ligar pede o acesso à página de entrada do Gov.br (o pedido sai
   // direto do clique); sem a permissão a opção não liga. Desligar retira o acesso.
   const pedidoGovBr = { origins: globalThis.ExtensaoIFTO.sicaf.ORIGENS_GOVBR }
   const caixaSerpro = document.getElementById('entrarComSerproId')
-  caixaSerpro.checked = Boolean(configuracoes.entrarComSerproId) && await navegador.permissions.contains(pedidoGovBr)
+  caixaSerpro.checked = Boolean(configuracoes.entrarComSerproId) && await temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr')
   caixaSerpro.addEventListener('change', async () => {
     let ligar = caixaSerpro.checked
     if (ligar) ligar = await navegador.permissions.request(pedidoGovBr).catch(() => false)
     else await navegador.permissions.remove(pedidoGovBr).catch(() => {})
+    await anotarAcessoProprio(navegador, 'govBr', ligar)
     caixaSerpro.checked = ligar
     configuracoes.entrarComSerproId = ligar
     await gravarConfiguracoes(configuracoes)
@@ -236,7 +246,7 @@
     const aviso = lido.ignoradas.length ? ' Algumas escolhas do arquivo não servem nesta versão da extensão e voltam ao padrão.' : ''
     if (!confirm('Trocar as suas configurações pelas desta cópia' + quando + '? As escolhas atuais desta página serão substituídas.' + aviso)) return
     // A entrada com SerproID só fica ligada se este navegador já deu o acesso ao Gov.br.
-    if (lido.configuracoes.entrarComSerproId && !(await navegador.permissions.contains(pedidoGovBr))) lido.configuracoes.entrarComSerproId = false
+    if (lido.configuracoes.entrarComSerproId && !(await globalThis.ExtensaoIFTO.impressao.temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr'))) lido.configuracoes.entrarComSerproId = false
     await gravarConfiguracoes(lido.configuracoes)
     location.reload()
   })
