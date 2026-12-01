@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–3 and 2b done (v0.40.0, branch `rodada/v0.40.0`, not tested yet: T328–T341); next: stage 4. Open: D29 (to test), D36 (user researching), saved TCU pages (D43)
+- **Status:** stages 1–3 and 2b done (v0.40.0, branch `rodada/v0.40.0`, not tested yet: T328–T341); next: stage 4. Stage 4 waits for: (1) a saved SEI "Consultar Andamento" page with the full history (inclusion date of the invoice, D31; the tree has no dates); (2) a console test on the create page of how the site's date fields (flatpickr), lists (select2, Histórico → Itens) and "+" rows (Referência, Empenhos) accept values set by the extension. Open: D29 (to test), D36 (user researching), saved TCU pages (D43)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
