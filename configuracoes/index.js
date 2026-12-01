@@ -149,7 +149,21 @@
     mostrarAviso()
   })
 
-  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId)')) {
+  // v0.40.0 (spec instrumento-cobranca): ligar pede o acesso ao Contratos.gov.br (o pedido sai direto do clique);
+  // sem a permissão a opção não liga. Desligar não retira o acesso (o sistema.gov.br também serve à impressão).
+  const { instrumentoCobranca: regrasIc } = globalThis.ExtensaoIFTO
+  const caixaIc = document.getElementById('instrumentoCobranca')
+  caixaIc.checked = Boolean(configuracoes.instrumentoCobranca)
+  caixaIc.addEventListener('change', async () => {
+    let ligar = caixaIc.checked
+    if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(() => false)
+    caixaIc.checked = ligar
+    configuracoes.instrumentoCobranca = ligar
+    await gravarConfiguracoes(configuracoes)
+    mostrarAviso()
+  })
+
+  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca)')) {
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked
@@ -166,7 +180,9 @@
     // v0.38.0 (#355): "cargosPorUnidade" também é lista ({ unidade, nome, cargo }), uma pessoa por linha.
     const listas = {
       externoRegras: [regrasEmTexto, lerRegras],
-      cargosPorUnidade: [globalThis.ExtensaoIFTO.conferirDocumento.cargosEmTexto, globalThis.ExtensaoIFTO.conferirDocumento.lerCargos]
+      cargosPorUnidade: [globalThis.ExtensaoIFTO.conferirDocumento.cargosEmTexto, globalThis.ExtensaoIFTO.conferirDocumento.lerCargos],
+      // v0.40.0: contratos do Instrumento de Cobrança; a descrição (contrato, empresa) vem da tela do site e fica guardada.
+      contratosIc: [regrasIc.contratosEmTexto, texto => regrasIc.lerContratos(texto, configuracoes.contratosIc)]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
@@ -185,6 +201,11 @@
       configuracoes.unidades = novas.unidades || []
       listaUnidades.replaceChildren()
       for (const unidade of configuracoes.unidades) mostrarUnidade(unidade)
+    }
+    // v0.40.0: contrato salvo na tela do Contratos.gov.br com esta página aberta.
+    if (JSON.stringify(novas.contratosIc || []) !== JSON.stringify(configuracoes.contratosIc)) {
+      configuracoes.contratosIc = novas.contratosIc || []
+      document.querySelector('[data-config="contratosIc"]').value = regrasIc.contratosEmTexto(configuracoes.contratosIc)
     }
     for (const campo of document.querySelectorAll('[data-config^="direcao"]')) {
       const chave = campo.dataset.config

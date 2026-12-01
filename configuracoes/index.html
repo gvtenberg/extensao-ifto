@@ -361,6 +361,19 @@
           </ul>
           <label class="opcao"><input type="checkbox" id="entrarComSerproId"><span>Selecionar automaticamente o certificado SerproID no login do Gov.br</span></label>
         </div>
+        <div class="cartao">
+          <!-- v0.40.0 (spec instrumento-cobranca, etapa 1): desligado por padrão; acesso ao Contratos.gov.br pedido só ao ligar. -->
+          <h1>Instrumento de Cobrança (Contratos.gov.br)</h1>
+          <p class="apoio">Opcional e desligado no início. Com a opção "Automática" acima, o botão "Instrumento de Cobrança" aparece nos processos com nota ou fatura e abre o cadastro do Instrumento de Cobrança do contrato no Contratos.gov.br.</p>
+          <ul class="apoio">
+            <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
+            <li><strong>O que a extensão lê:</strong> o número do contrato, a empresa, o CNPJ e a unidade que aparecem no alto da tela. Ela não lê nem guarda sua senha, e não preenche nem salva nada no site.</li>
+            <li><strong>Ao ligar:</strong> o navegador pede a permissão de acesso ao Contratos.gov.br. Sem essa permissão, a opção continua desligada.</li>
+            <li><strong>Desligada:</strong> o botão não aparece; o Instrumento de Cobrança é feito no site, sem ajuda da extensão.</li>
+          </ul>
+          <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
+          <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
+        </div>
       </section>
 
       <!-- v0.19.0: peças do Compras IFTO no SEI (spec compras-ifto-no-sei). -->
@@ -450,6 +463,7 @@
   <script src="../comum/simples-nacional.js"></script>
   <script src="../comum/compras-ifto.js"></script>
   <script src="../comum/impressao.js"></script>
+  <script src="../comum/instrumento-cobranca.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

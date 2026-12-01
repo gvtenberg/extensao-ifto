@@ -95,6 +95,11 @@
     duplicarDocumento: true,
     // v0.34.0: botão "Blocos Internos" na barra do Controle de Processos, depois de "Controle de Prazos".
     botaoBlocosInternos: true,
+    // v0.40.0 (spec instrumento-cobranca, etapa 1): botão "Instrumento de Cobrança" no SEI (mesmas regras do SICAF
+    // "Automática"), desligado até a pessoa ligar e permitir o Contratos.gov.br. Contratos salvos: { processo, id,
+    // tipoLista, contrato, fornecedor, cnpj, uasg } (D40).
+    instrumentoCobranca: false,
+    contratosIc: Object.freeze([]),
     unidades: Object.freeze([])
   })
 

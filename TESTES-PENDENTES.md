@@ -685,3 +685,18 @@ E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tel
 ### T327 – Remover de todos os sites (v0.39.0)
 F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
 E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o sistema.gov.br continua com paisagem).
+
+## Instrumento de Cobrança, etapa 1 (v0.40.0)
+> Rode `npm run rodar-sei`. Use um processo de pagamento da CGOC com nota fiscal depois da última Folha (ex.: 23236.010039/2022-91, contrato 144270). Nada é salvo no Contratos.gov.br nestes testes.
+### T328 – Ligar a opção do Instrumento de Cobrança (v0.40.0)
+F: Configurações › SICAF e Simples › marque "Mostrar o botão Instrumento de Cobrança…" e aceite o pedido do navegador. Depois desmarque e marque de novo, recusando o pedido.
+E: Aceito: a caixa fica marcada. Recusado: a caixa volta a ficar desmarcada.
+### T329 – Botão no SEI sem contrato salvo (v0.40.0)
+F: Com a opção ligada, abra o processo de pagamento na CGOC e clique em "Instrumento de Cobrança" na barra da extensão, depois em "Abrir o Contratos.gov.br".
+E: O botão só aparece em processo com nota ou fatura; a janela explica onde clicar no site e o Contratos.gov.br abre em outra aba.
+### T330 – Salvar o contrato na tela de cadastro (v0.40.0)
+F: Logo depois do T329, no Contratos.gov.br abra o contrato, "Instrumentos de cobrança" › "Adicionar". No quadro "Salvar este contrato?" confira o processo, escolha o Tipo Lista e clique em "Salvar". Feche a aba sem salvar o Instrumento de Cobrança.
+E: O quadro mostra o contrato e a empresa certos, com o número do processo do SEI; depois de salvar, o contrato aparece na lista "Contratos salvos" das configurações. Abrir a tela de novo não mostra mais o quadro.
+### T331 – Botão no SEI com contrato salvo (v0.40.0)
+F: Depois do T330, recarregue o processo no SEI (F5) e clique em "Instrumento de Cobrança".
+E: Abre direto a tela "Cadastrar instrumento de cobrança" do contrato salvo, em outra aba.

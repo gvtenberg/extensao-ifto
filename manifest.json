@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
@@ -28,6 +28,11 @@
       "js": ["comum/configuracoes.js", "comum/impressao.js", "sites/impressao/paisagem.js"]
     },
     {
+      "matches": ["*://contratos.sistema.gov.br/meus-contratos/*/instrumento-cobranca/create*"],
+      "run_at": "document_idle",
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca.js"]
+    },
+    {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=procedimento_controlar*"],
       "run_at": "document_idle",
       "js": ["comum/sei.js", "comum/configuracoes.js", "sites/sei/botao-blocos-internos.js"]
@@ -46,6 +51,8 @@
         "comum/sicaf.js",
         "comum/simples-nacional.js",
         "comum/compras-ifto.js",
+        "comum/conferir-documento.js",
+        "comum/instrumento-cobranca.js",
         "sites/sei/todas-as-paginas.js",
         "sites/sei/barra-extensao.js",
         "sites/sei/sei-pedidos.js",
@@ -58,7 +65,8 @@
         "sites/sei/lista-direcao.js",
         "sites/sei/sicaf.js",
         "sites/sei/arrastar-arquivos.js",
-        "sites/sei/compras-ifto.js"
+        "sites/sei/compras-ifto.js",
+        "sites/sei/instrumento-cobranca.js"
       ]
     },
     {
