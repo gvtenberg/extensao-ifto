@@ -100,6 +100,8 @@
     // tipoLista, contrato, fornecedor, cnpj, uasg } (D40).
     instrumentoCobranca: false,
     contratosIc: Object.freeze([]),
+    // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
+    caixasPorProcesso: Object.freeze([]),
     unidades: Object.freeze([])
   })
 

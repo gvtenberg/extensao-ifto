@@ -345,6 +345,26 @@
       : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` }))
   }
 
+  // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
+  // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
+  async function buscarTcu (fornecedores) {
+    if (!fornecedores.length) return
+    const aberta = janela.abrir({ titulo: 'Consultando o TCU', conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` })], botoes: [] })
+    const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
+    aberta.fechar()
+    for (const fornecedor of fornecedores) {
+      fornecedor.pediuTcu = true
+      const achado = resposta && resposta.resultados ? resposta.resultados[fornecedor.cnpj] : null
+      if (achado && achado.arquivo) {
+        Object.assign(fornecedor, { temTcu: true, jaTemTcu: false, tcuBytes: regras.deBase64(achado.arquivo), tcuArquivo: achado.nomeDoArquivo, nomeNoTcu: achado.razaoSocial || '', tcuAvisos: achado.avisos || [] })
+      } else {
+        fornecedor.tcuErro = resposta && resposta.semPermissao
+          ? 'A extensão não tem permissão para o site do TCU. Nas configurações, em "SICAF e Simples Nacional", clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU".'
+          : (achado && achado.erro) || 'O site do TCU não respondeu.'
+      }
+    }
+  }
+
   // ---------- Confirmação e inclusão no SEI (v0.14.0) ----------
   // Na CGOC: por fornecedor Sicaf (com o PDF) e Consulta, por nota um Anexo; nas outras unidades, só o
   // Sicaf (etapa 6). Nada é escrito no SEI antes do clique em "Incluir no processo".
@@ -393,6 +413,8 @@
       const nomesDele = [fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
       fornecedor.jaTemTcu = Boolean(lida) && regras.trechoPendente(lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu' && nomesDele.some(nome => regras.nomesParecidos(nome, regras.nomeDoDocumento(doc.rotulo))))
     }
+    // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (sem aba).
+    if (pedido && pedido.oQue && pedido.oQue.tcu) await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)))
     const naoLidos = existentes ? existentes.naoLidos : []
     // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
     // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
@@ -410,6 +432,7 @@
       if (item.semPdf) continue
       if (item.tipo === 'Sicaf') item.arquivo = { bytes: fornecedor.bytes, nome: fornecedor.nomeDoArquivo || regras.nomeDoArquivo(fornecedor.cnpj) }
       if (item.tipo === 'Consulta' && !item.tcu) item.arquivo = { bytes: fornecedor.simplesBytes, nome: fornecedor.simplesArquivo }
+      if (item.tcu && fornecedor.tcuBytes) item.arquivo = { bytes: fornecedor.tcuBytes, nome: fornecedor.tcuArquivo }
       // v0.40.0 (etapa 2): PDF do Instrumento de Cobrança já cadastrado no Contratos.gov.br.
       const nota = item.tipo === 'Anexo' ? (fornecedor.notas || []).find(outra => outra.id === item.notaId) : null
       if (nota && nota.ic) item.arquivo = { bytes: nota.ic.bytes, nome: nota.ic.nomeDoArquivo }
@@ -425,13 +448,15 @@
       return item.nomeArvore || item.arquivo ? ` – no ${item.tipo} em branco ${item.emBranco.sei}` : ` – já existe em branco (${item.emBranco.sei})`
     }
     const textoDoItem = item => nomeDoItem(item) + (item.arquivo ? ' (com o PDF)' : '') +
-      (item.tcu ? ' – em branco (a consulta do TCU ainda não é feita pela extensão)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
+      (item.tcu && item.semPdf ? ' – em branco (a consulta do TCU não veio)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
     const cartoes = fornecedores.map(fornecedor => {
       const doFornecedor = itens.filter(item => item.cnpj === fornecedor.cnpj)
       return criar('div', { className: 'cartao' }, [
         criar('h2', { textContent: regras.formatarCnpj(fornecedor.cnpj) + (fornecedor.nomeNoSicaf ? ' – ' + fornecedor.nomeNoSicaf : '') }),
         fornecedor.pediuSicaf ? linhaDaBusca('SICAF', fornecedor.erro, fornecedor.salvo, fornecedor.bytes) : null,
         fornecedor.pediuSimples ? linhaDaBusca('Simples Nacional', fornecedor.simplesErro, fornecedor.simplesSalvo, fornecedor.simplesBytes) : null,
+        fornecedor.pediuTcu ? linhaDaBusca('TCU', fornecedor.tcuErro, false, fornecedor.tcuBytes) : null,
+        ...(fornecedor.tcuAvisos || []).map(aviso => criar('p', { className: 'aviso ' + aviso.nivel }, [aviso.texto + ' ', ...(aviso.link ? [criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Consultar à mão' })] : [])])),
         fornecedor.jaTemSicaf ? criar('p', { className: 'aviso verde', textContent: 'O Sicaf deste fornecedor já está no processo: não será incluído de novo.' }) : null,
         fornecedor.jaTemConsulta ? criar('p', { className: 'aviso verde', textContent: 'A Consulta do Simples Nacional deste fornecedor já está no processo: não será incluída de novo.' }) : null,
         fornecedor.outraUnidade ? criar('p', { className: 'aviso vermelho', textContent: `O ${fornecedor.sicafSemPdf && fornecedor.sicafSemPdf.outraUnidade ? 'Sicaf' : 'Consulta do Simples Nacional'} sem PDF desta empresa foi criado por outra unidade; só ela pode anexar o PDF. Nada será incluído para esta empresa.` }) : null,
@@ -689,12 +714,24 @@
     // (servem a quase todo processo); a escolha fica ao voltar para esta janela.
     // v0.40.0 (D44): cada caixa começa marcada só quando falta o documento em alguma nota; marcar uma que começou
     // desmarcada busca e inclui de novo (forcarSicaf, forcarSimples).
+    // D43: caixas guardadas para o processo (as outras começam desmarcadas).
+    const processo = resultado.lida ? resultado.lida.numero : ''
+    const salvas = regras.caixasDoProcesso(opcoes.caixasPorProcesso, processo)
     if (!notas.escolhas) {
-      notas.escolhas = { sicaf: notas.some(nota => !nota.temSicaf), simples: notas.some(nota => !nota.temConsulta), tcu: false, anexo: comIc() ? notas.some(nota => !nota.anexoFeito) : true }
+      const temTcu = Boolean(resultado.lida) && regras.trechoPendente(resultado.lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu')
+      notas.escolhas = regras.caixasIniciais(notas, { salvas, temTcu, comIc: comIc() })
       notas.inicio = { ...notas.escolhas }
+      notas.lembrar = Boolean(salvas)
     }
     const escolhas = notas.escolhas
-    const oQueMarcado = () => ({ ...escolhas, icNoSite: comIc(), forcarSicaf: escolhas.sicaf && !notas.inicio.sicaf, forcarSimples: escolhas.simples && !notas.inicio.simples })
+    const oQueMarcado = () => ({ ...escolhas, icNoSite: comIc(), forcarSicaf: escolhas.sicaf && !notas.inicio.sicaf, forcarSimples: escolhas.simples && !notas.inicio.simples, forcarTcu: escolhas.tcu && !notas.inicio.tcu })
+    // Guarda (ou esquece) as caixas deste processo no clique de buscar.
+    const guardarAsCaixas = async () => {
+      if (!processo || notas.lembrar === Boolean(salvas) && !notas.lembrar) return
+      const atuais = await configuracoes.lerConfiguracoes()
+      atuais.caixasPorProcesso = regras.guardarCaixas(atuais.caixasPorProcesso, processo, notas.lembrar ? escolhas : null)
+      await configuracoes.gravarConfiguracoes(atuais)
+    }
     const algumaEscolha = () => Object.values(escolhas).some(Boolean)
     const textoDoBotao = () => marcadas().length ? regras.textoDaBusca(marcadas(), oQueMarcado()) : BUSCAR.tudo
     const aoMarcar = () => {
@@ -706,7 +743,7 @@
     const OPCOES = [
       ['sicaf', 'SICAF', '1 documento por empresa'],
       ['simples', 'Simples Nacional', '1 documento por empresa'],
-      ['tcu', 'Consulta consolidada do TCU', '1 documento por empresa; por enquanto, só o documento em branco'],
+      ['tcu', 'Consulta consolidada do TCU', '1 documento por empresa, com o PDF do site do TCU'],
       ['anexo', 'Instrumento de Cobrança', comIc() ? '1 por nota; com o PDF do Contratos.gov.br quando já cadastrado' : '1 documento por nota; por enquanto, só o documento em branco']
     ]
     const caixas = criar('div', { className: 'cartao' }, [
@@ -715,7 +752,12 @@
         const caixa = criar('input', { type: 'checkbox', checked: escolhas[chave] })
         caixa.addEventListener('change', () => { escolhas[chave] = caixa.checked; aoMarcar() })
         return criar('label', { className: 'escolha' }, [caixa, ` ${nome} `, criar('span', { className: 'apoio', textContent: `(${dica})` })])
-      })
+      }),
+      (() => {
+        const caixa = criar('input', { type: 'checkbox', checked: notas.lembrar })
+        caixa.addEventListener('change', () => { notas.lembrar = caixa.checked })
+        return criar('label', { className: 'escolha' }, [caixa, ' Usar estas caixas sempre neste processo ', criar('span', { className: 'apoio', textContent: '(por exemplo, processo que usa o TCU no lugar do SICAF)' })])
+      })()
     ])
     const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
     aberta = janela.abrir({
@@ -752,6 +794,7 @@
               return
             }
             const grupos = regras.agruparPorFornecedor(escolhidas.map(nota => ({ ...nota, cnpj: nota.cnpjEscolhido })))
+            guardarAsCaixas().catch(erro => console.warn('[extensão IFTO] Não consegui guardar as caixas:', erro.message))
             buscarFornecedores(grupos, resultado, j, () => janelaDasNotas(notas, resultado), oQueMarcado())
           }
         }

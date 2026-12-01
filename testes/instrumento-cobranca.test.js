@@ -236,3 +236,54 @@ test('instrumento de cobrança: quantas confirmações os avisos pedem (CNPJ ou 
   assert.equal(soNumero.length, 1)
   assert.equal(soNumero[0].duplo, undefined)
 })
+
+// v0.40.0 (spec instrumento-cobranca, etapa 2b, D43): Consulta Consolidada do TCU e caixas por processo.
+const tcu = require('../comum/tcu.js')
+
+test('TCU: endereço público, permissão no mesmo botão do SICAF e nome do arquivo igual ao do site', () => {
+  assert.equal(tcu.enderecoCertidao('25.086.034/0001-71'), 'https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/25086034000171')
+  assert.deepEqual([...tcu.ORIGENS_TCU], ['https://certidoes-apf.apps.tcu.gov.br/*'])
+  assert.ok(manifesto.optional_host_permissions.includes('*://*/*'))
+  assert.equal(tcu.nomeDoArquivo('25.086.034/0001-71', new Date(2026, 11, 1)), 'ConsultaConsolidada_25086034000171_1-12-2026.pdf')
+})
+
+test('TCU: resultado com o CNJ fora do ar = aviso amarelo com o link; o resto não avisa', () => {
+  const lido = tcu.lerResultado({ cnpj: '25.086.034/0001-71', razaoSocial: ' CIA. DE EN.ELÉTRICA DO ESTADO DO TO ', certidoes: [
+    { tipo: 'INIDONEOS', situacao: 'NADA_CONSTA' },
+    { tipo: 'CNIA', situacao: 'SISTEMA_INDISPONIVEL', linkConsultaManual: 'https://cnj/x' },
+    { tipo: 'CEIS', situacao: 'NADA_CONSTA' }
+  ] })
+  assert.equal(lido.valido, true)
+  assert.equal(lido.cnpj, '25086034000171')
+  assert.equal(lido.razaoSocial, 'CIA. DE EN.ELÉTRICA DO ESTADO DO TO')
+  assert.equal(lido.avisos.length, 1)
+  assert.equal(lido.avisos[0].nivel, 'amarelo')
+  assert.equal(lido.avisos[0].link, 'https://cnj/x')
+  assert.match(lido.avisos[0].texto, /CNIA com sistema indisponível/)
+  assert.equal(tcu.lerResultado(null).valido, false)
+  assert.equal(tcu.lerResultado({ certidoes: 'x' }).valido, false)
+})
+
+test('TCU: Consulta Consolidada entra com o PDF quando veio; sem PDF, em branco como antes', () => {
+  const fornecedor = { cnpj: '25086034000171', nome: 'ENERGISA', nomeNoTcu: 'CIA. DE EN.ELÉTRICA DO ESTADO DO TO', notas: [], jaTemSicaf: true, jaTemConsulta: true, temTcu: true }
+  const [item] = sicaf.documentosParaIncluir([fornecedor], { sicaf: false, simples: false, tcu: true, anexo: false, ordem: true })
+  assert.equal(item.tcu, true)
+  assert.equal(item.semPdf, false)
+  assert.equal(item.nomeArvore, 'Consolidada TCU CIA. DE EN.ELÉTRICA DO ESTADO DO') // 50 letras
+  assert.equal(sicaf.documentosParaIncluir([{ ...fornecedor, temTcu: false }], { sicaf: false, simples: false, tcu: true, anexo: false, ordem: true })[0].semPdf, true)
+})
+
+test('caixas da janela das notas: só o que falta; com caixas guardadas para o processo, só as guardadas', () => {
+  const notas = [{ temSicaf: true, temConsulta: false, anexoFeito: false }]
+  assert.deepEqual(sicaf.caixasIniciais(notas, {}), { sicaf: false, simples: true, tcu: false, anexo: true })
+  assert.deepEqual(sicaf.caixasIniciais(notas, { comIc: true }), { sicaf: false, simples: true, tcu: false, anexo: true })
+  assert.deepEqual(sicaf.caixasIniciais([{ temSicaf: true, temConsulta: true, anexoFeito: true }], { comIc: true }), { sicaf: false, simples: false, tcu: false, anexo: false })
+  const salvas = { sicaf: false, simples: true, tcu: true, anexo: true }
+  assert.deepEqual(sicaf.caixasIniciais([{ temSicaf: false, temConsulta: false, anexoFeito: false }], { salvas, comIc: true }), { sicaf: false, simples: true, tcu: true, anexo: true })
+  assert.equal(sicaf.caixasIniciais(notas, { salvas, temTcu: true }).tcu, false)
+  const lista = sicaf.guardarCaixas([], '23236.010039/2022-91', salvas)
+  assert.deepEqual(sicaf.caixasDoProcesso(lista, '23236010039202291'), { processo: '23236.010039/2022-91', ...salvas })
+  assert.deepEqual(sicaf.guardarCaixas(lista, '23236.010039/2022-91', null), [])
+  assert.deepEqual(sicaf.guardarCaixas([], 'abc', salvas), [])
+  assert.deepEqual([...PADROES.caixasPorProcesso], [])
+})

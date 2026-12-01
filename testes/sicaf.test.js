@@ -481,7 +481,7 @@ test('caixas: nomes na árvore e texto do botão', () => {
   assert.equal(sicaf.tipoNaArvore('Consulta Simples Nacional CHC LTDA (3400100)'), 'consulta')
   assert.equal(sicaf.nomeDoDocumento('Consulta Consolidada TCU CHC LTDA (3400100)'), 'CHC LTDA')
   const notas = [{ cnpjEscolhido: '1' }, { cnpjEscolhido: '1' }]
-  assert.equal(sicaf.textoDaBusca(notas, { sicaf: true, simples: false, tcu: true, anexo: true }), 'Buscar SICAF de 1 empresa (2 notas)')
-  assert.equal(sicaf.textoDaBusca(notas, { tcu: true, anexo: true }), 'Incluir TCU e Instrumento de Cobrança de 1 empresa (2 notas)')
+  assert.equal(sicaf.textoDaBusca(notas, { sicaf: true, simples: false, tcu: true, anexo: true }), 'Buscar SICAF e TCU de 1 empresa (2 notas)')
+  assert.equal(sicaf.textoDaBusca(notas, { tcu: true, anexo: true }), 'Buscar TCU de 1 empresa (2 notas)')
   assert.equal(sicaf.textoDaBusca(notas, {}), 'Marque o que incluir')
 })

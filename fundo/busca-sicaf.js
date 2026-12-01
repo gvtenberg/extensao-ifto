@@ -201,8 +201,9 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
 async function qualCnpj (aba) {
   const tarefa = await lerTarefa()
   if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.posicao >= tarefa.faltam.length) return { fim: true }
-  // v0.37.0: espera na página de entrada do SICAF: 3 segundos, mais 3 a cada "Sessão expirada" anterior.
-  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 3 + 3 * (tarefa.idasAreaDeTrabalho || 0) }
+  // v0.37.0: espera na página de entrada do SICAF. v0.40.0 (pedido do usuário, 01/12/2026): 1 segundo, mais 1 a
+  // cada "Sessão expirada" anterior (antes 3 e mais 3).
+  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 1 + (tarefa.idasAreaDeTrabalho || 0) }
 }
 async function marcarPesquisa (cnpj) {
   const tarefa = await lerTarefa()

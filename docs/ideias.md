@@ -95,3 +95,4 @@ Marks: **[spec]** already has a spec.
 - SEI background colour option (26/11/2026, user).
 - Make the project follow the LGPD (Brazil's data protection law) (#355, 26/11/2026).
 
+- SICAF without opening a tab, reusing a valid gov.br session (01/12/2026, user): needs the network requests of the SICAF pages first (one-time codes per step); the Simples Nacional cannot (hCaptcha).

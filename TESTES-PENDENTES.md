@@ -721,3 +721,12 @@ E: A janela mostra "A nota ainda não tem Instrumento de Cobrança no Contratos.
 ### T338 – CNPJ ou valor diferente pede duas confirmações (v0.40.0)
 F: Num processo cuja nota tem valor ou CNPJ diferente do ateste (ou o contrato salvo é de outra empresa), clique em "Abrir o cadastro" (botão Instrumento de Cobrança) ou em "Buscar SICAF e Simples" (janela das notas) três vezes.
 E: 1º clique: aviso vermelho e botão "Continuar mesmo assim". 2º clique: o aviso aparece de novo com as diferenças e o botão "Sim, continuar mesmo assim". Só o 3º clique segue. Com outra diferença em vermelho (ex.: número da nota), basta o 2º clique.
+### T339 – Consulta Consolidada do TCU com o PDF (v0.40.0) (Crítico)
+F: Configurações › SICAF e Simples › clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU" e aceite. Num processo com nota, abra a janela das notas, marque "Consulta consolidada do TCU" e clique no botão. Na janela final, clique em "Ver o PDF" do TCU e depois em "Incluir no processo".
+E: Nenhuma aba do TCU abre; a janela "Consultando o TCU" aparece por alguns segundos. O PDF é o mesmo do botão "Baixar PDF" do site. A Consulta Consolidada TCU entra no processo com o PDF e o nome da empresa. Se um cadastro (ex.: CNJ) estiver fora do ar, aparece um aviso amarelo com "Consultar à mão".
+### T340 – Usar estas caixas sempre neste processo (v0.40.0)
+F: Na janela das notas, desmarque "SICAF", marque "Consulta consolidada do TCU" e "Usar estas caixas sempre neste processo", clique no botão e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
+E: As caixas voltam como você deixou (SICAF desmarcado, TCU marcado), mas só as que ainda faltam no processo. Desmarcando "Usar estas caixas…" e buscando, da próxima vez voltam as caixas normais.
+### T341 – Pausas de 1 segundo na busca do SICAF (v0.40.0)
+F: Faça uma busca do SICAF de uma nota, do login até o PDF.
+E: A busca fica mais rápida e termina com o PDF. Se aparecer "Sessão expirada" ou "falha do sistema" mais de uma vez, comente no cartão (as pausas voltam a ser maiores).

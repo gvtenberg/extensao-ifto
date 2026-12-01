@@ -358,6 +358,29 @@
     return { cnpj, escolher, opcoes, avisos }
   }
 
+  // v0.40.0 (D43, D44): caixas da janela das notas. Cada uma começa marcada só quando falta o documento em alguma
+  // nota (TCU: nenhuma Consulta Consolidada no trecho); com caixas guardadas para o processo, só as guardadas.
+  // salvas: { sicaf, simples, tcu, anexo } ou null; sem guardadas, o TCU começa desmarcado.
+  function caixasIniciais (notas, { salvas = null, temTcu = false, comIc = false } = {}) {
+    const lista = notas || []
+    const falta = {
+      sicaf: lista.some(nota => !nota.temSicaf),
+      simples: lista.some(nota => !nota.temConsulta),
+      tcu: !temTcu,
+      anexo: comIc ? lista.some(nota => !nota.anexoFeito) : true
+    }
+    if (!salvas) return { ...falta, tcu: false }
+    return { sicaf: Boolean(salvas.sicaf) && falta.sicaf, simples: Boolean(salvas.simples) && falta.simples, tcu: Boolean(salvas.tcu) && falta.tcu, anexo: Boolean(salvas.anexo) && falta.anexo }
+  }
+  // Caixas guardadas por processo: [{ processo, sicaf, simples, tcu, anexo }]. escolhas null = esquece o processo.
+  const mesmoProcessoSei = (a, b) => soDigitos(a).length === 17 && soDigitos(a) === soDigitos(b)
+  const caixasDoProcesso = (lista, processo) => (lista || []).find(item => mesmoProcessoSei(item.processo, processo)) || null
+  function guardarCaixas (lista, processo, escolhas) {
+    const outros = (lista || []).filter(item => !mesmoProcessoSei(item.processo, processo))
+    if (!escolhas || soDigitos(processo).length !== 17) return outros
+    return [...outros, { processo, sicaf: Boolean(escolhas.sicaf), simples: Boolean(escolhas.simples), tcu: Boolean(escolhas.tcu), anexo: Boolean(escolhas.anexo) }]
+  }
+
   // v0.40.0 (D14, D15): quantas confirmações os avisos pedem antes de seguir: vermelho de CNPJ ou valor = 2 (o
   // aviso aparece duas vezes); outro vermelho = 1; sem vermelho = 0.
   function confirmacoesNecessarias (avisos) {
@@ -478,7 +501,8 @@
       const anexosDe = () => (fornecedor.notas || []).filter(nota => !nota.anexoFeito && (!nota.anexoSemPdf || (nota.ic && nota.anexoSemPdf.linkAlterar))).map(nota => nota.anexoSemPdf
         ? { tipo: 'Anexo', nomeArvore: '', cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id, anexoDoProcesso: nota.anexoSemPdf }
         : { tipo: 'Anexo', nomeArvore: nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo), cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id })
-      const tcuDe = () => ({ tipo: 'Consulta', tcu: true, nomeArvore: nomeDoTcu(fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome), cnpj: fornecedor.cnpj, semPdf: true })
+      // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): com o PDF do TCU (temTcu), entra com ele.
+      const tcuDe = () => ({ tipo: 'Consulta', tcu: true, nomeArvore: nomeDoTcu(fornecedor.nomeNoTcu || fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome), cnpj: fornecedor.cnpj, semPdf: !fornecedor.temTcu })
       if (!ordem) {
         if (sicaf && fornecedor.temPdf) itens.push({ tipo: 'Sicaf', nomeArvore: nomeSicaf, cnpj: fornecedor.cnpj })
         if (simples && fornecedor.temSimples) itens.push({ tipo: 'Consulta', nomeArvore: fornecedor.nomeConsulta || '', cnpj: fornecedor.cnpj })
@@ -670,8 +694,9 @@
     const deEmpresas = empresas === 1 ? 'de 1 empresa' : `de ${empresas} empresas`
     const notas = lista.length === 1 ? '1 nota' : `${lista.length} notas`
     const juntar = nomes => nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]
-    const sites = [oQue.sicaf && 'SICAF', oQue.simples && 'Simples', oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
-    const outros = [oQue.tcu && 'TCU', !oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
+    // v0.40.0 (D43): o TCU agora é buscado no site.
+    const sites = [oQue.sicaf && 'SICAF', oQue.simples && 'Simples', oQue.tcu && 'TCU', oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
+    const outros = [!oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
     if (!sites.length && !outros.length) return 'Marque o que incluir'
     return `${sites.length ? 'Buscar ' + juntar(sites) : 'Incluir ' + juntar(outros)} ${deEmpresas} (${notas})`
   }
@@ -699,7 +724,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
-    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, agruparPorFornecedor,
+    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro
