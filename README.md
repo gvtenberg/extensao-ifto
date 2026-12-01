@@ -38,6 +38,7 @@ Para todas as unidades:
 - **Copiar com mais facilidade:** na página do documento, os nomes de quem assinou podem ser selecionados e copiados. No menu de cópia do ícone de um documento na árvore, se clicar na opção errada é só clicar na certa; o menu fecha sozinho logo depois (ou com Esc ou um clique fora).
 - **Duplicar documento:** no menu que abre ao clicar no ícone de um documento na árvore, "Duplicar documento" cria um documento novo do mesmo tipo, no mesmo processo, já com o original como modelo e com a descrição, os interessados, os destinatários, os assuntos e o nível de acesso dele, e abre o editor (como num documento novo feito à mão). Se algum dado não pôde ser copiado, o formulário fica aberto para você conferir e clicar em Salvar. Em documento externo (vazio ou não), cria um documento externo vazio, sem o arquivo do original, com o mesmo tipo, nome na árvore, data, número, remetente, interessados, classificação, observações e nível de acesso, e abre esse documento na árvore: é só arrastar o PDF para a página. A extensão não assina.
 - **Aviso de versão nova do SEI:** quando o SEI muda para uma versão em que a extensão ainda não foi testada, aparece um aviso com "Continuar usando" e "Desativar a extensão no SEI". Desativada, a extensão não mexe em nada no SEI até você clicar em "Ativar de novo" (no ícone da extensão ou em Configurações › Geral).
+- **Imprimir em paisagem (fora do SEI):** sites do sistema.gov.br (contratos, atas e compras) travam a impressão em retrato. A extensão libera a escolha Retrato/Paisagem (e o tamanho do papel) na tela de impressão do navegador. Nos outros sites que travam a impressão, funciona depois do botão **Liberar em todos os sites**, nas configurações.
 
 Para unidades específicas (ligadas automaticamente na unidade indicada, e podem ser ligadas em qualquer unidade nas configurações):
 
@@ -121,6 +122,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 **Geral (todas as unidades)**
 
 - **Preencher documento novo** (ligada de início): data de hoje, formato e nível de acesso ao incluir um documento externo (os valores ficam em Documentos do SEI).
+- **Imprimir em paisagem** (ligada de início): libera Retrato/Paisagem ao imprimir nos sites do sistema.gov.br (contratos, atas e compras). O botão **Liberar em todos os sites** pede ao navegador a permissão para fazer o mesmo em qualquer site (a extensão só muda o tamanho do papel da impressão; não lê nem guarda nada das páginas).
 - **Navegador reconhece o campo de senha** (ligada de início): faz o navegador voltar a oferecer a senha guardada no SEI.
 - **Desativar a extensão no SEI** / **Ativar de novo:** desliga (ou liga de novo) todas as funções da extensão no SEI, por exemplo depois do aviso de versão nova do SEI.
 - **Dados da extensão:** **Voltar às configurações padrão** (todas as escolhas voltam a ser as do início; as permissões já dadas continuam) e **Apagar todos os dados da extensão** (configurações, versões salvas automaticamente, conteúdo copiado, lista de assinaturas e o restante; não dá para desfazer).

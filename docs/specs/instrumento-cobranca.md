@@ -2,9 +2,11 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft, waiting for the pages and the user's description of the 6 tabs (the site was down on 23/11/2026)
+- **Status:** draft; D10, D12, D13, D18, D21, D23–D33 answered on 01/12/2026; open: D9 done except D34–D35, D19, D20, D29 (to test); D26–D27 too; waiting for the new pages (section 5; old samples outdated) and the user's description of the 6 tabs (D9) before any code
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
+
+Site navigation, login and form fields: `instrumento-cobranca-site.md`.
 
 ## 1. Goal (what for)
 
@@ -27,18 +29,31 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D7 – Several invoices: one at a time (summary, click, save, next).
 - [x] D8 – Doubt (scanned invoice, missing field, value refused by the site; data that was read and differs follows D14): do not save; fill what is possible, highlight the doubt, leave the form open and the user clicks Salvar.
 - [ ] D9 – Fields of the 6 tabs: source of each value, fixed values and what varies by contract. (User will describe when the site is back.)
-- [ ] D10 – How to get the IC PDF (the user prints the "Ver" page today). Depends on `ver.html` and on what Firefox and Chrome allow.
-- [ ] D11 – Value check: which earlier ICs count (how many months, which Situação) and any tolerance for small differences. Depends on `lista.html`.
-- [ ] D12 – Invoice already registered. Answer (23/11/2026): the site itself refuses a repeated invoice (unique numbering); the extension may check too (extra check). Never registers again. Open: offer that IC's PDF for the SEI (suggestion) or only warn?
-- [ ] D13 – UASG open on the site differs from the contract's: **to test**. User recalls every IC is made in the UASG that published the contract (today 158131); 3 contracts exclusive to Campus Palmas were registered in 158336 and published in 158131. Until tested: warn and stop (suggestion).
+- [x] D10 – IC PDF (01/12/2026, user): the extension builds it from the "Visualizar" page (`…/<ic>/show`) with `comum/pdf-texto.js`, like the Simples Nacional PDF: real text, no print window; then attaches it to the SEI Anexo.
+- [ ] D11 – Value check against earlier ICs: **postponed** (user, 01/12/2026). The IC list shows ICs of every IFTO unit, not only Campus Palmas.
+- [x] D12 – Invoice already registered: the site refuses a repeated invoice; the extension checks too and never registers again. Answer (01/12/2026): warn "Esta nota já tem Instrumento de Cobrança" and offer to put that IC's PDF into the SEI Anexo.
+- [x] D13 – UASG open on the site differs from the contract's (01/12/2026): warn and stop ("Troque a UASG para <n> no site e clique de novo"), nothing filled. Review after testing (user recalls ICs are made in the UASG that published the contract, today 158131).
 - [x] D14 – Different value or wrong CNPJ (23/11/2026): never goes on by itself; the divergence is shown very clearly (both values side by side); to go on, the user confirms **twice** (the warning appears two times). Applies to invoice × ateste, invoice × contract CNPJ (wrong CNPJ) and value higher than earlier months.
 - [x] D15 – Same two confirmations in the SICAF/Simples search, for value or CNPJ (today one extra click). Update `regras/sicaf.md` when coded; the other red warnings there stay with one extra click.
 - [x] D16 – Empenho substitutivo, ateste without the empenho (23/11/2026): yellow notice "O ateste não menciona o empenho" and a list of the empenhos found in the process; the user picks (only one: preselected, still confirmed). Order of the list: empenho of the invoice's company nearest to the invoice in the tree comes first and preselected (user, 24/11/2026: there is almost always only one per company near the invoice); other cases when they come up.
 - [x] D17 – Invoice item → subelemento: the empenho lists each item under its subelemento; matched with the invoice item by description, quantity or value.
-- [ ] D18 – Item that cannot be matched for sure, partial delivery, more than one empenho or subelemento per invoice, discount or freight: what to do. Depends on samples (invoice + empenho + ateste). Suggestion: never guess; the user picks the subelemento in the summary and the sum must equal the invoice value.
+- [x] D18 – Item not matched for sure, partial delivery, several empenhos or subelementos, discount or freight (01/12/2026): never guess; the user picks the subelemento in the summary and can only go on when the sum equals the invoice value.
 - [ ] D19 – Continuing contracts with two empenhos and different subelementos: each case when it comes up (user).
 - [ ] D20 – Link of an empenho substitutivo: each has its own ID (D5), so the process alone may not be enough. Suggestion: save the empenho number with the ID and choose the link by the empenho; a continuing contract is chosen by the contract number on the invoice when the process has more than one ID (D6).
-- [ ] D21 – Empenho named in the ateste or invoice not found in the process: red or yellow? Suggestion: yellow (it may be in another process), and the user confirms the number in the summary.
+- [x] D21 – Empenho named in the ateste or invoice not found in the process (01/12/2026): yellow (it may be in another process); the user confirms the number in the summary.
+- [x] D23 – How the extension learns each ID (01/12/2026, user): **on the site**. When a contract page is opened on Contratos.gov.br, the extension reads the ID from the address (`/meus-contratos/<id>/…`) and the number, company, CNPJ and UASG from the page, and asks "Ligar ao processo …?" (the user confirms). Typing by hand in the settings stays as a fallback. Needs a saved contract page.
+- [x] D24 – Which ID the SEI button uses (01/12/2026, user): the SEI **process number** picks the ID; with more than one ID in the process, the contract number (or the empenho, for substitutivos, D20) read from the invoice or ateste decides; still in doubt, the user picks (D6).
+- [x] D25 – Order of work (01/12/2026, user): **plan everything first**: collect the pages and answer D9–D13 before coding any stage.
+- [x] D26 – IC already registered but its PDF missing in the SEI (01/12/2026, user): the extension flags both an "Anexo Instrumento de Cobrança" without a PDF and an invoice without any IC Anexo; it looks for that invoice's IC on the site by invoice number (D12) and offers to attach its PDF.
+- [x] D27 – Order (01/12/2026, user): attaching the PDF of an existing IC comes before filling the 6 tabs (needs only `lista.html` and `ver.html`).
+- [x] D28 – Dates (01/12/2026, user): Dt. Emissão = date printed on the invoice; Dt. Recebimento = Dt. Liquidação de Despesa = date the invoice arrived in the SEI process (how to read it in the SEI: to check); Dt. Limite Pagamento = the site's own value.
+- [ ] D29 – Tipo de Instrumento (01/12/2026, user, **to test after the site update**): "Nota Fiscal Eletrônica" requires the invoice key (NF-e/DANFE of materials, 44 digits); NFS-e = "Nota Fiscal"; Fatura = "Fatura".
+- [x] D30 – After saving, read the "Visualizar" page and compare every field with what was filled; any difference = red warning, no PDF until fixed (user ok, 01/12/2026; the unstable site once changed every date by itself).
+- [x] D31 – Answers of 01/12/2026 (user "ok"): Recebimento date = inclusion date of the invoice document in the SEI process; "Arquivo do Instrumento de Cobrança" = the invoice PDF taken from the SEI; Referência = month/year of "Período" written on the invoice; Histórico do contrato = the most recent termo.
+- [x] D32 – Empenho balance (01/12/2026, user): when "Saldo Empenho a Liquidar" is lower than the invoice value, warn "saldo do empenho insuficiente" but still create the IC; when the balance is not shown, skip the check.
+- [x] D33 – Tributações, Atestado Por, TRD, Informações Complementares stay blank (Finance fills them); "Optante pelo simples" must be filled (from the Simples Nacional lookup or the invoice).
+- [ ] D34 – Items of a continuing contract with several items (e.g. 144270: 2 night posts + 1 day post): the user usually splits the invoice value among the items; rule not defined yet. Needed: how the value is split (per post, per the contract's unit values?).
+- [ ] D35 – Tipo Lista (kind of expense: Fornecimento de bens, Locações, Pequenos credores, Prestação de serviços, Realização de obras, Vinculações específicas). Suggestion: services contract = Prestação de serviços, materials (empenho) = Fornecimento de bens, saved with the contract ID.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
 ## 4. Decided rules
@@ -63,18 +78,18 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - Sites: `contratos.sistema.gov.br` (new **optional** permission, off by default, explained in the settings) and the SEI process screen.
 - Data read: invoice, ateste, empenho, list of ICs. Written: IC in Contratos.gov.br; PDF in the SEI Anexo.
 - Screens: settings (links process → ID), SEI bar button, summary window, notices on the site.
-- Samples (`ferramentas-de-teste/paginas-contratos-instrumento-cobranca/`, outside git): file 1 = list page **without rows** (columns and filters readable; rows come from `…/instrumento-cobranca/search`); file 2 = Cloudflare error page (only its `instrumento-cobranca.js` is useful). Still needed, copied with F12: `formulario.html` (6 tabs), `lista.html` (with rows), `ver.html`, and an invoice + empenho + ateste of an empenho substitutivo with two or more subelementos, and `formulario-substitutivo.html` (form with an item added in the Itens tab). Saving the page with Ctrl+S fails: use F12 > copy outer HTML, without saving the form on the site.
+- Samples (01/12/2026, user): the site changed in the last two weeks, so **only pages saved from 01/12/2026 on count**, in `ferramentas-de-teste/paginas-contratos-ic-2026-12/` (outside git); the older folders `paginas-contratos-instrumento-cobranca/` and `paginas-contratos-empenhos/` are outdated (kept, not used). Needed, copied with F12 > Inspector > right-click `<html>` > Copiar > HTML externo, without saving the form on the site: `contrato.html` (a contract's own page, D23), `formulario.html` (create page; ideally one copy per tab after clicking it), `lista.html` (IC list with rows), `ver.html` (an IC's "Ver" page), and for substitutivos `formulario-substitutivo.html` (form with an item added in the Itens tab) plus an invoice + empenho + ateste with two or more subelementos.
 
 ## 6. Stages
 
 Provisional, to review after the open decisions (continuing contracts first, as they are simpler):
 
-- [ ] Stage 1 – Optional permission and process → ID links in the settings
-- [ ] Stage 2 – SEI button and checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
-- [ ] Stage 3 – Fill the 6 tabs without saving (Crítico)
-- [ ] Stage 3b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico)
-- [ ] Stage 4 – Summary, save and find the new IC (Crítico)
-- [ ] Stage 5 – PDF into the SEI Anexo (Crítico)
+- [ ] Stage 1 – Optional permission; process → ID links learned on the contract page (D23) and typed in the settings; SEI button opens `…/<id>/instrumento-cobranca/create` on the right ID (D24)
+- [ ] Stage 2 – Missing IC PDF (D26, D27): find empty Anexos and invoices without an Anexo, find the IC on the site by invoice number, PDF into the SEI Anexo (Crítico)
+- [ ] Stage 3 – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
+- [ ] Stage 4 – Fill the 6 tabs without saving (Crítico)
+- [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico)
+- [ ] Stage 5 – Summary, save, find the new IC and attach its PDF (reuses stage 2) (Crítico)
 - [ ] Stage 6 – Help page and "Ajuda" buttons (D22)
 - [ ] Stage 7 – README, rules, tests, end of the improvement
 

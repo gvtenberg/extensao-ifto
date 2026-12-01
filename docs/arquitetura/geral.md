@@ -11,6 +11,8 @@ Search by file name (`grep`). Index: `../arquitetura.md`.
 | `fundo/busca-simples.js` | (v0.38.0, from fundo.js) Simples Nacional phase in the same tab (v0.17.2; head office when a branch is refused). |
 | `fundo/copia-downloads.js` | (v0.38.0, from fundo.js) Copy of a PDF in Downloads, only with its switch on (`copiaSicaf`, `copiaConsulta`). |
 | `fundo/compras-ifto.js` | (v0.38.0, from fundo.js; v0.19.0 to v0.21.0) Compras IFTO: injects the bridge (only with the permission), keeps the pieces (`comprasPeca`), opens the editor window and runs `editor-preencher.js` (`comprasPreencher`, task `comprasTarefa`), answers the SEI tab (`comprasResultado`). |
+| `fundo/impressao.js` | (v0.39.0) Print in landscape on other sites: with the optional permission `*://*/*`, injects `sites/impressao/paisagem.js` into each web page that finishes loading. |
+| `sites/impressao/paisagem.js` | (v0.39.0) Adds `@page { size: auto }` at the end of the page (again before printing) so the browser shows Portrait/Landscape; *.sistema.gov.br by the manifest, other sites by the background. |
 | `fundo/editor.js` | (v0.38.0, from fundo.js) Puts code into the SEI editor page (MAIN world) and runs it (`rodarNoEditor`): tables, numbering, boxes, AGU, typing, styles, auto-save, spacing, MINUTA, check, date. |
 | `sites/simples-nacional/consulta.js` | Simples Nacional "Consulta Optantes" page (injected, v0.17.2): types the CNPJ, Consultar, notice for the site check, "Mais informações", reads the result, makes the text PDF and sends it to the background; back to the form for the next CNPJ |
 | `sites/sicaf/consulta.js` | SICAF "Situação do Fornecedor" page (injected): searches the CNPJ and catches the PDF (v0.13.0) |

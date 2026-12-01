@@ -3,6 +3,8 @@
 // A ponte entra na página do Compras IFTO só com a permissão opcional dada (D2): a cada página que termina
 // de abrir e logo depois que a pessoa permite (abas já abertas).
 async function porPonte (idDaAba) {
+  // v0.39.0: só com a permissão do próprio Compras IFTO (não basta "todos os sites", da impressão).
+  if (!(await globalThis.ExtensaoIFTO.impressao.temAcessoProprio(navegador, compras.ORIGENS_COMPRAS, 'comprasIfto'))) return
   try {
     await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/compras-ifto.js', 'sites/compras-ifto/ponte.js'] })
   } catch (erro) {
