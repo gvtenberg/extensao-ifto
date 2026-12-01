@@ -6,6 +6,8 @@
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
+Site navigation, login and form fields: `instrumento-cobranca-site.md`.
+
 ## 1. Goal (what for)
 
 Third CGOC payment document: register one Instrumento de Cobrança (IC) per invoice in Contratos.gov.br (even for two invoices of one company), and attach its PDF to the blank "Anexo Instrumento de Cobrança NF nº …" the extension already creates in the SEI. Starts with contracts and "empenhos substitutivos de contrato" whose Contratos.gov.br ID is known.

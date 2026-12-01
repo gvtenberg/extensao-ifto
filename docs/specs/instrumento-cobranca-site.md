@@ -1,0 +1,45 @@
+# Instrumento de Cobrança: the Contratos.gov.br site
+
+**Sections**: Samples · Login · Reaching the IC list · Unidades Descentralizadas · IC form fields · Still unknown
+
+Part of `instrumento-cobranca.md` (decisions and stages live there). Read from pages saved on 01/12/2026, after the site update.
+
+## Samples
+
+- `ferramentas-de-teste/paginas-contratos-ic-2026-12/` (outside git); older folders are outdated (site updated in late Nov 2026). Two files saved on 01/12/2026 landed in the old folder `paginas-contratos-instrumento-cobranca/` (`Contratos.gov.br.html`, `Adicionar Instrumentos de cobrança __ Contratos.gov.br.html`): they count as new.
+- SEI: `ferramentas-de-teste/paginas-sei/SEI - 23236.010039_2022-91.html`: the tree has "Anexo Instrumento de Cobrança NF nº 2026 1238 (3400100)" with the empty-document icon (`documento_sem_conteudo.svg`): the PDF of contract 144270's IC goes there.
+
+## Login
+
+- Not logged in: `https://contratos.comprasnet.gov.br/login` (`Entrar __ Contratos.gov.br.html`) → button `#acessogov` "Entrar com gov.br" → Gov.br page, same as the SICAF: "Certificado digital em nuvem" → SerproID → QR code page `serproid.serpro.gov.br/oauth/…` → user types the code → `https://contratos.comprasnet.gov.br/inicio` (`Contratos.gov.br.html`), UASG 158131.
+- Two domains: `contratos.comprasnet.gov.br` (login, `gescon`) and `contratos.sistema.gov.br` (`meus-contratos`). The permission must cover both.
+- Opening `…/meus-contratos/<id>/instrumento-cobranca/` directly may show the login page (instability during the update); clicking login opened it without a new login.
+
+## Reaching the IC list
+
+- Direct: `https://contratos.sistema.gov.br/meus-contratos/<id>/instrumento-cobranca/`.
+- By menu: "Gestão contratual" → "Contratos" → "Remover Filtros" (`https://contratos.comprasnet.gov.br/gescon/contrato`); the search box takes empenho number, CNPJ, contract number, ID or company name (`pagina-pesquisa-contrato-pelo-id-144270.html`); the contract's gear button "Mais" opens its actions (`drop-down-opcoes-contrato.html`); "Instrumentos de Cobrança" = `https://contratos.comprasnet.gov.br/autenticarautomatica-v2?destino=meus-contratos%2F<id>%2Finstrumento-cobranca`. Usable to learn the ID from CNPJ, contract or empenho (D23).
+- List: `Instrumentos de cobrança __ Contratos.gov.br.html`, `lista-ic-contrato-144270.html`. "Cadastrar instrumento de cobrança" → `…/<id>/instrumento-cobranca/create` (`Adicionar Instrumentos de cobrança __ Contratos.gov.br.html`, `abas-ic-contrato-144270.html`).
+
+## Unidades Descentralizadas
+
+Contracts of the empenho type (empenho substitutivo): before the IC, Campus Palmas must be a descentralized unit, otherwise Palmas' Finance cannot find the IC in the financeiro module.
+- Actions menu "Unidades Descentralizadas" → `https://contratos.comprasnet.gov.br/gescon/contrato/<id>/contratounidadedescentralizada` (`Unidades Descentralizadas __ Contratos.gov.br.html`, `UnidadesDescentralizadas.html`). 144270 already has Palmas.
+- Missing: "Adicionar unidades" → `…/contratounidadedescentralizada/create` (`Adicionar unidades __ Contratos.gov.br.html`) → type 158336 (`pagina-pesquisa-unidade-descentralizada-158336.html`) → pick "158336 - IFTO/CAMPUS PALMAS" → "Salvar e voltar". Writes to an official system: needs the user's confirmation (link with `empenho-substitutivo.md`).
+
+## IC form fields
+
+Form `…/create`, 6 tabs (`#tab_dados-basicos`, `#tab_itens`, `#tab_trd`, `#tab_outras-informacoes`, `#tab_tributacoes`, `#tab_liquidacao`); `*` = required. Every tab repeats the contract header (Unidade, Contrato, Fornecedor, Contratante, Amparo Legal, Nº Processo de Contratação, Vigência, Objeto): read-only, useful to check the contract and CNPJ. Hidden: `contrato_id`, `fornecedor_id`, `situacao=PEN`, `ugDescentralizada`, `dataLimiteDias=10`.
+
+- **Dados básicos:** Unidade do Instrumento de Cobrança* (`unidade_id`, select; "158336 - IFTO/CAMPUS PALMAS" = value 9298) · Número Processo Sei (`processo`, came filled with 23235.005358/2021-11, the contracting process) · Tipo Lista (`tipolistafatura_id`: Fornecimento de bens, Locações, Pequenos credores, Prestação de serviços, Realização de obras, Vinculações específicas) · Tipo de Instrumento de Cobrança (`tipo_de_instrumento_de_cobranca_id`: Nota Fiscal Eletrônica, Nota Fiscal, Fatura, Apólice de Seguro, Boleto, Guia de Recolhimento, Multa, …) · Dt. Emissão* (`emissao`, dd/mm/aaaa) · Número* (`numero`) · Série (`serie`) · Chave NFE (`chave_nfe`) · Arquivo do Instrumento de Cobrança (`arquivo_do_instrumento_de_cobranca`, file).
+- **Itens:** Glosa (`glosa`) · Descontar glosa do valor total? (`descontar_glosa`, Não/Sim) · Juros (`juros`) · Multa (`multa`) · Histórico do contrato* (`contratohistorico_id`: termos aditivos/apostilamentos with dates) · Itens do histórico* (`contratoitem_id`, filled after the histórico) · item rows: Item, Valor unitário*, Quantidade*, Valor total*, País de fabricação*.
+- **TRD** (termo de recebimento definitivo): table Situação, Número, Valor of the TRD; checkbox "selecionar todos".
+- **Outras informações:** Repactuação? (`repactuacao`, Não/Sim) · Referência* (`contratofaturasmesano`, repeatable: month/year) · Empenhos* (`contratofaturasempenhos`, repeatable) · Informações Complementares (`infcomplementar`) · Arquivo Complementar (file).
+- **Tributações:** Optante pelo simples (`optante_simples`, Não/Sim) · tax rows (`contratofaturatributacao`, repeatable).
+- **Liquidação:** Dt. Recebimento* (`protocolo`) · Dt. Liquidação de Despesa* (`ateste`) · Dt. Limite Pagamento* (`vencimento`) · Justificativa Dt. Limite Pagamento* (`justificativa_vencimento_id`: Art. 9º incisos I–V, Outra; "Outro:" text) · Atestado Por (`contratofaturaateste`, repeatable).
+- Buttons: save (`_save_action=save_action_one`).
+
+## Still unknown
+
+- Sub-fields of the repeatable groups (Referência, Empenhos, Tributações, Atestado Por, item rows) appear only after clicking their "+" button: copy the form again after adding one row in each.
+- Where each value comes from (D9): the user will describe.
