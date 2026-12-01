@@ -712,3 +712,12 @@ E: A aba do Contratos.gov.br abre, mostra o aviso da extensão e fecha sozinha. 
 ### T335 – Buscar de novo um SICAF que já está no processo (v0.40.0)
 F: Num processo com nota que já tem Sicaf e Consulta, mas sem Instrumento de Cobrança, abra a janela das notas, marque também "SICAF" e clique no botão.
 E: A extensão busca o SICAF de novo e, no fim, oferece incluir um novo Sicaf com o PDF de hoje (o antigo continua no processo).
+### T336 – Botão Instrumento de Cobrança: nota que já tem Instrumento (v0.40.0) (Crítico)
+F: No processo 23236.010039/2022-91 (nota 1238, Instrumento já cadastrado no site e Anexo sem PDF), clique em "Instrumento de Cobrança" na barra. Entre no Contratos.gov.br se pedir. Depois clique em "Pôr o PDF no Anexo".
+E: A janela diz que a nota já tem Instrumento de Cobrança (número, situação e valor), não oferece abrir o cadastro e mostra "Ver o PDF". Depois do clique, o Anexo que já estava no processo ganha o PDF e mantém o nome.
+### T337 – Botão Instrumento de Cobrança: nota nova conferida (v0.40.0)
+F: Num processo com contrato salvo e uma nota ainda sem Instrumento de Cobrança no site, clique em "Instrumento de Cobrança". Com duas ou mais notas, escolha uma.
+E: A janela mostra "A nota ainda não tem Instrumento de Cobrança no Contratos.gov.br" e o resultado da conferência (ou "Nota, ateste e contrato conferem"); "Abrir o cadastro" abre a tela de cadastro do contrato.
+### T338 – CNPJ ou valor diferente pede duas confirmações (v0.40.0)
+F: Num processo cuja nota tem valor ou CNPJ diferente do ateste (ou o contrato salvo é de outra empresa), clique em "Abrir o cadastro" (botão Instrumento de Cobrança) ou em "Buscar SICAF e Simples" (janela das notas) três vezes.
+E: 1º clique: aviso vermelho e botão "Continuar mesmo assim". 2º clique: o aviso aparece de novo com as diferenças e o botão "Sim, continuar mesmo assim". Só o 3º clique segue. Com outra diferença em vermelho (ex.: número da nota), basta o 2º clique.

@@ -207,3 +207,32 @@ test('instrumento de cobrança: Anexo com nome e sem PDF recebe o PDF (mantém o
   nota.anexoSemPdf = { ...nota.anexoSemPdf, linkAlterar: null }
   assert.deepEqual(sicaf.documentosParaIncluir([fornecedor], oQue), [])
 })
+
+// v0.40.0 (spec instrumento-cobranca, etapa 3): conferências com aviso duplo (D14, D15).
+test('instrumento de cobrança: CNPJ da nota × contrato salvo (diferente = vermelho com duas confirmações)', () => {
+  assert.deepEqual(ic.conferirContrato(RG, '13019295000270'), [])
+  const diferente = ic.conferirContrato(RG, '07783734000133')
+  assert.equal(diferente.length, 1)
+  assert.equal(diferente[0].nivel, 'vermelho')
+  assert.equal(diferente[0].duplo, true)
+  assert.match(diferente[0].texto, /nota 07\.783\.734\/0001-33, contrato 00011\/2022, RG SEGURANCA E VIGILANCIA LTDA 13\.019\.295\/0002-70/)
+  assert.equal(ic.conferirContrato({ ...RG, cnpj: '' }, '07783734000133')[0].nivel, 'amarelo')
+  assert.equal(ic.conferirContrato(RG, null)[0].nivel, 'amarelo')
+  assert.deepEqual(ic.conferirContrato(null, '1'), [])
+})
+
+test('instrumento de cobrança: quantas confirmações os avisos pedem (CNPJ ou valor = 2)', () => {
+  assert.equal(sicaf.confirmacoesNecessarias([]), 0)
+  assert.equal(sicaf.confirmacoesNecessarias([{ nivel: 'amarelo', texto: 'x' }]), 0)
+  assert.equal(sicaf.confirmacoesNecessarias([{ nivel: 'vermelho', texto: 'x' }]), 1)
+  assert.equal(sicaf.confirmacoesNecessarias([{ nivel: 'vermelho', texto: 'x' }, { nivel: 'vermelho', duplo: true, texto: 'y' }]), 2)
+  // Na nota × ateste, CNPJ e valor diferentes são "duplos"; número diferente, não.
+  const texto = 'NOTA FISCAL Prestador 07.783.734/0001-33 Tomador 10.742.006/0003-50 Número 55 Valor R$ 100,00 '.repeat(2)
+  const ateste = { empresa: '', cnpj: '13019295000270', notas: ['55'], seis: [], empenhos: [], valores: ['200,00'] }
+  const avisos = sicaf.conferirNota(texto, ateste).avisos.filter(aviso => aviso.nivel === 'vermelho')
+  assert.ok(avisos.find(aviso => /^CNPJ diferente/.test(aviso.texto)).duplo)
+  assert.ok(avisos.find(aviso => /^Valor do ateste/.test(aviso.texto)).duplo)
+  const soNumero = sicaf.conferirNota(texto, { ...ateste, cnpj: '07783734000133', valores: ['100,00'], notas: ['56'] }).avisos.filter(aviso => aviso.nivel === 'vermelho')
+  assert.equal(soNumero.length, 1)
+  assert.equal(soNumero[0].duplo, undefined)
+})

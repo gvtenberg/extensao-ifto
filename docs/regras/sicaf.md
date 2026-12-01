@@ -31,7 +31,7 @@ Decided on 13/11/2026 (spec `specs/feitas/sicaf-automatico.md`, v0.10.0 to v0.15
 
 - D1/D8: the **invoice PDF is the reference** (ateste and Folha are typed by hand). Supplier CNPJ = first formatted CNPJ with valid check digits that is not IFTO's (10.742.006/…); the issuer comes first, a carrier may come later.
 - Checked: buyer is Campus Palmas **10.742.006/0003-50** (another 10.742.006/… = another IFTO unit); ateste × invoice: CNPJ, invoice number, value (R$), empenho (only when the invoice mentions one) and company name. Comparison ignores dots, leading zeros, accents and case; names accept abbreviations ("SERV." = "SERVIÇOS").
-- D9: different CNPJ, number, value or empenho, another IFTO unit or no Campus Palmas CNPJ → **red**, needs a second click "Continuar mesmo assim"; company name difference → **yellow** notice only.
+- D9: different CNPJ, number, value or empenho, another IFTO unit or no Campus Palmas CNPJ → **red**, needs a second click "Continuar mesmo assim"; company name difference → **yellow** notice only. (v0.40.0, D15 of `specs/instrumento-cobranca.md`) Different CNPJ or value needs **two** confirmations: the warning appears again with the differences and "Sim, continuar mesmo assim".
 - Scanned invoice (no text) or different CNPJs: the user picks (invoice or ateste CNPJ) or types the CNPJ.
 
 ## SICAF search

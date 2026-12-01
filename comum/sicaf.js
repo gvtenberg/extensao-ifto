@@ -312,7 +312,8 @@
   // v0.29.3 (T160): avisos curtos; o botão "Ver a nota" já fica na linha da nota.
   function conferirNota (texto, ateste, { naoLeu = false } = {}) {
     const avisos = []
-    const vermelho = mensagem => avisos.push({ nivel: 'vermelho', texto: mensagem })
+    // v0.40.0 (spec instrumento-cobranca, D14, D15): CNPJ ou valor diferente pede duas confirmações ("duplo").
+    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
     const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
     const semTexto = notaSemTexto(texto)
     const daNota = semTexto ? [] : cnpjsDaNota(texto)
@@ -339,7 +340,7 @@
     }
     let escolher = !cnpj
     if (ateste.cnpj && cnpj && ateste.cnpj !== cnpj) {
-      vermelho(`CNPJ diferente: nota ${formatarCnpj(cnpj)}, ateste ${formatarCnpj(ateste.cnpj)}.`)
+      vermelho(`CNPJ diferente: nota ${formatarCnpj(cnpj)}, ateste ${formatarCnpj(ateste.cnpj)}.`, true)
       escolher = true
     }
     if (!ateste.cnpj) amarelo('O ateste não tem o CNPJ da empresa.')
@@ -348,13 +349,21 @@
     if (faltaNumero.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não aparece na nota.`)
     if (ateste.notas.length > 1 && faltaNumero.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) aparece na nota.`)
     const valores = valoresDoTexto(texto)
-    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) vermelho(`Valor do ateste (R$ ${ateste.valores.join(', R$ ')}) não aparece na nota.`)
+    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) vermelho(`Valor do ateste (R$ ${ateste.valores.join(', R$ ')}) não aparece na nota.`, true)
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {
       vermelho(`Empenho diferente: nota ${empenhosDaNota[0]}, ateste ${ateste.empenhos.join(', ')}.`)
     }
     if (ateste.empresa && !nomeNoTexto(ateste.empresa, texto)) amarelo(`Nome da empresa do ateste ("${ateste.empresa}") não aparece igual na nota.`)
     return { cnpj, escolher, opcoes, avisos }
+  }
+
+  // v0.40.0 (D14, D15): quantas confirmações os avisos pedem antes de seguir: vermelho de CNPJ ou valor = 2 (o
+  // aviso aparece duas vezes); outro vermelho = 1; sem vermelho = 0.
+  function confirmacoesNecessarias (avisos) {
+    const vermelhos = (avisos || []).filter(aviso => aviso && aviso.nivel === 'vermelho')
+    if (vermelhos.some(aviso => aviso.duplo)) return 2
+    return vermelhos.length ? 1 : 0
   }
 
   // Um conjunto por fornecedor (CNPJ), na ordem das notas.
@@ -690,7 +699,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
-    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, agruparPorFornecedor,
+    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro

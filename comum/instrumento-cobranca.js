@@ -178,7 +178,20 @@
     return doCnpj.length ? doCnpj : doProcesso
   }
 
-  const api = { enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // ---------- Etapa 3 (v0.40.0): conferências antes do cadastro, sem escrever nada (D14) ----------
+  // CNPJ da nota × CNPJ do contrato salvo: diferente = o pagamento iria para o contrato de outra empresa;
+  // vermelho com duas confirmações. Contrato sem CNPJ salvo (digitado nas configurações): amarelo.
+  function conferirContrato (contrato, cnpj) {
+    if (!contrato) return []
+    const nome = [contrato.contrato && 'contrato ' + contrato.contrato, contrato.fornecedor].filter(Boolean).join(', ') || 'contrato ID ' + contrato.id
+    if (!contrato.cnpj) return [{ nivel: 'amarelo', texto: `O ${nome} foi salvo sem o CNPJ: confira se é da empresa da nota. Para guardar o CNPJ, abra a tela de cadastro do contrato no site e salve de novo.` }]
+    if (!cnpj) return [{ nivel: 'amarelo', texto: `Não achei o CNPJ da nota para conferir com o do ${nome} (${contrato.cnpj}).` }]
+    if (soDigitos(cnpj) === soDigitos(contrato.cnpj)) return []
+    const formatar = valor => soDigitos(valor).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+    return [{ nivel: 'vermelho', duplo: true, texto: `CNPJ da nota diferente do contrato: nota ${formatar(cnpj)}, ${nome} ${formatar(contrato.cnpj)}. O pagamento ficaria registrado no contrato de outra empresa.` }]
+  }
+
+  const api = { enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

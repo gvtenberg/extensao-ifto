@@ -280,12 +280,13 @@
   // ---------- Instrumento de Cobrança já cadastrado (v0.40.0, spec instrumento-cobranca, etapa 2) ----------
   // Para cada nota sem o PDF do Instrumento no Anexo: procura no Contratos.gov.br, nos contratos salvos para o
   // processo (D24), pelo número da nota (D12, D26). Achou: nota.ic (PDF da página "Visualizar"); não: nota.icErro.
-  async function buscarIcs (fornecedores, processo) {
+  // soEstes: só estes contratos (botão "Instrumento de Cobrança", contrato já escolhido).
+  async function buscarIcs (fornecedores, processo, soEstes = null) {
     const porContrato = new Map()
     for (const fornecedor of fornecedores) {
       for (const nota of fornecedor.notas || []) {
         if (nota.anexoFeito || nota.ic) continue
-        const contratos = regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
+        const contratos = soEstes || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
         if (!contratos.length) { nota.icErro = 'Nenhum contrato do Contratos.gov.br salvo para este processo. Clique em "Instrumento de Cobrança" na barra da extensão para salvar.'; continue }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
         const ateste = nota.ateste
@@ -300,7 +301,7 @@
     const todas = fornecedores.flatMap(fornecedor => fornecedor.notas || []).filter(nota => [...porContrato.values()].flat().some(pedido => pedido.notaId === nota.id))
     const alerta = criar('p', { className: 'aviso amarelo', hidden: true, textContent: 'O Contratos.gov.br não responde há mais de 45 segundos. Se você está entrando com o gov.br, termine a entrada; se não, clique em "Pular o Contratos.gov.br".' })
     const aberta = janela.abrir({
-      titulo: 'Instrumento de Cobrança',
+      titulo: 'Procurando no Contratos.gov.br',
       conteudo: [
         criar('p', { textContent: `Procurando no Contratos.gov.br o Instrumento de Cobrança ${todas.length === 1 ? 'da nota ' + (todas[0].numeroIc || '') : 'de ' + todas.length + ' notas'}…` }),
         criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá.' }),
@@ -329,10 +330,14 @@
     for (const nota of todas) {
       const achado = resultados[nota.id] || { erro: 'O Contratos.gov.br não respondeu.' }
       if (achado.arquivo) nota.ic = { bytes: regras.deBase64(achado.arquivo), nomeDoArquivo: achado.nomeDoArquivo, numero: achado.numero, situacao: achado.situacao, valor: achado.valor }
-      else if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
+      else if (achado.nenhum) nota.icNenhum = true
+      if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
       else nota.icErro = achado.erro || 'O Contratos.gov.br não respondeu.'
     }
   }
+  // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
+  // das notas, a mesma conferência com o ateste e a mesma busca no site.
+  ExtensaoIFTO.notasDoProcesso = { analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
   // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
   function linhasDoIc (fornecedor) {
     return (fornecedor.notas || []).filter(nota => nota.ic || nota.icErro).map(nota => nota.ic
@@ -677,7 +682,8 @@
     for (const nota of notas) if (nota.marcada === undefined) nota.marcada = true
     const marcadas = () => notas.filter(nota => nota.marcada)
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.' })
-    let confirmouVermelho = false
+    // v0.40.0 (D15): CNPJ ou valor diferente pede duas confirmações; os outros vermelhos, uma.
+    let confirmouVermelho = 0
     let aberta = null
     // v0.38.0 (usuário, 27/11/2026): o que incluir. SICAF, Simples e Instrumento de Cobrança vêm marcados
     // (servem a quase todo processo); a escolha fica ao voltar para esta janela.
@@ -692,7 +698,7 @@
     const algumaEscolha = () => Object.values(escolhas).some(Boolean)
     const textoDoBotao = () => marcadas().length ? regras.textoDaBusca(marcadas(), oQueMarcado()) : BUSCAR.tudo
     const aoMarcar = () => {
-      confirmouVermelho = false
+      confirmouVermelho = 0
       alerta.hidden = true
       const botao = aberta && aberta.botoes[1]
       if (botao) { botao.textContent = textoDoBotao(); botao.className = 'acao principal'; botao.disabled = !marcadas().length || !algumaEscolha() }
@@ -734,11 +740,14 @@
               alerta.textContent = 'Escolha ou digite o CNPJ do fornecedor da nota ' + semCnpj.map(nota => nota.numero || '?').join(', ') + '.'
               return
             }
-            if (escolhidas.some(nota => nota.avisos.some(aviso => aviso.nivel === 'vermelho')) && !confirmouVermelho) {
-              confirmouVermelho = true
+            const vermelhos = escolhidas.flatMap(nota => nota.avisos.filter(aviso => aviso.nivel === 'vermelho').map(aviso => `Nota ${nota.numero || '?'}: ${aviso.texto}`))
+            if (confirmouVermelho < regras.confirmacoesNecessarias(escolhidas.flatMap(nota => nota.avisos))) {
+              confirmouVermelho++
               alerta.hidden = false
-              alerta.textContent = 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.'
-              j.botoes[1].textContent = 'Continuar mesmo assim'
+              alerta.textContent = confirmouVermelho === 1
+                ? 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.'
+                : 'Confirme de novo: CNPJ ou valor diferente pode registrar o pagamento errado. ' + vermelhos.join(' ')
+              j.botoes[1].textContent = confirmouVermelho === 1 ? 'Continuar mesmo assim' : 'Sim, continuar mesmo assim'
               j.botoes[1].className = 'acao perigo'
               return
             }

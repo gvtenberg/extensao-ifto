@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–2 done (v0.40.0, branch `rodada/v0.40.0`, not tested yet: T328–T335); next: stage 3 (stage 2b waits for saved TCU pages). Open: D29 (to test), D36 (user researching), saved TCU pages (D43)
+- **Status:** stages 1–3 done (v0.40.0, branch `rodada/v0.40.0`, not tested yet: T328–T338); next: stage 4 (stage 2b waits for saved TCU pages). Open: D29 (to test), D36 (user researching), saved TCU pages (D43)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
@@ -34,7 +34,7 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D12 – Invoice already registered: the site refuses a repeated invoice; the extension checks too and never registers again. Answer (01/12/2026): warn "Esta nota já tem Instrumento de Cobrança" and offer to put that IC's PDF into the SEI Anexo.
 - [x] D13 – UASG open on the site differs from the contract's (01/12/2026): warn and stop ("Troque a UASG para <n> no site e clique de novo"), nothing filled. Review after testing (user recalls ICs are made in the UASG that published the contract, today 158131).
 - [x] D14 – Different value or wrong CNPJ (23/11/2026): never goes on by itself; the divergence is shown very clearly (both values side by side); to go on, the user confirms **twice** (the warning appears two times). Applies to invoice × ateste, invoice × contract CNPJ (wrong CNPJ) and value higher than earlier months.
-- [x] D15 – Same two confirmations in the SICAF/Simples search, for value or CNPJ (today one extra click). Update `regras/sicaf.md` when coded; the other red warnings there stay with one extra click.
+- [x] D15 – Same two confirmations in the SICAF/Simples search, for value or CNPJ (today one extra click). Update `regras/sicaf.md` when coded; the other red warnings there stay with one extra click. Coded in v0.40.0 (stage 3). Value × earlier ICs stays postponed (D11).
 - [x] D16 – Empenho substitutivo, ateste without the empenho (23/11/2026): yellow notice "O ateste não menciona o empenho" and a list of the empenhos found in the process; the user picks (only one: preselected, still confirmed). Order of the list: empenho of the invoice's company nearest to the invoice in the tree comes first and preselected (user, 24/11/2026: there is almost always only one per company near the invoice); other cases when they come up.
 - [x] D17 – Invoice item → subelemento: the empenho lists each item under its subelemento; matched with the invoice item by description, quantity or value.
 - [x] D18 – Item not matched for sure, partial delivery, several empenhos or subelementos, discount or freight (01/12/2026): never guess; the user picks the subelemento in the summary and can only go on when the sum equals the invoice value.
@@ -96,7 +96,7 @@ Provisional, to review after the open decisions (continuing contracts first, as 
 - [x] Stage 1 (v0.40.0, 01/12/2026) – Optional permission; process → ID links saved on the create page (D40) and typed in the settings; SEI button opens `…/<id>/instrumento-cobranca/create` on the right ID (D24, D41)
 - [x] Stage 2 (v0.40.0, 01/12/2026) – Missing IC PDF (D26, D27): count empty IC Anexos (name, no PDF) and invoices without one in the bar notice; the invoices window's IC box finds the IC on the site by invoice number and puts its PDF into the Anexo (D42); boxes as D44 (Crítico)
 - [ ] Stage 2b – TCU lookup and boxes saved per contract/process (D43; needs saved TCU pages)
-- [ ] Stage 3 – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
+- [x] Stage 3 (v0.40.0, 01/12/2026) – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
 - [ ] Stage 4 – Fill the 6 tabs without saving (Crítico)
 - [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico) — **postponed** (D20)
 - [ ] Stage 5 – Summary, save, find the new IC and attach its PDF (reuses stage 2) (Crítico)
