@@ -9,6 +9,9 @@ Part of `instrumento-cobranca.md` (decisions and stages live there). Read from p
 - `ferramentas-de-teste/paginas-contratos-ic-2026-12/` (outside git); older folders are outdated (site updated in late Nov 2026). Two files saved on 01/12/2026 landed in the old folder `paginas-contratos-instrumento-cobranca/` (`Contratos.gov.br.html`, `Adicionar Instrumentos de cobrança __ Contratos.gov.br.html`): they count as new.
 - SEI: `ferramentas-de-teste/paginas-sei/SEI - 23236.010039_2022-91.html`: the tree has "Anexo Instrumento de Cobrança NF nº 2026 1238 (3400100)" with the empty-document icon (`documento_sem_conteudo.svg`): the PDF of contract 144270's IC goes there.
 
+- Invoice sample: `ferramentas-de-teste/notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf` (NFS-e Palmas, RG Segurança, contract 11/2022, period OUTUBRO/2026, R$ 42.705,02, net R$ 31.836,60, Simples Não, INSS/IR/PIS-COFINS-CSLL/ISS withheld). Text PDF. The number is not printed as text: it is inside the 50-digit "Chave de Acesso da NFS-e Nacional" (positions 24–36 = 2026000001238 = year 2026 + number 1238), hence the tree name "NF nº 2026 1238".
+- NFS-e de Palmas (user, 01/12/2026): IC "Número" = **1238** (only the sequential number); "Série" and "Chave NFE" stay **blank**.
+
 ## Login
 
 - Not logged in: `https://contratos.comprasnet.gov.br/login` (`Entrar __ Contratos.gov.br.html`) → button `#acessogov` "Entrar com gov.br" → Gov.br page, same as the SICAF: "Certificado digital em nuvem" → SerproID → QR code page `serproid.serpro.gov.br/oauth/…` → user types the code → `https://contratos.comprasnet.gov.br/inicio` (`Contratos.gov.br.html`), UASG 158131.
