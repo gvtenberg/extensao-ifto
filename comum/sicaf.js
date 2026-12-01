@@ -381,6 +381,18 @@
     return [...outros, { processo, sicaf: Boolean(escolhas.sicaf), simples: Boolean(escolhas.simples), tcu: Boolean(escolhas.tcu), anexo: Boolean(escolhas.anexo) }]
   }
 
+  // v0.40.0 (usuário, 01/12/2026): a escolha do processo é guardada sozinha ao buscar. Guarda a intenção: o botão
+  // que a pessoa não tocou fica como estava guardado (ou o padrão: SICAF, Simples e Instrumento sim; TCU não), para
+  // um botão que veio desmarcado só porque o documento já estava no processo não ficar desligado de vez.
+  // Devolve null quando a escolha é igual ao padrão (nada a guardar; esquece o processo).
+  const CAIXAS_PADRAO = { sicaf: true, simples: true, tcu: false, anexo: true }
+  function caixasParaGuardar (escolhas, tocadas, salvas) {
+    const base = salvas || CAIXAS_PADRAO
+    const intencao = {}
+    for (const chave of Object.keys(CAIXAS_PADRAO)) intencao[chave] = (tocadas || []).includes(chave) ? Boolean(escolhas[chave]) : Boolean(base[chave])
+    return Object.keys(CAIXAS_PADRAO).every(chave => intencao[chave] === CAIXAS_PADRAO[chave]) ? null : intencao
+  }
+
   // v0.40.0 (D14, D15): quantas confirmações os avisos pedem antes de seguir: vermelho de CNPJ ou valor = 2 (o
   // aviso aparece duas vezes); outro vermelho = 1; sem vermelho = 0.
   function confirmacoesNecessarias (avisos) {
@@ -724,7 +736,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
-    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, agruparPorFornecedor,
+    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro

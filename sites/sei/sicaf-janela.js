@@ -55,6 +55,9 @@
     .aviso.verde { background: #E7F2EA; color: #1E5E33; }
     label { display: grid; gap: 4px; font-size: 13px; }
     label.escolha { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+    .botoes-escolha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    button.escolher { min-height: 52px; padding: 6px 8px; border-radius: 8px; border: 1px solid #C9D1CC; background: #fff; color: #5A6660; font: inherit; font-size: 14px; line-height: 1.25; white-space: pre-line; cursor: pointer; }
+    button.escolher[aria-pressed="true"] { background: #1E5E33; border-color: #1E5E33; color: #fff; font-weight: 600; }
     input[type="text"], select { font: inherit; padding: 6px 8px; border: 1px solid #C9D1CC; border-radius: 6px; background: #fff; color: #1B2420; }
     /* v0.35.0: botões pequenos do fim da linha (lista para a direção) ficam juntos */
     .setas { flex: none; white-space: nowrap; }

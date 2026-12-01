@@ -721,15 +721,16 @@
       const temTcu = Boolean(resultado.lida) && regras.trechoPendente(resultado.lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu')
       notas.escolhas = regras.caixasIniciais(notas, { salvas, temTcu, comIc: comIc() })
       notas.inicio = { ...notas.escolhas }
-      notas.lembrar = Boolean(salvas)
+      notas.tocadas = []
     }
     const escolhas = notas.escolhas
     const oQueMarcado = () => ({ ...escolhas, icNoSite: comIc(), forcarSicaf: escolhas.sicaf && !notas.inicio.sicaf, forcarSimples: escolhas.simples && !notas.inicio.simples, forcarTcu: escolhas.tcu && !notas.inicio.tcu })
-    // Guarda (ou esquece) as caixas deste processo no clique de buscar.
+    // v0.40.0 (usuário, 01/12/2026): guarda sozinho a escolha deste processo no clique de buscar (sem caixa).
     const guardarAsCaixas = async () => {
-      if (!processo || notas.lembrar === Boolean(salvas) && !notas.lembrar) return
+      const guardar = regras.caixasParaGuardar(escolhas, notas.tocadas, salvas)
+      if (!processo || (!guardar && !salvas)) return
       const atuais = await configuracoes.lerConfiguracoes()
-      atuais.caixasPorProcesso = regras.guardarCaixas(atuais.caixasPorProcesso, processo, notas.lembrar ? escolhas : null)
+      atuais.caixasPorProcesso = regras.guardarCaixas(atuais.caixasPorProcesso, processo, guardar)
       await configuracoes.gravarConfiguracoes(atuais)
     }
     const algumaEscolha = () => Object.values(escolhas).some(Boolean)
@@ -740,25 +741,19 @@
       const botao = aberta && aberta.botoes[1]
       if (botao) { botao.textContent = textoDoBotao(); botao.className = 'acao principal'; botao.disabled = !marcadas().length || !algumaEscolha() }
     }
-    const OPCOES = [
-      ['sicaf', 'SICAF', '1 documento por empresa'],
-      ['simples', 'Simples Nacional', '1 documento por empresa'],
-      ['tcu', 'Consulta consolidada do TCU', '1 documento por empresa, com o PDF do site do TCU'],
-      ['anexo', 'Instrumento de Cobrança', comIc() ? '1 por nota; com o PDF do Contratos.gov.br quando já cadastrado' : '1 documento por nota; por enquanto, só o documento em branco']
-    ]
-    const caixas = criar('div', { className: 'cartao' }, [
-      criar('p', { className: 'apoio', textContent: 'O que incluir no processo:' }),
-      ...OPCOES.map(([chave, nome, dica]) => {
-        const caixa = criar('input', { type: 'checkbox', checked: escolhas[chave] })
-        caixa.addEventListener('change', () => { escolhas[chave] = caixa.checked; aoMarcar() })
-        return criar('label', { className: 'escolha' }, [caixa, ` ${nome} `, criar('span', { className: 'apoio', textContent: `(${dica})` })])
-      }),
-      (() => {
-        const caixa = criar('input', { type: 'checkbox', checked: notas.lembrar })
-        caixa.addEventListener('change', () => { notas.lembrar = caixa.checked })
-        return criar('label', { className: 'escolha' }, [caixa, ' Usar estas caixas sempre neste processo ', criar('span', { className: 'apoio', textContent: '(por exemplo, processo que usa o TCU no lugar do SICAF)' })])
-      })()
-    ])
+    // v0.40.0 (usuário, 01/12/2026): só botões de ligar e desligar, sem explicação (quem usa já conhece).
+    const OPCOES = [['sicaf', 'SICAF'], ['simples', 'Simples\nNacional'], ['tcu', 'Consulta\nTCU'], ['anexo', 'Instrumento\nde Cobrança']]
+    const caixas = criar('div', { className: 'botoes-escolha' }, OPCOES.map(([chave, nome]) => {
+      const botao = criar('button', { type: 'button', className: 'escolher', textContent: nome })
+      botao.setAttribute('aria-pressed', String(Boolean(escolhas[chave])))
+      botao.addEventListener('click', () => {
+        escolhas[chave] = !escolhas[chave]
+        botao.setAttribute('aria-pressed', String(escolhas[chave]))
+        if (!notas.tocadas.includes(chave)) notas.tocadas.push(chave)
+        aoMarcar()
+      })
+      return botao
+    }))
     const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
     aberta = janela.abrir({
       titulo: regras.textoDoAviso(notas, { comIc: comIc() }),

@@ -285,5 +285,10 @@ test('caixas da janela das notas: só o que falta; com caixas guardadas para o p
   assert.deepEqual(sicaf.caixasDoProcesso(lista, '23236010039202291'), { processo: '23236.010039/2022-91', ...salvas })
   assert.deepEqual(sicaf.guardarCaixas(lista, '23236.010039/2022-91', null), [])
   assert.deepEqual(sicaf.guardarCaixas([], 'abc', salvas), [])
+  // v0.40.0: guardar sozinho; botão não tocado mantém a intenção (guardada ou padrão).
+  assert.equal(sicaf.caixasParaGuardar({ sicaf: false, simples: true, tcu: false, anexo: true }, [], null), null)
+  assert.deepEqual(sicaf.caixasParaGuardar({ sicaf: false, simples: true, tcu: true, anexo: true }, ['tcu'], null), { sicaf: true, simples: true, tcu: true, anexo: true })
+  assert.deepEqual(sicaf.caixasParaGuardar({ sicaf: false, simples: false, tcu: true, anexo: true }, [], salvas), { sicaf: false, simples: true, tcu: true, anexo: true })
+  assert.equal(sicaf.caixasParaGuardar({ sicaf: true, simples: true, tcu: false, anexo: true }, ['sicaf', 'tcu'], salvas), null)
   assert.deepEqual([...PADROES.caixasPorProcesso], [])
 })
