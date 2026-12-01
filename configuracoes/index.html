@@ -77,6 +77,18 @@
               <span class="dica">Na entrada do SEI e na assinatura, o navegador volta a oferecer a senha guardada.</span></span>
           </label>
         </div>
+        <!-- v0.39.0: impressão em paisagem (comum/impressao.js). -->
+        <div class="cartao">
+          <h1>Imprimir em paisagem</h1>
+          <label class="opcao">
+            <input type="checkbox" id="impressaoPaisagem">
+            <span>Liberar a escolha Retrato/Paisagem ao imprimir
+              <span class="dica">Alguns sites travam a impressão em retrato. No Contratos.gov.br, a extensão libera a escolha da orientação e do tamanho do papel na tela de impressão do navegador. Recarregue a página (F5) depois de mudar.</span></span>
+          </label>
+          <p class="apoio">Para liberar também nos outros sites, o navegador pede permissão para a extensão funcionar em todos os sites. Ela só muda o tamanho do papel na impressão; não lê nem guarda nada das páginas.</p>
+          <p><button type="button" class="botao" id="permitirImpressao">Liberar em todos os sites</button></p>
+          <div class="aviso sucesso" id="impressaoPermitida" hidden>Liberado em todos os sites. Recarregue a página que for imprimir (F5).</div>
+        </div>
         <!-- v0.31.0: voltar ao padrão e apagar tudo o que a extensão guardou neste navegador. -->
         <div class="cartao" id="dados-extensao">
           <h1>Dados da extensão</h1>
@@ -436,6 +448,7 @@
   <script src="../comum/sicaf.js"></script>
   <script src="../comum/simples-nacional.js"></script>
   <script src="../comum/compras-ifto.js"></script>
+  <script src="../comum/impressao.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

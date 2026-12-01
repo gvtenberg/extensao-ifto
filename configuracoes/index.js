@@ -114,6 +114,15 @@
   botaoCompras.addEventListener('click', () => {
     navegador.permissions.request(pedidoCompras).then(mostrarCompras)
   })
+  // v0.39.0: impressão em paisagem em todos os sites (permissão opcional; o pedido sai direto do clique).
+  const pedidoImpressao = { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }
+  const botaoImpressao = document.getElementById('permitirImpressao')
+  const impressaoPermitida = document.getElementById('impressaoPermitida')
+  const mostrarImpressao = sim => { botaoImpressao.hidden = sim; impressaoPermitida.hidden = !sim }
+  navegador.permissions.contains(pedidoImpressao).then(mostrarImpressao)
+  botaoImpressao.addEventListener('click', () => {
+    navegador.permissions.request(pedidoImpressao).then(mostrarImpressao)
+  })
 
   // v0.21.3: entrada com SerproID no Gov.br. Ligar pede o acesso à página de entrada do Gov.br (o pedido sai
   // direto do clique); sem a permissão a opção não liga. Desligar retira o acesso.

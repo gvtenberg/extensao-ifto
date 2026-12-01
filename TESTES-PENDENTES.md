@@ -670,3 +670,15 @@ E: A lista mostra, por empresa, Sicaf, Consulta Simples Nacional, "Consulta Cons
 ### T323 – SICAF, Simples e editor depois da divisão do fundo (v0.38.1)
 F: Faça uma busca de SICAF e Simples numa nota (até a janela de incluir, sem incluir); depois abra um documento no editor e use um botão da extensão (por exemplo, "Corrigir timbre").
 E: Tudo funciona como antes (a parte de trás da extensão foi dividida em arquivos menores; nada muda na tela). Se algo parar, copie as linhas "[extensão IFTO]" do console (F12 > Console) e cole aqui.
+
+## Imprimir em paisagem (v0.39.0)
+> Instale a versão nova. Se o Firefox pedir permissão para o site Contratos.gov.br, aceite.
+### T324 – Paisagem no Contratos.gov.br (v0.39.0)
+F: No Contratos.gov.br, abra "Visualizar Solicitar adesão" e aperte Ctrl+P.
+E: A tela de impressão mostra a escolha Retrato/Paisagem; em Paisagem, a página sai deitada.
+### T325 – Desligar a impressão em paisagem (v0.39.0)
+F: Nas configurações da extensão (Geral), desmarque "Liberar a escolha Retrato/Paisagem ao imprimir", recarregue a página do Contratos.gov.br (F5) e aperte Ctrl+P. Depois marque de novo.
+E: Desmarcada, a tela de impressão volta a ser só como o site quer (sem Retrato/Paisagem).
+### T326 – Liberar em todos os sites (v0.39.0)
+F: Nas configurações (Geral), clique em "Liberar em todos os sites" e aceite o pedido do navegador. Abra outro site que só imprime em retrato, recarregue (F5) e aperte Ctrl+P.
+E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tela de impressão mostra Retrato/Paisagem.
