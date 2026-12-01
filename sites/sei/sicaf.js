@@ -739,10 +739,13 @@
       confirmouVermelho = 0
       alerta.hidden = true
       const botao = aberta && aberta.botoes[1]
-      if (botao) { botao.textContent = textoDoBotao(); botao.className = 'acao principal'; botao.disabled = !marcadas().length || !algumaEscolha() }
+      // v0.40.0 (usuário, 01/12/2026): os 4 botões desligados = botão de buscar cinza, com o que fazer.
+      if (botao) { botao.textContent = algumaEscolha() ? textoDoBotao() : 'Ligue pelo menos um documento'; botao.className = algumaEscolha() ? 'acao principal' : 'acao'; botao.disabled = !marcadas().length || !algumaEscolha() }
     }
     // v0.40.0 (usuário, 01/12/2026): só botões de ligar e desligar, sem explicação (quem usa já conhece).
     const OPCOES = [['sicaf', 'SICAF'], ['simples', 'Simples\nNacional'], ['tcu', 'Consulta\nTCU'], ['anexo', 'Instrumento\nde Cobrança']]
+    // v0.40.0 (usuário, 01/12/2026): avisa quando os botões vieram da escolha guardada (some ao mudar um botão).
+    const guardado = criar('p', { className: 'guardado', textContent: 'Guardado para este processo', hidden: !salvas || notas.tocadas.length > 0 })
     const caixas = criar('div', { className: 'botoes-escolha' }, OPCOES.map(([chave, nome]) => {
       const botao = criar('button', { type: 'button', className: 'escolher', textContent: nome })
       botao.setAttribute('aria-pressed', String(Boolean(escolhas[chave])))
@@ -750,6 +753,7 @@
         escolhas[chave] = !escolhas[chave]
         botao.setAttribute('aria-pressed', String(escolhas[chave]))
         if (!notas.tocadas.includes(chave)) notas.tocadas.push(chave)
+        guardado.hidden = true
         aoMarcar()
       })
       return botao
@@ -759,6 +763,7 @@
       titulo: regras.textoDoAviso(notas, { comIc: comIc() }),
       conteudo: [
         caixas,
+        guardado,
         criar('p', { className: 'apoio', textContent: 'Notas depois da última Folha de Encaminhamento, conferidas com o ateste. Desmarque a nota que não deve entrar na busca (por exemplo, uma nota cancelada).' }),
         ...cartoes,
         alerta

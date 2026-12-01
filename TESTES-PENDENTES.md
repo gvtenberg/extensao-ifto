@@ -726,7 +726,7 @@ F: Configurações › SICAF e Simples › clique em "Permitir acesso ao Compras
 E: Nenhuma aba do TCU abre; a janela "Consultando o TCU" aparece por alguns segundos. O PDF é o mesmo do botão "Baixar PDF" do site. A Consulta Consolidada TCU entra no processo com o PDF e o nome da empresa. Se um cadastro (ex.: CNJ) estiver fora do ar, aparece um aviso amarelo com "Consultar à mão".
 ### T340 – Botões da janela das notas e escolha guardada no processo (v0.40.0)
 F: Abra a janela das notas (clique no aviso da barra). Clique em "SICAF" para desligar e em "Consulta TCU" para ligar, clique no botão de buscar e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
-E: Aparecem só 4 botões (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), verdes quando ligados, sem textos de explicação. Na segunda vez, voltam como você deixou (SICAF desligado, TCU ligado), mas só ligados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm ligados SICAF, Simples e Instrumento (só os que faltam).
+E: Aparecem só 4 botões (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), verdes quando ligados, sem textos de explicação. Na segunda vez, voltam como você deixou (SICAF desligado, TCU ligado), mas só ligados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm ligados SICAF, Simples e Instrumento (só os que faltam). Na segunda vez aparece "Guardado para este processo" embaixo dos botões. Desligando os 4 botões, o botão de buscar fica cinza com "Ligue pelo menos um documento".
 
 ### T341 – Pausas de 1 segundo na busca do SICAF (v0.40.0)
 F: Faça uma busca do SICAF de uma nota, do login até o PDF.
