@@ -32,6 +32,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
    - With alternatives, ask through the **choice window** (up to 4 questions at a time; the suggestion first; each question self-explanatory). Plain text only when there are no options.
 3. **Execute** (`/etapa <spec> <n>`): read only the spec and what it points to. When done: tests, version, history, Status, commit and stage checked.
 4. **End of the improvement:** rules to `docs/regras/`, the line leaves `melhorias-futuras.md`/`ideias.md`, spec to `docs/specs/feitas/`.
+- **Model per phase** (01/12/2026, user; this project only): plan (`/planejar`, decisions) with **Opus, medium effort**; program (`/etapa`, fixes) with **Sonnet, medium effort**; review with **Opus, medium effort**. If the model in use is not the right one for the phase, tell the user in one line to type `/model opus` or `/model sonnet` before going on.
 - Small fixes and test fixes do not need a spec.
 - **Several specs at the same time:** the user opens one chat per spec, each in its own worktree; do not start background agents for this.
 - **Manual tests** (`/testes`): the user answers on the GitHub cards.
