@@ -42,7 +42,10 @@ Form `…/create`, 6 tabs (`#tab_dados-basicos`, `#tab_itens`, `#tab_trd`, `#tab
 - **Liquidação:** Dt. Recebimento* (`protocolo`) · Dt. Liquidação de Despesa* (`ateste`) · Dt. Limite Pagamento* (`vencimento`) · Justificativa Dt. Limite Pagamento* (`justificativa_vencimento_id`: Art. 9º incisos I–V, Outra; "Outro:" text) · Atestado Por (`contratofaturaateste`, repeatable).
 - Buttons: save (`_save_action=save_action_one`).
 
+- **Repeatable groups** (`ic-preenchido-contrato-144270.html`): item row `contratofaturasitem[0][valorunitario_faturado|quantidade_faturado|valortotal_faturado|paisfabricacao_id]` ("Não se aplica"), with hidden `saldohistoricoitens_id`, `contratohistorico_id`, `quantidade`, `valorunitario` and the item text (e.g. "24015 - SERVIÇO DE VIGILÂNCIA ARMADA"); Referência `contratofaturasmesano[0][mesref|anoref|valorref]`; Empenhos `contratofaturasempenhos[0][empenho|subelemento|valorref]` (subelemento e.g. "03 - VIGILANCIA OSTENSIVA"). Hidden `valorfaturado`/`valorliquido` follow the items (42.705,02); `data_max_vencimento` is computed by the site (04/01/2027 for emission 11/11/2026?).
+- "Copy outer HTML" does **not** keep typed values (only attributes): to see a filled form, use the read-only console line in the chat of 01/12/2026 or the "Ver" page.
+
 ## Still unknown
 
-- Sub-fields of the repeatable groups (Referência, Empenhos, Tributações, Atestado Por, item rows) appear only after clicking their "+" button: copy the form again after adding one row in each.
+- Sub-fields of Tributações and Atestado Por (appear after their "+").
 - Where each value comes from (D9): the user will describe.
