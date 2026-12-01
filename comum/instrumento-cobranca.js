@@ -4,7 +4,8 @@
   const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // Acesso opcional, pedido só a quem liga a função nas configurações.
-  const ORIGENS_CONTRATOS = Object.freeze(['*://contratos.sistema.gov.br/*'])
+  // v0.40.0 (etapa 2): também contratos.comprasnet.gov.br, onde fica a entrada (login) do site.
+  const ORIGENS_CONTRATOS = Object.freeze(['*://contratos.sistema.gov.br/*', '*://contratos.comprasnet.gov.br/*'])
   const SITE = 'https://contratos.sistema.gov.br/'
   // Textos do campo "Tipo Lista" do site (D35), na ordem do site.
   const TIPOS_LISTA = Object.freeze(['FORNECIMENTO DE BENS', 'LOCAÇÕES', 'PEQUENOS CREDORES', 'PRESTAÇÃO DE SERVIÇOS', 'REALIZAÇÃO DE OBRAS', 'VINCULAÇÕES ESPECÍFICAS'])
@@ -84,7 +85,100 @@
     return lista
   }
 
-  const api = { ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // ---------- Etapa 2 (v0.40.0): PDF do Instrumento de Cobrança que já existe no site (D26, D27, D42) ----------
+  const enderecoLista = id => `${SITE}meus-contratos/${id}/instrumento-cobranca`
+  // Lista de um contrato ("…/instrumento-cobranca", com ou sem filtros); a tela de cadastro e a de ver não contam.
+  function idDaLista (endereco) {
+    const achado = /\/meus-contratos\/(\d+)\/instrumento-cobranca\/?(?:[?#]|$)/.exec(String(endereco || ''))
+    return achado ? achado[1] : null
+  }
+  const semZeros = texto => soDigitos(texto).replace(/^0+(?=\d)/, '')
+
+  // Números da coluna "Número - Série" da lista, escritos de vários jeitos ("704", "00001202", "576.1",
+  // "202400000000896" = ano + 11 números). Devolve as formas possíveis, sem zeros à esquerda.
+  function numerosDaLista (texto) {
+    const limpo = String(texto || '').trim()
+    const formas = new Set()
+    const todo = semZeros(limpo)
+    if (todo) formas.add(todo)
+    const comAno = /^(20\d{2})(\d{11})$/.exec(soDigitos(limpo))
+    if (comAno) formas.add(semZeros(comAno[2]))
+    const antes = /^\s*(\d+)/.exec(limpo)
+    if (antes) formas.add(semZeros(antes[1]))
+    return [...formas].filter(Boolean)
+  }
+  // "R$ 42.705,02" → 4270502 (centavos); sem valor: null.
+  function centavos (texto) {
+    const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/.exec(String(texto || ''))
+    return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
+  }
+
+  // Uma linha da lista: textos das colunas (cabeçalhos da tabela decidem a ordem; sem eles, a ordem de hoje:
+  // Contrato, UG, Fornecedor, Tipo Lista, Tipo de Instrumento, Número - Série, Dt. Limite, Valor, Situação).
+  function lerLinhaDaLista (celulas, cabecalhos = [], ver = '') {
+    const nomes = (cabecalhos || []).map(simples)
+    const coluna = (procurado, padrao) => {
+      const posicao = nomes.findIndex(nome => nome.startsWith(procurado))
+      return String((celulas || [])[posicao >= 0 ? posicao : padrao] || '').replace(/\s+/g, ' ').trim()
+    }
+    return {
+      contrato: coluna('CONTRATO', 0),
+      fornecedor: coluna('FORNECEDOR', 2),
+      tipo: coluna('TIPO DE INSTRUMENTO', 4),
+      numero: coluna('NUMERO', 5),
+      valor: coluna('VALOR', 7),
+      situacao: coluna('SITUACAO', 8),
+      ver: String(ver || '')
+    }
+  }
+  // O Instrumento de Cobrança da nota: pelo número; empate, pelo valor da nota (quando se sabe).
+  // Devolve { ic } (um só), { nenhum: true } ou { varios: [...] }.
+  function acharIc (linhas, { numero, valor } = {}) {
+    if (!numero) return { nenhum: true }
+    const doNumero = (linhas || []).filter(linha => numerosDaLista(linha.numero).includes(String(numero)))
+    let achados = doNumero
+    const alvo = centavos(valor)
+    if (achados.length > 1 && alvo != null) {
+      const doValor = achados.filter(linha => centavos(linha.valor) === alvo)
+      if (doValor.length) achados = doValor
+    }
+    if (!achados.length) return { nenhum: true }
+    return achados.length === 1 ? { ic: achados[0] } : { varios: achados }
+  }
+
+  // Página "Visualizar" (…/<ic>/show): pares "Campo: valor" na ordem da página (valores com tabela vêm em várias
+  // linhas). Vira o PDF com texto de verdade (D10), sem janela de impressão.
+  const CAMPOS_FORA_DO_PDF = ['ACOES']
+  function paragrafosDoIc (pares, { endereco = '', agora = new Date() } = {}) {
+    const lista = (pares || []).filter(par => par && par.campo && !CAMPOS_FORA_DO_PDF.includes(simples(par.campo).replace(/:$/, '')))
+    const valorDe = nome => { const par = lista.find(item => simples(item.campo).replace(/:$/, '') === nome); return par ? [].concat(par.valor).join(' ').trim() : '' }
+    const numero = valorDe('NUMERO')
+    const contrato = valorDe('CONTRATO')
+    const paragrafos = [{ estilo: 'titulo', texto: 'Instrumento de Cobrança' + (numero ? ' nº ' + numero : '') + (contrato ? ' – Contrato ' + contrato : '') }]
+    for (const par of lista) {
+      const linhas = [].concat(par.valor).map(linha => String(linha || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
+      const campo = String(par.campo).replace(/\s*:?\s*$/, ':')
+      if (linhas.length <= 1) { paragrafos.push({ estilo: 'texto', partes: [{ texto: campo + ' ', negrito: true }, { texto: linhas[0] || '–' }] }); continue }
+      paragrafos.push({ estilo: 'texto', partes: [{ texto: campo, negrito: true }] })
+      for (const linha of linhas) paragrafos.push({ estilo: 'texto', partes: [{ texto: '   ' + linha }] })
+    }
+    const dois = n => String(n).padStart(2, '0')
+    const quando = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()} ${dois(agora.getHours())}:${dois(agora.getMinutes())}`
+    paragrafos.push({ estilo: 'fonte', texto: `Página "Visualizar" do Contratos.gov.br, lida em ${quando}${endereco ? ' (' + endereco + ')' : ''}.` })
+    return paragrafos
+  }
+  const nomeDoArquivoIc = (numero, agora = new Date()) => `InstrumentoCobranca_${semZeros(numero) || 'nota'}_${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}.pdf`
+
+  // Contratos onde procurar o Instrumento de Cobrança da nota: os salvos para o processo; com mais de um, só os
+  // do CNPJ da nota (quando o contrato salvo tem CNPJ).
+  function contratosDaNota (lista, processo, cnpj) {
+    const doProcesso = contratosDoProcesso(lista, processo)
+    if (doProcesso.length <= 1 || !cnpj) return doProcesso
+    const doCnpj = doProcesso.filter(item => item.cnpj && soDigitos(item.cnpj) === soDigitos(cnpj))
+    return doCnpj.length ? doCnpj : doProcesso
+  }
+
+  const api = { enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

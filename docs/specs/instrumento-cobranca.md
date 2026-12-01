@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stage 1 done (v0.40.0, branch `rodada/v0.40.0`, not tested yet: T328–T331); next: stage 2 (D42, D44). Open: D29 (to test), D36 (user researching), saved TCU pages (D43)
+- **Status:** stages 1–2 done (v0.40.0, branch `rodada/v0.40.0`, not tested yet: T328–T335); next: stage 3 (stage 2b waits for saved TCU pages). Open: D29 (to test), D36 (user researching), saved TCU pages (D43)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
@@ -94,7 +94,7 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 Provisional, to review after the open decisions (continuing contracts first, as they are simpler):
 
 - [x] Stage 1 (v0.40.0, 01/12/2026) – Optional permission; process → ID links saved on the create page (D40) and typed in the settings; SEI button opens `…/<id>/instrumento-cobranca/create` on the right ID (D24, D41)
-- [ ] Stage 2 – Missing IC PDF (D26, D27): count empty IC Anexos (name, no PDF) and invoices without one in the bar notice; the invoices window's IC box finds the IC on the site by invoice number and puts its PDF into the Anexo (D42); boxes as D44 (Crítico)
+- [x] Stage 2 (v0.40.0, 01/12/2026) – Missing IC PDF (D26, D27): count empty IC Anexos (name, no PDF) and invoices without one in the bar notice; the invoices window's IC box finds the IC on the site by invoice number and puts its PDF into the Anexo (D42); boxes as D44 (Crítico)
 - [ ] Stage 2b – TCU lookup and boxes saved per contract/process (D43; needs saved TCU pages)
 - [ ] Stage 3 – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
 - [ ] Stage 4 – Fill the 6 tabs without saving (Crítico)

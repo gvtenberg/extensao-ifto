@@ -10,8 +10,8 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js')
+  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -58,6 +58,12 @@ function tratarRecado (recado, remetente) {
     case 'simplesQualCnpj': return simplesQualCnpj(aba)
     case 'simplesPesquisei': return simplesPesquisei(recado.cnpj)
     case 'simplesResultado': return receberSimples(recado, aba)
+    // v0.40.0 (spec instrumento-cobranca, etapa 2): PDF do Instrumento de Cobrança já cadastrado.
+    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba)
+    case 'icQualBusca': return icQualBusca(aba)
+    case 'icResultado': return receberIc(recado, aba)
+    case 'icPular': return pularIc()
+    case 'icAndamento': return andamentoIc()
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
     case 'comprasPreencher': return abrirEditor(recado, aba)

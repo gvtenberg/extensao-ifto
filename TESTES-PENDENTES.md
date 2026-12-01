@@ -700,3 +700,15 @@ E: O quadro mostra o contrato e a empresa certos, com o número do processo do S
 ### T331 – Botão no SEI com contrato salvo (v0.40.0)
 F: Depois do T330, recarregue o processo no SEI (F5) e clique em "Instrumento de Cobrança".
 E: Abre direto a tela "Cadastrar instrumento de cobrança" do contrato salvo, em outra aba.
+### T332 – Aviso de nota sem Instrumento de Cobrança (v0.40.0)
+F: Com a opção do Instrumento de Cobrança ligada, abra na CGOC um processo cuja nota já tem Sicaf e Consulta, mas o "Anexo Instrumento de Cobrança" está sem PDF (ex.: 23236.010039/2022-91). Depois desligue a opção nas configurações.
+E: Ligada: a barra mostra "1 nota sem Instrumento de Cobrança – Buscar". Desligada: o aviso some.
+### T333 – Caixas marcadas só para o que falta (v0.40.0)
+F: No mesmo processo, clique no aviso da barra.
+E: Na janela das notas, só a caixa "Instrumento de Cobrança" vem marcada; SICAF, Simples e TCU vêm desmarcadas. O botão diz "Buscar Instrumento de Cobrança de 1 empresa (1 nota)".
+### T334 – PDF do Instrumento de Cobrança no Anexo (v0.40.0) (Crítico)
+F: Com o contrato salvo para o processo (T330), clique em "Buscar Instrumento de Cobrança". Se o Contratos.gov.br pedir, entre com o gov.br. Na janela final, clique em "Ver o PDF" e depois em "Incluir no processo".
+E: A aba do Contratos.gov.br abre, mostra o aviso da extensão e fecha sozinha. A janela mostra o número, a situação e o valor do Instrumento; o PDF tem os dados da página "Visualizar". Depois de incluir, o Anexo que já estava no processo ganha o PDF e continua com o mesmo nome (nenhum Anexo novo).
+### T335 – Buscar de novo um SICAF que já está no processo (v0.40.0)
+F: Num processo com nota que já tem Sicaf e Consulta, mas sem Instrumento de Cobrança, abra a janela das notas, marque também "SICAF" e clique no botão.
+E: A extensão busca o SICAF de novo e, no fim, oferece incluir um novo Sicaf com o PDF de hoje (o antigo continua no processo).

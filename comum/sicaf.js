@@ -146,6 +146,18 @@
     return { numero, fornecedor: achado[2].replace(/^[-–\s]+/, '').trim() }
   }
 
+  const semZerosIc = texto => soDigitos(texto).replace(/^0+(?=\d)/, '')
+  // v0.40.0 (spec instrumento-cobranca, etapa 2).
+  // Número do Instrumento de Cobrança da nota, pelo nome na árvore do SEI. NFS-e de Palmas: "Nota fiscal nº
+  // 2026-1238 Outubro/2026" e "Anexo … NF nº 2026 1238" = ano + número; no site vai só o 1238.
+  function numeroDoIc (rotulo) {
+    const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+    const depois = /(?:\bn[º°o]?\.?|n[uú]mero)\s*[:.]?\s*(\d[\d.\-\/ ]*)/i.exec(semSei) || /(\d[\d.\-\/ ]*)/.exec(semSei)
+    if (!depois) return ''
+    const anoENumero = /^(20\d{2})[\s\-/]+(\d{1,9})\b/.exec(depois[1])
+    if (anoENumero) return semZerosIc(anoENumero[2])
+    return semZerosIc((/^[\d.]+/.exec(depois[1]) || [''])[0])
+  }
   // Pendentes (decisão D10): tudo o que vem depois da última Folha de Encaminhamento (ou tudo, sem folha).
   function trechoPendente (documentos) {
     const lista = documentos || []
@@ -215,12 +227,15 @@
   // raiz, os 8 primeiros números).
   // v0.18.2: cnpjsDasNotas { idDaNota: [CNPJs lidos no PDF da nota] }: a busca usa o CNPJ da nota (pode ser
   // outro que o do ateste); um Sicaf com qualquer um dos dois (ateste ou emitente da nota) vale.
-  function situacaoDoProcesso (documentos, { atestes = {}, cnpjsDosSicafs = {}, cnpjsDasConsultas = {}, cnpjsDasNotas = {} } = {}) {
+  // v0.40.0 (etapa 2 do Instrumento de Cobrança, D42): comIc = a nota sem o PDF do Instrumento de Cobrança no Anexo
+  // também fica pendente (só com a função ligada nas configurações).
+  function situacaoDoProcesso (documentos, { atestes = {}, cnpjsDosSicafs = {}, cnpjsDasConsultas = {}, cnpjsDasNotas = {}, comIc = false } = {}) {
     const trecho = trechoPendente(documentos)
     const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id })))
     const sicafsComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'sicaf' && doc.temArquivo)
     const consultasComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
     const anexosComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && doc.temArquivo)
+    const anexosSemPdf = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim()))
     const notas = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && doc.temArquivo).map(doc => {
       const { numero, fornecedor } = lerRotuloDaNota(doc.rotulo)
       const sei = numeroSei(doc.rotulo)
@@ -228,11 +243,16 @@
       let candidatos = itensDeAteste.filter(item => item.seis.includes(sei))
       if (!candidatos.length) candidatos = itensDeAteste.filter(item => item.notas.some(outro => mesmoNumero(outro, numero)))
       const ateste = candidatos.find(item => nomesParecidos(item.empresa, fornecedor)) || candidatos[0] || null
-      const anexoFeito = anexosComArquivo.some(anexo => {
-        const achado = /\bN\s*[º°O]?\.?\s*([\d.]+)/.exec(normalizar(anexo.rotulo).replace(/^ANEXO\s+/, '').replace(/^.*?\b(NF|FATURA)\b/, 'NF'))
-        return achado && mesmoNumero(achado[1], numero)
-      })
-      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei, numero, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito }
+      // v0.40.0 (etapa 2 do Instrumento de Cobrança): número com o ano ("2026-1238" e "2026 1238" = 1238).
+      const numeroIc = numeroDoIc(doc.rotulo)
+      const doNumero = anexo => {
+        const doAnexo = numeroDoIc(String(anexo.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF'))
+        return doAnexo && numeroIc ? doAnexo === numeroIc : false
+      }
+      const anexoFeito = anexosComArquivo.some(doNumero)
+      // D42: Anexo com o nome desta nota e sem o PDF (muitos processos têm): recebe o PDF do Instrumento.
+      const anexoSemPdf = anexoFeito ? null : anexosSemPdf.find(doNumero) || null
+      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei, numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
     })
     const cnpjsComSicaf = new Set(sicafsComArquivo.flatMap(doc => cnpjsDosSicafs[doc.id] || []))
     const raizesComConsulta = new Set(consultasComArquivo.flatMap(doc => (cnpjsDasConsultas[doc.id] || []).map(raizDoCnpj)))
@@ -244,7 +264,7 @@
     }
     return {
       notas,
-      pendentes: notas.filter(nota => !nota.temSicaf || !nota.temConsulta),
+      pendentes: notas.filter(nota => !nota.temSicaf || !nota.temConsulta || (comIc && !nota.anexoFeito)),
       atestes: trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste'),
       sicafs: sicafsComArquivo,
       consultas: consultasComArquivo
@@ -444,7 +464,11 @@
     for (const fornecedor of fornecedores || []) {
       const nomeSicaf = nomeDoSicaf(fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome)
       if (fornecedor.outraUnidade) continue
-      const anexosDe = () => (fornecedor.notas || []).filter(nota => !nota.anexoFeito).map(nota => ({ tipo: 'Anexo', nomeArvore: nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo), cnpj: fornecedor.cnpj, nota: nota.numero }))
+      // v0.40.0 (D42): Anexo da nota já no processo, com nome e sem PDF, ocupa o lugar (não cria outro); só recebe
+      // o PDF do Instrumento de Cobrança (nota.ic), mantendo o nome que tem.
+      const anexosDe = () => (fornecedor.notas || []).filter(nota => !nota.anexoFeito && (!nota.anexoSemPdf || (nota.ic && nota.anexoSemPdf.linkAlterar))).map(nota => nota.anexoSemPdf
+        ? { tipo: 'Anexo', nomeArvore: '', cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id, anexoDoProcesso: nota.anexoSemPdf }
+        : { tipo: 'Anexo', nomeArvore: nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo), cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id })
       const tcuDe = () => ({ tipo: 'Consulta', tcu: true, nomeArvore: nomeDoTcu(fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome), cnpj: fornecedor.cnpj, semPdf: true })
       if (!ordem) {
         if (sicaf && fornecedor.temPdf) itens.push({ tipo: 'Sicaf', nomeArvore: nomeSicaf, cnpj: fornecedor.cnpj })
@@ -521,6 +545,7 @@
   function aproveitarEmBranco (itens, documentos) {
     const livres = trechoPendente(documentos).filter(doc => !doc.temArquivo && !doc.feitoNoSei && doc.linkAlterar && SEM_NOME.test(String(doc.rotulo || '').trim()))
     return itens.map(item => {
+      if (item.anexoDoProcesso) return { ...item, emBranco: { id: item.anexoDoProcesso.id, sei: numeroSei(item.anexoDoProcesso.rotulo), linkAlterar: item.anexoDoProcesso.linkAlterar } }
       const nomeado = item.semPdfDoProcesso
       if (nomeado && !item.semPdf) return { ...item, emBranco: { id: nomeado.doc.id, sei: numeroSei(nomeado.doc.rotulo), linkAlterar: nomeado.doc.linkAlterar } }
       const posicao = livres.findIndex(doc => tipoNaArvore(doc.rotulo) === item.tipo.toLowerCase())
@@ -629,25 +654,32 @@
   // o Instrumento de Cobrança é por nota. "Buscar SICAF e Simples de 1 empresa (2 notas)".
   // v0.38.0 (27/11/2026): com as caixas da janela, o texto diz o que foi marcado ("oQue"); sem SICAF nem
   // Simples marcados, não há busca: "Incluir TCU e Instrumento de Cobrança de 1 empresa (2 notas)".
+  // v0.40.0 (etapa 2 do Instrumento de Cobrança): icNoSite = o Instrumento de Cobrança também é buscado no site.
   function textoDaBusca (marcadas, oQue = { sicaf: true, simples: true }) {
     const lista = marcadas || []
     const empresas = new Set(lista.map(nota => soDigitos(nota.cnpjEscolhido || nota.cnpj || '') || normalizar(nota.fornecedor) || nota.id)).size
     const deEmpresas = empresas === 1 ? 'de 1 empresa' : `de ${empresas} empresas`
     const notas = lista.length === 1 ? '1 nota' : `${lista.length} notas`
     const juntar = nomes => nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]
-    const sites = [oQue.sicaf && 'SICAF', oQue.simples && 'Simples'].filter(Boolean)
-    const outros = [oQue.tcu && 'TCU', oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
+    const sites = [oQue.sicaf && 'SICAF', oQue.simples && 'Simples', oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
+    const outros = [oQue.tcu && 'TCU', !oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
     if (!sites.length && !outros.length) return 'Marque o que incluir'
     return `${sites.length ? 'Buscar ' + juntar(sites) : 'Incluir ' + juntar(outros)} ${deEmpresas} (${notas})`
   }
   // v0.37.0 (usuário, 26/11/2026): a busca é uma por empresa; com a lista de notas, o texto conta as empresas
   // (CNPJ do ateste ou da nota; sem CNPJ, o nome) e diz quantas notas, quando são mais que as empresas.
-  function textoDoAviso (notas) {
+  // v0.40.0 (D42): com a função do Instrumento de Cobrança ligada, conta também a nota sem ele ("anexoFeito"
+  // falso): "2 notas sem Instrumento de Cobrança" ou "1 empresa sem SICAF, Simples ou Instrumento de Cobrança".
+  function textoDoAviso (notas, { comIc = false } = {}) {
     // v0.17.6: o botão busca SICAF e Simples Nacional juntos.
     if (typeof notas === 'number') return notas === 1 ? '1 nota sem SICAF ou Simples' : `${notas} notas sem SICAF ou Simples`
     const lista = notas || []
+    const faltaSite = nota => !(nota.temSicaf && nota.temConsulta)
+    const faltaIc = nota => comIc && nota.anexoFeito === false
+    if (lista.length && comIc && !lista.some(faltaSite)) return lista.length === 1 ? '1 nota sem Instrumento de Cobrança' : `${lista.length} notas sem Instrumento de Cobrança`
+    const sem = lista.some(faltaIc) ? 'sem SICAF, Simples ou Instrumento de Cobrança' : 'sem SICAF ou Simples'
     const empresas = new Set(lista.map(nota => nota.cnpj || nota.cnpjNota || normalizar(nota.fornecedor) || nota.id)).size
-    const textoEmpresas = empresas === 1 ? '1 empresa sem SICAF ou Simples' : `${empresas} empresas sem SICAF ou Simples`
+    const textoEmpresas = empresas === 1 ? '1 empresa ' + sem : `${empresas} empresas ${sem}`
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
@@ -657,7 +689,7 @@
     UNIDADE_CGOC, CNPJ_CAMPUS_PALMAS, funcaoLigada, ehCgoc,
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
