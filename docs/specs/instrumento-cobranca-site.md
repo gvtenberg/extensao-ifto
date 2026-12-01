@@ -54,6 +54,10 @@ Form `…/create`, 6 tabs (`#tab_dados-basicos`, `#tab_itens`, `#tab_trd`, `#tab
 
 Read with the console line (`valores-ic-preenchido.json`, from the Edit page) and `detalhes-ic.html`: Unidade 158336 · Processo **23236.010039/2022-91** (payment process, replacing the prefilled contracting one) · Tipo Lista Prestação de serviços · Tipo Nota Fiscal · Número 1238 · Emissão 20/06/2026 (wrong: the unstable site changed the dates; correct = invoice date 11/11/2026) · Glosa, Juros, Multa 0,00 · one item, quantity 1, unit = total = 42.705,02, país Não se aplica · Repactuação Não · Referência 10/2026 (invoice "Período: OUTUBRO/2026") 42.705,02 · Empenho 2026NE000013 (list text "2026NE000013 - (UG 158336) - CNPJ - date - Saldo Empenho a Liquidar"), subelemento 03, 42.705,02 · Optante Não · Recebimento and Liquidação 17/11/2026 · Limite 02/12/2026 (= site's `data_max_vencimento`) · Tributações, Atestado Por, TRD, Informações Complementares: blank.
 
+## Sample filled IC of materials (NF-e 64)
+
+`visualizar-ic-preenchido-materiais.html` and `…Contratos.gov.br2.pdf` (old folder): Contrato = empenho 2026NE000176 (UG 158131, descentralizada 158336) · Tipo Lista Fornecimento de bens · Nota Fiscal Eletrônica · Número 64 · Emissão 13/10/2026 · R$ 1.079,00 · Processo 23236.023830/2025-11 · Recebimento = Liquidação 04/11/2026 · Empenhos: 2026NE000176 sub 26 (R$ 160,00) + sub 29 (R$ 919,00) · Referência 10/2026 · Optante Sim · Situação "Siafi Apropriado" (Doc. Origem Siafi 2026NP000322; exclusion not allowed).
+
 ## Still unknown
 
 - Sub-fields of Tributações and Atestado Por (appear after their "+").

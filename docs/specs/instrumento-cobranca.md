@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft; D10, D12, D13, D18, D21, D23–D28 answered on 01/12/2026; D26–D27 too; waiting for the new pages (section 5; old samples outdated) and the user's description of the 6 tabs (D9) before any code
+- **Status:** draft; D10, D12, D13, D18, D21, D23–D33 answered on 01/12/2026; open: D9 done except D34–D35, D19, D20, D29 (to test); D26–D27 too; waiting for the new pages (section 5; old samples outdated) and the user's description of the 6 tabs (D9) before any code
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -30,7 +30,7 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D8 – Doubt (scanned invoice, missing field, value refused by the site; data that was read and differs follows D14): do not save; fill what is possible, highlight the doubt, leave the form open and the user clicks Salvar.
 - [ ] D9 – Fields of the 6 tabs: source of each value, fixed values and what varies by contract. (User will describe when the site is back.)
 - [x] D10 – IC PDF (01/12/2026, user): the extension builds it from the "Visualizar" page (`…/<ic>/show`) with `comum/pdf-texto.js`, like the Simples Nacional PDF: real text, no print window; then attaches it to the SEI Anexo.
-- [ ] D11 – Value check: which earlier ICs count (how many months, which Situação) and any tolerance for small differences. Depends on `lista.html`.
+- [ ] D11 – Value check against earlier ICs: **postponed** (user, 01/12/2026). The IC list shows ICs of every IFTO unit, not only Campus Palmas.
 - [x] D12 – Invoice already registered: the site refuses a repeated invoice; the extension checks too and never registers again. Answer (01/12/2026): warn "Esta nota já tem Instrumento de Cobrança" and offer to put that IC's PDF into the SEI Anexo.
 - [x] D13 – UASG open on the site differs from the contract's (01/12/2026): warn and stop ("Troque a UASG para <n> no site e clique de novo"), nothing filled. Review after testing (user recalls ICs are made in the UASG that published the contract, today 158131).
 - [x] D14 – Different value or wrong CNPJ (23/11/2026): never goes on by itself; the divergence is shown very clearly (both values side by side); to go on, the user confirms **twice** (the warning appears two times). Applies to invoice × ateste, invoice × contract CNPJ (wrong CNPJ) and value higher than earlier months.
@@ -48,7 +48,12 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D27 – Order (01/12/2026, user): attaching the PDF of an existing IC comes before filling the 6 tabs (needs only `lista.html` and `ver.html`).
 - [x] D28 – Dates (01/12/2026, user): Dt. Emissão = date printed on the invoice; Dt. Recebimento = Dt. Liquidação de Despesa = date the invoice arrived in the SEI process (how to read it in the SEI: to check); Dt. Limite Pagamento = the site's own value.
 - [ ] D29 – Tipo de Instrumento (01/12/2026, user, **to test after the site update**): "Nota Fiscal Eletrônica" requires the invoice key (NF-e/DANFE of materials, 44 digits); NFS-e = "Nota Fiscal"; Fatura = "Fatura".
-- [ ] D30 – The site is unstable and once changed every date by itself (01/12/2026). Suggestion: after saving, read the "Visualizar" page and compare every field with what was filled; any difference = red warning, no PDF until fixed.
+- [x] D30 – After saving, read the "Visualizar" page and compare every field with what was filled; any difference = red warning, no PDF until fixed (user ok, 01/12/2026; the unstable site once changed every date by itself).
+- [x] D31 – Answers of 01/12/2026 (user "ok"): Recebimento date = inclusion date of the invoice document in the SEI process; "Arquivo do Instrumento de Cobrança" = the invoice PDF taken from the SEI; Referência = month/year of "Período" written on the invoice; Histórico do contrato = the most recent termo.
+- [x] D32 – Empenho balance (01/12/2026, user): when "Saldo Empenho a Liquidar" is lower than the invoice value, warn "saldo do empenho insuficiente" but still create the IC; when the balance is not shown, skip the check.
+- [x] D33 – Tributações, Atestado Por, TRD, Informações Complementares stay blank (Finance fills them); "Optante pelo simples" must be filled (from the Simples Nacional lookup or the invoice).
+- [ ] D34 – Items of a continuing contract with several items (e.g. 144270: 2 night posts + 1 day post): the user usually splits the invoice value among the items; rule not defined yet. Needed: how the value is split (per post, per the contract's unit values?).
+- [ ] D35 – Tipo Lista (kind of expense: Fornecimento de bens, Locações, Pequenos credores, Prestação de serviços, Realização de obras, Vinculações específicas). Suggestion: services contract = Prestação de serviços, materials (empenho) = Fornecimento de bens, saved with the contract ID.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
 ## 4. Decided rules
