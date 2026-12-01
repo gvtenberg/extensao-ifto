@@ -97,4 +97,4 @@ Marks: **[spec]** already has a spec.
 
 - SICAF without opening a tab, reusing a valid gov.br session (01/12/2026, user): needs the network requests of the SICAF pages first (one-time codes per step); the Simples Nacional cannot (hCaptcha).
 - Screen readers (01/12/2026, user): adjust the extension's windows, buttons and settings for people who use a screen reader.
-- Search field in the settings page (01/12/2026, user): always on screen, whatever menu is open; finds any setting in any menu and jumps to it. Reads the texts already on the page, so new settings are found without changing the search.
+- Search field in the settings page (01/12/2026, user): always on screen, whatever menu is open; finds any setting in any menu and jumps to it. Reads the texts already on the page, so new settings are found without changing the search; the text found is highlighted in yellow.
