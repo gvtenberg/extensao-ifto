@@ -1,3 +1,7 @@
+---
+description: Plan an improvement (spec)
+model: opus
+---
 Let's plan the improvement: $ARGUMENTS
 
 Do not code anything in this conversation.

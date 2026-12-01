@@ -1,5 +1,6 @@
 ---
 description: Execute a spec stage
+model: sonnet
 ---
 Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, e.g. `base-e-sei 2-3`). Follow AGENTS.md (version, tests, commits, reply). Work on a branch in its own worktree. Do not start subagents (except the code review): search with `grep` yourself.
 
