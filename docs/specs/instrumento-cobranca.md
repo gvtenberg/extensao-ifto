@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft; D10, D12, D13, D18, D21, D23–D33 answered on 01/12/2026; open: D9 done except D34–D35, D19, D20, D29 (to test); D26–D27 too; waiting for the new pages (section 5; old samples outdated) and the user's description of the 6 tabs (D9) before any code
+- **Status:** draft; D10–D35 answered (D11, D19, D20 postponed: first version = continuing contracts only); open: D9 (last details, see chat of 01/12/2026), D29 (to test), D36 (user researching; no preselection meanwhile)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -38,8 +38,8 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D16 – Empenho substitutivo, ateste without the empenho (23/11/2026): yellow notice "O ateste não menciona o empenho" and a list of the empenhos found in the process; the user picks (only one: preselected, still confirmed). Order of the list: empenho of the invoice's company nearest to the invoice in the tree comes first and preselected (user, 24/11/2026: there is almost always only one per company near the invoice); other cases when they come up.
 - [x] D17 – Invoice item → subelemento: the empenho lists each item under its subelemento; matched with the invoice item by description, quantity or value.
 - [x] D18 – Item not matched for sure, partial delivery, several empenhos or subelementos, discount or freight (01/12/2026): never guess; the user picks the subelemento in the summary and can only go on when the sum equals the invoice value.
-- [ ] D19 – Continuing contracts with two empenhos and different subelementos: each case when it comes up (user).
-- [ ] D20 – Link of an empenho substitutivo: each has its own ID (D5), so the process alone may not be enough. Suggestion: save the empenho number with the ID and choose the link by the empenho; a continuing contract is chosen by the contract number on the invoice when the process has more than one ID (D6).
+- [x] D19 – Continuing contracts with two empenhos and different subelementos (01/12/2026, user): **postponed**; first version = one item, one subelemento. Separate items appear only when the subelementos differ: rare in continuing contracts, almost always in materials empenhos (old IC 907 of 144270, `instrumento-cobranca-antigo-contrato-144270-itens-separados.html`; the Ver page does not show the items).
+- [x] D20 – Empenho substitutivo (01/12/2026, user): **postponed** (more complex); the first version covers only continuing contracts, billed every month, whose ID is fixed for the whole term (up to 10 years; the empenho may change, the ID does not). Facts: one empenho belongs to one contract only (a contract has one or more empenhos); companies issue one invoice per contract. A substitutivo gets a new ID per empenho, usually used once.
 - [x] D21 – Empenho named in the ateste or invoice not found in the process (01/12/2026): yellow (it may be in another process); the user confirms the number in the summary.
 - [x] D23 – How the extension learns each ID (01/12/2026, user): **on the site**. When a contract page is opened on Contratos.gov.br, the extension reads the ID from the address (`/meus-contratos/<id>/…`) and the number, company, CNPJ and UASG from the page, and asks "Ligar ao processo …?" (the user confirms). Typing by hand in the settings stays as a fallback. Needs a saved contract page.
 - [x] D24 – Which ID the SEI button uses (01/12/2026, user): the SEI **process number** picks the ID; with more than one ID in the process, the contract number (or the empenho, for substitutivos, D20) read from the invoice or ateste decides; still in doubt, the user picks (D6).
@@ -51,9 +51,10 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [x] D30 – After saving, read the "Visualizar" page and compare every field with what was filled; any difference = red warning, no PDF until fixed (user ok, 01/12/2026; the unstable site once changed every date by itself).
 - [x] D31 – Answers of 01/12/2026 (user "ok"): Recebimento date = inclusion date of the invoice document in the SEI process; "Arquivo do Instrumento de Cobrança" = the invoice PDF taken from the SEI; Referência = month/year of "Período" written on the invoice; Histórico do contrato = the most recent termo.
 - [x] D32 – Empenho balance (01/12/2026, user): when "Saldo Empenho a Liquidar" is lower than the invoice value, warn "saldo do empenho insuficiente" but still create the IC; when the balance is not shown, skip the check.
-- [x] D33 – Tributações, Atestado Por, TRD, Informações Complementares stay blank (Finance fills them); "Optante pelo simples" must be filled (from the Simples Nacional lookup or the invoice).
-- [ ] D34 – Items of a continuing contract with several items (e.g. 144270: 2 night posts + 1 day post): the user usually splits the invoice value among the items; rule not defined yet. Needed: how the value is split (per post, per the contract's unit values?).
-- [ ] D35 – Tipo Lista (kind of expense: Fornecimento de bens, Locações, Pequenos credores, Prestação de serviços, Realização de obras, Vinculações específicas). Suggestion: services contract = Prestação de serviços, materials (empenho) = Fornecimento de bens, saved with the contract ID.
+- [x] D33 – Tributações, Atestado Por, TRD, Informações Complementares stay blank (Finance fills them); "Optante pelo simples" (01/12/2026, user): from the Simples Nacional lookup; without a lookup, from the invoice; neither = "Não".
+- [x] D34 – Items of a continuing contract (01/12/2026, user): **one item for all posts**, quantity 1, unit value = total = invoice value (as IC 1238 and the other contracts). Item values come from the apostilamento in the bidding contract: not read by the extension. Possible later: save each item's quantity and unit value in the settings and ask to update them when the value changes.
+- [x] D35 – Tipo Lista (Fornecimento de bens, Locações, Pequenos credores, Prestação de serviços, Realização de obras, Vinculações específicas) (01/12/2026, user): **asked every time** the user starts the IC; usually Prestação de serviços or Fornecimento de bens, sometimes another.
+- [ ] D36 – Tipo Lista suggestion rule (**pending, user will research**): a materials empenho (339030 or 449052) = Fornecimento de bens; a services empenho may also be goods (e.g. meals contracted as a service but paid as material). Follow the invoice (DANFE = goods, else services) or the empenho? Until then, no preselection.
 - [x] D22 – Help with the step-by-step of adding an IC, so a newcomer can do it alone (24/11/2026): both a full help page in the extension and "Ajuda" buttons (SEI IC window and Contratos.gov.br pages) opening it at the current step. Includes the steps by hand of `empenho-substitutivo.md`.
 
 ## 4. Decided rules
@@ -88,7 +89,7 @@ Provisional, to review after the open decisions (continuing contracts first, as 
 - [ ] Stage 2 – Missing IC PDF (D26, D27): find empty Anexos and invoices without an Anexo, find the IC on the site by invoice number, PDF into the SEI Anexo (Crítico)
 - [ ] Stage 3 – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
 - [ ] Stage 4 – Fill the 6 tabs without saving (Crítico)
-- [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico)
+- [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico) — **postponed** (D20)
 - [ ] Stage 5 – Summary, save, find the new IC and attach its PDF (reuses stage 2) (Crítico)
 - [ ] Stage 6 – Help page and "Ajuda" buttons (D22)
 - [ ] Stage 7 – README, rules, tests, end of the improvement
