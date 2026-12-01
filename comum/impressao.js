@@ -4,7 +4,8 @@
 (function (raiz) {
   const ESTILO_LIBERAR = '@page { size: auto !important; }'
   // Site onde funciona sozinho (manifest.json); nos outros, só com a permissão opcional dada pela pessoa.
-  const ORIGENS_CONTRATOS = Object.freeze(['*://contratos.sistema.gov.br/*'])
+  // v0.39.0 (01/12/2026, usuário): todo o sistema.gov.br (contratos, atas e compras).
+  const ORIGENS_SISTEMA_GOV = Object.freeze(['*://*.sistema.gov.br/*'])
   const ORIGENS_TODOS = Object.freeze(['*://*/*'])
   function ehPaginaDaWeb (endereco) {
     try { return ['http:', 'https:'].includes(new URL(endereco).protocol) } catch (erro) { return false }
@@ -27,7 +28,7 @@
     const lido = await navegador.storage.local.get(CHAVE_PROPRIAS)
     await navegador.storage.local.set({ [CHAVE_PROPRIAS]: { ...(lido[CHAVE_PROPRIAS] || {}), [nome]: Boolean(sim) } })
   }
-  const api = { ESTILO_LIBERAR, ORIGENS_CONTRATOS, ORIGENS_TODOS, ehPaginaDaWeb, acessoProprio, temAcessoProprio, anotarAcessoProprio }
+  const api = { ESTILO_LIBERAR, ORIGENS_SISTEMA_GOV, ORIGENS_TODOS, ehPaginaDaWeb, acessoProprio, temAcessoProprio, anotarAcessoProprio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { impressao: api })
 })(globalThis)

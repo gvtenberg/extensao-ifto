@@ -17,8 +17,8 @@ test('impressão: só páginas da web recebem o estilo', () => {
   assert.equal(impressao.ehPaginaDaWeb('não é endereço'), false)
 })
 
-test('impressão: sozinha no Contratos.gov.br; nos outros sites, só com permissão opcional', () => {
-  const contratos = manifesto.content_scripts.find(c => c.matches.includes(impressao.ORIGENS_CONTRATOS[0]))
+test('impressão: sozinha no sistema.gov.br; nos outros sites, só com permissão opcional', () => {
+  const contratos = manifesto.content_scripts.find(c => c.matches.includes(impressao.ORIGENS_SISTEMA_GOV[0]))
   assert.ok(contratos && contratos.js.includes('sites/impressao/paisagem.js'))
   for (const origem of impressao.ORIGENS_TODOS) {
     assert.ok(manifesto.optional_host_permissions.includes(origem))
@@ -32,4 +32,11 @@ test('impressão: "todos os sites" não conta como permissão do Compras IFTO ne
   assert.equal(impressao.acessoProprio(['*://*/*', ...compras], compras, false), true)
   assert.equal(impressao.acessoProprio(['*://*/*'], compras, true), true) // anotado no clique do botão do site
   assert.equal(impressao.acessoProprio(undefined, compras, false), false)
+})
+
+test('impressão: o padrão do manifest cobre contratos, atas e compras do sistema.gov.br', () => {
+  const re = new RegExp('^' + impressao.ORIGENS_SISTEMA_GOV[0].replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$')
+  assert.ok(re.test('https://contratos.sistema.gov.br/arp/adesao/161847/show'))
+  assert.ok(re.test('https://compras.sistema.gov.br/'))
+  assert.ok(!re.test('https://sei.ifto.edu.br/sei/'))
 })

@@ -1,4 +1,4 @@
-// v0.39.0: impressão em paisagem nos outros sites (no Contratos.gov.br entra pelo manifest.json). Só com a
+// v0.39.0: impressão em paisagem nos outros sites (no sistema.gov.br entra pelo manifest.json). Só com a
 // permissão opcional de todos os sites, dada pela pessoa nas configurações: sem ela, o navegador recusa e
 // nada acontece.
 const impressao = globalThis.ExtensaoIFTO.impressao

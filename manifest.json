@@ -23,7 +23,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://contratos.sistema.gov.br/*"],
+      "matches": ["*://*.sistema.gov.br/*"],
       "run_at": "document_idle",
       "js": ["comum/configuracoes.js", "comum/impressao.js", "sites/impressao/paisagem.js"]
     },

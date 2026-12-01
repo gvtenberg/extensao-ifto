@@ -672,7 +672,7 @@ F: Faça uma busca de SICAF e Simples numa nota (até a janela de incluir, sem i
 E: Tudo funciona como antes (a parte de trás da extensão foi dividida em arquivos menores; nada muda na tela). Se algo parar, copie as linhas "[extensão IFTO]" do console (F12 > Console) e cole aqui.
 
 ## Imprimir em paisagem (v0.39.0)
-> Instale a versão nova. Se o Firefox pedir permissão para o site Contratos.gov.br, aceite.
+> Instale a versão nova. Se o Firefox pedir permissão para os sites do sistema.gov.br, aceite.
 ### T324 – Paisagem no Contratos.gov.br (v0.39.0)
 F: No Contratos.gov.br, abra "Visualizar Solicitar adesão" e aperte Ctrl+P.
 E: A tela de impressão mostra a escolha Retrato/Paisagem; em Paisagem, a página sai deitada.
@@ -684,4 +684,4 @@ F: Nas configurações (Geral), clique em "Liberar em todos os sites" e aceite o
 E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tela de impressão mostra Retrato/Paisagem.
 ### T327 – Remover de todos os sites (v0.39.0)
 F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
-E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o Contratos.gov.br continua com paisagem).
+E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o sistema.gov.br continua com paisagem).

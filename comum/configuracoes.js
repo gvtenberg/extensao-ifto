@@ -78,7 +78,7 @@
     // v0.38.0 (#355): pessoas que assinam e o cargo certo abaixo do nome, por unidade ({ unidade, nome, cargo }).
     cargosPorUnidade: Object.freeze([Object.freeze({ unidade: 'PAL/REI/IFTO', nome: 'Noemi Barreto Sales Zukowski', cargo: 'Diretora-Geral do Campus Palmas' })]),
     conferirItalico: true,
-    // v0.39.0: liberar Retrato/Paisagem na impressão (Contratos.gov.br; nos outros sites, com a permissão dada).
+    // v0.39.0: liberar Retrato/Paisagem na impressão (sistema.gov.br: contratos, atas e compras; nos outros sites, com a permissão dada).
     impressaoPaisagem: true,
     espacamentoDocumento: true,
     // v0.29.2 (spec todos-os-estilos, D4): todos os estilos em todos os documentos (texto principal), todas as unidades.
