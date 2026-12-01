@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft; D23–D25 answered on 01/12/2026; waiting for the pages (section 5) and the user's description of the 6 tabs (D9) before any code
+- **Status:** draft; D12, D13, D18, D21, D23–D25 answered on 01/12/2026; waiting for the pages (section 5) and the user's description of the 6 tabs (D9) before any code
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -29,16 +29,16 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 - [ ] D9 – Fields of the 6 tabs: source of each value, fixed values and what varies by contract. (User will describe when the site is back.)
 - [ ] D10 – How to get the IC PDF (the user prints the "Ver" page today). Depends on `ver.html` and on what Firefox and Chrome allow.
 - [ ] D11 – Value check: which earlier ICs count (how many months, which Situação) and any tolerance for small differences. Depends on `lista.html`.
-- [ ] D12 – Invoice already registered. Answer (23/11/2026): the site itself refuses a repeated invoice (unique numbering); the extension may check too (extra check). Never registers again. Open: offer that IC's PDF for the SEI (suggestion) or only warn?
-- [ ] D13 – UASG open on the site differs from the contract's: **to test**. User recalls every IC is made in the UASG that published the contract (today 158131); 3 contracts exclusive to Campus Palmas were registered in 158336 and published in 158131. Until tested: warn and stop (suggestion).
+- [x] D12 – Invoice already registered: the site refuses a repeated invoice; the extension checks too and never registers again. Answer (01/12/2026): warn "Esta nota já tem Instrumento de Cobrança" and offer to put that IC's PDF into the SEI Anexo.
+- [x] D13 – UASG open on the site differs from the contract's (01/12/2026): warn and stop ("Troque a UASG para <n> no site e clique de novo"), nothing filled. Review after testing (user recalls ICs are made in the UASG that published the contract, today 158131).
 - [x] D14 – Different value or wrong CNPJ (23/11/2026): never goes on by itself; the divergence is shown very clearly (both values side by side); to go on, the user confirms **twice** (the warning appears two times). Applies to invoice × ateste, invoice × contract CNPJ (wrong CNPJ) and value higher than earlier months.
 - [x] D15 – Same two confirmations in the SICAF/Simples search, for value or CNPJ (today one extra click). Update `regras/sicaf.md` when coded; the other red warnings there stay with one extra click.
 - [x] D16 – Empenho substitutivo, ateste without the empenho (23/11/2026): yellow notice "O ateste não menciona o empenho" and a list of the empenhos found in the process; the user picks (only one: preselected, still confirmed). Order of the list: empenho of the invoice's company nearest to the invoice in the tree comes first and preselected (user, 24/11/2026: there is almost always only one per company near the invoice); other cases when they come up.
 - [x] D17 – Invoice item → subelemento: the empenho lists each item under its subelemento; matched with the invoice item by description, quantity or value.
-- [ ] D18 – Item that cannot be matched for sure, partial delivery, more than one empenho or subelemento per invoice, discount or freight: what to do. Depends on samples (invoice + empenho + ateste). Suggestion: never guess; the user picks the subelemento in the summary and the sum must equal the invoice value.
+- [x] D18 – Item not matched for sure, partial delivery, several empenhos or subelementos, discount or freight (01/12/2026): never guess; the user picks the subelemento in the summary and can only go on when the sum equals the invoice value.
 - [ ] D19 – Continuing contracts with two empenhos and different subelementos: each case when it comes up (user).
 - [ ] D20 – Link of an empenho substitutivo: each has its own ID (D5), so the process alone may not be enough. Suggestion: save the empenho number with the ID and choose the link by the empenho; a continuing contract is chosen by the contract number on the invoice when the process has more than one ID (D6).
-- [ ] D21 – Empenho named in the ateste or invoice not found in the process: red or yellow? Suggestion: yellow (it may be in another process), and the user confirms the number in the summary.
+- [x] D21 – Empenho named in the ateste or invoice not found in the process (01/12/2026): yellow (it may be in another process); the user confirms the number in the summary.
 - [x] D23 – How the extension learns each ID (01/12/2026, user): **on the site**. When a contract page is opened on Contratos.gov.br, the extension reads the ID from the address (`/meus-contratos/<id>/…`) and the number, company, CNPJ and UASG from the page, and asks "Ligar ao processo …?" (the user confirms). Typing by hand in the settings stays as a fallback. Needs a saved contract page.
 - [x] D24 – Which ID the SEI button uses (01/12/2026, user): the SEI **process number** picks the ID; with more than one ID in the process, the contract number (or the empenho, for substitutivos, D20) read from the invoice or ateste decides; still in doubt, the user picks (D6).
 - [x] D25 – Order of work (01/12/2026, user): **plan everything first**: collect the pages and answer D9–D13 before coding any stage.
