@@ -18,7 +18,7 @@ Selecting a CNPJ in the SEI lets the user choose which documents to add for that
 
 ## 3. Decisions to confirm
 
-None open. All answered in the chat on 01/12/2026 (D1–D11 below).
+None open. All answered in the chat on 01/12/2026 (D1–D15 below).
 
 ## 4. Decided rules
 
@@ -34,6 +34,11 @@ None open. All answered in the chat on 01/12/2026 (D1–D11 below).
 - D10 – Where the IC PDF goes: an empty Anexo with that invoice number **anywhere in the process** (before or after the Folhas); none → a new Anexo at the end (name rule D7 of `regras/sicaf.md`).
 - D11 – (user, 01/12/2026) Putting the PDF into an existing empty Anexo **always asks for confirmation first**, naming the Anexo (e.g. "Colocar o PDF no Anexo Instrumento de Cobrança NF nº 63 … (3400117)?"). SICAF, Simples and TCU are added at the end of the process, as with today's selection.
 
+- D12 – Company name (user, 01/12/2026): the window shows the name next to the CNPJ, from the ateste (CNPJ selected in an ateste) or from the invoice's name in the tree (selected in the invoice); no name found (bar button, PDF menu, other document) = only the CNPJ.
+- D13 – "Já tem" (user, 01/12/2026): the Sicaf and the Consulta come **after the ateste** of the invoice. So, with the CNPJ selected in an ateste, a Sicaf (or Consulta Simples / Consulta TCU) whose tree name looks like the company's (`nomesParecidos`), between that ateste and the next Folha de Encaminhamento (or the end), means "já tem". No PDF is opened and no date is shown; the window says "já tem: Sicaf … (3400115)". Other cases (Claude's reading, confirm in the stage-3 test): CNPJ selected in the invoice = the block from that invoice to the next Folha; bar button and PDF menu = after the last Folha (D10 of `regras/sicaf.md`).
+- D14 – With "já tem", that box comes **unticked**; the user may tick it again.
+- D15 – Branch without SICAF (from `ideias.md`): when the SICAF finds nothing for a branch CNPJ (ending other than 0001-xx), a button "Buscar a matriz 14.159.957/0001-90" (same first 8 digits + 0001 + recalculated check digits) in **every SICAF search**: this window and the invoices window.
+
 ## 5. What changes
 
 - Sites and pages: `sei.ifto.edu.br` (any process page, documents, PDF viewer menu); Contratos.gov.br (IC search already built).
@@ -45,6 +50,8 @@ None open. All answered in the chat on 01/12/2026 (D1–D11 below).
 
 - [ ] Stage 1 – Settings group (D2–D5, update kept as before), selection button and window with SICAF, Simples and TCU (D1, D3, D6), same window in the bar button and PDF menu (D7). Test: tick/untick in the settings and see the button change; none ticked = no button; add SICAF + Simples from a CNPJ in an old ateste before the last Folha.
 - [ ] Stage 2 – Instrumento de Cobrança from the selection (D8–D11): invoices from the ateste or the open invoice, SEI number field otherwise, search on Contratos.gov.br, PDF into the empty Anexo after confirmation or new Anexo. Test (critical, writes to the SEI): process 23236.012601/2024-82, CNPJ in the ateste of the Fatura.
+
+- [ ] Stage 3 – Company name (D12), "já tem" with the box unticked (D13, D14) and "Buscar a matriz" for a branch without SICAF in every SICAF search (D15). Test: CNPJ in the ateste of process 23236.012601/2024-82 shows the name and "já tem" for the Sicaf and the Consulta; a branch CNPJ without SICAF offers the head office.
 
 ## 7. Manual tests
 
