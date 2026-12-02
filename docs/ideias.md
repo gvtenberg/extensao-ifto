@@ -57,6 +57,7 @@ Marks: **[spec]** already has a spec.
      - Later: **own settings for the bidding team** (13/11/2026, user): today they use "Sempre ligada" (only "Incluir SICAF").
      - Later: attach the other PDFs automatically: TCU consolidated lookup (instead of the Simples in some processes; ask the user when).
      - **[spec]** Instrumento de Cobrança (Contratos.gov.br) registered and attached: `specs/instrumento-cobranca.md`. Left for later: "Importar XML NFe" (button on the site's list page; needs the invoice XML, so more steps; not tested by the user yet); contract IDs read from the main system through an API.
+     - **[spec]** Documents for a selected CNPJ (choice window: SICAF, Simples, TCU, Instrumento de Cobrança; any position in the tree): `specs/documentos-do-cnpj.md`.
      - **[spec]** Empenho substitutivo de contrato (find or create, add Campus Palmas): `specs/empenho-substitutivo.md`, after the Instrumento de Cobrança.
      - Later (24/11/2026, user): **issue an empenho** (laborious today) and **top up an empenho** (simpler): first the credit breakdown (detalhamento de crédito) in SIAFI, then issue/top up in Contratos.gov.br; help with all of it. When issuing, remind the person to tick the "substitutivo de contrato" option.
      - Later (24/11/2026, user): **Finance**: help the financeiro module of Contratos.gov.br (invoice and empenho data in the appropriation, sent to SIAFI). Details to learn from Finance, who will also use the extension.
