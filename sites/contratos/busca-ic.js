@@ -10,6 +10,9 @@
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 
+  // v0.40.1 (T351): criadas antes do primeiro await; usadas na busca logo abaixo (antes davam erro).
+  const linhasDaTabela = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3)
+  const processando = () => { const caixa = document.getElementById('crudTable_processing'); return Boolean(caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') }
   const pedido = await navegador.runtime.sendMessage({ tipo: 'icQualBusca' }).catch(() => null)
   if (!pedido || pedido.fim) return
   aviso(`Extensão IFTO: procurando o Instrumento de Cobrança de ${pedido.notas.length === 1 ? 'nota ' + pedido.notas[0].numero : pedido.notas.length + ' notas'}. Não feche esta aba; no fim ela fecha sozinha.`)
@@ -51,8 +54,6 @@
     })
     return { linhas, cabecalhos }
   }
-  const linhasDaTabela = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3)
-  const processando = () => { const caixa = document.getElementById('crudTable_processing'); return Boolean(caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') }
   async function esperarTabela () {
     for (let vez = 0; vez < 120; vez++) {
       if (document.getElementById('crudTable') && !processando() && (linhasDaTabela().length || document.querySelector('#crudTable .dataTables_empty'))) return
