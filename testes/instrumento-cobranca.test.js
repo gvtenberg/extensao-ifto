@@ -292,3 +292,18 @@ test('caixas da janela das notas: só o que falta; com caixas guardadas para o p
   assert.equal(sicaf.caixasParaGuardar({ sicaf: true, simples: true, tcu: false, anexo: true }, ['sicaf', 'tcu'], salvas), null)
   assert.deepEqual([...PADROES.caixasPorProcesso], [])
 })
+
+test('instrumento de cobrança (D45): CNPJ do clique do SEI e contratos do CNPJ na lista do site', () => {
+  const agora = 1000000
+  assert.equal(ic.cnpjPendente({ processo: '23236.010039/2022-91', cnpj: '13.019.295/0002-70', quando: agora }, agora), '13019295000270')
+  assert.equal(ic.cnpjPendente({ processo: '23236.010039/2022-91', quando: agora }, agora), '', 'sem CNPJ não procura')
+  assert.equal(ic.cnpjPendente({ processo: '23236.010039/2022-91', cnpj: '13019295000270', quando: 0 }, agora + ic.VALIDADE_PENDENTE_MS + 1), '', 'clique antigo não vale')
+  const linhas = [
+    { numero: ' 00011/2022 ', fornecedor: '13.019.295/0002-70 - RG SEGURANCA E VIGILANCIA LTDA', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/144270' },
+    { numero: '00002/2023', fornecedor: '13.019.295/0001-90 - RG SEGURANCA E VIGILANCIA LTDA', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/150000' },
+    { numero: '00011/2022', fornecedor: '13.019.295/0002-70 - RG SEGURANCA E VIGILANCIA LTDA', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/144270' }
+  ]
+  assert.deepEqual(ic.contratosDoCnpjNaLista(linhas, '13.019.295/0002-70'), [{ id: '144270', contrato: '00011/2022', cnpj: '13.019.295/0002-70', fornecedor: 'RG SEGURANCA E VIGILANCIA LTDA' }])
+  assert.deepEqual(ic.contratosDoCnpjNaLista(linhas, '00000000000000'), [])
+  assert.ok(manifesto.content_scripts.some(c => c.js.includes('sites/contratos/lista-contratos.js') && c.matches.some(m => m.includes('contratos.comprasnet.gov.br/gescon/contrato'))))
+})

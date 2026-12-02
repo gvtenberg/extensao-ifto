@@ -427,7 +427,8 @@
       for (const nota of fornecedor.notas || []) {
         if (nota.anexoFeito || nota.ic) continue
         const contratos = soEstes || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
-        if (!contratos.length) { nota.icErro = 'Nenhum contrato do Contratos.gov.br salvo para este processo. Clique em "Instrumento de Cobrança" na barra da extensão para salvar.'; continue }
+        // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
+        if (!contratos.length) { nota.icErro = 'Este processo ainda não tem contrato ligado a ele.'; nota.icSemContrato = { processo, cnpj: fornecedor.cnpj }; continue }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
         const ateste = nota.ateste
         const valor = ateste && ateste.valores && ateste.valores.length === 1 && (ateste.notas || []).length <= 1 ? ateste.valores[0] : null
@@ -485,7 +486,22 @@
       .map(nota => criar('p', { className: 'aviso verde', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: o Instrumento de Cobrança já está no processo.` }))
     return jaFeitas.concat((fornecedor.notas || []).filter(nota => nota.ic || nota.icErro).map(nota => nota.ic
       ? criar('p', {}, [`Instrumento de Cobrança da nota ${nota.numeroIc}: nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}. `, linkDoPdf(nota.ic.bytes)])
+      : nota.icSemContrato ? avisoSemContrato(nota)
       : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` })))
+  }
+  // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
+  // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
+  function avisoSemContrato (nota) {
+    const { processo, cnpj } = nota.icSemContrato
+    const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
+    botao.addEventListener('click', async () => {
+      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, quando: Date.now() } })
+      window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
+    })
+    return criar('p', { className: 'aviso amarelo' }, [
+      `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `,
+      botao
+    ])
   }
 
   // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que

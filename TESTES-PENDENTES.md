@@ -760,3 +760,9 @@ E: O cartão da empresa mostra o erro do SICAF e o botão "Buscar a matriz" com 
 ### T350 – Configurações antes da primeira visita ao SEI (v0.40.0)
 F: Com a extensão recém-atualizada (sem escolha gravada para "Ao selecionar um CNPJ no SEI, mostrar"; ou apague essa escolha), abra as Configurações e veja o grupo do CNPJ; depois abra o SEI com as Configurações ainda abertas.
 E: Antes do SEI, as quatro caixas vêm desmarcadas com o aviso "Abra o SEI uma vez para ver aqui os documentos que você já usava…"; marcar uma caixa grava só o que está na tela e some com o aviso; ao abrir o SEI com a página aberta e sem escolha, as caixas se acertam sozinhas e o aviso some.
+### T351 – Sem contrato salvo: botão "Abrir Contratos.gov.br" e busca pelo CNPJ (v0.40.0)
+> Antes: ligue "Instrumento de Cobrança" nas configurações e entre no Contratos.gov.br com o gov.br. Use um processo sem contrato salvo.
+F: Selecione o CNPJ de uma nota, deixe só "Instrumento de Cobrança" marcado e busque. No aviso amarelo clique em "Abrir Contratos.gov.br".
+E: Abre a lista de contratos do site, os filtros saem, o CNPJ é pesquisado e aparece o quadro "Extensão IFTO" com o contrato da empresa; clicar nele abre o cadastro do Instrumento de Cobrança com o quadro "Salvar este contrato?".
+F: Repita com o site na UASG errada (ou com um CNPJ sem contrato).
+E: O quadro diz que o contrato pode ser de outra UASG e que é preciso trocar a unidade no site; depois de trocar, "Procurar de novo" acha o contrato.

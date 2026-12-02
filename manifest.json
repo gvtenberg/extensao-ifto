@@ -33,6 +33,11 @@
       "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca.js"]
     },
     {
+      "matches": ["*://contratos.comprasnet.gov.br/gescon/contrato", "*://contratos.comprasnet.gov.br/gescon/contrato?*", "*://contratos.sistema.gov.br/gescon/contrato", "*://contratos.sistema.gov.br/gescon/contrato?*"],
+      "run_at": "document_idle",
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "sites/contratos/lista-contratos.js"]
+    },
+    {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=procedimento_controlar*"],
       "run_at": "document_idle",
       "js": ["comum/sei.js", "comum/configuracoes.js", "sites/sei/botao-blocos-internos.js"]

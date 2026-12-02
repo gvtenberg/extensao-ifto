@@ -16,6 +16,8 @@
   const processoValido = texto => soDigitos(texto).length === 17
   const mesmoProcesso = (a, b) => processoValido(a) && soDigitos(a) === soDigitos(b)
 
+  // v0.40.0 (D45): lista de contratos do site (onde a extensão procura o CNPJ quando o processo ainda não tem contrato).
+  const ENDERECO_LISTA_CONTRATOS = 'https://contratos.comprasnet.gov.br/gescon/contrato'
   const enderecoCadastro = id => `${SITE}meus-contratos/${id}/instrumento-cobranca/create`
   // ID do contrato na tela "Cadastrar instrumento de cobrança" (`/meus-contratos/<id>/instrumento-cobranca/create`).
   function idDaTelaDeCadastro (endereco) {
@@ -61,6 +63,25 @@
     const doId = (lista || []).filter(item => String(item.id) === String(id))
     if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei }
     return doId.length ? null : { processo: '' }
+  }
+  // CNPJ (só números) que o clique do SEI deixou para a lista de contratos procurar; '' = não procurar.
+  function cnpjPendente (pendente, agora = Date.now()) {
+    const cnpj = soDigitos(pendente && pendente.cnpj)
+    return pendenteValido(pendente, agora) && cnpj.length === 14 ? cnpj : ''
+  }
+  // Linhas da lista de contratos do site (cada uma: { href, numero, fornecedor }) que são do CNPJ. A coluna do
+  // fornecedor é "13.019.295/0002-70 - NOME"; o ID vem do link "Visualizar" (…/gescon/contrato/<id>).
+  function contratosDoCnpjNaLista (linhas, cnpj) {
+    const procurado = soDigitos(cnpj)
+    const achados = []
+    for (const linha of linhas || []) {
+      const forn = /^\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})\s*-\s*(.*)$/.exec(linha.fornecedor || '')
+      const id = (/\/gescon\/contrato\/(\d+)(?:[/?#]|$)/.exec(String(linha.href || '')) || [])[1]
+      if (!procurado || !forn || !id || soDigitos(forn[1]) !== procurado) continue
+      if (achados.some(item => item.id === id)) continue
+      achados.push({ id, contrato: String(linha.numero || '').trim(), cnpj: forn[1], fornecedor: forn[2].trim() })
+    }
+    return achados
   }
   function pendenteValido (pendente, agora = Date.now()) {
     return Boolean(pendente && processoValido(pendente.processo) && agora - (pendente.quando || 0) <= VALIDADE_PENDENTE_MS)
@@ -191,7 +212,7 @@
     return [{ nivel: 'vermelho', duplo: true, texto: `CNPJ da nota diferente do contrato: nota ${formatar(cnpj)}, ${nome} ${formatar(contrato.cnpj)}. O pagamento ficaria registrado no contrato de outra empresa.` }]
   }
 
-  const api = { enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  const api = { enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)
