@@ -1,8 +1,11 @@
 ---
 description: Plan an improvement (spec)
 model: opus
+effort: medium
 ---
 Let's plan the improvement: $ARGUMENTS
+
+**Step 0 (before anything else):** look at the model named in your own system information ("You are powered by …"). If it is not Opus, say so in the first line of your reply, in plain words, and ask in the choice window: "Continuar assim" or "Trocar com /model" (type `/model`, choose Opus, then run `/planejar` again). Never say the model was switched without seeing it in that line.
 
 Do not code anything in this conversation.
 
