@@ -1,0 +1,31 @@
+// v0.41.0 (spec instrumento-cobranca-preencher, etapas 4b e 4c): preenche o cadastro do Instrumento de Cobrança na
+// aba do Contratos.gov.br que pediu. O código que mexe na página (jQuery, select2, flatpickr do site) só alcança
+// esses recursos no world MAIN; ele nunca salva. Devolve { ok, itens, escolhidos } ou { ok: false, erro }.
+async function preencherIc (remetente, recado) {
+  if (!remetente.tab || !recado.plano) return { ok: false, erro: 'Pedido sem aba ou sem dados.' }
+  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
+  const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (plano, arquivo) => globalThis.ExtensaoIFTO.icPagina.preencher(plano, arquivo), args: [recado.plano, recado.arquivo || null] })
+  const resultado = execucao && execucao.result
+  return resultado ? { ok: true, ...resultado } : { ok: false, erro: 'A página do Contratos.gov.br não respondeu.' }
+}
+
+// v0.41.0 (usuário, 02/12/2026): abre a tela de cadastro do contrato numa aba nova, a pedido do SEI, quando a busca
+// não achou o Instrumento de Cobrança da nota (o SEI já guardou os dados da nota para a tela se preencher).
+async function abrirCadastroIc (recado) {
+  if (!/^\d+$/.test(String(recado.id || ''))) return { ok: false, erro: 'Contrato sem ID.' }
+  const regrasIc = globalThis.ExtensaoIFTO.instrumentoCobranca
+  const url = regrasIc.enderecoCadastro(recado.id)
+  // A aba da busca, quando veio: vira a tela de cadastro (sem fechar e abrir outra).
+  if (recado.aba != null) {
+    try { await navegador.tabs.update(recado.aba, { url, active: true }); return { ok: true } } catch (erro) { /* aba fechada: abre outra */ }
+  }
+  await navegador.tabs.create({ url, active: recado.ativa !== false })
+  return { ok: true }
+}
+
+// A aba da busca ficou aberta, mas nenhuma nota precisou de cadastro (ex.: mais de um contrato): fecha.
+async function fecharAbaIc (recado) {
+  try { if (recado.aba != null) await navegador.tabs.remove(recado.aba) } catch (erro) { /* já fechada */ }
+  return { ok: true }
+}

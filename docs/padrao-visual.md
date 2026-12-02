@@ -13,6 +13,8 @@ Follows the system's pattern (`../sistema-orcamento-ifto/docs/padrao-visual.md`)
 
 ## What the extension adds to pages (SEI and other sites)
 
+- **Windows over the page are always movable** (user rule, 02/12/2026; top rule in `AGENTS.md`): drag by the title bar (`comum/janela-movel.js`; the SEI windows use `arrastar` in `sites/sei/sicaf-janela.js`). Never a fixed window that covers the site.
+
 - Never two windows for the same item on one page (user, 26/11/2026): `janela.abrir` (`sites/sei/sicaf-janela.js`) closes any open window with the same title first; quick messages with the same text too.
 
 - **Discreet and in the site's style**, not the system's: what is added should look like part of the page.

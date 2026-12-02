@@ -1,10 +1,14 @@
 # Browser extension – IFTO Campus Palmas (UG 158336)
 
-**Sections**: Language · Economical reading · Documentation · How we work · Who the user is · Reply after changing code · Tests · Version and git · Commands · How it works · Conventions
+**Sections**: Top rules · Language · Economical reading · Documentation · How we work · Who the user is · Reply after changing code · Tests · Version and git · Commands · How it works · Conventions
 
 Rules for any AI or person who works here (`CLAUDE.md` only imports this file). Programming, on the owner's computer: read `~/.claude/regras/programacao.md` once at the start of the session (general rules: pull requests, review, engineering, security; colleagues follow `CONTRIBUTING.md`). Where they differ, this file wins.
 
 Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the campus Budget Management System: it improves the IFTO SEI and, with login, reads the system data from the Google Spreadsheet to fill documents and capture data on other sites (SEI, SUAP, SIAFI, SICAF, Simples Nacional, Comprasnet). Version in `manifest.json`. The main system lives in `../sistema-orcamento-ifto` (another repository): business rules and the spreadsheet are there; **do not copy**, read only the needed part.
+
+## Top rules (never forget)
+
+- **Every extension window that opens over a page must be movable** (user, asked many times; saved 02/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`ExtensaoIFTO.janelaMovel.tornarMovel`); buttons stay clickable and text stays selectable. New windows: movable from the first version. Detail in `docs/padrao-visual.md`.
 
 ## Language (12/11/2026)
 
@@ -74,7 +78,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - **Never commit on `master`** nor push to it (25/11/2026, user): branch + pull request, flow in `programacao.md`, "Pull requests" (its `main` is `master` here). **A merge with a new version makes Mozilla sign and update everybody's extension:** say so when asking for the merge; the user tests before it with `npm run rodar-sei`.
 - **One round = one pull request = one version = one signing** (26/11/2026, user): Mozilla takes long to sign and more changes always follow, so the work of a round (stages, test fixes, small changes) piles up on one branch `rodada/vX.Y.Z` with **one version number** (middle +1 if the round has a new improvement, else last +1). Pull requests already open are merged into it (their versions and test numbers renumbered) and closed pointing to it. Only the end of the round goes to master, after the user tests with `npm run rodar-sei`. An urgent fix may go alone.
 - **No version, no signing:** what does not go into the extension: docs (`.md`, `docs/`, `.claude/`), `.github/`, `testes/`, `package.json` and `package-lock.json` (commit "docs: …", "ci: …", "test: …" or "chore: …").
-- **Always commit after the changes** (25/11/2026, user; wins over "Batch changes" in the general rules): every finished change is committed on its branch in the same reply, with its docs and tests, without waiting for the user to test. Also commit pending changes before each stage or round.
+- **Few commits** (02/12/2026, user; replaces the rule of 25/11/2026 "commit after every change"): a new commit only for a **different feature or stage**, or when the previous commit **was already pushed** to GitHub. Fixes and adjustments to a feature whose commit was not pushed yet go into that same commit (`git commit --amend`, or fold them in before the push), with their docs and tests; never one commit per fix. Still commit (or amend) in the same reply, so nothing is lost, and commit pending changes before each stage or round.
 - Commit format **"vX.Y.Z: type: short summary"** (e.g. "v0.1.3: feat: procurar atualização na janela"); types in `programacao.md`. Check in `git status` that nothing from `ferramentas-de-teste/`, keys or `.xpi` got in.
 
 ## Commands

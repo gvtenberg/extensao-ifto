@@ -80,7 +80,7 @@
     const notas = ExtensaoIFTO.notasDoProcesso
     const fornecedor = { cnpj, nome: nota.fornecedor || '', notas: [nota], jaTemSicaf: true, jaTemConsulta: true }
     // D12: procura no site (só a lista deste contrato) se a nota já tem Instrumento de Cobrança.
-    await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato])
+    await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato], { cadastrar: false })
     // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
     let lido = null
     try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { console.warn('Extensão IFTO: não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
@@ -120,7 +120,7 @@
             return
           }
           j.fechar()
-          abrirCadastro(contrato)
+          abrirCadastro(contrato, nota, resultado.lida)
         }
       }
     ])
@@ -136,7 +136,10 @@
     return itens.filter(item => item.arquivo)
   }
 
-  const abrirCadastro = contrato => window.open(regras.enderecoCadastro(contrato.id), '_blank')
+  // v0.41.0: mesma abertura da janela das notas (sites/sei/sicaf.js): aba aberta no clique, dados da nota guardados.
+  const abrirCadastro = (contrato, nota = null, lida = null) => ExtensaoIFTO.notasDoProcesso
+    ? ExtensaoIFTO.notasDoProcesso.abrirCadastroIc(contrato, nota, lida)
+    : window.open(regras.enderecoCadastro(contrato.id), '_blank')
   const nomeDoContrato = item => [item.contrato ? 'Contrato ' + item.contrato : 'ID ' + item.id, item.fornecedor].filter(Boolean).join(' – ')
 
   // D6: mais de um contrato no processo: a pessoa escolhe.

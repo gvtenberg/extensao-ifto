@@ -47,12 +47,15 @@ test('textoDoHtml e lerAteste (modelos de materiais e de serviços)', () => {
   const html = '<p>Empresa: HM COMERCIO</p><p>CNPJ: 14.159.957/0006-02</p><p>N&uacute;mero da nota fiscal: 3.626 ( 3384844 )</p>' +
     '<p>Nota de Empenho: 2026NE174 ( 3339685 )</p><p>Valor da nota fiscal: R$&nbsp;914,60 (novecentos)</p>'
   assert.deepEqual(sicaf.lerAteste(sicaf.textoDoHtml(html)), [{
-    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60']
+    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], data: ''
   }])
   const servicos = 'Empresa: VICENTE FILHO SOARES\nCNPJ: 15.267.066/0001-10\nNúmero da nota fiscal: 121\nNúmero do empenho: 2026NE14\nValor da nota fiscal: 3.589,00 (três mil)'
   assert.deepEqual(sicaf.lerAteste(servicos)[0], {
-    empresa: 'VICENTE FILHO SOARES', cnpj: '15267066000110', notas: ['121'], seis: [], empenhos: ['2026NE14'], valores: ['3.589,00']
+    empresa: 'VICENTE FILHO SOARES', cnpj: '15267066000110', notas: ['121'], seis: [], empenhos: ['2026NE14'], valores: ['3.589,00'], data: ''
   })
+  // v0.41.0: data do ateste = dia da assinatura no SEI (não o "Palmas, 09 de setembro" digitado).
+  const assinado = servicos + '\nPalmas, 09 de setembro de 2026.\nDocumento assinado eletronicamente por Laecio Vieira, Gerente, em 09/11/2026, às 14:26, conforme horário oficial'
+  assert.equal(sicaf.lerAteste(assinado)[0].data, '09/11/2026')
   const duasNotas = 'Empresa: CHC\nCNPJ: 31.302.907/0001-39\nNúmero das notas fiscais: 063 ( 3375105 ) e 064 ( 3375106 )'
   const item = sicaf.lerAteste(duasNotas)[0]
   assert.deepEqual([item.notas, item.seis], [['63', '64'], ['3375105', '3375106']])

@@ -399,6 +399,7 @@ test('instrumento de cobrança (4a): optante pelo Simples: Consulta primeiro, de
   assert.equal(ic.optanteDaConsulta(sim), 'Sim')
   assert.equal(ic.optanteDaConsulta(nao), 'Não')
   assert.equal(ic.optanteDaConsulta('outro texto'), null)
+  assert.equal(ic.optanteDaConsulta('Situação no\nSimples  Nacional:\nNÃO optante pelo Simples Nacional'), 'Não')
   assert.equal(ic.optanteDaNota('Optante do Simples Nacional.Trib. aprox. R$ 1.043,44'), 'Sim')
   assert.equal(ic.optanteDaNota('DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL'), 'Sim')
   assert.equal(ic.optanteDaNota('Simples Nacional na Data de Competência Não Optante'), 'Não')
@@ -432,4 +433,116 @@ Quantidade Total Água Total Esgoto Total da fatura 0.0 29430,00
 Vencimento 22/12/2026 Emissão 26/11/2026 08:44 Valor da Retenção 2781,13`
   const nota = ic.lerNotaParaIc(texto)
   assert.deepEqual([nota.modelo, nota.numero, nota.emissao, nota.valor, ic.referenciaEmTexto(nota.referencia)], ['fatura', '28942859', '26/11/2026', '29430,00', '11/2026'])
+})
+
+// v0.41.0 (etapas 4b e 4c): pacote guardado pelo SEI e regras de escolha nas listas do site.
+test('instrumento de cobrança (4b): pacote só vale com processo, contrato e nota lida, por 2 horas', () => {
+  const nota = ic.lerNotaParaIc(NFSE_PALMAS)
+  const agora = 1000000
+  assert.equal(ic.montarPacote({ processo: 'x', contratoId: '1', nota }), null)
+  assert.equal(ic.montarPacote({ processo: '23236.010039/2022-91', contratoId: '1', nota: { modelo: null } }), null)
+  const pacote = ic.montarPacote({ processo: '23236010039202291', contratoId: 144270, nota, optante: { valor: 'Sim', origem: 'consulta' }, empenho: '2026 NE 000013', recebimento: '17/11/2026', tipoLista: 'prestação de serviços', arquivo: { base64: 'AAAA', nome: 'n.pdf' }, agora })
+  assert.equal(pacote.processo, '23236.010039/2022-91')
+  assert.equal(pacote.empenho, '2026NE13')
+  assert.equal(pacote.tipoLista, 'PRESTAÇÃO DE SERVIÇOS')
+  assert.equal(pacote.optante, 'Sim')
+  assert.equal(ic.pacoteValido(pacote, '144270', agora + 60 * 60 * 1000), true)
+  assert.equal(ic.pacoteValido(pacote, '144270', agora + 3 * 60 * 60 * 1000), false)
+  assert.equal(ic.pacoteValido(pacote, '999', agora), false)
+  assert.equal(ic.pacoteValido(null, '1'), false)
+})
+
+test('instrumento de cobrança (4b): plano do cadastro com valor no formato do site e itens guardados', () => {
+  const pacote = ic.montarPacote({ processo: '23236.010039/2022-91', contratoId: '1', nota: ic.lerNotaParaIc(FATURA.replaceAll('4.299,28', '29430,00')), optante: null, recebimento: '17/11/2026', tipoLista: '' })
+  const plano = ic.planoDoCadastro(pacote, { tipoLista: 'LOCAÇÕES', empenhoIc: '2026NE7', itemIc: '24015 - SERVIÇO' })
+  assert.equal(plano.valor, '29.430,00')
+  assert.equal(plano.tipoLista, 'LOCAÇÕES')
+  assert.equal(plano.empenho, '2026NE7')
+  assert.equal(plano.itemSalvo, '24015 - SERVIÇO')
+  assert.equal(plano.optante, 'Não')
+  assert.equal(pacote.optanteSemFonte, true)
+  assert.equal(plano.liquidacao, '17/11/2026')
+  assert.deepEqual(plano.referencia, { mes: 10, ano: 2026 })
+})
+
+test('instrumento de cobrança (4b): listas do site (unidade, termo mais recente, mês, ano, empenho e saldo)', () => {
+  const unidades = [{ valor: '', texto: '' }, { valor: '9298', texto: '158336 - IFTO/CAMPUS PALMAS' }, { valor: '1', texto: '158131 - IF DO TOCANTINS' }]
+  assert.equal(ic.acharOpcao(unidades, '158336').valor, '9298')
+  assert.equal(ic.acharOpcao(unidades, '999'), null)
+  const tipos = [{ valor: '3', texto: 'Nota Fiscal Eletrônica' }, { valor: '4', texto: 'Nota Fiscal' }]
+  assert.equal(ic.acharOpcao(tipos, 'Nota Fiscal').valor, '4')
+  const termos = [{ valor: '1', texto: 'Contrato - 00082/2024 - Data Assinatura: 12/12/2024' }, { valor: '2', texto: 'Termo Aditivo - 1 - Data Assinatura: 05/03/2026' }, { valor: '3', texto: 'Apostila - Data Assinatura: 30/01/2025' }]
+  assert.equal(ic.historicoMaisRecente(termos).valor, '2')
+  assert.equal(ic.historicoMaisRecente([]), null)
+  assert.equal(ic.opcaoDoMes([{ valor: '', texto: '' }, { valor: '10', texto: 'Outubro' }], 10).valor, '10')
+  assert.equal(ic.opcaoDoMes([{ valor: 'a', texto: 'Outubro' }], 10).valor, 'a')
+  assert.equal(ic.opcaoDoAno([{ valor: '2026', texto: '2026' }], 2026).valor, '2026')
+  assert.equal(ic.empenhoCombina('2026NE000013 - (UG 158336) - Saldo Empenho a Liquidar R$ 1.000,00', '2026NE13'), true)
+  assert.equal(ic.empenhoCombina('2026NE000014 - (UG 158336)', '2026NE13'), false)
+  assert.equal(ic.empenhoCombina('2026NE000013', ''), false)
+  assert.equal(ic.saldoDoEmpenho('2026NE000013 - Saldo Empenho a Liquidar: R$ 1.000,50'), 100050)
+  assert.equal(ic.saldoDoEmpenho('2026NE000013 - sem saldo'), null)
+})
+
+test('instrumento de cobrança (4b): o fundo, o manifesto e o site conhecem o preenchimento', () => {
+  const doSite = manifesto.content_scripts.find(item => item.matches.some(endereco => endereco.includes('instrumento-cobranca/create')))
+  assert.ok(doSite.js.includes('sites/contratos/instrumento-cobranca-preencher.js'))
+  assert.ok(manifesto.background.scripts.includes('fundo/preencher-ic.js'))
+  const fundo = require('node:fs').readFileSync(require('node:path').join(__dirname, '../fundo/fundo.js'), 'utf8')
+  assert.ok(fundo.includes("case 'icPreencher'") && fundo.includes('/fundo/preencher-ic.js'))
+})
+
+test('instrumento de cobrança (4b): vários pacotes guardados, um por nota; cada aba leva o do seu contrato', () => {
+  const agora = 5000000
+  const nota = numero => ({ ...ic.lerNotaParaIc(NFSE_PALMAS), numero })
+  const um = ic.montarPacote({ processo: '23236.010039/2022-91', contratoId: '1', nota: nota('10'), agora })
+  const dois = ic.montarPacote({ processo: '23236.010039/2022-91', contratoId: '2', nota: nota('20'), agora })
+  const velho = { ...um, quando: agora - 3 * 60 * 60 * 1000, nota: nota('9') }
+  let lista = ic.juntarPacote([velho], um, agora)
+  lista = ic.juntarPacote(lista, dois, agora)
+  assert.equal(lista.length, 2)
+  assert.equal(ic.juntarPacote(lista, { ...um, quando: agora + 1 }, agora).length, 2)
+  // Guardado antigo (um objeto só, de antes desta versão) também vale.
+  assert.equal(ic.tirarPacote(um, '1', agora).pacote, um)
+  const { pacote, resto } = ic.tirarPacote(lista, '2', agora)
+  assert.equal(pacote, dois)
+  assert.deepEqual(resto, [um])
+  assert.equal(ic.tirarPacote(resto, '2', agora).pacote, null)
+})
+
+// v0.41.0 (correção): pedaços reais da Fatura Agrupada da Saneatins como o pdf.js entrega (fora de ordem no texto).
+test('instrumento de cobrança (4a): fatura lida pela posição dos pedaços na página', () => {
+  const itens = [
+    { t: 'Nº da fatura', x: 464, y: 480.4, w: 44.7, h: 8, p: 1 }, { t: 'Emissão', x: 620, y: 481.4, w: 32.9, h: 8, p: 1 },
+    { t: '22/12/2026', x: 686, y: 470.3, w: 30, h: 6, p: 1 }, { t: '26/11/2026 08:44', x: 609, y: 470.3, w: 46.7, h: 6, p: 1 },
+    { t: '28942859', x: 466, y: 470.3, w: 26.7, h: 6, p: 1 }, { t: '11/2026', x: 540, y: 470.3, w: 21.7, h: 6, p: 1 },
+    { t: 'Referência', x: 544, y: 481.4, w: 40.9, h: 8, p: 1 }, { t: 'Total da fatura', x: 573, y: 136.3, w: 38.7, h: 6, p: 1 },
+    { t: 'Total Crédito', x: 525.8, y: 136.3, w: 34.3, h: 6, p: 1 }, { t: '29430,00', x: 603, y: 125.3, w: 25, h: 6, p: 1 },
+    { t: '0.0', x: 540, y: 125.3, w: 10, h: 6, p: 1 }, { t: '2781,13', x: 700, y: 125.3, w: 20, h: 6, p: 1 }
+  ]
+  const texto = 'Nome Nº da fatura Emissão Vencimento Página\n22/12/2026 1 26/11/2026 08:44 28942859 IFTO - CAMPUS DE PALMAS 11/2026\nReferência\nFatura Agrupada\nVencimento 22/12/2026'
+  const nota = ic.lerNotaParaIc(texto, itens)
+  assert.deepEqual([nota.modelo, nota.numero, nota.emissao, nota.valor, ic.referenciaEmTexto(nota.referencia)], ['fatura', '28942859', '26/11/2026', '29430,00', '11/2026'])
+  // Sem os pedaços, a data do vencimento enganaria a leitura: por isso a posição vale primeiro.
+  assert.equal(ic.lerNotaParaIc(texto).emissao, '22/12/2026')
+})
+
+test('instrumento de cobrança (4a): sem o texto da nota, o que se sabe pelo SEI', () => {
+  const fatura = ic.notaPeloSei({ rotulo: 'Fatura nº 28942859 Novembro/2026 (3401234)', numeroIc: '28942859' })
+  assert.deepEqual([fatura.modelo, fatura.tipoInstrumento, fatura.numero], ['fatura', 'Fatura', '28942859'])
+  assert.ok(fatura.faltando.includes('valor'))
+  const resumo = ic.resumoDaNota(fatura, { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: '28942859', valoresDoAteste: ['29.430,00'] })
+  assert.equal(resumo.nota.valor, '29.430,00')
+  assert.equal(ic.notaPeloSei({ rotulo: 'Nota fiscal nº 1238 RG (3400100)', numeroIc: '1238' }).modelo, 'nfse')
+})
+
+test('v0.41.0: empenho do ano da UG do campus, ano da emissão e opção "Todos"', () => {
+  const textos = ['2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026', '2026NE000002 - (UG 158366) - 15.833.600/0001-00 - 20/01/2026', '2025NE000099 - (UG 158336) - 25.089.509/0001-83 - 10/02/2025']
+  assert.deepEqual(ic.empenhosDoAno(textos, '2026'), [textos[0]])
+  assert.deepEqual(ic.empenhosDoAno(['2026NE000001', '2026NE000002'], '2026'), ['2026NE000001', '2026NE000002'])
+  assert.deepEqual(ic.empenhosDoAno(['2025NE000001'], '2026'), [])
+  assert.equal(ic.anoDaEmissao('15/11/2026'), '2026')
+  assert.equal(ic.anoDaEmissao('', new Date(2027, 0, 5)), '2027')
+  assert.equal(ic.ehOpcaoTodos(' Todos '), true)
+  assert.equal(ic.ehOpcaoTodos('Item 1 - Todos os serviços'), false)
 })

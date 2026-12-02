@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stage 4a done on 02/12/2026 except Dt. Recebimento (waits for F3); 4b and 4c wait for the console test (F2)
+- **Status:** stages 4a, 4b and 4c coded on 02/12/2026 (v0.41.0); waiting for the user's tests T352–T354 (T353 and T354 are critical: they open the real site). Not pushed yet
 - **Requested on:** 23/11/2026 (planned 02/12/2026) · **Deadline or priority:** next in the Instrumento de Cobrança line
 - **Planned version:** 0.41.0 (first stage of this spec: the open round `rodada/v0.40.1` becomes `rodada/v0.41.0`)
 
@@ -22,8 +22,8 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 ## 3. Decisions to confirm
 
 - [x] F1 – Start (02/12/2026, user): **fills by itself when the page opens** (no "Preencher" button). Only with an invoice chosen and checked in the SEI less than 2 hours before (same validity as the pending process).
-- [ ] F2 – Console test (02/12/2026, user chose a console line over a test button): at the start of stage 4b Claude gives one line to paste in the console (F12) on the create page, **without saving**; it sets a date (flatpickr), a select2 list (Histórico → Itens) and a "+" row (Referência, Empenhos). The user tells what appeared. Blocks 4b and 4c.
-- [ ] F3 – Inner frame of the SEI pages (02/12/2026): `pagina-consultar-andamento-processo.html` and `pagina-consultar-alterar-documento-externo.html` (in `ferramentas-de-teste/paginas-sei/`) came only with the outer frame. The user saves them again with right-click inside the content > "Este quadro" > "Salvar quadro como…". Blocks the Dt. Recebimento part of 4a.
+- [x] F2 – DONE 02/12/2026 (result: `_flatpickr` is not on the input; Itens/Empenho/Subelemento come empty until the list is opened; Referência already has 1 row (min 1), Empenhos 0 rows). Console test (02/12/2026, user chose a console line over a test button): at the start of stage 4b Claude gives one line to paste in the console (F12) on the create page, **without saving**; it sets a date (flatpickr), a select2 list (Histórico → Itens) and a "+" row (Referência, Empenhos). The user tells what appeared. Blocks 4b and 4c.
+- [x] F3 – DONE 02/12/2026: the pages only have the invoice's own date ("Data do Documento") and no inclusion date; the user chose the **ateste date** (day the ateste was signed in the SEI, not the typed "Palmas, 09 de setembro"). Inner frame of the SEI pages (02/12/2026): `pagina-consultar-andamento-processo.html` and `pagina-consultar-alterar-documento-externo.html` (in `ferramentas-de-teste/paginas-sei/`) came only with the outer frame. The user saves them again with right-click inside the content > "Este quadro" > "Salvar quadro como…". Blocks the Dt. Recebimento part of 4a.
 - [x] F4 – Create page without a chosen invoice (02/12/2026, user): only the "Salvar este contrato?" box; the user then uses the SEI button.
 - [x] F5 – Invoice data (02/12/2026, user): read from the invoice PDF text in the SEI; what cannot be read stays blank and highlighted for the user. Models in the first version: **NFS-e nacional, DANFE/NF-e and Fatura** (samples in `ferramentas-de-teste/notas-fiscais/`).
 - [x] F6 – Dt. Recebimento (02/12/2026, user): from the SEI (date the invoice entered the process, D31), read from "Consultar Andamento" or "Consultar/Alterar Documento Externo" (F3).
@@ -32,6 +32,7 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 - [x] F9 – Glosa, Juros, Multa (02/12/2026, user): always 0,00, no warning.
 - [x] F10 – Optante pelo simples (02/12/2026, user; refines D33): from the "Consulta Simples Nacional" PDF in the process; without it, from the invoice text; neither = "Não" with a yellow warning.
 - [x] F11 – Missing data (02/12/2026, user; D8): fills the rest, leaves the field blank with a red border and a box listing what is missing; never saves.
+- [x] F13 – Invoice without IC found by the invoices window's search (02/12/2026, user): the extension opens the create page by itself (new tab, filled, not saved); no click needed, the site refuses a second IC for the same invoice. More than one possible contract: one button per contract. The SEI bar button keeps its confirmation before opening.
 - [x] F12 – Stages (02/12/2026, user): 4a, 4b, 4c as below.
 
 ## 4. Decided rules
@@ -50,10 +51,17 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 
 ## 6. Stages
 
-- [~] Stage 4a (v0.41.0, done except Dt. Recebimento = F3; Série of NF-e goes without leading zeros, "001" → "1"; Referência uses the end month of a period that crosses months, with a warning) – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
-- [ ] Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
-- [ ] Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
+- [x] Stage 4a (v0.41.0, Dt. Recebimento = ateste date; Série of NF-e goes without leading zeros, "001" → "1"; Referência uses the end month of a period that crosses months, with a warning) – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
+- [x] (coded, waiting for T353) Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
+- [x] (coded, waiting for T354) Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
 
 ## 7. Manual tests
 
 Each stage's tests go to `TESTES-PENDENTES.md` (numbers T…, in Portuguese).
+
+## 8. Notes of the coding (02/12/2026)
+
+- The fill runs in the page's own world (jQuery/select2/flatpickr of the site), started by the background (`fundo/preencher-ic.js`), the same way as the SEI editor helpers. Each field reports ok/missing; a missing one gets a red border.
+- The saved choice of the item (D37) and of the empenho (F7) is learned by watching the lists (the site's select2 only warns jQuery) and kept in the saved contract (`itemIc`, `empenhoIc`).
+- Unknown until the first real test: the item row appearing after "Itens do histórico"; the Subelemento list (native or searched); the masks of the money fields. The code reports instead of guessing.
+- NF-e Série goes without leading zeros; a period crossing months uses its end month (warning); no period on the invoice = competência, then emission month (warning).

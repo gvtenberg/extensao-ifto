@@ -64,8 +64,13 @@ async function terminarIc (tarefa, motivo) {
   for (const pedido of tarefa.pedidos) {
     for (const nota of pedido.notas) if (!tarefa.resultados[nota.notaId]) tarefa.resultados[nota.notaId] = { erro: motivo || 'Não consultado.' }
   }
-  try { if (tarefa.idAba != null) await navegador.tabs.remove(tarefa.idAba) } catch (erro) { /* aba já fechada */ }
-  if (await entregar(tarefa.idAbaSei, { tipo: 'icPronto', resultados: tarefa.resultados })) await trazerAbaParaFrente(tarefa.idAbaSei)
+  // v0.41.0 (usuário, 02/12/2026): nota sem Instrumento de Cobrança = a aba da busca fica aberta e vira a tela de
+  // cadastro (o SEI prepara os dados da nota e pede icAbrirCadastro com esta aba); o SEI não vem para a frente.
+  const semIc = !motivo && Object.values(tarefa.resultados).some(achado => achado && achado.nenhum)
+  const abaLivre = semIc && tarefa.idAba != null ? tarefa.idAba : null
+  if (abaLivre == null) { try { if (tarefa.idAba != null) await navegador.tabs.remove(tarefa.idAba) } catch (erro) { /* aba já fechada */ } }
+  const entregue = await entregar(tarefa.idAbaSei, { tipo: 'icPronto', resultados: tarefa.resultados, abaLivre })
+  if (entregue && abaLivre == null) await trazerAbaParaFrente(tarefa.idAbaSei)
 }
 async function pularIc () {
   const tarefa = await lerTarefaIc()
