@@ -18,7 +18,7 @@ Selecting a CNPJ in the SEI lets the user choose which documents to add for that
 
 ## 3. Decisions to confirm
 
-None open. All answered in the chat on 01/12/2026 (D1–D15 below).
+None open. All answered in the chat on 01/12/2026 (D1–D16 below).
 
 ## 4. Decided rules
 
@@ -38,6 +38,7 @@ None open. All answered in the chat on 01/12/2026 (D1–D15 below).
 - D13 – "Já tem" (user, 01/12/2026): the Sicaf and the Consulta come **after the ateste** of the invoice. So, with the CNPJ selected in an ateste, a Sicaf (or Consulta Simples / Consulta TCU) whose tree name looks like the company's (`nomesParecidos`), between that ateste and the next Folha de Encaminhamento (or the end), means "já tem". No PDF is opened and no date is shown; the window says "já tem: Sicaf … (3400115)". Other cases (Claude's reading, confirm in the stage-3 test): CNPJ selected in the invoice = the block from that invoice to the next Folha; bar button and PDF menu = after the last Folha (D10 of `regras/sicaf.md`).
 - D14 – With "já tem", that box comes **unticked**; the user may tick it again.
 - D15 – Branch without SICAF (from `ideias.md`): when the SICAF finds nothing for a branch CNPJ (ending other than 0001-xx), a button "Buscar a matriz 14.159.957/0001-90" (same first 8 digits + 0001 + recalculated check digits) in **every SICAF search**: this window and the invoices window.
+- D16 – (user, 01/12/2026) Two old ideas are solved by D2 and leave `ideias.md` at the end of this improvement: "own settings for the bidding team" (they tick only SICAF) and "in the CGOC settings, choose which document types the button creates". The Gmail draft for suppliers (e.g. SICAF irregular) stays in `ideias.md` (own spec later).
 
 ## 5. What changes
 
