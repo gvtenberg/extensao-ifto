@@ -18,7 +18,9 @@
 
   // v0.40.0 (D45): lista de contratos do site (onde a extensão procura o CNPJ quando o processo ainda não tem contrato).
   const ENDERECO_LISTA_CONTRATOS = 'https://contratos.comprasnet.gov.br/gescon/contrato'
-  const enderecoCadastro = id => `${SITE}meus-contratos/${id}/instrumento-cobranca/create`
+  // v0.40.0 (D45, T351): pelo endereço de entrada automática do site, que faz o login sozinho; o endereço direto
+  // (contratos.sistema.gov.br/meus-contratos/<id>/instrumento-cobranca/create) cai na tela de login.
+  const enderecoCadastro = id => `https://contratos.comprasnet.gov.br/autenticarautomatica-v2?destino=meus-contratos/${id}/instrumento-cobranca/create`
   // ID do contrato na tela "Cadastrar instrumento de cobrança" (`/meus-contratos/<id>/instrumento-cobranca/create`).
   function idDaTelaDeCadastro (endereco) {
     const achado = /\/meus-contratos\/(\d+)\/instrumento-cobranca\/create(?:[/?#]|$)/.exec(String(endereco || ''))

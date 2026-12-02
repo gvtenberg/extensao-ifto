@@ -13,7 +13,7 @@ test('instrumento de cobrança: desligado no início, sem contratos salvos', () 
 })
 
 test('instrumento de cobrança: endereço da tela de cadastro e ID lido dela', () => {
-  assert.equal(ic.enderecoCadastro('144270'), 'https://contratos.sistema.gov.br/meus-contratos/144270/instrumento-cobranca/create')
+  assert.equal(ic.enderecoCadastro('144270'), 'https://contratos.comprasnet.gov.br/autenticarautomatica-v2?destino=meus-contratos/144270/instrumento-cobranca/create')
   assert.equal(ic.idDaTelaDeCadastro('https://contratos.sistema.gov.br/meus-contratos/144270/instrumento-cobranca/create'), '144270')
   assert.equal(ic.idDaTelaDeCadastro('https://contratos.sistema.gov.br/meus-contratos/144270/instrumento-cobranca/create?aba=1'), '144270')
   assert.equal(ic.idDaTelaDeCadastro('https://contratos.sistema.gov.br/meus-contratos/144270/instrumento-cobranca'), null)
