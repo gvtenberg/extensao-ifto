@@ -140,13 +140,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   try { url = new URL(aba.url) } catch (erro) { return }
   const gravar = () => navegador.storage.local.set({ [CHAVE_LISTA]: tarefa })
   if (url.hostname === 'sso.acesso.gov.br') {
-    // Só quando a própria extensão clicou em "Entrar com gov.br" e com a opção do SerproID ligada (como no SICAF).
-    if (url.pathname !== '/login' || !tarefa.cliqueiEntrar) return
-    const { entrarComSerproId } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
-    if (!entrarComSerproId) return
-    const clicar = !tarefa.cliqueiSerpro
-    if (clicar) { tarefa.cliqueiSerpro = true; await gravar() }
-    await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'loginGovBr', clicar })
+    if (url.pathname === '/login') await clicarSerproId(idDaAba, tarefa, gravar)
     return
   }
   if (!/^contratos\.(sistema|comprasnet)\.gov\.br$/.test(url.hostname)) return
