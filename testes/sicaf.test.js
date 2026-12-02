@@ -558,3 +558,31 @@ test('notaPeloNumeroSei (D8)', () => {
   assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '999999'), null)
   assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '12'), null)
 })
+
+// v0.40.0 (spec documentos-do-cnpj, etapa 3: D13, D15)
+test('jaTemNoTrecho: do ateste até a próxima Folha, pelo nome (D13)', () => {
+  const arvore = [
+    { id: '1', rotulo: 'Fatura nº 3.626 EMPRESA BETA LTDA (3384844)' },
+    { id: '2', rotulo: 'Ateste de Nota Fiscal (3384850)' },
+    { id: '3', rotulo: 'Sicaf EMPRESA BETA LTDA (3400115)' },
+    { id: '4', rotulo: 'Consulta Simples Nacional OUTRA EMPRESA SA (3400116)' },
+    { id: '5', rotulo: 'Folha de Encaminhamento (3400200)' },
+    { id: '6', rotulo: 'Consulta Consolidada TCU EMPRESA BETA (3500002)' }
+  ]
+  const doAteste = sicaf.jaTemNoTrecho(arvore, { tipo: 'ateste', doc: arvore[1], nome: 'EMPRESA BETA LTDA' })
+  assert.equal(doAteste.sicaf.id, '3')
+  assert.equal(doAteste.simples, null)
+  assert.equal(doAteste.tcu, null)
+  // Sem ateste nem nota: depois da última Folha.
+  const depois = sicaf.jaTemNoTrecho(arvore, { tipo: 'outro', doc: null, nome: 'EMPRESA BETA' })
+  assert.equal(depois.sicaf, null)
+  assert.equal(depois.tcu.id, '6')
+  // Sem nome: nada.
+  assert.deepEqual(sicaf.jaTemNoTrecho(arvore, { tipo: 'ateste', doc: arvore[1], nome: '' }), { sicaf: null, simples: null, tcu: null })
+})
+
+test('matrizDaFilial (D15)', () => {
+  assert.equal(sicaf.matrizDaFilial('14.159.957/0006-02'), '14159957000190')
+  assert.equal(sicaf.matrizDaFilial('14159957000190'), null)
+  assert.equal(sicaf.matrizDaFilial('123'), null)
+})

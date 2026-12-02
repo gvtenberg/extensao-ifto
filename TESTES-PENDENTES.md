@@ -751,3 +751,9 @@ E: A janela lista a nota do ateste ("Nota 3626 (3384844) – vai para o Anexo va
 ### T347 – Instrumento de Cobrança pelo número SEI da nota (v0.40.0)
 F: Clique em "Incluir SICAF" na barra (ou selecione um CNPJ num documento que não é ateste nem nota), deixe marcado "Instrumento de Cobrança" e digite o número SEI de uma nota do processo; tente também um número que não é de nota.
 E: Com o número da nota, a busca segue para essa nota. Com outro documento aparece "O documento … não é uma nota fiscal nem uma fatura."; com número que não existe, "Não achei neste processo…". Sem Anexo vazio da nota, um Anexo novo entra no fim do processo.
+### T348 – Nome da empresa e "já tem" no ateste (v0.40.0)
+F: No processo 23236.012601/2024-82, com SICAF, Simples e TCU marcados nas configurações, abra o ateste da Fatura, selecione o CNPJ e clique em "Incluir documentos".
+E: A janela mostra "Empresa: <nome do ateste>". SICAF e Simples vêm desmarcados com "já tem: Sicaf … (nº SEI)" e "já tem: Consulta …" (os que estão depois desse ateste, antes da próxima Folha); TCU vem marcado. Marcando o SICAF de novo, ele é buscado e incluído outra vez.
+### T349 – Filial sem SICAF: buscar a matriz (v0.40.0)
+F: Selecione o CNPJ de uma filial (final diferente de 0001-xx) que não tem SICAF próprio e busque o SICAF (pela janela do CNPJ ou pela janela das notas). No resultado, clique em "Buscar a matriz …".
+E: O cartão da empresa mostra o erro do SICAF e o botão "Buscar a matriz" com o CNPJ da matriz (mesmos 8 primeiros números + 0001). Depois da busca, a mesma janela volta com o PDF do SICAF da matriz no lugar do que faltou e um aviso amarelo; o resto (Simples, TCU, Anexos) continua como estava, sem buscar de novo.

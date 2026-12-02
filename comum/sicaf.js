@@ -366,6 +366,34 @@
     }
     return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas }
   }
+  // v0.40.0 (etapa 3, D13): "já tem". O Sicaf e as Consultas vêm depois do ateste: Sicaf, Consulta do Simples ou
+  // Consulta Consolidada TCU com o nome parecido com o da empresa, do ateste (ou da nota) selecionado até a próxima
+  // Folha de Encaminhamento (ou o fim); sem ateste nem nota, depois da última Folha. Sem nome = nada. Nenhum PDF
+  // é aberto. Devolve { sicaf, simples, tcu } com o documento achado (ou null).
+  function jaTemNoTrecho (documentos, selecao) {
+    const nada = { sicaf: null, simples: null, tcu: null }
+    if (!selecao || !selecao.nome) return nada
+    const lista = documentos || []
+    const ehFolha = doc => tipoNaArvore(doc.rotulo) === 'folha'
+    let inicio = -1
+    let fim = lista.length
+    if (selecao.doc && (selecao.tipo === 'ateste' || selecao.tipo === 'nota') && lista.includes(selecao.doc)) {
+      inicio = lista.indexOf(selecao.doc)
+      const proxima = lista.findIndex((doc, posicao) => posicao > inicio && ehFolha(doc))
+      if (proxima >= 0) fim = proxima
+    } else {
+      lista.forEach((doc, posicao) => { if (ehFolha(doc)) inicio = posicao })
+    }
+    const trecho = lista.slice(inicio + 1, fim)
+    const achar = tipo => trecho.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null
+    return { sicaf: achar('sicaf'), simples: achar('consulta'), tcu: achar('tcu') }
+  }
+  // v0.40.0 (etapa 3, D15): filial (fim diferente de 0001-xx) sem SICAF: o CNPJ da matriz; matriz ou CNPJ inválido = null.
+  function matrizDaFilial (cnpj) {
+    const numeros = soDigitos(cnpj)
+    if (numeros.length !== 14 || numeros.slice(8, 12) === '0001') return null
+    return cnpjMatriz(numeros)
+  }
   // D8: número SEI digitado (bar button, menu do PDF, outro documento): a nota com esse número na árvore.
   function notaPeloNumeroSei (documentos, texto) {
     const sei = soDigitos(texto)
@@ -838,7 +866,7 @@
     UNIDADE_CGOC, CNPJ_CAMPUS_PALMAS, funcaoLigada, ehCgoc, DOCUMENTOS_CNPJ, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj,
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
-    documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei,
+    documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
