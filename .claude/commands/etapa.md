@@ -3,11 +3,12 @@ description: Execute a spec stage
 model: sonnet
 effort: medium
 ---
-Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, e.g. `base-e-sei 2-3`). Follow AGENTS.md (version, tests, commits, reply). Work on a branch in its own worktree. Do not start subagents (except the code review and step 0): search with `grep` yourself.
+Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, e.g. `base-e-sei 2-3`). Follow AGENTS.md (version, tests, commits, reply). Work on a branch in its own worktree. Do not start subagents (except the code review): search with `grep` yourself.
 
-**Step 0 – model (01/12/2026, user):** look at the model named in your own system information ("You are powered by …").
-- Sonnet: do steps 1–8 yourself.
-- Any other model: say so in the first line of your reply, then start **one** new subagent (Agent tool, `model: "sonnet"`, `effort: "medium"`, not a fork) with this whole file (steps 1–8, `$ARGUMENTS` filled in) as its task, plus: "You cannot talk to the user: when a step needs a question, stop and return the questions with options and your suggestion". Relay its questions in the choice window and send the answers back to the same subagent (SendMessage). At the end, relay its reply (step 8) without changing it. Never say the model was switched without seeing it.
+**Step 0 – model and effort (01/12/2026, user), before anything else:** look at the model named in your own system information ("You are powered by …").
+- Not Sonnet: say so in the first line of your reply, in plain words ("Esta conversa está no modelo X; para programar o certo é Sonnet, esforço médio. Digite `/model`, escolha Sonnet com esforço médio e rode o comando de novo."), and **STOP**: do nothing else, do not start a subagent.
+- Sonnet: the effort is not shown to you; in the first line write "Modelo Sonnet conferido; esforço: confira se está em médio (`/model`)." and go on.
+- Never say the model or the effort was switched without seeing it.
 
 1. Read only the spec. A `[ ]` decision for these stages, or a new doubt: ask in the choice window and wait; record the answer in the spec.
 2. Pending git changes: commit them first.
