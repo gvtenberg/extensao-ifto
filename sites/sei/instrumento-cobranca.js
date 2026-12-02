@@ -169,6 +169,67 @@
     })
   }
 
+  // ---------- v0.41.1 (usuário, 02/12/2026): Instrumento de Cobrança recém-salvo no Contratos.gov.br ----------
+  // A lista do contrato achou o Instrumento que a pessoa acabou de salvar e mandou o PDF (cópia da página
+  // "Visualizar") para cá: só a aba com o mesmo processo aberto aceita. A janela pergunta se põe o PDF no Anexo da
+  // nota (o vazio com o número dela, se houver; senão um novo). Nada é gravado sem o clique. Vários salvos seguidos
+  // (uma nota em cada aba) entram na mesma janela.
+  let salvos = []
+  let janelaDosSalvos = null
+  navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
+    if (!recado || recado.tipo !== 'icSalvo') return
+    const lida = opcoes.instrumentoCobranca ? seiPedidos.arvoreAberta() : null
+    if (!lida || !regras.mesmoProcesso(lida.numero, recado.processo)) { responder({ recebido: false }); return }
+    responder({ recebido: true })
+    salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
+    mostrarSalvos().catch(erro => console.warn('Extensão IFTO: não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
+  })
+  async function mostrarSalvos () {
+    const notas = ExtensaoIFTO.notasDoProcesso
+    let lida = (notas && await notas.arvoreDoTrecho()) || seiPedidos.arvoreAberta()
+    if (!lida) return
+    // v0.41.1 (correção, usuário 02/12/2026, processo 23236.021969/2024-31): o Anexo vazio da nota pode estar numa
+    // pasta fechada de antes da Folha de Encaminhamento (a pasta aberta só tinha a Folha e a Ordem Bancária). Sem
+    // Anexo à vista, lê as pastas de antes (o mesmo pedido que o SEI faz ao clicar na pasta) e procura de novo.
+    let completa = null
+    const lerPastasAnteriores = async () => {
+      if (!completa) completa = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).catch(() => lida)
+      return completa
+    }
+    const linhas = []
+    const itens = []
+    for (const recado of salvos) {
+      const contrato = (opcoes.contratosIc || []).find(item => String(item.id) === String(recado.contratoId)) || {}
+      const numeroIc = String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+      const ic = { bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor }
+      let anexos = sicaf.anexosDaNota(lida.documentos, numeroIc, contrato.fornecedor || '')
+      if (!anexos.anexoFeito && !anexos.anexoSemPdf) {
+        const maior = await lerPastasAnteriores()
+        const deNovo = sicaf.anexosDaNota(maior.documentos, numeroIc, contrato.fornecedor || '')
+        if (deNovo.anexoFeito || deNovo.anexoSemPdf) { lida = maior; anexos = deNovo }
+      }
+      const nota = { id: 'ic-salvo-' + numeroIc, numero: numeroIc, numeroIc, fornecedor: contrato.fornecedor || '', ic, ...anexos }
+      const fornecedor = { cnpj: contrato.cnpj || '', nome: contrato.fornecedor || '', notas: [nota], jaTemSicaf: true, jaTemConsulta: true }
+      const daNota = nota.anexoFeito ? [] : itensDoAnexo(fornecedor, lida)
+      const destino = nota.anexoFeito ? 'o Anexo desta nota já tem PDF: nada a fazer.'
+        : !daNota.length ? 'o Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.'
+          : daNota[0].anexoDoProcesso ? `vai para o Anexo vazio ${String(daNota[0].anexoDoProcesso.rotulo || '').trim()}.`
+            : 'não achei Anexo vazio desta nota: será criado um Anexo novo.'
+      linhas.push(criar('p', { className: 'aviso ' + (daNota.length ? 'verde' : 'amarelo') }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'}${ic.situacao ? ', ' + ic.situacao : ''}${ic.valor ? ', ' + ic.valor : ''} salvo no Contratos.gov.br; ${destino} `, notas ? notas.linkDoPdf(ic.bytes) : '']))
+      itens.push(...daNota)
+    }
+    if (janelaDosSalvos) janelaDosSalvos.fechar()
+    const nomeDoItem = item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+    janelaDosSalvos = janela.abrir({
+      titulo: 'Instrumento de Cobrança salvo',
+      conteudo: [...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr o PDF no processo?' : 'Nada para pôr no processo.' })],
+      botoes: [
+        { texto: 'Fechar', aoClicar: j => { j.fechar(); janelaDosSalvos = null; salvos = [] } },
+        ...(itens.length ? [{ texto: itens.length === 1 ? 'Pôr o PDF no Anexo' : `Pôr os ${itens.length} PDFs nos Anexos`, tipo: 'principal', aoClicar: j => { salvos = []; janelaDosSalvos = null; seiPedidos.incluirNaJanela(itens, j, nomeDoItem) } }] : [])
+      ]
+    })
+  }
+
   quadroArvore.addEventListener('load', () => setTimeout(atualizar, 300))
   navegador.storage.onChanged.addListener(async (mudancas, area) => {
     if (area !== 'local' || !mudancas.configuracoes) return

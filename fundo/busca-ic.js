@@ -21,16 +21,61 @@ async function iniciarBuscaIc (pedidos, abaSei) {
   const lista = (pedidos || []).filter(pedido => /^\d+$/.test(String(pedido.id)) && (pedido.notas || []).length)
   if (!lista.length) return { ok: true, faltam: 0 }
   const tarefa = { idAbaSei: abaSei.id, pedidos: lista, posicao: 0, resultados: {}, idAba: null, voltasAoInicio: 0 }
-  const aba = await navegador.tabs.create({ url: icRegras.enderecoLista(lista[0].id), windowId: abaSei.windowId, index: abaSei.index + 1, active: true })
-  tarefa.idAba = aba.id
-  await gravarTarefaIc(tarefa)
+  await abrirAbaAnotada({ windowId: abaSei.windowId, index: abaSei.index + 1, active: true }, icRegras.enderecoLista(lista[0].id), idAba => { tarefa.idAba = idAba; return gravarTarefaIc(tarefa) })
   return { ok: true, faltam: lista.length }
 }
 
+// ---------- v0.41.1 (usuário, 02/12/2026): depois de salvar o cadastro, levar o PDF ao SEI ----------
+// A aba do cadastro preenchido pela extensão fica anotada (2 horas) com a nota. Quando o site volta à lista do
+// contrato nessa aba (depois de "Salvar"), a lista procura a nota como na busca; achou = o PDF vai para a aba do SEI
+// com o processo aberto, que vem para a frente e pergunta se põe o PDF no Anexo (nada é gravado sem o clique).
+const CHAVE_ESPERA_IC = 'icEsperaSalvar'
+const VALIDADE_ESPERA_IC = 2 * 60 * 60 * 1000
+navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVE_ESPERA_IC))
+async function lerEsperasIc () {
+  const { [CHAVE_ESPERA_IC]: esperas } = await navegador.storage.local.get(CHAVE_ESPERA_IC)
+  const agora = Date.now()
+  return Object.fromEntries(Object.entries(esperas || {}).filter(([, espera]) => espera && agora - (espera.quando || 0) < VALIDADE_ESPERA_IC))
+}
+async function guardarEsperaIc (idDaAba, espera) {
+  const esperas = await lerEsperasIc()
+  esperas[idDaAba] = { contratoId: String(espera.contratoId || ''), numero: String(espera.numero || ''), valor: espera.valor || null, processo: String(espera.processo || ''), quando: Date.now() }
+  await navegador.storage.local.set({ [CHAVE_ESPERA_IC]: esperas })
+}
+async function tirarEsperaIc (idDaAba) {
+  const esperas = await lerEsperasIc()
+  delete esperas[idDaAba]
+  await navegador.storage.local.set({ [CHAVE_ESPERA_IC]: esperas })
+}
+navegador.tabs.onRemoved.addListener(idDaAba => tirarEsperaIc(idDaAba))
+// Leva o PDF à aba do SEI que está com o processo aberto (a primeira que aceitar) e a mostra.
+async function icSalvoNaLista (recado, aba) {
+  const espera = (await lerEsperasIc())[aba && aba.id]
+  if (!espera) return { fim: true }
+  const achado = (recado.resultados || {}).salvo
+  if (!achado || !achado.arquivo) return { naoAchou: true, erro: (achado && achado.erro) || recado.erro || '' }
+  const abasSei = await navegador.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+  for (const abaSei of abasSei) {
+    let resposta = null
+    try { resposta = await navegador.tabs.sendMessage(abaSei.id, { tipo: 'icSalvo', processo: espera.processo, contratoId: espera.contratoId, numero: espera.numero, ic: achado }, { frameId: 0 }) } catch (erro) { /* aba sem a extensão */ }
+    if (resposta && resposta.recebido) {
+      await tirarEsperaIc(aba.id)
+      await trazerAbaParaFrente(abaSei.id)
+      return { levado: true }
+    }
+  }
+  return { semSei: true, processo: espera.processo }
+}
+
 // A página da lista pergunta o que procurar (só na aba da busca e no contrato da vez).
+// v0.41.1: ou na aba do cadastro que a pessoa acabou de salvar (a nota anotada, notaId "salvo").
 async function icQualBusca (aba) {
   const tarefa = await lerTarefaIc()
-  if (!tarefa || !aba || aba.id !== tarefa.idAba) return { fim: true }
+  if (!tarefa || !aba || aba.id !== tarefa.idAba) {
+    const espera = aba ? (await lerEsperasIc())[aba.id] : null
+    if (espera && icRegras.idDaLista(aba.url) === espera.contratoId) return { id: espera.contratoId, notas: [{ notaId: 'salvo', numero: espera.numero, valor: espera.valor }], posicao: 0, total: 1, salvo: true }
+    return { fim: true }
+  }
   const pedido = tarefa.pedidos[tarefa.posicao]
   if (!pedido || icRegras.idDaLista(aba.url) !== String(pedido.id)) return { fim: true }
   return { id: pedido.id, notas: pedido.notas, posicao: tarefa.posicao, total: tarefa.pedidos.length }
@@ -39,7 +84,7 @@ async function icQualBusca (aba) {
 // Resultado de um contrato: { notaId: { arquivo, nomeDoArquivo, numero, situacao, valor, ver } | { nenhum } | { erro } }.
 async function receberIc (recado, aba) {
   const tarefa = await lerTarefaIc()
-  if (!tarefa || !aba || aba.id !== tarefa.idAba) return { fim: true }
+  if (!tarefa || !aba || aba.id !== tarefa.idAba) return icSalvoNaLista(recado, aba)
   const pedido = tarefa.pedidos[tarefa.posicao]
   if (!pedido || String(recado.id) !== String(pedido.id)) return { fim: true }
   for (const nota of pedido.notas) {
@@ -92,29 +137,60 @@ navegador.tabs.onRemoved.addListener(async idDaAba => {
   await terminarIc(tarefa, 'Não consultado: a aba do Contratos.gov.br foi fechada antes do fim.')
 })
 
-// Cada página do Contratos.gov.br que termina de abrir na aba da busca: a lista do contrato procura as notas; a
-// entrada (login) ganha um aviso; depois da entrada o site vai para o início, e a aba volta à lista (até 3 vezes).
+// v0.41.1 (usuário, 02/12/2026): entrada no Contratos.gov.br igual à do SICAF (fundo/busca-sicaf.js): na entrada do
+// site clica em "Entrar com gov.br"; na página do Gov.br, SerproID (clicarSerproId, fundo/base.js). O site às vezes
+// volta à entrada logo depois do login, e um novo clique entra sem pedir nada: por isso até 3 cliques por busca.
+const MAX_CLIQUES_ENTRAR = 3
+async function entrarNoContratos (idDaAba, tarefa, gravar) {
+  const clicar = (tarefa.cliquesEntrar || 0) < MAX_CLIQUES_ENTRAR
+  if (clicar) { tarefa.cliquesEntrar = (tarefa.cliquesEntrar || 0) + 1; tarefa.cliqueiEntrar = true; await gravar() }
+  await injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
+}
+const ehEntradaDoContratos = url => /\/login\b/.test(url)
+// v0.41.1 (usuário, 02/12/2026): a aba abre em branco, a tarefa é anotada com o número dela e só então vai ao
+// endereço; antes, a entrada (login) podia abrir antes da anotação, e a extensão não reconhecia a aba.
+async function abrirAbaAnotada (opcoes, url, anotar) {
+  const aba = await navegador.tabs.create({ ...opcoes, url: 'about:blank' })
+  await anotar(aba.id)
+  await navegador.tabs.update(aba.id, { url })
+  return aba
+}
+const ARQUIVOS_BUSCA_IC = ['comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'sites/contratos/busca-ic.js']
+
+// Cada página que termina de abrir na aba da busca (ou na aba do cadastro salvo): a lista do contrato procura as
+// notas; a entrada (login) é feita como no SICAF; depois da entrada o site vai para o início, e a aba volta à lista
+// (até 3 vezes).
 navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
-  if (mudanca.status !== 'complete' || !aba.url || !/^https?:\/\/contratos\.(sistema|comprasnet)\.gov\.br\//.test(aba.url)) return
+  if (mudanca.status !== 'complete' || !aba.url) return
+  const govBr = regras.paginaDoCompras(aba.url) === 'loginGovBr'
+  if (!govBr && !/^https?:\/\/contratos\.(sistema|comprasnet)\.gov\.br\//.test(aba.url)) return
   const tarefa = await lerTarefaIc()
-  if (!tarefa || idDaAba !== tarefa.idAba) return
-  const pedido = tarefa.pedidos[tarefa.posicao]
-  if (!pedido) return
-  if (icRegras.idDaLista(aba.url) === String(pedido.id)) {
-    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'sites/contratos/busca-ic.js'])
+  const pedido = tarefa && idDaAba === tarefa.idAba ? tarefa.pedidos[tarefa.posicao] : null
+  if (pedido) {
+    const gravar = () => gravarTarefaIc(tarefa)
+    if (govBr) return clicarSerproId(idDaAba, tarefa, gravar)
+    if (ehEntradaDoContratos(aba.url)) return entrarNoContratos(idDaAba, tarefa, gravar)
+    if (icRegras.idDaLista(aba.url) === String(pedido.id)) return injetar(idDaAba, ARQUIVOS_BUSCA_IC)
+    if (tarefa.voltasAoInicio >= 3) return injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'naoAbriu', endereco: icRegras.enderecoLista(pedido.id) })
+    tarefa.voltasAoInicio++
+    await gravar()
+    try { await navegador.tabs.update(idDaAba, { url: icRegras.enderecoLista(pedido.id) }) } catch (erro) { /* aba fechada */ }
     return
   }
-  if (/\/login\b/.test(aba.url)) {
-    await injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'login' })
-    return
-  }
-  if (tarefa.voltasAoInicio >= 3) {
-    await injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'naoAbriu', endereco: icRegras.enderecoLista(pedido.id) })
-    return
-  }
-  tarefa.voltasAoInicio++
-  await gravarTarefaIc(tarefa)
-  try { await navegador.tabs.update(idDaAba, { url: icRegras.enderecoLista(pedido.id) }) } catch (erro) { /* aba fechada */ }
+  // v0.41.1: a aba do cadastro salvo voltou à lista do contrato: procura o Instrumento novo. Se a sessão venceu no
+  // caminho, entra como acima e, depois da entrada, leva a aba de volta à lista do contrato (até 3 vezes).
+  const esperas = await lerEsperasIc()
+  const espera = esperas[idDaAba]
+  if (!espera) return
+  const gravar = () => { esperas[idDaAba] = espera; return navegador.storage.local.set({ [CHAVE_ESPERA_IC]: esperas }) }
+  if (govBr) return clicarSerproId(idDaAba, espera, gravar)
+  if (ehEntradaDoContratos(aba.url)) return entrarNoContratos(idDaAba, espera, gravar)
+  if (icRegras.idDaLista(aba.url) === espera.contratoId) return injetar(idDaAba, ARQUIVOS_BUSCA_IC)
+  // Outra página do site (ex.: o próprio cadastro antes de salvar): só volta à lista depois de uma entrada.
+  if (!espera.cliqueiEntrar || (espera.voltas || 0) >= 3) return
+  espera.voltas = (espera.voltas || 0) + 1
+  await gravar()
+  try { await navegador.tabs.update(idDaAba, { url: icRegras.enderecoLista(espera.contratoId) }) } catch (erro) { /* aba fechada */ }
 })
 
 // ---------- v0.40.0 (D45): abrir a lista de contratos para procurar o CNPJ, com a entrada no site ----------
@@ -127,9 +203,13 @@ navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHA
 
 async function abrirListaContratos (abaSei) {
   if (!await navegador.permissions.contains({ origins: icRegras.ORIGENS_CONTRATOS })) return { semPermissao: true }
-  const aba = await navegador.tabs.create({ url: icRegras.ENDERECO_LISTA_CONTRATOS, windowId: abaSei.windowId, index: abaSei.index + 1, active: true })
-  await navegador.storage.local.set({ [CHAVE_LISTA]: { idAba: aba.id, cliqueiEntrar: false, cliqueiSerpro: false, voltas: 0 } })
+  await abrirAbaAnotada({ windowId: abaSei.windowId, index: abaSei.index + 1, active: true }, icRegras.ENDERECO_LISTA_CONTRATOS, idAba => acompanharEntrada(idAba, null))
   return { ok: true }
+}
+// v0.41.1 (usuário, 02/12/2026): a aba da tela de cadastro (fundo/preencher-ic.js) faz a mesma entrada que a lista
+// de contratos; cadastro = ID do contrato (destino: a tela de cadastro), null = lista de contratos.
+async function acompanharEntrada (idAba, cadastro) {
+  await navegador.storage.local.set({ [CHAVE_LISTA]: { idAba, cadastro, cliqueiEntrar: false, cliqueiSerpro: false, voltas: 0 } })
 }
 
 navegador.tabs.onRemoved.addListener(async idDaAba => {
@@ -149,16 +229,15 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     return
   }
   if (!/^contratos\.(sistema|comprasnet)\.gov\.br$/.test(url.hostname)) return
-  if (/^\/gescon\/contrato\/?$/.test(url.pathname)) { await navegador.storage.local.remove(CHAVE_LISTA); return }
-  if (/\/login\b/.test(url.pathname)) {
-    const clicar = !tarefa.cliqueiEntrar
-    if (clicar) { tarefa.cliqueiEntrar = true; await gravar() }
-    await injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
-    return
-  }
-  // Depois da entrada o site vai para o início: volta à lista.
+  if (ehEntradaDoContratos(aba.url)) return entrarNoContratos(idDaAba, tarefa, gravar)
+  const chegou = tarefa.cadastro ? icRegras.idDaTelaDeCadastro(aba.url) === tarefa.cadastro : /^\/gescon\/contrato\/?$/.test(url.pathname)
+  if (chegou) { await navegador.storage.local.remove(CHAVE_LISTA); return }
+  // Depois da entrada o site vai para o início: volta à lista (ou à tela de cadastro, só depois de uma entrada,
+  // porque o endereço de entrada automática passa por outras páginas antes do cadastro).
+  if (tarefa.cadastro && !tarefa.cliqueiEntrar) return
   if (tarefa.voltas >= 3) { await navegador.storage.local.remove(CHAVE_LISTA); return }
   tarefa.voltas++
   await gravar()
-  try { await navegador.tabs.update(idDaAba, { url: icRegras.ENDERECO_LISTA_CONTRATOS }) } catch (erro) { /* aba fechada */ }
+  const destino = tarefa.cadastro ? icRegras.enderecoCadastro(tarefa.cadastro) : icRegras.ENDERECO_LISTA_CONTRATOS
+  try { await navegador.tabs.update(idDaAba, { url: destino }) } catch (erro) { /* aba fechada */ }
 })

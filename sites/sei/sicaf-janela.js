@@ -55,6 +55,9 @@
     .aviso.verde { background: #E7F2EA; color: #1E5E33; }
     label { display: grid; gap: 4px; font-size: 13px; }
     label.escolha { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+    /* v0.41.0: "De qual contrato é cada nota?": um bloco por nota, lista na largura da janela */
+    label.nota-contrato { margin: 12px 0; font-size: 14px; }
+    label.nota-contrato select { width: 100%; box-sizing: border-box; min-width: 0; }
     .botoes-escolha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 4px; }
     .guardado { margin: 0 0 12px; font-size: 12px; color: #5B6660; }
     button.escolher { min-height: 52px; padding: 6px 8px; border-radius: 8px; border: 1px solid #C9D1CC; background: #fff; color: #5B6660; font: inherit; font-size: 14px; line-height: 1.25; white-space: pre-line; cursor: pointer; }

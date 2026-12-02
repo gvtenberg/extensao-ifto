@@ -169,26 +169,60 @@
     return achados.length === 1 ? { ic: achados[0] } : { varios: achados }
   }
 
-  // Página "Visualizar" (…/<ic>/show): pares "Campo: valor" na ordem da página (valores com tabela vêm em várias
-  // linhas). Vira o PDF com texto de verdade (D10), sem janela de impressão.
-  const CAMPOS_FORA_DO_PDF = ['ACOES']
-  function paragrafosDoIc (pares, { endereco = '', agora = new Date() } = {}) {
-    const lista = (pares || []).filter(par => par && par.campo && !CAMPOS_FORA_DO_PDF.includes(simples(par.campo).replace(/:$/, '')))
-    const valorDe = nome => { const par = lista.find(item => simples(item.campo).replace(/:$/, '') === nome); return par ? [].concat(par.valor).join(' ').trim() : '' }
-    const numero = valorDe('NUMERO')
-    const contrato = valorDe('CONTRATO')
-    const paragrafos = [{ estilo: 'titulo', texto: 'Instrumento de Cobrança' + (numero ? ' nº ' + numero : '') + (contrato ? ' – Contrato ' + contrato : '') }]
-    for (const par of lista) {
-      const linhas = [].concat(par.valor).map(linha => String(linha || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
-      const campo = String(par.campo).replace(/\s*:?\s*$/, ':')
-      if (linhas.length <= 1) { paragrafos.push({ estilo: 'texto', partes: [{ texto: campo + ' ', negrito: true }, { texto: linhas[0] || '–' }] }); continue }
-      paragrafos.push({ estilo: 'texto', partes: [{ texto: campo, negrito: true }] })
-      for (const linha of linhas) paragrafos.push({ estilo: 'texto', partes: [{ texto: '   ' + linha }] })
-    }
-    const dois = n => String(n).padStart(2, '0')
-    const quando = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()} ${dois(agora.getHours())}:${dois(agora.getMinutes())}`
-    paragrafos.push({ estilo: 'fonte', texto: `Página "Visualizar" do Contratos.gov.br, lida em ${quando}${endereco ? ' (' + endereco + ')' : ''}.` })
+  // Página "Visualizar" (…/<ic>/show) → PDF com texto de verdade (D10), sem janela de impressão.
+  // v0.41.1 (usuário, 02/12/2026: o PDF saía com texto diferente do que o site imprime): cópia fiel da impressão da
+  // página. Cabeçalho do site (usuário, UASG, CNPJ, órgão), "Instrumentos de cobrança › Visualizar", a tabela de
+  // duas colunas listrada, as tabelas de dentro (Empenhos, Histórico…) com as mesmas colunas, e links clicáveis
+  // (Baixar Arquivo = PDF da nota; Ações = Editar e Visualizar o Instrumento no site). Cada par: { campo, valor,
+  // tabela: { cabecalho, linhas }, links: [{ texto, endereco }] }; valor em lista = uma linha por item.
+  const LISTRA = '0.95 0.95 0.95'
+  function paragrafosDoIc (pares, { endereco = '', editar = '', lista = '', cabecalho = [] } = {}) {
+    const paragrafos = []
+    for (const linha of cabecalho || []) if (String(linha || '').trim()) paragrafos.push({ estilo: 'cabecalho', texto: String(linha).replace(/\s+/g, ' ').trim() })
+    paragrafos.push({ estilo: 'titulo', texto: 'Instrumentos de cobrança' })
+    paragrafos.push({ estilo: 'texto', partes: [{ texto: 'Instrumentos de cobrança', link: lista }, { texto: ' › Visualizar' }] })
+    const ROTULO = 0.3
+    const celula = (de, largura, partes) => ({ de, largura, partes })
+    ;(pares || []).filter(par => par && par.campo).forEach((par, posicao) => {
+      const fundo = posicao % 2 === 0 ? LISTRA : ''
+      const campo = String(par.campo).replace(/\s+/g, ' ').trim()
+      const rotulo = [{ texto: campo, negrito: true }]
+      if (simples(campo).replace(/:$/, '') === 'ACOES') {
+        const links = [editar && { texto: 'Editar', link: editar }, endereco && { texto: 'Visualizar', link: endereco }].filter(Boolean)
+        const partes = links.flatMap((link, i) => i ? [{ texto: ' · ' }, link] : [link])
+        paragrafos.push({ colunas: [celula(0, ROTULO, rotulo), celula(ROTULO, 1 - ROTULO, partes.length ? partes : [{ texto: '-' }])], fundo })
+        return
+      }
+      const tabela = par.tabela || (Array.isArray(par.valor) ? { cabecalho: [], linhas: par.valor.map(linha => [linha]) } : null)
+      if (tabela && (tabela.linhas || []).length) {
+        const colunas = Math.max(1, (tabela.cabecalho || []).length, ...tabela.linhas.map(linha => linha.length))
+        const largura = (1 - ROTULO) / colunas
+        const linhaDaTabela = (textos, negrito, primeira) => ({
+          colunas: [celula(0, ROTULO, primeira ? rotulo : [])].concat(Array.from({ length: colunas }, (_, i) => celula(ROTULO + i * largura, largura, [{ texto: String(textos[i] || '').replace(/\s+/g, ' ').trim(), negrito }]))),
+          fundo
+        })
+        let primeira = true
+        if ((tabela.cabecalho || []).length) { paragrafos.push(linhaDaTabela(tabela.cabecalho, true, true)); primeira = false }
+        for (const linha of tabela.linhas) { paragrafos.push(linhaDaTabela(linha, false, primeira)); primeira = false }
+        return
+      }
+      const texto = [].concat(par.valor || '').join(' ').replace(/\s+/g, ' ').trim()
+      const links = (par.links || []).filter(link => link && link.endereco)
+      let partes = [{ texto }]
+      if (links.length) {
+        partes = links.map(link => ({ texto: String(link.texto || '').replace(/\s+/g, ' ').trim() || link.endereco, link: link.endereco }))
+        const resto = links.reduce((sobra, link) => sobra.replace(String(link.texto || '').replace(/\s+/g, ' ').trim(), ''), texto).trim()
+        if (resto) partes.unshift({ texto: resto + ' ' })
+      }
+      paragrafos.push({ colunas: [celula(0, ROTULO, rotulo), celula(ROTULO, 1 - ROTULO, partes)], fundo })
+    })
     return paragrafos
+  }
+  // Alto e pé de cada folha, como a impressão do Firefox: título e endereço no alto; folha e data/hora embaixo.
+  function folhaDoPdfIc (endereco = '', agora = new Date()) {
+    const dois = n => String(n).padStart(2, '0')
+    const quando = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}, ${dois(agora.getHours())}:${dois(agora.getMinutes())}`
+    return { topo: ['Visualizar Instrumentos de cobrança :: Contratos.gov.br', endereco], rodape: ['{pagina} de {total}', quando] }
   }
   const nomeDoArquivoIc = (numero, agora = new Date()) => `InstrumentoCobranca_${semZeros(numero) || 'nota'}_${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}.pdf`
 
@@ -199,6 +233,12 @@
     if (doProcesso.length <= 1 || !cnpj) return doProcesso
     const doCnpj = doProcesso.filter(item => item.cnpj && soDigitos(item.cnpj) === soDigitos(cnpj))
     return doCnpj.length ? doCnpj : doProcesso
+  }
+
+  // v0.41.0 (usuário, 02/12/2026): a mesma empresa com 2 ou mais contratos no processo = a pessoa escolhe o contrato
+  // de cada nota antes da busca (antes a extensão procurava cada nota em todos e perguntava depois). Nome na escolha.
+  function nomeParaEscolha (contrato) {
+    return [contrato.contrato ? 'Contrato ' + contrato.contrato : 'Contrato ID ' + contrato.id, contrato.tipoLista, contrato.fornecedor].filter(Boolean).join(' – ')
   }
 
   // ---------- Etapa 3 (v0.40.0): conferências antes do cadastro, sem escrever nada (D14) ----------
@@ -437,6 +477,8 @@
   // ---------- Etapas 4b e 4c (v0.41.0): preencher o cadastro (nunca salva) ----------
   // Os dados saem do SEI (clique da pessoa, nota conferida) e ficam guardados 2 horas, com o PDF da nota (F1).
   const normalizarEmpenho = texto => { const achado = /(\d{4})\s*NE\s*0*(\d+)/i.exec(String(texto || '')); return achado ? `${achado[1]}NE${achado[2]}`.toUpperCase() : '' }
+  // v0.41.1 (usuário, 02/12/2026): o site Contratos só acha empenho pela forma longa (2026NE000025), não pela curta (2026NE25).
+  const empenhoLongo = texto => { const curto = normalizarEmpenho(texto); return curto ? curto.replace(/NE(\d+)$/, (_, numero) => 'NE' + numero.padStart(6, '0')) : '' }
   const doisTextoBr = texto => /^(\d{2})\/(\d{2})\/(\d{4})$/.test(String(texto || '').trim()) ? String(texto).trim() : ''
   // Pacote guardado pelo SEI. Sem processo, contrato ou nota lida, não serve.
   function montarPacote ({ processo, contratoId, nota, optante, empenho = '', recebimento = '', tipoLista = '', arquivo = null, agora = Date.now() } = {}) {
@@ -542,7 +584,7 @@
     }
   }
 
-  const api = { empenhosDoAno, anoDaEmissao, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  const api = { empenhosDoAno, anoDaEmissao, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

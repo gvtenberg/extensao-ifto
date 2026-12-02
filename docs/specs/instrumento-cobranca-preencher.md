@@ -30,10 +30,14 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 - [x] F7 – Empenho (02/12/2026, user): the one named in the ateste or invoice; if none, and the site lists only one empenho for the contract, that one; with more than one, the user picks and the choice is saved with the contract.
 - [x] F8 – Número Processo Sei (02/12/2026, user): always replaced by the payment process (the SEI process of the invoice).
 - [x] F9 – Glosa, Juros, Multa (02/12/2026, user): always 0,00, no warning.
-- [x] F10 – Optante pelo simples (02/12/2026, user; refines D33): from the "Consulta Simples Nacional" PDF in the process; without it, from the invoice text; neither = "Não" with a yellow warning.
+- [x] F10 – Optante pelo simples (02/12/2026, user; refines D33): from the "Consulta Simples Nacional" PDF in the process; without it, from the invoice text; neither = "Não" with a yellow warning. Which Consulta (fix 02/12/2026): first the ones after the invoice (found by id or SEI number), then the others in the tree, newest first (up to 6 opened); the CNPJ confirms the company (`consultasDaNota` in `comum/sicaf.js`).
 - [x] F11 – Missing data (02/12/2026, user; D8): fills the rest, leaves the field blank with a red border and a box listing what is missing; never saves.
 - [x] F13 – Invoice without IC found by the invoices window's search (02/12/2026, user): the extension opens the create page by itself (new tab, filled, not saved); no click needed, the site refuses a second IC for the same invoice. More than one possible contract: one button per contract. The SEI bar button keeps its confirmation before opening.
 - [x] F12 – Stages (02/12/2026, user): 4a, 4b, 4c as below.
+- [x] F14 – Same company with 2+ contracts saved for the process (02/12/2026, user): before the search, the window "De qual contrato é cada nota?" asks the contract of each invoice (option "Não sei: procurar em todos" = old way, every contract). Not saved (each invoice has its own number). Only 1 contract: no question. Coded (v0.41.0).
+- [x] F16 – IC PDF (02/12/2026, user): the site's "PDF" is the browser printing the "Visualizar" page (window.print), which no extension can capture and send by itself; the user chose a **faithful automatic copy** built by the extension (same header, fields, order, tables and clickable links: edit the IC, view it, invoice PDF). Coded (v0.41.1).
+- [x] F17 – After saving (02/12/2026, user: "Imprimir o IC e voltar para o SEI"): when the site returns to the IC list after "Salvar", the extension builds the PDF (F16) and goes back to the SEI tab with the process open, proposing to put it in the invoice's empty Anexo (the user confirms). Coded (v0.41.1).
+- [x] F15 – Kind of ateste (02/12/2026, user): "Ateste Fatura Serviços" = continuing contract, search by CNPJ (as today). "Ateste Fatura Material" = "empenho substitutivo de contrato" (one contract per empenho, many on the site): search the site **by the empenho written in the ateste**. Found one contract: **show it and wait for the user's confirmation**. No empenho in the ateste, or no contract for it: back to the CNPJ search (F14). The contract found by empenho is **not saved** in the process list. Needs evidence first: a saved Contratos.gov.br contract list after searching an empenho (stage 4d).
 
 ## 4. Decided rules
 
@@ -54,6 +58,7 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 - [x] Stage 4a (v0.41.0, Dt. Recebimento = ateste date; Série of NF-e goes without leading zeros, "001" → "1"; Referência uses the end month of a period that crosses months, with a warning) – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
 - [x] (coded, waiting for T353) Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
 - [x] (coded, waiting for T354) Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
+- [ ] Stage 4d – F15: material ateste → contract searched by empenho on Contratos.gov.br, confirmed by the user. Waiting for the saved page of the site's contract list searched by an empenho.
 
 ## 7. Manual tests
 

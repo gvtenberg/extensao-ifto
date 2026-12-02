@@ -15,6 +15,7 @@ Follows the system's pattern (`../sistema-orcamento-ifto/docs/padrao-visual.md`)
 
 - **Windows over the page are always movable** (user rule, 02/12/2026; top rule in `AGENTS.md`): drag by the title bar (`comum/janela-movel.js`; the SEI windows use `arrastar` in `sites/sei/sicaf-janela.js`). Never a fixed window that covers the site.
 
+- **No useless window left open** (user, asked before and again on 02/12/2026): when a click hands the work to another window or tab (e.g. "Abrir Contratos.gov.br" with the contract already saved opens "Procurando no Contratos.gov.br"), the window that has nothing left to do closes; a window that still has something to include stays and its notice is updated. A notice that depends on data saved elsewhere (a contract saved on the site) updates itself while the window is open. Check this in every new flow: what is on screen after each click.
 - Never two windows for the same item on one page (user, 26/11/2026): `janela.abrir` (`sites/sei/sicaf-janela.js`) closes any open window with the same title first; quick messages with the same text too.
 
 - **Discreet and in the site's style**, not the system's: what is added should look like part of the page.

@@ -85,3 +85,21 @@ test('primeiro documento incluído', () => {
   assert.equal(primeiroIncluido([], ['5', '70'], ['5', '70', '71', '72']).id, '71')
   assert.equal(primeiroIncluido([], ['5', '70'], ['5', '70']), null)
 })
+
+// v0.41.0: processo longo abre só as pastas fechadas logo antes da aberta (até 2), não todas.
+const { lerPastas, pastasParaAbrir, lerArvore } = require('../comum/sei.js')
+test('lerPastas lê o endereço e os protocolos de cada pasta', () => {
+  const texto = "Pastas[49] = [];\n  Pastas[49]['link'] = 'controlador.php?acao=procedimento_paginar&amp;no_pai=PASTA49';\n  Pastas[49]['protocolos'] = '1,2,3';"
+  assert.deepEqual(lerPastas(texto), { 49: { link: 'controlador.php?acao=procedimento_paginar&no_pai=PASTA49', protocolos: '1,2,3' } })
+})
+test('pastasParaAbrir: só as 2 de antes da primeira já aberta, da mais nova para a mais antiga', () => {
+  const numeros = Array.from({ length: 50 }, (_, i) => String(i + 1))
+  assert.deepEqual(pastasParaAbrir(numeros, ['PASTA50', 'PASTA50']), [49, 48])
+  assert.deepEqual(pastasParaAbrir(numeros, ['PASTA2']), [1])
+  assert.deepEqual(pastasParaAbrir(numeros, ['', '']), [])
+  assert.deepEqual(pastasParaAbrir(numeros, ['PASTA50'], 1), [49])
+})
+test('lerArvore guarda a pasta de cada documento', () => {
+  const texto = 'Nos[100] = new infraArvoreNo("DOCUMENTO","3678632","PASTA50","l",null,"Nota","Nota","svg/documento_pdf.svg");\n'
+  assert.equal(lerArvore(texto).documentos[0].pasta, 'PASTA50')
+})

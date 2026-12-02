@@ -55,17 +55,23 @@
     secao: { tamanho: 11, negrito: false, antes: 10, depois: 4, cor: '0.15 0.45 0.05', linha: true },
     texto: { tamanho: 10, negrito: false, antes: 0, depois: 3, cor: '0 0 0' },
     nota: { tamanho: 8, negrito: false, antes: 0, depois: 3, cor: '0.4 0.4 0.4' },
-    fonte: { tamanho: 8, negrito: false, antes: 14, depois: 0, cor: '0.3 0.3 0.3' }
+    fonte: { tamanho: 8, negrito: false, antes: 14, depois: 0, cor: '0.3 0.3 0.3' },
+    // v0.41.1 (cópia da página "Visualizar" do Instrumento de Cobrança): cabeçalho do site, linha de tabela e rodapé.
+    cabecalho: { tamanho: 9, negrito: false, antes: 0, depois: 1, cor: '0.2 0.2 0.2' },
+    tabela: { tamanho: 9, negrito: false, antes: 0, depois: 0, cor: '0 0 0' },
+    folha: { tamanho: 7, negrito: false, antes: 0, depois: 0, cor: '0.35 0.35 0.35' }
   }
+  const COR_LINK = '0.07 0.3 0.75'
 
-  // Parágrafo → linhas da folha. Cada parágrafo: { estilo, partes: [{ texto, negrito }] } (ou "texto" só).
+  // Parágrafo → linhas da folha. Cada parágrafo: { estilo, partes: [{ texto, negrito, link }] } (ou "texto" só).
+  // v0.41.1: parte com link (endereço) fica azul e clicável no PDF.
   function quebrarParagrafo (paragrafo, larguraMaxima) {
     const estilo = ESTILOS[paragrafo.estilo] || ESTILOS.texto
     const partes = paragrafo.partes || [{ texto: paragrafo.texto || '' }]
     const palavras = []
     for (const parte of partes) {
       const negrito = parte.negrito === undefined ? estilo.negrito : parte.negrito
-      for (const palavra of String(parte.texto || '').split(/\s+/).filter(Boolean)) palavras.push({ texto: palavra, negrito })
+      for (const palavra of String(parte.texto || '').split(/\s+/).filter(Boolean)) palavras.push({ texto: palavra, negrito, link: parte.link || '' })
     }
     const espaco = larguraDoTexto(' ', estilo.tamanho, false)
     const linhas = []
@@ -87,30 +93,70 @@
       const pedacos = []
       for (const palavra of linha) {
         const ultimo = pedacos[pedacos.length - 1]
-        if (ultimo && ultimo.negrito === palavra.negrito) ultimo.texto += ' ' + palavra.texto
-        else pedacos.push({ texto: (ultimo ? ' ' : '') + palavra.texto, negrito: palavra.negrito })
+        if (ultimo && ultimo.negrito === palavra.negrito && ultimo.link === palavra.link) ultimo.texto += ' ' + palavra.texto
+        else if (ultimo && palavra.link) { ultimo.texto += ' '; pedacos.push({ texto: palavra.texto, negrito: palavra.negrito, link: palavra.link }) }
+        else pedacos.push({ texto: (ultimo ? ' ' : '') + palavra.texto, negrito: palavra.negrito, link: palavra.link })
       }
       return pedacos
     })
   }
 
   // Monta o PDF. Devolve os bytes (Uint8Array).
-  function gerarPdf (paragrafos, { titulo = '' } = {}) {
+  // v0.41.1: parágrafo com "colunas" = linha de tabela: [{ de, largura (frações da largura útil), partes }], com
+  // "fundo" (cor de fundo, como as linhas listradas do site) e "borda". Opções topo e rodape = textos pequenos no
+  // alto e no pé de cada folha (esquerda, direita), como a impressão do navegador; {pagina} e {total} = número da folha.
+  function gerarPdf (paragrafos, { titulo = '', topo = null, rodape = null } = {}) {
     const LARGURA = 595.28
     const ALTURA = 841.89
     const MARGEM = 50
     const util = LARGURA - 2 * MARGEM
     const paginas = []
+    const linksDasPaginas = []
     let conteudo = []
+    let links = []
     let y = ALTURA - MARGEM
     const novaPagina = () => {
       paginas.push(conteudo)
+      linksDasPaginas.push(links)
       conteudo = []
+      links = []
       y = ALTURA - MARGEM
     }
     const n = valor => (Math.round(valor * 100) / 100).toString()
+    // Escreve uma linha já quebrada a partir de x; partes com link ficam azuis e ganham a área clicável.
+    const escrever = (linha, x, estilo) => {
+      conteudo.push(`BT 1 0 0 1 ${n(x)} ${n(y)} Tm`)
+      let andou = 0
+      for (const pedaco of linha) {
+        const largura = larguraDoTexto(pedaco.texto, estilo.tamanho, pedaco.negrito)
+        conteudo.push(`${pedaco.link ? COR_LINK : estilo.cor} rg /${pedaco.negrito ? 'F2' : 'F1'} ${estilo.tamanho} Tf ${textoDoPdf(pedaco.texto)} Tj`)
+        if (pedaco.link) links.push({ x1: x + andou, y1: y - 2, x2: x + andou + largura, y2: y + estilo.tamanho, endereco: pedaco.link })
+        andou += largura
+      }
+      conteudo.push('ET')
+    }
+    const RESPIRO = 4
 
     for (const paragrafo of paragrafos || []) {
+      if (paragrafo.colunas) {
+        const estilo = ESTILOS[paragrafo.estilo] || ESTILOS.tabela
+        const altura = estilo.tamanho * 1.3
+        const colunas = paragrafo.colunas.map(coluna => ({ ...coluna, linhas: quebrarParagrafo({ estilo: paragrafo.estilo || 'tabela', partes: coluna.partes }, util * coluna.largura - 2 * RESPIRO) }))
+        const alturaDaLinha = Math.max(...colunas.map(coluna => coluna.linhas.length)) * altura + 2 * RESPIRO
+        if (y - alturaDaLinha < MARGEM) novaPagina()
+        const topoDaLinha = y
+        if (paragrafo.fundo) conteudo.push(`${paragrafo.fundo} rg ${n(MARGEM)} ${n(y - alturaDaLinha)} ${n(util)} ${n(alturaDaLinha)} re f`)
+        if (paragrafo.borda) conteudo.push(`0.8 0.8 0.8 RG 0.5 w ${n(MARGEM)} ${n(y - alturaDaLinha)} ${n(util)} ${n(alturaDaLinha)} re S`)
+        for (const coluna of colunas) {
+          y = topoDaLinha - RESPIRO
+          for (const linha of coluna.linhas) {
+            y -= altura
+            if (linha.length) escrever(linha, MARGEM + util * coluna.de + RESPIRO, estilo)
+          }
+        }
+        y = topoDaLinha - alturaDaLinha - estilo.depois
+        continue
+      }
       const estilo = ESTILOS[paragrafo.estilo] || ESTILOS.texto
       const altura = estilo.tamanho * 1.3
       const linhas = quebrarParagrafo(paragrafo, util)
@@ -119,9 +165,7 @@
         if (y - altura < MARGEM) novaPagina()
         y -= altura
         if (!linha.length) continue
-        conteudo.push(`BT ${estilo.cor} rg 1 0 0 1 ${n(MARGEM)} ${n(y)} Tm`)
-        for (const pedaco of linha) conteudo.push(`/${pedaco.negrito ? 'F2' : 'F1'} ${estilo.tamanho} Tf ${textoDoPdf(pedaco.texto)} Tj`)
-        conteudo.push('ET')
+        escrever(linha, MARGEM, estilo)
       }
       if (estilo.linha) {
         y -= 3
@@ -129,7 +173,23 @@
       }
       y -= estilo.depois
     }
-    if (conteudo.length || !paginas.length) paginas.push(conteudo)
+    if (conteudo.length || !paginas.length) { paginas.push(conteudo); linksDasPaginas.push(links) }
+    // Alto e pé de cada folha (como a impressão do navegador), depois de saber quantas folhas são.
+    const pequeno = ESTILOS.folha
+    const marcar = (texto, i) => String(texto || '').replace('{pagina}', i + 1).replace('{total}', paginas.length)
+    const cortar = (texto, largura) => {
+      let saida = String(texto || '')
+      while (saida && larguraDoTexto(saida, pequeno.tamanho, false) > largura) saida = saida.slice(0, -2)
+      return saida.length < String(texto || '').length ? saida + '…' : saida
+    }
+    paginas.forEach((comandos, i) => {
+      for (const [lado, altura] of [[topo, ALTURA - 25], [rodape, 18]]) {
+        if (!lado) continue
+        const [esquerda, direita] = lado.map(texto => cortar(marcar(texto, i), util / 2 - 6))
+        if (esquerda) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(MARGEM)} ${n(altura)} Tm ${textoDoPdf(esquerda)} Tj ET`)
+        if (direita) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(LARGURA - MARGEM - larguraDoTexto(direita, pequeno.tamanho, false))} ${n(altura)} Tm ${textoDoPdf(direita)} Tj ET`)
+      }
+    })
 
     // Objetos: 1 catálogo, 2 páginas, 3 e 4 fontes, 5 informações, depois página e conteúdo de cada folha.
     const objetos = []
@@ -142,7 +202,9 @@
     objetos.push(`<< /Title ${textoUnicode(titulo)} /Producer ${textoUnicode('Extensão IFTO')} >>`)
     paginas.forEach((comandos, i) => {
       const fluxo = comandos.join('\n')
-      objetos.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGURA} ${ALTURA}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7 + i * 2} 0 R >>`)
+      const anotacoes = (linksDasPaginas[i] || []).map(link => `<< /Type /Annot /Subtype /Link /Rect [${n(link.x1)} ${n(link.y1)} ${n(link.x2)} ${n(link.y2)}] /Border [0 0 0] /A << /S /URI /URI ${textoDoPdf(link.endereco)} >> >>`)
+      const anotar = anotacoes.length ? ` /Annots [${anotacoes.join(' ')}]` : ''
+      objetos.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGURA} ${ALTURA}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7 + i * 2} 0 R${anotar} >>`)
       objetos.push(`<< /Length ${fluxo.length} >>\nstream\n${fluxo}\nendstream`)
     })
 

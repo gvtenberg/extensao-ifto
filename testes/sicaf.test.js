@@ -567,6 +567,7 @@ test('notasDaSelecao: único item do ateste só vale sem CNPJ próprio (revisão
 
 test('anexosDaNota: mesmo número, outra empresa não vale; mesma empresa ou sem nome vale (revisão)', () => {
   const docs = [
+    { id: '19', rotulo: 'Sicaf EMPRESA BETA LTDA (3499999)', temArquivo: true },
     { id: '20', rotulo: 'Anexo Instrumento de Cobrança NF nº 70 EMPRESA BETA (3500001)', temArquivo: true },
     { id: '21', rotulo: 'Anexo Instrumento de Cobrança NF nº 71 (3500002)', temArquivo: true },
     { id: '22', rotulo: 'Anexo Instrumento de Cobrança NF nº 72 EMPRESA BETA (3500003)', temArquivo: false, feitoNoSei: false }
@@ -577,6 +578,18 @@ test('anexosDaNota: mesmo número, outra empresa não vale; mesma empresa ou sem
   assert.equal(sicaf.anexosDaNota(docs, '72', 'EMPRESA BETA LTDA').anexoSemPdf.id, '22')
   assert.equal(sicaf.anexosDaNota(docs, '71', 'EMPRESA GAMA LTDA').anexoFeito, true)
   assert.equal(sicaf.anexosDaNota(docs, '70', '').anexoFeito, true)
+})
+
+test('anexosDaNota: Anexo vazio com o serviço no nome, não a empresa (processo 23236.001586/2022-85)', () => {
+  const docs = [
+    { id: '3678920', rotulo: 'Sicaf BELA VISTA - GESTAO DE RECURSOS HUMANOS LTDA (3400134)', temArquivo: true },
+    { id: '3678921', rotulo: 'Consulta Simples Nacional BELA VISTA - GESTAO DE RECURSOS (3400135)', temArquivo: true },
+    { id: '3678922', rotulo: 'Anexo Instrumento de Cobrança NF nº 9583 Apoio Adm (3400136)', temArquivo: false, feitoNoSei: false },
+    { id: '3678923', rotulo: 'Anexo Instrumento de Cobrança NF nº 9584 Manutenção (3400137)', temArquivo: false, feitoNoSei: false }
+  ]
+  const empresa = 'BELA VISTA - GESTAO DE RECURSOS HUMANOS LTDA'
+  assert.equal(sicaf.anexosDaNota(docs, '9583', empresa).anexoSemPdf.id, '3678922')
+  assert.equal(sicaf.anexosDaNota(docs, '9584', empresa).anexoSemPdf.id, '3678923')
 })
 
 test('notaDaArvore: NFS-e sem empresa no nome da nota acha o Anexo pelo número (revisão)', () => {
@@ -623,4 +636,53 @@ test('matrizDaFilial (D15)', () => {
   assert.equal(sicaf.matrizDaFilial('14.159.957/0006-02'), '14159957000190')
   assert.equal(sicaf.matrizDaFilial('14159957000190'), null)
   assert.equal(sicaf.matrizDaFilial('123'), null)
+})
+
+// v0.41.0 (correção, 02/12/2026): Consulta do Simples da nota, no processo 23236.001586/2022-85 (página salva).
+test('Consultas da nota: depois da nota, pelo id ou pelo número SEI; senão as outras', () => {
+  const arquivo = path.join(PASTA, 'paginas-sei/SEI - 23236.001586_2022-85_files/controlador_rTrd.html')
+  if (!fs.existsSync(arquivo)) return
+  const { documentos } = lerArvore(fs.readFileSync(arquivo, 'utf8'))
+  const consulta = documentos.find(doc => doc.id === '3678921')
+  assert.deepEqual(sicaf.consultasDaNota(documentos, { id: '3678632' }).depois, [consulta])
+  // Nota vinda do ateste (sem id na árvore): acha pelo número SEI.
+  assert.deepEqual(sicaf.consultasDaNota(documentos, { id: 'ateste-3399850', sei: '3399850' }).depois, [consulta])
+  // Nem id nem número SEI: as Consultas da árvore, da mais nova para a mais antiga.
+  const nada = sicaf.consultasDaNota(documentos, { id: 'ateste-9584' })
+  assert.deepEqual(nada.depois, [])
+  assert.equal(nada.outras[0], consulta)
+})
+
+test('Consultas da nota: lista sintética', () => {
+  const doc = (id, rotulo, temArquivo = true) => ({ id, rotulo, temArquivo })
+  const docs = [doc('1', 'Consulta Simples Nacional A (111111)'), doc('2', 'Nota fiscal nº 5 A (222222)'), doc('3', 'Ateste (333333)'),
+    doc('4', 'Consulta Simples Nacional A (444444)', false), doc('5', 'Consulta Consolidada TCU A (555555)'), doc('6', 'Consulta Simples Nacional A (666666)')]
+  const r = sicaf.consultasDaNota(docs, { id: '2' })
+  assert.deepEqual(r.depois.map(d => d.id), ['6'])
+  assert.deepEqual(r.outras.map(d => d.id), ['1'])
+  assert.deepEqual(sicaf.consultasDaNota(null, null), { depois: [], outras: [] })
+})
+
+// v0.41.1 (correção, 02/12/2026, processo 23236.021969/2024-31): "2026-1800" no ateste é uma nota só, a 1800.
+test('Ateste com nota NFS-e com o ano: uma nota só, achada pelo número SEI ou pelo número', () => {
+  const itens = sicaf.lerAteste('Empresa: FENIX ASSESSORIA E GESTÃO EMPRESARIAL LTDA\nCNPJ: 04.795.101/0001-57\nNúmero da nota fiscal: 2026-1800 ( 3398462 )\nValor da nota fiscal: R$ 146.594,89')
+  assert.deepEqual(itens[0].notas, ['1800'])
+  assert.deepEqual(itens[0].seis, ['3398462'])
+  const doc = (id, rotulo) => ({ id, rotulo, temArquivo: true, link: 'x' })
+  const nota = doc('1', 'Nota fiscal nº 2026-1800 Outubro/2026 (3398462)')
+  const ateste = doc('2', 'Ateste Nota Fiscal Serviço (3398500)')
+  const r = sicaf.notasDaSelecao([nota, ateste], ateste, '04795101000157', itens)
+  assert.equal(r.notas.length, 1)
+  assert.equal(r.notas[0].id, '1')
+  assert.equal(r.notas[0].numeroIc, '1800')
+  // Sem o número SEI no ateste: acha pelo número depois do ano.
+  const semSei = sicaf.lerAteste('Empresa: FENIX\nCNPJ: 04.795.101/0001-57\nNúmero da nota fiscal: 2026-1800')
+  assert.equal(sicaf.notasDaSelecao([nota, ateste], ateste, '04795101000157', semSei).notas[0].id, '1')
+  // Ateste fora da árvore lida (pasta fechada): vale o texto dele; a nota fora da árvore vem sem endereço.
+  const fora = sicaf.notasDaSelecao([doc('9', 'Folha de Encaminhamento 284 (3400127)')], null, '04795101000157', itens)
+  assert.equal(fora.tipo, 'ateste')
+  assert.equal(fora.notas[0].numeroIc, '1800')
+  assert.equal(fora.notas[0].sei, '3398462')
+  assert.equal(fora.notas[0].link, '')
+  assert.equal(sicaf.notasDaSelecao([], null, '04795101000157', []).tipo, 'outro')
 })

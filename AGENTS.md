@@ -97,7 +97,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Conventions
 
 - Plain JavaScript, no build step, Manifest V3. Pure rules (no page) in `comum/`, working in the browser and in Node (`module.exports` or `globalThis.ExtensaoIFTO`); page code in `sites/<site>/`.
-- Reuse functions and shared files (`comum/`, e.g. `comum/sei.js`): see `programacao.md`.
+- **Reusing code (02/12/2026, user: ALWAYS):** before writing any code, search (grep) how the extension already does the same step in another feature (same site, same login, same window) and use that code; when it is almost the same, move it to a shared function (`comum/`, `fundo/base.js`) instead of writing a new one. The chat reply says in one line which existing code was reused, or why none fit. Prefer the simplest change (KISS, YAGNI, DRY; `programacao.md`).
 - Short comments in Portuguese explaining **why**, with the version when it is a new rule (`// v0.2.0: ...`).
 - Extension texts in plain Portuguese, no unexplained acronyms, **written for the people who use the extension, not for the programmer** (v0.4.1): no GitHub, Actions, code, push, signed version, file names or technical terms; what is for the programmer goes in `docs/` (rule in `docs/padrao-visual.md`).
 - Values in the same format as the system ("R$ 1.234,56"); budget types are **never** added together.

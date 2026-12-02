@@ -77,7 +77,9 @@
   const plano = regras.planoDoCadastro(pacote, salvo)
   let resposta
   try {
-    resposta = await navegador.runtime.sendMessage({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo })
+    // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.
+    const espera = { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo }
+    resposta = await navegador.runtime.sendMessage({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera })
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
   }

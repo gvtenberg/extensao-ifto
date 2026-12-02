@@ -157,10 +157,11 @@
       anotar('Referência (valor)', 'contratofaturasmesano[0][valorref]', escreverTexto('contratofaturasmesano[0][valorref]', plano.valor), 'o site não aceitou o valor')
     } else anotar('Referência', 'contratofaturasmesano[0][mesref]', false, 'não consegui ler o mês da nota')
     if (await garantirLinha('contratofaturasempenhos', 'empenho')) {
+      // v0.41.1: com o empenho, pesquisa na forma longa (2026NE000025), a única que o site acha.
       // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, pesquisa "<ano>NE" e escolhe se só um é do ano e da UG.
       const ano = regras.anoDaEmissao(plano.emissao)
       const unico = (textoOpcao, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }
-      const busca = await escolherNaBusca('contratofaturasempenhos[0][empenho]', (textoOpcao, quantos, textos) => regras.empenhoCombina(textoOpcao, plano.empenho) || (!plano.empenho && (quantos === 1 || unico(textoOpcao, textos))), plano.empenho ? '' : ano + 'NE')
+      const busca = await escolherNaBusca('contratofaturasempenhos[0][empenho]', (textoOpcao, quantos, textos) => regras.empenhoCombina(textoOpcao, plano.empenho) || (!plano.empenho && (quantos === 1 || unico(textoOpcao, textos))), plano.empenho ? regras.empenhoLongo(plano.empenho) : ano + 'NE')
       anotar('Empenho', 'contratofaturasempenhos[0][empenho]', busca.achou, plano.empenho ? `o empenho ${plano.empenho} não está na lista do site` : `há mais de um empenho de ${ano} da UG ${regras.UG_CAMPUS} (ou nenhum): escolha o certo (a extensão guarda a escolha)`)
       if (busca.achou) {
         escolhidos.empenho = regras.normalizarEmpenho(busca.texto)

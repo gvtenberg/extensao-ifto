@@ -19,7 +19,10 @@
   const linhaTemNumero = (tr, chave) => [...tr.cells].some(td => soDigitos(td.textContent).includes(chave))
   const pedido = await navegador.runtime.sendMessage({ tipo: 'icQualBusca' }).catch(() => null)
   if (!pedido || pedido.fim) return
-  aviso(`Extensão IFTO: procurando o Instrumento de Cobrança de ${pedido.notas.length === 1 ? 'nota ' + pedido.notas[0].numero : pedido.notas.length + ' notas'}. Não feche esta aba; se a nota ainda não tiver Instrumento de Cobrança, esta aba vira a tela de cadastro.`)
+  // v0.41.1: pedido.salvo = a pessoa acabou de salvar o cadastro desta nota; o PDF vai para o SEI.
+  const caixaDoAviso = aviso(pedido.salvo
+    ? `Extensão IFTO: procurando o Instrumento de Cobrança da nota ${pedido.notas[0].numero} que você salvou, para levar o PDF ao SEI…`
+    : `Extensão IFTO: procurando o Instrumento de Cobrança de ${pedido.notas.length === 1 ? 'nota ' + pedido.notas[0].numero : pedido.notas.length + ' notas'}. Não feche esta aba; se a nota ainda não tiver Instrumento de Cobrança, esta aba vira a tela de cadastro.`)
   const resposta = { tipo: 'icResultado', id: pedido.id, resultados: {} }
   try {
     const filtrada = location.search.replace(/^\?/, '') !== ''
@@ -29,9 +32,8 @@
     const caixa = await esperarCaixa()
     const todas = caixa ? null : await lerLinhas()
     for (const nota of pedido.notas) {
-      const { linhas, cabecalhos } = todas || await pesquisar(caixa, nota.numero)
-      const lidas = linhas.map(linha => regras.lerLinhaDaLista(linha.celulas, cabecalhos, linha.ver))
-      const achado = regras.acharIc(lidas, nota)
+      const curta = caixa && soDigitos(nota.numero).length < 3
+      const achado = curta ? await acharCurta(caixa, nota) : acharNa(todas || await pesquisar(caixa, nota.numero), nota)
       if (achado.nenhum) { resposta.resultados[nota.notaId] = { nenhum: true, filtrada }; continue }
       if (achado.varios) { resposta.resultados[nota.notaId] = { erro: `Há ${achado.varios.length} Instrumentos de Cobrança com o número ${nota.numero} neste contrato. Confira no site qual é o da nota.` }; continue }
       try {
@@ -43,8 +45,43 @@
   } catch (erro) {
     resposta.erro = erro.message
   }
-  await navegador.runtime.sendMessage(resposta).catch(() => null)
+  // v0.41.1 (usuário, 02/12/2026): a sessão pode vencer no meio da busca, e o site responde com a página de entrada
+  // (a lista vazia pareceria "sem Instrumento"). Nesse caso recarrega a aba: o fundo vê a entrada, clica em
+  // "Entrar com gov.br" e, depois da entrada, a busca deste contrato recomeça.
+  if (await sessaoVencida()) { location.reload(); return }
+  const entrega = await navegador.runtime.sendMessage(resposta).catch(() => null)
+  if (pedido.salvo) {
+    const numero = pedido.notas[0].numero
+    caixaDoAviso.textContent = entrega && entrega.levado
+      ? `Extensão IFTO: o PDF do Instrumento de Cobrança da nota ${numero} foi para o SEI. Confira lá e confirme para pôr no Anexo.`
+      : entrega && entrega.semSei
+        ? `Extensão IFTO: não achei o processo ${entrega.processo} aberto no SEI. Abra o processo no SEI e recarregue esta página (F5) para a extensão levar o PDF da nota ${numero}.`
+        : `Extensão IFTO: não achei na lista o Instrumento de Cobrança da nota ${numero}${entrega && entrega.erro ? ' (' + entrega.erro + ')' : ''}. Se você ainda não salvou, salve; se salvou, recarregue esta página (F5).`
+    setTimeout(() => caixaDoAviso.getRootNode().host.remove(), 20000)
+  }
 
+  function acharNa ({ linhas, cabecalhos }, nota) {
+    return regras.acharIc(linhas.map(linha => regras.lerLinhaDaLista(linha.celulas, cabecalhos, linha.ver)), nota)
+  }
+  // v0.41.1 (usuário, 02/12/2026): a caixa "Pesquisar..." do site só pesquisa com 3 caracteres ou mais; nota de 1 a
+  // 99 não era achada. Então limpa a caixa, filtra a Situação "Pendente" (poucas linhas) e lê a lista; sem a nota
+  // ali (pode estar paga, analisada…), tira o filtro e lê a lista inteira. No fim, o filtro volta a "-".
+  async function acharCurta (caixa, nota) {
+    const situacao = document.getElementById('filter_situacao')
+    if (caixa.value) { caixa.value = ''; for (const tipo of ['input', 'keyup', 'change']) caixa.dispatchEvent(new Event(tipo, { bubbles: true })); await esperarRecarga() }
+    const filtrar = async valor => { if (!situacao || situacao.value === valor) return; situacao.value = valor; situacao.dispatchEvent(new Event('change', { bubbles: true })); await esperarRecarga() }
+    try {
+      if (situacao && [...situacao.options].some(opcao => opcao.value === 'PEN')) {
+        await filtrar('PEN')
+        const achado = acharNa(await lerLinhas(), nota)
+        if (!achado.nenhum) return achado
+      }
+      await filtrar('')
+      return acharNa(await lerLinhas(), nota)
+    } finally {
+      await filtrar('')
+    }
+  }
   // A caixa "Pesquisar..." (ou null quando a lista abriu sem ela: lê a lista inteira).
   async function esperarCaixa () {
     for (let vez = 0; vez < 240; vez++) {
@@ -118,7 +155,15 @@
     throw new Error('A lista de Instrumentos de Cobrança não respondeu à pesquisa (2 minutos): o Contratos.gov.br pode estar lento.')
   }
 
-  // Página "Visualizar": pares campo/valor da tabela principal; valor com tabela vira uma linha por linha dela.
+  async function sessaoVencida () {
+    try {
+      // Sessão vencida: o site manda para a página de entrada (/login).
+      return /\/login\b/.test((await buscar(location.href, { credentials: 'include' })).url)
+    } catch (erro) { return false }
+  }
+
+  // Página "Visualizar": pares campo/valor da tabela principal; valor com tabela vira cabeçalho + linhas; links
+  // (Baixar Arquivo, Editar) seguem para o PDF. v0.41.1: o PDF copia a impressão da página (paragrafosDoIc).
   async function pdfDoIc (ic, nota) {
     if (!ic.ver) throw new Error(`Achei o Instrumento de Cobrança ${ic.numero}, mas sem o botão "Visualizar".`)
     const pagina = await buscar(ic.ver, { credentials: 'include' })
@@ -126,15 +171,22 @@
     const html = new DOMParser().parseFromString(await pagina.text(), 'text/html')
     const tabela = html.querySelector('main table.table')
     if (!tabela || !tabela.tBodies[0]) throw new Error(`Não consegui ler a página do Instrumento de Cobrança ${ic.numero}.`)
+    const limpo = no => (no ? no.textContent : '').replace(/\s+/g, ' ').trim()
+    const absoluto = href => { try { return new URL(href, ic.ver).href } catch (erro) { return '' } }
     const pares = [...tabela.tBodies[0].rows].filter(tr => tr.cells.length >= 2).map(tr => {
       const interna = tr.cells[1].querySelector('table')
-      const valor = interna
-        ? [...interna.rows].map(linha => [...linha.cells].map(celula => celula.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' – ')).filter(Boolean)
-        : tr.cells[1].textContent.replace(/\s+/g, ' ').trim()
-      return { campo: tr.cells[0].textContent.replace(/\s+/g, ' ').trim(), valor }
+      const links = [...tr.cells[1].querySelectorAll('a[href]')].filter(a => /^https?:/.test(absoluto(a.getAttribute('href')))).map(a => ({ texto: limpo(a), endereco: absoluto(a.getAttribute('href')) }))
+      if (!interna) return { campo: limpo(tr.cells[0]), valor: limpo(tr.cells[1]), links }
+      const cabecalho = [...interna.querySelectorAll('thead th')].map(limpo)
+      const linhas = [...(interna.tBodies[0] || interna).rows].filter(linha => !linha.closest('thead')).map(linha => [...linha.cells].map(limpo)).filter(linha => linha.some(Boolean))
+      return { campo: limpo(tr.cells[0]), valor: '', tabela: { cabecalho, linhas }, links }
     })
     if (!pares.some(par => /^N[úu]mero/i.test(par.campo))) throw new Error(`Não consegui ler a página do Instrumento de Cobrança ${ic.numero}.`)
-    const bytes = pdfTexto.gerarPdf(regras.paragrafosDoIc(pares, { endereco: ic.ver }), { titulo: 'Instrumento de Cobrança ' + ic.numero })
+    const editar = (pares.find(par => /^A[çc][õo]es/i.test(par.campo)) || { links: [] }).links.map(link => link.endereco).find(endereco => /\/edit\b/.test(endereco)) || ic.ver.replace(/\/show\b.*$/, '/edit')
+    const cabecalho = [...html.querySelectorAll('.header-sign .header-title .header-title')].map(limpo).filter(Boolean)
+    const lista = absoluto((html.querySelector('.br-breadcrumb .crumb:not(.home) a[href]') || { getAttribute: () => '' }).getAttribute('href'))
+    const paragrafos = regras.paragrafosDoIc(pares, { endereco: ic.ver, editar, lista, cabecalho })
+    const bytes = pdfTexto.gerarPdf(paragrafos, { titulo: 'Visualizar Instrumentos de cobrança :: Contratos.gov.br', ...regras.folhaDoPdfIc(ic.ver) })
     const valorDe = nome => { const par = pares.find(item => item.campo.replace(/:$/, '').trim() === nome); return par ? [].concat(par.valor).join(' ') : '' }
     return { arquivo: sicaf.paraBase64(bytes), nomeDoArquivo: regras.nomeDoArquivoIc(nota.numero), numero: ic.numero, situacao: ic.situacao || valorDe('Situação'), valor: valorDe('Valor Faturado') || ic.valor, ver: ic.ver }
   }
@@ -147,5 +199,6 @@
     caixa.textContent = mensagem
     caixa.setAttribute('style', 'position:fixed;z-index:2147483000;bottom:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:12px 14px;border-radius:10px;background:#fff;color:#1B2420;border:2px solid #1E5E33;box-shadow:0 6px 20px rgba(0,0,0,.2);font:14px/1.5 system-ui,sans-serif;')
     document.documentElement.append(hospedeiro)
+    return caixa
   }
 })()
