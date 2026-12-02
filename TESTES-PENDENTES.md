@@ -764,5 +764,7 @@ E: Antes do SEI, as quatro caixas vêm desmarcadas com o aviso "Abra o SEI uma v
 > Antes: ligue "Instrumento de Cobrança" nas configurações e entre no Contratos.gov.br com o gov.br. Use um processo sem contrato salvo.
 F: Selecione o CNPJ de uma nota, deixe só "Instrumento de Cobrança" marcado e busque. No aviso amarelo clique em "Abrir Contratos.gov.br".
 E: Abre a lista de contratos do site, os filtros saem, o CNPJ é pesquisado e aparece o quadro "Extensão IFTO" com o contrato da empresa; clicar nele abre o cadastro do Instrumento de Cobrança com o quadro "Salvar este contrato?".
+F: Faça o teste com a sessão do Contratos.gov.br fechada (sem login).
+E: O site cai na entrada, a extensão clica em "Entrar com gov.br" e, na página do gov.br, em SerproID (só com a opção ligada nas configurações; QR code e código são seus). Depois do login a aba volta sozinha à lista e o CNPJ é pesquisado.
 F: Repita com o site na UASG errada (ou com um CNPJ sem contrato).
 E: O quadro diz que o contrato pode ser de outra UASG e que é preciso trocar a unidade no site; depois de trocar, "Procurar de novo" acha o contrato.

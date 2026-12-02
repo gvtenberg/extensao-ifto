@@ -111,3 +111,55 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   await gravarTarefaIc(tarefa)
   try { await navegador.tabs.update(idDaAba, { url: icRegras.enderecoLista(pedido.id) }) } catch (erro) { /* aba fechada */ }
 })
+
+// ---------- v0.40.0 (D45): abrir a lista de contratos para procurar o CNPJ, com a entrada no site ----------
+// Mesmo caminho do SICAF: o site abre na entrada (login), a extensão clica em "Entrar com gov.br"; na página do
+// Gov.br clica em SerproID (só com a opção ligada nas configurações); QR code e código são da pessoa. Depois da
+// entrada o site vai para o início e a aba volta à lista (até 3 vezes). Quem procura o CNPJ é
+// sites/contratos/lista-contratos.js, quando a lista abre.
+const CHAVE_LISTA = 'icListaTarefa'
+navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVE_LISTA))
+
+async function abrirListaContratos (abaSei) {
+  if (!await navegador.permissions.contains({ origins: icRegras.ORIGENS_CONTRATOS })) return { semPermissao: true }
+  const aba = await navegador.tabs.create({ url: icRegras.ENDERECO_LISTA_CONTRATOS, windowId: abaSei.windowId, index: abaSei.index + 1, active: true })
+  await navegador.storage.local.set({ [CHAVE_LISTA]: { idAba: aba.id, cliqueiEntrar: false, cliqueiSerpro: false, voltas: 0 } })
+  return { ok: true }
+}
+
+navegador.tabs.onRemoved.addListener(async idDaAba => {
+  const { [CHAVE_LISTA]: tarefa } = await navegador.storage.local.get(CHAVE_LISTA)
+  if (tarefa && tarefa.idAba === idDaAba) await navegador.storage.local.remove(CHAVE_LISTA)
+})
+
+navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
+  if (mudanca.status !== 'complete' || !aba.url) return
+  const { [CHAVE_LISTA]: tarefa } = await navegador.storage.local.get(CHAVE_LISTA)
+  if (!tarefa || tarefa.idAba !== idDaAba) return
+  let url
+  try { url = new URL(aba.url) } catch (erro) { return }
+  const gravar = () => navegador.storage.local.set({ [CHAVE_LISTA]: tarefa })
+  if (url.hostname === 'sso.acesso.gov.br') {
+    // Só quando a própria extensão clicou em "Entrar com gov.br" e com a opção do SerproID ligada (como no SICAF).
+    if (url.pathname !== '/login' || !tarefa.cliqueiEntrar) return
+    const { entrarComSerproId } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
+    if (!entrarComSerproId) return
+    const clicar = !tarefa.cliqueiSerpro
+    if (clicar) { tarefa.cliqueiSerpro = true; await gravar() }
+    await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'loginGovBr', clicar })
+    return
+  }
+  if (!/^contratos\.(sistema|comprasnet)\.gov\.br$/.test(url.hostname)) return
+  if (/^\/gescon\/contrato\/?$/.test(url.pathname)) { await navegador.storage.local.remove(CHAVE_LISTA); return }
+  if (/\/login\b/.test(url.pathname)) {
+    const clicar = !tarefa.cliqueiEntrar
+    if (clicar) { tarefa.cliqueiEntrar = true; await gravar() }
+    await injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
+    return
+  }
+  // Depois da entrada o site vai para o início: volta à lista.
+  if (tarefa.voltas >= 3) { await navegador.storage.local.remove(CHAVE_LISTA); return }
+  tarefa.voltas++
+  await gravar()
+  try { await navegador.tabs.update(idDaAba, { url: icRegras.ENDERECO_LISTA_CONTRATOS }) } catch (erro) { /* aba fechada */ }
+})

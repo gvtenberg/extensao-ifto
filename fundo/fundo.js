@@ -70,6 +70,7 @@ function tratarRecado (recado, remetente) {
     case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba)
     case 'icQualBusca': return icQualBusca(aba)
     case 'icResultado': return receberIc(recado, aba)
+    case 'icAbrirLista': return abrirListaContratos(aba)
     case 'icPular': return pularIc()
     case 'icAndamento': return andamentoIc()
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.

@@ -14,7 +14,7 @@
     login: 'Entrando com Gov.br para buscar o SICAF…',
     loginManual: 'Para buscar o SICAF, clique em "Entrar com Gov.br" (destacado abaixo).',
     loginGovBr: 'Entrando com o certificado SerproID… Depois leia o QR code e digite o código.',
-    loginGovBrManual: 'Para buscar o SICAF, clique em "Seu certificado digital em nuvem" e depois em "SerproID".',
+    loginGovBrManual: 'Para entrar, clique em "Seu certificado digital em nuvem" e depois em "SerproID".',
     areaDeTrabalho: 'Abrindo o SICAF…',
     menuManual: 'Clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.',
     naoAbriu: 'O SICAF não abriu. Entre no Compras.gov.br com Gov.br, clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.'

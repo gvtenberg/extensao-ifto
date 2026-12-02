@@ -496,7 +496,9 @@
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
     botao.addEventListener('click', async () => {
       await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, quando: Date.now() } })
-      window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
+      // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
+      const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
+      if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
     })
     return criar('p', { className: 'aviso amarelo' }, [
       `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `,
