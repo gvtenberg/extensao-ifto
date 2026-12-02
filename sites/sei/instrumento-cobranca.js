@@ -80,8 +80,11 @@
     const notas = ExtensaoIFTO.notasDoProcesso
     const fornecedor = { cnpj, nome: nota.fornecedor || '', notas: [nota], jaTemSicaf: true, jaTemConsulta: true }
     // D12: procura no site (só a lista deste contrato) se a nota já tem Instrumento de Cobrança.
-    await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato])
-    const avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, cnpj)]
+    await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato], { cadastrar: false })
+    // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
+    let lido = null
+    try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { console.warn('Extensão IFTO: não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
+    const avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, cnpj), ...(lido ? lido.avisos : [])]
     const titulo = `Nota ${nota.numeroIc || nota.numero || '?'} – ${nomeDoContrato(contrato)}`
     const linhas = avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
     if (nota.ic) {
@@ -98,7 +101,8 @@
     else if (nota.icErro) linhas.push(criar('p', { className: 'aviso amarelo', textContent: `Não consegui conferir se a nota já tem Instrumento de Cobrança: ${nota.icErro} Confira na lista do site antes de cadastrar.` }))
     if (!avisos.length) linhas.push(criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' }))
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true })
-    aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, alerta])
+    const lidos = lido && lido.linhas.length ? [criar('p', { className: 'apoio', textContent: 'O que li da nota para o cadastro:' }), criar('ul', {}, lido.linhas.map(([nome, valor]) => criar('li', { textContent: nome + ': ' + valor })))] : []
+    aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, ...lidos, alerta])
     // D14: vermelho de CNPJ ou valor pede duas confirmações; outro vermelho, uma.
     let confirmou = 0
     aberta.trocarBotoes([
@@ -116,7 +120,7 @@
             return
           }
           j.fechar()
-          abrirCadastro(contrato)
+          abrirCadastro(contrato, nota, resultado.lida)
         }
       }
     ])
@@ -132,7 +136,10 @@
     return itens.filter(item => item.arquivo)
   }
 
-  const abrirCadastro = contrato => window.open(regras.enderecoCadastro(contrato.id), '_blank')
+  // v0.41.0: mesma abertura da janela das notas (sites/sei/sicaf.js): aba aberta no clique, dados da nota guardados.
+  const abrirCadastro = (contrato, nota = null, lida = null) => ExtensaoIFTO.notasDoProcesso
+    ? ExtensaoIFTO.notasDoProcesso.abrirCadastroIc(contrato, nota, lida)
+    : window.open(regras.enderecoCadastro(contrato.id), '_blank')
   const nomeDoContrato = item => [item.contrato ? 'Contrato ' + item.contrato : 'ID ' + item.id, item.fornecedor].filter(Boolean).join(' – ')
 
   // D6: mais de um contrato no processo: a pessoa escolhe.

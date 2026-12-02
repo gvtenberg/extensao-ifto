@@ -11,7 +11,7 @@
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
   importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/comum/tcu.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js', '/fundo/preencher-ic.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -70,6 +70,11 @@ function tratarRecado (recado, remetente) {
     case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba)
     case 'icQualBusca': return icQualBusca(aba)
     case 'icResultado': return receberIc(recado, aba)
+    case 'icAbrirLista': return abrirListaContratos(aba)
+    // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
+    case 'icPreencher': return preencherIc(remetente, recado)
+    case 'icAbrirCadastro': return abrirCadastroIc(recado)
+    case 'icFecharAba': return fecharAbaIc(recado)
     case 'icPular': return pularIc()
     case 'icAndamento': return andamentoIc()
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
@@ -112,7 +117,7 @@ function tratarRecado (recado, remetente) {
     // v0.26.5 (D3): linhas do setor do timbre aberto no editor, para "Usar este timbre como padrão da unidade".
     case 'conferirLinhasDoSetor': return rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer).then(lido => lido.ok ? { ok: true, linhas: globalThis.ExtensaoIFTO.conferirDocumento.linhasDoSetor(lido.secoes) } : lido)
     // v0.17.5: texto de um PDF pedido pela página do SEI (no Firefox o pdf.js só funciona aqui).
-    case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.textoDoPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes).then(texto => ({ texto })) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })
+    case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.lerPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })
   }
 }
 

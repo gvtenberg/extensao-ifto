@@ -760,3 +760,34 @@ E: O cartão da empresa mostra o erro do SICAF e o botão "Buscar a matriz" com 
 ### T350 – Configurações antes da primeira visita ao SEI (v0.40.0)
 F: Com a extensão recém-atualizada (sem escolha gravada para "Ao selecionar um CNPJ no SEI, mostrar"; ou apague essa escolha), abra as Configurações e veja o grupo do CNPJ; depois abra o SEI com as Configurações ainda abertas.
 E: Antes do SEI, as quatro caixas vêm desmarcadas com o aviso "Abra o SEI uma vez para ver aqui os documentos que você já usava…"; marcar uma caixa grava só o que está na tela e some com o aviso; ao abrir o SEI com a página aberta e sem escolha, as caixas se acertam sozinhas e o aviso some.
+### T351 – Sem contrato salvo: botão "Abrir Contratos.gov.br" e busca pelo CNPJ (v0.40.1)
+> Antes: ligue "Instrumento de Cobrança" nas configurações e entre no Contratos.gov.br com o gov.br. Use um processo sem contrato salvo.
+F: Selecione o CNPJ de uma nota, deixe só "Instrumento de Cobrança" marcado e busque. No aviso amarelo clique em "Abrir Contratos.gov.br".
+E: Abre a lista de contratos do site, os filtros saem, o CNPJ é pesquisado e aparece o quadro "Extensão IFTO" com o contrato da empresa; clicar nele abre o cadastro do Instrumento de Cobrança com o quadro "Salvar este contrato?".
+F: Faça o teste com a sessão do Contratos.gov.br fechada (sem login).
+E: O site cai na entrada, a extensão clica em "Entrar com gov.br" e, na página do gov.br, em SerproID (só com a opção ligada nas configurações; QR code e código são seus). Depois do login a aba volta sozinha à lista e o CNPJ é pesquisado.
+F: Repita com o site na UASG errada (ou com um CNPJ sem contrato).
+E: O quadro diz que o contrato pode ser de outra UASG e que é preciso trocar a unidade no site; depois de trocar, "Procurar de novo" acha o contrato.
+### T352 – Instrumento de Cobrança: o que a extensão leu da nota (v0.41.0)
+> Antes: "Instrumento de Cobrança" ligado nas configurações; processo com contrato salvo, nota e ateste. Nada é preenchido no site nesta etapa.
+F: No processo, clique em "Instrumento de Cobrança" e escolha a nota (teste com uma NFS-e, uma NF-e/DANFE e uma Fatura, em processos diferentes).
+E: Na janela, depois dos avisos, aparece "O que li da nota para o cadastro:" com Tipo, Emissão, Número, Série (NF-e), Chave (NF-e), Mês de referência, Valor e Optante pelo Simples, todos iguais à nota. O que não deu para ler vem num aviso amarelo.
+F: Compare o Valor com o da nota (na fatura de água "Fatura Agrupada", deve ser o "Total da fatura").
+E: O valor e o mês de referência (o do período escrito na nota) conferem; sem Consulta do Simples no processo, o Optante sai do texto da nota ou "Não" com aviso amarelo.
+### T353 – Instrumento de Cobrança: preencher o cadastro sem salvar (v0.41.0) (Crítico)
+> Antes: "Instrumento de Cobrança" ligado; processo com contrato salvo (com Tipo Lista), nota e ateste assinado. Use o contrato 144270 / processo de vigilância. A extensão nunca salva: só você, no botão do site.
+F: No SEI, clique em "Instrumento de Cobrança", escolha a nota e clique em "Abrir o cadastro". Espere o quadro "Cadastro preenchido (não salvo)" (pode levar uns 15 segundos).
+E: A tela do site abre preenchida: Unidade 158336, Processo (o de pagamento), Tipo Lista, Tipo de Instrumento, Dt. Emissão, Número, Glosa/Juros/Multa 0,00, Histórico (o termo mais recente) e Itens; na aba Itens a linha com quantidade 1 e valor = valor da nota; Referência (mês da nota) e Empenho com o valor; Optante; Dt. Recebimento e Dt. Liquidação = dia em que o ateste foi assinado. Campos que ela não conseguiu ficam com borda vermelha e aparecem no quadro. Nada é salvo: não clique em criar se algo estiver errado.
+F: Confira a aba "Dados básicos", o campo "Arquivo do Instrumento de Cobrança" e a aba "Outras informações".
+E: O PDF da nota está no campo Arquivo; Repactuação "Não"; Referência e Empenho certos. Diga no cartão o que ficou errado ou em branco.
+### T354 – Instrumento de Cobrança: item, empenho, UASG e outros modelos (v0.41.0) (Crítico)
+F: Com um contrato que tem mais de um item no histórico (ou mais de um empenho), repita o teste e escolha você o item/empenho que a extensão deixou em vermelho; depois abra de novo com outra nota do mesmo contrato.
+E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na primeira.
+F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
+E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
+### T355 – Nota sem Instrumento de Cobrança: a aba da busca vira o cadastro (v0.41.0)
+F: Na janela das notas (SICAF/Simples) com "Instrumento de Cobrança" ligado, busque uma nota que ainda não tem Instrumento de Cobrança no site (ex.: fatura 28942859, contrato 358350). Olhe a aba do Contratos.gov.br que abre.
+E: Na lista do site, a extensão digita o número da nota na caixa "Pesquisar..." e espera o resultado. Sem Instrumento de Cobrança, a mesma aba (sem fechar) vira a tela de cadastro; depois de o site terminar de carregar, ela se preenche sozinha (como no T353), sem salvar. A fatura 28942859 entra com número 28942859, emissão 26/11/2026, referência 11/2026 e valor 29.430,00.
+F: Repita com uma nota que já tem Instrumento de Cobrança, mas que não aparece na primeira página da lista.
+E: A extensão acha o Instrumento pela pesquisa e põe o PDF dele no Anexo (não abre cadastro).
+F: Se a tela do site mostrar "Leitura da nota no SEI" em amarelo, copie o texto para o cartão.

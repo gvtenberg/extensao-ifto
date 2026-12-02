@@ -25,13 +25,18 @@
 
   // bytes: ArrayBuffer ou Uint8Array. Devolve o texto das páginas (uma linha por linha do PDF).
   // PDF só com imagem (nota escaneada) devolve texto vazio.
+  // v0.41.0: texto e pedaços com a posição na página ({ t, x, y, w, h, p }, só as 3 primeiras páginas), para ler as
+  // faturas cujo texto o pdf.js entrega fora de ordem (comum/instrumento-cobranca.js, lerPelaPosicao).
   async function textoDoPdf (bytes) {
+    return (await lerPdf(bytes)).texto
+  }
+  async function lerPdf (bytes) {
     if (paginaDoFirefox) {
       // v0.37.0: vai como texto (base64): os bytes chegavam à parte de fundo presos à página e o pdf.js parava
       // em "Permission denied to access property constructor" (nenhum PDF do processo abria).
       const resposta = await navegador.runtime.sendMessage({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) })
       if (!resposta || typeof resposta.texto !== 'string') throw new Error((resposta && resposta.erro) || 'Sem resposta da extensão.')
-      return resposta.texto
+      return { texto: resposta.texto, itens: resposta.itens || [] }
     }
     const pdfjs = await carregar()
     const dados = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0))
@@ -39,18 +44,24 @@
     // leitura terminava em erro, mesmo com o texto lido).
     const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false })
     let texto = ''
+    const itens = []
     try {
       const documento = await tarefa.promise
       for (let numero = 1; numero <= Math.min(documento.numPages, 10); numero++) {
         const pagina = await documento.getPage(numero)
         const conteudo = await pagina.getTextContent()
         texto += conteudo.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('') + '\n'
+        if (numero > 3) continue
+        for (const item of conteudo.items) {
+          if (!String(item.str || '').trim() || !item.transform) continue
+          itens.push({ t: item.str, x: item.transform[4], y: item.transform[5], w: item.width || 0, h: item.height || Math.abs(item.transform[3]) || 0, p: numero })
+        }
       }
     } finally {
       tarefa.destroy().catch(() => {})
     }
-    return texto
+    return { texto, itens }
   }
 
-  ExtensaoIFTO.pdfTexto = { textoDoPdf }
+  ExtensaoIFTO.pdfTexto = { textoDoPdf, lerPdf }
 })()

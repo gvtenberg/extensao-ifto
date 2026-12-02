@@ -16,7 +16,11 @@
   const processoValido = texto => soDigitos(texto).length === 17
   const mesmoProcesso = (a, b) => processoValido(a) && soDigitos(a) === soDigitos(b)
 
-  const enderecoCadastro = id => `${SITE}meus-contratos/${id}/instrumento-cobranca/create`
+  // v0.40.0 (D45): lista de contratos do site (onde a extensão procura o CNPJ quando o processo ainda não tem contrato).
+  const ENDERECO_LISTA_CONTRATOS = 'https://contratos.comprasnet.gov.br/gescon/contrato'
+  // v0.40.0 (D45, T351): pelo endereço de entrada automática do site, que faz o login sozinho; o endereço direto
+  // (contratos.sistema.gov.br/meus-contratos/<id>/instrumento-cobranca/create) cai na tela de login.
+  const enderecoCadastro = id => `https://contratos.comprasnet.gov.br/autenticarautomatica-v2?destino=meus-contratos/${id}/instrumento-cobranca/create`
   // ID do contrato na tela "Cadastrar instrumento de cobrança" (`/meus-contratos/<id>/instrumento-cobranca/create`).
   function idDaTelaDeCadastro (endereco) {
     const achado = /\/meus-contratos\/(\d+)\/instrumento-cobranca\/create(?:[/?#]|$)/.exec(String(endereco || ''))
@@ -61,6 +65,25 @@
     const doId = (lista || []).filter(item => String(item.id) === String(id))
     if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei }
     return doId.length ? null : { processo: '' }
+  }
+  // CNPJ (só números) que o clique do SEI deixou para a lista de contratos procurar; '' = não procurar.
+  function cnpjPendente (pendente, agora = Date.now()) {
+    const cnpj = soDigitos(pendente && pendente.cnpj)
+    return pendenteValido(pendente, agora) && cnpj.length === 14 ? cnpj : ''
+  }
+  // Linhas da lista de contratos do site (cada uma: { href, numero, fornecedor }) que são do CNPJ. A coluna do
+  // fornecedor é "13.019.295/0002-70 - NOME"; o ID vem do link "Visualizar" (…/gescon/contrato/<id>).
+  function contratosDoCnpjNaLista (linhas, cnpj) {
+    const procurado = soDigitos(cnpj)
+    const achados = []
+    for (const linha of linhas || []) {
+      const forn = /^\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})\s*-\s*(.*)$/.exec(linha.fornecedor || '')
+      const id = (/\/gescon\/contrato\/(\d+)(?:[/?#]|$)/.exec(String(linha.href || '')) || [])[1]
+      if (!procurado || !forn || !id || soDigitos(forn[1]) !== procurado) continue
+      if (achados.some(item => item.id === id)) continue
+      achados.push({ id, contrato: String(linha.numero || '').trim(), cnpj: forn[1], fornecedor: forn[2].trim() })
+    }
+    return achados
   }
   function pendenteValido (pendente, agora = Date.now()) {
     return Boolean(pendente && processoValido(pendente.processo) && agora - (pendente.quando || 0) <= VALIDADE_PENDENTE_MS)
@@ -191,7 +214,335 @@
     return [{ nivel: 'vermelho', duplo: true, texto: `CNPJ da nota diferente do contrato: nota ${formatar(cnpj)}, ${nome} ${formatar(contrato.cnpj)}. O pagamento ficaria registrado no contrato de outra empresa.` }]
   }
 
-  const api = { enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // ---------- Etapa 4a (v0.41.0, spec instrumento-cobranca-preencher): dados da nota para preencher o cadastro ----------
+  // O texto do PDF vem do pdf.js: rótulos e valores podem aparecer em ordem diferente da página, então cada dado
+  // tem uma regra por modelo, com uma saída de reserva. O que não for lido fica de fora (a pessoa preenche, F11).
+  const MESES = Object.freeze({ JANEIRO: 1, FEVEREIRO: 2, MARCO: 3, ABRIL: 4, MAIO: 5, JUNHO: 6, JULHO: 7, AGOSTO: 8, SETEMBRO: 9, OUTUBRO: 10, NOVEMBRO: 11, DEZEMBRO: 12 })
+  const DATA = '(\\d{2}/\\d{2}/\\d{4})'
+  const SEM_DATA = '(?:(?!\\d{2}/\\d{2}/\\d{4})[\\s\\S]){0,250}?'
+  const doisDigitos = numero => String(numero).padStart(2, '0')
+  const TIPO_DO_INSTRUMENTO = Object.freeze({ nfe: 'Nota Fiscal Eletrônica', nfse: 'Nota Fiscal', fatura: 'Fatura' })
+
+  // Modelo da nota (F5): DANFE/NF-e, NFS-e (nacional, de Palmas ou de outro município) ou Fatura; null = outro.
+  function modeloDaNota (texto) {
+    const t = simples(texto).replace(/\s+/g, ' ')
+    if (/\bDANFE\b/.test(t)) return 'nfe'
+    if (/NFS-?E\b|NOTA FISCAL (?:DE|ELETRONICA DE) SERVICO/.test(t)) return 'nfse'
+    if (/\bFATURA\b/.test(t)) return 'fatura'
+    return null
+  }
+  // Chave de acesso: NF-e = 44 números (impressos em grupos de 4); NFS-e nacional = 50 números seguidos.
+  function chaveDaNota (texto, modelo) {
+    if (modelo === 'nfse') return (/(?<!\d)\d{50}(?!\d)/.exec(String(texto || '')) || [''])[0]
+    if (modelo !== 'nfe') return ''
+    const achado = /(?<!\d)(?:\d{4}\s?){10}\d{4}(?!\d)/.exec(String(texto || ''))
+    return achado ? soDigitos(achado[0]) : ''
+  }
+  // Número da NFS-e nacional: posições 24 a 36 da chave (13 números). Palmas põe o ano antes ("2026000001238" = nº 1238).
+  function numeroDaChaveNfse (chave) {
+    const treze = String(chave || '').slice(23, 36)
+    if (treze.length !== 13) return ''
+    const comAno = /^20\d{2}(\d{9})$/.exec(treze)
+    return semZeros(comAno ? comAno[1] : treze)
+  }
+  function primeiraDataDepois (texto, rotulo) {
+    const achado = new RegExp(rotulo + SEM_DATA + DATA, 'i').exec(String(texto || ''))
+    return achado ? achado[achado.length - 1] : ''
+  }
+  function emissaoDaNota (texto, modelo) {
+    const comHora = /(\d{2}\/\d{2}\/\d{4})\s+\d{2}:\d{2}/.exec(String(texto || ''))
+    if (modelo === 'nfse' && comHora) return comHora[1]
+    const rotulada = primeiraDataDepois(texto, 'EMISS[ÃA]O')
+    if (rotulada) return rotulada
+    return comHora ? comHora[1] : ''
+  }
+  // Período da nota (D31): "Período: OUTUBRO/2026", "PERÍODO: 25.08.26 a 25.09.26", "referente 01/10/2026 a 31/10/2026";
+  // reserva: competência ("11/2026" ou "03/11/2026"); por último o mês da emissão. { mes, ano, origem }.
+  function referenciaDaNota (texto, emissao = '') {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const porNome = /PER[IÍ]ODO\s*(?:DE\s*)?:?\s*([A-ZÇa-zç]+)\s*(?:\/|DE)\s*(\d{4})/i.exec(t)
+    const mesDoNome = porNome ? MESES[simples(porNome[1])] : null
+    if (mesDoNome) return { mes: mesDoNome, ano: Number(porNome[2]), origem: 'periodo' }
+    const faixa = /(?:PER[IÍ]ODO|REFERENTE)\s*(?:DE|A)?\s*:?\s*(\d{2})[/.](\d{2})[/.](\d{2,4})\s*(?:A|À|AO|-|ATE)\s*(\d{2})[/.](\d{2})[/.](\d{2,4})/i.exec(t)
+    if (faixa) {
+      const ano = Number(faixa[6]) < 100 ? 2000 + Number(faixa[6]) : Number(faixa[6])
+      return { mes: Number(faixa[5]), ano, origem: 'periodo', viraMes: faixa[2] !== faixa[5] }
+    }
+    const competencia = /COMPET[ÊE]NCIA[^0-9]{0,150}?(?:(\d{2})\/(\d{2})\/(\d{4})|(\d{2})\/(\d{4}))/i.exec(t)
+    if (competencia) return competencia[1] ? { mes: Number(competencia[2]), ano: Number(competencia[3]), origem: 'competencia' } : { mes: Number(competencia[4]), ano: Number(competencia[5]), origem: 'competencia' }
+    const daEmissao = /^\d{2}\/(\d{2})\/(\d{4})$/.exec(emissao)
+    return daEmissao ? { mes: Number(daEmissao[1]), ano: Number(daEmissao[2]), origem: 'emissao' } : null
+  }
+  // Valor total da nota ("42.705,02"): o primeiro valor depois do rótulo de cada modelo.
+  const ROTULOS_DO_VALOR = Object.freeze({
+    nfe: ['VALOR TOTAL:', 'VALOR TOTAL DA NOTA'],
+    nfse: ['VALOR DOS SERVI[ÇC]OS \\(R\\$\\)', 'VALOR DA OPERA[ÇC][ÃA]O ?/ ?SERVI[ÇC]O', 'VALOR TOTAL DA NFS-?E', 'VALOR TOTAL DA NOTA', 'VALOR (?:DO )?SERVI[ÇC]O'],
+    fatura: ['TOTAL DA FATURA(?: N[º°o]? ?\\d+)?[^0-9]{0,10}R\\$', 'TOTAL DA FATURA \\d+\\.\\d+', 'TOTAL DA FATURA[^0-9]{0,60}', 'VALOR']
+  })
+  const emCentavos = valor => centavos(valor) || 0
+  function valorDaNota (texto, modelo) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    if (modelo === 'nfe') {
+      // DANFE: os valores vêm em linha, depois de todos os rótulos; o total da nota é o maior do quadro do imposto.
+      const quadro = /C[ÁA]LCULO DO IMPOSTO(.*?)TRANSPORTADOR/i.exec(t)
+      const valores = quadro ? [...quadro[1].matchAll(/(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}/g)].map(achado => achado[0]) : []
+      const maior = valores.sort((a, b) => emCentavos(b) - emCentavos(a))[0]
+      if (maior && emCentavos(maior) > 0) return maior
+    }
+    for (const rotulo of ROTULOS_DO_VALOR[modelo] || []) {
+      const achado = new RegExp(rotulo + '[^0-9]{0,160}?((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})', 'i').exec(t)
+      if (achado) return achado[1]
+    }
+    return ''
+  }
+  // v0.41.0 (correção): leitura pela posição na página. O pdf.js entrega os pedaços de texto fora de ordem em muitas
+  // faturas; com as coordenadas de cada pedaço ({ t, x, y, w, h, p }), o valor de um campo é o que está logo abaixo
+  // do rótulo (mesma coluna) ou logo à direita dele, na mesma linha.
+  const FORMATOS = Object.freeze({
+    numero: /^\D{0,3}(\d[\d.]*)\s*$/,
+    data: /(\d{2}\/\d{2}\/\d{4})/,
+    valor: /((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})(?!\d)/,
+    mesAno: /^\s*(\d{2})\/(\d{4})\s*$/
+  })
+  function valorPerto (itens, rotulos, formato) {
+    const lista = (itens || []).filter(item => item && String(item.t || '').trim())
+    for (const rotulo of rotulos) {
+      for (const marca of lista.filter(item => rotulo.test(String(item.t).trim()))) {
+        // No mesmo pedaço, depois do rótulo ("Emissão: 16/11/2026").
+        const resto = String(marca.t).trim().replace(rotulo, '')
+        const noMesmo = formato.exec(resto)
+        if (noMesmo && resto.trim()) return noMesmo
+        const altura = Math.max(marca.h || 0, 6)
+        const abaixo = lista.filter(item => item.p === marca.p && item !== marca && item.y < marca.y - altura * 0.3 && marca.y - item.y <= altura * 4 &&
+          Math.min(item.x + item.w, marca.x + marca.w) - Math.max(item.x, marca.x) > 0 && formato.test(String(item.t).trim()))
+          .sort((a, b) => b.y - a.y)
+        if (abaixo.length) return formato.exec(String(abaixo[0].t).trim())
+        const aoLado = lista.filter(item => item.p === marca.p && item !== marca && Math.abs(item.y - marca.y) <= altura * 0.5 && item.x >= marca.x + marca.w && item.x - (marca.x + marca.w) <= 120 && formato.test(String(item.t).trim()))
+          .sort((a, b) => a.x - b.x)
+        if (aoLado.length) return formato.exec(String(aoLado[0].t).trim())
+      }
+    }
+    return null
+  }
+  const ROTULOS_POR_POSICAO = Object.freeze({
+    numero: [/^N[º°o]\.?\s*(?:DA\s+)?FATURA$/i, /^N[ÚU]MERO DA NFS-?E$/i, /^N[ÚU]MERO DA NOTA$/i],
+    emissao: [/^(?:DATA\s+(?:E\s+HORA\s+)?(?:DA\s+|DE\s+)?)?EMISS[ÃA]O(?:\s+DA\s+NFS-?E)?(?:\s*\(Hor[áa]rio de Bras[íi]lia\))?\s*:?/i],
+    valor: [/^TOTAL DA FATURA$/i, /^VALOR TOTAL DA NOTA$/i, /^VALOR DOS SERVI[ÇC]OS(?:\s*\(R\$\))?$/i, /^VALOR TOTAL DA NFS-?E$/i, /^VALOR DA OPERA[ÇC][ÃA]O ?\/ ?SERVI[ÇC]O$/i, /^VALOR$/i],
+    referencia: [/^REFER[ÊE]NCIA$/i]
+  })
+  function lerPelaPosicao (itens, modelo) {
+    if (!itens || !itens.length) return {}
+    const achado = {}
+    const numero = modelo === 'nfe' ? null : valorPerto(itens, ROTULOS_POR_POSICAO.numero, FORMATOS.numero)
+    if (numero) achado.numero = semZeros(numero[1])
+    const emissao = valorPerto(itens, ROTULOS_POR_POSICAO.emissao, FORMATOS.data)
+    if (emissao) achado.emissao = emissao[1]
+    const valor = modelo === 'nfe' ? null : valorPerto(itens, ROTULOS_POR_POSICAO.valor, FORMATOS.valor)
+    if (valor) achado.valor = valor[1]
+    const referencia = valorPerto(itens, ROTULOS_POR_POSICAO.referencia, FORMATOS.mesAno)
+    if (referencia) achado.referencia = { mes: Number(referencia[1]), ano: Number(referencia[2]), origem: 'periodo' }
+    return achado
+  }
+
+  // Lê a nota. Devolve só o que achou; `faltando` lista o que a pessoa terá de preencher.
+  // itens (opcional): pedaços do PDF com a posição; quando vêm, valem antes das regras do texto corrido.
+  function lerNotaParaIc (texto, itens = null) {
+    const modelo = modeloDaNota(texto)
+    if (!modelo) return { modelo: null, faltando: ['modelo da nota'] }
+    const posicao = lerPelaPosicao(itens, modelo)
+    const chave = chaveDaNota(texto, modelo)
+    const emissao = posicao.emissao || emissaoDaNota(texto, modelo)
+    let numero = ''
+    let serie = ''
+    if (modelo === 'nfse') numero = numeroDaChaveNfse(chave)
+    if (modelo === 'nfe') {
+      numero = semZeros((/N[º°o]\.?\s*([\d.]{1,11})/.exec(String(texto || '')) || [])[1])
+      serie = semZeros((/S[ée]rie\s*(\d{1,3})\b/i.exec(String(texto || '')) || [])[1])
+    }
+    if (modelo === 'fatura') numero = semZeros((/TOTAL DA FATURA\s*N[º°o]?\s*(\d+)/i.exec(String(texto || '')) || /N[º°o]\s*da\s*fatura[^0-9]{0,80}(\d{3,})/i.exec(String(texto || '')) || [])[1])
+    if (posicao.numero && modelo !== 'nfse') numero = posicao.numero
+    if (!numero && posicao.numero) numero = posicao.numero
+    const doTexto = referenciaDaNota(texto, emissao)
+    // Período escrito na nota vale mais que a coluna "Referência"; esta, mais que competência ou emissão.
+    const referencia = doTexto && doTexto.origem === 'periodo' ? doTexto : posicao.referencia || doTexto
+    // Fatura: a posição vale primeiro (cada empresa tem seu modelo); NFS-e e NF-e: as regras do texto, que já conhecem os modelos.
+    const naoZero = valor => (centavos(valor) || 0) > 0 ? valor : ''
+    const valor = modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor)
+    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor }
+    nota.faltando = [!emissao && 'data de emissão', !numero && 'número', !referencia && 'mês de referência', !valor && 'valor'].filter(Boolean)
+    if (modelo === 'nfe' && !nota.chave) nota.faltando.push('chave de acesso')
+    return nota
+  }
+  // v0.41.0 (correção): quando o texto da nota não pôde ser lido, o que se sabe pelo SEI: o nome dela na árvore
+  // ("Fatura nº 28942859 …", "Nota fiscal nº 1238 …") e o número; o valor vem do ateste (resumoDaNota).
+  function notaPeloSei (nota) {
+    const rotulo = String((nota && nota.rotulo) || '')
+    const modelo = /^\s*fatura/i.test(rotulo) ? 'fatura' : /\b(DANFE|NF-?e)\b/i.test(rotulo) ? 'nfe' : 'nfse'
+    const numero = String((nota && (nota.numeroIc || nota.numero)) || '')
+    return { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao: '', numero, serie: '', chave: '', referencia: null, valor: '', faltando: ['data de emissão', 'mês de referência', 'valor', ...(numero ? [] : ['número'])] }
+  }
+  const referenciaEmTexto = referencia => referencia ? `${doisDigitos(referencia.mes)}/${referencia.ano}` : ''
+
+  // Optante pelo Simples (F10): primeiro o PDF "Consulta Simples Nacional" do processo; sem ele, o texto da nota.
+  // Devolve 'Sim', 'Não' ou null (não deu para saber).
+  // v0.41.0 (correção, 02/12/2026): o PDF pode quebrar a frase em linhas ou espaços duplos.
+  function optanteDaConsulta (texto) {
+    const achado = /Situa[cç][aã]o\s+no\s+Simples\s+Nacional\s*:?\s*(N[ÃA]O\s+)?optante/i.exec(String(texto || ''))
+    if (!achado) return null
+    return achado[1] ? 'Não' : 'Sim'
+  }
+  function optanteDaNota (texto) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    if (/N[ÃA]O\s+optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Não'
+    if (/optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Sim'
+    const nacional = /Simples Nacional na Data de Compet[êe]ncia\s*:?\s*(N[ãa]o\s+Optante|Optante)/i.exec(t)
+    if (nacional) return /^N/i.test(nacional[1]) ? 'Não' : 'Sim'
+    return null
+  }
+  // { valor: 'Sim'|'Não', origem: 'consulta'|'nota'|'nenhuma' }; "nenhuma" = Não com aviso amarelo.
+  function optanteDoPagamento (textoConsulta, textoNota) {
+    const daConsulta = optanteDaConsulta(textoConsulta)
+    if (daConsulta) return { valor: daConsulta, origem: 'consulta' }
+    const daNota = optanteDaNota(textoNota)
+    if (daNota) return { valor: daNota, origem: 'nota' }
+    return { valor: 'Não', origem: 'nenhuma' }
+  }
+
+  // Resumo para a janela do SEI: linhas "o que li" + avisos (amarelo = confira; nada é escrito no site nesta etapa).
+  // dados = lerNotaParaIc; optante = optanteDoPagamento; extras: número da árvore do SEI e valores do ateste.
+  function resumoDaNota (dados, optante, { numeroDaArvore = '', valoresDoAteste = [] } = {}) {
+    const nota = { ...(dados || {}) }
+    const avisos = []
+    const amarelo = texto => avisos.push({ nivel: 'amarelo', texto })
+    if (!nota.modelo) return { linhas: [], avisos: [{ nivel: 'amarelo', texto: 'Não reconheci o modelo da nota (esperado: NFS-e, NF-e/DANFE ou Fatura): o cadastro terá de ser preenchido à mão.' }], nota, optante }
+    if (!nota.numero && numeroDaArvore) { nota.numero = numeroDaArvore; nota.faltando = (nota.faltando || []).filter(item => item !== 'número') }
+    else if (nota.numero && numeroDaArvore && nota.numero !== numeroDaArvore) amarelo(`O número lido da nota (${nota.numero}) é diferente do nome dela no SEI (${numeroDaArvore}). Confira.`)
+    const doAteste = [...new Set(valoresDoAteste || [])]
+    if (!nota.valor && doAteste.length === 1) { nota.valor = doAteste[0]; nota.faltando = (nota.faltando || []).filter(item => item !== 'valor') }
+    else if (nota.valor && doAteste.length && !doAteste.some(valor => centavos(valor) === centavos(nota.valor))) amarelo(`O valor lido da nota (R$ ${nota.valor}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
+    const referencia = nota.referencia
+    if (referencia && referencia.origem === 'competencia') amarelo('A nota não diz o período: usei a competência dela como mês de referência. Confira.')
+    if (referencia && referencia.origem === 'emissao') amarelo('A nota não diz o período nem a competência: usei o mês da emissão como mês de referência. Confira.')
+    if (referencia && referencia.viraMes) amarelo('O período da nota passa de um mês para o outro: usei o mês em que ele termina. Confira.')
+    if (optante && optante.origem === 'nenhuma') amarelo('Não achei se a empresa é optante pelo Simples Nacional (nem na Consulta, nem na nota): vai como "Não". Confira.')
+    for (const item of nota.faltando || []) amarelo(`Não consegui ler ${item === 'valor' || item === 'número' ? 'o' : item === 'mês de referência' ? 'o' : 'a'} ${item}: vai ficar em branco no cadastro.`)
+    const linhas = [
+      ['Tipo', nota.tipoInstrumento], ['Emissão', nota.emissao], ['Número', nota.numero], ['Série', nota.serie], ['Chave', nota.chave],
+      ['Mês de referência', referenciaEmTexto(referencia)], ['Valor', nota.valor && 'R$ ' + nota.valor],
+      ['Optante pelo Simples', optante && optante.valor + (optante.origem === 'consulta' ? ' (Consulta do processo)' : optante.origem === 'nota' ? ' (texto da nota)' : '')]
+    ].filter(([, valor]) => valor)
+    return { linhas, avisos, nota, optante }
+  }
+
+  // ---------- Etapas 4b e 4c (v0.41.0): preencher o cadastro (nunca salva) ----------
+  // Os dados saem do SEI (clique da pessoa, nota conferida) e ficam guardados 2 horas, com o PDF da nota (F1).
+  const normalizarEmpenho = texto => { const achado = /(\d{4})\s*NE\s*0*(\d+)/i.exec(String(texto || '')); return achado ? `${achado[1]}NE${achado[2]}`.toUpperCase() : '' }
+  const doisTextoBr = texto => /^(\d{2})\/(\d{2})\/(\d{4})$/.test(String(texto || '').trim()) ? String(texto).trim() : ''
+  // Pacote guardado pelo SEI. Sem processo, contrato ou nota lida, não serve.
+  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', recebimento = '', tipoLista = '', arquivo = null, agora = Date.now() } = {}) {
+    if (!processoValido(processo) || !contratoId || !nota || !nota.modelo) return null
+    return {
+      quando: agora,
+      processo: formatarProcesso(processo),
+      contratoId: String(contratoId),
+      nota: { modelo: nota.modelo, tipoInstrumento: nota.tipoInstrumento, emissao: nota.emissao || '', numero: nota.numero || '', serie: nota.serie || '', chave: nota.chave || '', referencia: nota.referencia || null, valor: nota.valor || '' },
+      optante: optante && optante.valor ? optante.valor : 'Não',
+      optanteSemFonte: !optante || optante.origem === 'nenhuma',
+      empenho: normalizarEmpenho(empenho),
+      recebimento: doisTextoBr(recebimento),
+      tipoLista: tipoListaConhecido(tipoLista),
+      arquivo: arquivo && arquivo.base64 ? { base64: arquivo.base64, nome: String(arquivo.nome || 'nota.pdf') } : null
+    }
+  }
+  function pacoteValido (pacote, id, agora = Date.now()) {
+    return Boolean(pacote && String(pacote.contratoId) === String(id) && pacote.nota && agora - (pacote.quando || 0) <= VALIDADE_PENDENTE_MS)
+  }
+  // Pacotes guardados (um por nota, para várias notas sem Instrumento abertas de uma vez): lista sem os vencidos;
+  // a mesma nota do mesmo contrato é trocada pela nova.
+  const listaDePacotes = (guardados, agora) => [].concat(guardados || []).filter(item => item && item.nota && agora - (item.quando || 0) <= VALIDADE_PENDENTE_MS)
+  function juntarPacote (guardados, pacote, agora = Date.now()) {
+    const outros = listaDePacotes(guardados, agora).filter(item => !(item.contratoId === pacote.contratoId && item.nota.numero === pacote.nota.numero))
+    return [...outros, pacote]
+  }
+  // O pacote da tela de cadastro aberta (o mais antigo daquele contrato) e o que sobra para as outras abas.
+  function tirarPacote (guardados, id, agora = Date.now()) {
+    const lista = listaDePacotes(guardados, agora)
+    const pacote = lista.find(item => pacoteValido(item, id, agora)) || null
+    return { pacote, resto: lista.filter(item => item !== pacote) }
+  }
+  // Opções de uma lista do site: [{ valor, texto }].
+  function acharOpcao (opcoes, procurado) {
+    const alvo = simples(procurado)
+    if (!alvo) return null
+    const lista = (opcoes || []).filter(opcao => opcao.valor !== '' && opcao.valor != null)
+    return lista.find(opcao => simples(opcao.texto) === alvo) || lista.find(opcao => simples(opcao.texto).startsWith(alvo)) || null
+  }
+  // "Contrato - 00082/2024 - Data Assinatura: 12/12/2024": o termo com a data mais recente (D31).
+  function historicoMaisRecente (opcoes) {
+    let melhor = null
+    let melhorData = ''
+    for (const opcao of (opcoes || []).filter(item => item.valor !== '' && item.valor != null)) {
+      const achado = /(\d{2})\/(\d{2})\/(\d{4})/.exec(opcao.texto || '')
+      const data = achado ? `${achado[3]}${achado[2]}${achado[1]}` : ''
+      if (!melhor || data > melhorData) { melhor = opcao; melhorData = data }
+    }
+    return melhor
+  }
+  const empenhoCombina = (textoDaOpcao, empenho) => Boolean(empenho) && normalizarEmpenho(textoDaOpcao) === normalizarEmpenho(empenho)
+  // "Saldo Empenho a Liquidar" na linha do empenho (D32): centavos, ou null quando o site não mostra.
+  function saldoDoEmpenho (textoDaOpcao) {
+    const achado = /Saldo[^0-9]{0,40}((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})/i.exec(String(textoDaOpcao || ''))
+    return achado ? centavos(achado[1]) : null
+  }
+  // Mês na lista do site: valor "10", "010" ou nome ("Outubro").
+  function opcaoDoMes (opcoes, mes) {
+    const nome = Object.keys(MESES).find(chave => MESES[chave] === Number(mes))
+    return (opcoes || []).find(opcao => opcao.valor !== '' && (Number(opcao.valor) === Number(mes) || simples(opcao.texto) === nome || Number(opcao.texto) === Number(mes))) || null
+  }
+  const opcaoDoAno = (opcoes, ano) => (opcoes || []).find(opcao => String(opcao.valor) === String(ano) || String(opcao.texto).trim() === String(ano)) || null
+  // "29430,00" → "29.430,00" (o formato do site); sem valor: ''.
+  function valorNoSite (texto) {
+    const total = centavos(texto)
+    if (total == null) return ''
+    const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    return `${inteiro},${String(total % 100).padStart(2, '0')}`
+  }
+  // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, procura o do ano da emissão ("2026NE…") da UG do campus;
+  // devolve os textos que servem (um só = a extensão escolhe). Sem nenhum da UG, os do ano.
+  const UG_CAMPUS = '158336'
+  function empenhosDoAno (textos, ano, ug = UG_CAMPUS) {
+    const doAno = (textos || []).filter(texto => String(texto).toUpperCase().replace(/\s+/g, '').includes(String(ano) + 'NE'))
+    // Texto do site: "2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026".
+    const daUg = doAno.filter(texto => new RegExp('UG\\s*' + ug + '\\b', 'i').test(String(texto)))
+    return daUg.length ? daUg : doAno
+  }
+  const anoDaEmissao = (emissao, hoje = new Date()) => (/(20\d{2})/.exec(String(emissao || '')) || [])[1] || String(hoje.getFullYear())
+  // A opção "Todos" da lista de itens do site não é um item (v0.41.0, usuário, 02/12/2026).
+  const ehOpcaoTodos = texto => /^todos$/i.test(String(texto || '').trim())
+  // O que o preenchimento da página precisa (sem o PDF, que vai à parte), em textos já no formato do site.
+  function planoDoCadastro (pacote, contrato = {}) {
+    const nota = pacote.nota
+    const valor = valorNoSite(nota.valor)
+    return {
+      unidade: UG_CAMPUS,
+      processo: pacote.processo,
+      tipoLista: pacote.tipoLista || (contrato.tipoLista || ''),
+      tipoInstrumento: nota.tipoInstrumento,
+      emissao: nota.emissao,
+      numero: nota.numero,
+      serie: nota.serie,
+      chave: nota.chave,
+      valor,
+      referencia: nota.referencia ? { mes: nota.referencia.mes, ano: nota.referencia.ano } : null,
+      empenho: pacote.empenho || contrato.empenhoIc || '',
+      itemSalvo: contrato.itemIc || '',
+      optante: pacote.optante,
+      recebimento: pacote.recebimento,
+      liquidacao: pacote.recebimento
+    }
+  }
+
+  const api = { empenhosDoAno, anoDaEmissao, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, nomeDoArquivoIc, contratosDaNota, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

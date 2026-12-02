@@ -37,9 +37,16 @@
   }
 
   // v0.10.0: arquivo de um documento externo (link "documento_download_anexo" da árvore).
+  // v0.41.0 (correção, 02/12/2026): no Firefox os bytes baixados ficam presos à página do SEI e qualquer .slice()
+  // neles dá "Permission denied to access property constructor" (a nota não era lida; o SICAF não mostrava o erro
+  // porque usa o nome do documento). Devolve uma cópia que é da extensão.
   async function baixar (endereco) {
     const resposta = await responder(endereco, { method: 'GET' })
-    return resposta.arrayBuffer()
+    const bruto = await resposta.arrayBuffer()
+    const copia = new Uint8Array(bruto.byteLength)
+    const origem = new Uint8Array(bruto)
+    try { copia.set(origem) } catch (erro) { for (let i = 0; i < copia.length; i++) copia[i] = origem[i] }
+    return copia.buffer
   }
 
   // v0.17.3: PDF de um documento da árvore. Se o SEI devolve uma página (e não o PDF), procura nela o link

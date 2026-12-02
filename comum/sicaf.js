@@ -222,7 +222,13 @@
         for (const valor of linha.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}/g)) atual.valores.push(valor[0])
       }
     }
-    return itens.filter(item => item.empresa || item.cnpj)
+    // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
+    const data = dataDoAteste(texto)
+    return itens.filter(item => item.empresa || item.cnpj).map(item => ({ ...item, data }))
+  }
+  function dataDoAteste (texto) {
+    const achado = /assinado eletronicamente[\s\S]{0,300}?\bem\s+(\d{2}\/\d{2}\/\d{4})/i.exec(String(texto || ''))
+    return achado ? achado[1] : ''
   }
 
   // Nomes parecidos: palavras principais na mesma ordem, abreviações aceitas ("SERV." = "SERVIÇOS").
@@ -878,7 +884,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,

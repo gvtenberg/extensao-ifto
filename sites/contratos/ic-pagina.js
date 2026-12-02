@@ -1,0 +1,186 @@
+// v0.41.0 (spec instrumento-cobranca-preencher, etapas 4b e 4c): preenche o cadastro do Instrumento de Cobrança
+// dentro da página do Contratos.gov.br (world MAIN, posto pelo fundo com scripting.executeScript, junto com
+// comum/conferir-documento.js e comum/instrumento-cobranca.js). Só no MAIN dá para falar com o jQuery, o select2 e
+// o flatpickr do site. NUNCA salva: só preenche; a pessoa confere e clica no botão de criar do site.
+// Devolve { itens: [{ campo, nome, ok, nivel, motivo }], escolhidos: { item, empenho } }.
+(function (raiz) {
+  const regras = raiz.ExtensaoIFTO.instrumentoCobranca
+  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  async function ate (teste, limite = 8000, passo = 150) {
+    const fim = Date.now() + limite
+    while (Date.now() < fim) {
+      const valor = teste()
+      if (valor) return valor
+      await esperar(passo)
+    }
+    return null
+  }
+  const campo = nome => document.querySelector(`[name="${nome}"]`)
+  const jq = () => raiz.jQuery || raiz.$ || null
+  const avisarMudanca = el => { for (const tipo of ['input', 'change']) el.dispatchEvent(new Event(tipo, { bubbles: true })) }
+  const opcoesDe = seletor => [...seletor.options].map(opcao => ({ valor: opcao.value, texto: opcao.textContent.trim() }))
+
+  function escreverTexto (nome, valor) {
+    const el = campo(nome)
+    if (!el) return false
+    el.value = valor
+    avisarMudanca(el)
+    el.dispatchEvent(new Event('blur', { bubbles: true }))
+    if (jq()) jq()(el).trigger('keyup').trigger('blur')
+    return el.value === valor
+  }
+  // flatpickr: a instância fica no campo ou num elemento em volta; sem ela, o valor vai direto no campo.
+  function escreverData (nome, valor) {
+    const el = campo(nome)
+    if (!el) return false
+    let instancia = null
+    for (let no = el, nivel = 0; no && nivel < 4 && !instancia; no = no.parentElement, nivel++) instancia = no._flatpickr || null
+    if (instancia) instancia.setDate(valor, true, 'd/m/Y')
+    else el.value = valor
+    avisarMudanca(el)
+    return el.value === valor
+  }
+  function escolherNaLista (nome, opcao) {
+    const seletor = campo(nome)
+    if (!seletor || !opcao) return false
+    seletor.value = opcao.valor
+    if (jq()) jq()(seletor).val(opcao.valor).trigger('change')
+    seletor.dispatchEvent(new Event('change', { bubbles: true }))
+    return seletor.value === opcao.valor
+  }
+  // select2 que busca no site (Itens do histórico, Empenho): abre, espera as opções e devolve os elementos.
+  // termo: texto digitado na caixa de pesquisa da lista (o site só mostra parte das opções sem pesquisar).
+  async function abrirBusca (seletor, termo = '') {
+    if (!jq() || !jq().fn || !jq().fn.select2) return []
+    jq()(seletor).select2('open')
+    const pesquisa = termo && await ate(() => document.querySelector('.select2-container--open .select2-search__field'), 5000)
+    if (pesquisa) {
+      pesquisa.value = termo
+      for (const tipo of ['input', 'keyup']) pesquisa.dispatchEvent(new Event(tipo, { bubbles: true }))
+      await esperar(1000)
+    }
+    const pronto = await ate(() => {
+      const todos = [...document.querySelectorAll('.select2-results__option')]
+      if (todos.some(el => el.classList.contains('loading-results'))) return null
+      return todos.length ? todos : null
+    }, 30000)
+    return (pronto || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
+  }
+  async function fecharBusca (seletor) { try { jq()(seletor).select2('close') } catch (erro) { /* já fechou */ } }
+  // aceita(texto, quantos, textos). "Todos" não conta como opção. Pesquisa sem resultado: abre de novo sem o termo.
+  async function escolherNaBusca (nome, aceita, termo = '') {
+    const seletor = campo(nome)
+    if (!seletor) return { achou: false, textos: [], erro: 'campo não encontrado' }
+    let elementos = (await abrirBusca(seletor, termo)).filter(el => !regras.ehOpcaoTodos(el.textContent))
+    if (termo && !elementos.length) {
+      await fecharBusca(seletor)
+      elementos = (await abrirBusca(seletor)).filter(el => !regras.ehOpcaoTodos(el.textContent))
+    }
+    const textos = elementos.map(el => el.textContent.trim())
+    const alvo = elementos.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null
+    if (!alvo) { await fecharBusca(seletor); return { achou: false, textos } }
+    jq()(alvo).trigger('mouseup')
+    await esperar(400)
+    await fecharBusca(seletor)
+    return { achou: true, textos, texto: alvo.textContent.trim(), valor: seletor.value }
+  }
+  function linhaDe (grupo, indice, subcampo) { return campo(`${grupo}[${indice}][${subcampo}]`) }
+  async function garantirLinha (grupo, subcampo) {
+    if (linhaDe(grupo, 0, subcampo)) return true
+    const botao = document.querySelector(`[bp-field-name="${grupo}"] .add-repeatable-element-button`)
+    if (!botao) return false
+    botao.click()
+    return Boolean(await ate(() => linhaDe(grupo, 0, subcampo), 15000))
+  }
+  function arquivoDoPacote (arquivo) {
+    const entrada = campo('arquivo_do_instrumento_de_cobranca')
+    if (!entrada || !arquivo) return false
+    const texto = atob(arquivo.base64)
+    const bytes = new Uint8Array(texto.length)
+    for (let posicao = 0; posicao < texto.length; posicao++) bytes[posicao] = texto.charCodeAt(posicao)
+    const lista = new DataTransfer()
+    lista.items.add(new File([bytes], arquivo.nome, { type: 'application/pdf' }))
+    entrada.files = lista.files
+    avisarMudanca(entrada)
+    return entrada.files.length === 1
+  }
+
+  async function preencher (plano, arquivo) {
+    const itens = []
+    const escolhidos = { item: '', empenho: '' }
+    const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => itens.push({ campo: nomeDoCampo, nome, ok, nivel, motivo })
+    const texto = (rotulo, nome, valor) => anotar(rotulo, nome, valor ? escreverTexto(nome, valor) : false, valor ? 'o site não aceitou o valor' : 'não consegui ler da nota')
+    const lista = (rotulo, nome, procurado) => {
+      const seletor = campo(nome)
+      const opcao = seletor && procurado ? regras.acharOpcao(opcoesDe(seletor), procurado) : null
+      anotar(rotulo, nome, Boolean(opcao) && escolherNaLista(nome, opcao), procurado ? `"${procurado}" não está na lista do site` : 'escolha na tela')
+    }
+
+    // Dados básicos
+    lista('Unidade', 'unidade_id', plano.unidade)
+    texto('Número Processo SEI', 'processo', plano.processo)
+    lista('Tipo Lista', 'tipolistafatura_id', plano.tipoLista)
+    lista('Tipo de Instrumento de Cobrança', 'tipo_de_instrumento_de_cobranca_id', plano.tipoInstrumento)
+    anotar('Dt. Emissão', 'emissao', plano.emissao ? escreverData('emissao', plano.emissao) : false, 'não consegui ler da nota')
+    texto('Número', 'numero', plano.numero)
+    if (plano.serie) texto('Série', 'serie', plano.serie)
+    if (plano.chave) texto('Chave NFE', 'chave_nfe', plano.chave)
+    anotar('Arquivo do Instrumento de Cobrança', 'arquivo_do_instrumento_de_cobranca', Boolean(arquivo) && arquivoDoPacote(arquivo), 'anexe o PDF da nota à mão')
+
+    // Itens
+    for (const nome of ['glosa', 'juros', 'multa']) texto(nome[0].toUpperCase() + nome.slice(1), nome, '0,00')
+    const historico = campo('contratohistorico_id')
+    const termo = historico ? regras.historicoMaisRecente(opcoesDe(historico)) : null
+    anotar('Histórico do contrato', 'contratohistorico_id', Boolean(termo) && escolherNaLista('contratohistorico_id', termo), 'escolha na tela')
+    if (termo) {
+      await esperar(1500)
+      const busca = await escolherNaBusca('contratoitem_id', (textoItem, quantos) => quantos === 1 || (plano.itemSalvo && textoItem === plano.itemSalvo))
+      if (busca.achou) escolhidos.item = busca.texto
+      anotar('Itens do histórico', 'contratoitem_id', busca.achou, busca.textos.length > 1 ? 'há mais de um item: escolha o certo (a extensão guarda a escolha)' : 'o site não mostrou item')
+      if (busca.achou) {
+        const linha = await ate(() => linhaDe('contratofaturasitem', 0, 'valorunitario_faturado'), 20000)
+        anotar('Item: valores', 'contratofaturasitem[0][valorunitario_faturado]', Boolean(linha) && escreverTexto('contratofaturasitem[0][valorunitario_faturado]', plano.valor) && escreverTexto('contratofaturasitem[0][quantidade_faturado]', '1') && escreverTexto('contratofaturasitem[0][valortotal_faturado]', plano.valor), 'a linha do item não apareceu: preencha à mão (quantidade 1, valor = valor da nota)')
+        const pais = linhaDe('contratofaturasitem', 0, 'paisfabricacao_id')
+        const opcaoPais = pais ? regras.acharOpcao(opcoesDe(pais), 'Não se aplica') : null
+        anotar('Item: País de fabricação', 'contratofaturasitem[0][paisfabricacao_id]', Boolean(opcaoPais) && escolherNaLista('contratofaturasitem[0][paisfabricacao_id]', opcaoPais), 'escolha "Não se aplica"')
+      }
+    }
+
+    // Outras informações
+    const nao = document.getElementById('repactuacao_0')
+    if (nao) { nao.click(); anotar('Repactuação', 'repactuacao', nao.checked, '') }
+    const temReferencia = await garantirLinha('contratofaturasmesano', 'mesref')
+    if (temReferencia && plano.referencia) {
+      const mes = regras.opcaoDoMes(opcoesDe(linhaDe('contratofaturasmesano', 0, 'mesref')), plano.referencia.mes)
+      const ano = regras.opcaoDoAno(opcoesDe(linhaDe('contratofaturasmesano', 0, 'anoref')), plano.referencia.ano)
+      anotar('Referência (mês e ano)', 'contratofaturasmesano[0][mesref]', Boolean(mes && ano) && escolherNaLista('contratofaturasmesano[0][mesref]', mes) && escolherNaLista('contratofaturasmesano[0][anoref]', ano), 'o mês ou o ano não estão na lista do site')
+      anotar('Referência (valor)', 'contratofaturasmesano[0][valorref]', escreverTexto('contratofaturasmesano[0][valorref]', plano.valor), 'o site não aceitou o valor')
+    } else anotar('Referência', 'contratofaturasmesano[0][mesref]', false, 'não consegui ler o mês da nota')
+    if (await garantirLinha('contratofaturasempenhos', 'empenho')) {
+      // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, pesquisa "<ano>NE" e escolhe se só um é do ano e da UG.
+      const ano = regras.anoDaEmissao(plano.emissao)
+      const unico = (textoOpcao, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }
+      const busca = await escolherNaBusca('contratofaturasempenhos[0][empenho]', (textoOpcao, quantos, textos) => regras.empenhoCombina(textoOpcao, plano.empenho) || (!plano.empenho && (quantos === 1 || unico(textoOpcao, textos))), plano.empenho ? '' : ano + 'NE')
+      anotar('Empenho', 'contratofaturasempenhos[0][empenho]', busca.achou, plano.empenho ? `o empenho ${plano.empenho} não está na lista do site` : `há mais de um empenho de ${ano} da UG ${regras.UG_CAMPUS} (ou nenhum): escolha o certo (a extensão guarda a escolha)`)
+      if (busca.achou) {
+        escolhidos.empenho = regras.normalizarEmpenho(busca.texto)
+        const saldo = regras.saldoDoEmpenho(busca.texto)
+        const alvo = regras.centavos(plano.valor)
+        if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', 'contratofaturasempenhos[0][empenho]', true, 'saldo do empenho insuficiente para o valor da nota', 'amarelo')
+        // O subelemento só vem do site depois de escolher o empenho e demora: espera até 1 minuto.
+        const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
+        const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
+        anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1 && escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0]), opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
+        anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', escreverTexto('contratofaturasempenhos[0][valorref]', plano.valor), 'o site não aceitou o valor')
+      }
+    } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
+
+    // Tributações e Liquidação
+    lista('Optante pelo Simples', 'optante_simples', plano.optante)
+    anotar('Dt. Recebimento', 'protocolo', plano.recebimento ? escreverData('protocolo', plano.recebimento) : false, 'não achei a data do ateste')
+    anotar('Dt. Liquidação de Despesa', 'ateste', plano.liquidacao ? escreverData('ateste', plano.liquidacao) : false, 'não achei a data do ateste')
+    return { itens, escolhidos }
+  }
+
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPagina: { preencher } })
+})(globalThis)

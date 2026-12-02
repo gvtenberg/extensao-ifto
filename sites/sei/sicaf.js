@@ -33,6 +33,8 @@
   // v0.40.0 (spec instrumento-cobranca, etapa 2): a busca do Instrumento de Cobrança no Contratos.gov.br espera
   // o resultado aqui; comIc = função ligada nas configurações (conta e busca a nota sem o PDF do Instrumento).
   let esperaIc = null
+  // v0.41.0: aba da busca que ficou aberta para virar a tela de cadastro (nota sem Instrumento de Cobrança).
+  let abaLivreIc = null
   const comIc = () => Boolean(opcoes.instrumentoCobranca && regrasIc)
 
   // ---------- CNPJ escolhido (seleção, menu do botão direito ou campo da janela) ----------
@@ -40,6 +42,7 @@
     if (!recado) return
     if (recado.tipo === 'icPronto') {
       responder({ recebido: true })
+      abaLivreIc = recado.abaLivre == null ? null : recado.abaLivre
       if (esperaIc) esperaIc(recado.resultados || {})
       esperaIc = null
       return
@@ -421,14 +424,16 @@
   // Para cada nota sem o PDF do Instrumento no Anexo: procura no Contratos.gov.br, nos contratos salvos para o
   // processo (D24), pelo número da nota (D12, D26). Achou: nota.ic (PDF da página "Visualizar"); não: nota.icErro.
   // soEstes: só estes contratos (botão "Instrumento de Cobrança", contrato já escolhido).
-  async function buscarIcs (fornecedores, processo, soEstes = null) {
+  async function buscarIcs (fornecedores, processo, soEstes = null, { cadastrar = true } = {}) {
     const porContrato = new Map()
     for (const fornecedor of fornecedores) {
       for (const nota of fornecedor.notas || []) {
         if (nota.anexoFeito || nota.ic) continue
         const contratos = soEstes || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
-        if (!contratos.length) { nota.icErro = 'Nenhum contrato do Contratos.gov.br salvo para este processo. Clique em "Instrumento de Cobrança" na barra da extensão para salvar.'; continue }
+        // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
+        if (!contratos.length) { nota.icErro = 'Este processo ainda não tem contrato ligado a ele.'; nota.icSemContrato = { processo, cnpj: fornecedor.cnpj }; continue }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
+        nota.icContratos = contratos
         const ateste = nota.ateste
         const valor = ateste && ateste.valores && ateste.valores.length === 1 && (ateste.notas || []).length <= 1 ? ateste.valores[0] : null
         for (const contrato of contratos) {
@@ -474,10 +479,12 @@
       if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
       else nota.icErro = achado.erro || 'O Contratos.gov.br não respondeu.'
     }
+    if (cadastrar) await cadastrarFaltantes(todas)
+    else if (abaLivreIc != null) { pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null }
   }
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => abrirCadastroIc(...args), pacoteDoCadastro: (...args) => pacoteDoCadastro(...args), lerDadosDaNota: (...args) => lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
   // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
   function linhasDoIc (fornecedor) {
     // v0.40.0 (spec documentos-do-cnpj): nota escolhida que já tem o Instrumento de Cobrança no processo.
@@ -485,7 +492,91 @@
       .map(nota => criar('p', { className: 'aviso verde', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: o Instrumento de Cobrança já está no processo.` }))
     return jaFeitas.concat((fornecedor.notas || []).filter(nota => nota.ic || nota.icErro).map(nota => nota.ic
       ? criar('p', {}, [`Instrumento de Cobrança da nota ${nota.numeroIc}: nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}. `, linkDoPdf(nota.ic.bytes)])
+      : nota.icSemContrato ? avisoSemContrato(nota)
+      : nota.icCadastroAberto ? avisoCadastroAberto(nota)
+      : nota.icNenhum && (nota.icContratos || []).length ? avisoCadastrar(nota)
       : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` })))
+  }
+  function avisoCadastroAberto (nota) {
+    const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir o cadastro de novo' })
+    botao.addEventListener('click', async () => { botao.disabled = true; await abrirCadastroIc(nota.icContratos[0], nota, await arvoreDoTrecho()); botao.disabled = false })
+    const texto = nota.icCadastroSemDados
+      ? `Nota ${nota.numeroIc || nota.numero || '?'}: ainda não tinha Instrumento de Cobrança. Abri o cadastro no Contratos.gov.br, mas não consegui ler a nota: preencha lá e salve. `
+      : `Nota ${nota.numeroIc || nota.numero || '?'}: ainda não tinha Instrumento de Cobrança. Abri o cadastro no Contratos.gov.br, já preenchido: confira lá e salve. `
+    return criar('p', { className: 'aviso amarelo' }, [texto, botao])
+  }
+  // v0.41.0 (correção, 02/12/2026): a nota ainda não tem Instrumento de Cobrança: um clique abre o cadastro dele no
+  // site, que se preenche sozinho (antes só aparecia o aviso). Um botão por contrato salvo para o processo.
+  function avisoCadastrar (nota) {
+    const botoes = nota.icContratos.map(contrato => {
+      const botao = criar('button', { type: 'button', className: 'acao', textContent: nota.icContratos.length === 1 ? 'Cadastrar no Contratos.gov.br' : `Cadastrar no contrato ${contrato.contrato || contrato.id}` })
+      botao.addEventListener('click', async () => {
+        botao.disabled = true
+        await abrirCadastroIc(contrato, nota, await arvoreDoTrecho())
+        botao.disabled = false
+      })
+      return botao
+    })
+    return criar('p', { className: 'aviso amarelo' }, [`Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro} `, ...botoes])
+  }
+  async function guardarPacote (pacote) {
+    const { icPreencher } = await navegador.storage.local.get('icPreencher')
+    await navegador.storage.local.set({ icPreencher: regrasIc.juntarPacote(icPreencher, pacote) })
+  }
+  // v0.41.0 (usuário, 02/12/2026): nota sem Instrumento de Cobrança no site = a extensão já abre o cadastro dele,
+  // preenchido, numa aba nova (o site recusa duas vezes a mesma nota). A aba é aberta pelo fundo, que não esbarra no
+  // bloqueio de janelas. Com mais de um contrato possível, fica o botão para a pessoa escolher.
+  async function cadastrarFaltantes (notas) {
+    const faltam = notas.filter(nota => nota.icNenhum && (nota.icContratos || []).length === 1)
+    if (!faltam.length) { if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null; return }
+    const lida = await arvoreDoTrecho()
+    let primeira = true
+    for (const nota of faltam) {
+      try {
+        const contrato = nota.icContratos[0]
+        let pacote = null
+        let motivo = lida ? '' : 'não consegui ler a árvore do processo'
+        if (lida) { try { pacote = await pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota para o cadastro -', motivo) } }
+        if (pacote) await guardarPacote(pacote)
+        await avisarAbertura(contrato.id, pacote ? '' : motivo)
+        const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa: primeira, aba: primeira ? abaLivreIc : null })
+        if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; primeira = false; abaLivreIc = null }
+      } catch (erro) {
+        console.warn('Extensão IFTO: não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
+      }
+    }
+  }
+  // Abre o cadastro do Instrumento de Cobrança do contrato. A aba abre já no clique (aberta depois de esperar a
+  // leitura da nota, o navegador a bloquearia como janela indesejada); com a nota, os dados dela ficam guardados
+  // 2 horas para a tela do site se preencher (F1); sem nota, apaga o que sobrou para nada ser preenchido por engano.
+  async function abrirCadastroIc (contrato, nota = null, lida = null) {
+    const aba = window.open('about:blank', '_blank')
+    let pacote = null
+    let motivo = nota ? '' : 'sem nota escolhida'
+    if (nota && lida) {
+      try { pacote = await pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota para o cadastro -', motivo) }
+    }
+    if (pacote) await guardarPacote(pacote)
+    await avisarAbertura(contrato.id, pacote ? '' : motivo)
+    const endereco = regrasIc.enderecoCadastro(contrato.id)
+    if (aba) aba.location.href = endereco
+    else window.open(endereco, '_blank')
+  }
+  // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
+  // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
+  function avisoSemContrato (nota) {
+    const { processo, cnpj } = nota.icSemContrato
+    const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
+    botao.addEventListener('click', async () => {
+      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, quando: Date.now() } })
+      // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
+      const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
+      if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
+    })
+    return criar('p', { className: 'aviso amarelo' }, [
+      `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `,
+      botao
+    ])
   }
 
   // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
@@ -718,7 +809,9 @@
   }
   const lerAteste = doc => lerUmaVez('ateste' + doc.id, () => seiPedidos.pedir(doc.link).then(pagina => regras.lerAteste(regras.textoDoHtml(pagina.html)))).catch(() => [])
   // Texto do PDF (nota, Sicaf, Consulta); null quando não abriu.
-  const textoDoDocumento = doc => lerUmaVez('texto' + doc.id, () => seiPedidos.baixarPdf(doc.link).then(bytes => pdfTexto.textoDoPdf(bytes)))
+  // v0.41.0: a leitura guarda também os pedaços com a posição (para as faturas do Instrumento de Cobrança).
+  const leituraDoDocumento = doc => lerUmaVez('leitura' + doc.id, () => seiPedidos.baixarPdf(doc.link).then(bytes => pdfTexto.lerPdf(bytes)))
+  const textoDoDocumento = doc => leituraDoDocumento(doc).then(leitura => leitura.texto)
   // CNPJs dentro do PDF do Sicaf ou da Consulta; null quando não abriu (aviso na janela).
   const cnpjsDoDocumento = doc => textoDoDocumento(doc).then(regras.acharCnpjs, erro => {
     console.warn('Extensão IFTO: não consegui ler', doc.rotulo, '-', erro && erro.message)
@@ -875,6 +968,91 @@
     }
     const resultado = regras.conferirNota(texto, nota.ateste, { naoLeu })
     return { ...nota, ...resultado, cnpjEscolhido: resultado.cnpj }
+  }
+
+  // v0.41.0 (etapa 4a, spec instrumento-cobranca-preencher): dados da nota para o cadastro do Instrumento de Cobrança
+  // e se a empresa é optante (Consulta Simples Nacional do processo; sem ela, o texto da nota). Só leitura.
+  async function lerDadosDaNota (nota, lida) {
+    const { texto, itens } = await leituraDoDocumento(nota)
+    const dados = regrasIc.lerNotaParaIc(texto, itens)
+    const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
+    let textoConsulta = ''
+    // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
+    // depois da própria nota (o CNPJ confirma a empresa). A árvore lida antes da inclusão não a tem: sem nenhuma,
+    // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não achei na Consulta").
+    const consultasDepoisDaNota = documentos => {
+      const posicao = documentos.findIndex(doc => doc.id === nota.id)
+      return (posicao >= 0 ? documentos.slice(posicao + 1) : regras.trechoPendente(documentos)).filter(doc => regras.tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
+    }
+    let consultas = consultasDepoisDaNota(lida.documentos)
+    if (!consultas.length) consultas = consultasDepoisDaNota(await arvoreDoSei(lida).catch(() => lida.documentos))
+    let motivoConsulta = consultas.length ? '' : 'não há documento "Consulta" com PDF depois da nota na árvore'
+    if (!raiz) motivoConsulta = 'não li o CNPJ da nota para achar a Consulta dela'
+    for (const doc of raiz ? consultas : []) {
+      const cnpjs = await cnpjsDoDocumento(doc)
+      if (cnpjs && cnpjs.some(cnpj => regras.raizDoCnpj(cnpj) === raiz)) {
+        textoConsulta = await textoDoDocumento(doc).catch(() => '')
+        motivoConsulta = regrasIc.optanteDaConsulta(textoConsulta) ? '' : `não achei "Situação no Simples Nacional" no texto de "${doc.rotulo}"`
+        break
+      }
+      motivoConsulta = cnpjs === null ? `não consegui ler o PDF de "${doc.rotulo}"`
+        : !cnpjs.length ? `não achei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
+          : `o CNPJ de "${doc.rotulo}" é diferente do da nota`
+    }
+    if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta)
+    return { motivoConsulta, ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }
+  }
+
+  // Documentos da árvore lidos agora no SEI (a da tela pode ser de antes da inclusão de documentos). Só a árvore
+  // como o SEI a abre (a última pasta), nunca todas as pastas: há processos com quase 100 volumes (usuário, 02/12/2026).
+  async function arvoreDoSei (lida) {
+    const quadro = document.getElementById('ifrArvore')
+    const endereco = quadro && quadro.getAttribute('src')
+    if (!endereco) return lida.documentos
+    const nova = ExtensaoIFTO.sei.lerArvore((await seiPedidos.pedir(endereco)).html)
+    return nova.idProcesso === lida.idProcesso ? nova.documentos : lida.documentos
+  }
+
+  // v0.41.0 (etapas 4b e 4c): tudo o que o cadastro do Instrumento de Cobrança precisa, com o PDF da nota (F1, F5–F8).
+  // Dt. Recebimento = dia em que o ateste foi assinado (decidido em 02/12/2026). null = nota de modelo desconhecido.
+  // Cada passo tem o seu motivo de erro (aparece na tela do site e no console); o que não der para ler fica de fora
+  // e a tela marca o campo para a pessoa preencher. Sem o texto da nota, usa o nome dela no SEI e o ateste.
+  async function pacoteDoCadastro (nota, lida, contrato) {
+    const avisos = []
+    const passo = async (nome, fazer) => {
+      try { return await fazer() } catch (erro) {
+        console.warn(`Extensão IFTO: Instrumento de Cobrança, passo "${nome}" da nota ${nota.numeroIc || nota.numero || '?'}:`, erro)
+        avisos.push(`${nome}: ${(erro && erro.message) || erro}`)
+        return null
+      }
+    }
+    let lido = await passo('ler o texto da nota', () => lerDadosDaNota(nota, lida))
+    if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
+    if (!lido || !lido.nota.modelo) {
+      if (lido) avisos.push('ler o texto da nota: não reconheci o modelo (NFS-e, NF-e/DANFE ou Fatura)')
+      lido = regrasIc.resumoDaNota(regrasIc.notaPeloSei(nota), { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] })
+    }
+    const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
+    const empenho = (nota.ateste && nota.ateste.empenhos[0]) || regras.empenhosDoTexto(texto)[0] || ''
+    const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf(nota.link))))
+    const pacote = regrasIc.montarPacote({
+      processo: lida.numero,
+      contratoId: contrato.id,
+      nota: lido.nota,
+      optante: lido.optante,
+      empenho,
+      recebimento: nota.ateste ? nota.ateste.data : '',
+      tipoLista: contrato.tipoLista,
+      arquivo: base64 ? { base64, nome: `Nota_${lido.nota.numero || 'fiscal'}.pdf` } : null
+    })
+    if (!pacote) throw new Error(`faltou o número do processo (${lida.numero || 'vazio'}) ou o ID do contrato`)
+    pacote.avisos = avisos
+    return pacote
+  }
+  // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela
+  // mostra o motivo em vez de ficar em branco sem dizer nada.
+  async function avisarAbertura (contratoId, motivo) {
+    await navegador.storage.local.set({ icAbrindo: { id: String(contratoId), quando: Date.now(), motivo: motivo || '' } })
   }
 
   // Janela com cada nota: CNPJ (ou escolha), avisos vermelhos e amarelos. Vermelho pede um segundo clique.

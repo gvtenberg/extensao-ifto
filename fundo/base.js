@@ -41,3 +41,15 @@ async function injetar (idDaAba, arquivos, dados) {
     return false
   }
 }
+
+// Página de login do Gov.br (SICAF e lista de contratos): só quando a própria extensão clicou em "Entrar com
+// Gov.br" (tarefa.cliqueiEntrar) e com a opção do SerproID ligada nas configurações (v0.21.3), clica uma vez em
+// SerproID; QR code e código são da pessoa. gravar() guarda a tarefa depois de marcar o clique.
+async function clicarSerproId (idDaAba, tarefa, gravar) {
+  if (!tarefa.cliqueiEntrar) return
+  const { entrarComSerproId } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
+  if (!entrarComSerproId) return
+  const clicar = !tarefa.cliqueiSerpro
+  if (clicar) { tarefa.cliqueiSerpro = true; await gravar() }
+  await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'loginGovBr', clicar })
+}
