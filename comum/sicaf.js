@@ -335,7 +335,10 @@
   function notaDaArvore (documentos, doc, ateste = null) {
     const { numero, fornecedor } = lerRotuloDaNota(doc.rotulo)
     const numeroIc = numeroDoIc(doc.rotulo)
-    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc, fornecedor) }
+    // v0.40.0 (revisão): empresa para comparar com o Anexo: a do ateste; senão o nome da nota, só se parecer empresa
+    // (NFS-e: "Outubro/2026" é mês, não empresa; com número = ignora e vale só o número da nota).
+    const empresa = (ateste && ateste.empresa) || (/\d/.test(fornecedor) ? '' : fornecedor)
+    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc, empresa) }
   }
   // D8, D12: onde o CNPJ foi selecionado. Ateste: as notas dessa empresa no ateste ("Número da nota fiscal:
   // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro

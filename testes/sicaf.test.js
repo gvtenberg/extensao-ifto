@@ -576,6 +576,17 @@ test('anexosDaNota: mesmo número, outra empresa não vale; mesma empresa ou sem
   assert.equal(sicaf.anexosDaNota(docs, '70', '').anexoFeito, true)
 })
 
+test('notaDaArvore: NFS-e sem empresa no nome da nota acha o Anexo pelo número (revisão)', () => {
+  const a = [
+    { id: '1', rotulo: 'Nota fiscal nº 2026-1238 Outubro/2026 (3300000)', temArquivo: true },
+    { id: '2', rotulo: 'Anexo Instrumento de Cobrança NF nº 2026 1238 EMPRESA ALFA (3300001)', temArquivo: false, feitoNoSei: false }
+  ]
+  assert.equal(sicaf.notaDaArvore(a, a[0]).anexoSemPdf.id, '2')
+  const beta = { empresa: 'EMPRESA BETA LTDA', cnpj: '' }
+  const b = [a[0], { id: '3', rotulo: 'Anexo Instrumento de Cobrança NF nº 1238 EMPRESA ALFA (3300002)', temArquivo: false, feitoNoSei: false }]
+  assert.equal(sicaf.notaDaArvore(b, b[0], beta).anexoSemPdf, null)
+})
+
 test('notaPeloNumeroSei (D8)', () => {
   assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3384844').id, '10')
   assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3400200').naoENota, true)
