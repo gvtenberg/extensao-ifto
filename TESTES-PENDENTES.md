@@ -685,3 +685,78 @@ E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tel
 ### T327 – Remover de todos os sites (v0.39.0)
 F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
 E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o sistema.gov.br continua com paisagem).
+
+## Instrumento de Cobrança, etapa 1 (v0.40.0)
+> Rode `npm run rodar-sei`. Use um processo de pagamento da CGOC com nota fiscal depois da última Folha (ex.: 23236.010039/2022-91, contrato 144270). Nada é salvo no Contratos.gov.br nestes testes.
+### T328 – Ligar a opção do Instrumento de Cobrança (v0.40.0)
+F: Configurações › SICAF e Simples › marque "Mostrar o botão Instrumento de Cobrança…" e aceite o pedido do navegador. Depois desmarque e marque de novo, recusando o pedido.
+E: Aceito: a caixa fica marcada. Recusado: a caixa volta a ficar desmarcada.
+### T329 – Botão no SEI sem contrato salvo (v0.40.0)
+F: Com a opção ligada, abra o processo de pagamento na CGOC e clique em "Instrumento de Cobrança" na barra da extensão, depois em "Abrir o Contratos.gov.br".
+E: O botão só aparece em processo com nota ou fatura; a janela explica onde clicar no site e o Contratos.gov.br abre em outra aba.
+### T330 – Salvar o contrato na tela de cadastro (v0.40.0)
+F: Logo depois do T329, no Contratos.gov.br abra o contrato, "Instrumentos de cobrança" › "Adicionar". No quadro "Salvar este contrato?" confira o processo, escolha o Tipo Lista e clique em "Salvar". Feche a aba sem salvar o Instrumento de Cobrança.
+E: O quadro mostra o contrato e a empresa certos, com o número do processo do SEI; depois de salvar, o contrato aparece na lista "Contratos salvos" das configurações. Abrir a tela de novo não mostra mais o quadro.
+### T331 – Botão no SEI com contrato salvo (v0.40.0)
+F: Depois do T330, recarregue o processo no SEI (F5) e clique em "Instrumento de Cobrança".
+E: Abre direto a tela "Cadastrar instrumento de cobrança" do contrato salvo, em outra aba.
+### T332 – Aviso de nota sem Instrumento de Cobrança (v0.40.0)
+F: Com a opção do Instrumento de Cobrança ligada, abra na CGOC um processo cuja nota já tem Sicaf e Consulta, mas o "Anexo Instrumento de Cobrança" está sem PDF (ex.: 23236.010039/2022-91). Depois desligue a opção nas configurações.
+E: Ligada: a barra mostra "1 nota sem Instrumento de Cobrança – Buscar". Desligada: o aviso some.
+### T333 – Caixas marcadas só para o que falta (v0.40.0)
+F: No mesmo processo, clique no aviso da barra.
+E: Na janela das notas, só a caixa "Instrumento de Cobrança" vem marcada; SICAF, Simples e TCU vêm desmarcadas. O botão diz "Buscar Instrumento de Cobrança de 1 empresa (1 nota)".
+### T334 – PDF do Instrumento de Cobrança no Anexo (v0.40.0) (Crítico)
+F: Com o contrato salvo para o processo (T330), clique em "Buscar Instrumento de Cobrança". Se o Contratos.gov.br pedir, entre com o gov.br. Na janela final, clique em "Ver o PDF" e depois em "Incluir no processo".
+E: A aba do Contratos.gov.br abre, mostra o aviso da extensão e fecha sozinha. A janela mostra o número, a situação e o valor do Instrumento; o PDF tem os dados da página "Visualizar". Depois de incluir, o Anexo que já estava no processo ganha o PDF e continua com o mesmo nome (nenhum Anexo novo).
+### T335 – Buscar de novo um SICAF que já está no processo (v0.40.0)
+F: Num processo com nota que já tem Sicaf e Consulta, mas sem Instrumento de Cobrança, abra a janela das notas, marque também "SICAF" e clique no botão.
+E: A extensão busca o SICAF de novo e, no fim, oferece incluir um novo Sicaf com o PDF de hoje (o antigo continua no processo).
+### T336 – Botão Instrumento de Cobrança: nota que já tem Instrumento (v0.40.0) (Crítico)
+F: No processo 23236.010039/2022-91 (nota 1238, Instrumento já cadastrado no site e Anexo sem PDF), clique em "Instrumento de Cobrança" na barra. Entre no Contratos.gov.br se pedir. Depois clique em "Pôr o PDF no Anexo".
+E: A janela diz que a nota já tem Instrumento de Cobrança (número, situação e valor), não oferece abrir o cadastro e mostra "Ver o PDF". Depois do clique, o Anexo que já estava no processo ganha o PDF e mantém o nome.
+### T337 – Botão Instrumento de Cobrança: nota nova conferida (v0.40.0)
+F: Num processo com contrato salvo e uma nota ainda sem Instrumento de Cobrança no site, clique em "Instrumento de Cobrança". Com duas ou mais notas, escolha uma.
+E: A janela mostra "A nota ainda não tem Instrumento de Cobrança no Contratos.gov.br" e o resultado da conferência (ou "Nota, ateste e contrato conferem"); "Abrir o cadastro" abre a tela de cadastro do contrato.
+### T338 – CNPJ ou valor diferente pede duas confirmações (v0.40.0)
+F: Num processo cuja nota tem valor ou CNPJ diferente do ateste (ou o contrato salvo é de outra empresa), clique em "Abrir o cadastro" (botão Instrumento de Cobrança) ou em "Buscar SICAF e Simples" (janela das notas) três vezes.
+E: 1º clique: aviso vermelho e botão "Continuar mesmo assim". 2º clique: o aviso aparece de novo com as diferenças e o botão "Sim, continuar mesmo assim". Só o 3º clique segue. Com outra diferença em vermelho (ex.: número da nota), basta o 2º clique.
+### T339 – Consulta Consolidada do TCU com o PDF (v0.40.0) (Crítico)
+F: Configurações › SICAF e Simples › clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU" e aceite. Num processo com nota, abra a janela das notas, marque "Consulta consolidada do TCU" e clique no botão. Na janela final, clique em "Ver o PDF" do TCU e depois em "Incluir no processo".
+E: Nenhuma aba do TCU abre; a janela "Consultando o TCU" aparece por alguns segundos. O PDF é o mesmo do botão "Baixar PDF" do site. A Consulta Consolidada TCU entra no processo com o PDF e o nome da empresa. Se um cadastro (ex.: CNJ) estiver fora do ar, aparece um aviso amarelo com "Consultar à mão".
+### T340 – Botões da janela das notas e escolha guardada no processo (v0.40.0)
+F: Abra a janela das notas (clique no aviso da barra). Clique em "SICAF" para desligar e em "Consulta TCU" para ligar, clique no botão de buscar e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
+E: Aparecem só 4 botões (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), verdes quando ligados, sem textos de explicação. Na segunda vez, voltam como você deixou (SICAF desligado, TCU ligado), mas só ligados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm ligados SICAF, Simples e Instrumento (só os que faltam). Na segunda vez aparece "Guardado para este processo" embaixo dos botões. Desligando os 4 botões, o botão de buscar fica cinza com "Ligue pelo menos um documento".
+
+### T341 – Pausas de 1 segundo na busca do SICAF (v0.40.0)
+F: Faça uma busca do SICAF de uma nota, do login até o PDF.
+E: A busca fica mais rápida e termina com o PDF. Se aparecer "Sessão expirada" ou "falha do sistema" mais de uma vez, comente no cartão (as pausas voltam a ser maiores).
+
+## Documentos do CNPJ selecionado
+### T342 – Configurações: documentos ao selecionar um CNPJ (v0.40.0)
+F: Configurações › SICAF e Simples › "Ao selecionar um CNPJ no SEI, mostrar": veja o que já vem marcado. Marque só "SICAF" e selecione um CNPJ num documento do SEI; depois marque também "Consulta do Simples Nacional" e selecione de novo; por fim desmarque tudo e selecione de novo.
+E: Na CGOC (que usava "Automática") já vêm marcados SICAF e Simples (e Instrumento de Cobrança, se essa opção estava ligada). Só SICAF: o botão ao lado do CNPJ diz "Incluir SICAF". Dois marcados: "Incluir documentos". Nada marcado: nenhum botão aparece.
+### T343 – Instrumento de Cobrança liga junto (v0.40.0)
+F: Com "Instrumento de Cobrança (Contratos.gov.br)" desligado, marque "Instrumento de Cobrança" em "Ao selecionar um CNPJ no SEI, mostrar". Depois desligue "Instrumento de Cobrança (Contratos.gov.br)".
+E: Ao marcar, o navegador pede o acesso ao Contratos.gov.br e a opção "Instrumento de Cobrança (Contratos.gov.br)" fica ligada. Ao desligá-la, o "Instrumento de Cobrança" do CNPJ selecionado fica desmarcado.
+### T344 – Incluir SICAF e Simples de um ateste antigo (v0.40.0)
+F: Com SICAF, Simples e Consulta TCU marcados nas configurações, abra um ateste que está antes da última Folha de Encaminhamento, selecione o CNPJ da empresa e clique em "Incluir documentos". Desmarque "Consulta TCU" e clique em "Incluir".
+E: A janela mostra o CNPJ e uma caixa para cada documento, todas marcadas. Depois da busca, Sicaf e Consulta do Simples entram no fim do processo; a Consulta TCU não. Abrindo a janela de novo, as três caixas voltam marcadas.
+### T345 – Mesma janela no botão da barra e no menu do PDF (v0.40.0)
+F: Com "Sempre ligada", clique em "Incluir SICAF" na barra da extensão. Depois, num PDF aberto no navegador, selecione um CNPJ, clique com o botão direito e escolha "Incluir documentos deste CNPJ".
+E: As duas abrem a janela com o campo do CNPJ e as caixas dos documentos marcados nas configurações (só o campo, se houver um só documento).
+### T346 – Instrumento de Cobrança pelo CNPJ do ateste antigo (v0.40.0) (Crítico)
+F: Com "Instrumento de Cobrança" marcado em "Ao selecionar um CNPJ no SEI, mostrar" e o contrato salvo, abra o processo 23236.012601/2024-82, abra o ateste da Fatura (antes da última Folha), selecione o CNPJ e clique em "Incluir documentos". Deixe marcados só "Instrumento de Cobrança" e a nota, clique em "Incluir"; na janela final, clique em "Incluir no processo" e depois em "Sim, incluir".
+E: A janela lista a nota do ateste ("Nota 3626 (3384844) – vai para o Anexo vazio …"), marcada. A extensão busca o Instrumento no Contratos.gov.br; a janela final pergunta "Colocar o PDF no Anexo Instrumento de Cobrança … (nº SEI)?" e só depois do "Sim, incluir" o PDF entra nesse Anexo vazio (mesmo antes da Folha), sem criar outro.
+### T347 – Instrumento de Cobrança pelo número SEI da nota (v0.40.0)
+F: Clique em "Incluir SICAF" na barra (ou selecione um CNPJ num documento que não é ateste nem nota), deixe marcado "Instrumento de Cobrança" e digite o número SEI de uma nota do processo; tente também um número que não é de nota.
+E: Com o número da nota, a busca segue para essa nota. Com outro documento aparece "O documento … não é uma nota fiscal nem uma fatura."; com número que não existe, "Não achei neste processo…". Sem Anexo vazio da nota, um Anexo novo entra no fim do processo.
+### T348 – Nome da empresa e "já tem" no ateste (v0.40.0)
+F: No processo 23236.012601/2024-82, com SICAF, Simples e TCU marcados nas configurações, abra o ateste da Fatura, selecione o CNPJ e clique em "Incluir documentos".
+E: A janela mostra "Empresa: <nome do ateste>". SICAF e Simples vêm desmarcados com "já tem: Sicaf … (nº SEI)" e "já tem: Consulta …" (os que estão depois desse ateste, antes da próxima Folha); TCU vem marcado. Marcando o SICAF de novo, ele é buscado e incluído outra vez.
+### T349 – Filial sem SICAF: buscar a matriz (v0.40.0)
+F: Selecione o CNPJ de uma filial (final diferente de 0001-xx) que não tem SICAF próprio e busque o SICAF (pela janela do CNPJ ou pela janela das notas). No resultado, clique em "Buscar a matriz …".
+E: O cartão da empresa mostra o erro do SICAF e o botão "Buscar a matriz" com o CNPJ da matriz (mesmos 8 primeiros números + 0001). Depois da busca, a mesma janela volta com o PDF do SICAF da matriz no lugar do que faltou e um aviso amarelo; o resto (Simples, TCU, Anexos) continua como estava, sem buscar de novo.
+### T350 – Configurações antes da primeira visita ao SEI (v0.40.0)
+F: Com a extensão recém-atualizada (sem escolha gravada para "Ao selecionar um CNPJ no SEI, mostrar"; ou apague essa escolha), abra as Configurações e veja o grupo do CNPJ; depois abra o SEI com as Configurações ainda abertas.
+E: Antes do SEI, as quatro caixas vêm desmarcadas com o aviso "Abra o SEI uma vez para ver aqui os documentos que você já usava…"; marcar uma caixa grava só o que está na tela e some com o aviso; ao abrir o SEI com a página aberta e sem escolha, as caixas se acertam sozinhas e o aviso some.

@@ -331,9 +331,19 @@
         <h2>SICAF e Simples Nacional</h2>
         <div class="cartao">
           <!-- v0.26.10 (pedido de 19/11/2026, T62): texto mais claro; cada opção diz para quem é. -->
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="automatica"><span><strong>Automática</strong> – indicada para a CGOC (pagamento de notas fiscais e faturas). Com um processo aberto, o botão "1 empresa sem SICAF ou Simples – Buscar" aparece quando há notas ou faturas sem esses documentos. A busca é feita uma vez por empresa (CNPJ); após a sua confirmação, a extensão inclui no processo o SICAF e a consulta do Simples Nacional de cada empresa e um Instrumento de Cobrança em branco para cada nota ou fatura. Ao selecionar um CNPJ, aparece o botão "Incluir SICAF, Simples e Anexo". Nas demais unidades, a função fica oculta.</span></label>
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="sempre"><span><strong>Sempre ligada</strong> – indicada para as demais unidades (por exemplo, a licitação), sem depender de nota fiscal. Com um processo aberto, o botão "Incluir SICAF" aparece no alto da página: informe o CNPJ da empresa e a extensão inclui o SICAF no processo. O mesmo botão aparece ao selecionar um CNPJ em uma página do SEI.</span></label>
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="desligada"><span><strong>Desligada</strong> – nenhum botão do SICAF é exibido.</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="automatica"><span><strong>Automática</strong> – indicada para a CGOC (pagamento de notas fiscais e faturas). Com um processo aberto, o botão "1 empresa sem SICAF ou Simples – Buscar" aparece quando há notas ou faturas sem esses documentos. A busca é feita uma vez por empresa (CNPJ); após a sua confirmação, a extensão inclui no processo o SICAF e a consulta do Simples Nacional de cada empresa e um Instrumento de Cobrança em branco para cada nota ou fatura. Nas demais unidades, a função fica oculta.</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="sempre"><span><strong>Sempre ligada</strong> – indicada para as demais unidades (por exemplo, a licitação), sem depender de nota fiscal. Com um processo aberto, o botão "Incluir SICAF" aparece no alto da página: informe o CNPJ da empresa e a extensão inclui no processo os documentos marcados em "Ao selecionar um CNPJ no SEI, mostrar" (só o SICAF, se nenhum estiver marcado).</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="desligada"><span><strong>Desligada</strong> – os botões acima não são exibidos.</span></label>
+        </div>
+        <div class="cartao">
+          <!-- v0.40.0 (spec documentos-do-cnpj, D1–D5): vale em qualquer unidade, independente da opção acima. -->
+          <h1>Ao selecionar um CNPJ no SEI, mostrar</h1>
+          <p class="apoio">Ao selecionar o CNPJ de uma empresa em qualquer página do SEI (por exemplo, no ateste ou na nota fiscal), aparece ao lado o botão "Incluir documentos": você escolhe quais documentos dessa empresa incluir no processo. Com um documento só marcado, o botão já mostra o nome dele (por exemplo, "Incluir SICAF"). Sem nenhum marcado, o botão não aparece.</p>
+          <p class="apoio" id="avisoDocumentosCnpj" hidden>Abra o SEI uma vez para ver aqui os documentos que você já usava. Se marcar agora, vale a sua escolha.</p>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="sicaf"><span>SICAF</span></label>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="simples"><span>Consulta do Simples Nacional</span></label>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="tcu"><span>Consulta Consolidada do TCU</span></label>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="ic"><span>Instrumento de Cobrança (liga também a opção "Instrumento de Cobrança (Contratos.gov.br)", mais abaixo)</span></label>
         </div>
         <div class="cartao">
           <!-- v0.18.2: cópia de cada PDF na pasta Downloads, uma opção por documento. -->
@@ -345,9 +355,9 @@
         <div class="cartao">
           <!-- v0.13.0: acesso ao Compras.gov.br e a Downloads, pedido só a quem usa o SICAF. v0.17.2: e ao Simples Nacional. -->
           <h1>Permissão de acesso</h1>
-          <p class="apoio">Para consultar o SICAF e o Simples Nacional, a extensão precisa acessar o Compras.gov.br e o site do Simples Nacional, e salvar as cópias na pasta Downloads. O navegador solicita essa permissão uma única vez.</p>
-          <p><button type="button" class="botao principal" id="permitirSicaf">Permitir acesso ao Compras.gov.br e ao Simples Nacional</button></p>
-          <div class="aviso sucesso" id="sicafPermitido" hidden>Acesso ao Compras.gov.br e ao Simples Nacional permitido.</div>
+          <p class="apoio">Para consultar o SICAF, o Simples Nacional e a Consulta Consolidada do TCU, a extensão precisa acessar o Compras.gov.br, o site do Simples Nacional e o site de certidões do TCU, e salvar as cópias na pasta Downloads. O navegador solicita essa permissão uma única vez.</p>
+          <p><button type="button" class="botao principal" id="permitirSicaf">Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU</button></p>
+          <div class="aviso sucesso" id="sicafPermitido" hidden>Acesso ao Compras.gov.br, ao Simples Nacional e ao TCU permitido.</div>
         </div>
         <div class="cartao">
           <!-- v0.21.3: entrada no Gov.br com SerproID, desligada por padrão; acesso à página de login pedido só ao ligar. v0.37.0: textos revistos (pedido do usuário). -->
@@ -360,6 +370,19 @@
             <li><strong>Desligada:</strong> a consulta ao SICAF funciona normalmente; na página do Gov.br, selecione "Seu certificado digital em nuvem" e depois "SerproID".</li>
           </ul>
           <label class="opcao"><input type="checkbox" id="entrarComSerproId"><span>Selecionar automaticamente o certificado SerproID no login do Gov.br</span></label>
+        </div>
+        <div class="cartao">
+          <!-- v0.40.0 (spec instrumento-cobranca, etapa 1): desligado por padrão; acesso ao Contratos.gov.br pedido só ao ligar. -->
+          <h1>Instrumento de Cobrança (Contratos.gov.br)</h1>
+          <p class="apoio">Opcional e desligado no início. Com a opção "Automática" acima, o botão "Instrumento de Cobrança" aparece nos processos com nota ou fatura e abre o cadastro do Instrumento de Cobrança do contrato no Contratos.gov.br. Com o contrato salvo, a janela das notas também busca no site o Instrumento já cadastrado e coloca o PDF dele no Anexo da nota.</p>
+          <ul class="apoio">
+            <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
+            <li><strong>O que a extensão lê:</strong> o número do contrato, a empresa, o CNPJ e a unidade que aparecem no alto da tela. Ela não lê nem guarda sua senha, e não preenche nem salva nada no site.</li>
+            <li><strong>Ao ligar:</strong> o navegador pede a permissão de acesso ao Contratos.gov.br. Sem essa permissão, a opção continua desligada.</li>
+            <li><strong>Desligada:</strong> o botão não aparece; o Instrumento de Cobrança é feito no site, sem ajuda da extensão.</li>
+          </ul>
+          <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
+          <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
         </div>
       </section>
 
@@ -448,8 +471,10 @@
   <script src="../comum/documento-externo.js"></script>
   <script src="../comum/sicaf.js"></script>
   <script src="../comum/simples-nacional.js"></script>
+  <script src="../comum/tcu.js"></script>
   <script src="../comum/compras-ifto.js"></script>
   <script src="../comum/impressao.js"></script>
+  <script src="../comum/instrumento-cobranca.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

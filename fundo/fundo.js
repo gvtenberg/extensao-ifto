@@ -10,23 +10,31 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js')
+  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/comum/tcu.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js')
 }
 
 // ---------- Menu do botão direito ----------
 function criarMenu () {
   navegador.contextMenus.removeAll(() => {
-    navegador.contextMenus.create({ id: MENU, title: 'Buscar SICAF deste CNPJ', contexts: ['selection'], documentUrlPatterns: [SEI] })
+    // v0.40.0 (spec documentos-do-cnpj, D7): o menu abre a mesma janela dos documentos do CNPJ.
+    navegador.contextMenus.create({ id: MENU, title: 'Incluir documentos deste CNPJ', contexts: ['selection'], documentUrlPatterns: [SEI] })
   })
 }
 navegador.runtime.onInstalled.addListener(criarMenu)
+// v0.40.0 (D4): instalação nova começa sem nenhum documento para o CNPJ selecionado (quem atualiza mantém os de antes).
+navegador.runtime.onInstalled.addListener(async detalhes => {
+  if (!detalhes || detalhes.reason !== 'install') return
+  const configuracoes = globalThis.ExtensaoIFTO.configuracoes
+  const atuais = await configuracoes.lerConfiguracoes()
+  if (!atuais.documentosCnpj) await configuracoes.gravarConfiguracoes({ ...atuais, documentosCnpj: 'nenhum' })
+})
 navegador.runtime.onStartup.addListener(criarMenu)
 
 navegador.contextMenus.onClicked.addListener((info, aba) => {
   if (info.menuItemId !== MENU) return
   const achado = regras.cnpjDaSelecao(info.selectionText)
-  levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: String(info.selectionText || '').slice(0, 60), origem: 'menu' }, aba)
+  levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: String(info.selectionText || '').slice(0, 60), origem: 'menu', endereco: info.frameUrl || info.pageUrl || '' }, aba)
 })
 
 // ---------- Recados ----------
@@ -58,6 +66,14 @@ function tratarRecado (recado, remetente) {
     case 'simplesQualCnpj': return simplesQualCnpj(aba)
     case 'simplesPesquisei': return simplesPesquisei(recado.cnpj)
     case 'simplesResultado': return receberSimples(recado, aba)
+    // v0.40.0 (spec instrumento-cobranca, etapa 2): PDF do Instrumento de Cobrança já cadastrado.
+    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba)
+    case 'icQualBusca': return icQualBusca(aba)
+    case 'icResultado': return receberIc(recado, aba)
+    case 'icPular': return pularIc()
+    case 'icAndamento': return andamentoIc()
+    // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
+    case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
     case 'comprasPreencher': return abrirEditor(recado, aba)

@@ -12,7 +12,7 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela } = ExtensaoIFTO
+  const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela, instrumentoCobranca: regrasIc } = ExtensaoIFTO
   const campoUnidade = document.getElementById('lnkInfraUnidade')
   const quadroArvore = document.getElementById('ifrArvore')
   if (!barra || !campoUnidade) return
@@ -21,13 +21,29 @@
   const { criar } = janela
 
   let opcoes = await configuracoes.lerConfiguracoes()
+  // v0.40.0 (spec documentos-do-cnpj, D4): quem atualizou e ainda não escolheu os documentos do CNPJ selecionado
+  // fica com os mesmos de antes, gravados uma vez (aqui a unidade aberta é conhecida).
+  if (!opcoes.documentosCnpj) {
+    opcoes = { ...opcoes, documentosCnpj: regras.documentosEmTexto(regras.documentosDoCnpj(opcoes, unidade)) }
+    await configuracoes.gravarConfiguracoes({ ...(await configuracoes.lerConfiguracoes()), documentosCnpj: opcoes.documentosCnpj })
+  }
   // v0.13.0: busca em andamento (fornecedores pedidos e situação do processo) e a janela que espera o SICAF.
   let pedidoAtual = null
   let janelaDaBusca = null
+  // v0.40.0 (spec instrumento-cobranca, etapa 2): a busca do Instrumento de Cobrança no Contratos.gov.br espera
+  // o resultado aqui; comIc = função ligada nas configurações (conta e busca a nota sem o PDF do Instrumento).
+  let esperaIc = null
+  const comIc = () => Boolean(opcoes.instrumentoCobranca && regrasIc)
 
   // ---------- CNPJ escolhido (seleção, menu do botão direito ou campo da janela) ----------
   navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
     if (!recado) return
+    if (recado.tipo === 'icPronto') {
+      responder({ recebido: true })
+      if (esperaIc) esperaIc(recado.resultados || {})
+      esperaIc = null
+      return
+    }
     if (recado.tipo === 'sicafPronto') {
       responder({ recebido: true })
       aoChegarDoSicaf(recado.resultados || [])
@@ -35,28 +51,71 @@
     }
     if (recado.tipo !== 'sicafCnpj') return
     responder({ recebido: true })
-    // v0.16.0 (decidido em 13/11/2026): "Automática" = só na CGOC; nas outras unidades, "Sempre ligada".
-    if (!regras.funcaoLigada(opcoes.incluirSicaf, unidade)) {
+    // v0.40.0 (spec documentos-do-cnpj, D2, D3): os documentos escolhidos nas configurações, em qualquer unidade
+    // (antes: "Automática" só na CGOC). Nada marcado = nada a fazer.
+    const documentos = regras.documentosDoCnpj(opcoes, unidade)
+    if (!documentos.length) {
       janela.abrir({
-        titulo: 'Buscar SICAF',
-        conteudo: [criar('p', { textContent: 'Nesta unidade a busca do SICAF está desligada. Para usar, abra as configurações da extensão e, em "SICAF e Simples Nacional", escolha "Sempre ligada".' })],
-        botoes: [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
+        titulo: 'Incluir documentos do CNPJ',
+        conteudo: [criar('p', { textContent: 'Nenhum documento está marcado para o CNPJ selecionado. Para usar, abra as configurações da extensão e, em "Ao selecionar um CNPJ no SEI, mostrar", marque os documentos que você quer incluir.' })],
+        botoes: [
+          { texto: 'Abrir configurações', aoClicar: j => { j.fechar(); pedirAoFundo({ tipo: 'abrirConfiguracoes' }) } },
+          { texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }
+        ]
       })
       return
     }
-    // Seleção: o botão escolhido; menu do botão direito: tudo na CGOC, só o SICAF nas outras unidades.
-    // v0.26.10: "Sempre ligada" = só o Sicaf, também na CGOC.
-    const padrao = regras.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica' ? 'tudo' : 'sicaf'
-    const quais = ['tudo', 'sicaf', 'simples'].includes(recado.quais) ? recado.quais : padrao
-    janelaDoCnpj(recado.cnpj ? regras.formatarCnpj(recado.cnpj) : recado.texto || '', quais)
+    const contexto = { origem: recado.origem, endereco: recado.endereco || '', textoDoDocumento: recado.textoDoDocumento || '' }
+    const cnpj = recado.cnpj && recado.valido ? recado.cnpj : null
+    ;(async () => {
+      // D1: botão da seleção com um documento só vai direto, sem a janela das caixas (o Instrumento de Cobrança
+      // sem nota achada precisa da janela, para digitar o número SEI da nota).
+      const direto = recado.origem === 'selecao' && cnpj && documentos.length === 1
+      const aberta = direto ? janela.abrir({ titulo: regras.textoDoBotaoCnpj(documentos), conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] }) : null
+      contexto.selecao = cnpj ? await lerSelecao(contexto, cnpj) : { tipo: 'outro', notas: [], nome: '' }
+      const jaTem = contexto.selecao.jaTem || {}
+      if (direto && !jaTem[documentos[0]] && (documentos[0] !== 'ic' || contexto.selecao.notas.length)) {
+        buscarCnpj(cnpj, aberta, oQueDos(documentos), { ...contexto, notas: contexto.selecao.notas })
+        return
+      }
+      if (aberta) aberta.fechar()
+      janelaDoCnpj(cnpj ? regras.formatarCnpj(cnpj) : recado.texto || '', documentos, contexto)
+    })()
   })
 
-  // v0.18.0: textos de cada pedido.
-  const TITULOS = { tudo: 'Incluir SICAF, Simples e Anexo', sicaf: 'Incluir SICAF', simples: 'Incluir Simples Nacional' }
+  // v0.40.0 (spec documentos-do-cnpj, D8, D12): o documento onde o CNPJ foi selecionado (ateste ou nota), as notas
+  // dele e o nome da empresa. Sem processo aberto ou outro documento: { tipo: 'outro', notas: [] }.
+  async function lerSelecao (contexto, cnpj) {
+    try {
+      const lida = await arvoreDoTrecho()
+      if (!lida) return { tipo: 'outro', notas: [], nome: '' }
+      const doc = regras.documentoDoEndereco(lida.documentos, contexto.endereco)
+      let itens = []
+      if (doc && regras.tipoNaArvore(doc.rotulo) === 'ateste') {
+        itens = await lerAteste(doc)
+        if (!itens.length) itens = regras.lerAteste(contexto.textoDoDocumento)
+      }
+      const selecao = regras.notasDaSelecao(lida.documentos, doc, cnpj, itens)
+      // Etapa 3 (D13): Sicaf e Consultas já no trecho do ateste (ou da nota), pelo nome.
+      return { ...selecao, jaTem: regras.jaTemNoTrecho(lida.documentos, selecao) }
+    } catch (erro) {
+      console.warn('[extensão IFTO] Não consegui ler o documento do CNPJ selecionado:', erro && erro.message)
+      return { tipo: 'outro', notas: [], nome: '' }
+    }
+  }
+
+  // v0.18.0: textos de cada pedido. v0.40.0: "tudo" = mais de um documento.
+  const TITULOS = { tudo: 'Incluir documentos', sicaf: 'Incluir SICAF', simples: 'Incluir Simples Nacional' }
   const BUSCAR = { tudo: 'Buscar SICAF e Simples', sicaf: 'Buscar no SICAF', simples: 'Buscar no Simples Nacional' }
+  // v0.40.0 (spec documentos-do-cnpj): documentos escolhidos → caixas da busca (as mesmas da janela das notas).
+  const oQueDos = documentos => ({ sicaf: documentos.includes('sicaf'), simples: documentos.includes('simples'), tcu: documentos.includes('tcu'), anexo: documentos.includes('ic') })
+  const quaisDo = oQue => oQue.sicaf && !oQue.simples && !oQue.tcu && !oQue.anexo ? 'sicaf' : oQue.simples && !oQue.sicaf && !oQue.tcu && !oQue.anexo ? 'simples' : 'tudo'
 
   // Janela com o campo do CNPJ (já preenchido quando veio da seleção); confere os dígitos.
-  function janelaDoCnpj (textoInicial, quais) {
+  // v0.40.0 (spec documentos-do-cnpj, D1, D6, D7): a mesma janela para a seleção, o menu do botão direito e o
+  // botão "Incluir SICAF" da barra. Com mais de um documento nas configurações, uma caixa para cada um, todas
+  // marcadas no início (desmarcar vale só desta vez).
+  function janelaDoCnpj (textoInicial, documentos, contexto = {}) {
     const campo = criar('input', { type: 'text', value: textoInicial || '', placeholder: '00.000.000/0000-00' })
     const aviso = criar('p', { className: 'aviso', hidden: true })
     const conferirCampo = () => {
@@ -70,15 +129,77 @@
     }
     // v0.37.0 (T271): a extensão põe pontos, barra e hífen enquanto a pessoa digita.
     campo.addEventListener('input', () => { campo.value = regras.mascaraCnpj(campo.value); conferirCampo() })
+    // v0.40.0 (etapa 3, D13, D14): o que já está no trecho do ateste começa desmarcado, com "já tem: <documento>".
+    const jaTem = (contexto.selecao && contexto.selecao.jaTem) || {}
+    const algumJaTem = documentos.some(documento => jaTem[documento])
+    const caixas = documentos.length > 1 || algumJaTem ? documentos.map(documento => [documento, criar('input', { type: 'checkbox', checked: !jaTem[documento] })]) : []
+    const avisoCaixas = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Marque pelo menos um documento.' })
+    const escolhidos = () => caixas.length ? caixas.filter(([, caixa]) => caixa.checked).map(([documento]) => documento) : documentos
+    const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso]
+    // Etapa 3 (D12): nome da empresa, do ateste ou do nome da nota na árvore.
+    if (contexto.selecao && contexto.selecao.nome) conteudo.push(criar('p', { className: 'apoio', textContent: 'Empresa: ' + contexto.selecao.nome }))
+    if (caixas.length) {
+      conteudo.push(
+        criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }),
+        ...caixas.map(([documento, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento] + (jaTem[documento] ? ' – já tem: ' + jaTem[documento].rotulo : '')])),
+        avisoCaixas
+      )
+    }
+    // v0.40.0 (etapa 2, D8): notas do Instrumento de Cobrança. Do ateste (todas marcadas) ou a própria nota; nos
+    // outros casos, o número SEI da nota digitado.
+    const selecao = contexto.selecao || { tipo: 'outro', notas: [] }
+    const caixasNotas = selecao.notas.map(nota => [nota, criar('input', { type: 'checkbox', checked: true })])
+    const campoSei = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
+    const avisoNotas = criar('p', { className: 'aviso vermelho', hidden: true })
+    const textoDaNota = nota => `Nota ${nota.numeroIc || nota.numero || '?'}` + (nota.sei ? ` (${nota.sei})` : '') +
+      (nota.anexoFeito ? ' – o Instrumento de Cobrança já está no processo' : nota.anexoSemPdf ? ` – vai para o Anexo vazio ${regras.numeroSei(nota.anexoSemPdf.rotulo) || ''}` : '')
+    const blocoIc = criar('div', {}, caixasNotas.length
+      ? [criar('p', { className: 'apoio', textContent: 'Instrumento de Cobrança destas notas:' }), ...caixasNotas.map(([nota, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + textoDaNota(nota)])), avisoNotas]
+      : [criar('label', {}, ['Número SEI da nota ou fatura (para o Instrumento de Cobrança)', campoSei]), avisoNotas])
+    const caixaIc = caixas.find(([documento]) => documento === 'ic')
+    if (documentos.includes('ic')) {
+      conteudo.push(blocoIc)
+      if (caixaIc) caixaIc[1].addEventListener('change', () => { blocoIc.hidden = !caixaIc[1].checked })
+    }
+    // Notas escolhidas para o Instrumento de Cobrança, ou null (com o aviso na janela).
+    const notasEscolhidas = async () => {
+      const erro = texto => { avisoNotas.textContent = texto; avisoNotas.hidden = false; return null }
+      avisoNotas.hidden = true
+      if (caixasNotas.length) {
+        const marcadas = caixasNotas.filter(([, caixa]) => caixa.checked).map(([nota]) => nota)
+        return marcadas.length ? marcadas : erro('Marque pelo menos uma nota.')
+      }
+      if (!campoSei.value.trim()) return erro('Digite o número SEI da nota ou fatura.')
+      const lida = await arvoreDoTrecho()
+      if (!lida) return erro('Abra o processo da nota para incluir o Instrumento de Cobrança.')
+      const nota = regras.notaPeloNumeroSei(lida.documentos, campoSei.value)
+      if (!nota) return erro('Não achei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
+      if (nota.naoENota) return erro('O documento ' + campoSei.value.trim() + ' não é uma nota fiscal nem uma fatura.')
+      return [nota]
+    }
     const aberta = janela.abrir({
-      titulo: TITULOS[quais],
-      conteudo: [criar('label', {}, ['CNPJ do fornecedor (digite ou cole)', campo]), aviso],
+      titulo: caixas.length ? 'Incluir documentos do CNPJ' : regras.textoDoBotaoCnpj(documentos),
+      conteudo,
       botoes: [
         { texto: 'Cancelar', aoClicar: j => j.fechar() },
-        { texto: BUSCAR[quais], tipo: 'principal', aoClicar: j => { const cnpj = conferirCampo(); if (cnpj) buscarCnpj(cnpj, j, quais) } }
+        {
+          texto: 'Incluir',
+          tipo: 'principal',
+          aoClicar: async j => {
+            const lista = escolhidos()
+            avisoCaixas.hidden = lista.length > 0
+            const cnpj = conferirCampo()
+            if (!cnpj || !lista.length) return
+            const notas = lista.includes('ic') ? await notasEscolhidas() : []
+            // D14: caixa "já tem" marcada de novo = inclui outra vez.
+            const forcar = { sicaf: lista.includes('sicaf') && Boolean(jaTem.sicaf), simples: lista.includes('simples') && Boolean(jaTem.simples), tcu: lista.includes('tcu') && Boolean(jaTem.tcu) }
+            if (notas) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar })
+          }
+        }
       ]
     })
     campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') aberta.botoes[1].click() })
+    campoSei.addEventListener('keydown', evento => { if (evento.key === 'Enter') aberta.botoes[1].click() })
     conferirCampo()
     campo.focus()
     return aberta
@@ -86,27 +207,41 @@
 
   // v0.13.0: CNPJ escolhido vai direto para o SICAF.
   // v0.18.2: com um processo aberto, confere antes o que já está nele (Sicaf e Consulta deste CNPJ).
-  async function buscarCnpj (cnpj, aberta, quais) {
-    const grupo = { cnpj, nome: '', notas: [], precisaSicaf: quais !== 'simples', precisaSimples: quais !== 'sicaf' }
+  // v0.40.0 (spec documentos-do-cnpj): oQue = documentos escolhidos ({ sicaf, simples, tcu, anexo }), como nas caixas
+  // da janela das notas; SICAF, Simples e TCU entram no fim do processo (D11).
+  async function buscarCnpj (cnpj, aberta, oQue, contexto = {}) {
+    const quais = quaisDo(oQue)
+    // v0.40.0 (etapa 2, D8–D11): notas escolhidas na janela para o Instrumento de Cobrança (não lê as pendentes) e
+    // confirmação antes de pôr o PDF num Anexo que já está no processo.
+    if (oQue.anexo) oQue = { ...oQue, notasEscolhidas: true, confirmarAnexo: true }
+    const selecao = contexto.selecao || {}
+    const grupo = { cnpj, nome: selecao.nome || '', notas: oQue.anexo ? (contexto.notas || []) : [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
+    // Etapa 3 (D14): o que a pessoa marcou de novo mesmo com "já tem" é buscado e incluído outra vez.
+    const forcar = contexto.forcar || {}
+    oQue = { ...oQue, forcarSicaf: Boolean(forcar.sicaf), forcarSimples: Boolean(forcar.simples), forcarTcu: Boolean(forcar.tcu) }
     const lida = await arvoreDoTrecho()
-    if (lida) {
+    if (lida && ((oQue.sicaf && !forcar.sicaf) || (oQue.simples && !forcar.simples))) {
       aberta.trocarConteudo([criar('p', { textContent: 'Conferindo o que já está no processo…' })])
       const existentes = await jaNoProcesso(lida)
-      if (existentes.cnpjsComSicaf.has(cnpj)) grupo.precisaSicaf = false
-      if (existentes.raizesComConsulta.has(regras.raizDoCnpj(cnpj))) grupo.precisaSimples = false
-      if (!grupo.precisaSicaf && !grupo.precisaSimples && quais !== 'tudo') {
-        aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: (quais === 'sicaf' ? 'O Sicaf' : 'A Consulta do Simples Nacional') + ' deste CNPJ já está no processo, depois da última Folha de Encaminhamento. Nada a incluir.' })])
+      if (!forcar.sicaf && existentes.cnpjsComSicaf.has(cnpj)) grupo.precisaSicaf = false
+      if (!forcar.simples && existentes.raizesComConsulta.has(regras.raizDoCnpj(cnpj))) grupo.precisaSimples = false
+      if (!grupo.precisaSicaf && !grupo.precisaSimples && !oQue.tcu && !oQue.anexo) {
+        const textos = { sicaf: 'O Sicaf deste CNPJ já está', simples: 'A Consulta do Simples Nacional deste CNPJ já está', tudo: 'O Sicaf e a Consulta do Simples Nacional deste CNPJ já estão' }
+        aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: textos[quais] + ' no processo, depois da última Folha de Encaminhamento. Nada a incluir.' })])
         aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
         return
       }
-      if (!grupo.precisaSicaf && !grupo.precisaSimples) {
-        // Na CGOC ainda pode faltar o Anexo das notas: segue sem abrir os sites.
-        mostrarResultadoDoSicaf([{ ...grupo, nomeNoSicaf: '', avisos: [], pediuSicaf: false, pediuSimples: false }], { grupos: [grupo], quais })
-        aberta.fechar()
-        return
-      }
     }
-    buscarNoSicaf([grupo], null, aberta, quais, () => janelaDoCnpj(regras.formatarCnpj(cnpj), quais))
+    const voltar = () => janelaDoCnpj(regras.formatarCnpj(cnpj), contexto.documentos || regras.documentosDoCnpj(opcoes, unidade), contexto)
+    if (!grupo.precisaSicaf && !grupo.precisaSimples) {
+      // Nada a buscar no SICAF nem no Simples: segue sem abrir os sites (TCU e Instrumento de Cobrança).
+      aberta.fechar()
+      mostrarResultadoDoSicaf([{ ...grupo, nomeNoSicaf: '', avisos: [], pediuSicaf: false, pediuSimples: false }], { grupos: [grupo], quais, oQue, voltar })
+      return
+    }
+    // Textos da busca pelos sites abertos (SICAF, Simples ou os dois).
+    const sites = grupo.precisaSicaf && grupo.precisaSimples ? 'tudo' : grupo.precisaSicaf ? 'sicaf' : 'simples'
+    buscarNoSicaf([grupo], null, aberta, sites, voltar, oQue)
   }
 
   // ---------- Busca no SICAF (v0.13.0) ----------
@@ -146,7 +281,8 @@
     })
   }
 
-  async function buscarNoSicaf (grupos, resultado, aberta, quais, voltar, oQue = null) {
+  // v0.40.0 (etapa 3, D15): extra = { matrizDe } na busca da matriz de uma filial sem SICAF.
+  async function buscarNoSicaf (grupos, resultado, aberta, quais, voltar, oQue = null, extra = {}) {
     const permissao = await pedirAoFundo({ tipo: 'sicafPermissao' })
     if (!permissao || !permissao.permitido) {
       aberta.trocarConteudo([
@@ -156,13 +292,13 @@
       aberta.trocarBotoes([
         { texto: 'Cancelar', aoClicar: j => j.fechar() },
         { texto: 'Abrir configurações', aoClicar: () => pedirAoFundo({ tipo: 'abrirConfiguracoes' }) },
-        { texto: BUSCAR[quais], tipo: 'principal', aoClicar: j => buscarNoSicaf(grupos, resultado, j, quais, voltar, oQue) }
+        { texto: BUSCAR[quais], tipo: 'principal', aoClicar: j => buscarNoSicaf(grupos, resultado, j, quais, voltar, oQue, extra) }
       ])
       return
     }
     const pular = await conferirSites(grupos, aberta, voltar)
     if (!pular) return
-    pedidoAtual = { grupos, resultado, quais, voltar, oQue }
+    pedidoAtual = { grupos, resultado, quais, voltar, oQue, ...extra }
     janelaDaBusca = aberta
     const sites = { sicaf: 'O SICAF abre', simples: 'O Simples Nacional abre' }[quais] || 'O SICAF e o Simples Nacional abrem'
     const titulo = { sicaf: 'Buscando no SICAF:', simples: 'Consultando no Simples Nacional:' }[quais] || 'Buscando no SICAF e no Simples Nacional:'
@@ -254,6 +390,20 @@
       if (!fornecedor.nomeConsulta) fornecedor.nomeConsulta = simplesNacional.nomeDaConsulta(fornecedor.nomeNoSicaf || grupo.nome)
       fornecedores.push(fornecedor)
     }
+    // v0.40.0 (etapa 3, D15): SICAF da matriz de uma filial: entra no lugar do SICAF que faltou, na mesma janela.
+    if (pedido && pedido.matrizDe) {
+      const { fornecedor: filial, fornecedores: todos, pedido: original } = pedido.matrizDe
+      const achado = fornecedores[0]
+      filial.matrizBuscada = true
+      if (achado && achado.bytes) {
+        Object.assign(filial, { bytes: achado.bytes, nomeDoArquivo: achado.nomeDoArquivo, nomeNoSicaf: achado.nomeNoSicaf || filial.nomeNoSicaf, salvo: achado.salvo, erro: null })
+        filial.avisos = [...filial.avisos, ...achado.avisos, { nivel: 'amarelo', texto: `SICAF da matriz ${regras.formatarCnpj(achado.cnpj)}: a filial não tem SICAF próprio.` }]
+      } else {
+        filial.avisos = [...filial.avisos, { nivel: 'vermelho', texto: `Matriz ${regras.formatarCnpj((achado && achado.cnpj) || '')}: ${(achado && achado.erro) || 'o SICAF não respondeu.'}` }]
+      }
+      mostrarResultadoDoSicaf(todos, { ...(original || {}), jaBuscado: true })
+      return
+    }
     // v0.38.0: com as caixas, a empresa que não precisou de SICAF nem Simples ainda pode ganhar TCU e Anexo.
     for (const grupo of (pedido && pedido.oQue && pedido.grupos) || []) {
       if (!fornecedores.some(outro => outro.cnpj === grupo.cnpj)) fornecedores.push({ ...grupo, nomeNoSicaf: '', avisos: [], pediuSicaf: false, pediuSimples: false })
@@ -267,14 +417,127 @@
     return link
   }
 
+  // ---------- Instrumento de Cobrança já cadastrado (v0.40.0, spec instrumento-cobranca, etapa 2) ----------
+  // Para cada nota sem o PDF do Instrumento no Anexo: procura no Contratos.gov.br, nos contratos salvos para o
+  // processo (D24), pelo número da nota (D12, D26). Achou: nota.ic (PDF da página "Visualizar"); não: nota.icErro.
+  // soEstes: só estes contratos (botão "Instrumento de Cobrança", contrato já escolhido).
+  async function buscarIcs (fornecedores, processo, soEstes = null) {
+    const porContrato = new Map()
+    for (const fornecedor of fornecedores) {
+      for (const nota of fornecedor.notas || []) {
+        if (nota.anexoFeito || nota.ic) continue
+        const contratos = soEstes || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
+        if (!contratos.length) { nota.icErro = 'Nenhum contrato do Contratos.gov.br salvo para este processo. Clique em "Instrumento de Cobrança" na barra da extensão para salvar.'; continue }
+        if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
+        const ateste = nota.ateste
+        const valor = ateste && ateste.valores && ateste.valores.length === 1 && (ateste.notas || []).length <= 1 ? ateste.valores[0] : null
+        for (const contrato of contratos) {
+          if (!porContrato.has(contrato.id)) porContrato.set(contrato.id, [])
+          porContrato.get(contrato.id).push({ notaId: nota.id, numero: nota.numeroIc, valor })
+        }
+      }
+    }
+    if (!porContrato.size) return
+    const todas = fornecedores.flatMap(fornecedor => fornecedor.notas || []).filter(nota => [...porContrato.values()].flat().some(pedido => pedido.notaId === nota.id))
+    const alerta = criar('p', { className: 'aviso amarelo', hidden: true, textContent: 'O Contratos.gov.br não responde há mais de 45 segundos. Se você está entrando com o gov.br, termine a entrada; se não, clique em "Pular o Contratos.gov.br".' })
+    const aberta = janela.abrir({
+      titulo: 'Procurando no Contratos.gov.br',
+      conteudo: [
+        criar('p', { textContent: `Procurando no Contratos.gov.br o Instrumento de Cobrança ${todas.length === 1 ? 'da nota ' + (todas[0].numeroIc || '') : 'de ' + todas.length + ' notas'}…` }),
+        criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá.' }),
+        alerta
+      ],
+      botoes: [{ texto: 'Pular o Contratos.gov.br', aoClicar: j => { j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'icPular' }) } }]
+    })
+    const chegou = new Promise(resolve => { esperaIc = resolve })
+    const resposta = await pedirAoFundo({ tipo: 'icBuscar', pedidos: [...porContrato].map(([id, notas]) => ({ id, notas })) })
+    let resultados = {}
+    if (!resposta || resposta.erro || resposta.semPermissao || !resposta.faltam) {
+      esperaIc = null
+      const motivo = resposta && resposta.semPermissao
+        ? 'A extensão não tem permissão para abrir o Contratos.gov.br. Nas configurações, desligue e ligue de novo "Instrumento de Cobrança" e aceite o pedido do navegador.'
+        : 'Não consegui abrir o Contratos.gov.br.'
+      for (const nota of todas) resultados[nota.id] = { erro: motivo }
+    } else {
+      const relogio = setInterval(async () => {
+        const andamento = await pedirAoFundo({ tipo: 'icAndamento' })
+        alerta.hidden = !(andamento && andamento.semResposta)
+      }, 3000)
+      resultados = await chegou
+      clearInterval(relogio)
+    }
+    aberta.fechar()
+    for (const nota of todas) {
+      const achado = resultados[nota.id] || { erro: 'O Contratos.gov.br não respondeu.' }
+      if (achado.arquivo) nota.ic = { bytes: regras.deBase64(achado.arquivo), nomeDoArquivo: achado.nomeDoArquivo, numero: achado.numero, situacao: achado.situacao, valor: achado.valor }
+      else if (achado.nenhum) nota.icNenhum = true
+      if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
+      else nota.icErro = achado.erro || 'O Contratos.gov.br não respondeu.'
+    }
+  }
+  // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
+  // das notas, a mesma conferência com o ateste e a mesma busca no site.
+  ExtensaoIFTO.notasDoProcesso = { analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
+  function linhasDoIc (fornecedor) {
+    // v0.40.0 (spec documentos-do-cnpj): nota escolhida que já tem o Instrumento de Cobrança no processo.
+    const jaFeitas = (fornecedor.notas || []).filter(nota => nota.daSelecao && nota.anexoFeito)
+      .map(nota => criar('p', { className: 'aviso verde', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: o Instrumento de Cobrança já está no processo.` }))
+    return jaFeitas.concat((fornecedor.notas || []).filter(nota => nota.ic || nota.icErro).map(nota => nota.ic
+      ? criar('p', {}, [`Instrumento de Cobrança da nota ${nota.numeroIc}: nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}. `, linkDoPdf(nota.ic.bytes)])
+      : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` })))
+  }
+
+  // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
+  // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
+  async function buscarTcu (fornecedores) {
+    if (!fornecedores.length) return
+    const aberta = janela.abrir({ titulo: 'Consultando o TCU', conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` })], botoes: [] })
+    const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
+    aberta.fechar()
+    for (const fornecedor of fornecedores) {
+      fornecedor.pediuTcu = true
+      const achado = resposta && resposta.resultados ? resposta.resultados[fornecedor.cnpj] : null
+      if (achado && achado.arquivo) {
+        Object.assign(fornecedor, { temTcu: true, jaTemTcu: false, tcuBytes: regras.deBase64(achado.arquivo), tcuArquivo: achado.nomeDoArquivo, nomeNoTcu: achado.razaoSocial || '', tcuAvisos: achado.avisos || [] })
+      } else {
+        fornecedor.tcuErro = resposta && resposta.semPermissao
+          ? 'A extensão não tem permissão para o site do TCU. Nas configurações, em "SICAF e Simples Nacional", clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU".'
+          : (achado && achado.erro) || 'O site do TCU não respondeu.'
+      }
+    }
+  }
+
+  // ---------- Matriz de uma filial sem SICAF (v0.40.0, spec documentos-do-cnpj, D15) ----------
+  // Em toda busca do SICAF (janela do CNPJ e janela das notas): a filial que o SICAF não achou ganha o botão
+  // "Buscar a matriz"; o SICAF da matriz volta para a mesma janela, no lugar do que faltou.
+  let janelaDoResultado = null
+  function botaoDaMatriz (fornecedor, fornecedores, pedido) {
+    const matriz = fornecedor.pediuSicaf && fornecedor.erro && !fornecedor.bytes && !fornecedor.matrizBuscada ? regras.matrizDaFilial(fornecedor.cnpj) : null
+    if (!matriz) return null
+    const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Buscar a matriz ' + regras.formatarCnpj(matriz) })
+    botao.addEventListener('click', () => {
+      if (janelaDoResultado) janelaDoResultado.fechar()
+      const aberta = janela.abrir({ titulo: 'Buscar a matriz', conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] })
+      const grupo = { cnpj: matriz, nome: fornecedor.nomeNoSicaf || fornecedor.nome || '', notas: [], precisaSicaf: true, precisaSimples: false }
+      const voltar = () => mostrarResultadoDoSicaf(fornecedores, { ...(pedido || {}), jaBuscado: true })
+      buscarNoSicaf([grupo], null, aberta, 'sicaf', voltar, null, { matrizDe: { fornecedor, fornecedores, pedido } })
+    })
+    return criar('p', { className: 'apoio' }, ['A filial pode não ter SICAF próprio. ', botao])
+  }
+
   // ---------- Confirmação e inclusão no SEI (v0.14.0) ----------
   // Na CGOC: por fornecedor Sicaf (com o PDF) e Consulta, por nota um Anexo; nas outras unidades, só o
   // Sicaf (etapa 6). Nada é escrito no SEI antes do clique em "Incluir no processo".
   async function mostrarResultadoDoSicaf (fornecedores, pedido) {
     const quais = (pedido && pedido.quais) || (regras.ehCgoc(unidade) ? 'tudo' : 'sicaf')
     const lida = await arvoreDoTrecho()
-    // CNPJ escolhido na CGOC: as notas pendentes desse fornecedor ganham o Anexo.
-    if (quais === 'tudo' && lida && !(pedido && pedido.resultado)) {
+    // CNPJ escolhido: as notas pendentes desse fornecedor ganham o Anexo. v0.40.0 (spec documentos-do-cnpj): só
+    // com "Instrumento de Cobrança" marcado; as notas são lidas antes da busca do Instrumento no site.
+    const querAnexo = pedido && pedido.oQue ? pedido.oQue.anexo : quais === 'tudo'
+    // v0.40.0 (etapa 3): de volta da busca da matriz, nada é buscado de novo (notas, Instrumento, TCU).
+    const jaBuscado = Boolean(pedido && pedido.jaBuscado)
+    if (querAnexo && !jaBuscado && lida && !(pedido && pedido.resultado) && !(pedido && pedido.oQue && pedido.oQue.notasEscolhidas)) {
       try {
         const analise = await analisar()
         for (const fornecedor of fornecedores) {
@@ -284,6 +547,7 @@
         console.warn('[extensão IFTO] Não consegui ler as notas do processo:', erro.message)
       }
     }
+    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida) await buscarIcs(fornecedores, lida.numero)
     // v0.18.2: última conferência, com a árvore de agora: Sicaf ou Consulta que já está no processo com o
     // CNPJ deste fornecedor não é incluído de novo.
     const existentes = lida ? await jaNoProcesso(lida) : null
@@ -300,6 +564,10 @@
         if (consultas.length) fornecedor.jaTemConsulta = true
         for (const doc of [...sicafs, ...consultas]) existentes.peloNome.add(doc.id)
       }
+      // v0.40.0 (D44): caixa que começou desmarcada (o documento já estava no processo) e a pessoa marcou: busca e
+      // inclui de novo (ex.: processo parado muito tempo, certidões do SICAF vencidas).
+      if (pedido && pedido.oQue && pedido.oQue.forcarSicaf) fornecedor.jaTemSicaf = false
+      if (pedido && pedido.oQue && pedido.oQue.forcarSimples) fornecedor.jaTemConsulta = false
       fornecedor.temPdf = Boolean(fornecedor.bytes) && !fornecedor.jaTemSicaf
       fornecedor.temSimples = Boolean(fornecedor.simplesBytes) && !fornecedor.jaTemConsulta
       // v0.18.6 (spec sicaf-em-branco): Sicaf/Consulta sem PDF já no processo, deste fornecedor.
@@ -310,6 +578,8 @@
       const nomesDele = [fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
       fornecedor.jaTemTcu = Boolean(lida) && regras.trechoPendente(lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu' && nomesDele.some(nome => regras.nomesParecidos(nome, regras.nomeDoDocumento(doc.rotulo))))
     }
+    // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (sem aba).
+    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.tcu) await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)))
     const naoLidos = existentes ? existentes.naoLidos : []
     // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
     // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
@@ -326,29 +596,38 @@
       const fornecedor = fornecedores.find(outro => outro.cnpj === item.cnpj)
       if (item.semPdf) continue
       if (item.tipo === 'Sicaf') item.arquivo = { bytes: fornecedor.bytes, nome: fornecedor.nomeDoArquivo || regras.nomeDoArquivo(fornecedor.cnpj) }
-      if (item.tipo === 'Consulta') item.arquivo = { bytes: fornecedor.simplesBytes, nome: fornecedor.simplesArquivo }
+      if (item.tipo === 'Consulta' && !item.tcu) item.arquivo = { bytes: fornecedor.simplesBytes, nome: fornecedor.simplesArquivo }
+      if (item.tcu && fornecedor.tcuBytes) item.arquivo = { bytes: fornecedor.tcuBytes, nome: fornecedor.tcuArquivo }
+      // v0.40.0 (etapa 2): PDF do Instrumento de Cobrança já cadastrado no Contratos.gov.br.
+      const nota = item.tipo === 'Anexo' ? (fornecedor.notas || []).find(outra => outra.id === item.notaId) : null
+      if (nota && nota.ic) item.arquivo = { bytes: nota.ic.bytes, nome: nota.ic.nomeDoArquivo }
     }
-    const nomeDoItem = item => item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+    const nomeDoItem = item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
     const linhaDaBusca = (site, erro, salvo, bytes) => {
       if (erro) return criar('p', { className: 'aviso vermelho', textContent: `${site}: ${erro}` })
       return criar('p', {}, [`PDF do ${site} obtido agora` + (salvo ? ' (cópia na pasta Downloads). ' : '. '), linkDoPdf(bytes)])
     }
     const doEmBranco = item => {
       if (!item.emBranco) return ''
+      if (item.anexoDoProcesso) return ` – no documento que já está no processo (${item.emBranco.sei})`
       return item.nomeArvore || item.arquivo ? ` – no ${item.tipo} em branco ${item.emBranco.sei}` : ` – já existe em branco (${item.emBranco.sei})`
     }
     const textoDoItem = item => nomeDoItem(item) + (item.arquivo ? ' (com o PDF)' : '') +
-      (item.tcu ? ' – em branco (a consulta do TCU ainda não é feita pela extensão)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
+      (item.tcu && item.semPdf ? ' – em branco (a consulta do TCU não veio)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
     const cartoes = fornecedores.map(fornecedor => {
       const doFornecedor = itens.filter(item => item.cnpj === fornecedor.cnpj)
       return criar('div', { className: 'cartao' }, [
         criar('h2', { textContent: regras.formatarCnpj(fornecedor.cnpj) + (fornecedor.nomeNoSicaf ? ' – ' + fornecedor.nomeNoSicaf : '') }),
         fornecedor.pediuSicaf ? linhaDaBusca('SICAF', fornecedor.erro, fornecedor.salvo, fornecedor.bytes) : null,
+        botaoDaMatriz(fornecedor, fornecedores, pedido),
         fornecedor.pediuSimples ? linhaDaBusca('Simples Nacional', fornecedor.simplesErro, fornecedor.simplesSalvo, fornecedor.simplesBytes) : null,
+        fornecedor.pediuTcu ? linhaDaBusca('TCU', fornecedor.tcuErro, false, fornecedor.tcuBytes) : null,
+        ...(fornecedor.tcuAvisos || []).map(aviso => criar('p', { className: 'aviso ' + aviso.nivel }, [aviso.texto + ' ', ...(aviso.link ? [criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Consultar à mão' })] : [])])),
         fornecedor.jaTemSicaf ? criar('p', { className: 'aviso verde', textContent: 'O Sicaf deste fornecedor já está no processo: não será incluído de novo.' }) : null,
         fornecedor.jaTemConsulta ? criar('p', { className: 'aviso verde', textContent: 'A Consulta do Simples Nacional deste fornecedor já está no processo: não será incluída de novo.' }) : null,
         fornecedor.outraUnidade ? criar('p', { className: 'aviso vermelho', textContent: `O ${fornecedor.sicafSemPdf && fornecedor.sicafSemPdf.outraUnidade ? 'Sicaf' : 'Consulta do Simples Nacional'} sem PDF desta empresa foi criado por outra unidade; só ela pode anexar o PDF. Nada será incluído para esta empresa.` }) : null,
         ...fornecedor.avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })),
+        ...linhasDoIc(fornecedor),
         doFornecedor.length ? criar('p', { className: 'apoio', textContent: 'Será incluído:' }) : null,
         doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => criar('li', { textContent: textoDoItem(item) }))) : null
       ])
@@ -361,19 +640,23 @@
     if (semDono.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + semDono.map(doc => doc.rotulo).join(', ') + ' para ver de qual fornecedor é. Confira na árvore antes de incluir.' }))
     const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
     if (!lida) {
-      janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar })
+      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar })
       return
     }
     if (!itens.length) {
-      janela.abrir({ titulo: TITULOS[quais], conteudo: cartoes, botoes: botoesDeFechar })
+      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: cartoes, botoes: botoesDeFechar })
       return
     }
     const temVermelho = fornecedores.some(fornecedor => fornecedor.temPdf && fornecedor.avisos.some(aviso => aviso.nivel === 'vermelho'))
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Há avisos em vermelho. Confira antes de incluir.' })
     let confirmouVermelho = false
-    janela.abrir({
+    const anexosExistentes = itens.filter(item => item.anexoDoProcesso)
+    const precisaConfirmarAnexo = Boolean(pedido && pedido.oQue && pedido.oQue.confirmarAnexo && anexosExistentes.length)
+    const perguntaAnexo = criar('p', { className: 'aviso amarelo', hidden: true, textContent: anexosExistentes.map(item => `Colocar o PDF no ${String(item.anexoDoProcesso.rotulo || 'Anexo').trim()}?`).join(' ') })
+    let confirmouAnexo = false
+    janelaDoResultado = janela.abrir({
       titulo: 'Incluir no processo ' + (lida.numero || ''),
-      conteudo: [...cartoes, alerta],
+      conteudo: [...cartoes, alerta, perguntaAnexo],
       botoes: [
         { texto: 'Cancelar', aoClicar: j => j.fechar() },
         // v0.18.5: volta à janela das notas (ou do CNPJ) com as escolhas feitas.
@@ -390,6 +673,13 @@
               incluir.className = 'acao perigo'
               return
             }
+            // v0.40.0 (spec documentos-do-cnpj, D11): PDF num Anexo que já está no processo pergunta antes.
+            if (precisaConfirmarAnexo && !confirmouAnexo) {
+              confirmouAnexo = true
+              perguntaAnexo.hidden = false
+              j.botoes[j.botoes.length - 1].textContent = 'Sim, incluir'
+              return
+            }
             seiPedidos.incluirNaJanela(itens, j, nomeDoItem)
           }
         }
@@ -401,7 +691,9 @@
   // v0.15.0: "Sempre ligada": botão "Incluir SICAF" em qualquer unidade, com um processo aberto (digitar ou
   // colar o CNPJ). Fora da CGOC inclui só o Sicaf com o PDF; na CGOC, também Consulta e Anexo.
   const ID_INCLUIR = 'incluir-sicaf'
-  barra.botao(ID_INCLUIR, { texto: 'Incluir SICAF', titulo: 'Buscar o SICAF de um CNPJ e incluir o PDF neste processo', ordem: 16, aoClicar: () => janelaDoCnpj('', 'sicaf') })
+  barra.botao(ID_INCLUIR, { texto: 'Incluir SICAF', titulo: 'Buscar o SICAF de um CNPJ e incluir o PDF neste processo', ordem: 16, aoClicar: () => janelaDoCnpj('', documentosDaBarra()) })
+  // v0.40.0 (D7): a mesma janela da seleção; nada marcado nas configurações = só o SICAF, como antes.
+  const documentosDaBarra = () => { const lista = regras.documentosDoCnpj(opcoes, unidade); return lista.length ? lista : ['sicaf'] }
   const desenharIncluir = () => barra.mostrar(ID_INCLUIR, opcoes.incluirSicaf === 'sempre')
 
   const ID = 'sicaf'
@@ -506,7 +798,7 @@
     // v0.18.2: CNPJ do emitente lido na própria nota (o mesmo que a busca usa).
     const cnpjsDasNotas = {}
     for (const nota of inicial.notas) cnpjsDasNotas[nota.id] = await textoDoDocumento(nota).then(regras.cnpjsDaNota, () => [])
-    const situacao = regras.situacaoDoProcesso(lida.documentos, { atestes, cnpjsDosSicafs, cnpjsDasConsultas, cnpjsDasNotas })
+    const situacao = regras.situacaoDoProcesso(lida.documentos, { atestes, cnpjsDosSicafs, cnpjsDasConsultas, cnpjsDasNotas, comIc: comIc() })
     return { lida, situacao, cnpjsComSicaf, raizesComConsulta, naoLidos, nomeados }
   }
 
@@ -521,8 +813,8 @@
     avisarSemPdf(resultado ? resultado.nomeados.filter(achado => achado.antesDaFolha) : [])
     const pendentes = resultado ? resultado.situacao.pendentes : []
     if (!pendentes.length) { barra.mostrar(ID, false); return }
-    escreverNoBotao(regras.textoDoAviso(pendentes) + ' – Buscar')
-    botao.title = 'Notas fiscais depois da última Folha de Encaminhamento sem SICAF ou Simples Nacional:\n' +
+    escreverNoBotao(regras.textoDoAviso(pendentes, { comIc: comIc() }) + ' – Buscar')
+    botao.title = `Notas fiscais depois da última Folha de Encaminhamento sem SICAF ou Simples Nacional${comIc() ? ' ou sem o PDF do Instrumento de Cobrança' : ''}:\n` +
       pendentes.map(nota => `Nota ${nota.numero || '?'} – ${nota.fornecedor || 'fornecedor não identificado'}`).join('\n')
     barra.mostrar(ID, true)
   }
@@ -555,7 +847,7 @@
     try {
       const resultado = await analisar()
       const pendentes = resultado ? resultado.situacao.pendentes : []
-      if (!pendentes.length) { window.alert('Este processo não tem notas sem SICAF ou Simples depois da última Folha de Encaminhamento.'); return }
+      if (!pendentes.length) { window.alert(`Este processo não tem notas sem SICAF ou Simples${comIc() ? ' (ou sem Instrumento de Cobrança)' : ''} depois da última Folha de Encaminhamento.`); return }
       const conferidas = []
       for (let posicao = 0; posicao < pendentes.length; posicao++) {
         escreverNoBotao(`Lendo notas (${posicao + 1}/${pendentes.length})…`)
@@ -594,39 +886,63 @@
     for (const nota of notas) if (nota.marcada === undefined) nota.marcada = true
     const marcadas = () => notas.filter(nota => nota.marcada)
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.' })
-    let confirmouVermelho = false
+    // v0.40.0 (D15): CNPJ ou valor diferente pede duas confirmações; os outros vermelhos, uma.
+    let confirmouVermelho = 0
     let aberta = null
     // v0.38.0 (usuário, 27/11/2026): o que incluir. SICAF, Simples e Instrumento de Cobrança vêm marcados
     // (servem a quase todo processo); a escolha fica ao voltar para esta janela.
-    if (!notas.escolhas) notas.escolhas = { sicaf: true, simples: true, tcu: false, anexo: true }
+    // v0.40.0 (D44): cada caixa começa marcada só quando falta o documento em alguma nota; marcar uma que começou
+    // desmarcada busca e inclui de novo (forcarSicaf, forcarSimples).
+    // D43: caixas guardadas para o processo (as outras começam desmarcadas).
+    const processo = resultado.lida ? resultado.lida.numero : ''
+    const salvas = regras.caixasDoProcesso(opcoes.caixasPorProcesso, processo)
+    if (!notas.escolhas) {
+      const temTcu = Boolean(resultado.lida) && regras.trechoPendente(resultado.lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu')
+      notas.escolhas = regras.caixasIniciais(notas, { salvas, temTcu, comIc: comIc() })
+      notas.inicio = { ...notas.escolhas }
+      notas.tocadas = []
+    }
     const escolhas = notas.escolhas
+    const oQueMarcado = () => ({ ...escolhas, icNoSite: comIc(), forcarSicaf: escolhas.sicaf && !notas.inicio.sicaf, forcarSimples: escolhas.simples && !notas.inicio.simples, forcarTcu: escolhas.tcu && !notas.inicio.tcu })
+    // v0.40.0 (usuário, 01/12/2026): guarda sozinho a escolha deste processo no clique de buscar (sem caixa).
+    const guardarAsCaixas = async () => {
+      const guardar = regras.caixasParaGuardar(escolhas, notas.tocadas, salvas)
+      if (!processo || (!guardar && !salvas)) return
+      const atuais = await configuracoes.lerConfiguracoes()
+      atuais.caixasPorProcesso = regras.guardarCaixas(atuais.caixasPorProcesso, processo, guardar)
+      await configuracoes.gravarConfiguracoes(atuais)
+    }
     const algumaEscolha = () => Object.values(escolhas).some(Boolean)
-    const textoDoBotao = () => marcadas().length ? regras.textoDaBusca(marcadas(), escolhas) : BUSCAR.tudo
+    const textoDoBotao = () => marcadas().length ? regras.textoDaBusca(marcadas(), oQueMarcado()) : BUSCAR.tudo
     const aoMarcar = () => {
-      confirmouVermelho = false
+      confirmouVermelho = 0
       alerta.hidden = true
       const botao = aberta && aberta.botoes[1]
-      if (botao) { botao.textContent = textoDoBotao(); botao.className = 'acao principal'; botao.disabled = !marcadas().length || !algumaEscolha() }
+      // v0.40.0 (usuário, 01/12/2026): os 4 botões desligados = botão de buscar cinza, com o que fazer.
+      if (botao) { botao.textContent = algumaEscolha() ? textoDoBotao() : 'Ligue pelo menos um documento'; botao.className = algumaEscolha() ? 'acao principal' : 'acao'; botao.disabled = !marcadas().length || !algumaEscolha() }
     }
-    const OPCOES = [
-      ['sicaf', 'SICAF', '1 documento por empresa'],
-      ['simples', 'Simples Nacional', '1 documento por empresa'],
-      ['tcu', 'Consulta consolidada do TCU', '1 documento por empresa; por enquanto, só o documento em branco'],
-      ['anexo', 'Instrumento de Cobrança', '1 documento por nota; por enquanto, só o documento em branco']
-    ]
-    const caixas = criar('div', { className: 'cartao' }, [
-      criar('p', { className: 'apoio', textContent: 'O que incluir no processo:' }),
-      ...OPCOES.map(([chave, nome, dica]) => {
-        const caixa = criar('input', { type: 'checkbox', checked: escolhas[chave] })
-        caixa.addEventListener('change', () => { escolhas[chave] = caixa.checked; aoMarcar() })
-        return criar('label', { className: 'escolha' }, [caixa, ` ${nome} `, criar('span', { className: 'apoio', textContent: `(${dica})` })])
+    // v0.40.0 (usuário, 01/12/2026): só botões de ligar e desligar, sem explicação (quem usa já conhece).
+    const OPCOES = [['sicaf', 'SICAF'], ['simples', 'Simples\nNacional'], ['tcu', 'Consulta\nTCU'], ['anexo', 'Instrumento\nde Cobrança']]
+    // v0.40.0 (usuário, 01/12/2026): avisa quando os botões vieram da escolha guardada (some ao mudar um botão).
+    const guardado = criar('p', { className: 'guardado', textContent: 'Guardado para este processo', hidden: !salvas || notas.tocadas.length > 0 })
+    const caixas = criar('div', { className: 'botoes-escolha' }, OPCOES.map(([chave, nome]) => {
+      const botao = criar('button', { type: 'button', className: 'escolher', textContent: nome })
+      botao.setAttribute('aria-pressed', String(Boolean(escolhas[chave])))
+      botao.addEventListener('click', () => {
+        escolhas[chave] = !escolhas[chave]
+        botao.setAttribute('aria-pressed', String(escolhas[chave]))
+        if (!notas.tocadas.includes(chave)) notas.tocadas.push(chave)
+        guardado.hidden = true
+        aoMarcar()
       })
-    ])
+      return botao
+    }))
     const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
     aberta = janela.abrir({
-      titulo: regras.textoDoAviso(notas),
+      titulo: regras.textoDoAviso(notas, { comIc: comIc() }),
       conteudo: [
         caixas,
+        guardado,
         criar('p', { className: 'apoio', textContent: 'Notas depois da última Folha de Encaminhamento, conferidas com o ateste. Desmarque a nota que não deve entrar na busca (por exemplo, uma nota cancelada).' }),
         ...cartoes,
         alerta
@@ -645,16 +961,20 @@
               alerta.textContent = 'Escolha ou digite o CNPJ do fornecedor da nota ' + semCnpj.map(nota => nota.numero || '?').join(', ') + '.'
               return
             }
-            if (escolhidas.some(nota => nota.avisos.some(aviso => aviso.nivel === 'vermelho')) && !confirmouVermelho) {
-              confirmouVermelho = true
+            const vermelhos = escolhidas.flatMap(nota => nota.avisos.filter(aviso => aviso.nivel === 'vermelho').map(aviso => `Nota ${nota.numero || '?'}: ${aviso.texto}`))
+            if (confirmouVermelho < regras.confirmacoesNecessarias(escolhidas.flatMap(nota => nota.avisos))) {
+              confirmouVermelho++
               alerta.hidden = false
-              alerta.textContent = 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.'
-              j.botoes[1].textContent = 'Continuar mesmo assim'
+              alerta.textContent = confirmouVermelho === 1
+                ? 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.'
+                : 'Confirme de novo: CNPJ ou valor diferente pode registrar o pagamento errado. ' + vermelhos.join(' ')
+              j.botoes[1].textContent = confirmouVermelho === 1 ? 'Continuar mesmo assim' : 'Sim, continuar mesmo assim'
               j.botoes[1].className = 'acao perigo'
               return
             }
             const grupos = regras.agruparPorFornecedor(escolhidas.map(nota => ({ ...nota, cnpj: nota.cnpjEscolhido })))
-            buscarFornecedores(grupos, resultado, j, () => janelaDasNotas(notas, resultado), { ...escolhas })
+            guardarAsCaixas().catch(erro => console.warn('[extensão IFTO] Não consegui guardar as caixas:', erro.message))
+            buscarFornecedores(grupos, resultado, j, () => janelaDasNotas(notas, resultado), oQueMarcado())
           }
         }
       ]
@@ -730,8 +1050,8 @@
   function buscarFornecedores (grupos, resultado, aberta, voltar, oQue) {
     const marcados = grupos.map(grupo => ({
       ...grupo,
-      precisaSicaf: oQue.sicaf && !resultado.cnpjsComSicaf.has(grupo.cnpj),
-      precisaSimples: oQue.simples && !resultado.raizesComConsulta.has(regras.raizDoCnpj(grupo.cnpj))
+      precisaSicaf: oQue.sicaf && (oQue.forcarSicaf || !resultado.cnpjsComSicaf.has(grupo.cnpj)),
+      precisaSimples: oQue.simples && (oQue.forcarSimples || !resultado.raizesComConsulta.has(regras.raizDoCnpj(grupo.cnpj)))
     }))
     const faltam = marcados.filter(grupo => grupo.precisaSicaf || grupo.precisaSimples)
     const quais = oQue.sicaf && oQue.simples ? 'tudo' : oQue.sicaf ? 'sicaf' : 'simples'

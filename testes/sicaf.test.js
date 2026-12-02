@@ -481,7 +481,143 @@ test('caixas: nomes na árvore e texto do botão', () => {
   assert.equal(sicaf.tipoNaArvore('Consulta Simples Nacional CHC LTDA (3400100)'), 'consulta')
   assert.equal(sicaf.nomeDoDocumento('Consulta Consolidada TCU CHC LTDA (3400100)'), 'CHC LTDA')
   const notas = [{ cnpjEscolhido: '1' }, { cnpjEscolhido: '1' }]
-  assert.equal(sicaf.textoDaBusca(notas, { sicaf: true, simples: false, tcu: true, anexo: true }), 'Buscar SICAF de 1 empresa (2 notas)')
-  assert.equal(sicaf.textoDaBusca(notas, { tcu: true, anexo: true }), 'Incluir TCU e Instrumento de Cobrança de 1 empresa (2 notas)')
+  assert.equal(sicaf.textoDaBusca(notas, { sicaf: true, simples: false, tcu: true, anexo: true }), 'Buscar SICAF e TCU de 1 empresa (2 notas)')
+  assert.equal(sicaf.textoDaBusca(notas, { tcu: true, anexo: true }), 'Buscar TCU de 1 empresa (2 notas)')
   assert.equal(sicaf.textoDaBusca(notas, {}), 'Marque o que incluir')
+})
+
+// v0.40.0 (spec documentos-do-cnpj, D2–D5)
+test('documentosDoCnpj: escolha das configurações vale em qualquer unidade', () => {
+  const outra = 'GLIC/GAC/DAP/PAL/REI/IFTO'
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'tcu,sicaf', incluirSicaf: 'desligada' }, outra), ['sicaf', 'tcu'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'nenhum', incluirSicaf: 'sempre' }, outra), [])
+  // Instrumento de Cobrança só com a função ligada (D5).
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'sicaf,ic', instrumentoCobranca: false }, outra), ['sicaf'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'sicaf,ic', instrumentoCobranca: true }, outra), ['sicaf', 'ic'])
+})
+
+test('documentosDoCnpj: quem atualizou continua com os documentos de antes (D4)', () => {
+  const cgoc = 'CGOC/GAC/DAP/PAL/REI/IFTO'
+  const outra = 'GLIC/GAC/DAP/PAL/REI/IFTO'
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica', instrumentoCobranca: true }, cgoc), ['sicaf', 'simples', 'ic'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica' }, cgoc), ['sicaf', 'simples'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica' }, outra), [])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'sempre' }, cgoc), ['sicaf'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'desligada' }, cgoc), [])
+})
+
+test('documentosEmTexto e textoDoBotaoCnpj (D1)', () => {
+  assert.equal(sicaf.documentosEmTexto(['tcu', 'sicaf']), 'sicaf,tcu')
+  assert.equal(sicaf.documentosEmTexto([]), 'nenhum')
+  assert.equal(sicaf.textoDoBotaoCnpj(['sicaf']), 'Incluir SICAF')
+  assert.equal(sicaf.textoDoBotaoCnpj(['sicaf', 'simples']), 'Incluir documentos')
+  assert.equal(sicaf.textoDoBotaoCnpj([]), '')
+})
+
+// v0.40.0 (spec documentos-do-cnpj, etapa 2: D8, D10)
+const arvoreDoCnpj = [
+  { id: '10', rotulo: 'Fatura nº 3.626 EMPRESA BETA LTDA (3384844)', temArquivo: true, link: 'controlador.php?acao=documento_download_anexo&id_anexo=900&infra_hash=a' },
+  { id: '11', rotulo: 'Ateste de Nota Fiscal (3384850)', temArquivo: false, feitoNoSei: true, link: 'controlador.php?acao=documento_visualizar&id_documento=11' },
+  { id: '12', rotulo: 'Anexo Instrumento de Cobrança Fatura nº 3626 EMPRESA BETA (3400117)', temArquivo: false, feitoNoSei: false, linkAlterar: 'x' },
+  { id: '13', rotulo: 'Folha de Encaminhamento (3400200)', temArquivo: false, feitoNoSei: true },
+  { id: '14', rotulo: 'Nota fiscal nº 70 EMPRESA BETA LTDA (3500000)', temArquivo: true, link: 'controlador.php?acao=documento_download_anexo&id_anexo=901' },
+  { id: '15', rotulo: 'Anexo Instrumento de Cobrança NF nº 70 EMPRESA BETA (3500001)', temArquivo: true }
+]
+const atesteBeta = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nCNPJ: 14.159.957/0001-90\nNúmero da nota fiscal: 3.626 (3384844)\nValor da nota fiscal: R$ 914,60')
+
+test('documentoDoEndereco: ateste pelo id_documento, nota pelo id_anexo', () => {
+  assert.equal(sicaf.documentoDoEndereco(arvoreDoCnpj, 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_visualizar&id_documento=11&infra_hash=z').id, '11')
+  assert.equal(sicaf.documentoDoEndereco(arvoreDoCnpj, 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_download_anexo&id_anexo=900&infra_hash=b').id, '10')
+  assert.equal(sicaf.documentoDoEndereco(arvoreDoCnpj, 'https://sei.ifto.edu.br/sei/controlador.php?acao=procedimento_trabalhar'), null)
+})
+
+test('notasDaSelecao: CNPJ no ateste antes da Folha acha a fatura e o Anexo vazio (D8, D10)', () => {
+  const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '14159957000190', atesteBeta)
+  assert.equal(lida.tipo, 'ateste')
+  assert.equal(lida.nome, 'EMPRESA BETA LTDA')
+  assert.equal(lida.notas.length, 1)
+  assert.equal(lida.notas[0].id, '10')
+  assert.equal(lida.notas[0].numeroIc, '3626')
+  assert.equal(lida.notas[0].anexoFeito, false)
+  assert.equal(lida.notas[0].anexoSemPdf.id, '12')
+})
+
+test('notasDaSelecao: na própria nota; Anexo com PDF = já feito; outro documento = sem notas', () => {
+  const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[4], '14159957000190')
+  assert.equal(lida.tipo, 'nota')
+  assert.equal(lida.nome, 'EMPRESA BETA LTDA')
+  assert.equal(lida.notas[0].anexoFeito, true)
+  assert.equal(lida.notas[0].anexoSemPdf, null)
+  assert.deepEqual(sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[3], '14159957000190').notas, [])
+  assert.equal(sicaf.notasDaSelecao(arvoreDoCnpj, null, '14159957000190').tipo, 'outro')
+})
+
+test('notasDaSelecao: único item do ateste só vale sem CNPJ próprio (revisão)', () => {
+  const outro = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '11222333000181', atesteBeta)
+  assert.deepEqual(outro.notas, [])
+  assert.equal(outro.nome, '')
+  const semCnpj = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3.626 (3384844)')
+  const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '11222333000181', semCnpj)
+  assert.equal(lida.nome, 'EMPRESA BETA LTDA')
+  assert.equal(lida.notas.length, 1)
+})
+
+test('anexosDaNota: mesmo número, outra empresa não vale; mesma empresa ou sem nome vale (revisão)', () => {
+  const docs = [
+    { id: '20', rotulo: 'Anexo Instrumento de Cobrança NF nº 70 EMPRESA BETA (3500001)', temArquivo: true },
+    { id: '21', rotulo: 'Anexo Instrumento de Cobrança NF nº 71 (3500002)', temArquivo: true },
+    { id: '22', rotulo: 'Anexo Instrumento de Cobrança NF nº 72 EMPRESA BETA (3500003)', temArquivo: false, feitoNoSei: false }
+  ]
+  assert.equal(sicaf.anexosDaNota(docs, '70', 'EMPRESA GAMA LTDA').anexoFeito, false)
+  assert.equal(sicaf.anexosDaNota(docs, '72', 'EMPRESA GAMA LTDA').anexoSemPdf, null)
+  assert.equal(sicaf.anexosDaNota(docs, '70', 'EMPRESA BETA LTDA').anexoFeito, true)
+  assert.equal(sicaf.anexosDaNota(docs, '72', 'EMPRESA BETA LTDA').anexoSemPdf.id, '22')
+  assert.equal(sicaf.anexosDaNota(docs, '71', 'EMPRESA GAMA LTDA').anexoFeito, true)
+  assert.equal(sicaf.anexosDaNota(docs, '70', '').anexoFeito, true)
+})
+
+test('notaDaArvore: NFS-e sem empresa no nome da nota acha o Anexo pelo número (revisão)', () => {
+  const a = [
+    { id: '1', rotulo: 'Nota fiscal nº 2026-1238 Outubro/2026 (3300000)', temArquivo: true },
+    { id: '2', rotulo: 'Anexo Instrumento de Cobrança NF nº 2026 1238 EMPRESA ALFA (3300001)', temArquivo: false, feitoNoSei: false }
+  ]
+  assert.equal(sicaf.notaDaArvore(a, a[0]).anexoSemPdf.id, '2')
+  const beta = { empresa: 'EMPRESA BETA LTDA', cnpj: '' }
+  const b = [a[0], { id: '3', rotulo: 'Anexo Instrumento de Cobrança NF nº 1238 EMPRESA ALFA (3300002)', temArquivo: false, feitoNoSei: false }]
+  assert.equal(sicaf.notaDaArvore(b, b[0], beta).anexoSemPdf, null)
+})
+
+test('notaPeloNumeroSei (D8)', () => {
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3384844').id, '10')
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3400200').naoENota, true)
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '999999'), null)
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '12'), null)
+})
+
+// v0.40.0 (spec documentos-do-cnpj, etapa 3: D13, D15)
+test('jaTemNoTrecho: do ateste até a próxima Folha, pelo nome (D13)', () => {
+  const arvore = [
+    { id: '1', rotulo: 'Fatura nº 3.626 EMPRESA BETA LTDA (3384844)' },
+    { id: '2', rotulo: 'Ateste de Nota Fiscal (3384850)' },
+    { id: '3', rotulo: 'Sicaf EMPRESA BETA LTDA (3400115)' },
+    { id: '4', rotulo: 'Consulta Simples Nacional OUTRA EMPRESA SA (3400116)' },
+    { id: '5', rotulo: 'Folha de Encaminhamento (3400200)' },
+    { id: '6', rotulo: 'Consulta Consolidada TCU EMPRESA BETA (3500002)' }
+  ]
+  const doAteste = sicaf.jaTemNoTrecho(arvore, { tipo: 'ateste', doc: arvore[1], nome: 'EMPRESA BETA LTDA' })
+  assert.equal(doAteste.sicaf.id, '3')
+  assert.equal(doAteste.simples, null)
+  assert.equal(doAteste.tcu, null)
+  // Sem ateste nem nota: depois da última Folha.
+  const depois = sicaf.jaTemNoTrecho(arvore, { tipo: 'outro', doc: null, nome: 'EMPRESA BETA' })
+  assert.equal(depois.sicaf, null)
+  assert.equal(depois.tcu.id, '6')
+  // Sem nome: nada.
+  assert.deepEqual(sicaf.jaTemNoTrecho(arvore, { tipo: 'ateste', doc: arvore[1], nome: '' }), { sicaf: null, simples: null, tcu: null })
+})
+
+test('matrizDaFilial (D15)', () => {
+  assert.equal(sicaf.matrizDaFilial('14.159.957/0006-02'), '14159957000190')
+  assert.equal(sicaf.matrizDaFilial('14159957000190'), null)
+  assert.equal(sicaf.matrizDaFilial('123'), null)
 })

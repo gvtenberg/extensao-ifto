@@ -1,0 +1,172 @@
+// v0.40.0 (spec instrumento-cobranca, etapa 1): botão "Instrumento de Cobrança" na barra da extensão. Mesmas regras do
+// aviso do SICAF (D41): só na CGOC com "Automática", e só com nota ou fatura depois da última Folha ou contrato salvo.
+// Contrato salvo: abre a tela de cadastro dele no Contratos.gov.br; nenhum: abre o site e guarda o processo, para o
+// quadro "Salvar este contrato" (sites/contratos/instrumento-cobranca.js) sugerir o número (D40).
+(async function () {
+  if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
+  if (window.top !== window) return
+  const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  const { sicaf, instrumentoCobranca: regras, configuracoes, barra, seiPedidos, janela } = ExtensaoIFTO
+  const campoUnidade = document.getElementById('lnkInfraUnidade')
+  const quadroArvore = document.getElementById('ifrArvore')
+  if (!barra || !campoUnidade || !quadroArvore) return
+  const unidade = campoUnidade.textContent.trim()
+  const navegador = globalThis.browser || globalThis.chrome
+  const { criar } = janela
+  let opcoes = await configuracoes.lerConfiguracoes()
+
+  const ID = 'instrumento-cobranca'
+  barra.botao(ID, { texto: 'Instrumento de Cobrança', titulo: 'Abrir o cadastro do Instrumento de Cobrança no Contratos.gov.br', ordem: 17, aoClicar: () => clicou() })
+  const ligado = () => opcoes.instrumentoCobranca && sicaf.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica'
+
+  function atualizar () {
+    const lida = ligado() ? seiPedidos.arvoreAberta() : null
+    if (!lida) { barra.mostrar(ID, false); return }
+    const temNota = sicaf.situacaoDoProcesso(lida.documentos).notas.length > 0
+    barra.mostrar(ID, temNota || regras.contratosDoProcesso(opcoes.contratosIc, lida.numero).length > 0)
+  }
+
+  // v0.40.0 (etapa 3, D7, D12, D14): com contrato salvo, antes de abrir o cadastro a extensão escolhe a nota (uma
+  // de cada vez), confere nota × ateste e CNPJ × contrato, e procura no site se a nota já tem Instrumento de
+  // Cobrança. Nada é escrito no site; no SEI, só o PDF no Anexo, depois do clique da pessoa.
+  let ocupado = false
+  async function clicou () {
+    const lida = seiPedidos.arvoreAberta()
+    if (!lida) { janela.mensagemRapida('Espere o processo terminar de abrir e clique de novo.'); return }
+    const salvos = regras.contratosDoProcesso(opcoes.contratosIc, lida.numero)
+    if (!salvos.length) { semContrato(lida.numero); return }
+    const notas = ExtensaoIFTO.notasDoProcesso
+    if (!notas) { salvos.length === 1 ? abrirCadastro(salvos[0]) : escolher(salvos); return }
+    if (ocupado) return
+    ocupado = true
+    const aberta = janela.abrir({ titulo: 'Instrumento de Cobrança', conteudo: [criar('p', { textContent: 'Lendo as notas do processo…' })], botoes: [{ texto: 'Fechar', aoClicar: j => j.fechar() }] })
+    try {
+      const resultado = await notas.analisar()
+      const semIc = resultado ? resultado.situacao.notas.filter(nota => !nota.anexoFeito) : []
+      if (!semIc.length) {
+        aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Todas as notas depois da última Folha de Encaminhamento já têm o PDF do Instrumento de Cobrança no Anexo.' })])
+        aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }, { texto: 'Abrir o cadastro assim mesmo', aoClicar: j => { j.fechar(); salvos.length === 1 ? abrirCadastro(salvos[0]) : escolher(salvos) } }])
+        return
+      }
+      if (semIc.length === 1) { await conferirNota(semIc[0], salvos, resultado, aberta); return }
+      // D7: uma nota de cada vez.
+      aberta.trocarConteudo([criar('p', { textContent: 'Escolha a nota do Instrumento de Cobrança (uma de cada vez):' })])
+      aberta.trocarBotoes([
+        ...semIc.map(nota => ({ texto: `Nota ${nota.numeroIc || nota.numero || '?'}${nota.fornecedor ? ' – ' + nota.fornecedor : ''}`, aoClicar: () => conferirNota(nota, salvos, resultado, aberta) })),
+        { texto: 'Cancelar', aoClicar: j => j.fechar() }
+      ])
+    } catch (erro) {
+      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler as notas do processo: ' + erro.message })])
+    } finally {
+      ocupado = false
+    }
+  }
+
+  async function conferirNota (nota, salvos, resultado, aberta) {
+    const notas = ExtensaoIFTO.notasDoProcesso
+    aberta.trocarConteudo([criar('p', { textContent: `Conferindo a nota ${nota.numeroIc || nota.numero || '?'} com o ateste…` })])
+    aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
+    const conferida = await notas.conferir(nota)
+    const cnpj = conferida.cnpj || nota.cnpj
+    const doCnpj = regras.contratosDaNota(opcoes.contratosIc, resultado.lida.numero, cnpj)
+    const seguir = contrato => mostrarConferencia(conferida, cnpj, contrato, resultado, aberta)
+    if (doCnpj.length === 1) { await seguir(doCnpj[0]); return }
+    // D6: mais de um contrato possível: a pessoa escolhe.
+    aberta.trocarConteudo([criar('p', { textContent: 'Este processo tem mais de um contrato salvo. Escolha o contrato da nota:' })])
+    aberta.trocarBotoes([...doCnpj.map(item => ({ texto: nomeDoContrato(item), aoClicar: () => seguir(item) })), { texto: 'Cancelar', aoClicar: j => j.fechar() }])
+  }
+
+  async function mostrarConferencia (nota, cnpj, contrato, resultado, aberta) {
+    const notas = ExtensaoIFTO.notasDoProcesso
+    const fornecedor = { cnpj, nome: nota.fornecedor || '', notas: [nota], jaTemSicaf: true, jaTemConsulta: true }
+    // D12: procura no site (só a lista deste contrato) se a nota já tem Instrumento de Cobrança.
+    await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato])
+    const avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, cnpj)]
+    const titulo = `Nota ${nota.numeroIc || nota.numero || '?'} – ${nomeDoContrato(contrato)}`
+    const linhas = avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
+    if (nota.ic) {
+      linhas.push(criar('p', { className: 'aviso vermelho', textContent: `Esta nota já tem Instrumento de Cobrança no Contratos.gov.br (nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}). Não cadastre de novo.` }), criar('p', {}, ['PDF da página "Visualizar": ', notas.linkDoPdf(nota.ic.bytes)]))
+      const itens = itensDoAnexo(fornecedor, resultado.lida)
+      aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr este PDF no Anexo da nota no SEI?' : 'O Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.' })])
+      aberta.trocarBotoes([
+        { texto: 'Fechar', aoClicar: j => j.fechar() },
+        ...(itens.length ? [{ texto: 'Pôr o PDF no Anexo', tipo: 'principal', aoClicar: j => seiPedidos.incluirNaJanela(itens, j, item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')) }] : [])
+      ])
+      return
+    }
+    if (nota.icNenhum) linhas.push(criar('p', { className: 'aviso verde', textContent: 'A nota ainda não tem Instrumento de Cobrança no Contratos.gov.br.' }))
+    else if (nota.icErro) linhas.push(criar('p', { className: 'aviso amarelo', textContent: `Não consegui conferir se a nota já tem Instrumento de Cobrança: ${nota.icErro} Confira na lista do site antes de cadastrar.` }))
+    if (!avisos.length) linhas.push(criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' }))
+    const alerta = criar('p', { className: 'aviso vermelho', hidden: true })
+    aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, alerta])
+    // D14: vermelho de CNPJ ou valor pede duas confirmações; outro vermelho, uma.
+    let confirmou = 0
+    aberta.trocarBotoes([
+      { texto: 'Cancelar', aoClicar: j => j.fechar() },
+      {
+        texto: 'Abrir o cadastro',
+        tipo: 'principal',
+        aoClicar: j => {
+          if (confirmou < sicaf.confirmacoesNecessarias(avisos)) {
+            confirmou++
+            alerta.hidden = false
+            alerta.textContent = confirmou === 1 ? 'Há diferenças em vermelho. Confira antes de continuar.' : 'Confirme de novo: ' + avisos.filter(aviso => aviso.nivel === 'vermelho').map(aviso => aviso.texto).join(' ')
+            j.botoes[1].textContent = confirmou === 1 ? 'Continuar mesmo assim' : 'Sim, continuar mesmo assim'
+            j.botoes[1].className = 'acao perigo'
+            return
+          }
+          j.fechar()
+          abrirCadastro(contrato)
+        }
+      }
+    ])
+  }
+
+  // Anexo da nota que recebe o PDF: o que já está no processo (com nome e sem PDF), um em branco ou um novo.
+  function itensDoAnexo (fornecedor, lida) {
+    const itens = sicaf.aproveitarEmBranco(sicaf.documentosParaIncluir([fornecedor], { sicaf: false, simples: false, anexo: true, ordem: true }), lida.documentos)
+    for (const item of itens) {
+      const nota = fornecedor.notas.find(outra => outra.id === item.notaId)
+      if (nota && nota.ic) item.arquivo = { bytes: nota.ic.bytes, nome: nota.ic.nomeDoArquivo }
+    }
+    return itens.filter(item => item.arquivo)
+  }
+
+  const abrirCadastro = contrato => window.open(regras.enderecoCadastro(contrato.id), '_blank')
+  const nomeDoContrato = item => [item.contrato ? 'Contrato ' + item.contrato : 'ID ' + item.id, item.fornecedor].filter(Boolean).join(' – ')
+
+  // D6: mais de um contrato no processo: a pessoa escolhe.
+  function escolher (salvos) {
+    janela.abrir({
+      titulo: 'Instrumento de Cobrança',
+      conteudo: [criar('p', { textContent: 'Este processo tem mais de um contrato salvo. Escolha o contrato da nota:' })],
+      botoes: [
+        ...salvos.map(item => ({ texto: nomeDoContrato(item), aoClicar: j => { j.fechar(); abrirCadastro(item) } })),
+        { texto: 'Cancelar', aoClicar: j => j.fechar() }
+      ]
+    })
+  }
+
+  async function semContrato (processo) {
+    await navegador.storage.local.set({ icProcessoPendente: { processo, quando: Date.now() } })
+    janela.abrir({
+      titulo: 'Instrumento de Cobrança',
+      conteudo: [
+        criar('p', { textContent: `Nenhum contrato salvo para o processo ${processo}.` }),
+        criar('p', { textContent: 'No Contratos.gov.br, abra o contrato, vá em "Instrumentos de cobrança" e clique em "Adicionar". A extensão vai perguntar se você quer salvar o contrato para este processo. Da próxima vez, este botão abre direto a tela certa.' })
+      ],
+      botoes: [
+        { texto: 'Abrir o Contratos.gov.br', tipo: 'principal', aoClicar: j => { j.fechar(); window.open(regras.SITE, '_blank') } },
+        { texto: 'Cancelar', aoClicar: j => j.fechar() }
+      ]
+    })
+  }
+
+  quadroArvore.addEventListener('load', () => setTimeout(atualizar, 300))
+  navegador.storage.onChanged.addListener(async (mudancas, area) => {
+    if (area !== 'local' || !mudancas.configuracoes) return
+    opcoes = await configuracoes.lerConfiguracoes()
+    atualizar()
+  })
+  atualizar()
+})()

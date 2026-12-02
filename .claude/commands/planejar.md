@@ -1,4 +1,14 @@
+---
+description: Plan an improvement (spec)
+model: opus
+effort: medium
+---
 Let's plan the improvement: $ARGUMENTS
+
+**Step 0 – model and effort (01/12/2026, user), before anything else:** look at the model named in your own system information ("You are powered by …").
+- Not Opus: say so in the first line of your reply, in plain words ("Esta conversa está no modelo X; para planejar o certo é Opus, esforço médio. Digite `/model`, escolha Opus com esforço médio e rode o comando de novo."), and **STOP**: do nothing else, do not start a subagent.
+- Opus: the effort is not shown to you; in the first line write "Modelo Opus conferido; esforço: confira se está em médio (`/model`)." and go on.
+- Never say the model or the effort was switched without seeing it.
 
 Do not code anything in this conversation.
 

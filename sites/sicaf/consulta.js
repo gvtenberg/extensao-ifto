@@ -19,7 +19,8 @@
     // Trabalho) ainda está preparando a sessão; sair dela na hora dava "Sessão expirada". Espera a página
     // terminar de carregar e mais uns segundos (3, e mais 3 a cada tentativa que deu "Sessão expirada").
     if (document.readyState !== 'complete') await new Promise(pronto => window.addEventListener('load', pronto, { once: true }))
-    const segundos = Number(pedido.esperaEntrada) || 3
+    // v0.40.0 (pedido do usuário, 01/12/2026): pausas de 1 segundo (antes 3 s, mais 3 a cada "Sessão expirada").
+    const segundos = Number(pedido.esperaEntrada) || 1
     console.info('[extensão IFTO] SICAF: entrada em', location.href.slice(0, 90), '- esperando', segundos, 'segundos')
     await esperar(segundos * 1000)
     location.href = regras.URL_CONSULTA_SICAF
@@ -47,14 +48,16 @@
     // "Não foi possível realizar a operação devido a falha do sistema". Espera como uma pessoa e, com essa falha,
     // tenta de novo mais duas vezes, cada vez esperando mais.
     let bytes = null
-    for (const espera of [2500, 6000, 12000]) {
+    // v0.40.0 (pedido do usuário, 01/12/2026): 1 segundo antes de cada tentativa (antes 2,5 s, 6 s e 12 s).
+    const ESPERAS = [1000, 1000, 1000]
+    for (const [vez, espera] of ESPERAS.entries()) {
       await esperar(espera)
       if (saindo) return
       try {
         bytes = await pegarPdf(linhaDoCnpj() || linha)
         break
       } catch (falha) {
-        if (!falha.deNovo || espera === 12000) throw falha
+        if (!falha.deNovo || vez === ESPERAS.length - 1) throw falha
       }
     }
     await enviar({ tipo: 'sicafPdf', cnpj, nome: linha.nome, arquivo: regras.paraBase64(bytes) })
@@ -96,7 +99,7 @@
     console.info('[extensão IFTO] SICAF: página da consulta carregada, esperando 1 segundo antes do CNPJ')
     await esperar(1000)
     const juridica = document.getElementById('form:pesq:tipoPessoaPesquisa:0')
-    if (juridica && !juridica.checked) { juridica.click(); await esperar(2000) }
+    if (juridica && !juridica.checked) { juridica.click(); await esperar(1000) }
     const campo = document.getElementById('form:pesq:cnpjPesquisa')
     const botao = document.getElementById('form:pesq:botoesPesqPessoaId:btnPesquisar')
     if (!campo || !botao) throw new Error('Não achei o campo CNPJ na página do SICAF.')

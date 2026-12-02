@@ -95,6 +95,16 @@
     duplicarDocumento: true,
     // v0.34.0: botão "Blocos Internos" na barra do Controle de Processos, depois de "Controle de Prazos".
     botaoBlocosInternos: true,
+    // v0.40.0 (spec instrumento-cobranca, etapa 1): botão "Instrumento de Cobrança" no SEI (mesmas regras do SICAF
+    // "Automática"), desligado até a pessoa ligar e permitir o Contratos.gov.br. Contratos salvos: { processo, id,
+    // tipoLista, contrato, fornecedor, cnpj, uasg } (D40).
+    instrumentoCobranca: false,
+    // v0.40.0 (spec documentos-do-cnpj, D2–D4): documentos ao selecionar um CNPJ ("sicaf,simples,tcu,ic"; "nenhum";
+    // "" = ainda não escolhido: os mesmos de antes, ver documentosDoCnpj em comum/sicaf.js). Instalação nova: "nenhum".
+    documentosCnpj: '',
+    contratosIc: Object.freeze([]),
+    // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
+    caixasPorProcesso: Object.freeze([]),
     unidades: Object.freeze([])
   })
 

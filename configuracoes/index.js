@@ -95,9 +95,9 @@
   }
 
   // v0.13.0: permissão do SICAF (Compras.gov.br e Downloads). O pedido tem de sair direto do clique.
-  // v0.17.2: mais o site da consulta do Simples Nacional.
+  // v0.17.2: mais o site da consulta do Simples Nacional. v0.40.0: e o da Consulta Consolidada do TCU.
   const navegador = globalThis.browser || globalThis.chrome
-  const pedidoSicaf = { origins: [...globalThis.ExtensaoIFTO.sicaf.ORIGENS_COMPRAS, ...globalThis.ExtensaoIFTO.simplesNacional.ORIGENS_SIMPLES], permissions: ['downloads'] }
+  const pedidoSicaf = { origins: [...globalThis.ExtensaoIFTO.sicaf.ORIGENS_COMPRAS, ...globalThis.ExtensaoIFTO.simplesNacional.ORIGENS_SIMPLES, ...globalThis.ExtensaoIFTO.tcu.ORIGENS_TCU], permissions: ['downloads'] }
   const botaoSicaf = document.getElementById('permitirSicaf')
   const permitido = document.getElementById('sicafPermitido')
   const mostrarPermissao = sim => { botaoSicaf.hidden = sim; permitido.hidden = !sim }
@@ -149,7 +149,55 @@
     mostrarAviso()
   })
 
-  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId)')) {
+  // v0.40.0 (spec instrumento-cobranca): ligar pede o acesso ao Contratos.gov.br (o pedido sai direto do clique);
+  // sem a permissão a opção não liga. Desligar não retira o acesso (o sistema.gov.br também serve à impressão).
+  const { instrumentoCobranca: regrasIc } = globalThis.ExtensaoIFTO
+  const caixaIc = document.getElementById('instrumentoCobranca')
+  caixaIc.checked = Boolean(configuracoes.instrumentoCobranca)
+  // v0.40.0 (spec documentos-do-cnpj, D2–D5): documentos ao selecionar um CNPJ. Ainda não escolhidos: os de antes
+  // (como na CGOC; o SEI grava a escolha certa da unidade na primeira vez que abre).
+  const regrasSicaf = globalThis.ExtensaoIFTO.sicaf
+  const caixasCnpj = [...document.querySelectorAll('[data-documento-cnpj]')]
+  // v0.40.0 (revisão): ainda sem escolha gravada (atualizou e não abriu o SEI): tudo desmarcado e um aviso, em vez
+  // de mostrar um palpite que o primeiro clique gravaria. O clique grava exatamente o que está na tela.
+  const avisoDocumentosCnpj = document.getElementById('avisoDocumentosCnpj')
+  const mostrarDocumentosCnpj = () => {
+    const semEscolha = !String(configuracoes.documentosCnpj || '').trim()
+    avisoDocumentosCnpj.hidden = !semEscolha
+    const lista = semEscolha ? [] : regrasSicaf.documentosDoCnpj(configuracoes, regrasSicaf.UNIDADE_CGOC)
+    for (const caixa of caixasCnpj) caixa.checked = lista.includes(caixa.dataset.documentoCnpj)
+  }
+  mostrarDocumentosCnpj()
+  const gravarDocumentosCnpj = () => {
+    configuracoes.documentosCnpj = regrasSicaf.documentosEmTexto(caixasCnpj.filter(caixa => caixa.checked).map(caixa => caixa.dataset.documentoCnpj))
+    avisoDocumentosCnpj.hidden = true
+  }
+  // Ligar ou desligar o Instrumento de Cobrança (pede o acesso ao Contratos.gov.br na hora do clique).
+  async function ligarIc (ligar) {
+    if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(() => false)
+    caixaIc.checked = ligar
+    configuracoes.instrumentoCobranca = ligar
+    // D5: a função desligada desmarca o Instrumento de Cobrança do CNPJ selecionado.
+    const caixaIcCnpj = caixasCnpj.find(caixa => caixa.dataset.documentoCnpj === 'ic')
+    if (!ligar && caixaIcCnpj.checked) { caixaIcCnpj.checked = false; gravarDocumentosCnpj() }
+    return ligar
+  }
+  for (const caixa of caixasCnpj) {
+    caixa.addEventListener('change', async () => {
+      // D5: marcar o Instrumento de Cobrança aqui liga também a função dele.
+      if (caixa.dataset.documentoCnpj === 'ic' && caixa.checked && !configuracoes.instrumentoCobranca) caixa.checked = await ligarIc(true)
+      gravarDocumentosCnpj()
+      await gravarConfiguracoes(configuracoes)
+      mostrarAviso()
+    })
+  }
+  caixaIc.addEventListener('change', async () => {
+    await ligarIc(caixaIc.checked)
+    await gravarConfiguracoes(configuracoes)
+    mostrarAviso()
+  })
+
+  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not([data-documento-cnpj])')) {
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked
@@ -166,7 +214,9 @@
     // v0.38.0 (#355): "cargosPorUnidade" também é lista ({ unidade, nome, cargo }), uma pessoa por linha.
     const listas = {
       externoRegras: [regrasEmTexto, lerRegras],
-      cargosPorUnidade: [globalThis.ExtensaoIFTO.conferirDocumento.cargosEmTexto, globalThis.ExtensaoIFTO.conferirDocumento.lerCargos]
+      cargosPorUnidade: [globalThis.ExtensaoIFTO.conferirDocumento.cargosEmTexto, globalThis.ExtensaoIFTO.conferirDocumento.lerCargos],
+      // v0.40.0: contratos do Instrumento de Cobrança; a descrição (contrato, empresa) vem da tela do site e fica guardada.
+      contratosIc: [regrasIc.contratosEmTexto, texto => regrasIc.lerContratos(texto, configuracoes.contratosIc)]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
@@ -185,6 +235,16 @@
       configuracoes.unidades = novas.unidades || []
       listaUnidades.replaceChildren()
       for (const unidade of configuracoes.unidades) mostrarUnidade(unidade)
+    }
+    // v0.40.0: contrato salvo na tela do Contratos.gov.br com esta página aberta.
+    if (JSON.stringify(novas.contratosIc || []) !== JSON.stringify(configuracoes.contratosIc)) {
+      configuracoes.contratosIc = novas.contratosIc || []
+      document.querySelector('[data-config="contratosIc"]').value = regrasIc.contratosEmTexto(configuracoes.contratosIc)
+    }
+    // v0.40.0 (revisão): o SEI gravou a escolha da unidade com esta página aberta e ela ainda estava sem escolha.
+    if (novas.documentosCnpj && !String(configuracoes.documentosCnpj || '').trim()) {
+      configuracoes.documentosCnpj = novas.documentosCnpj
+      mostrarDocumentosCnpj()
     }
     for (const campo of document.querySelectorAll('[data-config^="direcao"]')) {
       const chave = campo.dataset.config
