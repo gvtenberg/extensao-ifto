@@ -66,14 +66,40 @@
       return
     }
     const contexto = { origem: recado.origem, endereco: recado.endereco || '', textoDoDocumento: recado.textoDoDocumento || '' }
-    // D1: botão da seleção com um documento só vai direto, sem a janela das caixas.
-    if (recado.origem === 'selecao' && recado.cnpj && recado.valido && documentos.length === 1) {
-      const aberta = janela.abrir({ titulo: regras.textoDoBotaoCnpj(documentos), conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] })
-      buscarCnpj(recado.cnpj, aberta, oQueDos(documentos), contexto)
-      return
-    }
-    janelaDoCnpj(recado.cnpj ? regras.formatarCnpj(recado.cnpj) : recado.texto || '', documentos, contexto)
+    const cnpj = recado.cnpj && recado.valido ? recado.cnpj : null
+    ;(async () => {
+      // D1: botão da seleção com um documento só vai direto, sem a janela das caixas (o Instrumento de Cobrança
+      // sem nota achada precisa da janela, para digitar o número SEI da nota).
+      const direto = recado.origem === 'selecao' && cnpj && documentos.length === 1
+      const aberta = direto ? janela.abrir({ titulo: regras.textoDoBotaoCnpj(documentos), conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] }) : null
+      contexto.selecao = cnpj ? await lerSelecao(contexto, cnpj) : { tipo: 'outro', notas: [], nome: '' }
+      if (direto && (documentos[0] !== 'ic' || contexto.selecao.notas.length)) {
+        buscarCnpj(cnpj, aberta, oQueDos(documentos), { ...contexto, notas: contexto.selecao.notas })
+        return
+      }
+      if (aberta) aberta.fechar()
+      janelaDoCnpj(cnpj ? regras.formatarCnpj(cnpj) : recado.texto || '', documentos, contexto)
+    })()
   })
+
+  // v0.40.0 (spec documentos-do-cnpj, D8, D12): o documento onde o CNPJ foi selecionado (ateste ou nota), as notas
+  // dele e o nome da empresa. Sem processo aberto ou outro documento: { tipo: 'outro', notas: [] }.
+  async function lerSelecao (contexto, cnpj) {
+    try {
+      const lida = await arvoreDoTrecho()
+      if (!lida) return { tipo: 'outro', notas: [], nome: '' }
+      const doc = regras.documentoDoEndereco(lida.documentos, contexto.endereco)
+      let itens = []
+      if (doc && regras.tipoNaArvore(doc.rotulo) === 'ateste') {
+        itens = await lerAteste(doc)
+        if (!itens.length) itens = regras.lerAteste(contexto.textoDoDocumento)
+      }
+      return regras.notasDaSelecao(lida.documentos, doc, cnpj, itens)
+    } catch (erro) {
+      console.warn('[extensão IFTO] Não consegui ler o documento do CNPJ selecionado:', erro && erro.message)
+      return { tipo: 'outro', notas: [], nome: '' }
+    }
+  }
 
   // v0.18.0: textos de cada pedido. v0.40.0: "tudo" = mais de um documento.
   const TITULOS = { tudo: 'Incluir documentos', sicaf: 'Incluir SICAF', simples: 'Incluir Simples Nacional' }
@@ -111,6 +137,38 @@
         avisoCaixas
       )
     }
+    // v0.40.0 (etapa 2, D8): notas do Instrumento de Cobrança. Do ateste (todas marcadas) ou a própria nota; nos
+    // outros casos, o número SEI da nota digitado.
+    const selecao = contexto.selecao || { tipo: 'outro', notas: [] }
+    const caixasNotas = selecao.notas.map(nota => [nota, criar('input', { type: 'checkbox', checked: true })])
+    const campoSei = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
+    const avisoNotas = criar('p', { className: 'aviso vermelho', hidden: true })
+    const textoDaNota = nota => `Nota ${nota.numeroIc || nota.numero || '?'}` + (nota.sei ? ` (${nota.sei})` : '') +
+      (nota.anexoFeito ? ' – o Instrumento de Cobrança já está no processo' : nota.anexoSemPdf ? ` – vai para o Anexo vazio ${regras.numeroSei(nota.anexoSemPdf.rotulo) || ''}` : '')
+    const blocoIc = criar('div', {}, caixasNotas.length
+      ? [criar('p', { className: 'apoio', textContent: 'Instrumento de Cobrança destas notas:' }), ...caixasNotas.map(([nota, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + textoDaNota(nota)])), avisoNotas]
+      : [criar('label', {}, ['Número SEI da nota ou fatura (para o Instrumento de Cobrança)', campoSei]), avisoNotas])
+    const caixaIc = caixas.find(([documento]) => documento === 'ic')
+    if (documentos.includes('ic')) {
+      conteudo.push(blocoIc)
+      if (caixaIc) caixaIc[1].addEventListener('change', () => { blocoIc.hidden = !caixaIc[1].checked })
+    }
+    // Notas escolhidas para o Instrumento de Cobrança, ou null (com o aviso na janela).
+    const notasEscolhidas = async () => {
+      const erro = texto => { avisoNotas.textContent = texto; avisoNotas.hidden = false; return null }
+      avisoNotas.hidden = true
+      if (caixasNotas.length) {
+        const marcadas = caixasNotas.filter(([, caixa]) => caixa.checked).map(([nota]) => nota)
+        return marcadas.length ? marcadas : erro('Marque pelo menos uma nota.')
+      }
+      if (!campoSei.value.trim()) return erro('Digite o número SEI da nota ou fatura.')
+      const lida = await arvoreDoTrecho()
+      if (!lida) return erro('Abra o processo da nota para incluir o Instrumento de Cobrança.')
+      const nota = regras.notaPeloNumeroSei(lida.documentos, campoSei.value)
+      if (!nota) return erro('Não achei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
+      if (nota.naoENota) return erro('O documento ' + campoSei.value.trim() + ' não é uma nota fiscal nem uma fatura.')
+      return [nota]
+    }
     const aberta = janela.abrir({
       titulo: caixas.length ? 'Incluir documentos do CNPJ' : regras.textoDoBotaoCnpj(documentos),
       conteudo,
@@ -119,16 +177,19 @@
         {
           texto: 'Incluir',
           tipo: 'principal',
-          aoClicar: j => {
+          aoClicar: async j => {
             const lista = escolhidos()
             avisoCaixas.hidden = lista.length > 0
             const cnpj = conferirCampo()
-            if (cnpj && lista.length) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos })
+            if (!cnpj || !lista.length) return
+            const notas = lista.includes('ic') ? await notasEscolhidas() : []
+            if (notas) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas })
           }
         }
       ]
     })
     campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') aberta.botoes[1].click() })
+    campoSei.addEventListener('keydown', evento => { if (evento.key === 'Enter') aberta.botoes[1].click() })
     conferirCampo()
     campo.focus()
     return aberta
@@ -140,7 +201,11 @@
   // da janela das notas; SICAF, Simples e TCU entram no fim do processo (D11).
   async function buscarCnpj (cnpj, aberta, oQue, contexto = {}) {
     const quais = quaisDo(oQue)
-    const grupo = { cnpj, nome: '', notas: [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
+    // v0.40.0 (etapa 2, D8–D11): notas escolhidas na janela para o Instrumento de Cobrança (não lê as pendentes) e
+    // confirmação antes de pôr o PDF num Anexo que já está no processo.
+    if (oQue.anexo) oQue = { ...oQue, notasEscolhidas: true, confirmarAnexo: true }
+    const selecao = contexto.selecao || {}
+    const grupo = { cnpj, nome: selecao.nome || '', notas: oQue.anexo ? (contexto.notas || []) : [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
     const lida = await arvoreDoTrecho()
     if (lida && (oQue.sicaf || oQue.simples)) {
       aberta.trocarConteudo([criar('p', { textContent: 'Conferindo o que já está no processo…' })])
@@ -387,9 +452,12 @@
   ExtensaoIFTO.notasDoProcesso = { analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
   // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
   function linhasDoIc (fornecedor) {
-    return (fornecedor.notas || []).filter(nota => nota.ic || nota.icErro).map(nota => nota.ic
+    // v0.40.0 (spec documentos-do-cnpj): nota escolhida que já tem o Instrumento de Cobrança no processo.
+    const jaFeitas = (fornecedor.notas || []).filter(nota => nota.daSelecao && nota.anexoFeito)
+      .map(nota => criar('p', { className: 'aviso verde', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: o Instrumento de Cobrança já está no processo.` }))
+    return jaFeitas.concat((fornecedor.notas || []).filter(nota => nota.ic || nota.icErro).map(nota => nota.ic
       ? criar('p', {}, [`Instrumento de Cobrança da nota ${nota.numeroIc}: nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}. `, linkDoPdf(nota.ic.bytes)])
-      : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` }))
+      : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` })))
   }
 
   // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
@@ -421,7 +489,7 @@
     // CNPJ escolhido: as notas pendentes desse fornecedor ganham o Anexo. v0.40.0 (spec documentos-do-cnpj): só
     // com "Instrumento de Cobrança" marcado; as notas são lidas antes da busca do Instrumento no site.
     const querAnexo = pedido && pedido.oQue ? pedido.oQue.anexo : quais === 'tudo'
-    if (querAnexo && lida && !(pedido && pedido.resultado)) {
+    if (querAnexo && lida && !(pedido && pedido.resultado) && !(pedido && pedido.oQue && pedido.oQue.notasEscolhidas)) {
       try {
         const analise = await analisar()
         for (const fornecedor of fornecedores) {
@@ -533,9 +601,13 @@
     const temVermelho = fornecedores.some(fornecedor => fornecedor.temPdf && fornecedor.avisos.some(aviso => aviso.nivel === 'vermelho'))
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Há avisos em vermelho. Confira antes de incluir.' })
     let confirmouVermelho = false
+    const anexosExistentes = itens.filter(item => item.anexoDoProcesso)
+    const precisaConfirmarAnexo = Boolean(pedido && pedido.oQue && pedido.oQue.confirmarAnexo && anexosExistentes.length)
+    const perguntaAnexo = criar('p', { className: 'aviso amarelo', hidden: true, textContent: anexosExistentes.map(item => `Colocar o PDF no ${String(item.anexoDoProcesso.rotulo || 'Anexo').trim()}?`).join(' ') })
+    let confirmouAnexo = false
     janela.abrir({
       titulo: 'Incluir no processo ' + (lida.numero || ''),
-      conteudo: [...cartoes, alerta],
+      conteudo: [...cartoes, alerta, perguntaAnexo],
       botoes: [
         { texto: 'Cancelar', aoClicar: j => j.fechar() },
         // v0.18.5: volta à janela das notas (ou do CNPJ) com as escolhas feitas.
@@ -550,6 +622,13 @@
               const incluir = j.botoes[j.botoes.length - 1]
               incluir.textContent = 'Incluir mesmo assim'
               incluir.className = 'acao perigo'
+              return
+            }
+            // v0.40.0 (spec documentos-do-cnpj, D11): PDF num Anexo que já está no processo pergunta antes.
+            if (precisaConfirmarAnexo && !confirmouAnexo) {
+              confirmouAnexo = true
+              perguntaAnexo.hidden = false
+              j.botoes[j.botoes.length - 1].textContent = 'Sim, incluir'
               return
             }
             seiPedidos.incluirNaJanela(itens, j, nomeDoItem)

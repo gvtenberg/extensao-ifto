@@ -298,6 +298,83 @@
   }
   const raizDoCnpj = cnpj => soDigitos(cnpj).slice(0, 8)
 
+  // ---------- Documentos do CNPJ selecionado (v0.40.0, spec documentos-do-cnpj) ----------
+  // Documento da árvore onde o CNPJ foi selecionado, pelo endereço do quadro: id_documento (documento feito no
+  // SEI, = id na árvore) ou id_anexo (PDF, no endereço de baixar). Nada achado = null.
+  function documentoDoEndereco (documentos, endereco) {
+    const ids = texto => {
+      const achados = {}
+      for (const achado of String(texto || '').matchAll(/[?&](id_documento|id_anexo)=(\d+)/g)) achados[achado[1]] = achado[2]
+      return achados
+    }
+    const alvo = ids(endereco)
+    if (alvo.id_documento) {
+      const doc = (documentos || []).find(outro => String(outro.id) === alvo.id_documento)
+      if (doc) return doc
+    }
+    if (alvo.id_anexo) return (documentos || []).find(doc => ids(doc.link).id_anexo === alvo.id_anexo) || null
+    return null
+  }
+  // D10: Anexos com o número da nota em toda a árvore (antes ou depois das Folhas). Com o PDF = o Instrumento
+  // já está no processo (anexoFeito); sem PDF e com nome = recebe o PDF (anexoSemPdf, D11 pede confirmação).
+  function anexosDaNota (documentos, numeroIc) {
+    const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
+      numeroDoIc(String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')) === numeroIc)
+    const anexoFeito = anexos.some(doc => doc.temArquivo)
+    const anexoSemPdf = anexoFeito ? null : anexos.find(doc => !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim())) || null
+    return { anexoFeito, anexoSemPdf }
+  }
+  // Nota no formato da janela das notas (buscarIcs e documentosParaIncluir usam os mesmos campos).
+  function notaDaArvore (documentos, doc, ateste = null) {
+    const { numero, fornecedor } = lerRotuloDaNota(doc.rotulo)
+    const numeroIc = numeroDoIc(doc.rotulo)
+    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc) }
+  }
+  // D8, D12: onde o CNPJ foi selecionado. Ateste: as notas dessa empresa no ateste ("Número da nota fiscal:
+  // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro
+  // documento (ou sem documento) = { tipo: 'outro', notas: [] }. itensDoAteste: lerAteste do documento.
+  function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
+    const tipo = doc ? tipoNaArvore(doc.rotulo) : null
+    if (tipo === 'nota') {
+      const nota = notaDaArvore(documentos, doc)
+      return { tipo, doc, nome: nota.fornecedor, notas: [nota] }
+    }
+    if (tipo !== 'ateste') return { tipo: 'outro', doc: doc || null, nome: '', notas: [] }
+    const itens = itensDoAteste || []
+    let daEmpresa = itens.filter(item => item.cnpj && raizDoCnpj(item.cnpj) === raizDoCnpj(cnpj))
+    if (!daEmpresa.length && itens.length === 1) daEmpresa = itens
+    const notasNaArvore = (documentos || []).filter(outro => tipoNaArvore(outro.rotulo) === 'nota')
+    const posicaoDoAteste = (documentos || []).indexOf(doc)
+    const notas = []
+    for (const item of daEmpresa) {
+      item.notas.forEach((numero, posicao) => {
+        const sei = item.seis[posicao] || null
+        // A nota na árvore: pelo número SEI; sem ele, pelo número (a mais perto antes do ateste).
+        let naArvore = sei ? notasNaArvore.find(outro => numeroSei(outro.rotulo) === sei) : null
+        if (!naArvore) {
+          const doNumero = notasNaArvore.filter(outro => mesmoNumero(lerRotuloDaNota(outro.rotulo).numero, numero))
+          naArvore = doNumero.filter(outro => documentos.indexOf(outro) < posicaoDoAteste).pop() || doNumero[0] || null
+        }
+        if (naArvore) {
+          if (!notas.some(outra => outra.id === naArvore.id)) notas.push(notaDaArvore(documentos, naArvore, item))
+          return
+        }
+        // Nota que não está na árvore: o Anexo novo usa o número e o nome da empresa do ateste.
+        const numeroIc = semZerosIc(numero)
+        notas.push({ id: 'ateste-' + (sei || numero), rotulo: '', link: '', sei, numero: semZerosIc(numero), numeroIc, fornecedor: item.empresa, ateste: item, cnpj: item.cnpj, daSelecao: true, ...anexosDaNota(documentos, numeroIc) })
+      })
+    }
+    return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas }
+  }
+  // D8: número SEI digitado (bar button, menu do PDF, outro documento): a nota com esse número na árvore.
+  function notaPeloNumeroSei (documentos, texto) {
+    const sei = soDigitos(texto)
+    if (sei.length < 6) return null
+    const doc = (documentos || []).find(outro => numeroSei(outro.rotulo) === sei)
+    if (!doc || tipoNaArvore(doc.rotulo) !== 'nota') return doc ? { naoENota: true, doc } : null
+    return notaDaArvore(documentos, doc)
+  }
+
 
   // ---------- Nota fiscal × ateste (etapa 3; decisões D8 e D9) ----------
   // v0.12.0: a nota é a referência (ateste e Folha são digitados à mão). Emitente: o primeiro CNPJ válido
@@ -761,6 +838,7 @@
     UNIDADE_CGOC, CNPJ_CAMPUS_PALMAS, funcaoLigada, ehCgoc, DOCUMENTOS_CNPJ, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj,
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
+    documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,

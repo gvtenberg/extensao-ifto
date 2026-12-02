@@ -513,3 +513,48 @@ test('documentosEmTexto e textoDoBotaoCnpj (D1)', () => {
   assert.equal(sicaf.textoDoBotaoCnpj(['sicaf', 'simples']), 'Incluir documentos')
   assert.equal(sicaf.textoDoBotaoCnpj([]), '')
 })
+
+// v0.40.0 (spec documentos-do-cnpj, etapa 2: D8, D10)
+const arvoreDoCnpj = [
+  { id: '10', rotulo: 'Fatura nº 3.626 EMPRESA BETA LTDA (3384844)', temArquivo: true, link: 'controlador.php?acao=documento_download_anexo&id_anexo=900&infra_hash=a' },
+  { id: '11', rotulo: 'Ateste de Nota Fiscal (3384850)', temArquivo: false, feitoNoSei: true, link: 'controlador.php?acao=documento_visualizar&id_documento=11' },
+  { id: '12', rotulo: 'Anexo Instrumento de Cobrança Fatura nº 3626 EMPRESA BETA (3400117)', temArquivo: false, feitoNoSei: false, linkAlterar: 'x' },
+  { id: '13', rotulo: 'Folha de Encaminhamento (3400200)', temArquivo: false, feitoNoSei: true },
+  { id: '14', rotulo: 'Nota fiscal nº 70 EMPRESA BETA LTDA (3500000)', temArquivo: true, link: 'controlador.php?acao=documento_download_anexo&id_anexo=901' },
+  { id: '15', rotulo: 'Anexo Instrumento de Cobrança NF nº 70 EMPRESA BETA (3500001)', temArquivo: true }
+]
+const atesteBeta = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nCNPJ: 14.159.957/0001-90\nNúmero da nota fiscal: 3.626 (3384844)\nValor da nota fiscal: R$ 914,60')
+
+test('documentoDoEndereco: ateste pelo id_documento, nota pelo id_anexo', () => {
+  assert.equal(sicaf.documentoDoEndereco(arvoreDoCnpj, 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_visualizar&id_documento=11&infra_hash=z').id, '11')
+  assert.equal(sicaf.documentoDoEndereco(arvoreDoCnpj, 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_download_anexo&id_anexo=900&infra_hash=b').id, '10')
+  assert.equal(sicaf.documentoDoEndereco(arvoreDoCnpj, 'https://sei.ifto.edu.br/sei/controlador.php?acao=procedimento_trabalhar'), null)
+})
+
+test('notasDaSelecao: CNPJ no ateste antes da Folha acha a fatura e o Anexo vazio (D8, D10)', () => {
+  const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '14159957000190', atesteBeta)
+  assert.equal(lida.tipo, 'ateste')
+  assert.equal(lida.nome, 'EMPRESA BETA LTDA')
+  assert.equal(lida.notas.length, 1)
+  assert.equal(lida.notas[0].id, '10')
+  assert.equal(lida.notas[0].numeroIc, '3626')
+  assert.equal(lida.notas[0].anexoFeito, false)
+  assert.equal(lida.notas[0].anexoSemPdf.id, '12')
+})
+
+test('notasDaSelecao: na própria nota; Anexo com PDF = já feito; outro documento = sem notas', () => {
+  const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[4], '14159957000190')
+  assert.equal(lida.tipo, 'nota')
+  assert.equal(lida.nome, 'EMPRESA BETA LTDA')
+  assert.equal(lida.notas[0].anexoFeito, true)
+  assert.equal(lida.notas[0].anexoSemPdf, null)
+  assert.deepEqual(sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[3], '14159957000190').notas, [])
+  assert.equal(sicaf.notasDaSelecao(arvoreDoCnpj, null, '14159957000190').tipo, 'outro')
+})
+
+test('notaPeloNumeroSei (D8)', () => {
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3384844').id, '10')
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3400200').naoENota, true)
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '999999'), null)
+  assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '12'), null)
+})

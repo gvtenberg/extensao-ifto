@@ -34,7 +34,7 @@ navegador.runtime.onStartup.addListener(criarMenu)
 navegador.contextMenus.onClicked.addListener((info, aba) => {
   if (info.menuItemId !== MENU) return
   const achado = regras.cnpjDaSelecao(info.selectionText)
-  levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: String(info.selectionText || '').slice(0, 60), origem: 'menu' }, aba)
+  levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: String(info.selectionText || '').slice(0, 60), origem: 'menu', endereco: info.frameUrl || info.pageUrl || '' }, aba)
 })
 
 // ---------- Recados ----------
