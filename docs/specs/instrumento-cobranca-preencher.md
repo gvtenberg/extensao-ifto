@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** waiting for evidence (stage 4a can start; 4b and 4c wait for the console test, F2)
+- **Status:** stage 4a done on 02/12/2026 except Dt. Recebimento (waits for F3); 4b and 4c wait for the console test (F2)
 - **Requested on:** 23/11/2026 (planned 02/12/2026) · **Deadline or priority:** next in the Instrumento de Cobrança line
 - **Planned version:** 0.41.0 (first stage of this spec: the open round `rodada/v0.40.1` becomes `rodada/v0.41.0`)
 
@@ -50,7 +50,7 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 
 ## 6. Stages
 
-- [ ] Stage 4a – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
+- [~] Stage 4a (v0.41.0, done except Dt. Recebimento = F3; Série of NF-e goes without leading zeros, "001" → "1"; Referência uses the end month of a period that crosses months, with a warning) – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
 - [ ] Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
 - [ ] Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
 

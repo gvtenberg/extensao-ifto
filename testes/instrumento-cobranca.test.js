@@ -307,3 +307,129 @@ test('instrumento de cobrança (D45): CNPJ do clique do SEI e contratos do CNPJ 
   assert.deepEqual(ic.contratosDoCnpjNaLista(linhas, '00000000000000'), [])
   assert.ok(manifesto.content_scripts.some(c => c.js.includes('sites/contratos/lista-contratos.js') && c.matches.some(m => m.includes('contratos.comprasnet.gov.br/gescon/contrato'))))
 })
+
+// v0.41.0 (spec instrumento-cobranca-preencher, etapa 4a): leitura da nota (trechos de notas de verdade, no texto
+// que o pdf.js entrega: rótulos e valores podem vir em ordem diferente da página).
+const NFSE_PALMAS = `NOTA FISCAL DE SERVIÇOS ELETRÔNICA - NFS-e
+Emissão (Horário de Brasília) Período de Competência Município de Prestação do Serviço
+11/11/2026 18:05:09 11/2026 Palmas - TO
+Campus PALMAS
+Período: OUTUBRO/2026
+Valor dos Serviços (R$) Deduções (R$) Desc. Cond. (R$)
+42.705,02 0,00 0,00 0,00 42.705,02 5,00 ***** 2.135,25
+31.836,60 42.705,02
+Chave de Acesso da NFS-e Nacional: 17210001213019295000270202600000123826110371271676`
+const DANFE_63 = `Recebemos de CHC SOLUCOES os produtos
+NF-e Nº 000.000.063 DATA DO RECEBIMENTO Série 001 DANFE Documento Auxiliar da Nota Fiscal Eletrônica
+CHAVE DE ACESSO 5326 1031 3029 0700 0139 5500 1000 0000 6311 5862 5875
+DESTINATÁRIO / REMETENTE NOME / RAZÃO SOCIAL CNPJ / CPF DATA DA EMISSÃO
+INSTITUTO FEDERAL 10.742.006/0003-50 13/10/2026
+DATA DA SAÍDA 20/10/2026
+CÁLCULO DO IMPOSTO BASE DE CÁLCULO DO ICMS VALOR DO ICMS VALOR TOTAL DOS PRODUTOS
+0,00 0,00 0,00 0,00 1.995,00
+VALOR DO FRETE DESCONTO VALOR TOTAL DA NOTA
+0,00 0,00 0,00 0,00 1.995,00
+TRANSPORTADOR / VOLUMES TRANSPORTADOS`
+const FATURA = `FATURA
+Nº FATURA EMISSÃO VALOR Nº DE ORDEM VENCIMENTO
+2094 18/10/2026 R$ 4.299,28 2094 30/10/2026
+RESUMO : TOTAL DA FATURA Nº 2094 R$ 4.299,28`
+const NFSE_NACIONAL = `DANFSe v2.0 Documento Auxiliar da NFS-e
+CHAVE DE ACESSO DA NFS-e 17210002215267066000110000000000012126110406694662
+NÚMERO DA NFS-e 121 COMPETÊNCIA DA NFS-e 03/11/2026
+DATA E HORA DA EMISSÃO DA NFS-e 03/11/2026 09:38:40 NÚMERO DA DPS 27
+referente 01/10/2026 a 31/10/2026 . Processo N° 23236.017220/2025-71 VALOR 3.589,00
+VALOR DA OPERAÇÃO / SERVIÇO R$ 3.589,00
+Simples Nacional na Data de Competência Optante - Microempreendedor Individual`
+
+test('instrumento de cobrança (4a): NFS-e de Palmas: número pela chave, período pelo texto, valor bruto', () => {
+  const nota = ic.lerNotaParaIc(NFSE_PALMAS)
+  assert.equal(nota.modelo, 'nfse')
+  assert.equal(nota.tipoInstrumento, 'Nota Fiscal')
+  assert.equal(nota.emissao, '11/11/2026')
+  assert.equal(nota.numero, '1238')
+  assert.equal(nota.serie, '')
+  assert.equal(nota.chave, '')
+  assert.equal(ic.referenciaEmTexto(nota.referencia), '10/2026')
+  assert.equal(nota.referencia.origem, 'periodo')
+  assert.equal(nota.valor, '42.705,02')
+  assert.deepEqual(nota.faltando, [])
+})
+
+test('instrumento de cobrança (4a): DANFE/NF-e: número, série, chave de 44 números, emissão e total da nota', () => {
+  const nota = ic.lerNotaParaIc(DANFE_63)
+  assert.equal(nota.modelo, 'nfe')
+  assert.equal(nota.tipoInstrumento, 'Nota Fiscal Eletrônica')
+  assert.equal(nota.numero, '63')
+  assert.equal(nota.serie, '1')
+  assert.equal(nota.chave, '53261031302907000139550010000000631158625875')
+  assert.equal(nota.emissao, '13/10/2026')
+  assert.equal(nota.valor, '1.995,00')
+  assert.equal(ic.referenciaEmTexto(nota.referencia), '10/2026')
+  assert.equal(nota.referencia.origem, 'emissao')
+})
+
+test('instrumento de cobrança (4a): Fatura e NFS-e nacional (período em datas)', () => {
+  const fatura = ic.lerNotaParaIc(FATURA)
+  assert.deepEqual([fatura.modelo, fatura.tipoInstrumento, fatura.numero, fatura.emissao, fatura.valor], ['fatura', 'Fatura', '2094', '18/10/2026', '4.299,28'])
+  const nacional = ic.lerNotaParaIc(NFSE_NACIONAL)
+  assert.deepEqual([nacional.numero, nacional.emissao, nacional.valor, ic.referenciaEmTexto(nacional.referencia)], ['121', '03/11/2026', '3.589,00', '10/2026'])
+})
+
+test('instrumento de cobrança (4a): número da NFS-e nacional pela chave (com e sem o ano de Palmas)', () => {
+  assert.equal(ic.numeroDaChaveNfse('17210001213019295000270202600000123826110371271676'), '1238')
+  assert.equal(ic.numeroDaChaveNfse('52188051203817702000150000000085856526115850200990'), '858565')
+  assert.equal(ic.numeroDaChaveNfse('123'), '')
+})
+
+test('instrumento de cobrança (4a): período em outras escritas e quando faltam os dados', () => {
+  assert.equal(ic.referenciaEmTexto(ic.referenciaDaNota('PERÍODO: 25.08.26 a 25.09.26')), '09/2026')
+  assert.equal(ic.referenciaDaNota('PERÍODO: 25.08.26 a 25.09.26').viraMes, true)
+  assert.equal(ic.referenciaEmTexto(ic.referenciaDaNota('PERIODO DE 01/10/2026 A 31/10/2026 - CONTRATO 30/2023')), '10/2026')
+  assert.equal(ic.referenciaEmTexto(ic.referenciaDaNota('Competência 11/2026')), '11/2026')
+  assert.equal(ic.referenciaDaNota('nada', ''), null)
+  const vazia = ic.lerNotaParaIc('texto qualquer sem nota')
+  assert.equal(vazia.modelo, null)
+  assert.deepEqual(vazia.faltando, ['modelo da nota'])
+})
+
+test('instrumento de cobrança (4a): optante pelo Simples: Consulta primeiro, depois a nota, senão Não com aviso (F10)', () => {
+  const sim = 'Situação Atual Situação no Simples Nacional: Optante pelo Simples Nacional Situação no SIMEI: NÃO enquadrado'
+  const nao = 'Situação no Simples Nacional: NÃO optante pelo Simples Nacional Situação no SIMEI: NÃO enquadrado no SIMEI'
+  assert.equal(ic.optanteDaConsulta(sim), 'Sim')
+  assert.equal(ic.optanteDaConsulta(nao), 'Não')
+  assert.equal(ic.optanteDaConsulta('outro texto'), null)
+  assert.equal(ic.optanteDaNota('Optante do Simples Nacional.Trib. aprox. R$ 1.043,44'), 'Sim')
+  assert.equal(ic.optanteDaNota('DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL'), 'Sim')
+  assert.equal(ic.optanteDaNota('Simples Nacional na Data de Competência Não Optante'), 'Não')
+  assert.deepEqual(ic.optanteDoPagamento(nao, 'Optante do Simples Nacional'), { valor: 'Não', origem: 'consulta' })
+  assert.deepEqual(ic.optanteDoPagamento('', 'Optante do Simples Nacional'), { valor: 'Sim', origem: 'nota' })
+  assert.deepEqual(ic.optanteDoPagamento('', NFSE_PALMAS), { valor: 'Não', origem: 'nenhuma' })
+})
+
+test('instrumento de cobrança (4a): resumo da nota para a janela (linhas e avisos amarelos)', () => {
+  const bom = ic.resumoDaNota(ic.lerNotaParaIc(NFSE_PALMAS), { valor: 'Não', origem: 'consulta' }, { numeroDaArvore: '1238', valoresDoAteste: ['42.705,02'] })
+  assert.deepEqual(bom.avisos, [])
+  assert.deepEqual(bom.linhas.map(linha => linha[0]), ['Tipo', 'Emissão', 'Número', 'Mês de referência', 'Valor', 'Optante pelo Simples'])
+  const ruim = ic.resumoDaNota(ic.lerNotaParaIc(DANFE_63), { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: '64', valoresDoAteste: ['1.079,00'] })
+  const textos = ruim.avisos.map(aviso => aviso.texto).join(' | ')
+  assert.match(textos, /número lido da nota \(63\).*\(64\)/)
+  assert.match(textos, /valor lido da nota \(R\$ 1\.995,00\).*1\.079,00/)
+  assert.match(textos, /usei o mês da emissão/)
+  assert.match(textos, /optante pelo Simples Nacional/)
+  assert.ok(ruim.avisos.every(aviso => aviso.nivel === 'amarelo'))
+  // Número e valor que a nota não deu vêm do nome na árvore e do ateste.
+  const sem = ic.resumoDaNota({ modelo: 'nfse', tipoInstrumento: 'Nota Fiscal', emissao: '01/11/2026', numero: '', valor: '', referencia: { mes: 10, ano: 2026, origem: 'periodo' }, faltando: ['número', 'valor'] }, { valor: 'Sim', origem: 'nota' }, { numeroDaArvore: '5', valoresDoAteste: ['9,00'] })
+  assert.deepEqual(sem.linhas.slice(2, 3), [['Número', '5']])
+  assert.deepEqual(sem.avisos, [])
+  assert.equal(ic.resumoDaNota({ modelo: null, faltando: ['modelo da nota'] }, null).linhas.length, 0)
+})
+
+test('instrumento de cobrança (4a): Fatura Agrupada de água (valor sem ponto de milhar, número no rótulo)', () => {
+  const texto = `Fatura Agrupada CIA DE SANEAMENTO DO TOCANTINS Nome Endereço Nº da fatura Referência
+28942859 11/2026 IFTO - CAMPUS DE PALMAS
+Quantidade Total Água Total Esgoto Total da fatura 0.0 29430,00
+Vencimento 22/12/2026 Emissão 26/11/2026 08:44 Valor da Retenção 2781,13`
+  const nota = ic.lerNotaParaIc(texto)
+  assert.deepEqual([nota.modelo, nota.numero, nota.emissao, nota.valor, ic.referenciaEmTexto(nota.referencia)], ['fatura', '28942859', '26/11/2026', '29430,00', '11/2026'])
+})

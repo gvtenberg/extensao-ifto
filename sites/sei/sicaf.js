@@ -478,7 +478,7 @@
   }
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { lerDadosDaNota: (...args) => lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
   // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
   function linhasDoIc (fornecedor) {
     // v0.40.0 (spec documentos-do-cnpj): nota escolhida que já tem o Instrumento de Cobrança no processo.
@@ -893,6 +893,21 @@
     }
     const resultado = regras.conferirNota(texto, nota.ateste, { naoLeu })
     return { ...nota, ...resultado, cnpjEscolhido: resultado.cnpj }
+  }
+
+  // v0.41.0 (etapa 4a, spec instrumento-cobranca-preencher): dados da nota para o cadastro do Instrumento de Cobrança
+  // e se a empresa é optante (Consulta Simples Nacional do processo; sem ela, o texto da nota). Só leitura.
+  async function lerDadosDaNota (nota, lida) {
+    const texto = await textoDoDocumento(nota)
+    const dados = regrasIc.lerNotaParaIc(texto)
+    const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
+    let textoConsulta = ''
+    const consultas = regras.trechoPendente(lida.documentos).filter(doc => regras.tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
+    for (const doc of consultas) {
+      const cnpjs = await cnpjsDoDocumento(doc)
+      if (raiz && cnpjs && cnpjs.some(cnpj => regras.raizDoCnpj(cnpj) === raiz)) { textoConsulta = await textoDoDocumento(doc).catch(() => ''); break }
+    }
+    return regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] })
   }
 
   // Janela com cada nota: CNPJ (ou escolha), avisos vermelhos e amarelos. Vermelho pede um segundo clique.

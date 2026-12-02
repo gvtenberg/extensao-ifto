@@ -768,3 +768,9 @@ F: Faça o teste com a sessão do Contratos.gov.br fechada (sem login).
 E: O site cai na entrada, a extensão clica em "Entrar com gov.br" e, na página do gov.br, em SerproID (só com a opção ligada nas configurações; QR code e código são seus). Depois do login a aba volta sozinha à lista e o CNPJ é pesquisado.
 F: Repita com o site na UASG errada (ou com um CNPJ sem contrato).
 E: O quadro diz que o contrato pode ser de outra UASG e que é preciso trocar a unidade no site; depois de trocar, "Procurar de novo" acha o contrato.
+### T352 – Instrumento de Cobrança: o que a extensão leu da nota (v0.41.0)
+> Antes: "Instrumento de Cobrança" ligado nas configurações; processo com contrato salvo, nota e ateste. Nada é preenchido no site nesta etapa.
+F: No processo, clique em "Instrumento de Cobrança" e escolha a nota (teste com uma NFS-e, uma NF-e/DANFE e uma Fatura, em processos diferentes).
+E: Na janela, depois dos avisos, aparece "O que li da nota para o cadastro:" com Tipo, Emissão, Número, Série (NF-e), Chave (NF-e), Mês de referência, Valor e Optante pelo Simples, todos iguais à nota. O que não deu para ler vem num aviso amarelo.
+F: Compare o Valor com o da nota (na fatura de água "Fatura Agrupada", deve ser o "Total da fatura").
+E: O valor e o mês de referência (o do período escrito na nota) conferem; sem Consulta do Simples no processo, o Optante sai do texto da nota ou "Não" com aviso amarelo.
