@@ -5,6 +5,7 @@
 // v0.18.0 (pedido de 13/11/2026): na CGOC, um botão "Incluir SICAF, Simples e Anexo"; nas outras unidades,
 // dois: "Incluir SICAF" e "Incluir Simples Nacional".
 // v0.26.10 (pedido de 19/11/2026, T62): nas outras unidades só "Incluir SICAF" (licitação não usa o Simples).
+// v0.40.0 (spec documentos-do-cnpj): um botão só, com os documentos escolhidos nas configurações (D1–D3).
 (async function () {
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
@@ -18,7 +19,7 @@
     if (hospedeiro) hospedeiro.remove()
     hospedeiro = null
   }
-  function mostrar (cnpj, retangulo, cgoc) {
+  function mostrar (cnpj, retangulo, documentos) {
     esconder()
     hospedeiro = document.createElement('div')
     hospedeiro.dataset.extensaoIfto = 'cnpj-selecionado'
@@ -33,32 +34,38 @@
       button:hover { background: #E7F2EA; }
       .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
     `
-    const opcoesDoBotao = cgoc
-      ? [['tudo', 'Incluir SICAF, Simples e Anexo', 'Buscar o SICAF e o Simples Nacional do CNPJ ']]
-      : [['sicaf', 'Incluir SICAF', 'Buscar o SICAF do CNPJ ']]
+    // v0.40.0 (spec documentos-do-cnpj, D1): um botão só. Um documento ligado nas configurações = vai direto
+    // ("Incluir SICAF"); mais de um = "Incluir documentos", que abre a janela com as caixas.
+    const texto = regras.textoDoBotaoCnpj(documentos)
     const caixa = document.createElement('div')
     caixa.className = 'botoes'
-    for (const [quais, texto, dica] of opcoesDoBotao) {
-      const botao = document.createElement('button')
-      botao.type = 'button'
-      const marca = document.createElement('span')
-      marca.className = 'marca'
-      marca.textContent = 'IFTO'
-      botao.append(marca, ' ' + texto)
-      botao.title = dica + regras.formatarCnpj(cnpj)
-      // mousedown não pode apagar a seleção antes do clique.
-      botao.addEventListener('mousedown', evento => evento.preventDefault())
-      botao.addEventListener('click', () => {
-        esconder()
-        navegador.runtime.sendMessage({ tipo: 'sicafCnpj', cnpj, quais, origem: 'selecao' })
-      })
-      caixa.append(botao)
-    }
+    const botao = document.createElement('button')
+    botao.type = 'button'
+    const marca = document.createElement('span')
+    marca.className = 'marca'
+    marca.textContent = 'IFTO'
+    botao.append(marca, ' ' + texto)
+    botao.title = (documentos.length === 1 ? texto : 'Escolher os documentos a incluir') + ' do CNPJ ' + regras.formatarCnpj(cnpj)
+    // mousedown não pode apagar a seleção antes do clique.
+    botao.addEventListener('mousedown', evento => evento.preventDefault())
+    botao.addEventListener('click', () => {
+      esconder()
+      navegador.runtime.sendMessage({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() })
+    })
+    caixa.append(botao)
     const topo = Math.min(retangulo.bottom + 6, window.innerHeight - 34)
-    const esquerda = Math.min(Math.max(retangulo.left, 4), window.innerWidth - (cgoc ? 250 : 140))
+    const esquerda = Math.min(Math.max(retangulo.left, 4), window.innerWidth - 200)
     Object.assign(caixa.style, { top: Math.max(topo, 4) + 'px', left: Math.max(esquerda, 4) + 'px' })
     raiz.append(estilo, caixa)
     document.documentElement.append(hospedeiro)
+  }
+
+  // v0.40.0 (spec documentos-do-cnpj, D8, D12, D13): o documento onde o CNPJ foi selecionado (ateste ou nota),
+  // para a página principal achar as notas e o nome da empresa. Endereço com o número do documento e o texto.
+  function ondeFoiSelecionado () {
+    if (window.top === window) return {}
+    const texto = document.body ? String(document.body.innerText || '').slice(0, 30000) : ''
+    return { endereco: location.href, textoDoDocumento: texto }
   }
 
   // v0.16.0: unidade aberta no SEI (quadro principal, mesmo site). "Automática" = botão só na CGOC.
@@ -72,15 +79,16 @@
   }
 
   function conferir () {
-    const unidade = unidadeAberta()
-    if (!regras.funcaoLigada(opcoes.incluirSicaf, unidade)) { esconder(); return }
+    // v0.40.0 (D2, D3): as configurações decidem, em qualquer unidade; nada marcado = nenhum botão.
+    const documentos = regras.documentosDoCnpj(opcoes, unidadeAberta())
+    if (!documentos.length) { esconder(); return }
     const selecao = window.getSelection()
     const texto = selecao && selecao.rangeCount ? selecao.toString() : ''
     const achado = texto.length <= 40 ? regras.cnpjDaSelecao(texto) : null
     if (!achado || !achado.valido) { esconder(); return }
     const retangulo = selecao.getRangeAt(0).getBoundingClientRect()
     if (!retangulo.width && !retangulo.height) { esconder(); return }
-    mostrar(achado.cnpj, retangulo, regras.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica')
+    mostrar(achado.cnpj, retangulo, documentos)
   }
 
   let espera = null

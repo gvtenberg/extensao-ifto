@@ -21,6 +21,12 @@
   const { criar } = janela
 
   let opcoes = await configuracoes.lerConfiguracoes()
+  // v0.40.0 (spec documentos-do-cnpj, D4): quem atualizou e ainda não escolheu os documentos do CNPJ selecionado
+  // fica com os mesmos de antes, gravados uma vez (aqui a unidade aberta é conhecida).
+  if (!opcoes.documentosCnpj) {
+    opcoes = { ...opcoes, documentosCnpj: regras.documentosEmTexto(regras.documentosDoCnpj(opcoes, unidade)) }
+    await configuracoes.gravarConfiguracoes({ ...(await configuracoes.lerConfiguracoes()), documentosCnpj: opcoes.documentosCnpj })
+  }
   // v0.13.0: busca em andamento (fornecedores pedidos e situação do processo) e a janela que espera o SICAF.
   let pedidoAtual = null
   let janelaDaBusca = null
@@ -45,28 +51,42 @@
     }
     if (recado.tipo !== 'sicafCnpj') return
     responder({ recebido: true })
-    // v0.16.0 (decidido em 13/11/2026): "Automática" = só na CGOC; nas outras unidades, "Sempre ligada".
-    if (!regras.funcaoLigada(opcoes.incluirSicaf, unidade)) {
+    // v0.40.0 (spec documentos-do-cnpj, D2, D3): os documentos escolhidos nas configurações, em qualquer unidade
+    // (antes: "Automática" só na CGOC). Nada marcado = nada a fazer.
+    const documentos = regras.documentosDoCnpj(opcoes, unidade)
+    if (!documentos.length) {
       janela.abrir({
-        titulo: 'Buscar SICAF',
-        conteudo: [criar('p', { textContent: 'Nesta unidade a busca do SICAF está desligada. Para usar, abra as configurações da extensão e, em "SICAF e Simples Nacional", escolha "Sempre ligada".' })],
-        botoes: [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
+        titulo: 'Incluir documentos do CNPJ',
+        conteudo: [criar('p', { textContent: 'Nenhum documento está marcado para o CNPJ selecionado. Para usar, abra as configurações da extensão e, em "Ao selecionar um CNPJ no SEI, mostrar", marque os documentos que você quer incluir.' })],
+        botoes: [
+          { texto: 'Abrir configurações', aoClicar: j => { j.fechar(); pedirAoFundo({ tipo: 'abrirConfiguracoes' }) } },
+          { texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }
+        ]
       })
       return
     }
-    // Seleção: o botão escolhido; menu do botão direito: tudo na CGOC, só o SICAF nas outras unidades.
-    // v0.26.10: "Sempre ligada" = só o Sicaf, também na CGOC.
-    const padrao = regras.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica' ? 'tudo' : 'sicaf'
-    const quais = ['tudo', 'sicaf', 'simples'].includes(recado.quais) ? recado.quais : padrao
-    janelaDoCnpj(recado.cnpj ? regras.formatarCnpj(recado.cnpj) : recado.texto || '', quais)
+    const contexto = { origem: recado.origem, endereco: recado.endereco || '', textoDoDocumento: recado.textoDoDocumento || '' }
+    // D1: botão da seleção com um documento só vai direto, sem a janela das caixas.
+    if (recado.origem === 'selecao' && recado.cnpj && recado.valido && documentos.length === 1) {
+      const aberta = janela.abrir({ titulo: regras.textoDoBotaoCnpj(documentos), conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] })
+      buscarCnpj(recado.cnpj, aberta, oQueDos(documentos), contexto)
+      return
+    }
+    janelaDoCnpj(recado.cnpj ? regras.formatarCnpj(recado.cnpj) : recado.texto || '', documentos, contexto)
   })
 
-  // v0.18.0: textos de cada pedido.
-  const TITULOS = { tudo: 'Incluir SICAF, Simples e Anexo', sicaf: 'Incluir SICAF', simples: 'Incluir Simples Nacional' }
+  // v0.18.0: textos de cada pedido. v0.40.0: "tudo" = mais de um documento.
+  const TITULOS = { tudo: 'Incluir documentos', sicaf: 'Incluir SICAF', simples: 'Incluir Simples Nacional' }
   const BUSCAR = { tudo: 'Buscar SICAF e Simples', sicaf: 'Buscar no SICAF', simples: 'Buscar no Simples Nacional' }
+  // v0.40.0 (spec documentos-do-cnpj): documentos escolhidos → caixas da busca (as mesmas da janela das notas).
+  const oQueDos = documentos => ({ sicaf: documentos.includes('sicaf'), simples: documentos.includes('simples'), tcu: documentos.includes('tcu'), anexo: documentos.includes('ic') })
+  const quaisDo = oQue => oQue.sicaf && !oQue.simples && !oQue.tcu && !oQue.anexo ? 'sicaf' : oQue.simples && !oQue.sicaf && !oQue.tcu && !oQue.anexo ? 'simples' : 'tudo'
 
   // Janela com o campo do CNPJ (já preenchido quando veio da seleção); confere os dígitos.
-  function janelaDoCnpj (textoInicial, quais) {
+  // v0.40.0 (spec documentos-do-cnpj, D1, D6, D7): a mesma janela para a seleção, o menu do botão direito e o
+  // botão "Incluir SICAF" da barra. Com mais de um documento nas configurações, uma caixa para cada um, todas
+  // marcadas no início (desmarcar vale só desta vez).
+  function janelaDoCnpj (textoInicial, documentos, contexto = {}) {
     const campo = criar('input', { type: 'text', value: textoInicial || '', placeholder: '00.000.000/0000-00' })
     const aviso = criar('p', { className: 'aviso', hidden: true })
     const conferirCampo = () => {
@@ -80,12 +100,32 @@
     }
     // v0.37.0 (T271): a extensão põe pontos, barra e hífen enquanto a pessoa digita.
     campo.addEventListener('input', () => { campo.value = regras.mascaraCnpj(campo.value); conferirCampo() })
+    const caixas = documentos.length > 1 ? documentos.map(documento => [documento, criar('input', { type: 'checkbox', checked: true })]) : []
+    const avisoCaixas = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Marque pelo menos um documento.' })
+    const escolhidos = () => caixas.length ? caixas.filter(([, caixa]) => caixa.checked).map(([documento]) => documento) : documentos
+    const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso]
+    if (caixas.length) {
+      conteudo.push(
+        criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }),
+        ...caixas.map(([documento, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento]])),
+        avisoCaixas
+      )
+    }
     const aberta = janela.abrir({
-      titulo: TITULOS[quais],
-      conteudo: [criar('label', {}, ['CNPJ do fornecedor (digite ou cole)', campo]), aviso],
+      titulo: caixas.length ? 'Incluir documentos do CNPJ' : regras.textoDoBotaoCnpj(documentos),
+      conteudo,
       botoes: [
         { texto: 'Cancelar', aoClicar: j => j.fechar() },
-        { texto: BUSCAR[quais], tipo: 'principal', aoClicar: j => { const cnpj = conferirCampo(); if (cnpj) buscarCnpj(cnpj, j, quais) } }
+        {
+          texto: 'Incluir',
+          tipo: 'principal',
+          aoClicar: j => {
+            const lista = escolhidos()
+            avisoCaixas.hidden = lista.length > 0
+            const cnpj = conferirCampo()
+            if (cnpj && lista.length) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos })
+          }
+        }
       ]
     })
     campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') aberta.botoes[1].click() })
@@ -96,27 +136,34 @@
 
   // v0.13.0: CNPJ escolhido vai direto para o SICAF.
   // v0.18.2: com um processo aberto, confere antes o que já está nele (Sicaf e Consulta deste CNPJ).
-  async function buscarCnpj (cnpj, aberta, quais) {
-    const grupo = { cnpj, nome: '', notas: [], precisaSicaf: quais !== 'simples', precisaSimples: quais !== 'sicaf' }
+  // v0.40.0 (spec documentos-do-cnpj): oQue = documentos escolhidos ({ sicaf, simples, tcu, anexo }), como nas caixas
+  // da janela das notas; SICAF, Simples e TCU entram no fim do processo (D11).
+  async function buscarCnpj (cnpj, aberta, oQue, contexto = {}) {
+    const quais = quaisDo(oQue)
+    const grupo = { cnpj, nome: '', notas: [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
     const lida = await arvoreDoTrecho()
-    if (lida) {
+    if (lida && (oQue.sicaf || oQue.simples)) {
       aberta.trocarConteudo([criar('p', { textContent: 'Conferindo o que já está no processo…' })])
       const existentes = await jaNoProcesso(lida)
       if (existentes.cnpjsComSicaf.has(cnpj)) grupo.precisaSicaf = false
       if (existentes.raizesComConsulta.has(regras.raizDoCnpj(cnpj))) grupo.precisaSimples = false
-      if (!grupo.precisaSicaf && !grupo.precisaSimples && quais !== 'tudo') {
-        aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: (quais === 'sicaf' ? 'O Sicaf' : 'A Consulta do Simples Nacional') + ' deste CNPJ já está no processo, depois da última Folha de Encaminhamento. Nada a incluir.' })])
+      if (!grupo.precisaSicaf && !grupo.precisaSimples && !oQue.tcu && !oQue.anexo) {
+        const textos = { sicaf: 'O Sicaf deste CNPJ já está', simples: 'A Consulta do Simples Nacional deste CNPJ já está', tudo: 'O Sicaf e a Consulta do Simples Nacional deste CNPJ já estão' }
+        aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: textos[quais] + ' no processo, depois da última Folha de Encaminhamento. Nada a incluir.' })])
         aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
         return
       }
-      if (!grupo.precisaSicaf && !grupo.precisaSimples) {
-        // Na CGOC ainda pode faltar o Anexo das notas: segue sem abrir os sites.
-        mostrarResultadoDoSicaf([{ ...grupo, nomeNoSicaf: '', avisos: [], pediuSicaf: false, pediuSimples: false }], { grupos: [grupo], quais })
-        aberta.fechar()
-        return
-      }
     }
-    buscarNoSicaf([grupo], null, aberta, quais, () => janelaDoCnpj(regras.formatarCnpj(cnpj), quais))
+    const voltar = () => janelaDoCnpj(regras.formatarCnpj(cnpj), contexto.documentos || regras.documentosDoCnpj(opcoes, unidade), contexto)
+    if (!grupo.precisaSicaf && !grupo.precisaSimples) {
+      // Nada a buscar no SICAF nem no Simples: segue sem abrir os sites (TCU e Instrumento de Cobrança).
+      aberta.fechar()
+      mostrarResultadoDoSicaf([{ ...grupo, nomeNoSicaf: '', avisos: [], pediuSicaf: false, pediuSimples: false }], { grupos: [grupo], quais, oQue, voltar })
+      return
+    }
+    // Textos da busca pelos sites abertos (SICAF, Simples ou os dois).
+    const sites = grupo.precisaSicaf && grupo.precisaSimples ? 'tudo' : grupo.precisaSicaf ? 'sicaf' : 'simples'
+    buscarNoSicaf([grupo], null, aberta, sites, voltar, oQue)
   }
 
   // ---------- Busca no SICAF (v0.13.0) ----------
@@ -371,9 +418,10 @@
   async function mostrarResultadoDoSicaf (fornecedores, pedido) {
     const quais = (pedido && pedido.quais) || (regras.ehCgoc(unidade) ? 'tudo' : 'sicaf')
     const lida = await arvoreDoTrecho()
-    if (pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida) await buscarIcs(fornecedores, lida.numero)
-    // CNPJ escolhido na CGOC: as notas pendentes desse fornecedor ganham o Anexo.
-    if (quais === 'tudo' && lida && !(pedido && pedido.resultado)) {
+    // CNPJ escolhido: as notas pendentes desse fornecedor ganham o Anexo. v0.40.0 (spec documentos-do-cnpj): só
+    // com "Instrumento de Cobrança" marcado; as notas são lidas antes da busca do Instrumento no site.
+    const querAnexo = pedido && pedido.oQue ? pedido.oQue.anexo : quais === 'tudo'
+    if (querAnexo && lida && !(pedido && pedido.resultado)) {
       try {
         const analise = await analisar()
         for (const fornecedor of fornecedores) {
@@ -383,6 +431,7 @@
         console.warn('[extensão IFTO] Não consegui ler as notas do processo:', erro.message)
       }
     }
+    if (pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida) await buscarIcs(fornecedores, lida.numero)
     // v0.18.2: última conferência, com a árvore de agora: Sicaf ou Consulta que já está no processo com o
     // CNPJ deste fornecedor não é incluído de novo.
     const existentes = lida ? await jaNoProcesso(lida) : null
@@ -514,7 +563,9 @@
   // v0.15.0: "Sempre ligada": botão "Incluir SICAF" em qualquer unidade, com um processo aberto (digitar ou
   // colar o CNPJ). Fora da CGOC inclui só o Sicaf com o PDF; na CGOC, também Consulta e Anexo.
   const ID_INCLUIR = 'incluir-sicaf'
-  barra.botao(ID_INCLUIR, { texto: 'Incluir SICAF', titulo: 'Buscar o SICAF de um CNPJ e incluir o PDF neste processo', ordem: 16, aoClicar: () => janelaDoCnpj('', 'sicaf') })
+  barra.botao(ID_INCLUIR, { texto: 'Incluir SICAF', titulo: 'Buscar o SICAF de um CNPJ e incluir o PDF neste processo', ordem: 16, aoClicar: () => janelaDoCnpj('', documentosDaBarra()) })
+  // v0.40.0 (D7): a mesma janela da seleção; nada marcado nas configurações = só o SICAF, como antes.
+  const documentosDaBarra = () => { const lista = regras.documentosDoCnpj(opcoes, unidade); return lista.length ? lista : ['sicaf'] }
   const desenharIncluir = () => barra.mostrar(ID_INCLUIR, opcoes.incluirSicaf === 'sempre')
 
   const ID = 'sicaf'

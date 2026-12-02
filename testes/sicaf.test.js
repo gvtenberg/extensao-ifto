@@ -485,3 +485,31 @@ test('caixas: nomes na árvore e texto do botão', () => {
   assert.equal(sicaf.textoDaBusca(notas, { tcu: true, anexo: true }), 'Buscar TCU de 1 empresa (2 notas)')
   assert.equal(sicaf.textoDaBusca(notas, {}), 'Marque o que incluir')
 })
+
+// v0.40.0 (spec documentos-do-cnpj, D2–D5)
+test('documentosDoCnpj: escolha das configurações vale em qualquer unidade', () => {
+  const outra = 'GLIC/GAC/DAP/PAL/REI/IFTO'
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'tcu,sicaf', incluirSicaf: 'desligada' }, outra), ['sicaf', 'tcu'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'nenhum', incluirSicaf: 'sempre' }, outra), [])
+  // Instrumento de Cobrança só com a função ligada (D5).
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'sicaf,ic', instrumentoCobranca: false }, outra), ['sicaf'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'sicaf,ic', instrumentoCobranca: true }, outra), ['sicaf', 'ic'])
+})
+
+test('documentosDoCnpj: quem atualizou continua com os documentos de antes (D4)', () => {
+  const cgoc = 'CGOC/GAC/DAP/PAL/REI/IFTO'
+  const outra = 'GLIC/GAC/DAP/PAL/REI/IFTO'
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica', instrumentoCobranca: true }, cgoc), ['sicaf', 'simples', 'ic'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica' }, cgoc), ['sicaf', 'simples'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica' }, outra), [])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'sempre' }, cgoc), ['sicaf'])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'desligada' }, cgoc), [])
+})
+
+test('documentosEmTexto e textoDoBotaoCnpj (D1)', () => {
+  assert.equal(sicaf.documentosEmTexto(['tcu', 'sicaf']), 'sicaf,tcu')
+  assert.equal(sicaf.documentosEmTexto([]), 'nenhum')
+  assert.equal(sicaf.textoDoBotaoCnpj(['sicaf']), 'Incluir SICAF')
+  assert.equal(sicaf.textoDoBotaoCnpj(['sicaf', 'simples']), 'Incluir documentos')
+  assert.equal(sicaf.textoDoBotaoCnpj([]), '')
+})

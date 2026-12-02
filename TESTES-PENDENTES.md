@@ -731,3 +731,17 @@ E: Aparecem só 4 botões (SICAF, Simples Nacional, Consulta TCU, Instrumento de
 ### T341 – Pausas de 1 segundo na busca do SICAF (v0.40.0)
 F: Faça uma busca do SICAF de uma nota, do login até o PDF.
 E: A busca fica mais rápida e termina com o PDF. Se aparecer "Sessão expirada" ou "falha do sistema" mais de uma vez, comente no cartão (as pausas voltam a ser maiores).
+
+## Documentos do CNPJ selecionado
+### T342 – Configurações: documentos ao selecionar um CNPJ (v0.40.0)
+F: Configurações › SICAF e Simples › "Ao selecionar um CNPJ no SEI, mostrar": veja o que já vem marcado. Marque só "SICAF" e selecione um CNPJ num documento do SEI; depois marque também "Consulta do Simples Nacional" e selecione de novo; por fim desmarque tudo e selecione de novo.
+E: Na CGOC (que usava "Automática") já vêm marcados SICAF e Simples (e Instrumento de Cobrança, se essa opção estava ligada). Só SICAF: o botão ao lado do CNPJ diz "Incluir SICAF". Dois marcados: "Incluir documentos". Nada marcado: nenhum botão aparece.
+### T343 – Instrumento de Cobrança liga junto (v0.40.0)
+F: Com "Instrumento de Cobrança (Contratos.gov.br)" desligado, marque "Instrumento de Cobrança" em "Ao selecionar um CNPJ no SEI, mostrar". Depois desligue "Instrumento de Cobrança (Contratos.gov.br)".
+E: Ao marcar, o navegador pede o acesso ao Contratos.gov.br e a opção "Instrumento de Cobrança (Contratos.gov.br)" fica ligada. Ao desligá-la, o "Instrumento de Cobrança" do CNPJ selecionado fica desmarcado.
+### T344 – Incluir SICAF e Simples de um ateste antigo (v0.40.0)
+F: Com SICAF, Simples e Consulta TCU marcados nas configurações, abra um ateste que está antes da última Folha de Encaminhamento, selecione o CNPJ da empresa e clique em "Incluir documentos". Desmarque "Consulta TCU" e clique em "Incluir".
+E: A janela mostra o CNPJ e uma caixa para cada documento, todas marcadas. Depois da busca, Sicaf e Consulta do Simples entram no fim do processo; a Consulta TCU não. Abrindo a janela de novo, as três caixas voltam marcadas.
+### T345 – Mesma janela no botão da barra e no menu do PDF (v0.40.0)
+F: Com "Sempre ligada", clique em "Incluir SICAF" na barra da extensão. Depois, num PDF aberto no navegador, selecione um CNPJ, clique com o botão direito e escolha "Incluir documentos deste CNPJ".
+E: As duas abrem a janela com o campo do CNPJ e as caixas dos documentos marcados nas configurações (só o campo, se houver um só documento).

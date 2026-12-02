@@ -331,9 +331,18 @@
         <h2>SICAF e Simples Nacional</h2>
         <div class="cartao">
           <!-- v0.26.10 (pedido de 19/11/2026, T62): texto mais claro; cada opção diz para quem é. -->
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="automatica"><span><strong>Automática</strong> – indicada para a CGOC (pagamento de notas fiscais e faturas). Com um processo aberto, o botão "1 empresa sem SICAF ou Simples – Buscar" aparece quando há notas ou faturas sem esses documentos. A busca é feita uma vez por empresa (CNPJ); após a sua confirmação, a extensão inclui no processo o SICAF e a consulta do Simples Nacional de cada empresa e um Instrumento de Cobrança em branco para cada nota ou fatura. Ao selecionar um CNPJ, aparece o botão "Incluir SICAF, Simples e Anexo". Nas demais unidades, a função fica oculta.</span></label>
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="sempre"><span><strong>Sempre ligada</strong> – indicada para as demais unidades (por exemplo, a licitação), sem depender de nota fiscal. Com um processo aberto, o botão "Incluir SICAF" aparece no alto da página: informe o CNPJ da empresa e a extensão inclui o SICAF no processo. O mesmo botão aparece ao selecionar um CNPJ em uma página do SEI.</span></label>
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="desligada"><span><strong>Desligada</strong> – nenhum botão do SICAF é exibido.</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="automatica"><span><strong>Automática</strong> – indicada para a CGOC (pagamento de notas fiscais e faturas). Com um processo aberto, o botão "1 empresa sem SICAF ou Simples – Buscar" aparece quando há notas ou faturas sem esses documentos. A busca é feita uma vez por empresa (CNPJ); após a sua confirmação, a extensão inclui no processo o SICAF e a consulta do Simples Nacional de cada empresa e um Instrumento de Cobrança em branco para cada nota ou fatura. Nas demais unidades, a função fica oculta.</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="sempre"><span><strong>Sempre ligada</strong> – indicada para as demais unidades (por exemplo, a licitação), sem depender de nota fiscal. Com um processo aberto, o botão "Incluir SICAF" aparece no alto da página: informe o CNPJ da empresa e a extensão inclui no processo os documentos marcados em "Ao selecionar um CNPJ no SEI, mostrar" (só o SICAF, se nenhum estiver marcado).</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="desligada"><span><strong>Desligada</strong> – os botões acima não são exibidos.</span></label>
+        </div>
+        <div class="cartao">
+          <!-- v0.40.0 (spec documentos-do-cnpj, D1–D5): vale em qualquer unidade, independente da opção acima. -->
+          <h1>Ao selecionar um CNPJ no SEI, mostrar</h1>
+          <p class="apoio">Ao selecionar o CNPJ de uma empresa em qualquer página do SEI (por exemplo, no ateste ou na nota fiscal), aparece ao lado o botão "Incluir documentos": você escolhe quais documentos dessa empresa incluir no processo. Com um documento só marcado, o botão já mostra o nome dele (por exemplo, "Incluir SICAF"). Sem nenhum marcado, o botão não aparece.</p>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="sicaf"><span>SICAF</span></label>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="simples"><span>Consulta do Simples Nacional</span></label>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="tcu"><span>Consulta Consolidada do TCU</span></label>
+          <label class="opcao"><input type="checkbox" data-documento-cnpj="ic"><span>Instrumento de Cobrança (liga também a opção "Instrumento de Cobrança (Contratos.gov.br)", mais abaixo)</span></label>
         </div>
         <div class="cartao">
           <!-- v0.18.2: cópia de cada PDF na pasta Downloads, uma opção por documento. -->

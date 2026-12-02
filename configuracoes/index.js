@@ -154,16 +154,44 @@
   const { instrumentoCobranca: regrasIc } = globalThis.ExtensaoIFTO
   const caixaIc = document.getElementById('instrumentoCobranca')
   caixaIc.checked = Boolean(configuracoes.instrumentoCobranca)
-  caixaIc.addEventListener('change', async () => {
-    let ligar = caixaIc.checked
+  // v0.40.0 (spec documentos-do-cnpj, D2–D5): documentos ao selecionar um CNPJ. Ainda não escolhidos: os de antes
+  // (como na CGOC; o SEI grava a escolha certa da unidade na primeira vez que abre).
+  const regrasSicaf = globalThis.ExtensaoIFTO.sicaf
+  const caixasCnpj = [...document.querySelectorAll('[data-documento-cnpj]')]
+  const mostrarDocumentosCnpj = () => {
+    const lista = regrasSicaf.documentosDoCnpj(configuracoes, regrasSicaf.UNIDADE_CGOC)
+    for (const caixa of caixasCnpj) caixa.checked = lista.includes(caixa.dataset.documentoCnpj)
+  }
+  mostrarDocumentosCnpj()
+  const gravarDocumentosCnpj = () => {
+    configuracoes.documentosCnpj = regrasSicaf.documentosEmTexto(caixasCnpj.filter(caixa => caixa.checked).map(caixa => caixa.dataset.documentoCnpj))
+  }
+  // Ligar ou desligar o Instrumento de Cobrança (pede o acesso ao Contratos.gov.br na hora do clique).
+  async function ligarIc (ligar) {
     if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(() => false)
     caixaIc.checked = ligar
     configuracoes.instrumentoCobranca = ligar
+    // D5: a função desligada desmarca o Instrumento de Cobrança do CNPJ selecionado.
+    const caixaIcCnpj = caixasCnpj.find(caixa => caixa.dataset.documentoCnpj === 'ic')
+    if (!ligar && caixaIcCnpj.checked) { caixaIcCnpj.checked = false; gravarDocumentosCnpj() }
+    return ligar
+  }
+  for (const caixa of caixasCnpj) {
+    caixa.addEventListener('change', async () => {
+      // D5: marcar o Instrumento de Cobrança aqui liga também a função dele.
+      if (caixa.dataset.documentoCnpj === 'ic' && caixa.checked && !configuracoes.instrumentoCobranca) caixa.checked = await ligarIc(true)
+      gravarDocumentosCnpj()
+      await gravarConfiguracoes(configuracoes)
+      mostrarAviso()
+    })
+  }
+  caixaIc.addEventListener('change', async () => {
+    await ligarIc(caixaIc.checked)
     await gravarConfiguracoes(configuracoes)
     mostrarAviso()
   })
 
-  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca)')) {
+  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not([data-documento-cnpj])')) {
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked

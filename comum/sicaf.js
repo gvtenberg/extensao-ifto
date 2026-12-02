@@ -12,6 +12,32 @@
     return String(unidade || '').trim().toUpperCase() === UNIDADE_CGOC
   }
 
+  // v0.40.0 (spec documentos-do-cnpj, D2–D5): documentos oferecidos ao selecionar um CNPJ no SEI, escolhidos nas
+  // configurações em qualquer unidade. Gravado como texto ("sicaf,simples"; "nenhum" = nada; "" = ainda não
+  // escolhido). Ainda não escolhido (quem atualizou, D4): os mesmos documentos de antes (CGOC com "Automática":
+  // SICAF, Simples e Instrumento de Cobrança se a função estiver ligada; "Sempre ligada": só o SICAF).
+  // Instrumento de Cobrança só com a função dele ligada (D5).
+  const DOCUMENTOS_CNPJ = ['sicaf', 'simples', 'tcu', 'ic']
+  function documentosDoCnpj (opcoes, unidade) {
+    const gravado = String((opcoes && opcoes.documentosCnpj) || '').trim()
+    let lista
+    if (gravado) lista = gravado.split(',').map(item => item.trim())
+    else if (opcoes && opcoes.incluirSicaf === 'automatica' && ehCgoc(unidade)) lista = ['sicaf', 'simples', 'ic']
+    else if (opcoes && opcoes.incluirSicaf === 'sempre') lista = ['sicaf']
+    else lista = []
+    return DOCUMENTOS_CNPJ.filter(item => lista.includes(item) && (item !== 'ic' || Boolean(opcoes.instrumentoCobranca)))
+  }
+  function documentosEmTexto (lista) {
+    const escolhidos = DOCUMENTOS_CNPJ.filter(item => (lista || []).includes(item))
+    return escolhidos.length ? escolhidos.join(',') : 'nenhum'
+  }
+  const NOMES_DOCUMENTOS_CNPJ = { sicaf: 'SICAF', simples: 'Simples Nacional', tcu: 'Consulta TCU', ic: 'Instrumento de Cobrança' }
+  // D1: um documento só = o botão vai direto ("Incluir SICAF"); mais de um = "Incluir documentos" (janela).
+  function textoDoBotaoCnpj (lista) {
+    if (!lista || !lista.length) return ''
+    return lista.length === 1 ? 'Incluir ' + NOMES_DOCUMENTOS_CNPJ[lista[0]] : 'Incluir documentos'
+  }
+
   // ---------- CNPJ ----------
   const RAIZ_IFTO = '10742006'
   const CNPJ_CAMPUS_PALMAS = '10742006000350'
@@ -732,7 +758,7 @@
   const api = {
     nomeDoTcu,
     LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes,
-    UNIDADE_CGOC, CNPJ_CAMPUS_PALMAS, funcaoLigada, ehCgoc,
+    UNIDADE_CGOC, CNPJ_CAMPUS_PALMAS, funcaoLigada, ehCgoc, DOCUMENTOS_CNPJ, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj,
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,

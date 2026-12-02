@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** stage 1 done (v0.40.0)
 - **Requested on:** 01/12/2026 · **Deadline or priority:** same round as the Instrumento de Cobrança
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`, one version per round)
 
@@ -49,7 +49,7 @@ None open. All answered in the chat on 01/12/2026 (D1–D16 below).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Settings group (D2–D5, update kept as before), selection button and window with SICAF, Simples and TCU (D1, D3, D6), same window in the bar button and PDF menu (D7). Test: tick/untick in the settings and see the button change; none ticked = no button; add SICAF + Simples from a CNPJ in an old ateste before the last Folha.
+- [x] Stage 1 – Settings group (D2–D5, update kept as before), selection button and window with SICAF, Simples and TCU (D1, D3, D6), same window in the bar button and PDF menu (D7). Test: tick/untick in the settings and see the button change; none ticked = no button; add SICAF + Simples from a CNPJ in an old ateste before the last Folha.
 - [ ] Stage 2 – Instrumento de Cobrança from the selection (D8–D11): invoices from the ateste or the open invoice, SEI number field otherwise, search on Contratos.gov.br, PDF into the empty Anexo after confirmation or new Anexo. Test (critical, writes to the SEI): process 23236.012601/2024-82, CNPJ in the ateste of the Fatura.
 
 - [ ] Stage 3 – Company name (D12), "já tem" with the box unticked (D13, D14) and "Buscar a matriz" for a branch without SICAF in every SICAF search (D15). Test: CNPJ in the ateste of process 23236.012601/2024-82 shows the name and "já tem" for the Sicaf and the Consulta; a branch CNPJ without SICAF offers the head office.

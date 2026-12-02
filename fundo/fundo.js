@@ -17,10 +17,18 @@ if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalTh
 // ---------- Menu do botão direito ----------
 function criarMenu () {
   navegador.contextMenus.removeAll(() => {
-    navegador.contextMenus.create({ id: MENU, title: 'Buscar SICAF deste CNPJ', contexts: ['selection'], documentUrlPatterns: [SEI] })
+    // v0.40.0 (spec documentos-do-cnpj, D7): o menu abre a mesma janela dos documentos do CNPJ.
+    navegador.contextMenus.create({ id: MENU, title: 'Incluir documentos deste CNPJ', contexts: ['selection'], documentUrlPatterns: [SEI] })
   })
 }
 navegador.runtime.onInstalled.addListener(criarMenu)
+// v0.40.0 (D4): instalação nova começa sem nenhum documento para o CNPJ selecionado (quem atualiza mantém os de antes).
+navegador.runtime.onInstalled.addListener(async detalhes => {
+  if (!detalhes || detalhes.reason !== 'install') return
+  const configuracoes = globalThis.ExtensaoIFTO.configuracoes
+  const atuais = await configuracoes.lerConfiguracoes()
+  if (!atuais.documentosCnpj) await configuracoes.gravarConfiguracoes({ ...atuais, documentosCnpj: 'nenhum' })
+})
 navegador.runtime.onStartup.addListener(criarMenu)
 
 navegador.contextMenus.onClicked.addListener((info, aba) => {
