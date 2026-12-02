@@ -757,3 +757,6 @@ E: A janela mostra "Empresa: <nome do ateste>". SICAF e Simples vêm desmarcados
 ### T349 – Filial sem SICAF: buscar a matriz (v0.40.0)
 F: Selecione o CNPJ de uma filial (final diferente de 0001-xx) que não tem SICAF próprio e busque o SICAF (pela janela do CNPJ ou pela janela das notas). No resultado, clique em "Buscar a matriz …".
 E: O cartão da empresa mostra o erro do SICAF e o botão "Buscar a matriz" com o CNPJ da matriz (mesmos 8 primeiros números + 0001). Depois da busca, a mesma janela volta com o PDF do SICAF da matriz no lugar do que faltou e um aviso amarelo; o resto (Simples, TCU, Anexos) continua como estava, sem buscar de novo.
+### T350 – Configurações antes da primeira visita ao SEI (v0.40.0)
+F: Com a extensão recém-atualizada (sem escolha gravada para "Ao selecionar um CNPJ no SEI, mostrar"; ou apague essa escolha), abra as Configurações e veja o grupo do CNPJ; depois abra o SEI com as Configurações ainda abertas.
+E: Antes do SEI, as quatro caixas vêm desmarcadas com o aviso "Abra o SEI uma vez para ver aqui os documentos que você já usava…"; marcar uma caixa grava só o que está na tela e some com o aviso; ao abrir o SEI com a página aberta e sem escolha, as caixas se acertam sozinhas e o aviso some.

@@ -158,13 +158,19 @@
   // (como na CGOC; o SEI grava a escolha certa da unidade na primeira vez que abre).
   const regrasSicaf = globalThis.ExtensaoIFTO.sicaf
   const caixasCnpj = [...document.querySelectorAll('[data-documento-cnpj]')]
+  // v0.40.0 (revisão): ainda sem escolha gravada (atualizou e não abriu o SEI): tudo desmarcado e um aviso, em vez
+  // de mostrar um palpite que o primeiro clique gravaria. O clique grava exatamente o que está na tela.
+  const avisoDocumentosCnpj = document.getElementById('avisoDocumentosCnpj')
   const mostrarDocumentosCnpj = () => {
-    const lista = regrasSicaf.documentosDoCnpj(configuracoes, regrasSicaf.UNIDADE_CGOC)
+    const semEscolha = !String(configuracoes.documentosCnpj || '').trim()
+    avisoDocumentosCnpj.hidden = !semEscolha
+    const lista = semEscolha ? [] : regrasSicaf.documentosDoCnpj(configuracoes, regrasSicaf.UNIDADE_CGOC)
     for (const caixa of caixasCnpj) caixa.checked = lista.includes(caixa.dataset.documentoCnpj)
   }
   mostrarDocumentosCnpj()
   const gravarDocumentosCnpj = () => {
     configuracoes.documentosCnpj = regrasSicaf.documentosEmTexto(caixasCnpj.filter(caixa => caixa.checked).map(caixa => caixa.dataset.documentoCnpj))
+    avisoDocumentosCnpj.hidden = true
   }
   // Ligar ou desligar o Instrumento de Cobrança (pede o acesso ao Contratos.gov.br na hora do clique).
   async function ligarIc (ligar) {
@@ -234,6 +240,11 @@
     if (JSON.stringify(novas.contratosIc || []) !== JSON.stringify(configuracoes.contratosIc)) {
       configuracoes.contratosIc = novas.contratosIc || []
       document.querySelector('[data-config="contratosIc"]').value = regrasIc.contratosEmTexto(configuracoes.contratosIc)
+    }
+    // v0.40.0 (revisão): o SEI gravou a escolha da unidade com esta página aberta e ela ainda estava sem escolha.
+    if (novas.documentosCnpj && !String(configuracoes.documentosCnpj || '').trim()) {
+      configuracoes.documentosCnpj = novas.documentosCnpj
+      mostrarDocumentosCnpj()
     }
     for (const campo of document.querySelectorAll('[data-config^="direcao"]')) {
       const chave = campo.dataset.config

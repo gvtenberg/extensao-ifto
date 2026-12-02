@@ -552,6 +552,30 @@ test('notasDaSelecao: na própria nota; Anexo com PDF = já feito; outro documen
   assert.equal(sicaf.notasDaSelecao(arvoreDoCnpj, null, '14159957000190').tipo, 'outro')
 })
 
+test('notasDaSelecao: único item do ateste só vale sem CNPJ próprio (revisão)', () => {
+  const outro = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '11222333000181', atesteBeta)
+  assert.deepEqual(outro.notas, [])
+  assert.equal(outro.nome, '')
+  const semCnpj = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3.626 (3384844)')
+  const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '11222333000181', semCnpj)
+  assert.equal(lida.nome, 'EMPRESA BETA LTDA')
+  assert.equal(lida.notas.length, 1)
+})
+
+test('anexosDaNota: mesmo número, outra empresa não vale; mesma empresa ou sem nome vale (revisão)', () => {
+  const docs = [
+    { id: '20', rotulo: 'Anexo Instrumento de Cobrança NF nº 70 EMPRESA BETA (3500001)', temArquivo: true },
+    { id: '21', rotulo: 'Anexo Instrumento de Cobrança NF nº 71 (3500002)', temArquivo: true },
+    { id: '22', rotulo: 'Anexo Instrumento de Cobrança NF nº 72 EMPRESA BETA (3500003)', temArquivo: false, feitoNoSei: false }
+  ]
+  assert.equal(sicaf.anexosDaNota(docs, '70', 'EMPRESA GAMA LTDA').anexoFeito, false)
+  assert.equal(sicaf.anexosDaNota(docs, '72', 'EMPRESA GAMA LTDA').anexoSemPdf, null)
+  assert.equal(sicaf.anexosDaNota(docs, '70', 'EMPRESA BETA LTDA').anexoFeito, true)
+  assert.equal(sicaf.anexosDaNota(docs, '72', 'EMPRESA BETA LTDA').anexoSemPdf.id, '22')
+  assert.equal(sicaf.anexosDaNota(docs, '71', 'EMPRESA GAMA LTDA').anexoFeito, true)
+  assert.equal(sicaf.anexosDaNota(docs, '70', '').anexoFeito, true)
+})
+
 test('notaPeloNumeroSei (D8)', () => {
   assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3384844').id, '10')
   assert.equal(sicaf.notaPeloNumeroSei(arvoreDoCnpj, '3400200').naoENota, true)

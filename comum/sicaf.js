@@ -317,9 +317,16 @@
   }
   // D10: Anexos com o número da nota em toda a árvore (antes ou depois das Folhas). Com o PDF = o Instrumento
   // já está no processo (anexoFeito); sem PDF e com nome = recebe o PDF (anexoSemPdf, D11 pede confirmação).
-  function anexosDaNota (documentos, numeroIc) {
+  // v0.40.0 (revisão): com o nome da empresa nos dois lados, o Anexo também precisa ter o nome parecido (dois
+  // fornecedores podem ter a mesma nota número 70). Sem nome no Anexo ou na nota = só pelo número, como antes.
+  function anexosDaNota (documentos, numeroIc, fornecedor = '') {
+    const doAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')
+    const mesmaEmpresa = doc => {
+      const nome = lerRotuloDaNota(doAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
+      return !nome || !fornecedor || nomesParecidos(nome, fornecedor)
+    }
     const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
-      numeroDoIc(String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')) === numeroIc)
+      numeroDoIc(doAnexo(doc)) === numeroIc && mesmaEmpresa(doc))
     const anexoFeito = anexos.some(doc => doc.temArquivo)
     const anexoSemPdf = anexoFeito ? null : anexos.find(doc => !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim())) || null
     return { anexoFeito, anexoSemPdf }
@@ -328,7 +335,7 @@
   function notaDaArvore (documentos, doc, ateste = null) {
     const { numero, fornecedor } = lerRotuloDaNota(doc.rotulo)
     const numeroIc = numeroDoIc(doc.rotulo)
-    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc) }
+    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc, fornecedor) }
   }
   // D8, D12: onde o CNPJ foi selecionado. Ateste: as notas dessa empresa no ateste ("Número da nota fiscal:
   // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro
@@ -342,7 +349,8 @@
     if (tipo !== 'ateste') return { tipo: 'outro', doc: doc || null, nome: '', notas: [] }
     const itens = itensDoAteste || []
     let daEmpresa = itens.filter(item => item.cnpj && raizDoCnpj(item.cnpj) === raizDoCnpj(cnpj))
-    if (!daEmpresa.length && itens.length === 1) daEmpresa = itens
+    // v0.40.0 (revisão): o único item só vale quando não tem CNPJ; com outro CNPJ é de outra empresa.
+    if (!daEmpresa.length && itens.length === 1 && !itens[0].cnpj) daEmpresa = itens
     const notasNaArvore = (documentos || []).filter(outro => tipoNaArvore(outro.rotulo) === 'nota')
     const posicaoDoAteste = (documentos || []).indexOf(doc)
     const notas = []
@@ -361,7 +369,7 @@
         }
         // Nota que não está na árvore: o Anexo novo usa o número e o nome da empresa do ateste.
         const numeroIc = semZerosIc(numero)
-        notas.push({ id: 'ateste-' + (sei || numero), rotulo: '', link: '', sei, numero: semZerosIc(numero), numeroIc, fornecedor: item.empresa, ateste: item, cnpj: item.cnpj, daSelecao: true, ...anexosDaNota(documentos, numeroIc) })
+        notas.push({ id: 'ateste-' + (sei || numero), rotulo: '', link: '', sei, numero: semZerosIc(numero), numeroIc, fornecedor: item.empresa, ateste: item, cnpj: item.cnpj, daSelecao: true, ...anexosDaNota(documentos, numeroIc, item.empresa) })
       })
     }
     return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas }
