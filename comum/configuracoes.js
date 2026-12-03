@@ -105,6 +105,9 @@
     // "" = ainda não escolhido: os mesmos de antes, ver documentosDoCnpj em comum/sicaf.js). Instalação nova: "nenhum".
     documentosCnpj: '',
     contratosIc: Object.freeze([]),
+    // v0.42.0 (spec trocar-uasg-contratos, R3): UASGs do Contratos.gov.br que a pessoa usa (6 dígitos, vírgula ou espaço).
+    // Vazio = usar as que o site oferece na página "Mudar UG".
+    uasgsContratos: '',
     // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
     caixasPorProcesso: Object.freeze([]),
     unidades: Object.freeze([])

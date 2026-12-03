@@ -869,3 +869,25 @@ E: A cópia aparece na árvore, sem o arquivo, com a data de hoje, o mesmo forma
 ### T375 – Duplicar documento externo abre a página de alteração da cópia (v0.41.2)
 F: Com o Console aberto (F12 › Console), num processo, clique no ícone de um documento externo e escolha "Duplicar documento". Depois, nas configurações da extensão, desmarque "Abrir a cópia de documento externo para alteração" e duplique de novo.
 E: Na primeira vez, a cópia aparece na árvore e, logo depois, abre à direita a página "Alterar Registro de Documento Externo" da cópia (a mesma em que se anexa o arquivo), com o campo "Nome na Árvore" já selecionado: ao digitar, o nome antigo é trocado pelo novo. No Console aparecem "Extensão IFTO: duplicar documento externo: página de alterar a cópia aberta." e "… campo \"Nome na Árvore\" selecionado.". Na segunda vez, a cópia só aparece na árvore, sem abrir a página de alteração. Se a página não abrir, copie a linha "Extensão IFTO: duplicar documento externo: não consegui abrir…" e envie no chat.
+
+## Trocar UASG no Contratos.gov.br
+
+### T376 – Campo "UASGs do Contratos.gov.br" nas configurações (v0.42.0)
+F: Abra as configurações da extensão, no cartão do Instrumento de Cobrança, digite no campo "UASGs do Contratos.gov.br": 158131 158336, 15833, 158131 e saia do campo. Feche e abra as configurações de novo.
+E: O campo guarda só "158131, 158336" (sem repetir e sem o número de 5 dígitos). Apagando tudo, o campo fica vazio.
+
+### T377 – "Trocar UASG" acha o contrato de outra UASG (v0.42.0)
+F: Entre no Contratos.gov.br com o site na UASG 158131 e, no SEI, use "Abrir Contratos.gov.br" de um processo cuja empresa tenha contrato só na UASG 158336. Quando aparecer "Não encontrei contrato da empresa… na UASG 158131", clique em "Trocar UASG".
+E: A janela mostra "Trocando para a UASG 158336…", a página recarrega, a janela volta com "UASG trocada para 158336. Procurando o contrato…" e mostra o contrato. No Console (F12) há linhas "Extensão IFTO: contratos, trocar UASG:".
+
+### T378 – Janela da lista de contratos se arrasta e "Procurar novamente" (v0.42.0)
+F: Na janela da extensão sobre a lista de contratos, arraste-a pelo topo (onde está "Extensão IFTO"). Depois, com um CNPJ sem contrato, confira os botões.
+E: A janela se move e os botões continuam clicáveis. Os botões se chamam "Trocar UASG" e "Procurar novamente" (nunca "Procurar de novo").
+
+### T379 – Várias UASGs: lista dentro da janela e UASG acrescentada às configurações (v0.42.0)
+F: Com um usuário que tenha mais de duas UASGs no "Mudar UG/UASG" do site (ou, se só tiver duas, pule este teste), digite 158336 no campo das configurações, procure um CNPJ sem contrato e clique em "Trocar UASG". Escolha na lista uma UASG que não esteja no campo.
+E: A lista mostra primeiro as UASGs do campo e depois as outras do site (sem a que o site está usando). Ao escolher, a troca acontece e a UASG escolhida passa a aparecer no campo das configurações. Com o campo vazio, ele continua vazio.
+
+### T380 – Troca pela página "Mudar UG" quando a troca em segundo plano falha (v0.42.0)
+F: Abra o Console (F12 › Rede). Faça uma troca como no T377, deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UASG".
+E: O site abre sozinho a página "Mudar UG/UASG", a extensão escolhe a UASG e clica em "Alterar", a lista de contratos volta e a janela diz "UASG trocada para …" e procura de novo. No Console, a linha "usando a página Mudar UG, porque…" explica o motivo.

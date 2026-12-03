@@ -216,7 +216,9 @@
       externoRegras: [regrasEmTexto, lerRegras],
       cargosPorUnidade: [globalThis.ExtensaoIFTO.conferirDocumento.cargosEmTexto, globalThis.ExtensaoIFTO.conferirDocumento.lerCargos],
       // v0.40.0: contratos do Instrumento de Cobrança; a descrição (contrato, empresa) vem da tela do site e fica guardada.
-      contratosIc: [regrasIc.contratosEmTexto, texto => regrasIc.lerContratos(texto, configuracoes.contratosIc)]
+      contratosIc: [regrasIc.contratosEmTexto, texto => regrasIc.lerContratos(texto, configuracoes.contratosIc)],
+      // v0.42.0 (spec trocar-uasg-contratos, R3): só números de 6 dígitos ficam, sem repetir.
+      uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
@@ -240,6 +242,11 @@
     if (JSON.stringify(novas.contratosIc || []) !== JSON.stringify(configuracoes.contratosIc)) {
       configuracoes.contratosIc = novas.contratosIc || []
       document.querySelector('[data-config="contratosIc"]').value = regrasIc.contratosEmTexto(configuracoes.contratosIc)
+    }
+    // v0.42.0: UASG acrescentada pela janela do Contratos.gov.br com esta página aberta.
+    if (typeof novas.uasgsContratos === 'string' && novas.uasgsContratos !== configuracoes.uasgsContratos) {
+      configuracoes.uasgsContratos = novas.uasgsContratos
+      document.querySelector('[data-config="uasgsContratos"]').value = novas.uasgsContratos
     }
     // v0.40.0 (revisão): o SEI gravou a escolha da unidade com esta página aberta e ela ainda estava sem escolha.
     if (novas.documentosCnpj && !String(configuracoes.documentosCnpj || '').trim()) {

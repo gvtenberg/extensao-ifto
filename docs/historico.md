@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.40-a-v0.49.md` (or the file of its range) and only one or two short lines here.
 
+- v0.42.0 (03/12/2026), branch `rodada/v0.42.0` (spec `trocar-uasg-contratos`, stages 1–3): Contratos.gov.br contract list: when no contract of the CNPJ is found, "Trocar UASG" switches the site's UASG (background first, "Mudar UG" page as fallback) and searches again; new setting "UASGs do Contratos.gov.br"; the window is movable. T376–T380.
 - v0.41.2 (03/12/2026), branch `rodada/v0.41.2` (changes after v0.41.1 was merged in PR #446): Instrumento de Cobrança picks only campus empenhos (UG 158336) and shows them in short form; invoices with CNPJ without dots; Sicaf, Consulta and IC included together; duplicating an external document with a file works, and a new setting opens the copy's "Alterar Registro" page with "Nome na Árvore" selected. T371–T375.
 - v0.41.1 (02/12/2026, PR #446): Instrumento de Cobrança fixes after the first real use: PDF = faithful copy of the site's "Visualizar" page, saved IC goes back to the SEI's empty Anexo, Contratos.gov.br login with SerproID, invoices 1–99, notes window with checkboxes (all windows alike). T356–T370.
 - v0.41.0 (02/12/2026, PR #440): Instrumento de Cobrança stage 4 (spec `instrumento-cobranca-preencher.md`): the create page on Contratos.gov.br is filled by the extension. T352–T355.
