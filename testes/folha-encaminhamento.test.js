@@ -145,3 +145,17 @@ test('acharEmpenhoNaArvore: pelo número no nome; o mais perto do fim', () => {
   assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE99'), null)
   assert.equal(f.acharEmpenhoNaArvore(docs, ''), null)
 })
+
+test('tarefa para o editor: criar, validade e conferência da cópia', { skip: semAmostra }, () => {
+  const agora = 1000000
+  const tarefa = f.criarTarefa({ idProcesso: '2891560', modelo: { nota: '5830', competencia: 'Outubro/2026' }, notas: [nota()], agora })
+  assert.equal(tarefa.dados.hoje, new Date(agora).toISOString())
+  assert.equal(f.tarefaValida(tarefa, agora + 60000), true)
+  assert.equal(f.tarefaValida(tarefa, agora + f.VALIDADE_TAREFA_MS + 1), false)
+  assert.equal(f.tarefaValida(null), false)
+  assert.equal(f.criarTarefa({ idProcesso: '1', notas: [] }), null)
+  assert.equal(f.editorCombina(tarefa, amostra), true)
+  assert.equal(f.editorCombina({ ...tarefa, modelo: { nota: '1', competencia: 'X' } }, amostra), false)
+  assert.equal(f.editorCombina({ ...tarefa, modelo: null }, amostra), true)
+  assert.equal(f.editorCombina(tarefa, '<p>outro documento</p>'), false)
+})

@@ -230,7 +230,29 @@
     return { html, avisos }
   }
 
-  const api = { MESES, numeroNaFolha, numeroParaFolha, acharEmpenhoNaArvore, lerCompetencia, competenciaEmTexto, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
+  // ---------- Tarefa guardada para o editor (etapa 3) ----------
+  // A janela da página principal guarda o que vai ser escrito; o editor que o SEI abre depois de duplicar a Folha
+  // pega a tarefa, confere que é a cópia certa e escreve (sem salvar). Vale só alguns minutos (a extensão nunca
+  // age sozinha numa página aberta depois pela pessoa).
+  const CHAVE_TAREFA = 'folhaPendente'
+  const VALIDADE_TAREFA_MS = 10 * 60 * 1000
+  // modelo: { nota, competencia } da última Folha do processo (a cópia nova traz os mesmos valores); sem modelo
+  // (Folha de outro processo, D6/D10) basta o editor ter a tabela da Folha.
+  function criarTarefa ({ idProcesso, modelo = null, notas = [], tipoConsulta = 'simples', processoNovo = false, agora = Date.now() } = {}) {
+    if (!idProcesso || !notas.length) return null
+    return { quando: agora, idProcesso: String(idProcesso), modelo, dados: { notas, tipoConsulta, processoNovo, hoje: new Date(agora).toISOString() } }
+  }
+  const tarefaValida = (tarefa, agora = Date.now()) => Boolean(tarefa && tarefa.dados && Array.isArray(tarefa.dados.notas) && tarefa.dados.notas.length && agora - tarefa.quando >= 0 && agora - tarefa.quando < VALIDADE_TAREFA_MS)
+  // O texto do editor é a cópia que a tarefa espera? (tem a tabela da Folha e, se há modelo, a mesma 1ª linha)
+  function editorCombina (tarefa, htmlDoEditor) {
+    const folha = lerFolha(htmlDoEditor)
+    if (!folha || !folha.linhas.length) return false
+    if (!tarefa.modelo) return true
+    const primeira = folha.linhas[0]
+    return primeira.nota === tarefa.modelo.nota && primeira.competencia === tarefa.modelo.competencia
+  }
+
+  const api = { CHAVE_TAREFA, VALIDADE_TAREFA_MS, criarTarefa, tarefaValida, editorCombina, MESES, numeroNaFolha, numeroParaFolha, acharEmpenhoNaArvore, lerCompetencia, competenciaEmTexto, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { folhaEncaminhamento: api })
 })(globalThis)
