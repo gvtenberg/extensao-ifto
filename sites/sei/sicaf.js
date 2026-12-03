@@ -327,7 +327,7 @@
       criar('ul', {}, grupos.map(grupo => criar('li', { textContent: regras.formatarCnpj(grupo.cnpj) + (grupo.nome ? ' – ' + grupo.nome : '') }))),
       daVez,
       alerta,
-      criar('p', { className: 'apoio', textContent: `${sites} numa nova aba. Se pedirem, entre com Gov.br ou resolva a verificação. O resto é automático e, no fim, você volta para cá.` })
+      criar('p', { className: 'apoio', textContent: `${sites} numa nova aba. Se pedirem, entre com Gov.br ou resolva a verificação. O resto é automático e, no fim, você volta para cá. Para parar, clique no × no canto da janela.` })
     ])
     const esquecer = () => { pararVigia(); pedidoAtual = null; janelaDaBusca = null }
     // v0.42.1 (usuário, 03/12/2026): × ou Esc na janela da busca = cancelar: fecha a aba do site e apaga a tarefa do fundo.
@@ -475,7 +475,7 @@
       titulo: 'Procurando no Contratos.gov.br',
       conteudo: [
         criar('p', { textContent: `Procurando no Contratos.gov.br o Instrumento de Cobrança ${todas.length === 1 ? 'da nota ' + (todas[0].numeroIc || '') : 'de ' + todas.length + ' notas'}…` }),
-        criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá.' }),
+        criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá. Para parar, clique no × no canto da janela.' }),
         alerta
       ],
       aoCancelar: () => pedirAoFundo({ tipo: 'icCancelar' }),
@@ -691,7 +691,7 @@
   async function buscarTcu (fornecedores) {
     if (!fornecedores.length) return
     // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
-    const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` })], botoes: [] })
+    const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [] })
     const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
     if (aberta.cancelada) return 'cancelado'
     aberta.fechar()

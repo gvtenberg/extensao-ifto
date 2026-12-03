@@ -255,7 +255,7 @@
   // Janela de andamento e resultado.
   async function criarESalvar ({ peca, html, tipo, lida, restrito, hipotese, hoje }) {
     // v0.42.1 (usuário, 03/12/2026): × para o fluxo: o fundo fecha a janela do editor e apaga a tarefa; depois de cada espera, confere andamento.cancelada.
-    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` })], botoes: [], aoCancelar: () => navegador.runtime.sendMessage({ tipo: 'comprasCancelar' }).catch(() => null) })
+    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [], aoCancelar: () => navegador.runtime.sendMessage({ tipo: 'comprasCancelar' }).catch(() => null) })
     let criado
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })

@@ -77,7 +77,7 @@
   const uasgAtual = () => uasgs.uasgDoCabecalho((document.querySelector('div.pull-left.info') || {}).textContent || '')
 
   async function procurar (textoInicial) {
-    mostrar(criar('h2', { textContent: textoInicial || 'Procurando o contrato…' }), criar('p', { textContent: `CNPJ ${cnpjFormatado}. Tirando os filtros do site e pesquisando.` }))
+    mostrar(criar('h2', { textContent: textoInicial || 'Procurando o contrato…' }), criar('p', { textContent: `CNPJ ${cnpjFormatado}. Tirando os filtros do site e pesquisando. Para parar, clique no × do quadro.` }))
     if (!(await esperarTabela())) { if (parado) return; mostrar(aviso('A lista de contratos não abriu. Entre no site (gov.br) e clique em "Procurar novamente".'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
     // Filtros ligados escondem contratos: o botão "Remover filtros" só aparece quando há algum.
     const remover = document.getElementById('remove_filters_button')
