@@ -54,7 +54,8 @@
   raiz.append(estilo, quadro)
   document.body.append(hospedeiro)
 
-  agoraNao.addEventListener('click', () => hospedeiro.remove())
+  // v0.41.2 (usuário, 03/12/2026): "Agora não" também apaga o processo guardado pelo SEI (não pergunta de novo em outro contrato).
+  agoraNao.addEventListener('click', () => { hospedeiro.remove(); navegador.storage.local.remove('icProcessoPendente') })
   salvar.addEventListener('click', async () => {
     if (!regras.processoValido(processo.value)) { erro.textContent = 'Digite o número completo do processo (17 números).'; processo.focus(); return }
     if (!tipo.value) { erro.textContent = 'Escolha o Tipo Lista.'; tipo.focus(); return }

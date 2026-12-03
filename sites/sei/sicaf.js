@@ -472,6 +472,7 @@
         criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá.' }),
         alerta
       ],
+      aoCancelar: () => pedirAoFundo({ tipo: 'icCancelar' }),
       botoes: [{ texto: 'Pular o Contratos.gov.br', aoClicar: j => { j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'icPular' }) } }]
     })
     const chegou = new Promise(resolve => { esperaIc = resolve })
@@ -829,13 +830,15 @@
     const semDono = naoLidos.filter(doc => !existentes.peloNome.has(doc.id))
     if (contados.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + contados.map(doc => doc.rotulo).join(', ') + '. Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore.' }))
     if (semDono.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + semDono.map(doc => doc.rotulo).join(', ') + ' para ver de qual fornecedor é. Confira na árvore antes de incluir.' }))
-    const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
+    const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
+    // v0.41.2 (usuário, 03/12/2026): fechar a janela (×, Esc, Fechar ou Cancelar) para o Instrumento de Cobrança que ela abriu.
+    const aoCancelar = () => pedirAoFundo({ tipo: 'icCancelar' })
     if (!lida) {
-      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar })
+      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar, aoCancelar })
       return
     }
     if (!itens.length) {
-      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: cartoes, botoes: botoesDeFechar })
+      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: cartoes, botoes: botoesDeFechar, aoCancelar })
       return
     }
     const temVermelho = fornecedores.some(fornecedor => fornecedor.temPdf && fornecedor.avisos.some(aviso => aviso.nivel === 'vermelho'))
@@ -848,8 +851,9 @@
     janelaDoResultado = janela.abrir({
       titulo: 'Incluir no processo ' + (lida.numero || ''),
       conteudo: [...cartoes, alerta, perguntaAnexo],
+      aoCancelar,
       botoes: [
-        { texto: 'Cancelar', aoClicar: j => j.fechar() },
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() },
         // v0.18.5: volta à janela das notas (ou do CNPJ) com as escolhas feitas.
         ...(pedido && pedido.voltar ? [{ texto: 'Voltar', aoClicar: j => { j.fechar(); pedido.voltar() } }] : []),
         {

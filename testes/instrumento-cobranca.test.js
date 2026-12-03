@@ -604,3 +604,11 @@ test('problemasAoSalvar avisa unidade errada e valor que não dá o da nota', ()
   assert.match(errado[1], /Item: R\$ 99,00 \(a nota é R\$ 100,00\)/)
   assert.equal(ic.problemasAoSalvar({ ...certo, unidade: '' }).length, 1)
 })
+
+// v0.41.2: a procura do CNPJ na lista de contratos expira em 10 minutos e "parar" apaga todos os recados
+test('cnpjPendente só vale por 10 minutos e a lista de recados a apagar cobre o fluxo', () => {
+  const clique = { processo: '23236.010039/2022-91', cnpj: '13019295000270', quando: 1000 }
+  assert.equal(ic.cnpjPendente(clique, 1000 + 5 * 60 * 1000), '13019295000270')
+  assert.equal(ic.cnpjPendente(clique, 1000 + ic.VALIDADE_BUSCA_CNPJ_MS + 1), '', 'depois de 10 minutos não procura mais')
+  for (const chave of ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']) assert.ok(ic.CHAVES_PENDENTES_IC.includes(chave), chave)
+})

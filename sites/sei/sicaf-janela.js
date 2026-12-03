@@ -96,7 +96,7 @@
   }
 
   // abrir({ titulo, conteudo: [nós], botoes: [{ texto, tipo: 'principal'|'perigo', aoClicar(janela) }] })
-  // Devolve { fechar, corpo, botoes } . Esc ou × fecham (aoFechar é chamado).
+  // Devolve { fechar, corpo, botoes } . Esc ou × fecham (aoFechar é chamado) e, só nesses dois casos, chamam antes aoCancelar (parar o fluxo).
   // v0.37.0 (pedido do usuário, 26/11/2026: busca travada, páginas fechadas e busca de novo mostravam duas
   // janelas iguais): nunca duas janelas com o mesmo título na mesma página. A anterior é fechada antes (também
   // a aberta por outra cópia do script da extensão na página, pelo evento que ela escuta).
@@ -108,7 +108,7 @@
     }
   }
 
-  function abrir ({ titulo, conteudo = [], botoes = [], aoFechar }) {
+  function abrir ({ titulo, conteudo = [], botoes = [], aoFechar, aoCancelar }) {
     fecharRepetidas(titulo)
     const hospedeiro = document.createElement('div')
     hospedeiro.dataset.extensaoIfto = 'janela'
@@ -131,6 +131,12 @@
     const api = {
       corpo,
       botoes: [],
+      // v0.41.2 (usuário, 03/12/2026): × ou Esc = a pessoa desistiu: para o fluxo que abriu a janela (aoCancelar) e fecha.
+      cancelar () {
+        if (!aberta) return
+        if (aoCancelar) { try { aoCancelar() } catch (erro) { console.warn('Extensão IFTO: erro ao cancelar o fluxo da janela:', erro) } }
+        api.fechar()
+      },
       fechar () {
         if (!aberta) return
         aberta = false
@@ -150,9 +156,9 @@
       trocarConteudo (lista) { corpo.replaceChildren(...lista) }
     }
     // Esc só fecha quando o cursor do teclado está na janela (o SEI continua usável por trás).
-    const teclas = evento => { if (evento.key === 'Escape' && evento.composedPath().includes(hospedeiro)) { evento.stopPropagation(); api.fechar() } }
+    const teclas = evento => { if (evento.key === 'Escape' && evento.composedPath().includes(hospedeiro)) { evento.stopPropagation(); api.cancelar() } }
     document.addEventListener('keydown', teclas, true)
-    fechar.addEventListener('click', () => api.fechar())
+    fechar.addEventListener('click', () => api.cancelar())
     hospedeiro.addEventListener('extensao-ifto-fechar', () => api.fechar())
     recolher.addEventListener('click', () => janela.classList.toggle('recolhida'))
     arrastar(janela, topo)

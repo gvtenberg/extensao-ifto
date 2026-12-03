@@ -24,7 +24,8 @@
     .quadro { position: fixed; z-index: 2147483000; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; overflow: auto;
       background: #fff; color: #1B2420; border: 1px solid #C9D1CC; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
       font: 14px/1.45 system-ui, sans-serif; padding: 14px 16px; }
-    .topo { cursor: move; user-select: none; }
+    .topo { cursor: move; user-select: none; display: flex; align-items: center; justify-content: space-between; }
+    .topo .parar { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; text-align: center; }
     .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
     h2 { font-size: 15px; margin: 6px 0; }
     p { margin: 0 0 8px; }
@@ -39,7 +40,17 @@
   document.body.append(hospedeiro)
   // v0.42.0 (R9, regra do usuário): a janela se arrasta pelo topo, para não tampar a lista do site.
   janelaMovel.tornarMovel(quadro, alvo => Boolean(alvo.closest('.topo')))
-  const topo = () => criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' })])
+  // v0.41.2 (usuário, 03/12/2026): × = parar a procura e fechar. Apaga o CNPJ guardado pelo SEI (senão a extensão
+  // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
+  let parado = false
+  async function parar () {
+    parado = true
+    hospedeiro.remove()
+    await navegador.storage.local.remove(['icProcessoPendente', 'trocaUasgPendente'])
+    navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+    console.log('Extensão IFTO: contratos: procura parada pela pessoa; recados apagados.')
+  }
+  const topo = () => criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('button', { type: 'button', className: 'parar', textContent: '×', title: 'Parar a procura e fechar', onclick: parar })])
   const mostrar = (...filhos) => quadro.replaceChildren(topo(), ...filhos)
   const aviso = texto => criar('p', { className: 'aviso', textContent: texto })
   const log = (...partes) => console.log('Extensão IFTO: contratos, trocar UASG:', ...partes)
@@ -53,7 +64,7 @@
   }
   async function esperarTabela (limiteMs = 20000) {
     const fim = Date.now() + limiteMs
-    while (Date.now() < fim) { if (tabelaPronta()) return true; await esperar(300) }
+    while (Date.now() < fim && !parado) { if (tabelaPronta()) return true; await esperar(300) }
     return false
   }
   const linhas = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3).map(tr => ({
@@ -67,10 +78,11 @@
 
   async function procurar (textoInicial) {
     mostrar(criar('h2', { textContent: textoInicial || 'Procurando o contrato…' }), criar('p', { textContent: `CNPJ ${cnpjFormatado}. Tirando os filtros do site e pesquisando.` }))
-    if (!(await esperarTabela())) { mostrar(aviso('A lista de contratos não abriu. Entre no site (gov.br) e clique em "Procurar novamente".'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
+    if (!(await esperarTabela())) { if (parado) return; mostrar(aviso('A lista de contratos não abriu. Entre no site (gov.br) e clique em "Procurar novamente".'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
     // Filtros ligados escondem contratos: o botão "Remover filtros" só aparece quando há algum.
     const remover = document.getElementById('remove_filters_button')
-    if (remover && !remover.classList.contains('hidden')) { remover.click(); await esperar(1500); await esperarTabela() }
+    if (parado) return
+    if (remover && !remover.classList.contains('hidden')) { remover.click(); await esperar(1500); await esperarTabela(); if (parado) return }
     const campo = document.querySelector('#crudTable_filter input[type="search"]')
     if (!campo) { mostrar(criar('p', { className: 'aviso', textContent: 'Não encontrei o campo "Pesquisar" da lista. Digite o CNPJ nele e escolha o contrato.' })); return }
     campo.value = cnpjFormatado
@@ -78,6 +90,7 @@
     campo.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: '0' }))
     await esperar(1500)
     await esperarTabela(10000)
+    if (parado) return
     const contratos = regras.contratosDoCnpjNaLista(linhas(), cnpj)
     if (!contratos.length) {
       mostrar(
@@ -162,6 +175,7 @@
       log('troca em segundo plano: resposta', resposta.status)
       if (!resposta.ok) return trocarPelaPagina(opcao.uasg, 'o site recusou a troca (' + resposta.status + ')')
     } catch (erro) { return trocarPelaPagina(opcao.uasg, 'a troca falhou: ' + erro.message) }
+    if (parado) return
     location.reload()
   }
 

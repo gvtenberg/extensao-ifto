@@ -241,3 +241,14 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   const destino = tarefa.cadastro ? icRegras.enderecoCadastro(tarefa.cadastro) : icRegras.ENDERECO_LISTA_CONTRATOS
   try { await navegador.tabs.update(idDaAba, { url: destino }) } catch (erro) { /* aba fechada */ }
 })
+
+// v0.41.2 (usuário, 03/12/2026): a pessoa fechou (×) uma janela do Instrumento de Cobrança no SEI: para tudo o que a
+// extensão fazia por causa dela. A procura em andamento termina como "pulada" (o SEI recebe o aviso e se arruma);
+// os recados guardados (CNPJ a procurar, dados do cadastro, abas acompanhadas) são apagados, e a extensão deixa de
+// mexer no Contratos.gov.br. As abas do site que a pessoa já está usando ficam como estão.
+async function cancelarFluxoIc () {
+  await pularIc()
+  await navegador.storage.local.remove(icRegras.CHAVES_PENDENTES_IC)
+  console.log('Extensão IFTO: Instrumento de Cobrança: fluxo cancelado pela pessoa; recados apagados.')
+  return { ok: true }
+}

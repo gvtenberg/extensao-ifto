@@ -898,3 +898,11 @@ E: A lista mostra primeiro as UASGs do campo e depois as outras do site (sem a q
 ### T382 – Troca pela página "Mudar UG" quando a troca em segundo plano falha (v0.42.0)
 F: Abra o Console (F12 › Rede). Faça uma troca como no T379, deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UASG".
 E: O site abre sozinho a página "Mudar UG/UASG", a extensão escolhe a UASG e clica em "Alterar", a lista de contratos volta e a janela diz "UASG trocada para …" e procura de novo. No Console, a linha "usando a página Mudar UG, porque…" explica o motivo.
+
+### T383 – Fechar a janela do Instrumento de Cobrança para o fluxo (v0.42.1)
+F: Com o Console aberto (F12 › Console), num processo do SEI sem contrato salvo, clique em "Instrumento de Cobrança" e depois em "Abrir o Contratos.gov.br"; na aba que abrir, clique no × do quadro da extensão. Feche a aba, atualize o SEI (F5) e abra você mesmo a lista de contratos do Contratos.gov.br. Repita, mas desta vez feche a janela do SEI com o × ou Esc antes de abrir o site.
+E: Depois do × (no quadro do site ou na janela do SEI), a lista aberta por você aparece sem nenhum quadro da extensão e sem pesquisar CNPJ. No Console aparece "Extensão IFTO: … fluxo cancelado pela pessoa" ou "procura parada pela pessoa". Sem clicar no ×, depois de 10 minutos a lista também não pesquisa mais sozinha.
+
+### T384 – × na janela "Procurando no Contratos.gov.br" interrompe a busca (v0.42.1)
+F: Peça o Instrumento de Cobrança de uma nota que tenha contrato salvo; enquanto a janela "Procurando no Contratos.gov.br" está aberta, clique no × dela.
+E: A janela fecha, a aba da busca fecha e a extensão não abre mais nada sozinha; o botão "Instrumento de Cobrança" do SEI funciona de novo normalmente.
