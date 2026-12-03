@@ -40,3 +40,4 @@ One line per idea. When an idea is planned, it gets a spec in `docs/specs/` and 
 - **Google Calendar from the SEI** (19/11/2026): one click opens a new Calendar event (link only; the user saves): process deadlines (Controle de Prazos), end of contracts and commitments, call deadlines, with reminders; and "meeting about this process" with the link and the people of the involved units.
 
 Marks: **[spec]** already has a spec.
+- (03/12/2026, F24) Instrumento de Cobrança of an invoice paid by several contracts of type Empenho of the same supplier: the site's "Inserir Instrumento de Cobrança" for several checked contracts (`instrumento-cobranca-empenho-site.md`); goes with D19/D20.
