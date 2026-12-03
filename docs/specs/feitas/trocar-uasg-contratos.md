@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done, waiting for the user's tests (v0.42.0, branch `rodada/v0.42.0`)
 - **Requested on:** 03/12/2026 · **Deadline or priority:** normal
 - **Planned version:** middle +1 at stage 1 (next after master's at that time; `specs/folha-encaminhamento.md` may take 0.42.0 first)
 
@@ -41,9 +41,9 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Rules and settings: pure functions (R2 header, R3 list field and `/mudar-ug` options, R4 order, R5 adding) with automated tests on the saved page; settings field. Test: `npm test`; type UASGs in the settings and see them kept.
-- [ ] Stage 2 – Contracts-list window: R1, R2 texts, "Trocar UASG" with the background switch (R6), drop-down (R4), adding to settings (R5), reappearing after reload, console lines (R8), movable window (R9). Test: with the site on 158131, search a 158336 contract's CNPJ; click "Trocar UASG"; the window comes back and finds the contract.
-- [ ] Stage 3 – Fallback through the "Mudar UG" page (R6): content script on `/mudar-ug` picks the UASG, clicks "Alterar" and returns to the list. Test: force the fallback (e.g. a UASG the background read did not confirm) and see the page switch and the search resume.
+- [x] Stage 1 (v0.42.0, T378) – Rules and settings: pure functions (R2 header, R3 list field and `/mudar-ug` options, R4 order, R5 adding) with automated tests on the saved page; settings field. Test: `npm test`; type UASGs in the settings and see them kept.
+- [x] Stage 2 (v0.42.0, T379–T381) – Contracts-list window: R1, R2 texts, "Trocar UASG" with the background switch (R6), drop-down (R4), adding to settings (R5), reappearing after reload, console lines (R8), movable window (R9). Test: with the site on 158131, search a 158336 contract's CNPJ; click "Trocar UASG"; the window comes back and finds the contract.
+- [x] Stage 3 (v0.42.0, T382) – Fallback through the "Mudar UG" page (R6): content script on `/mudar-ug` picks the UASG, clicks "Alterar" and returns to the list. Test: force the fallback (e.g. a UASG the background read did not confirm) and see the page switch and the search resume.
 
 ## 7. Manual tests
 

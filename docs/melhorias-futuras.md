@@ -13,7 +13,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Planned (03/12/2026):** "Trocar UASG" in the Contratos.gov.br contracts-list window, `specs/trocar-uasg-contratos.md` (3 stages, no open decisions). Next: `/etapa trocar-uasg-contratos 1`.
+- **Done, waiting for tests (03/12/2026, v0.42.0, merged locally into `rodada/v0.41.2`, not pushed):** "Trocar UASG" in the contracts-list window, `specs/feitas/trocar-uasg-contratos.md`, rules in `regras/contratos-trocar-uasg.md`. Tests T378–T382; the version and test numbers may need renumbering before the merge (other round may take 0.42.0).
 - **Planned (03/12/2026):** Folha de Encaminhamento filled by the extension, `specs/folha-encaminhamento.md` (5 stages, v0.42.0). Open: D3 (expanded nota number rule). Next: `/etapa folha-encaminhamento 1` once D3 is answered.
 - **Planning (01/12/2026):** Instrumento de Cobrança in Contratos.gov.br, `specs/instrumento-cobranca.md` + `specs/instrumento-cobranca-site.md` (site, fields, samples of 01/12/2026). Almost all decisions answered; open: D34 (splitting the value among a contract's items), D35 (Tipo Lista), D19–D20 (substitutivos), D29 to test, D11 postponed. Stages 1–3 and 2b coded (see the round line above). Chat on this subject in Portuguese.
 - **Planning (24/11/2026):** `specs/empenho-substitutivo.md` (after the IC); **remind the user of the pages listed in its section 5**.
