@@ -188,7 +188,7 @@
       let nota = regras.notaPeloNumeroSei(lida.documentos, campoSei.value)
       // v0.41.1 (correção): nota numa pasta anterior.
       if (!nota) nota = regras.notaPeloNumeroSei((await comPastasAnteriores(lida)).documentos, campoSei.value)
-      if (!nota) return erro('Não achei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
+      if (!nota) return erro('Não encontrei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
       if (nota.naoENota) return erro('O documento ' + campoSei.value.trim() + ' não é uma nota fiscal nem uma fatura.')
       return [nota]
     }
@@ -1093,7 +1093,7 @@
     let textoConsulta = ''
     // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
     // depois da própria nota (o CNPJ confirma a empresa). A árvore lida antes da inclusão não a tem: sem nenhuma,
-    // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não achei na Consulta").
+    // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não encontrei na Consulta").
     // Correção (02/12/2026): nota sem id na árvore ou Consulta fora do trecho: tenta as outras Consultas (regras.consultasDaNota).
     let achadas = regras.consultasDaNota(lida.documentos, nota)
     if (!achadas.depois.length) achadas = regras.consultasDaNota(await arvoreDoSei(lida).catch(() => lida.documentos), nota)
@@ -1104,11 +1104,11 @@
       const cnpjs = await cnpjsDoDocumento(doc)
       if (cnpjs && cnpjs.some(cnpj => regras.raizDoCnpj(cnpj) === raiz)) {
         textoConsulta = await textoDoDocumento(doc).catch(() => '')
-        motivoConsulta = regrasIc.optanteDaConsulta(textoConsulta) ? '' : `não achei "Situação no Simples Nacional" no texto de "${doc.rotulo}"`
+        motivoConsulta = regrasIc.optanteDaConsulta(textoConsulta) ? '' : `não encontrei "Situação no Simples Nacional" no texto de "${doc.rotulo}"`
         break
       }
       motivoConsulta = cnpjs === null ? `não consegui ler o PDF de "${doc.rotulo}"`
-        : !cnpjs.length ? `não achei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
+        : !cnpjs.length ? `não encontrei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
           : `o CNPJ de "${doc.rotulo}" é diferente do da nota`
     }
     if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta, { nota: nota.id, sei: nota.sei, depoisDaNota: achadas.depois.map(doc => doc.rotulo), outras: achadas.outras.map(doc => doc.rotulo) })

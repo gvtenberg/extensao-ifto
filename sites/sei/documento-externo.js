@@ -90,7 +90,7 @@
       if (escolherNaLista('selHipoteseLegal', opcoes.externoHipoteseLegal, false)) return clearInterval(vez)
       if (Date.now() - inicio < 10000) return
       clearInterval(vez)
-      avisar(`Não achei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
+      avisar(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
     }, 400)
   }
 

@@ -63,7 +63,7 @@
     const remover = document.getElementById('remove_filters_button')
     if (remover && !remover.classList.contains('hidden')) { remover.click(); await esperar(1500); await esperarTabela() }
     const campo = document.querySelector('#crudTable_filter input[type="search"]')
-    if (!campo) { mostrar(criar('p', { className: 'aviso', textContent: 'Não achei o campo "Pesquisar" da lista. Digite o CNPJ nele e escolha o contrato.' })); return }
+    if (!campo) { mostrar(criar('p', { className: 'aviso', textContent: 'Não encontrei o campo "Pesquisar" da lista. Digite o CNPJ nele e escolha o contrato.' })); return }
     campo.value = cnpjFormatado
     campo.dispatchEvent(new Event('input', { bubbles: true }))
     campo.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: '0' }))
@@ -73,7 +73,7 @@
     if (!contratos.length) {
       mostrar(
         criar('h2', { textContent: 'Nenhum contrato deste CNPJ' }),
-        criar('p', { className: 'aviso', textContent: `Não achei contrato da empresa ${cnpjFormatado} na unidade (UASG) que o site está usando. O contrato pode ser de outra UASG: troque a unidade no site (menu do seu nome, no alto da página) e clique em "Procurar de novo".` }),
+        criar('p', { className: 'aviso', textContent: `Não encontrei contrato da empresa ${cnpjFormatado} na unidade (UASG) que o site está usando. O contrato pode ser de outra UASG: troque a unidade no site (menu do seu nome, no alto da página) e clique em "Procurar de novo".` }),
         criar('div', { className: 'botoes' }, [botaoDeNovo()])
       )
       return

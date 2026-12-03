@@ -55,8 +55,8 @@
     caixaDoAviso.textContent = entrega && entrega.levado
       ? `Extensão IFTO: o PDF do Instrumento de Cobrança da nota ${numero} foi para o SEI. Confira lá e confirme para pôr no Anexo.`
       : entrega && entrega.semSei
-        ? `Extensão IFTO: não achei o processo ${entrega.processo} aberto no SEI. Abra o processo no SEI e recarregue esta página (F5) para a extensão levar o PDF da nota ${numero}.`
-        : `Extensão IFTO: não achei na lista o Instrumento de Cobrança da nota ${numero}${entrega && entrega.erro ? ' (' + entrega.erro + ')' : ''}. Se você ainda não salvou, salve; se salvou, recarregue esta página (F5).`
+        ? `Extensão IFTO: não encontrei o processo ${entrega.processo} aberto no SEI. Abra o processo no SEI e recarregue esta página (F5) para a extensão levar o PDF da nota ${numero}.`
+        : `Extensão IFTO: não encontrei na lista o Instrumento de Cobrança da nota ${numero}${entrega && entrega.erro ? ' (' + entrega.erro + ')' : ''}. Se você ainda não salvou, salve; se salvou, recarregue esta página (F5).`
     setTimeout(() => caixaDoAviso.getRootNode().host.remove(), 20000)
   }
 
@@ -165,7 +165,7 @@
   // Página "Visualizar": pares campo/valor da tabela principal; valor com tabela vira cabeçalho + linhas; links
   // (Baixar Arquivo, Editar) seguem para o PDF. v0.41.1: o PDF copia a impressão da página (paragrafosDoIc).
   async function pdfDoIc (ic, nota) {
-    if (!ic.ver) throw new Error(`Achei o Instrumento de Cobrança ${ic.numero}, mas sem o botão "Visualizar".`)
+    if (!ic.ver) throw new Error(`Encontrei o Instrumento de Cobrança ${ic.numero}, mas sem o botão "Visualizar".`)
     const pagina = await buscar(ic.ver, { credentials: 'include' })
     if (!pagina.ok) throw new Error(`O Contratos.gov.br não abriu o Instrumento de Cobrança ${ic.numero} (erro ${pagina.status}).`)
     const html = new DOMParser().parseFromString(await pagina.text(), 'text/html')

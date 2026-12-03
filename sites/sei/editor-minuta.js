@@ -46,7 +46,7 @@ async function extensaoIftoGravarEditor (mudancas) {
         if (instancia) await new Promise(resolve => instancia.setData(html, { callback: resolve }))
       }
     } else {
-      return { ok: false, erro: 'Não achei o editor do SEI.' }
+      return { ok: false, erro: 'Não encontrei o editor do SEI.' }
     }
     return { ok: true, erro: '' }
   } catch (erro) {

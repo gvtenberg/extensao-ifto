@@ -163,7 +163,7 @@
   async function listar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       lista = mapear(ed)
       const r = regras()
       const itens = []

@@ -114,7 +114,7 @@
   // Incluir Documento › Externo (escolher(-1) do SEI): devolve o formulário do documento externo novo (só lê:
   // nada é gravado no SEI antes do Salvar).
   async function abrirExternoNovo (lida) {
-    if (!lida.linkIncluir) throw new Error('Não achei "Incluir Documento" na árvore do processo.')
+    if (!lida.linkIncluir) throw new Error('Não encontrei "Incluir Documento" na árvore do processo.')
     const inicio = await pedir(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
     const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')
@@ -124,7 +124,7 @@
   }
   // Página "Incluir Documento" do processo: tipos e formulário de cada tipo (saiu de compras-ifto.js na v0.36.0).
   async function abrirIncluir (lida) {
-    if (!lida.linkIncluir) throw new Error('Não achei "Incluir Documento" na árvore do processo.')
+    if (!lida.linkIncluir) throw new Error('Não encontrei "Incluir Documento" na árvore do processo.')
     const inicio = await pedir(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
     const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')

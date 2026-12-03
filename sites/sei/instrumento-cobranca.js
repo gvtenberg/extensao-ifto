@@ -214,7 +214,7 @@
       const destino = nota.anexoFeito ? 'o Anexo desta nota já tem PDF: nada a fazer.'
         : !daNota.length ? 'o Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.'
           : daNota[0].anexoDoProcesso ? `vai para o Anexo vazio ${String(daNota[0].anexoDoProcesso.rotulo || '').trim()}.`
-            : 'não achei Anexo vazio desta nota: será criado um Anexo novo.'
+            : 'não encontrei Anexo vazio desta nota: será criado um Anexo novo.'
       linhas.push(criar('p', { className: 'aviso ' + (daNota.length ? 'verde' : 'amarelo') }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'}${ic.situacao ? ', ' + ic.situacao : ''}${ic.valor ? ', ' + ic.valor : ''} salvo no Contratos.gov.br; ${destino} `, notas ? notas.linkDoPdf(ic.bytes) : '']))
       itens.push(...daNota)
     }

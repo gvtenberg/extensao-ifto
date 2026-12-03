@@ -15,7 +15,7 @@
   // Cabeçalho do contrato (o mesmo em todas as abas): o primeiro de cada campo.
   const campo = nome => ((document.querySelector(`[bp-field-name="${nome}"] span`) || {}).textContent || '').trim()
   const cabecalho = regras.lerCabecalho({ unidade: campo('unidade2'), contrato: campo('contrato2'), fornecedor: campo('fornecedor2') })
-  if (!cabecalho.contrato) { console.warn('[extensão IFTO] Não achei o cabeçalho do contrato nesta página.'); return }
+  if (!cabecalho.contrato) { console.warn('[extensão IFTO] Não encontrei o cabeçalho do contrato nesta página.'); return }
 
   const hospedeiro = document.createElement('div')
   hospedeiro.dataset.extensaoIfto = 'salvar-contrato'

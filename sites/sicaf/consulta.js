@@ -102,7 +102,7 @@
     if (juridica && !juridica.checked) { juridica.click(); await esperar(1000) }
     const campo = document.getElementById('form:pesq:cnpjPesquisa')
     const botao = document.getElementById('form:pesq:botoesPesqPessoaId:btnPesquisar')
-    if (!campo || !botao) throw new Error('Não achei o campo CNPJ na página do SICAF.')
+    if (!campo || !botao) throw new Error('Não encontrei o campo CNPJ na página do SICAF.')
     // v0.37.0 (T271): o campo tem máscara do próprio SICAF, que ao receber o foco reescreve o campo um pouco
     // depois e podia apagar o número ("Campo CNPJ inválido" com o campo vazio). Espera a máscara, escreve e
     // confere; só pesquisa com o número certo no campo.

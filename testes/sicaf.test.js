@@ -102,6 +102,16 @@ test('situação: só depois da última Folha; Sicaf com o CNPJ no PDF; Anexo pe
   assert.equal(sicaf.situacaoDoProcesso(arvoreExemplo).pendentes.length, 2)
 })
 
+test('situacaoDoProcesso: fatura sem número no nome da árvore usa o número e a empresa do ateste (fatura 5971)', () => {
+  const documentos = [
+    { id: '1', rotulo: 'Fatura (3500001)', temArquivo: true },
+    { id: '2', rotulo: 'Ateste Fatura 3500002', feitoNoSei: true }
+  ]
+  const atestes = { 2: [{ empresa: 'TELECOMUNICACOES BRASILIA', cnpj: '18843645000151', notas: ['5971'], seis: ['3500001'], empenhos: [], valores: [] }] }
+  const [nota] = sicaf.situacaoDoProcesso(documentos, { atestes }).notas
+  assert.deepEqual([nota.numero, nota.numeroIc, nota.fornecedor], ['5971', '5971', 'TELECOMUNICACOES BRASILIA'])
+})
+
 test('árvore guardada do processo 23236.023830/2025-11: HM pendente, CHC feita (se existir no computador)', () => {
   const caminho = path.join(PASTA, 'paginas-sei/SEI - Árvore Montar.html')
   const ateste = path.join(PASTA, 'paginas-sei/SEI-ateste-nota-materiais.html')
@@ -147,6 +157,14 @@ test('conferirNota: diferenças em vermelho; nome só em amarelo', () => {
   assert.match(resultado.avisos[0].texto, /CNPJ diferente/)
 })
 
+test('conferirNota: CNPJs só com algarismos (fatura 5971) contam; fora das notas, não', () => {
+  const texto = 'Fatura de telecomunicação CNPJ: 18843645000151 Cliente INSTITUTO FEDERAL CNPJ/CPF 10742006000350 chave 53261031302907000139550010000000631158625875 Nº Nota: 5971'
+  const resultado = sicaf.conferirNota(texto, null)
+  assert.equal(resultado.cnpj, '18843645000151')
+  assert.deepEqual(resultado.avisos.filter(aviso => aviso.nivel === 'vermelho'), [])
+  assert.deepEqual(sicaf.acharCnpjs(texto), [])
+})
+
 test('conferirNota: tomador de outra unidade do IFTO ou sem o Campus Palmas', () => {
   const reitoria = sicaf.conferirNota(notaChc.replace('10.742.006/0003-50', '10.742.006/0001-98'), atesteChc)
   assert.match(reitoria.avisos[0].texto, /outra unidade do IFTO \(CNPJ 10\.742\.006\/0001-98\)/)
@@ -190,7 +208,8 @@ test('notas fiscais de exemplo: CNPJ do emitente e Campus Palmas como tomador (s
     'NFe___63___CHC_Solucoes___Empenho_1.pdf': '31302907000139',
     'NF_IFTO_NOV2026.pdf': '15267066000110',
     'NF_n__547022_Abastecimento_Outubro_2026.pdf': '05340639000130',
-    'NF_Volus_Servicos.pdf': '03817702000150'
+    'NF_Volus_Servicos.pdf': '03817702000150',
+    '5971_IF_PALMAS_TO.pdf': '18843645000151'
   }
   for (const [arquivo, cnpj] of Object.entries(esperados)) {
     if (!fs.existsSync(path.join(pasta, arquivo))) continue
@@ -697,5 +716,5 @@ test('sicaf: valor diferente mostra o do ateste e o da nota, com a diferença', 
   const aviso = sicaf.conferirNota(texto, ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(aviso.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).')
   const semTotal = sicaf.conferirNota(texto.replace(/TOTAL A PAGAR|VALOR TOTAL NF/g, 'X'), ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
-  assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não achei o valor total.')
+  assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não encontrei o valor total.')
 })

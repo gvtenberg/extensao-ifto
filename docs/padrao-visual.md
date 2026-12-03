@@ -10,6 +10,7 @@ Follows the system's pattern (`../sistema-orcamento-ifto/docs/padrao-visual.md`)
 - Buttons and fields 44 px tall; only one main button per area.
 - Messages close to the action; long explanations behind a (?) button.
 - **Texts for the people who use the extension** (12/11/2026, v0.4.1): campus staff, not from IT, in Portuguese. No instructions for the programmer (GitHub, Actions, "push the code", signed version, file names, technical terms). Say what happened and what the person can do (e.g. "Ainda não há versão para instalar. Tente de novo mais tarde."). Applies to the icon window, the settings and what the extension adds to pages.
+- **Clear and correct wording** (user, asked many times; saved 03/12/2026, adjusted the same day): the readers are university teachers and staff, not from IT. Simple, correct standard Portuguese: neither informal (no slang, neologisms or colloquial words: "Não encontrei", never "Não achei"; "é possível editar", not "dá para editar") nor stiff or bureaucratic (no legal or official-letter style, no technical terms). Short, direct sentences that say what happened and what to do. Check every new text against this before committing.
 
 ## What the extension adds to pages (SEI and other sites)
 

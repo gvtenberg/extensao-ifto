@@ -196,8 +196,8 @@
 
     // Tributações e Liquidação
     lista('Optante pelo Simples', 'optante_simples', plano.optante)
-    anotar('Dt. Recebimento', 'protocolo', plano.recebimento ? escreverData('protocolo', plano.recebimento) : false, 'não achei a data do ateste')
-    anotar('Dt. Liquidação de Despesa', 'ateste', plano.liquidacao ? escreverData('ateste', plano.liquidacao) : false, 'não achei a data do ateste')
+    anotar('Dt. Recebimento', 'protocolo', plano.recebimento ? escreverData('protocolo', plano.recebimento) : false, 'não encontrei a data do ateste')
+    anotar('Dt. Liquidação de Despesa', 'ateste', plano.liquidacao ? escreverData('ateste', plano.liquidacao) : false, 'não encontrei a data do ateste')
     return { itens, escolhidos }
   }
 

@@ -106,7 +106,7 @@
 
     // Tipo (D4): sugerido pelo nome; a pessoa pode trocar.
     const listaDeTipos = criar('select', {}, [criar('option', { value: '', textContent: 'Escolha o tipo de documento' }), ...incluir.tipos.map(tipo => criar('option', { value: tipo.id, textContent: tipo.nome, selected: Boolean(sugerido && sugerido.id === tipo.id) }))])
-    const notaDoTipo = criar('p', { className: 'apoio', textContent: sugerido ? 'Tipo sugerido pelo nome da peça: confira.' : 'Não achei um tipo parecido: escolha na lista.' })
+    const notaDoTipo = criar('p', { className: 'apoio', textContent: sugerido ? 'Tipo sugerido pelo nome da peça: confira.' : 'Não encontrei um tipo parecido: escolha na lista.' })
     const avisoRepetido = criar('p', { className: 'aviso amarelo', hidden: true })
     const confirmaRepetido = criar('input', { type: 'checkbox' })
     const linhaRepetido = criar('label', { className: 'escolha', hidden: true }, [confirmaRepetido, criar('span', { textContent: 'Criar mesmo assim' })])
@@ -210,7 +210,7 @@
     if (!opcoesDoTexto.length) throw new Error(`"${tipo.nome}" não é um documento feito no editor do SEI. Escolha outro tipo.`)
     const rotuloDe = campo => { const rotulo = campo.id && formulario.querySelector(`label[for="${campo.id}"]`); return (rotulo ? rotulo.textContent : '') + ' ' + campo.id }
     const nenhum = opcoesDoTexto.find(campo => /nenhum/i.test(rotuloDe(campo))) || opcoesDoTexto.find(campo => campo.getAttribute('value') === 'N')
-    if (!nenhum) throw new Error('Não achei a opção "Texto inicial: Nenhum" no formulário do SEI.')
+    if (!nenhum) throw new Error('Não encontrei a opção "Texto inicial: Nenhum" no formulário do SEI.')
     const novos = { hdnIdSerie: tipo.id, rdoTextoInicial: nenhum.getAttribute('value'), rdoNivelAcesso: restrito ? '1' : '0', hdnFlagDocumentoCadastro: '2' }
     const grau = formulario.querySelector('select[name="selGrauSigilo"]')
     if (temOpcaoNula(grau)) novos.selGrauSigilo = 'null'
@@ -270,7 +270,7 @@
 
     // v0.21.0 (etapa 3): texto no corpo e Salvar, numa janela do editor aberta pela extensão (nunca assina).
     if (!criado.urlEditor) {
-      terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não achei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
+      terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
       return
     }
     andamento.trocarConteudo([criar('p', { className: 'aviso verde', textContent: `Documento criado: ${nome}.` }), criar('p', { textContent: 'Abrindo o editor do SEI para colocar o texto e salvar… (a janela do editor fecha sozinha)' })])

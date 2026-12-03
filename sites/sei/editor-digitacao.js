@@ -9,7 +9,7 @@
   function valorPorExtenso (editor) {
     const model = editor.model
     const nomes = [...editor.commands.names()].filter(nome => /extenso/i.test(nome))
-    if (!nomes.length) console.warn('[extensão IFTO] Não achei o comando do valor por extenso no editor.')
+    if (!nomes.length) console.warn('[extensão IFTO] Não encontrei o comando do valor por extenso no editor.')
     let formato = null
     for (const nome of nomes) {
       const comando = editor.commands.get(nome)
