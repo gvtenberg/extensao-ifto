@@ -248,7 +248,7 @@ test('instrumento de cobrança: quantas confirmações os avisos pedem (CNPJ ou 
   const ateste = { empresa: '', cnpj: '13019295000270', notas: ['55'], seis: [], empenhos: [], valores: ['200,00'] }
   const avisos = sicaf.conferirNota(texto, ateste).avisos.filter(aviso => aviso.nivel === 'vermelho')
   assert.ok(avisos.find(aviso => /^CNPJ diferente/.test(aviso.texto)).duplo)
-  assert.ok(avisos.find(aviso => /^Valor do ateste/.test(aviso.texto)).duplo)
+  assert.ok(avisos.find(aviso => /^Valor diferente/.test(aviso.texto)).duplo)
   const soNumero = sicaf.conferirNota(texto, { ...ateste, cnpj: '07783734000133', valores: ['100,00'], notas: ['56'] }).avisos.filter(aviso => aviso.nivel === 'vermelho')
   assert.equal(soNumero.length, 1)
   assert.equal(soNumero[0].duplo, undefined)

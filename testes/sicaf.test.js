@@ -686,3 +686,16 @@ test('Ateste com nota NFS-e com o ano: uma nota só, achada pelo número SEI ou 
   assert.equal(fora.notas[0].link, '')
   assert.equal(sicaf.notasDaSelecao([], null, '04795101000157', []).tipo, 'outro')
 })
+
+// v0.41.1 (usuário, 02/12/2026, nota 965 do 23236.010366/2024-12): o aviso mostra o valor do ateste e o da nota.
+test('sicaf: valor diferente mostra o do ateste e o da nota, com a diferença', () => {
+  const texto = 'NOTA FISCAL Nº 965 BRIGHT TELECOM 38.292.523/0001-21 Tomador 10.742.006/0003-50 VENCIMENTO: 25/12/2026 TOTAL A PAGAR: R$ 344,12 FIXO-FIXO 0,16 0,00 1,61 VALOR TOTAL NF 344,12'
+  assert.equal(sicaf.valorTotalDoTexto(texto), '344,12')
+  assert.equal(sicaf.valorTotalDoTexto('VALOR TOTAL DA NFS-E R$ 1.234,56'), '1.234,56')
+  assert.equal(sicaf.valorTotalDoTexto('sem rótulo 10,00'), '')
+  const ateste = { empresa: '', cnpj: '38292523000121', notas: ['965'], seis: [], empenhos: [], valores: ['334,12'] }
+  const aviso = sicaf.conferirNota(texto, ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
+  assert.equal(aviso.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).')
+  const semTotal = sicaf.conferirNota(texto.replace(/TOTAL A PAGAR|VALOR TOTAL NF/g, 'X'), ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
+  assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não achei o valor total.')
+})

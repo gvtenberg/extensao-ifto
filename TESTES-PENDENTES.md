@@ -840,3 +840,7 @@ E: O documento novo aparece na árvore com o mesmo tipo e nome, mas com a data d
 ### T368 – Aviso das notas sem SICAF com "Sempre ligada" na CGOC (v0.41.1)
 F: Nas configurações, em "SICAF e Simples Nacional", marque "Sempre ligada". No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
 E: No alto da página aparecem os dois botões: o aviso das notas (por exemplo "1 empresa sem SICAF ou Simples (2 notas) – Buscar") e o "Incluir SICAF". Em outra unidade, só o "Incluir SICAF".
+
+### T369 – Aviso de valor diferente mostra os dois valores (v0.41.1)
+F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar") e veja o cartão da nota 965.
+E: O aviso diz "Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00)."

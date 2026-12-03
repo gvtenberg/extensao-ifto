@@ -477,6 +477,22 @@
   function valoresDoTexto (texto) {
     return new Set([...String(texto || '').matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)].map(achado => valorLimpo(achado[0])))
   }
+  // v0.41.1 (usuário, 02/12/2026, nota 965 do 23236.010366/2024-12): valor total da nota, para o aviso mostrar os
+  // dois valores lado a lado. O primeiro valor depois do rótulo do total, na ordem; sem rótulo conhecido: ''.
+  const ROTULOS_DO_TOTAL = ['TOTAL A PAGAR', 'VALOR TOTAL D[AO] (?:NOTA|NFS-?E|NF|FATURA|DOCUMENTO)', 'VALOR TOTAL NF', 'VALOR L[IÍ]QUIDO(?: D[AO] (?:NOTA|NFS-?E|NF))?', 'VALOR D[OA]S? SERVI[ÇC]OS?', 'TOTAL DA FATURA', 'VALOR TOTAL']
+  function valorTotalDoTexto (texto) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    for (const rotulo of ROTULOS_DO_TOTAL) {
+      const achado = new RegExp(rotulo + '[^0-9]{0,40}?((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})(?!\\d)', 'i').exec(t)
+      if (achado && Number(valorLimpo(achado[1]).replace(',', '')) > 0) return achado[1]
+    }
+    return ''
+  }
+  // "1.234,56" a partir de centavos (123456).
+  const reaisDeCentavos = total => {
+    const [inteiro, centavo] = (Math.abs(total) / 100).toFixed(2).split('.')
+    return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + centavo
+  }
   // Empenhos "2026NE174", "2026 NE 000174" → "2026NE174".
   function empenhosDoTexto (texto) {
     return [...normalizar(texto).matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(achado => `${achado[1]}NE${achado[2]}`)
@@ -533,7 +549,13 @@
     if (faltaNumero.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não aparece na nota.`)
     if (ateste.notas.length > 1 && faltaNumero.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) aparece na nota.`)
     const valores = valoresDoTexto(texto)
-    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) vermelho(`Valor do ateste (R$ ${ateste.valores.join(', R$ ')}) não aparece na nota.`, true)
+    // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
+    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {
+      const daNota = valorTotalDoTexto(texto)
+      const emCentavos = valor => Number(valorLimpo(valor).replace(',', ''))
+      const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${reaisDeCentavos(emCentavos(daNota) - emCentavos(ateste.valores[0]))})` : ''
+      vermelho(`Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não achei o valor total'}${diferenca}.`, true)
+    }
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {
       vermelho(`Empenho diferente: nota ${empenhosDaNota[0]}, ateste ${ateste.empenhos.join(', ')}.`)
@@ -921,7 +943,7 @@
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
     tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
-    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
+    cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro
