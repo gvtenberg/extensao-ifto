@@ -112,6 +112,21 @@
     ...lista('verde', 'feito', 'Preenchido:')
   ])
 
+  // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
+  // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
+  const valoresDe = grupo => [...document.querySelectorAll(`[name^="${grupo}["]`)].filter(el => /\]\[(valortotal_faturado|valorref)\]$/.test(el.name)).map(el => el.value)
+  document.addEventListener('submit', evento => {
+    const unidade = document.querySelector('[name="unidade_id"]')
+    const problemas = regras.problemasAoSalvar({
+      unidade: unidade ? ((unidade.options[unidade.selectedIndex] || {}).textContent || '') : '',
+      valorNota: plano.valor,
+      grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
+    })
+    if (!problemas.length) return
+    console.warn('Extensão IFTO: confirmação ao criar o Instrumento de Cobrança:', problemas)
+    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() }
+  }, true)
+
   // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.
   // v0.41.2 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.
   const guardarEscolha = async (chave, valor) => {

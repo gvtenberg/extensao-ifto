@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal (what for) · 2. Out of scope · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. Notes of the coding (02/12/2026)
 
-- **Status:** stages 4a, 4b and 4c coded on 02/12/2026 (v0.41.0); waiting for the user's tests T352–T354 (T353 and T354 are critical: they open the real site). Not pushed yet
+- **Status:** stage 4e coded on 03/12/2026 (v0.41.2, tests T376–T377); stage 4d blocked (needs a saved page). Stages 4a, 4b and 4c coded on 02/12/2026 (v0.41.0); waiting for the user's tests T352–T354 (T353 and T354 are critical: they open the real site). Not pushed yet
 - **Requested on:** 23/11/2026 (planned 02/12/2026) · **Deadline or priority:** next in the Instrumento de Cobrança line
 - **Planned version:** 0.41.0 (first stage of this spec: the open round `rodada/v0.40.1` becomes `rodada/v0.41.0`)
 
@@ -40,7 +40,7 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 - [x] Stage 4a (v0.41.0, Dt. Recebimento = ateste date; Série of NF-e goes without leading zeros, "001" → "1"; Referência uses the end month of a period that crosses months, with a warning) – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
 - [x] (coded, waiting for T353) Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
 - [x] (coded, waiting for T354) Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
-- [ ] Stage 4e – F18–F21 (unit 158336 missing, Valor unitário, Quantidade, Valor total, confirmation on Salvar). Fix of round v0.41.2, no new spec.
+- [x] (coded 03/12/2026, v0.41.2, waiting for T376–T377) Stage 4e – F18–F21 (unit 158336 missing, Valor unitário, Quantidade, Valor total, confirmation on Salvar). Fix of round v0.41.2, no new spec.
 - [ ] Stage 4d – F15: material ateste → contract searched by empenho on Contratos.gov.br, confirmed by the user. Waiting for the saved page of the site's contract list searched by an empenho.
 
 ## 7. Manual tests
@@ -53,3 +53,4 @@ Each stage's tests go to `TESTES-PENDENTES.md` (numbers T…, in Portuguese).
 - The saved choice of the item (D37) and of the empenho (F7) is learned by watching the lists (the site's select2 only warns jQuery) and kept in the saved contract (`itemIc`, `empenhoIc`).
 - Unknown until the first real test: the item row appearing after "Itens do histórico"; the Subelemento list (native or searched); the masks of the money fields. The code reports instead of guessing.
 - NF-e Série goes without leading zeros; a period crossing months uses its end month (warning); no period on the invoice = competência, then emission month (warning).
+- Stage 4e (03/12/2026): pure checks in `comum/instrumento-cobranca.js` (`mesmoValor` in cents, `quantidadeEhUm`, `problemasAoSalvar`); the site's own value and quantity of the item row are read 1.5 s after the row appears, then overwritten with a yellow notice. The confirmation on "Criar" is a `submit` listener in the capture phase (`sites/contratos/instrumento-cobranca-preencher.js`), `window.confirm`; each group (item, Referência, Empenho) is summed and compared with the invoice. Unknown until the real test: the masks of the item's money fields.

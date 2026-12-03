@@ -29,6 +29,13 @@
     if (jq()) jq()(el).trigger('keyup').trigger('blur')
     return el.value === valor
   }
+  // v0.41.2 (F19–F21): campo de dinheiro com máscara do site: vale se o valor lido, em centavos, é o pedido.
+  function escreverValor (nome, valor) {
+    const el = campo(nome)
+    if (!el) return false
+    escreverTexto(nome, valor)
+    return regras.mesmoValor(el.value, valor)
+  }
   // flatpickr: a instância fica no campo ou num elemento em volta; sem ela, o valor vai direto no campo.
   function escreverData (nome, valor) {
     const el = campo(nome)
@@ -108,7 +115,10 @@
   async function preencher (plano, arquivo) {
     const itens = []
     const escolhidos = { item: '' }
-    const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => itens.push({ campo: nomeDoCampo, nome, ok, nivel, motivo })
+    const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => {
+      itens.push({ campo: nomeDoCampo, nome, ok, nivel, motivo })
+      if (nivel !== 'verde') console.warn(`Extensão IFTO: cadastro do Instrumento de Cobrança, ${nomeDoCampo} (${nivel}): ${motivo}`)
+    }
     const texto = (rotulo, nome, valor) => anotar(rotulo, nome, valor ? escreverTexto(nome, valor) : false, valor ? 'o site não aceitou o valor' : 'não consegui ler da nota')
     const lista = (rotulo, nome, procurado) => {
       const seletor = campo(nome)
@@ -117,7 +127,11 @@
     }
 
     // Dados básicos
+    // v0.41.2 (usuário, 03/12/2026, F18): só a UASG 158336; nunca outra unidade do IFTO (a Coordenação de Execução
+    // Financeira só enxerga os instrumentos do Campus Palmas). Sem a opção: aviso vermelho com o que fazer.
     lista('Unidade', 'unidade_id', plano.unidade)
+    const unidade = itens[itens.length - 1]
+    if (!unidade.ok) unidade.motivo = `a UASG ${plano.unidade} não é unidade descentralizada deste contrato: cadastre-a no contrato, no Contratos.gov.br`
     texto('Número Processo SEI', 'processo', plano.processo)
     lista('Tipo Lista', 'tipolistafatura_id', plano.tipoLista)
     lista('Tipo de Instrumento de Cobrança', 'tipo_de_instrumento_de_cobranca_id', plano.tipoInstrumento)
@@ -139,7 +153,26 @@
       anotar('Itens do histórico', 'contratoitem_id', busca.achou, busca.textos.length > 1 ? 'há mais de um item: escolha o certo (a extensão guarda a escolha)' : 'o site não mostrou item')
       if (busca.achou) {
         const linha = await ate(() => linhaDe('contratofaturasitem', 0, 'valorunitario_faturado'), 20000)
-        anotar('Item: valores', 'contratofaturasitem[0][valorunitario_faturado]', Boolean(linha) && escreverTexto('contratofaturasitem[0][valorunitario_faturado]', plano.valor) && escreverTexto('contratofaturasitem[0][quantidade_faturado]', '1') && escreverTexto('contratofaturasitem[0][valortotal_faturado]', plano.valor), 'a linha do item não apareceu: preencha à mão (quantidade 1, valor = valor da nota)')
+        const unitario = 'contratofaturasitem[0][valorunitario_faturado]'
+        const quantidade = 'contratofaturasitem[0][quantidade_faturado]'
+        const total = 'contratofaturasitem[0][valortotal_faturado]'
+        if (!linha) anotar('Item: valores', unitario, false, 'a linha do item não apareceu: preencha à mão (quantidade 1, valor = valor da nota)')
+        else {
+          // v0.41.2 (usuário, 03/12/2026, F19 e F20): o site às vezes preenche sozinho o valor e a quantidade do item.
+          await esperar(1500)
+          const doSite = { unitario: campo(unitario).value.trim(), quantidade: campo(quantidade).value.trim() }
+          if (doSite.unitario && !regras.mesmoValor(doSite.unitario, plano.valor)) anotar('Valor unitário', unitario, true, `o site tinha preenchido R$ ${doSite.unitario}; troquei pelo valor da nota (R$ ${plano.valor})`, 'amarelo')
+          if (!regras.quantidadeEhUm(doSite.quantidade)) anotar('Quantidade', quantidade, true, `o site tinha preenchido ${doSite.quantidade}; troquei por 1`, 'amarelo')
+          const unitarioOk = escreverValor(unitario, plano.valor)
+          escreverTexto(quantidade, '1')
+          const quantidadeOk = Boolean(campo(quantidade).value.trim()) && regras.quantidadeEhUm(campo(quantidade).value)
+          escreverValor(total, plano.valor)
+          anotar('Item: valores', unitario, unitarioOk && quantidadeOk, 'o site não aceitou o valor unitário ou a quantidade: preencha à mão (quantidade 1, valor = valor da nota)')
+          // F21: o valor total tem de ser o da nota; o site pode recalcular depois de escrever.
+          await esperar(500)
+          const totalLido = campo(total).value.trim()
+          if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija`)
+        }
         const pais = linhaDe('contratofaturasitem', 0, 'paisfabricacao_id')
         const opcaoPais = pais ? regras.acharOpcao(opcoesDe(pais), 'Não se aplica') : null
         anotar('Item: País de fabricação', 'contratofaturasitem[0][paisfabricacao_id]', Boolean(opcaoPais) && escolherNaLista('contratofaturasitem[0][paisfabricacao_id]', opcaoPais), 'escolha "Não se aplica"')
@@ -154,7 +187,7 @@
       const mes = regras.opcaoDoMes(opcoesDe(linhaDe('contratofaturasmesano', 0, 'mesref')), plano.referencia.mes)
       const ano = regras.opcaoDoAno(opcoesDe(linhaDe('contratofaturasmesano', 0, 'anoref')), plano.referencia.ano)
       anotar('Referência (mês e ano)', 'contratofaturasmesano[0][mesref]', Boolean(mes && ano) && escolherNaLista('contratofaturasmesano[0][mesref]', mes) && escolherNaLista('contratofaturasmesano[0][anoref]', ano), 'o mês ou o ano não estão na lista do site')
-      anotar('Referência (valor)', 'contratofaturasmesano[0][valorref]', escreverTexto('contratofaturasmesano[0][valorref]', plano.valor), 'o site não aceitou o valor')
+      anotar('Referência (valor)', 'contratofaturasmesano[0][valorref]', escreverValor('contratofaturasmesano[0][valorref]', plano.valor), 'o site não aceitou o valor')
     } else anotar('Referência', 'contratofaturasmesano[0][mesref]', false, 'não consegui ler o mês da nota')
     if (await garantirLinha('contratofaturasempenhos', 'empenho')) {
       // v0.41.1: com o empenho, pesquisa na forma longa (2026NE000025), a única que o site acha.
@@ -190,7 +223,7 @@
         const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
         const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
         anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1 && escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0]), opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
-        anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', escreverTexto('contratofaturasempenhos[0][valorref]', plano.valor), 'o site não aceitou o valor')
+        anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', escreverValor('contratofaturasempenhos[0][valorref]', plano.valor), 'o site não aceitou o valor')
       } else anotar('Empenho', nomeEmpenho, false, motivo)
     } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
 

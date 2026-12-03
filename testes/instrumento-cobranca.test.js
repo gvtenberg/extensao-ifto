@@ -581,3 +581,26 @@ test('nomeParaEscolha mostra o número, o tipo e a empresa do contrato', () => {
   assert.equal(nomeParaEscolha({ id: '123', contrato: '05/2024', tipoLista: 'Serviços', fornecedor: 'Bela Vista' }), 'Contrato 05/2024 – Serviços – Bela Vista')
   assert.equal(nomeParaEscolha({ id: '123' }), 'Contrato ID 123')
 })
+
+// v0.41.2 (etapa 4e, F18–F21): conferências de unidade, quantidade e valores
+test('mesmoValor compara em centavos, com qualquer máscara', () => {
+  assert.equal(ic.mesmoValor('1.234,56', '1234,56'), true)
+  assert.equal(ic.mesmoValor('1.234,5600', '1.234,56'), true)
+  assert.equal(ic.mesmoValor('1.234,55', '1.234,56'), false)
+  assert.equal(ic.mesmoValor('', '1.234,56'), false)
+})
+
+test('quantidadeEhUm: vazia ou 1 passa; outra não', () => {
+  for (const ok of ['', '1', '1,00', '1,00000000000000000']) assert.equal(ic.quantidadeEhUm(ok), true, ok)
+  for (const nao of ['2', '0,5', '12,00']) assert.equal(ic.quantidadeEhUm(nao), false, nao)
+})
+
+test('problemasAoSalvar avisa unidade errada e valor que não dá o da nota', () => {
+  const certo = { unidade: '158336 - IFTO/CAMPUS PALMAS', valorNota: '100,00', grupos: [{ rotulo: 'Item', valores: ['100,00'] }, { rotulo: 'Empenho', valores: ['60,00', '40,00'] }, { rotulo: 'Vazio', valores: [] }] }
+  assert.deepEqual(ic.problemasAoSalvar(certo), [])
+  const errado = ic.problemasAoSalvar({ ...certo, unidade: '158337 - OUTRA', grupos: [{ rotulo: 'Item', valores: ['99,00'] }] })
+  assert.equal(errado.length, 2)
+  assert.match(errado[0], /Unidade/)
+  assert.match(errado[1], /Item: R\$ 99,00 \(a nota é R\$ 100,00\)/)
+  assert.equal(ic.problemasAoSalvar({ ...certo, unidade: '' }).length, 1)
+})

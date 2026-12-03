@@ -587,7 +587,30 @@
     }
   }
 
-  const api = { empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // v0.41.2 (spec instrumento-cobranca-preencher, etapa 4e, F18–F21): conferências de unidade, quantidade e valores.
+  // Mesmo valor em reais, qualquer máscara do site ("1.234,56", "1234,56", "1.234,5600"): compara em centavos.
+  const mesmoValor = (a, b) => { const x = centavos(a); return x != null && x === centavos(b) }
+  // Quantidade do item: vazia = o site não preencheu (nada a avisar); senão tem de valer 1 ("1", "1,00", "1,000…").
+  function quantidadeEhUm (texto) {
+    const limpo = String(texto || '').trim()
+    return !limpo || Number(limpo.replace(/\./g, '').replace(',', '.')) === 1
+  }
+  // Ao clicar em criar: lista o que a pessoa precisa conferir (vazia = tudo certo). grupos: [{ rotulo, valores: [texto] }].
+  // Cada grupo soma as suas linhas (uma nota pode ter mais de uma) e tem de dar o valor da nota; grupo sem linha não conta.
+  function problemasAoSalvar ({ unidade, valorNota, grupos = [] }) {
+    const problemas = []
+    if (!new RegExp('\\b' + UG_CAMPUS + '\\b').test(String(unidade || ''))) problemas.push(`Unidade: ${String(unidade || '').trim() || 'em branco'} (deveria ser ${UG_CAMPUS} - IFTO/CAMPUS PALMAS)`)
+    const alvo = centavos(valorNota)
+    for (const grupo of grupos) {
+      const somas = (grupo.valores || []).map(centavos)
+      if (!somas.length) continue
+      const soma = somas.reduce((total, valor) => total + (valor || 0), 0)
+      if (alvo != null && soma !== alvo) problemas.push(`${grupo.rotulo}: R$ ${valorDeCentavos(soma)} (a nota é R$ ${valorDeCentavos(alvo)})`)
+    }
+    return problemas
+  }
+
+  const api = { mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)
