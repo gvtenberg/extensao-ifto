@@ -41,3 +41,5 @@ One line per idea. When an idea is planned, it gets a spec in `docs/specs/` and 
 
 Marks: **[spec]** already has a spec.
 - (03/12/2026, F24) Instrumento de Cobrança of an invoice paid by several contracts of type Empenho of the same supplier: the site's "Inserir Instrumento de Cobrança" for several checked contracts (`specs/feitas/instrumento-cobranca-empenho-site.md`); goes with D19/D20.
+- **[spec]** (03/12/2026, user) IC of a material invoice in a regular contract: one item row per DANFE product (quantity and unit value of the invoice), IC value equal to the invoice: `specs/ic-produtos-da-nota.md`.
+- (03/12/2026, user) Same for a contract of type Empenho: it has every empenho item, the invoice may have fewer; descriptions differ, unit value equal, invoice quantity ≤ empenho quantity. Later, own spec.
