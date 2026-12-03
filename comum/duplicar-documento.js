@@ -51,15 +51,25 @@
   const DO_EXTERNO = ['hdnIdSerie', 'txtNumero', 'txtNomeArvore', 'txtDinValor', 'txtDescricao', 'rdoFormato',
     'selTipoConferencia', 'hdnIdTipoConferencia', 'txtRemetente', 'hdnIdRemetente', 'hdnInteressados', 'hdnDestinatarios', 'hdnAssuntos',
     'txaObservacoes', 'rdoNivelAcesso', 'selGrauSigilo', 'selHipoteseLegal', 'hdnStaNivelAcessoLocal', 'hdnIdHipoteseLegal', 'hdnStaGrauSigilo']
-  function camposDoExterno (campos, hoje = '') {
+  // v0.41.1 (correção, usuário 03/12/2026: "O SEI não salvou a cópia."): com arquivo, o SEI trava (disabled) o
+  // Formato e o Tipo de Conferência do original, e campo travado não é lido; a cópia ia sem Formato e o SEI
+  // recusava. travados = esses campos lidos mesmo travados ({ rdoFormato: 'N', rdoNivelAcesso: '0', … }); sem nada, Nato-digital.
+  const TRAVAVEIS = ['rdoFormato', 'selTipoConferencia', 'rdoNivelAcesso', 'selHipoteseLegal', 'selGrauSigilo']
+  function camposDoExterno (campos, hoje = '', travados = {}) {
     const copia = {}
     if (hoje) copia.txtDataElaboracao = hoje
     for (const [nome, valor] of campos || []) if (DO_EXTERNO.includes(nome)) copia[nome] = valor
     for (const [nome, valor] of campos || []) if (nome === 'selSerie' && !copia.hdnIdSerie && valor && valor !== 'null') copia.hdnIdSerie = valor
+    // v0.41.1 (correção 03/12/2026, "Nível de acesso local não informado."): o Nível de Acesso, a Hipótese Legal e
+    // o Grau de Sigilo também podem vir travados; o nível vai também no campo escondido do nível local.
+    for (const nome of TRAVAVEIS) if (!copia[nome] && travados[nome]) copia[nome] = travados[nome]
+    if (!copia.rdoFormato) copia.rdoFormato = 'N'
+    if (copia.rdoFormato !== 'D') delete copia.selTipoConferencia
+    if (copia.rdoNivelAcesso && !copia.hdnStaNivelAcessoLocal) copia.hdnStaNivelAcessoLocal = copia.rdoNivelAcesso
     return copia
   }
 
-  const api = { podeDuplicar, podeDuplicarExterno, camposDoExterno, acharTipo, lerLista, listaEmTexto, semRepetidos, nivelACopiar, numeroDoDocumento }
+  const api = { TRAVAVEIS, podeDuplicar, podeDuplicarExterno, camposDoExterno, acharTipo, lerLista, listaEmTexto, semRepetidos, nivelACopiar, numeroDoDocumento }
   if (no) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { duplicarDocumento: api })
 })(globalThis)

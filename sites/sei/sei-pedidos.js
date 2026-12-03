@@ -318,7 +318,14 @@
     const original = await pedir(new URL(documento.linkAlterar, location.href).href)
     const doOriginal = formularioDoExterno(original)
     if (!doOriginal) throw new Error(`O SEI não abriu o cadastro de ${documento.rotulo}.`)
-    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal), ExtensaoIFTO.documentoExterno.dataDeHoje())
+    // v0.41.1: escolhas travadas (disabled) do original, que o leitor de formulário pula.
+    const travados = {}
+    for (const nome of regras.TRAVAVEIS) {
+      const marcado = doOriginal.querySelector(`input[name="${nome}"][checked], select[name="${nome}"] option[selected]`)
+      if (marcado && marcado.getAttribute('value') !== null && marcado.getAttribute('value') !== 'null') travados[nome] = marcado.getAttribute('value')
+    }
+    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal), ExtensaoIFTO.documentoExterno.dataDeHoje(), travados)
+    console.info('Extensão IFTO: duplicar documento externo: dados da cópia.', JSON.stringify({ documento: documento.rotulo, tipo: copiar.hdnIdSerie, data: copiar.txtDataElaboracao, numero: copiar.txtNumero || '', formato: copiar.rdoFormato, conferencia: copiar.selTipoConferencia || '', nivel: copiar.rdoNivelAcesso || '', nivelLocal: copiar.hdnStaNivelAcessoLocal || '', hipotese: copiar.selHipoteseLegal || '', travados }))
     if (!copiar.hdnIdSerie) throw new Error(`Não consegui ler o tipo de ${documento.rotulo}.`)
     const paginaEmBranco = await abrirExternoNovo(lida)
     const emBranco = formularioDoExterno(paginaEmBranco)
@@ -329,7 +336,21 @@
     if (!doTipo) throw new Error('O SEI não abriu o formulário do documento externo.')
     const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
     const regrasPagamento = ExtensaoIFTO.documentosPagamento
-    if (formularioDoExterno(resposta)) throw new Error(regrasPagamento.mensagemDoSei(resposta.html) || regrasPagamento.alertaNovo(resposta.html, pagina.html) || 'O SEI não salvou a cópia.')
+    // v0.41.1 (correção, usuário 03/12/2026: "O SEI não salvou a cópia." sem nada no console): mostra no console o
+    // que o SEI devolveu, para achar a causa.
+    if (formularioDoExterno(resposta)) {
+      const devolvida = lerHtml(resposta.html)
+      const devolvido = formularioDoExterno(resposta)
+      const valorDevolvido = seletor => { const campo = devolvido.querySelector(seletor); return campo ? (campo.getAttribute('value') || campo.textContent || '').trim() : '(não há)' }
+      // Valores que o SEI deixou no formulário devolvido (mostra se recebeu o que foi enviado) e o texto da página
+      // sem listas e scripts (a lista de tipos escondia a mensagem).
+      const resumo = { data: valorDevolvido('#txtDataElaboracao'), tipo: valorDevolvido('#selSerie option[selected]'), formato: valorDevolvido('input[name="rdoFormato"][checked]'), nome: valorDevolvido('#txtNomeArvore'), flag: valorDevolvido('#hdnFlagDocumentoCadastro'), anexos: valorDevolvido('#hdnAnexos').slice(0, 80) }
+      for (const sobra of devolvida.querySelectorAll('select, script, style, noscript')) sobra.remove()
+      console.warn('Extensão IFTO: formulário devolvido pelo SEI.', JSON.stringify({ devolvido: resumo, enviados: Object.keys(copiar), textoSemListas: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 1500) }))
+      console.warn('Extensão IFTO: o SEI não salvou a cópia do documento externo.', JSON.stringify({ data: copiar.txtDataElaboracao, numero: copiar.txtNumero || '', formato: copiar.rdoFormato || '', titulo: devolvida.title, alertas: [...resposta.html.matchAll(/alert\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1\s*\)/g)].map(a => a[2]).filter(t => !pagina.html.includes(t)), excecao: regrasPagamento.mensagemDoSei(resposta.html), texto: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 400) }))
+      throw new Error(regrasPagamento.mensagemDoSei(resposta.html) || regrasPagamento.alertaNovo(resposta.html, pagina.html) || 'O SEI não salvou a cópia.')
+    }
+    console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
     await abrirIncluido(lida, [ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)])
   }
 

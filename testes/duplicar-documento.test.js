@@ -60,7 +60,13 @@ test('v0.38.0: duplicar documento externo, sem o arquivo', () => {
   assert.equal(d.podeDuplicarExterno(lida, { feitoNoSei: false, linkAlterar: '' }), false)
   assert.equal(d.podeDuplicarExterno(lida, { feitoNoSei: true, linkAlterar: 'a' }), false)
   const copia = d.camposDoExterno([['selSerie', '12'], ['txtNomeArvore', 'NF 63'], ['hdnAnexos', 'arq'], ['hdnIdDocumento', '99'], ['rdoNivelAcesso', '1'], ['selHipoteseLegal', '3']])
-  assert.deepEqual(copia, { hdnIdSerie: '12', txtNomeArvore: 'NF 63', rdoNivelAcesso: '1', selHipoteseLegal: '3' })
+  assert.deepEqual(copia, { hdnIdSerie: '12', txtNomeArvore: 'NF 63', rdoNivelAcesso: '1', selHipoteseLegal: '3', rdoFormato: 'N', hdnStaNivelAcessoLocal: '1' })
   // v0.41.1: a data do original não vai para a cópia; vai a de hoje.
-  assert.deepEqual(d.camposDoExterno([['selSerie', '12'], ['txtDataElaboracao', '01/10/2026']], '02/12/2026'), { hdnIdSerie: '12', txtDataElaboracao: '02/12/2026' })
+  assert.deepEqual(d.camposDoExterno([['selSerie', '12'], ['txtDataElaboracao', '01/10/2026']], '02/12/2026'), { hdnIdSerie: '12', txtDataElaboracao: '02/12/2026', rdoFormato: 'N' })
+  // v0.41.1 (correção 03/12/2026): Formato e Conferência travados no original (documento com arquivo) vão para a cópia.
+  assert.deepEqual(d.camposDoExterno([['selSerie', '12']], '03/12/2026', { rdoFormato: 'D', selTipoConferencia: '4' }), { hdnIdSerie: '12', txtDataElaboracao: '03/12/2026', rdoFormato: 'D', selTipoConferencia: '4' })
+  // "Nível de acesso local não informado.": nível travado vai para a cópia e para o nível local; Conferência só no Digitalizado.
+  assert.deepEqual(d.camposDoExterno([['selSerie', '63'], ['hdnStaNivelAcessoLocal', '']], '03/12/2026', { rdoFormato: 'N', rdoNivelAcesso: '0', selTipoConferencia: '4' }), { hdnIdSerie: '63', txtDataElaboracao: '03/12/2026', rdoFormato: 'N', rdoNivelAcesso: '0', hdnStaNivelAcessoLocal: '0' })
+  assert.equal(d.camposDoExterno([['selSerie', '63'], ['rdoNivelAcesso', '1'], ['hdnStaNivelAcessoLocal', '1']], '', { rdoNivelAcesso: '0' }).rdoNivelAcesso, '1')
+  assert.equal(d.camposDoExterno([['selSerie', '12'], ['rdoFormato', 'D']], '', { rdoFormato: 'N' }).rdoFormato, 'D')
 })
