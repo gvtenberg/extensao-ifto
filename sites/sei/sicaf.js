@@ -444,6 +444,9 @@
     const porContrato = new Map()
     for (const fornecedor of fornecedores) {
       for (const nota of fornecedor.notas || []) {
+        // v0.41.1 (usuário, 03/12/2026): Sicaf, Consulta e Instrumento entram juntos no SEI, depois do cadastro; a
+        // Consulta ainda não está na árvore quando o cadastro abre: o cadastro usa o PDF que a busca acabou de trazer.
+        if (fornecedor.simplesBytes) nota.consultaDaBusca = fornecedor.simplesBytes
         if (nota.anexoFeito || nota.ic) continue
         delete nota.icSemContrato // v0.41.1: de uma busca anterior, antes de o contrato ser salvo
         const contratos = soEstes || escolhidos.get(nota.id) || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
@@ -554,7 +557,7 @@
   }
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => abrirCadastroIc(...args), pacoteDoCadastro: (...args) => pacoteDoCadastro(...args), lerDadosDaNota: (...args) => lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => abrirCadastroIc(...args), pacoteDoCadastro: (...args) => pacoteDoCadastro(...args), lerDadosDaNota: (...args) => lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => Boolean(janelaDoResultado && janelaDoResultado.receberIc && janelaDoResultado.receberIc(numeroIc, ic)), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
   // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
   function linhasDoIc (fornecedor) {
     // v0.40.0 (spec documentos-do-cnpj): nota escolhida que já tem o Instrumento de Cobrança no processo.
@@ -801,6 +804,7 @@
     }
     const textoDoItem = item => nomeDoItem(item) + (item.arquivo ? ' (com o PDF)' : '') +
       (item.tcu && item.semPdf ? ' – em branco (a consulta do TCU não veio)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
+    const linhasDosItens = new Map()
     const cartoes = fornecedores.map(fornecedor => {
       const doFornecedor = itens.filter(item => item.cnpj === fornecedor.cnpj)
       return criar('div', { className: 'cartao' }, [
@@ -816,7 +820,7 @@
         ...fornecedor.avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })),
         ...linhasDoIc(fornecedor),
         doFornecedor.length ? criar('p', { className: 'apoio', textContent: 'Será incluído:' }) : null,
-        doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => criar('li', { textContent: textoDoItem(item) }))) : null
+        doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => { const li = criar('li', { textContent: textoDoItem(item) }); linhasDosItens.set(item, li); return li })) : null
       ])
     })
     // Sicaf ou Consulta do processo que não abriu: não dá para saber de quem é; a pessoa confere.
@@ -867,6 +871,7 @@
               j.botoes[j.botoes.length - 1].textContent = 'Sim, incluir'
               return
             }
+            j.incluindo = true
             seiPedidos.incluirNaJanela(itens, j, nomeDoItem)
           }
         }
@@ -874,6 +879,22 @@
     })
     // v0.41.1: tem documentos para incluir (o botão "Abrir Contratos.gov.br" não fecha esta janela).
     janelaDoResultado.temItens = true
+    // v0.41.1 (usuário, 03/12/2026, processo 23236.003685/2025-44): Instrumento de Cobrança salvo no site com esta
+    // janela ainda esperando o clique: o PDF entra no Anexo da nota aqui. Antes abria outra janela, e cada uma
+    // criava o seu Anexo (um vazio e outro com o PDF).
+    const estaJanela = janelaDoResultado
+    estaJanela.receberIc = (numeroIc, ic) => {
+      if (estaJanela.incluindo || !estaJanela.corpo.isConnected) return false
+      const daNota = item => fornecedores.flatMap(fornecedor => fornecedor.notas || []).find(nota => nota.id === item.notaId)
+      const item = itens.find(item => item.tipo === 'Anexo' && !item.arquivo && daNota(item) && daNota(item).numeroIc === numeroIc)
+      if (!item) return false
+      daNota(item).ic = ic
+      item.arquivo = { bytes: ic.bytes, nome: ic.nomeDoArquivo }
+      const linha = linhasDosItens.get(item)
+      if (linha) linha.textContent = textoDoItem(item)
+      estaJanela.corpo.insertBefore(criar('p', { className: 'aviso verde' }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'} salvo no Contratos.gov.br; o PDF vai para o Anexo desta nota. `, linkDoPdf(ic.bytes)]), alerta)
+      return true
+    }
   }
 
   if (!quadroArvore) return
@@ -1090,7 +1111,12 @@
     const { texto, itens } = await leituraDoDocumento(nota)
     const dados = regrasIc.lerNotaParaIc(texto, itens)
     const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
-    let textoConsulta = ''
+    // v0.41.1 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
+    let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''
+    if (regrasIc.optanteDaConsulta(textoConsulta)) {
+      return { motivoConsulta: '', ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }
+    }
+    textoConsulta = ''
     // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
     // depois da própria nota (o CNPJ confirma a empresa). A árvore lida antes da inclusão não a tem: sem nenhuma,
     // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não encontrei na Consulta").

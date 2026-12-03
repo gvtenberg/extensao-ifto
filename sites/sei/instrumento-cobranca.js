@@ -181,10 +181,17 @@
     const lida = opcoes.instrumentoCobranca ? seiPedidos.arvoreAberta() : null
     if (!lida || !regras.mesmoProcesso(lida.numero, recado.processo)) { responder({ recebido: false }); return }
     responder({ recebido: true })
+    // v0.41.1 (usuário, 03/12/2026): a janela "Incluir no processo" ainda está aberta com o Anexo desta nota: o PDF
+    // entra nela, sem abrir outra (antes as duas criavam um Anexo cada).
+    const notas = ExtensaoIFTO.notasDoProcesso
+    if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado))) return
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
     mostrarSalvos().catch(erro => console.warn('Extensão IFTO: não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
-  async function mostrarSalvos () {
+  const numeroDoRecado = recado => String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })
+  // Linhas da janela e documentos a incluir, com a árvore de agora.
+  async function montarSalvos () {
     const notas = ExtensaoIFTO.notasDoProcesso
     let lida = (notas && await notas.arvoreDoTrecho()) || seiPedidos.arvoreAberta()
     if (!lida) return
@@ -200,8 +207,8 @@
     const itens = []
     for (const recado of salvos) {
       const contrato = (opcoes.contratosIc || []).find(item => String(item.id) === String(recado.contratoId)) || {}
-      const numeroIc = String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-      const ic = { bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor }
+      const numeroIc = numeroDoRecado(recado)
+      const ic = icDoRecado(recado)
       let anexos = sicaf.anexosDaNota(lida.documentos, numeroIc, contrato.fornecedor || '')
       if (!anexos.anexoFeito && !anexos.anexoSemPdf) {
         const maior = await lerPastasAnteriores()
@@ -218,6 +225,12 @@
       linhas.push(criar('p', { className: 'aviso ' + (daNota.length ? 'verde' : 'amarelo') }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'}${ic.situacao ? ', ' + ic.situacao : ''}${ic.valor ? ', ' + ic.valor : ''} salvo no Contratos.gov.br; ${destino} `, notas ? notas.linkDoPdf(ic.bytes) : '']))
       itens.push(...daNota)
     }
+    return { linhas, itens }
+  }
+  async function mostrarSalvos () {
+    const montado = await montarSalvos()
+    if (!montado) return
+    const { linhas, itens } = montado
     if (janelaDosSalvos) janelaDosSalvos.fechar()
     const nomeDoItem = item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
     janelaDosSalvos = janela.abrir({
@@ -225,7 +238,17 @@
       conteudo: [...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr o PDF no processo?' : 'Nada para pôr no processo.' })],
       botoes: [
         { texto: 'Fechar', aoClicar: j => { j.fechar(); janelaDosSalvos = null; salvos = [] } },
-        ...(itens.length ? [{ texto: itens.length === 1 ? 'Pôr o PDF no Anexo' : `Pôr os ${itens.length} PDFs nos Anexos`, tipo: 'principal', aoClicar: j => { salvos = []; janelaDosSalvos = null; seiPedidos.incluirNaJanela(itens, j, nomeDoItem) } }] : [])
+        ...(itens.length ? [{ texto: itens.length === 1 ? 'Pôr o PDF no Anexo' : `Pôr os ${itens.length} PDFs nos Anexos`, tipo: 'principal', aoClicar: async j => {
+          // v0.41.1 (usuário, 03/12/2026): o destino é visto de novo no clique: um Anexo vazio desta nota pode ter
+          // entrado no processo depois que a janela abriu (outra janela da extensão); o PDF vai para ele.
+          j.botoes.forEach(botao => { botao.disabled = true })
+          const agora = await montarSalvos().catch(() => null)
+          salvos = []
+          janelaDosSalvos = null
+          const lista = agora ? agora.itens : itens
+          if (!lista.length) { j.trocarConteudo([...(agora ? agora.linhas : linhas), criar('p', { className: 'apoio', textContent: 'Nada para pôr no processo.' })]); j.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: k => k.fechar() }]); return }
+          seiPedidos.incluirNaJanela(lista, j, nomeDoItem)
+        } }] : [])
       ]
     })
   }

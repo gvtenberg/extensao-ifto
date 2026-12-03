@@ -857,3 +857,7 @@ E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão pro
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.1)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
 E: A linha da fatura mostra "Nota 5971 – " e o nome da empresa (não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
+
+### T373 – Sicaf, Consulta e Instrumento de Cobrança incluídos de uma vez, sem Anexo repetido (v0.41.1)
+F: Num processo com nota sem SICAF, sem Simples e sem Instrumento de Cobrança, selecione o CNPJ e peça os três documentos. Na aba de cadastro do Contratos.gov.br que abrir, confira e salve. Volte ao SEI sem clicar ainda em "Incluir no processo".
+E: A tela de cadastro não mostra o aviso "não consegui usar a Consulta do Simples Nacional": o campo de optante vem da consulta que a busca acabou de fazer. Depois de salvar, não abre uma segunda janela: a janela "Incluir no processo" ganha o aviso verde "Instrumento de Cobrança nº … salvo" e o Anexo da nota passa a dizer "(com o PDF)". Ao clicar em "Incluir no processo", entram Sicaf, Consulta e um único Anexo, já com o PDF do Instrumento.
