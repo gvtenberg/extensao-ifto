@@ -1,0 +1,191 @@
+// v0.44.0 (spec folha-encaminhamento, etapas 2 e 3): botão "Folha de Encaminhamento" na barra da extensão (só na
+// CGOC, com um processo aberto). Lê o que veio depois da última Folha (nota, ateste, Sicaf, Consulta, empenho),
+// mostra numa janela o que será preenchido e os avisos e, no clique em "Criar Folha de Encaminhamento", guarda
+// a tarefa e duplica a última Folha (mesmo código de "Duplicar documento"). O editor que o SEI abre depois recebe
+// os valores sem salvar (fundo/folha.js). Nada é escrito no SEI antes do clique; a pessoa confere e salva.
+(async function () {
+  if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
+  if (window.top !== window) return
+  const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  const { folhaEncaminhamento: regras, sicaf, instrumentoCobranca: regrasIc, seiPedidos, pdfTexto, janela, barra, menuDocumento } = ExtensaoIFTO
+  const campoUnidade = document.getElementById('lnkInfraUnidade')
+  if (!regras || !sicaf || !barra || !janela || !seiPedidos || !campoUnidade || !document.getElementById('ifrArvore')) return
+  if (!sicaf.ehCgoc(campoUnidade.textContent.trim())) return
+  const navegador = globalThis.browser || globalThis.chrome
+  const { criar } = janela
+  const TITULO = 'Folha de Encaminhamento'
+  const LOG = 'Extensão IFTO: Folha de Encaminhamento:'
+
+  barra.botao('folha-encaminhamento', { texto: TITULO, titulo: 'Preparar a próxima Folha de Encaminhamento com os dados da nota, do ateste, do Sicaf, da Consulta e do empenho', ordem: 17, aoClicar: () => abrir() })
+
+  const apagarTarefa = () => navegador.storage.local.remove(regras.CHAVE_TAREFA)
+  let janelaAberta = null
+
+  async function abrir () {
+    if (janelaAberta && janelaAberta.corpo && janelaAberta.corpo.isConnected) janelaAberta.fechar()
+    const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })], botoes: [{ texto: 'Cancelar', aoClicar: j => j.cancelar() }], aoCancelar: () => console.log(LOG, 'janela fechada pela pessoa; nada foi feito.') })
+    janelaAberta = aberta
+    try {
+      const preparo = await preparar(aberta)
+      if (aberta.cancelada) return
+      mostrar(aberta, preparo)
+    } catch (erro) {
+      if (aberta.cancelada) return
+      console.warn(LOG, 'não consegui preparar:', erro)
+      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
+      aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+    }
+  }
+
+  // ---------- Ler o processo (só leitura) ----------
+  const refSei = doc => doc ? { id: doc.id, numero: sicaf.numeroSei(doc.rotulo) } : null
+  const emTexto = ref => ref ? ref.numero : 'não encontrei'
+
+  async function preparar (aberta) {
+    let lida = seiPedidos.arvoreAberta()
+    if (!lida) throw new Error('Não consegui ler a árvore do processo. Abra um processo e espere a árvore aparecer.')
+    let documentos = lida.documentos
+    const ehFolha = doc => sicaf.tipoNaArvore(doc.rotulo) === 'folha'
+    // Processo longo: sem Folha na pasta aberta, abre as pastas de antes (como o Sicaf faz).
+    if (!documentos.some(ehFolha) && lida.linkAbrirPastas && menuDocumento) {
+      documentos = (await menuDocumento.arvoreCompleta(lida).catch(() => lida)).documentos
+      lida = { ...lida, documentos }
+    }
+    if (aberta.cancelada) return null
+    const folhas = documentos.filter(ehFolha)
+    const ultima = folhas[folhas.length - 1] || null
+    const atestes = {}
+    for (const doc of sicaf.trechoPendente(documentos).filter(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')) {
+      atestes[doc.id] = await seiPedidos.pedir(doc.link).then(pagina => sicaf.lerAteste(sicaf.textoDoHtml(pagina.html))).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
+    }
+    if (aberta.cancelada) return null
+    const situacao = sicaf.situacaoDoProcesso(documentos, { atestes })
+    if (!situacao.notas.length) throw new Error('Não encontrei nota fiscal com PDF depois da última Folha de Encaminhamento.')
+    const avisos = []
+    const notas = []
+    for (const nota of situacao.notas) {
+      if (aberta.cancelada) return null
+      notas.push(await dadosDaNota(nota, documentos, situacao, ultima, avisos))
+    }
+    // D7: a coluna segue a Consulta feita; notas com Consultas diferentes: vale a primeira.
+    const tipos = [...new Set(notas.map(nota => nota.tipoConsulta).filter(Boolean))]
+    if (tipos.length > 1) avisos.push('As notas têm Consultas diferentes (Simples Nacional e TCU): o cabeçalho da coluna segue a da primeira nota.')
+    const tipoConsulta = tipos[0] || 'simples'
+    let modeloHtml = ''
+    let folhaLida = null
+    if (ultima) {
+      modeloHtml = (await seiPedidos.pedir(ultima.link)).html
+      folhaLida = regras.lerFolha(modeloHtml)
+      if (!folhaLida) throw new Error(`Não encontrei a tabela da Folha ${sicaf.numeroSei(ultima.rotulo) || ''} para usar de modelo. Escolha outra Folha.`)
+    }
+    const previa = modeloHtml ? regras.montarFolha(modeloHtml, { notas, tipoConsulta, hoje: new Date() }) : { avisos: [] }
+    if (previa.erro) throw new Error(previa.erro)
+    avisos.push(...previa.avisos)
+    console.log(LOG, 'dados lidos (sem senhas):', { notas: notas.map(n => ({ numero: n.numero, empresa: n.empresa, emissao: n.emissao, empenho: n.empenho, ateste: emTexto(n.ateste), sicaf: emTexto(n.sicaf), consulta: emTexto(n.consulta) })), modelo: ultima ? ultima.rotulo : 'nenhuma Folha no processo', avisos })
+    return { lida, ultima, folhaLida, notas, tipoConsulta, avisos }
+  }
+
+  // Tudo o que a linha da Folha precisa de uma nota. O que não for achado fica vazio e vira aviso amarelo.
+  async function dadosDaNota (nota, documentos, situacao, ultima, avisos) {
+    const rotulo = `${nota.numeroIc || nota.numero || '?'}`
+    const docNota = documentos.find(doc => doc.id === nota.id)
+    let texto = ''
+    let lido = null
+    try {
+      if (!docNota || !docNota.link) throw new Error('o documento da nota está sem o endereço do arquivo na árvore')
+      const leitura = await pdfTexto.lerPdf(new Uint8Array(await seiPedidos.baixarPdf(docNota.link)))
+      texto = leitura.texto
+      lido = regrasIc.lerNotaParaIc(texto, leitura.itens)
+    } catch (erro) {
+      console.warn(LOG, 'não li o PDF da nota', rotulo, '-', erro && erro.message)
+      avisos.push(`Nota ${rotulo}: não li o PDF; confira a data de emissão e o número na Folha.`)
+    }
+    const nota2 = lido && lido.modelo ? lido : null
+    const emissao = nota2 ? nota2.emissao : ''
+    if (nota2 && !emissao) avisos.push(`Nota ${rotulo}: não li a data de emissão.`)
+    const empresa = String((nota.ateste && nota.ateste.empresa) || nota.fornecedor || '').toUpperCase()
+    if (!empresa) avisos.push(`Nota ${rotulo}: não encontrei o nome da empresa.`)
+    const atesteDoc = nota.ateste ? documentos.find(doc => doc.id === nota.ateste.idAteste) : null
+    if (!atesteDoc) avisos.push(`Nota ${rotulo}: não encontrei o ateste.`)
+    const achados = sicaf.jaTemNoTrecho(documentos, { nome: empresa, doc: docNota, tipo: 'nota' })
+    if (!achados.sicaf) avisos.push(`Nota ${rotulo}: não encontrei o Sicaf de ${empresa || 'a empresa'}.`)
+    const consultaDoc = achados.simples || achados.tcu
+    if (!consultaDoc) avisos.push(`Nota ${rotulo}: não encontrei a Consulta (Simples Nacional ou TCU).`)
+    const empenho = (nota.ateste && nota.ateste.empenhos[0]) || sicaf.empenhosDoTexto(texto)[0] || ''
+    const empenhoDoc = empenho ? await acharDocumentoDoEmpenho(documentos, empenho, ultima) : null
+    return {
+      empresa,
+      emissao,
+      numero: regras.numeroParaFolha({ chaveNfse: nota2 ? nota2.chaveNfse : '', rotulo: nota.rotulo, numero: (nota2 && nota2.numero) || nota.numeroIc || nota.numero || '' }),
+      seiNota: refSei(docNota),
+      ateste: refSei(atesteDoc),
+      sicaf: refSei(achados.sicaf),
+      consulta: refSei(consultaDoc),
+      tipoConsulta: achados.simples ? 'simples' : achados.tcu ? 'tcu' : '',
+      empenho,
+      empenhoSei: refSei(empenhoDoc)
+    }
+  }
+
+  // D9: o documento do empenho na árvore: pelo nome; senão, pelo texto dos documentos "Empenho" feitos no SEI (até 6).
+  async function acharDocumentoDoEmpenho (documentos, empenho, ultima) {
+    const peloNome = regras.acharEmpenhoNaArvore(documentos, empenho)
+    if (peloNome) return peloNome
+    const candidatos = documentos.filter(doc => /empenho/i.test(doc.rotulo) && doc.feitoNoSei && doc.link).slice(-6).reverse()
+    for (const doc of candidatos) {
+      const texto = await seiPedidos.pedir(doc.link).then(pagina => sicaf.textoDoHtml(pagina.html)).catch(() => '')
+      if (regras.empenhoCurto(texto) === regras.empenhoCurto(empenho)) return doc
+    }
+    return null
+  }
+
+  // ---------- Janela ----------
+  function mostrar (aberta, preparo) {
+    const { lida, ultima, folhaLida, notas, tipoConsulta, avisos } = preparo
+    const conteudo = [criar('p', { textContent: ultima ? `A extensão copia a última Folha (${sicaf.numeroSei(ultima.rotulo) || ultima.rotulo}) e escreve estes dados no editor, sem salvar:` : 'Não há Folha de Encaminhamento neste processo. Digite o número SEI de uma Folha de outro processo, para servir de modelo:' })]
+    let campoModelo = null
+    if (!ultima) {
+      campoModelo = criar('input', { type: 'text', placeholder: 'Número SEI da Folha modelo (ex.: 3376780)', size: 30 })
+      conteudo.push(criar('p', {}, [campoModelo]))
+    }
+    const lista = criar('ul')
+    for (const nota of notas) {
+      lista.append(criar('li', { textContent: `Nota ${regras.numeroNaFolha(nota.numero) || '?'} – ${nota.empresa || 'empresa não lida'} – emitida em ${nota.emissao || '?'} · ateste ${emTexto(nota.ateste)} · Sicaf ${emTexto(nota.sicaf)} · ${regras.cabecalhoDaConsulta(nota.tipoConsulta || tipoConsulta).toLowerCase()} ${emTexto(nota.consulta)} · empenho ${nota.empenho ? regras.empenhoCurto(nota.empenho) : 'não encontrei'}` }))
+    }
+    conteudo.push(lista)
+    conteudo.push(criar('p', { className: 'apoio', textContent: 'Até você clicar em Salvar no editor, a nova Folha continua com os valores da antiga. A extensão nunca salva nem assina.' }))
+    for (const texto of avisos) conteudo.push(criar('p', { className: 'aviso amarelo', textContent: texto }))
+    aberta.trocarConteudo(conteudo)
+    aberta.trocarBotoes([
+      { texto: 'Cancelar', aoClicar: j => j.cancelar() },
+      {
+        texto: 'Criar Folha de Encaminhamento',
+        tipo: 'principal',
+        aoClicar: j => {
+          let modelo = ultima
+          if (!ultima) {
+            const numero = campoModelo.value.replace(/\D/g, '')
+            if (numero.length < 6) { campoModelo.focus(); return }
+            // Folha de outro processo (D6/D10): só o número SEI; o SEI copia o texto dela para o documento novo.
+            modelo = { id: null, rotulo: `Folha de Encaminhamento (${numero})`, feitoNoSei: true, semConteudo: false, linkCadastro: '' }
+          }
+          criarFolha(j, lida, modelo, ultima ? folhaLida : null, notas, tipoConsulta)
+        }
+      }
+    ])
+  }
+
+  // ---------- Criar (escreve no SEI: confirmado pelo clique) ----------
+  async function criarFolha (aberta, lida, modelo, folhaLida, notas, tipoConsulta) {
+    const fluxo = ExtensaoIFTO.duplicarDocumentoFluxo
+    if (!fluxo) { console.warn(LOG, 'o código de duplicar documento não está carregado.'); aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui duplicar a Folha: recarregue a página do SEI (F5) e tente de novo.' })]); return }
+    const primeira = folhaLida && folhaLida.linhas[0]
+    const tarefa = regras.criarTarefa({ idProcesso: lida.idProcesso, modelo: primeira ? { nota: primeira.nota, competencia: primeira.competencia } : null, notas, tipoConsulta, processoNovo: !folhaLida })
+    if (!tarefa) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Faltam dados para criar a Folha.' })]); return }
+    await navegador.storage.local.set({ [regras.CHAVE_TAREFA]: tarefa })
+    console.log(LOG, 'tarefa guardada (vale 10 minutos); duplicando', modelo.rotulo)
+    aberta.fechar()
+    // × ou Cancelar na janela da duplicação (ou erro nela) apaga a tarefa: a extensão não escreve depois.
+    fluxo.duplicar(lida, modelo, apagarTarefa)
+  }
+})()
