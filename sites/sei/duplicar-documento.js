@@ -29,6 +29,9 @@
     }
   })
 
+  // v0.44.0 (spec folha-encaminhamento): "Criar Folha de Encaminhamento" duplica a última Folha pelo mesmo caminho.
+  globalThis.ExtensaoIFTO.duplicarDocumentoFluxo = { duplicar }
+
   // v0.38.0 (#355): documento externo: cria a cópia sem o arquivo e abre na árvore.
   async function duplicarExterno (lida, documento) {
     const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: `Criando a cópia de ${documento.rotulo} (sem o arquivo)…` })], botoes: [] })
@@ -84,7 +87,9 @@
 
   // Um novo clique cancela o anterior.
   let cancelarAnterior = () => {}
-  async function duplicar (lida, documento) {
+  // v0.44.0 (spec folha-encaminhamento): aoInterromper (opcional) roda quando a duplicação para sem criar a cópia
+  // (×, Esc, Cancelar ou erro); quem pediu a duplicação apaga o que guardou para depois.
+  async function duplicar (lida, documento, aoInterromper = () => {}) {
     cancelarAnterior()
     let cancelado = false
     let terminar = () => {}
@@ -92,11 +97,13 @@
     const aberta = janela.abrir({
       titulo: TITULO,
       conteudo: [criar('p', { textContent: `Abrindo o formulário do SEI para duplicar ${documento.rotulo}…` })],
-      botoes: [{ texto: 'Cancelar', aoClicar: j => j.fechar() }],
+      botoes: [{ texto: 'Cancelar', aoClicar: j => j.cancelar() }],
+      aoCancelar: () => { cancelado = true; terminar(); aoInterromper() },
       aoFechar: () => { cancelado = true; terminar() }
     })
-    cancelarAnterior = () => { cancelado = true; terminar(); aberta.fechar() }
+    cancelarAnterior = () => { cancelado = true; terminar(); aberta.fechar(); aoInterromper() }
     const avisar = texto => {
+      aoInterromper()
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: texto })])
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }
