@@ -46,7 +46,7 @@ test('D7 cabeçalho, data e link', () => {
   assert.equal(f.cabecalhoDaConsulta('tcu'), 'CONSULTA TCU')
   assert.equal(f.cabecalhoDaConsulta('simples'), 'SIMPLES NACIONAL')
   assert.equal(f.linhaDaData(new Date(2026, 11, 3)), 'Palmas, 03 de dezembro de 2026.')
-  assert.equal(f.linkSei({ id: '3685487', numero: '3406270' }), '#{3685487|3406270}#')
+  assert.match(f.linkSei({ id: '3685487', numero: '3406270' }), /<a class="ancora_sei" id="lnkSei3685487"[^>]*>3406270<\/a>/)
   assert.equal(f.linkSei(null), '')
   assert.equal(f.empenhoCurto('2026NE000018'), '2026NE18')
 })
@@ -77,10 +77,10 @@ test('montarFolha: mesma empresa, mesmo empenho: nova linha, mantém o link do e
   assert.equal(folha.linhas[0].executado, '01/12/2026')
   assert.equal(folha.linhas[0].empenho, '2026NE18')
   assert.match(html, /lnkSei3298704/) // link do empenho da Folha antiga
-  assert.match(html, /#\{3700001\|3406270\}#/)
-  assert.match(html, /#\{3700002\|3406271\}#/)
-  assert.match(html, /#\{3700003\|3406272\}#/)
-  assert.match(html, /#\{3700004\|3406273\}#/)
+  assert.match(html, /lnkSei3700001"[^>]*>3406270</)
+  assert.match(html, /lnkSei3700002"[^>]*>3406271</)
+  assert.match(html, /lnkSei3700003"[^>]*>3406272</)
+  assert.match(html, /lnkSei3700004"[^>]*>3406273</)
   assert.match(html, /Palmas, 03 de dezembro de 2026\./)
   assert.doesNotMatch(html, /5830/)
   assert.match(html, /GUNTEMBERG PEREIRA OLIVEIRA/) // linha da assinatura continua
@@ -97,7 +97,7 @@ test('montarFolha D5/D7: duas notas, uma linha cada; consulta TCU muda o cabeça
 
 test('montarFolha D9/D8: empenho diferente: documento achado vira link; sem ele, aviso; aviso do Assunto', { skip: semAmostra }, () => {
   const com = f.montarFolha(amostra, { notas: [nota({ empenho: '2026NE30', empenhoSei: { id: '3800000', numero: '3500000' } })], hoje: new Date(2026, 11, 3) })
-  assert.match(com.html, /#\{3800000\|3500000\}#/)
+  assert.match(com.html, /lnkSei3800000"[^>]*>3500000</)
   assert.doesNotMatch(com.html, /lnkSei3298704/)
   assert.equal(com.avisos.length, 1)
   assert.match(com.avisos[0], /Assunto/)
@@ -124,4 +124,24 @@ test('montarFolha: erros claros', () => {
 test('montarFolha D6/D10: Folha de outro processo avisa para trocar o Assunto', { skip: semAmostra }, () => {
   const { avisos } = f.montarFolha(amostra, { notas: [nota()], hoje: new Date(2026, 11, 3), processoNovo: true })
   assert.match(avisos.join(' '), /Assunto/)
+})
+
+test('numeroParaFolha: chave da NFS-e, nome na árvore ou número lido', () => {
+  const chave = '35' + '0'.repeat(21) + '2026000001800' + '0'.repeat(14)
+  assert.equal(chave.length, 50)
+  assert.equal(f.numeroParaFolha({ chaveNfse: chave, numero: '1800' }), '2026-1800')
+  assert.equal(f.numeroParaFolha({ rotulo: 'Nota fiscal nº 2026-1238 Outubro/2026 (3406270)', numero: '1238' }), '2026-1238')
+  assert.equal(f.numeroParaFolha({ rotulo: 'Anexo NF nº 2026 1238', numero: '1238' }), '2026-1238')
+  assert.equal(f.numeroParaFolha({ rotulo: 'NFS-e 2026000000333 Empresa (3400000)', numero: '333' }), '2026-333')
+  assert.equal(f.numeroParaFolha({ rotulo: 'NOTA_1238 IFTO PALMAS (3400000)', numero: '1238' }), '1238')
+  assert.equal(f.numeroParaFolha({ rotulo: 'Fatura nº 28942859 (3400000)', numero: '28942859' }), '28942859')
+  assert.equal(f.numeroParaFolha({}), '')
+})
+
+test('acharEmpenhoNaArvore: pelo número no nome; o mais perto do fim', () => {
+  const docs = [{ id: '1', rotulo: 'Nota de Empenho 2026NE000018 (3042817)' }, { id: '2', rotulo: 'Nota de Empenho 2026NE30 (3500000)' }, { id: '3', rotulo: 'Despacho 12 (3500001)' }]
+  assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE18').id, '1')
+  assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE000030').id, '2')
+  assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE99'), null)
+  assert.equal(f.acharEmpenhoNaArvore(docs, ''), null)
 })

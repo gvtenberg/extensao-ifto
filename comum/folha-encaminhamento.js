@@ -23,6 +23,28 @@
     return resto ? `${longo[1]}-${resto}` : limpo
   }
 
+  // Número da nota como vai na Folha. Ordem: chave da NFS-e (posições 24 a 36, forma longa); nome da nota na árvore
+  // ("nº 2026-1238", "2026 1238" ou o número longo); por último o número já lido. Nada no formato longo: fica como está.
+  function numeroParaFolha ({ chaveNfse = '', rotulo = '', numero = '' } = {}) {
+    const treze = String(chaveNfse || '').slice(23, 36)
+    if (treze.length === 13 && /^20\d{2}\d{9}$/.test(treze)) return numeroNaFolha(treze)
+    const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+    const comAno = /(?<![\d])(20\d{2})\s*[-/ ]\s*0*(\d{1,9})(?![\d])/.exec(semSei)
+    if (comAno) return `${comAno[1]}-${comAno[2]}`
+    const longo = /(?<!\d)(20\d{2}\d{9})(?!\d)/.exec(semSei)
+    if (longo) return numeroNaFolha(longo[1])
+    return numeroNaFolha(numero)
+  }
+
+  // D9: o documento da árvore do processo cujo nome tem o número do empenho (2026NE18, 2026NE000018, "2026 NE 18");
+  // o mais perto do fim da lista. null = nada achado.
+  function acharEmpenhoNaArvore (documentos, empenho) {
+    const alvo = empenhoCurto(empenho)
+    if (!alvo) return null
+    const achados = (documentos || []).filter(doc => empenhoCurto(doc.rotulo) === alvo)
+    return achados.length ? achados[achados.length - 1] : null
+  }
+
   // "Outubro/2026" ou "10/2026" → { mes: 10, ano: 2026 }; senão null.
   function lerCompetencia (valor) {
     const t = semAcento(valor).trim()
@@ -69,8 +91,10 @@
   // "2026NE000018", "2026 NE 18" → "2026NE18".
   const empenhoCurto = valor => { const achado = /(\d{4})\s*NE\s*0*(\d+)/i.exec(String(valor || '')); return achado ? `${achado[1]}NE${achado[2]}`.toUpperCase() : '' }
 
-  // Link do SEI no editor: o "copiar link" do SEI gera #{id_protocolo|número}#, que o editor transforma em link.
-  const linkSei = ref => ref && ref.id && ref.numero ? `#{${ref.id}|${ref.numero}}#` : ''
+  // Link do SEI no editor (HTML). O texto #{id|número}# do "copiar link" só vira link ao COLAR (plugin do editor,
+  // ClipboardPipeline); já <a class="ancora_sei" id="lnkSei…"> vale ao pôr o texto direto, e o SEI completa o
+  // endereço (com o hash) ao salvar. Conferido no código do editor do SEI 5.0.4 (03/12/2026).
+  const linkSei = ref => ref && ref.id && ref.numero ? `<span contenteditable="false" style="text-indent:0;"><a class="ancora_sei" id="lnkSei${escapar(ref.id)}" style="text-indent:0;">${escapar(ref.numero)}</a></span>` : ''
 
   // ---------- Ler a última Folha ----------
   function acharTabela (html) {
@@ -124,6 +148,7 @@
 
   // ---------- Montar a nova Folha ----------
   const paragrafo = (conteudo, negrito) => `<p class="${CLASSE}">${negrito ? `<strong>${escapar(conteudo)}</strong>` : escapar(conteudo)}</p>`
+  const paragrafoLink = ref => `<p class="${CLASSE}">${linkSei(ref) || '&nbsp;'}</p>`
   const vazio = `<p class="${CLASSE}">&nbsp;</p>`
   const celula = (abre, conteudo) => `<td${abre || ''}>${conteudo}</td>`
 
@@ -133,7 +158,7 @@
     const numero = empenhoCurto(nota.empenho)
     if (!numero) { avisos.push(`Não encontrei o empenho da nota ${nota.numero || '(sem número)'}: preencha a coluna "Nº Empenho".`); return vazio }
     if (ultimaLinha && ultimaLinha.empenho === numero && ultimaLinha.empenhoHtml) return ultimaLinha.empenhoHtml
-    if (nota.empenhoSei) return paragrafo(numero, true) + paragrafo(linkSei(nota.empenhoSei))
+    if (nota.empenhoSei) return paragrafo(numero, true) + paragrafoLink(nota.empenhoSei)
     avisos.push(`Não encontrei o documento do empenho ${numero} na árvore do processo: ponha o número do SEI dele na coluna "Nº Empenho".`)
     return paragrafo(numero, true)
   }
@@ -145,13 +170,13 @@
       const abre = abreCelulas[i] || ''
       switch (coluna.tipo) {
         case 'empresa': return celula(abre, paragrafo(nota.empresa, true) + vazio + paragrafo('Executado:', true) + paragrafo(nota.emissao) + vazio)
-        case 'nota': return celula(abre, paragrafo(numeroNaFolha(nota.numero), true) + paragrafo(linkSei(nota.seiNota)))
+        case 'nota': return celula(abre, paragrafo(numeroNaFolha(nota.numero), true) + paragrafoLink(nota.seiNota))
         case 'competencia':
           if (!competencia) avisos.push(`Não consegui calcular a competência da nota ${nota.numero || ''}: preencha a coluna "Competência da Fatura".`)
           return celula(abre, paragrafo(competencia, true))
-        case 'ateste': return celula(abre, paragrafo(linkSei(nota.ateste)))
-        case 'sicaf': return celula(abre, paragrafo(linkSei(nota.sicaf)))
-        case 'consulta': return celula(abre, paragrafo(linkSei(nota.consulta)))
+        case 'ateste': return celula(abre, paragrafoLink(nota.ateste))
+        case 'sicaf': return celula(abre, paragrafoLink(nota.sicaf))
+        case 'consulta': return celula(abre, paragrafoLink(nota.consulta))
         case 'empenho': return celula(abre, celulaDoEmpenho(nota, ultima, avisos))
         default:
           avisos.push(`A coluna "${coluna.titulo}" não é preenchida pela extensão: preencha-a à mão.`)
@@ -205,7 +230,7 @@
     return { html, avisos }
   }
 
-  const api = { MESES, numeroNaFolha, lerCompetencia, competenciaEmTexto, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
+  const api = { MESES, numeroNaFolha, numeroParaFolha, acharEmpenhoNaArvore, lerCompetencia, competenciaEmTexto, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { folhaEncaminhamento: api })
 })(globalThis)
