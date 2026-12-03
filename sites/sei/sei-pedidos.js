@@ -351,7 +351,45 @@
       throw new Error(regrasPagamento.mensagemDoSei(resposta.html) || regrasPagamento.alertaNovo(resposta.html, pagina.html) || 'O SEI não salvou a cópia.')
     }
     console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
-    await abrirIncluido(lida, [ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)])
+    const salvo = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    await abrirIncluido(lida, [salvo])
+    return salvo
+  }
+
+  // v0.41.1 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
+  // do ícone de alterar na árvore), para a pessoa mudar o nome na árvore e os outros dados. Espera a árvore nova
+  // trazer o documento e a direita mostrar a página dele (até 20 s); depois troca só o quadro de dentro.
+  async function abrirAlterarExterno (idDocumento) {
+    const fim = Date.now() + 20000
+    let doc = null
+    while (Date.now() < fim) {
+      await esperar(400)
+      const lida = arvoreAberta()
+      doc = lida && lida.documentos.find(item => item.id === String(idDocumento))
+      if (!doc || !doc.linkAlterar) continue
+      const fora = document.getElementById('ifrConteudoVisualizacao')
+      let dentro = null
+      try {
+        if (new URL(fora.contentWindow.location.href).searchParams.get('id_documento') === doc.id && fora.contentDocument.readyState === 'complete') dentro = fora.contentDocument.getElementById('ifrVisualizacao')
+      } catch (erro) { /* tenta de novo */ }
+      if (!dentro) continue
+      // v0.41.1 (usuário, 03/12/2026): ao abrir, seleciona "Nome na Árvore" para a pessoa já digitar o nome novo
+      // (300 ms depois do carregamento, para o SEI não levar o cursor para outro campo ao iniciar a página).
+      dentro.addEventListener('load', () => setTimeout(() => {
+        let campo = null
+        try { campo = dentro.contentDocument.getElementById('txtNomeArvore') } catch (erro) { /* sem acesso */ }
+        if (!campo) { console.warn('Extensão IFTO: duplicar documento externo: não encontrei o campo "Nome na Árvore" na página de alterar a cópia.', JSON.stringify({ pagina: (() => { try { return dentro.contentDocument.title } catch (erro) { return '(sem acesso)' } })() })); return }
+        dentro.contentWindow.focus()
+        campo.focus()
+        campo.select()
+        console.info('Extensão IFTO: duplicar documento externo: campo "Nome na Árvore" selecionado.', JSON.stringify({ nome: campo.value }))
+      }, 300), { once: true })
+      dentro.contentWindow.location.href = new URL(doc.linkAlterar, location.href).href
+      console.info('Extensão IFTO: duplicar documento externo: página de alterar a cópia aberta.', JSON.stringify({ documento: doc.rotulo }))
+      return true
+    }
+    console.warn('Extensão IFTO: duplicar documento externo: não consegui abrir a página de alterar a cópia.', JSON.stringify({ idDocumento: String(idDocumento || ''), naArvore: Boolean(doc), linkAlterar: Boolean(doc && doc.linkAlterar) }))
+    return false
   }
 
   // v0.15.0 (saiu de sicaf.js na v0.27.1 para servir também aos arquivos arrastados): inclui os itens com a
@@ -392,5 +430,5 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, duplicarExterno }
+  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, duplicarExterno, abrirAlterarExterno }
 })()

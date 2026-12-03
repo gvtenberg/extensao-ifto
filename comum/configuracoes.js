@@ -93,6 +93,8 @@
     menuCopiar: true,
     // v0.36.0 (spec duplicar-documento, D9): "Duplicar documento" no menu do ícone do documento na árvore.
     duplicarDocumento: true,
+    // v0.41.1 (usuário, 03/12/2026): depois de duplicar um documento externo, abre a página de alterar a cópia.
+    duplicarExternoAlterar: true,
     // v0.34.0: botão "Blocos Internos" na barra do Controle de Processos, depois de "Controle de Prazos".
     botaoBlocosInternos: true,
     // v0.40.0 (spec instrumento-cobranca, etapa 1): botão "Instrumento de Cobrança" no SEI (mesmas regras do SICAF

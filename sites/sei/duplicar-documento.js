@@ -33,9 +33,12 @@
   async function duplicarExterno (lida, documento) {
     const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: `Criando a cópia de ${documento.rotulo} (sem o arquivo)…` })], botoes: [] })
     try {
-      await seiPedidos.duplicarExterno(lida, documento)
+      const salvo = await seiPedidos.duplicarExterno(lida, documento)
       aberta.fechar()
       janela.mensagemRapida(`Cópia de ${documento.rotulo} criada, sem o arquivo.`)
+      // v0.41.1 (usuário, 03/12/2026): se ligado nas configurações, abre a página de alterar a cópia.
+      if (opcoes.duplicarExternoAlterar && salvo && salvo.id) await seiPedidos.abrirAlterarExterno(salvo.id)
+      else if (opcoes.duplicarExternoAlterar) console.warn('Extensão IFTO: duplicar documento externo: o SEI não informou o número da cópia; a página de alterar não foi aberta.')
     } catch (erro) {
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
