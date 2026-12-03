@@ -17,7 +17,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Economical reading
 
-- **First command of the session, only on the owner's computers** (`git config user.name` is `gvtenberg`; anyone else skips it, see `CONTRIBUTING.md`): `git -C ~/regras-claude pull -q --ff-only` (the user's general rules, in the private repository `gvtenberg/regras-claude`; since 26/11/2026 this project keeps no copy). If it fails, say so in one line and go on.
+- **First command of each new session (once, never on every message), only on the owner's computers** (`git config user.name` is `gvtenberg`; anyone else skips it, see `CONTRIBUTING.md`): `timeout 10 git -C ~/regras-claude pull -q --ff-only` (gives up after 10 seconds, 02/12/2026; the user's general rules, in the private repository `gvtenberg/regras-claude`; since 26/11/2026 this project keeps no copy). If it fails, say so in one line and go on.
 - At the start **do not read** `docs/` or `TESTES-PENDENTES.md`. Read only what the task needs, only the needed part, and do not re-read what was already read in the session.
 - Files with several sections have the "**Sections**" index on line 3: read the first 5 lines and search for the title. `docs/historico.md`: search for the version. `TESTES-PENDENTES.md`: `### T12`, never the whole file. To resume work: only "Status" in `docs/melhorias-futuras.md`.
 - Where things are: `docs/README.md` (index). File map: `grep -rn "name" docs/arquitetura/`. Rules: `docs/regras/LEIA-ME.md`.
