@@ -39,7 +39,7 @@
     if (!notas) { salvos.length === 1 ? abrirCadastro(salvos[0]) : escolher(salvos); return }
     if (ocupado) return
     ocupado = true
-    const aberta = janela.abrir({ titulo: 'Instrumento de Cobrança', conteudo: [criar('p', { textContent: 'Lendo as notas do processo…' })], botoes: [{ texto: 'Fechar', aoClicar: j => j.fechar() }] })
+    const aberta = janela.abrir({ titulo: 'Instrumento de Cobrança', conteudo: [criar('p', { textContent: 'Lendo as notas do processo…' })], aoCancelar: cancelarIc, botoes: [{ texto: 'Fechar', aoClicar: j => j.cancelar() }] })
     try {
       const resultado = await notas.analisar()
       const semIc = resultado ? resultado.situacao.notas.filter(nota => !nota.anexoFeito) : []
@@ -137,6 +137,8 @@
   }
 
   // v0.41.0: mesma abertura da janela das notas (sites/sei/sicaf.js): aba aberta no clique, dados da nota guardados.
+  // v0.41.2 (usuário, 03/12/2026): fechar uma janela daqui (×, Esc, Fechar ou Cancelar) para o fluxo do Instrumento de Cobrança.
+  const cancelarIc = () => navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
   const abrirCadastro = (contrato, nota = null, lida = null) => ExtensaoIFTO.notasDoProcesso
     ? ExtensaoIFTO.notasDoProcesso.abrirCadastroIc(contrato, nota, lida)
     : window.open(regras.enderecoCadastro(contrato.id), '_blank')
@@ -147,9 +149,10 @@
     janela.abrir({
       titulo: 'Instrumento de Cobrança',
       conteudo: [criar('p', { textContent: 'Este processo tem mais de um contrato salvo. Escolha o contrato da nota:' })],
+      aoCancelar: cancelarIc,
       botoes: [
         ...salvos.map(item => ({ texto: nomeDoContrato(item), aoClicar: j => { j.fechar(); abrirCadastro(item) } })),
-        { texto: 'Cancelar', aoClicar: j => j.fechar() }
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() }
       ]
     })
   }
@@ -162,9 +165,10 @@
         criar('p', { textContent: `Nenhum contrato salvo para o processo ${processo}.` }),
         criar('p', { textContent: 'No Contratos.gov.br, abra o contrato, vá em "Instrumentos de cobrança" e clique em "Adicionar". A extensão vai perguntar se você quer salvar o contrato para este processo. Da próxima vez, este botão abre direto a tela certa.' })
       ],
+      aoCancelar: cancelarIc,
       botoes: [
         { texto: 'Abrir o Contratos.gov.br', tipo: 'principal', aoClicar: j => { j.fechar(); window.open(regras.SITE, '_blank') } },
-        { texto: 'Cancelar', aoClicar: j => j.fechar() }
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() }
       ]
     })
   }
@@ -181,10 +185,17 @@
     const lida = opcoes.instrumentoCobranca ? seiPedidos.arvoreAberta() : null
     if (!lida || !regras.mesmoProcesso(lida.numero, recado.processo)) { responder({ recebido: false }); return }
     responder({ recebido: true })
+    // v0.41.2 (usuário, 03/12/2026): a janela "Incluir no processo" ainda está aberta com o Anexo desta nota: o PDF
+    // entra nela, sem abrir outra (antes as duas criavam um Anexo cada).
+    const notas = ExtensaoIFTO.notasDoProcesso
+    if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado))) return
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
     mostrarSalvos().catch(erro => console.warn('Extensão IFTO: não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
-  async function mostrarSalvos () {
+  const numeroDoRecado = recado => String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })
+  // Linhas da janela e documentos a incluir, com a árvore de agora.
+  async function montarSalvos () {
     const notas = ExtensaoIFTO.notasDoProcesso
     let lida = (notas && await notas.arvoreDoTrecho()) || seiPedidos.arvoreAberta()
     if (!lida) return
@@ -200,8 +211,8 @@
     const itens = []
     for (const recado of salvos) {
       const contrato = (opcoes.contratosIc || []).find(item => String(item.id) === String(recado.contratoId)) || {}
-      const numeroIc = String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-      const ic = { bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor }
+      const numeroIc = numeroDoRecado(recado)
+      const ic = icDoRecado(recado)
       let anexos = sicaf.anexosDaNota(lida.documentos, numeroIc, contrato.fornecedor || '')
       if (!anexos.anexoFeito && !anexos.anexoSemPdf) {
         const maior = await lerPastasAnteriores()
@@ -214,18 +225,35 @@
       const destino = nota.anexoFeito ? 'o Anexo desta nota já tem PDF: nada a fazer.'
         : !daNota.length ? 'o Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.'
           : daNota[0].anexoDoProcesso ? `vai para o Anexo vazio ${String(daNota[0].anexoDoProcesso.rotulo || '').trim()}.`
-            : 'não achei Anexo vazio desta nota: será criado um Anexo novo.'
+            : 'não encontrei Anexo vazio desta nota: será criado um Anexo novo.'
       linhas.push(criar('p', { className: 'aviso ' + (daNota.length ? 'verde' : 'amarelo') }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'}${ic.situacao ? ', ' + ic.situacao : ''}${ic.valor ? ', ' + ic.valor : ''} salvo no Contratos.gov.br; ${destino} `, notas ? notas.linkDoPdf(ic.bytes) : '']))
       itens.push(...daNota)
     }
+    return { linhas, itens }
+  }
+  async function mostrarSalvos () {
+    const montado = await montarSalvos()
+    if (!montado) return
+    const { linhas, itens } = montado
     if (janelaDosSalvos) janelaDosSalvos.fechar()
     const nomeDoItem = item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
     janelaDosSalvos = janela.abrir({
       titulo: 'Instrumento de Cobrança salvo',
+      aoCancelar: cancelarIc,
       conteudo: [...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr o PDF no processo?' : 'Nada para pôr no processo.' })],
       botoes: [
-        { texto: 'Fechar', aoClicar: j => { j.fechar(); janelaDosSalvos = null; salvos = [] } },
-        ...(itens.length ? [{ texto: itens.length === 1 ? 'Pôr o PDF no Anexo' : `Pôr os ${itens.length} PDFs nos Anexos`, tipo: 'principal', aoClicar: j => { salvos = []; janelaDosSalvos = null; seiPedidos.incluirNaJanela(itens, j, nomeDoItem) } }] : [])
+        { texto: 'Fechar', aoClicar: j => { j.cancelar(); janelaDosSalvos = null; salvos = [] } },
+        ...(itens.length ? [{ texto: itens.length === 1 ? 'Pôr o PDF no Anexo' : `Pôr os ${itens.length} PDFs nos Anexos`, tipo: 'principal', aoClicar: async j => {
+          // v0.41.2 (usuário, 03/12/2026): o destino é visto de novo no clique: um Anexo vazio desta nota pode ter
+          // entrado no processo depois que a janela abriu (outra janela da extensão); o PDF vai para ele.
+          j.botoes.forEach(botao => { botao.disabled = true })
+          const agora = await montarSalvos().catch(() => null)
+          salvos = []
+          janelaDosSalvos = null
+          const lista = agora ? agora.itens : itens
+          if (!lista.length) { j.trocarConteudo([...(agora ? agora.linhas : linhas), criar('p', { className: 'apoio', textContent: 'Nada para pôr no processo.' })]); j.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: k => k.fechar() }]); return }
+          seiPedidos.incluirNaJanela(lista, j, nomeDoItem)
+        } }] : [])
       ]
     })
   }

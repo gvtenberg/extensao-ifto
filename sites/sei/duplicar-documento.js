@@ -29,13 +29,21 @@
     }
   })
 
+  // v0.44.0 (spec folha-encaminhamento): "Criar Folha de Encaminhamento" duplica a última Folha pelo mesmo caminho.
+  globalThis.ExtensaoIFTO.duplicarDocumentoFluxo = { duplicar }
+
   // v0.38.0 (#355): documento externo: cria a cópia sem o arquivo e abre na árvore.
   async function duplicarExterno (lida, documento) {
     const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: `Criando a cópia de ${documento.rotulo} (sem o arquivo)…` })], botoes: [] })
     try {
-      await seiPedidos.duplicarExterno(lida, documento)
+      const salvo = await seiPedidos.duplicarExterno(lida, documento)
+      // v0.42.1 (usuário, 03/12/2026): × durante o pedido: a cópia já foi criada, mas nada mais é aberto sozinho.
+      if (aberta.cancelada) return console.log('Extensão IFTO: duplicar documento externo: cancelado pela pessoa; a cópia já estava criada.')
       aberta.fechar()
       janela.mensagemRapida(`Cópia de ${documento.rotulo} criada, sem o arquivo.`)
+      // v0.41.2 (usuário, 03/12/2026): se ligado nas configurações, abre a página de alterar a cópia.
+      if (opcoes.duplicarExternoAlterar && salvo && salvo.id) await seiPedidos.abrirAlterarExterno(salvo.id)
+      else if (opcoes.duplicarExternoAlterar) console.warn('Extensão IFTO: duplicar documento externo: o SEI não informou o número da cópia; a página de alterar não foi aberta.')
     } catch (erro) {
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
@@ -79,7 +87,9 @@
 
   // Um novo clique cancela o anterior.
   let cancelarAnterior = () => {}
-  async function duplicar (lida, documento) {
+  // v0.44.0 (spec folha-encaminhamento): aoInterromper (opcional) roda quando a duplicação para sem criar a cópia
+  // (×, Esc, Cancelar ou erro); quem pediu a duplicação apaga o que guardou para depois.
+  async function duplicar (lida, documento, aoInterromper = () => {}) {
     cancelarAnterior()
     let cancelado = false
     let terminar = () => {}
@@ -87,11 +97,13 @@
     const aberta = janela.abrir({
       titulo: TITULO,
       conteudo: [criar('p', { textContent: `Abrindo o formulário do SEI para duplicar ${documento.rotulo}…` })],
-      botoes: [{ texto: 'Cancelar', aoClicar: j => j.fechar() }],
+      botoes: [{ texto: 'Cancelar', aoClicar: j => j.cancelar() }],
+      aoCancelar: () => { cancelado = true; terminar(); aoInterromper() },
       aoFechar: () => { cancelado = true; terminar() }
     })
-    cancelarAnterior = () => { cancelado = true; terminar(); aberta.fechar() }
+    cancelarAnterior = () => { cancelado = true; terminar(); aberta.fechar(); aoInterromper() }
     const avisar = texto => {
+      aoInterromper()
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: texto })])
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }

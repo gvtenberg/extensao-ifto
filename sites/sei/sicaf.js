@@ -40,6 +40,16 @@
   // ---------- CNPJ escolhido (seleção, menu do botão direito ou campo da janela) ----------
   navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
     if (!recado) return
+    // v0.45.0 (F15): a pessoa confirmou no site o contrato do tipo Empenho da nota de material: esta aba (com o
+    // processo aberto e a nota à espera) prepara os dados e abre o cadastro na aba da lista. Não salva o contrato.
+    if (recado.tipo === 'icContratoEmpenho') {
+      const nota = esperandoEmpenho.get(chaveDoEmpenho(recado.processo, recado.empenho))
+      if (!nota) { responder({ recebido: false }); return }
+      responder({ recebido: true })
+      esperandoEmpenho.delete(chaveDoEmpenho(recado.processo, recado.empenho))
+      cadastrarNoEmpenho(nota, recado.contrato, recado.aba)
+      return
+    }
     if (recado.tipo === 'icPronto') {
       responder({ recebido: true })
       abaLivreIc = recado.abaLivre == null ? null : recado.abaLivre
@@ -76,6 +86,7 @@
       const direto = recado.origem === 'selecao' && cnpj && documentos.length === 1
       const aberta = direto ? janela.abrir({ titulo: regras.textoDoBotaoCnpj(documentos), conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] }) : null
       contexto.selecao = cnpj ? await lerSelecao(contexto, cnpj) : { tipo: 'outro', notas: [], nome: '' }
+      if (aberta && aberta.cancelada) return // v0.42.1: × durante a leitura = não segue
       const jaTem = contexto.selecao.jaTem || {}
       if (direto && !jaTem[documentos[0]] && (documentos[0] !== 'ic' || contexto.selecao.notas.length)) {
         buscarCnpj(cnpj, aberta, oQueDos(documentos), { ...contexto, notas: contexto.selecao.notas })
@@ -188,7 +199,7 @@
       let nota = regras.notaPeloNumeroSei(lida.documentos, campoSei.value)
       // v0.41.1 (correção): nota numa pasta anterior.
       if (!nota) nota = regras.notaPeloNumeroSei((await comPastasAnteriores(lida)).documentos, campoSei.value)
-      if (!nota) return erro('Não achei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
+      if (!nota) return erro('Não encontrei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
       if (nota.naoENota) return erro('O documento ' + campoSei.value.trim() + ' não é uma nota fiscal nem uma fatura.')
       return [nota]
     }
@@ -196,7 +207,7 @@
       titulo: caixas.length ? 'Incluir documentos do CNPJ' : regras.textoDoBotaoCnpj(documentos),
       conteudo,
       botoes: [
-        { texto: 'Cancelar', aoClicar: j => j.fechar() },
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() },
         {
           texto: 'Incluir',
           tipo: 'principal',
@@ -208,7 +219,7 @@
             const notas = lista.includes('ic') ? await notasEscolhidas() : []
             // D14: caixa "já tem" marcada de novo = inclui outra vez.
             const forcar = { sicaf: lista.includes('sicaf') && Boolean(jaTem.sicaf), simples: lista.includes('simples') && Boolean(jaTem.simples), tcu: lista.includes('tcu') && Boolean(jaTem.tcu) }
-            if (notas) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar })
+            if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar })
           }
         }
       ]
@@ -238,6 +249,7 @@
     if (lida && ((oQue.sicaf && !forcar.sicaf) || (oQue.simples && !forcar.simples))) {
       aberta.trocarConteudo([criar('p', { textContent: 'Conferindo o que já está no processo…' })])
       const existentes = await jaNoProcesso(lida)
+      if (aberta.cancelada) return // v0.42.1
       if (!forcar.sicaf && existentes.cnpjsComSicaf.has(cnpj)) grupo.precisaSicaf = false
       if (!forcar.simples && existentes.raizesComConsulta.has(regras.raizDoCnpj(cnpj))) grupo.precisaSimples = false
       if (!grupo.precisaSicaf && !grupo.precisaSimples && !oQue.tcu && !oQue.anexo) {
@@ -273,7 +285,7 @@
   async function conferirSites (grupos, aberta, voltar) {
     const NOMES = { sicaf: 'SICAF', simples: 'Simples Nacional' }
     const sites = [grupos.some(grupo => grupo.precisaSicaf) && 'sicaf', grupos.some(grupo => grupo.precisaSimples) && 'simples'].filter(Boolean)
-    const cancelar = { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.fechar(); if (voltar) voltar() } }
+    const cancelar = { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.cancelar(); if (voltar) voltar() } }
     aberta.trocarConteudo([criar('p', { textContent: `Conferindo se ${sites.length > 1 ? 'os sites respondem' : 'o site responde'} (até ${regras.LIMITE_DA_RESPOSTA_MS / 1000} segundos)…` })])
     aberta.trocarBotoes([cancelar])
     const limite = new Promise(resolve => setTimeout(() => resolve(null), regras.LIMITE_DA_RESPOSTA_MS + 5000))
@@ -284,6 +296,7 @@
     const nomes = fora.map(site => 'o ' + NOMES[site]).join(' e ')
     const varios = fora.length > 1
     return new Promise(resolve => {
+      aberta.aoCancelar = () => resolve(null) // v0.42.1: × também responde à pergunta, senão a busca ficava esperando
       aberta.trocarConteudo([
         criar('p', { className: 'aviso amarelo', textContent: `${nomes[0].toUpperCase() + nomes.slice(1)} não ${varios ? 'estão' : 'está'} respondendo agora. ${varios ? 'Os sites podem' : 'O site pode'} estar fora do ar, ou a internet caiu.` }),
         criar('p', { className: 'apoio', textContent: 'Você pode tentar assim mesmo, pular (o que faltar não será buscado) ou cancelar e tentar mais tarde.' })
@@ -305,14 +318,14 @@
         criar('p', { className: 'apoio', textContent: `Clique em "Abrir configurações" e depois em "Permitir acesso ao Compras.gov.br e ao Simples Nacional". Volte a esta aba e clique em "${BUSCAR[quais]}".` })
       ])
       aberta.trocarBotoes([
-        { texto: 'Cancelar', aoClicar: j => j.fechar() },
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() },
         { texto: 'Abrir configurações', aoClicar: () => pedirAoFundo({ tipo: 'abrirConfiguracoes' }) },
         { texto: BUSCAR[quais], tipo: 'principal', aoClicar: j => buscarNoSicaf(grupos, resultado, j, quais, voltar, oQue, extra) }
       ])
       return
     }
     const pular = await conferirSites(grupos, aberta, voltar)
-    if (!pular) return
+    if (!pular || aberta.cancelada) return
     pedidoAtual = { grupos, resultado, quais, voltar, oQue, ...extra }
     janelaDaBusca = aberta
     const sites = { sicaf: 'O SICAF abre', simples: 'O Simples Nacional abre' }[quais] || 'O SICAF e o Simples Nacional abrem'
@@ -324,19 +337,22 @@
       criar('ul', {}, grupos.map(grupo => criar('li', { textContent: regras.formatarCnpj(grupo.cnpj) + (grupo.nome ? ' – ' + grupo.nome : '') }))),
       daVez,
       alerta,
-      criar('p', { className: 'apoio', textContent: `${sites} numa nova aba. Se pedirem, entre com Gov.br ou resolva a verificação. O resto é automático e, no fim, você volta para cá.` })
+      criar('p', { className: 'apoio', textContent: `${sites} numa nova aba. Se pedirem, entre com Gov.br ou resolva a verificação. O resto é automático e, no fim, você volta para cá. Para parar, clique no × no canto da janela.` })
     ])
     const esquecer = () => { pararVigia(); pedidoAtual = null; janelaDaBusca = null }
+    // v0.42.1 (usuário, 03/12/2026): × ou Esc na janela da busca = cancelar: fecha a aba do site e apaga a tarefa do fundo.
+    aberta.aoCancelar = () => { esquecer(); pedirAoFundo({ tipo: 'sicafCancelar' }) }
     const voltarOuFechar = voltar
-      ? [{ texto: 'Voltar', tipo: 'principal', aoClicar: j => { j.fechar(); voltar() } }, { texto: 'Fechar', aoClicar: j => j.fechar() }]
-      : [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
+      ? [{ texto: 'Voltar', tipo: 'principal', aoClicar: j => { j.fechar(); voltar() } }, { texto: 'Fechar', aoClicar: j => j.cancelar() }]
+      : [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
     const pararComAviso = texto => {
       esquecer()
+      aberta.aoCancelar = null // a busca já parou: nada mais a cancelar
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: texto })])
       aberta.trocarBotoes(voltarOuFechar)
     }
     aberta.trocarBotoes([
-      { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { esquecer(); pedirAoFundo({ tipo: 'sicafCancelar' }); j.fechar(); if (voltar) voltar() } },
+      { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.cancelar(); if (voltar) voltar() } },
       { texto: 'Pular este site', aoClicar: j => { alerta.hidden = true; j.botoes[1].disabled = true; pedirAoFundo({ tipo: 'sicafPular' }) } }
     ])
     // Acompanha a busca a cada 3 s (o fundo da extensão grava cada passo com a hora).
@@ -444,11 +460,20 @@
     const porContrato = new Map()
     for (const fornecedor of fornecedores) {
       for (const nota of fornecedor.notas || []) {
+        // v0.41.2 (usuário, 03/12/2026): Sicaf, Consulta e Instrumento entram juntos no SEI, depois do cadastro; a
+        // Consulta ainda não está na árvore quando o cadastro abre: o cadastro usa o PDF que a busca acabou de trazer.
+        if (fornecedor.simplesBytes) nota.consultaDaBusca = fornecedor.simplesBytes
         if (nota.anexoFeito || nota.ic) continue
         delete nota.icSemContrato // v0.41.1: de uma busca anterior, antes de o contrato ser salvo
         const contratos = soEstes || escolhidos.get(nota.id) || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
         // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
-        if (!contratos.length) { nota.icErro = 'Este processo ainda não tem contrato ligado a ele.'; nota.icSemContrato = { processo, cnpj: fornecedor.cnpj }; continue }
+        if (!contratos.length) {
+          // v0.45.0 (F15): nota de material = procura no site o contrato do tipo Empenho pelo empenho do ateste.
+          const empenho = nota.ateste && nota.ateste.material ? (nota.ateste.empenhos || [])[0] || '' : ''
+          nota.icErro = empenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
+          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empenho }
+          continue
+        }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
         nota.icContratos = contratos
         const ateste = nota.ateste
@@ -466,9 +491,10 @@
       titulo: 'Procurando no Contratos.gov.br',
       conteudo: [
         criar('p', { textContent: `Procurando no Contratos.gov.br o Instrumento de Cobrança ${todas.length === 1 ? 'da nota ' + (todas[0].numeroIc || '') : 'de ' + todas.length + ' notas'}…` }),
-        criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá.' }),
+        criar('p', { className: 'apoio', textContent: 'O site abre numa nova aba. Se pedir, entre com o gov.br. O resto é automático e, no fim, você volta para cá. Para parar, clique no × no canto da janela.' }),
         alerta
       ],
+      aoCancelar: () => pedirAoFundo({ tipo: 'icCancelar' }),
       botoes: [{ texto: 'Pular o Contratos.gov.br', aoClicar: j => { j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'icPular' }) } }]
     })
     const chegou = new Promise(resolve => { esperaIc = resolve })
@@ -488,6 +514,7 @@
       resultados = await chegou
       clearInterval(relogio)
     }
+    if (aberta.cancelada) return 'cancelado' // v0.42.1: × na janela da busca = para o fluxo todo
     aberta.fechar()
     for (const nota of todas) {
       const achado = resultados[nota.id] || { erro: 'O Contratos.gov.br não respondeu.' }
@@ -554,7 +581,7 @@
   }
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => abrirCadastroIc(...args), pacoteDoCadastro: (...args) => pacoteDoCadastro(...args), lerDadosDaNota: (...args) => lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => abrirCadastroIc(...args), pacoteDoCadastro: (...args) => pacoteDoCadastro(...args), lerDadosDaNota: (...args) => lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => conferir(...args), buscarIcs, linkDoPdf: (...args) => linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => Boolean(janelaDoResultado && janelaDoResultado.receberIc && janelaDoResultado.receberIc(numeroIc, ic)), arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
   // Linhas do cartão do fornecedor: Instrumento achado (com o PDF) ou o motivo de não ter achado.
   function linhasDoIc (fornecedor) {
     // v0.40.0 (spec documentos-do-cnpj): nota escolhida que já tem o Instrumento de Cobrança no processo.
@@ -634,8 +661,11 @@
   }
   // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
   // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
+  // v0.45.0 (F15): notas de material à espera do contrato do tipo Empenho escolhido no site (chave: processo + empenho).
+  const esperandoEmpenho = new Map()
+  const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
   function avisoSemContrato (nota) {
-    const { processo, cnpj } = nota.icSemContrato
+    const { processo, cnpj, empenho } = nota.icSemContrato
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
     botao.addEventListener('click', async () => {
       // v0.41.1 (usuário, 02/12/2026): a janela não se redesenha; se o contrato foi salvo depois que ela abriu, o
@@ -653,12 +683,16 @@
         if (paragrafo.isConnected) paragrafo.replaceWith(...linhasDoIc({ notas: [nota] }))
         return
       }
-      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, quando: Date.now() } })
+      if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
+      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empenho: empenho || '', quando: Date.now() } })
+      console.log('Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
       // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
       const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
       if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
     })
-    const texto = document.createTextNode(`Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
+    const texto = document.createTextNode(empenho
+      ? `Nota ${nota.numeroIc || nota.numero || '?'} (material): clique para abrir o Contratos.gov.br. A extensão procura o contrato do tipo Empenho ${empenho} desta empresa e você confirma. `
+      : `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
     const paragrafo = criar('p', { className: 'aviso amarelo' }, [texto, botao])
     // v0.41.1 (correção, usuário 02/12/2026): contrato salvo no site com esta janela aberta = o aviso muda na hora
     // (antes continuava pedindo para abrir o Contratos.gov.br).
@@ -679,8 +713,10 @@
   // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
   async function buscarTcu (fornecedores) {
     if (!fornecedores.length) return
-    const aberta = janela.abrir({ titulo: 'Consultando o TCU', conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` })], botoes: [] })
+    // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
+    const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [] })
     const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
+    if (aberta.cancelada) return 'cancelado'
     aberta.fechar()
     for (const fornecedor of fornecedores) {
       fornecedor.pediuTcu = true
@@ -734,7 +770,7 @@
         console.warn('[extensão IFTO] Não consegui ler as notas do processo:', erro.message)
       }
     }
-    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida) await buscarIcs(fornecedores, lida.numero)
+    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await buscarIcs(fornecedores, lida.numero) === 'cancelado') return
     // v0.18.2: última conferência, com a árvore de agora: Sicaf ou Consulta que já está no processo com o
     // CNPJ deste fornecedor não é incluído de novo.
     const existentes = lida ? await jaNoProcesso(lida) : null
@@ -766,7 +802,7 @@
       fornecedor.jaTemTcu = Boolean(lida) && regras.trechoPendente(lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu' && nomesDele.some(nome => regras.nomesParecidos(nome, regras.nomeDoDocumento(doc.rotulo))))
     }
     // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (sem aba).
-    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.tcu) await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)))
+    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.tcu && await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu))) === 'cancelado') return
     const naoLidos = existentes ? existentes.naoLidos : []
     // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
     // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
@@ -801,6 +837,7 @@
     }
     const textoDoItem = item => nomeDoItem(item) + (item.arquivo ? ' (com o PDF)' : '') +
       (item.tcu && item.semPdf ? ' – em branco (a consulta do TCU não veio)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
+    const linhasDosItens = new Map()
     const cartoes = fornecedores.map(fornecedor => {
       const doFornecedor = itens.filter(item => item.cnpj === fornecedor.cnpj)
       return criar('div', { className: 'cartao' }, [
@@ -816,7 +853,7 @@
         ...fornecedor.avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })),
         ...linhasDoIc(fornecedor),
         doFornecedor.length ? criar('p', { className: 'apoio', textContent: 'Será incluído:' }) : null,
-        doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => criar('li', { textContent: textoDoItem(item) }))) : null
+        doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => { const li = criar('li', { textContent: textoDoItem(item) }); linhasDosItens.set(item, li); return li })) : null
       ])
     })
     // Sicaf ou Consulta do processo que não abriu: não dá para saber de quem é; a pessoa confere.
@@ -825,13 +862,15 @@
     const semDono = naoLidos.filter(doc => !existentes.peloNome.has(doc.id))
     if (contados.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + contados.map(doc => doc.rotulo).join(', ') + '. Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore.' }))
     if (semDono.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + semDono.map(doc => doc.rotulo).join(', ') + ' para ver de qual fornecedor é. Confira na árvore antes de incluir.' }))
-    const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
+    const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
+    // v0.41.2 (usuário, 03/12/2026): fechar a janela (×, Esc, Fechar ou Cancelar) para o Instrumento de Cobrança que ela abriu.
+    const aoCancelar = () => pedirAoFundo({ tipo: 'icCancelar' })
     if (!lida) {
-      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar })
+      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar, aoCancelar })
       return
     }
     if (!itens.length) {
-      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: cartoes, botoes: botoesDeFechar })
+      janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: cartoes, botoes: botoesDeFechar, aoCancelar })
       return
     }
     const temVermelho = fornecedores.some(fornecedor => fornecedor.temPdf && fornecedor.avisos.some(aviso => aviso.nivel === 'vermelho'))
@@ -844,8 +883,9 @@
     janelaDoResultado = janela.abrir({
       titulo: 'Incluir no processo ' + (lida.numero || ''),
       conteudo: [...cartoes, alerta, perguntaAnexo],
+      aoCancelar,
       botoes: [
-        { texto: 'Cancelar', aoClicar: j => j.fechar() },
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() },
         // v0.18.5: volta à janela das notas (ou do CNPJ) com as escolhas feitas.
         ...(pedido && pedido.voltar ? [{ texto: 'Voltar', aoClicar: j => { j.fechar(); pedido.voltar() } }] : []),
         {
@@ -867,6 +907,7 @@
               j.botoes[j.botoes.length - 1].textContent = 'Sim, incluir'
               return
             }
+            j.incluindo = true
             seiPedidos.incluirNaJanela(itens, j, nomeDoItem)
           }
         }
@@ -874,6 +915,22 @@
     })
     // v0.41.1: tem documentos para incluir (o botão "Abrir Contratos.gov.br" não fecha esta janela).
     janelaDoResultado.temItens = true
+    // v0.41.2 (usuário, 03/12/2026, processo 23236.003685/2025-44): Instrumento de Cobrança salvo no site com esta
+    // janela ainda esperando o clique: o PDF entra no Anexo da nota aqui. Antes abria outra janela, e cada uma
+    // criava o seu Anexo (um vazio e outro com o PDF).
+    const estaJanela = janelaDoResultado
+    estaJanela.receberIc = (numeroIc, ic) => {
+      if (estaJanela.incluindo || !estaJanela.corpo.isConnected) return false
+      const daNota = item => fornecedores.flatMap(fornecedor => fornecedor.notas || []).find(nota => nota.id === item.notaId)
+      const item = itens.find(item => item.tipo === 'Anexo' && !item.arquivo && daNota(item) && daNota(item).numeroIc === numeroIc)
+      if (!item) return false
+      daNota(item).ic = ic
+      item.arquivo = { bytes: ic.bytes, nome: ic.nomeDoArquivo }
+      const linha = linhasDosItens.get(item)
+      if (linha) linha.textContent = textoDoItem(item)
+      estaJanela.corpo.insertBefore(criar('p', { className: 'aviso verde' }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'} salvo no Contratos.gov.br; o PDF vai para o Anexo desta nota. `, linkDoPdf(ic.bytes)]), alerta)
+      return true
+    }
   }
 
   if (!quadroArvore) return
@@ -1089,11 +1146,18 @@
   async function lerDadosDaNota (nota, lida) {
     const { texto, itens } = await leituraDoDocumento(nota)
     const dados = regrasIc.lerNotaParaIc(texto, itens)
+    // v0.47.2: qual valor foi lido (o bruto, sem os impostos, vale antes do total da fatura).
+    console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- número', dados.numero || '?', ', valor', dados.valor || '?', dados.origemDoValor === 'bruto' ? '(Bruto s/imp., antes dos impostos)' : '(total da nota)')
     const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
-    let textoConsulta = ''
+    // v0.41.2 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
+    let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''
+    if (regrasIc.optanteDaConsulta(textoConsulta)) {
+      return { motivoConsulta: '', ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }
+    }
+    textoConsulta = ''
     // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
     // depois da própria nota (o CNPJ confirma a empresa). A árvore lida antes da inclusão não a tem: sem nenhuma,
-    // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não achei na Consulta").
+    // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não encontrei na Consulta").
     // Correção (02/12/2026): nota sem id na árvore ou Consulta fora do trecho: tenta as outras Consultas (regras.consultasDaNota).
     let achadas = regras.consultasDaNota(lida.documentos, nota)
     if (!achadas.depois.length) achadas = regras.consultasDaNota(await arvoreDoSei(lida).catch(() => lida.documentos), nota)
@@ -1104,11 +1168,11 @@
       const cnpjs = await cnpjsDoDocumento(doc)
       if (cnpjs && cnpjs.some(cnpj => regras.raizDoCnpj(cnpj) === raiz)) {
         textoConsulta = await textoDoDocumento(doc).catch(() => '')
-        motivoConsulta = regrasIc.optanteDaConsulta(textoConsulta) ? '' : `não achei "Situação no Simples Nacional" no texto de "${doc.rotulo}"`
+        motivoConsulta = regrasIc.optanteDaConsulta(textoConsulta) ? '' : `não encontrei "Situação no Simples Nacional" no texto de "${doc.rotulo}"`
         break
       }
       motivoConsulta = cnpjs === null ? `não consegui ler o PDF de "${doc.rotulo}"`
-        : !cnpjs.length ? `não achei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
+        : !cnpjs.length ? `não encontrei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
           : `o CNPJ de "${doc.rotulo}" é diferente do da nota`
     }
     if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta, { nota: nota.id, sei: nota.sei, depoisDaNota: achadas.depois.map(doc => doc.rotulo), outras: achadas.outras.map(doc => doc.rotulo) })
@@ -1147,7 +1211,20 @@
     const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
     const empenho = (nota.ateste && nota.ateste.empenhos[0]) || regras.empenhosDoTexto(texto)[0] || ''
     const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
+    // v0.47.0 (spec ic-produtos-da-nota, etapa 2, D1–D2): nota de material: produtos do DANFE (mesma leitura do PDF,
+    // já guardada) para uma linha do item por produto; contrato do tipo Empenho fica como antes.
+    const material = Boolean(nota.ateste && nota.ateste.material)
+    const tipoEmpenho = material && regrasIc.contratoTipoEmpenho(contrato)
+    let produtos = null
+    if (material) {
+      const leitura = await passo('ler os produtos da nota', () => leituraDoDocumento(nota))
+      produtos = leitura ? regrasIc.produtosDaNota(leitura.itens) : []
+      console.log(`Extensão IFTO: Instrumento de Cobrança, nota de material ${nota.numeroIc || nota.numero || '?'}: ${produtos.length} produto(s) lido(s) do DANFE${produtos.length ? ' – ' + produtos.map(produto => `${produto.quantidade} × ${produto.unitario} = ${produto.total}${produto.desconto && produto.desconto !== '0,00' ? ' (desconto ' + produto.desconto + ')' : ''}`).join('; ') : ''}; contrato ${tipoEmpenho ? 'do tipo Empenho (uma linha, como antes)' : 'comum (uma linha por produto)'}`)
+    }
     const pacote = regrasIc.montarPacote({
+      material,
+      tipoEmpenho,
+      produtos,
       processo: lida.numero,
       contratoId: contrato.id,
       nota: lido.nota,
@@ -1163,6 +1240,20 @@
   }
   // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela
   // mostra o motivo em vez de ficar em branco sem dizer nada.
+  async function cadastrarNoEmpenho (nota, contrato, aba) {
+    console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc, 'no contrato do tipo Empenho', contrato.contrato, '(ID', contrato.id + ')')
+    let pacote = null
+    let motivo = ''
+    try {
+      const lida = await arvoreDoTrecho()
+      if (!lida) throw new Error('não consegui ler a árvore do processo')
+      pacote = await pacoteDoCadastro(nota, lida, { ...contrato, viaEmpenho: true })
+    } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
+    if (pacote) await guardarPacote(pacote)
+    await avisarAbertura(contrato.id, motivo)
+    const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, aba })
+    console.log('Extensão IFTO: Instrumento de Cobrança: cadastro do contrato do tipo Empenho', resposta && resposta.ok ? 'aberto' : 'não abriu', resposta || '')
+  }
   async function avisarAbertura (contratoId, motivo) {
     await navegador.storage.local.set({ icAbrindo: { id: String(contratoId), quando: Date.now(), motivo: motivo || '' } })
   }

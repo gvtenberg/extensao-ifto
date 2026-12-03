@@ -30,6 +30,7 @@
     .campo input, .campo textarea, .campo select { font: inherit; color: var(--texto); padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; width: 100%; background: var(--cartao); }
     .linha-direcao { display: grid; grid-template-columns: 1fr 2fr; gap: 0 8px; }
     .campo textarea { min-height: 60px; resize: vertical; }
+    .cartao h3 { font-size: 14px; font-weight: 600; margin: 14px 0 2px; }
     #gravado { position: fixed; right: 16px; bottom: 16px; }
     @media (max-width: 720px) {
       .pagina { grid-template-columns: 1fr; }
@@ -48,7 +49,6 @@
       <a href="#direcao">Direção-geral</a>
       <a href="#sicaf">SICAF e Simples</a>
       <a href="#compras">Licitação</a>
-      <a href="#copia">Cópia das configurações</a>
       <a href="#dicas">Dicas</a>
       <a href="#ajuda">Ajuda</a>
     </nav>
@@ -98,6 +98,19 @@
           <p class="apoio">Todas as escolhas desta página voltam a ser as do início, inclusive "Minhas unidades" e as regras do tipo de documento. As permissões já dadas a outros sites continuam.</p>
           <p><button type="button" class="botao" id="apagarDados">Apagar todos os dados da extensão</button></p>
           <p class="apoio">Apaga as configurações, as versões dos documentos salvas automaticamente, o conteúdo copiado com "Copiar conteúdo", a lista de assinaturas, os estilos aprendidos, as peças recebidas do Compras IFTO e o restante guardado pela extensão. Não dá para desfazer.</p>
+        </div>
+        <!-- v0.27.2 (spec base-e-sei, etapa 5): baixar e carregar uma cópia das configurações (D5).
+             v0.47.3 (usuário, 03/12/2026): subseção de Geral, depois de "Dados da extensão" (antes era um grupo do menu). -->
+        <div class="cartao" id="copia">
+          <h1>Cópia das configurações</h1>
+          <h3>Baixar cópia</h3>
+          <p class="apoio">Guarda num arquivo todas as suas escolhas desta página, inclusive "Minhas unidades" e as regras do tipo de documento. Serve para guardar uma cópia, passar para outro computador ou para um colega. O arquivo vai para a pasta Downloads.</p>
+          <p><button type="button" class="botao principal" id="baixarCopia">Baixar cópia das configurações</button></p>
+          <h3>Carregar cópia</h3>
+          <p class="apoio">Troca as suas configurações pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: se precisar, permita de novo neste navegador.</p>
+          <p><button type="button" class="botao" id="carregarCopia">Escolher o arquivo…</button></p>
+          <input type="file" id="arquivoCopia" accept=".json,application/json" hidden>
+          <div class="aviso pendencia" id="copiaErro" hidden></div>
         </div>
       </section>
 
@@ -173,6 +186,12 @@
             <input type="checkbox" id="duplicarDocumento">
             <span>Duplicar documento
               <span class="dica">No menu que abre ao clicar no ícone de um documento na árvore do processo, a opção "Duplicar documento" abre um documento novo do mesmo tipo, já com o texto e os dados do original. Você confere e clica em Salvar.</span></span>
+          </label>
+          <!-- v0.41.2 (usuário, 03/12/2026). -->
+          <label class="opcao">
+            <input type="checkbox" id="duplicarExternoAlterar">
+            <span>Abrir a cópia de documento externo para alteração
+              <span class="dica">Depois de duplicar um documento externo, abre a página "Alterar Registro de Documento Externo" da cópia (a mesma em que se anexa o arquivo), para você mudar o nome na árvore e os outros dados.</span></span>
           </label>
         </div>
         <div class="cartao">
@@ -377,12 +396,13 @@
           <p class="apoio">Opcional e desligado no início. Com a opção "Automática" acima, o botão "Instrumento de Cobrança" aparece nos processos com nota ou fatura e abre o cadastro do Instrumento de Cobrança do contrato no Contratos.gov.br. Com o contrato salvo, a janela das notas também busca no site o Instrumento já cadastrado e coloca o PDF dele no Anexo da nota.</p>
           <ul class="apoio">
             <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
-            <li><strong>O que a extensão lê:</strong> o número do contrato, a empresa, o CNPJ e a unidade que aparecem no alto da tela. Ela não lê nem guarda sua senha, e não preenche nem salva nada no site.</li>
+            <li><strong>O que a extensão lê:</strong> o número do contrato, a empresa, o CNPJ e a unidade que aparecem no alto da tela. Ela não lê nem guarda sua senha e não salva nada no site. Só quando você clica em "Trocar UASG" na lista de contratos, ela muda a UASG que o site está usando (o mesmo que o menu "Mudar UG/UASG" do site faz).</li>
             <li><strong>Ao ligar:</strong> o navegador pede a permissão de acesso ao Contratos.gov.br. Sem essa permissão, a opção continua desligada.</li>
             <li><strong>Desligada:</strong> o botão não aparece; o Instrumento de Cobrança é feito no site, sem ajuda da extensão.</li>
           </ul>
           <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
           <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
+          <label class="campo">UASGs do Contratos.gov.br (6 números cada, separadas por vírgula ou espaço). Quando o contrato não está na UASG que o site usa, o botão "Trocar UASG" mostra estas primeiro. Vazio: a extensão usa as UASGs que o próprio site oferece.<input type="text" data-config="uasgsContratos" placeholder="158131, 158336"></label>
         </div>
       </section>
 
@@ -408,23 +428,6 @@
           <p class="apoio">Para o botão "Enviar ao SEI" aparecer no Compras IFTO, a extensão precisa funcionar no site dele. O navegador pede essa permissão uma vez; depois, recarregue a página do Compras IFTO (F5).</p>
           <p><button type="button" class="botao principal" id="permitirCompras">Permitir no Compras IFTO</button></p>
           <div class="aviso sucesso" id="comprasPermitido" hidden>Acesso ao Compras IFTO permitido.</div>
-        </div>
-      </section>
-
-      <!-- v0.27.2 (spec base-e-sei, etapa 5): baixar e carregar uma cópia das configurações (D5). -->
-      <section class="grupo" id="copia">
-        <h2>Cópia das configurações</h2>
-        <div class="cartao">
-          <h1>Baixar cópia</h1>
-          <p class="apoio">Guarda num arquivo todas as suas escolhas desta página, inclusive "Minhas unidades" e as regras do tipo de documento. Serve para guardar uma cópia, passar para outro computador ou para um colega. O arquivo vai para a pasta Downloads.</p>
-          <p><button type="button" class="botao principal" id="baixarCopia">Baixar cópia das configurações</button></p>
-        </div>
-        <div class="cartao">
-          <h1>Carregar cópia</h1>
-          <p class="apoio">Troca as suas configurações pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: se precisar, permita de novo neste navegador.</p>
-          <p><button type="button" class="botao" id="carregarCopia">Escolher o arquivo…</button></p>
-          <input type="file" id="arquivoCopia" accept=".json,application/json" hidden>
-          <div class="aviso pendencia" id="copiaErro" hidden></div>
         </div>
       </section>
 
@@ -475,6 +478,7 @@
   <script src="../comum/compras-ifto.js"></script>
   <script src="../comum/impressao.js"></script>
   <script src="../comum/instrumento-cobranca.js"></script>
+  <script src="../comum/trocar-uasg.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

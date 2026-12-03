@@ -114,7 +114,7 @@
   // Incluir Documento › Externo (escolher(-1) do SEI): devolve o formulário do documento externo novo (só lê:
   // nada é gravado no SEI antes do Salvar).
   async function abrirExternoNovo (lida) {
-    if (!lida.linkIncluir) throw new Error('Não achei "Incluir Documento" na árvore do processo.')
+    if (!lida.linkIncluir) throw new Error('Não encontrei "Incluir Documento" na árvore do processo.')
     const inicio = await pedir(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
     const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')
@@ -124,7 +124,7 @@
   }
   // Página "Incluir Documento" do processo: tipos e formulário de cada tipo (saiu de compras-ifto.js na v0.36.0).
   async function abrirIncluir (lida) {
-    if (!lida.linkIncluir) throw new Error('Não achei "Incluir Documento" na árvore do processo.')
+    if (!lida.linkIncluir) throw new Error('Não encontrei "Incluir Documento" na árvore do processo.')
     const inicio = await pedir(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
     const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')
@@ -318,7 +318,14 @@
     const original = await pedir(new URL(documento.linkAlterar, location.href).href)
     const doOriginal = formularioDoExterno(original)
     if (!doOriginal) throw new Error(`O SEI não abriu o cadastro de ${documento.rotulo}.`)
-    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal), ExtensaoIFTO.documentoExterno.dataDeHoje())
+    // v0.41.2: escolhas travadas (disabled) do original, que o leitor de formulário pula.
+    const travados = {}
+    for (const nome of regras.TRAVAVEIS) {
+      const marcado = doOriginal.querySelector(`input[name="${nome}"][checked], select[name="${nome}"] option[selected]`)
+      if (marcado && marcado.getAttribute('value') !== null && marcado.getAttribute('value') !== 'null') travados[nome] = marcado.getAttribute('value')
+    }
+    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal), ExtensaoIFTO.documentoExterno.dataDeHoje(), travados)
+    console.info('Extensão IFTO: duplicar documento externo: dados da cópia.', JSON.stringify({ documento: documento.rotulo, tipo: copiar.hdnIdSerie, data: copiar.txtDataElaboracao, numero: copiar.txtNumero || '', formato: copiar.rdoFormato, conferencia: copiar.selTipoConferencia || '', nivel: copiar.rdoNivelAcesso || '', nivelLocal: copiar.hdnStaNivelAcessoLocal || '', hipotese: copiar.selHipoteseLegal || '', travados }))
     if (!copiar.hdnIdSerie) throw new Error(`Não consegui ler o tipo de ${documento.rotulo}.`)
     const paginaEmBranco = await abrirExternoNovo(lida)
     const emBranco = formularioDoExterno(paginaEmBranco)
@@ -329,8 +336,60 @@
     if (!doTipo) throw new Error('O SEI não abriu o formulário do documento externo.')
     const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
     const regrasPagamento = ExtensaoIFTO.documentosPagamento
-    if (formularioDoExterno(resposta)) throw new Error(regrasPagamento.mensagemDoSei(resposta.html) || regrasPagamento.alertaNovo(resposta.html, pagina.html) || 'O SEI não salvou a cópia.')
-    await abrirIncluido(lida, [ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)])
+    // v0.41.2 (correção, usuário 03/12/2026: "O SEI não salvou a cópia." sem nada no console): mostra no console o
+    // que o SEI devolveu, para achar a causa.
+    if (formularioDoExterno(resposta)) {
+      const devolvida = lerHtml(resposta.html)
+      const devolvido = formularioDoExterno(resposta)
+      const valorDevolvido = seletor => { const campo = devolvido.querySelector(seletor); return campo ? (campo.getAttribute('value') || campo.textContent || '').trim() : '(não há)' }
+      // Valores que o SEI deixou no formulário devolvido (mostra se recebeu o que foi enviado) e o texto da página
+      // sem listas e scripts (a lista de tipos escondia a mensagem).
+      const resumo = { data: valorDevolvido('#txtDataElaboracao'), tipo: valorDevolvido('#selSerie option[selected]'), formato: valorDevolvido('input[name="rdoFormato"][checked]'), nome: valorDevolvido('#txtNomeArvore'), flag: valorDevolvido('#hdnFlagDocumentoCadastro'), anexos: valorDevolvido('#hdnAnexos').slice(0, 80) }
+      for (const sobra of devolvida.querySelectorAll('select, script, style, noscript')) sobra.remove()
+      console.warn('Extensão IFTO: formulário devolvido pelo SEI.', JSON.stringify({ devolvido: resumo, enviados: Object.keys(copiar), textoSemListas: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 1500) }))
+      console.warn('Extensão IFTO: o SEI não salvou a cópia do documento externo.', JSON.stringify({ data: copiar.txtDataElaboracao, numero: copiar.txtNumero || '', formato: copiar.rdoFormato || '', titulo: devolvida.title, alertas: [...resposta.html.matchAll(/alert\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1\s*\)/g)].map(a => a[2]).filter(t => !pagina.html.includes(t)), excecao: regrasPagamento.mensagemDoSei(resposta.html), texto: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 400) }))
+      throw new Error(regrasPagamento.mensagemDoSei(resposta.html) || regrasPagamento.alertaNovo(resposta.html, pagina.html) || 'O SEI não salvou a cópia.')
+    }
+    console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
+    const salvo = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    await abrirIncluido(lida, [salvo])
+    return salvo
+  }
+
+  // v0.41.2 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
+  // do ícone de alterar na árvore), para a pessoa mudar o nome na árvore e os outros dados. Espera a árvore nova
+  // trazer o documento e a direita mostrar a página dele (até 20 s); depois troca só o quadro de dentro.
+  async function abrirAlterarExterno (idDocumento) {
+    const fim = Date.now() + 20000
+    let doc = null
+    while (Date.now() < fim) {
+      await esperar(400)
+      const lida = arvoreAberta()
+      doc = lida && lida.documentos.find(item => item.id === String(idDocumento))
+      if (!doc || !doc.linkAlterar) continue
+      const fora = document.getElementById('ifrConteudoVisualizacao')
+      let dentro = null
+      try {
+        if (new URL(fora.contentWindow.location.href).searchParams.get('id_documento') === doc.id && fora.contentDocument.readyState === 'complete') dentro = fora.contentDocument.getElementById('ifrVisualizacao')
+      } catch (erro) { /* tenta de novo */ }
+      if (!dentro) continue
+      // v0.41.2 (usuário, 03/12/2026): ao abrir, seleciona "Nome na Árvore" para a pessoa já digitar o nome novo
+      // (300 ms depois do carregamento, para o SEI não levar o cursor para outro campo ao iniciar a página).
+      dentro.addEventListener('load', () => setTimeout(() => {
+        let campo = null
+        try { campo = dentro.contentDocument.getElementById('txtNomeArvore') } catch (erro) { /* sem acesso */ }
+        if (!campo) { console.warn('Extensão IFTO: duplicar documento externo: não encontrei o campo "Nome na Árvore" na página de alterar a cópia.', JSON.stringify({ pagina: (() => { try { return dentro.contentDocument.title } catch (erro) { return '(sem acesso)' } })() })); return }
+        dentro.contentWindow.focus()
+        campo.focus()
+        campo.select()
+        console.info('Extensão IFTO: duplicar documento externo: campo "Nome na Árvore" selecionado.', JSON.stringify({ nome: campo.value }))
+      }, 300), { once: true })
+      dentro.contentWindow.location.href = new URL(doc.linkAlterar, location.href).href
+      console.info('Extensão IFTO: duplicar documento externo: página de alterar a cópia aberta.', JSON.stringify({ documento: doc.rotulo }))
+      return true
+    }
+    console.warn('Extensão IFTO: duplicar documento externo: não consegui abrir a página de alterar a cópia.', JSON.stringify({ idDocumento: String(idDocumento || ''), naArvore: Boolean(doc), linkAlterar: Boolean(doc && doc.linkAlterar) }))
+    return false
   }
 
   // v0.15.0 (saiu de sicaf.js na v0.27.1 para servir também aos arquivos arrastados): inclui os itens com a
@@ -359,6 +418,17 @@
     if (incluidos.length) abrirIncluido(lida, salvos).catch(() => {})
     const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.documentosPagamento.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
+    // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
+    // Encaminhamento (a pessoa clica; nada é criado sozinho).
+    const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
+    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens)) {
+      aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
+      aberta.trocarBotoes([
+        { texto: 'Fechar', aoClicar: j => j.fechar() },
+        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { j.fechar(); passoFolha.abrir() } }
+      ])
+      return
+    }
     if (!erro && incluidos.length === itens.length) {
       aberta.fechar()
       ExtensaoIFTO.janela.mensagemRapida(feitos)
@@ -371,5 +441,5 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, duplicarExterno }
+  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, duplicarExterno, abrirAlterarExterno }
 })()

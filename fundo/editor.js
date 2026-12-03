@@ -230,7 +230,7 @@ async function dataNoEditor (remetente, trocar, titulo) {
   if (!trocar || !conferido || conferido.certo) return { ok: true, conferido }
   const secao = lido.secoes.find(outra => outra.nome === conferido.secao)
   const novo = secao && regras.corrigirData(secao.html, conferido)
-  if (!novo) return { ok: false, erro: 'Não achei a data no texto do editor.' }
+  if (!novo) return { ok: false, erro: 'Não encontrei a data no texto do editor.' }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: novo }])
   if (!gravado.ok) return { ok: false, erro: gravado.erro }
   const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)

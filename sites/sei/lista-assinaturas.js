@@ -107,7 +107,7 @@
     const formulario = document.getElementById('frmProtocoloPesquisaRapida')
     const campo = document.getElementById('txtPesquisaRapida')
     if (!formulario || !campo) {
-      aviso = 'Não achei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.'
+      aviso = 'Não encontrei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.'
       desenhar()
       return
     }
@@ -364,7 +364,7 @@
     if (!botao) {
       if (estado.pendente) { delete estado.pendente; gravarEstado() }
       aviso = titulo === 'Ciência'
-        ? 'Não achei o botão "Ciência" do SEI. Espere o documento abrir ou clique nele na árvore do processo.'
+        ? 'Não encontrei o botão "Ciência" do SEI. Espere o documento abrir ou clique nele na árvore do processo.'
         // v0.9.3: documento de outro setor fora de bloco de assinatura (ou externo): o SEI não mostra o botão
         // e a extensão não tenta assinar.
         : 'O SEI não mostra "Assinar Documento" para este documento. Se ele ainda está abrindo, espere e tente de novo. Se for de outro setor (sem bloco de assinatura) ou um arquivo incluído, não dá para assinar aqui: clique em "Próximo".'

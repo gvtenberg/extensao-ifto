@@ -6,13 +6,21 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 
 | File | Subject |
 | --- | --- |
+| `ic-produtos-da-nota.md` | IC of a material invoice in a regular contract: one item row per DANFE product, sums checked |
+| `contratos-empenho-material.md` | Material invoice: contract of type Empenho on Contratos.gov.br (search by empenho, modal, Minutas de empenho) |
 | `geral.md` | Browsers, login and spreadsheet access, installation, costs |
 | `sei.md` | IFTO SEI: version, login and signing, tree and buttons |
 | `sei-documentos.md` | Creating and including documents (external, internal, dropped files) |
-| `sei-editor.md` | SEI editor: tables, long numbers, MINUTA mark, automatic save, hidden boxes and typed numbers, AGU formatting |
+| `sei-editor.md` | SEI editor: tables, long numbers, MINUTA mark, automatic save |
+| `sei-editor-formatacao.md` | SEI editor: hidden boxes and typed numbers, AGU formatting, typing fixes |
 | `sei-processo.md` | New process, process screen, duplicate a document |
-| `sicaf.md` | Automatic SICAF: invoices without SICAF, invoice × ateste check, SICAF search, Sicaf/Consulta/Anexo in the SEI, selected CNPJ |
+| `sicaf.md` | Automatic SICAF: goal, settings and units, invoices without SICAF, invoice × ateste check |
+| `sicaf-busca.md` | SICAF search; Sicaf/Consulta/Anexo in the SEI |
+| `sicaf-cnpj.md` | Documents for a selected CNPJ |
+| `folha-encaminhamento.md` | Folha de Encaminhamento filled by the extension: button, data and rules, task for the editor, never saves |
+| `contratos-trocar-uasg.md` | Contratos.gov.br: switch UASG when the CNPJ search finds no contract |
 | `compras-ifto.md` | Compras IFTO pieces into the SEI (CCL): site and permission, message format, list of pieces, type, access level, create, fill and save (never sign) |
-| `conferir-documento.md` | Checking SEI documents: process number, before signing, timbre and footer, date, spacing between parts, switches |
+| `conferir-documento.md` | Checking SEI documents: process number, before signing, timbre and footer, date, switches |
+| `conferir-documento-espacamento.md` | Checking SEI documents: spacing between parts |
 | `lista-direcao.md` | List of documents for the director to sign: menu, panel, copied text, who is signing, automatic assignment and undo |
 | `lista-assinaturas.md` | Signature list in the SEI (Director-General): accepted formats, panel, sign and next, unit, settings |

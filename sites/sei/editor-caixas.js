@@ -151,7 +151,7 @@
   async function tirar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       const caixas = caixasQueAtrapalham(ed)
       let tiradas = 0
       ed.model.change(escritor => { tiradas = tirarCaixasCom(escritor, ed, caixas) })
@@ -165,7 +165,7 @@
   async function listar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       return { ok: true, erro: '', caixas: caixasQueAtrapalham(ed).length, itens: listarCom(ed) }
     } catch (erro) {
       return { ok: false, erro: erro.message }
@@ -187,7 +187,7 @@
       const elemento = vista && ed.editing.view.domConverter.mapViewToDom(vista)
       caixa = elemento && { rolar: () => elemento.scrollIntoView({ block: 'center' }), lugar: () => elemento.getBoundingClientRect() }
     }
-    if (!caixa) return { ok: false, erro: 'Não achei esse trecho na tela.' }
+    if (!caixa) return { ok: false, erro: 'Não encontrei esse trecho na tela.' }
     caixa.rolar()
     await new Promise(resolve => setTimeout(resolve, 350))
     const lugar = caixa.lugar()
@@ -215,7 +215,7 @@
   async function converter (ids) {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       const lista = listarCom(ed)
       const porNumero = new Map(lista.map(item => [item.id, item]))
       const escolhidos = (ids || []).map(id => ({ ...achados.get(id), ...porNumero.get(id) })).filter(item => item.item && item.estilo)

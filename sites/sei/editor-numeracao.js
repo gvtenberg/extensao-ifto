@@ -78,7 +78,7 @@
   async function corrigir () {
     try {
       const editor = editorPreparado || await acharEditor()
-      if (!editor) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       const modelo = editor.model
       for (const nome of modelo.document.getRootNames()) {
         if (regras().temCorrecao(editor.getData({ rootName: nome }))) return { ok: true, erro: '', ...procurar(), jaTinha: true }
@@ -92,7 +92,7 @@
         }
         if (alvo) break
       }
-      if (!alvo) return { ok: false, erro: 'Não achei um item de edital que dê para editar.' }
+      if (!alvo) return { ok: false, erro: 'Não encontrei um item de edital que dê para editar.' }
       porBloco(editor, alvo, regras().BLOCO)
       const dados = editor.getData({ rootName: alvo.root.rootName })
       if (!regras().temCorrecao(dados)) return { ok: false, erro: 'O editor não aceitou a correção.' }

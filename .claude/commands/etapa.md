@@ -16,5 +16,5 @@ Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, 
 4. Code it, with tests for new rules; `npm test`, and `npm run conferir` at the end.
 5. Version, `historico.md`, stage checked, Status, manual tests at the end of `TESTES-PENDENTES.md`; commit on the branch.
 6. Range: go on without asking for tests; stop only for a critical test or a doubt only I can resolve.
-7. Last stage: rules to `docs/regras/`, line out of `ideias.md`, spec to `docs/specs/feitas/`; commit, push the branch and open the pull request; ask before the merge.
+7. Last stage: rules to `docs/regras/`, line out of `ideias.md`/`ideias-plano.md`, spec to `docs/specs/feitas/`; commit on the local branch; **no push and no pull request** unless the user asks, after testing locally with `npm run rodar-sei` (AGENTS.md, "Version and git"); ask before the merge.
 8. Reply in the AGENTS.md format, tests grouped by stage.

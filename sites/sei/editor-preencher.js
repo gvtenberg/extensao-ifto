@@ -112,7 +112,7 @@ async function extensaoIftoPreencherESalvar (html) {
     } else {
       const ehSalvar = elemento => /^salvar\b/i.test((elemento.getAttribute('data-cke-tooltip-text') || elemento.getAttribute('title') || elemento.getAttribute('aria-label') || elemento.textContent || '').trim())
       const botao = [...document.querySelectorAll('button, a, [role="button"]')].find(elemento => ehSalvar(elemento) && !/assinar/i.test(elemento.textContent + (elemento.getAttribute('title') || '')))
-      if (!botao) { resultado.erro = 'Não achei o botão Salvar do editor.'; return resultado }
+      if (!botao) { resultado.erro = 'Não encontrei o botão Salvar do editor.'; return resultado }
       if (botao.classList.contains('ck-disabled') || botao.getAttribute('aria-disabled') === 'true' || botao.disabled) { resultado.erro = 'O botão Salvar do editor está desligado.'; return resultado }
       botao.click()
     }

@@ -6,9 +6,12 @@
 | `regras/` | Decided rules, one file per subject (list in `regras/LEIA-ME.md`) |
 | `padrao-visual.md` | Screens, settings and what the extension adds to pages |
 | `melhorias-futuras.md` | Status: done, in progress, pending |
-| `ideias.md` | Ideas, one line each |
+| `ideias.md`, `ideias-plano.md` | Ideas, one line each; suggested order, other sites, distribution |
 | `specs/` | One spec per improvement (`_modelo.md`; finished in `feitas/`) |
 | `historico.md`, `historico/` | Changelog: what went into each version |
+| `fluxo-de-trabalho.md` | Work flow: specs, decisions, model per phase |
+| `versao-e-git.md` | Version numbers, push, pull requests, rounds, commits |
+| `convencoes.md` | Code conventions (reuse, console messages, texts) |
 | `testes.md` | Manual tests and GitHub cards |
 | `comandos.md` | Commands in detail, temporary install |
 | `publicacao.md` | Mozilla signing, installation, Chrome package, saved passwords |

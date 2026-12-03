@@ -241,3 +241,32 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   const destino = tarefa.cadastro ? icRegras.enderecoCadastro(tarefa.cadastro) : icRegras.ENDERECO_LISTA_CONTRATOS
   try { await navegador.tabs.update(idDaAba, { url: destino }) } catch (erro) { /* aba fechada */ }
 })
+
+// v0.41.2 (usuário, 03/12/2026): a pessoa fechou (×) uma janela do Instrumento de Cobrança no SEI: para tudo o que a
+// extensão fazia por causa dela. A procura em andamento termina como "pulada" (o SEI recebe o aviso e se arruma);
+// os recados guardados (CNPJ a procurar, dados do cadastro, abas acompanhadas) são apagados, e a extensão deixa de
+// mexer no Contratos.gov.br. As abas do site que a pessoa já está usando ficam como estão.
+async function cancelarFluxoIc () {
+  await pularIc()
+  await navegador.storage.local.remove(icRegras.CHAVES_PENDENTES_IC)
+  console.log('Extensão IFTO: Instrumento de Cobrança: fluxo cancelado pela pessoa; recados apagados.')
+  return { ok: true }
+}
+
+// v0.45.0 (spec instrumento-cobranca-preencher, etapa 4d1, F15): a pessoa confirmou na lista de contratos o contrato do
+// tipo Empenho da nota de material. Leva a escolha à aba do SEI que tem a nota à espera (processo + empenho); ela
+// prepara os dados e pede icAbrirCadastro nesta mesma aba. Nenhuma aba do SEI aceitou: a lista avisa a pessoa.
+async function levarContratoDoEmpenho (recado, aba) {
+  if (!aba || !recado.contrato || !/^\d+$/.test(String(recado.contrato.id || ''))) return { ok: false, erro: 'Pedido sem contrato.' }
+  const abasSei = await navegador.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+  for (const abaSei of abasSei) {
+    let resposta = null
+    try { resposta = await navegador.tabs.sendMessage(abaSei.id, { tipo: 'icContratoEmpenho', processo: recado.processo, empenho: recado.empenho, contrato: recado.contrato, aba: aba.id }, { frameId: 0 }) } catch (erro) { /* aba sem a extensão */ }
+    if (resposta && resposta.recebido) {
+      console.log('Extensão IFTO: contrato do tipo Empenho', recado.empenho, 'levado ao SEI (processo', recado.processo + ')')
+      return { ok: true }
+    }
+  }
+  console.warn('Extensão IFTO: contrato do tipo Empenho: nenhuma aba do SEI tem a nota à espera (processo', recado.processo + ')')
+  return { ok: false, semSei: true }
+}

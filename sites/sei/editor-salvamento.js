@@ -73,7 +73,7 @@
     try {
       const infra = raiz.infraEditor
       const editor = await acharEditor()
-      if (!editor || typeof infra.montar !== 'function') return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!editor || typeof infra.montar !== 'function') return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       const nomes = editaveis(editor)
       const usar = {}
       for (const nome of nomes) if (typeof (secoes || {})[nome] === 'string') usar[nome] = secoes[nome]

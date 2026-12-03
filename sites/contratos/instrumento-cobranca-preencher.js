@@ -75,13 +75,25 @@
   await esperar(3000)
 
   const plano = regras.planoDoCadastro(pacote, salvo)
+  // v0.47.0 (spec ic-produtos-da-nota, D2): contrato do tipo Empenho (número do instrumento = empenho): uma linha, como antes.
+  if (plano.produtos && regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) {
+    console.log('Extensão IFTO: contrato do tipo Empenho', cabecalho.contrato, ': item com uma linha só (os produtos da nota não dividem o item)')
+    plano.produtos = null
+  }
   let resposta
+  // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
+  // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
+  const acordar = setInterval(() => navegador.runtime.sendMessage({ tipo: 'manterAcordado' }).catch(erro => console.warn('Extensão IFTO: o fundo da extensão não respondeu ao recado de manter ligado:', erro.message)), 20000)
+  const inicio = Date.now()
   try {
     // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.
     const espera = { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo }
     resposta = await navegador.runtime.sendMessage({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera })
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
+  } finally {
+    clearInterval(acordar)
+    console.log(`Extensão IFTO: preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
   if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: resto })
   if (!resposta || !resposta.ok) {
@@ -92,7 +104,7 @@
 
   const itens = [...resposta.itens]
   for (const aviso of pacote.avisos || []) itens.push({ campo: 'Leitura da nota no SEI', nome: '', ok: true, nivel: 'amarelo', motivo: 'não consegui ' + aviso })
-  if (pacote.optanteSemFonte) itens.push({ campo: 'Optante pelo Simples', nome: 'optante_simples', ok: true, nivel: 'amarelo', motivo: 'não achei na Consulta nem na nota: pus "Não"' })
+  if (pacote.optanteSemFonte) itens.push({ campo: 'Optante pelo Simples', nome: 'optante_simples', ok: true, nivel: 'amarelo', motivo: 'não encontrei na Consulta nem na nota: pus "Não"' })
   // Campos que faltam: borda vermelha no próprio campo até a pessoa mexer nele.
   for (const item of itens.filter(outro => !outro.ok)) {
     const el = document.querySelector(`[name="${item.nome}"]`)
@@ -112,7 +124,23 @@
     ...lista('verde', 'feito', 'Preenchido:')
   ])
 
-  // D37 e F7: a escolha que a pessoa fizer no item ou no empenho fica guardada com o contrato, para a próxima nota.
+  // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
+  // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
+  const valoresDe = grupo => [...document.querySelectorAll(`[name^="${grupo}["]`)].filter(el => /\]\[(valortotal_faturado|valorref)\]$/.test(el.name)).map(el => el.value)
+  document.addEventListener('submit', evento => {
+    const unidade = document.querySelector('[name="unidade_id"]')
+    const problemas = regras.problemasAoSalvar({
+      unidade: unidade ? ((unidade.options[unidade.selectedIndex] || {}).textContent || '') : '',
+      valorNota: plano.valor,
+      grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
+    })
+    if (!problemas.length) return
+    console.warn('Extensão IFTO: confirmação ao criar o Instrumento de Cobrança:', problemas)
+    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() }
+  }, true)
+
+  // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.
+  // v0.41.2 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.
   const guardarEscolha = async (chave, valor) => {
     const atuais = await configuracoes.lerConfiguracoes()
     const antigo = (atuais.contratosIc || []).find(item => String(item.id) === String(id) && regras.mesmoProcesso(item.processo, pacote.processo))
@@ -131,5 +159,4 @@
     setTimeout(() => clearInterval(relogio), 30 * 60 * 1000)
   }
   vigiar('contratoitem_id', 'itemIc', texto => texto)
-  vigiar('contratofaturasempenhos[0][empenho]', 'empenhoIc', regras.normalizarEmpenho)
 })()

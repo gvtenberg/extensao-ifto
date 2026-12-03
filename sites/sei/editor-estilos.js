@@ -175,7 +175,7 @@
       const principal = document.querySelector('.infra-editor__secao-principal')
       const raizes = r.raizesDoTexto(Object.values(plugin.estilos), principal && principal.id)
         .filter(nome => editor.model.document.getRoot(nome))
-      if (!raizes.length) return { ok: false, erro: 'Não achei o texto principal do documento.' }
+      if (!raizes.length) return { ok: false, erro: 'Não encontrei o texto principal do documento.' }
       const todos = r.listaCompleta(aprendidos)
       const extras = r.estilosExtras(Object.keys(plugin.estilos), todos, raizes)
       for (const extra of extras) plugin.estilos[extra.nome] = extra

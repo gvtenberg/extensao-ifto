@@ -94,12 +94,16 @@
   }
 
   // CNPJs formatados (00.000.000/0000-00) e válidos, na ordem do texto, sem repetir.
-  function acharCnpjs (texto) {
+  // v0.41.2 (nota 5971, 03/12/2026): semPontos = aceita também os 14 algarismos juntos ("18843645000151"),
+  // como algumas faturas trazem; só para notas, porque nos outros documentos um número solto pode não ser CNPJ.
+  function acharCnpjs (texto, { semPontos = false } = {}) {
     const achados = []
-    const padrao = /(?<![\d./-])(\d{2})\s?\.\s?(\d{3})\s?\.\s?(\d{3})\s?\/\s?(\d{4})\s?-\s?(\d{2})(?![\d])/g
+    const padrao = semPontos
+      ? /(?<![\d./-])(?:(\d{2})\s?\.\s?(\d{3})\s?\.\s?(\d{3})\s?\/\s?(\d{4})\s?-\s?(\d{2})|(\d{14}))(?![\d])/g
+      : /(?<![\d./-])(\d{2})\s?\.\s?(\d{3})\s?\.\s?(\d{3})\s?\/\s?(\d{4})\s?-\s?(\d{2})(?![\d])/g
     let achado
     while ((achado = padrao.exec(String(texto || '')))) {
-      const n = achado.slice(1).join('')
+      const n = achado.slice(1).filter(Boolean).join('')
       if (cnpjValido(n) && !achados.includes(n)) achados.push(n)
     }
     return achados
@@ -180,7 +184,9 @@
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
     const depois = /(?:\bn[º°o]?\.?|n[uú]mero)\s*[:.]?\s*(\d[\d.\-\/ ]*)/i.exec(semSei) || /(\d[\d.\-\/ ]*)/.exec(semSei)
     if (!depois) return ''
-    const anoENumero = /^(20\d{2})[\s\-/]+(\d{1,9})\b/.exec(depois[1])
+    // v0.47.1 (fatura 2094, 03/12/2026): "Fatura nº 2094 - 01-30/10/2026" virava 1. Ano só se for crível (2015–2039)
+    // e se o número seguinte não começar uma data ("01-30/10").
+    const anoENumero = /^(20(?:1[5-9]|[23]\d))[\s\-/]+(\d{1,9})\b(?![\-/]\d)/.exec(depois[1])
     if (anoENumero) return semZerosIc(anoENumero[2])
     return semZerosIc((/^[\d.]+/.exec(depois[1]) || [''])[0])
   }
@@ -284,7 +290,7 @@
   // também fica pendente (só com a função ligada nas configurações).
   function situacaoDoProcesso (documentos, { atestes = {}, cnpjsDosSicafs = {}, cnpjsDasConsultas = {}, cnpjsDasNotas = {}, comIc = false } = {}) {
     const trecho = trechoPendente(documentos)
-    const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id })))
+    const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id, material: /\bmateria/i.test(String(doc.rotulo || '')) })))
     const sicafsComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'sicaf' && doc.temArquivo)
     const consultasComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
     const anexosComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && doc.temArquivo)
@@ -305,7 +311,10 @@
       const anexoFeito = anexosComArquivo.some(doNumero)
       // D42: Anexo com o nome desta nota e sem o PDF (muitos processos têm): recebe o PDF do Instrumento.
       const anexoSemPdf = anexoFeito ? null : anexosSemPdf.find(doNumero) || null
-      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, pasta: doc.pasta || '', sei, numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
+      // v0.41.2 (fatura 5971, 03/12/2026): nome na árvore sem número nem empresa (ex.: "Fatura"): vale o do ateste,
+      // quando ele traz uma nota só; antes aparecia "Nota ? – fornecedor".
+      const doAteste = ateste && ateste.notas.length === 1 ? semZerosIc(ateste.notas[0]) : ''
+      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, pasta: doc.pasta || '', sei, numero: numero || doAteste || null, numeroIc: numeroIc || doAteste, fornecedor: fornecedor || (ateste && ateste.empresa) || '', ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
     })
     const cnpjsComSicaf = new Set(sicafsComArquivo.flatMap(doc => cnpjsDosSicafs[doc.id] || []))
     const raizesComConsulta = new Set(consultasComArquivo.flatMap(doc => (cnpjsDasConsultas[doc.id] || []).map(raizDoCnpj)))
@@ -461,7 +470,7 @@
   // v0.12.0: a nota é a referência (ateste e Folha são digitados à mão). Emitente: o primeiro CNPJ válido
   // que não é do IFTO (o emitente vem antes; transportadora pode vir depois).
   function cnpjsDaNota (texto) {
-    return acharCnpjs(texto).filter(cnpj => !ehDoIfto(cnpj))
+    return acharCnpjs(texto, { semPontos: true }).filter(cnpj => !ehDoIfto(cnpj))
   }
   // Nota escaneada (imagem): quase nenhuma letra no texto.
   const notaSemTexto = texto => (String(texto || '').match(/[A-Za-zÀ-ÿ]/g) || []).length < 30
@@ -528,14 +537,14 @@
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
     }
     // Tomador: Campus Palmas.
-    const doIfto = acharCnpjs(texto).filter(ehDoIfto)
+    const doIfto = acharCnpjs(texto, { semPontos: true }).filter(ehDoIfto)
     if (!doIfto.includes(CNPJ_CAMPUS_PALMAS)) {
       if (doIfto.length) vermelho(`A nota é para outra unidade do IFTO (CNPJ ${formatarCnpj(doIfto[0])}), não para o Campus Palmas.`)
       else vermelho('A nota não tem o CNPJ do Campus Palmas (10.742.006/0003-50) como tomador.')
     }
-    if (!cnpj) vermelho('Não achei o CNPJ do fornecedor na nota.')
+    if (!cnpj) vermelho('Não encontrei o CNPJ do fornecedor na nota.')
     if (!ateste) {
-      amarelo('Não achei o ateste desta nota (depois da última Folha de Encaminhamento).')
+      amarelo('Não encontrei o ateste desta nota (depois da última Folha de Encaminhamento).')
       return { cnpj, escolher: !cnpj, opcoes, avisos }
     }
     let escolher = !cnpj
@@ -554,7 +563,7 @@
       const daNota = valorTotalDoTexto(texto)
       const emCentavos = valor => Number(valorLimpo(valor).replace(',', ''))
       const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${reaisDeCentavos(emCentavos(daNota) - emCentavos(ateste.valores[0]))})` : ''
-      vermelho(`Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não achei o valor total'}${diferenca}.`, true)
+      vermelho(`Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não encontrei o valor total'}${diferenca}.`, true)
     }
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {

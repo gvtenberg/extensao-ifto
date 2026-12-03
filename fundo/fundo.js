@@ -10,8 +10,8 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/comum/tcu.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/impressao.js', '/fundo/preencher-ic.js')
+  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -73,15 +73,24 @@ function tratarRecado (recado, remetente) {
     case 'icAbrirLista': return abrirListaContratos(aba)
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
+    // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
+    // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
+    case 'manterAcordado': return Promise.resolve({ ok: true })
     case 'icAbrirCadastro': return abrirCadastroIc(recado)
     case 'icFecharAba': return fecharAbaIc(recado)
     case 'icPular': return pularIc()
+    case 'icCancelar': return cancelarFluxoIc()
+    case 'icContratoEmpenho': return levarContratoDoEmpenho(recado, aba)
     case 'icAndamento': return andamentoIc()
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
+    case 'tcuCancelar': return cancelarTcu()
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
     case 'comprasPreencher': return abrirEditor(recado, aba)
+    case 'comprasCancelar': return cancelarEditor()
+    // v0.43.0 (spec folha-encaminhamento, etapa 3): escrever a Folha nova na cópia aberta no editor (sem salvar).
+    case 'folhaNoEditor': return folhaNoEditor(remetente)
     case 'comprasConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#compras') }).then(() => ({ ok: true }))
     // v0.22.0 (spec minuta-edital): marca MINUTA dos editais, no editor do SEI de onde veio o recado.
     case 'minutaVerificar': return minutaNoEditor(remetente, false)

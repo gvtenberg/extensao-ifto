@@ -101,6 +101,10 @@ test('instrumento de cobrança: número da nota pelo nome na árvore (ano + núm
   assert.equal(sicaf.numeroDoIc('Nota fiscal nº 063 CHC SOLUÇOES (3375105)'), '63')
   assert.equal(sicaf.numeroDoIc('Fatura nº 12/2026 ACME'), '12')
   assert.equal(sicaf.numeroDoIc('NF 3.626 X'), '3626')
+  // v0.47.1: número que parece ano, seguido do período da fatura.
+  assert.equal(sicaf.numeroDoIc('Fatura nº 2094 - 01-30/10/2026 (3388597)'), '2094')
+  assert.equal(sicaf.numeroDoIc('Fatura nº 2126 - 01-15/11/2026 (3388605)'), '2126')
+  assert.equal(sicaf.numeroDoIc('Fatura nº 2026 - 01-15/11/2026 (3388605)'), '2026')
   assert.equal(sicaf.numeroDoIc('Ateste'), '')
 })
 
@@ -393,6 +397,16 @@ test('instrumento de cobrança (4a): Fatura e NFS-e nacional (período em datas)
   assert.deepEqual([nacional.numero, nacional.emissao, nacional.valor, ic.referenciaEmTexto(nacional.referencia)], ['121', '03/11/2026', '3.589,00', '10/2026'])
 })
 
+test('instrumento de cobrança (v0.47.2): fatura de passagens aéreas vale o "Bruto s/imp.", não o líquido', () => {
+  const resumo = (numero, liquido, bruto) => `${FATURA.replace(/2094/g, numero).replace(/4\.299,28/g, liquido)}
+RESUMO : TARIFA 3.161,08+ TAXA 98,36+ -------------- Bruto s/imp. ${bruto}= -------------- KANDIR-TAR 107,48- KANDIR-TX 6,94- -------------- Líquido ${liquido}= Página 1`
+  const a = ic.lerNotaParaIc(resumo('2094', '4.299,28', '4.455,65'))
+  const b = ic.lerNotaParaIc(resumo('2126', '3.145,02', '3.259,44'))
+  assert.deepEqual([a.numero, a.valor, a.origemDoValor], ['2094', '4.455,65', 'bruto'])
+  assert.deepEqual([b.numero, b.valor, b.origemDoValor], ['2126', '3.259,44', 'bruto'])
+  assert.equal(ic.lerNotaParaIc(FATURA).origemDoValor, 'total')
+})
+
 test('instrumento de cobrança (4a): número da NFS-e nacional pela chave (com e sem o ano de Palmas)', () => {
   assert.equal(ic.numeroDaChaveNfse('17210001213019295000270202600000123826110371271676'), '1238')
   assert.equal(ic.numeroDaChaveNfse('52188051203817702000150000000085856526115850200990'), '858565')
@@ -474,7 +488,8 @@ test('instrumento de cobrança (4b): plano do cadastro com valor no formato do s
   const plano = ic.planoDoCadastro(pacote, { tipoLista: 'LOCAÇÕES', empenhoIc: '2026NE7', itemIc: '24015 - SERVIÇO' })
   assert.equal(plano.valor, '29.430,00')
   assert.equal(plano.tipoLista, 'LOCAÇÕES')
-  assert.equal(plano.empenho, '2026NE7')
+  // v0.41.2: o empenho guardado de antes não vale (cada nota pode ser de um empenho).
+  assert.equal(plano.empenho, '')
   assert.equal(plano.itemSalvo, '24015 - SERVIÇO')
   assert.equal(plano.optante, 'Não')
   assert.equal(pacote.optanteSemFonte, true)
@@ -557,13 +572,19 @@ test('instrumento de cobrança (4a): sem o texto da nota, o que se sabe pelo SEI
   assert.equal(ic.notaPeloSei({ rotulo: 'Nota fiscal nº 1238 RG (3400100)', numeroIc: '1238' }).modelo, 'nfse')
 })
 
-test('v0.41.0: empenho do ano da UG do campus, ano da emissão e opção "Todos"', () => {
+test('v0.41.2: empenho só da UG do campus, anos da procura e opção "Todos"', () => {
   const textos = ['2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026', '2026NE000002 - (UG 158366) - 15.833.600/0001-00 - 20/01/2026', '2025NE000099 - (UG 158336) - 25.089.509/0001-83 - 10/02/2025']
   assert.deepEqual(ic.empenhosDoAno(textos, '2026'), [textos[0]])
-  assert.deepEqual(ic.empenhosDoAno(['2026NE000001', '2026NE000002'], '2026'), ['2026NE000001', '2026NE000002'])
+  assert.deepEqual(ic.empenhosDoAno(textos, '2025'), [textos[2]])
+  // De outra unidade (ou sem a UG no texto) nunca serve.
+  assert.deepEqual(ic.empenhosDoAno([textos[1]], '2026'), [])
+  assert.deepEqual(ic.empenhosDoAno(['2026NE000001', '2026NE000002'], '2026'), [])
   assert.deepEqual(ic.empenhosDoAno(['2025NE000001'], '2026'), [])
-  assert.equal(ic.anoDaEmissao('15/11/2026'), '2026')
-  assert.equal(ic.anoDaEmissao('', new Date(2027, 0, 5)), '2027')
+  assert.equal(ic.empenhoDoCampus('2026NE000013 - (UASG 158336) - x'), true)
+  assert.equal(ic.empenhoDoCampus('2026NE000013 - (UG 158131) - x'), false)
+  assert.deepEqual(ic.anosDoEmpenho(new Date(2026, 11, 3)), ['2026', '2025', '2024'])
+  assert.equal(ic.valorDeCentavos(123456), '1.234,56')
+  assert.equal(ic.valorDeCentavos(null), '')
   assert.equal(ic.ehOpcaoTodos(' Todos '), true)
   assert.equal(ic.ehOpcaoTodos('Item 1 - Todos os serviços'), false)
 })
@@ -573,4 +594,145 @@ test('nomeParaEscolha mostra o número, o tipo e a empresa do contrato', () => {
   const { nomeParaEscolha } = require('../comum/instrumento-cobranca.js')
   assert.equal(nomeParaEscolha({ id: '123', contrato: '05/2024', tipoLista: 'Serviços', fornecedor: 'Bela Vista' }), 'Contrato 05/2024 – Serviços – Bela Vista')
   assert.equal(nomeParaEscolha({ id: '123' }), 'Contrato ID 123')
+})
+
+// v0.41.2 (etapa 4e, F18–F21): conferências de unidade, quantidade e valores
+test('mesmoValor compara em centavos, com qualquer máscara', () => {
+  assert.equal(ic.mesmoValor('1.234,56', '1234,56'), true)
+  assert.equal(ic.mesmoValor('1.234,5600', '1.234,56'), true)
+  assert.equal(ic.mesmoValor('1.234,55', '1.234,56'), false)
+  assert.equal(ic.mesmoValor('', '1.234,56'), false)
+})
+
+test('quantidadeEhUm: vazia ou 1 passa; outra não', () => {
+  for (const ok of ['', '1', '1,00', '1,00000000000000000']) assert.equal(ic.quantidadeEhUm(ok), true, ok)
+  for (const nao of ['2', '0,5', '12,00']) assert.equal(ic.quantidadeEhUm(nao), false, nao)
+})
+
+test('problemasAoSalvar avisa unidade errada e valor que não dá o da nota', () => {
+  const certo = { unidade: '158336 - IFTO/CAMPUS PALMAS', valorNota: '100,00', grupos: [{ rotulo: 'Item', valores: ['100,00'] }, { rotulo: 'Empenho', valores: ['60,00', '40,00'] }, { rotulo: 'Vazio', valores: [] }] }
+  assert.deepEqual(ic.problemasAoSalvar(certo), [])
+  const errado = ic.problemasAoSalvar({ ...certo, unidade: '158337 - OUTRA', grupos: [{ rotulo: 'Item', valores: ['99,00'] }] })
+  assert.equal(errado.length, 2)
+  assert.match(errado[0], /Unidade/)
+  assert.match(errado[1], /Item: R\$ 99,00 \(a nota é R\$ 100,00\)/)
+  assert.equal(ic.problemasAoSalvar({ ...certo, unidade: '' }).length, 1)
+})
+
+// v0.41.2: a procura do CNPJ na lista de contratos expira em 10 minutos e "parar" apaga todos os recados
+test('cnpjPendente só vale por 10 minutos e a lista de recados a apagar cobre o fluxo', () => {
+  const clique = { processo: '23236.010039/2022-91', cnpj: '13019295000270', quando: 1000 }
+  assert.equal(ic.cnpjPendente(clique, 1000 + 5 * 60 * 1000), '13019295000270')
+  assert.equal(ic.cnpjPendente(clique, 1000 + ic.VALIDADE_BUSCA_CNPJ_MS + 1), '', 'depois de 10 minutos não procura mais')
+  for (const chave of ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']) assert.ok(ic.CHAVES_PENDENTES_IC.includes(chave), chave)
+})
+
+// v0.45.0 (etapas 4d1–4d3, F15, F22–F25): nota de material e contrato do tipo Empenho
+test('ateste de material e empenho pendente (forma longa, só com CNPJ e dentro de 10 minutos)', () => {
+  assert.equal(ic.atesteDeMaterial('Ateste Fatura Materiais 3375110'), true)
+  assert.equal(ic.atesteDeMaterial('Ateste Fatura Material'), true)
+  assert.equal(ic.atesteDeMaterial('Ateste Fatura Serviços 3388682'), false)
+  const clique = { processo: '23236.010039/2022-91', cnpj: '53.885.047/0001-46', empenho: '2026NE105', quando: 1000 }
+  assert.equal(ic.empenhoPendente(clique, 2000), '2026NE000105')
+  assert.equal(ic.empenhoPendente({ ...clique, empenho: '' }, 2000), '')
+  assert.equal(ic.empenhoPendente(clique, 1000 + ic.VALIDADE_BUSCA_CNPJ_MS + 1), '')
+  assert.equal(ic.perguntaNaTela([], '922393', clique, 2000), null, 'contrato do tipo Empenho não é salvo no processo')
+})
+
+test('lista de contratos: o mesmo empenho de vários fornecedores vale só com o CNPJ da nota (F25)', () => {
+  const linhas = [
+    { numero: '2026NE000105', fornecedor: '42.188.247/0001-23 - VILAS BOAS - COM. ATAC. DE AL...', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/1065599' },
+    { numero: '2026NE000105', fornecedor: '53.885.047/0001-46 - VAMIX REPRESENTACOES E SERVIC...', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/922393' },
+    { numero: '2026NE000106', fornecedor: '53.885.047/0001-46 - VAMIX REPRESENTACOES E SERVIC...', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/922400' }
+  ]
+  const achados = ic.contratosDoEmpenhoNaLista(linhas, '2026NE105', '53885047000146')
+  assert.deepEqual(achados.map(item => item.id), ['922393'])
+  assert.deepEqual(ic.contratosDoEmpenhoNaLista(linhas, '2026NE105', '00000000000000'), [])
+})
+
+test('janela de minutas substitutivas: empenho e CNPJ', () => {
+  const linhas = [{ numero: '2026NE000053', cnpj: '60.310.783/0001-31', minuta: '7179946' }, { numero: '2026NE000632', cnpj: '06.343.763/0001-11', minuta: '7806078' }]
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', '06343763000111').minuta, '7806078')
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', '60310783000131'), null)
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', ''), null)
+})
+
+test('minutas de empenho: só a do campus e a situação pelo menu Ações', () => {
+  const linhas = [
+    { emitente: '158628 - IFTO-C. DIANOPOLIS', empenho: '2026NE000105' },
+    { emitente: '158336 - IFTO/CAMPUS PALMAS', empenho: '2026NE000105' },
+    { emitente: '158336 - IFTO/CAMPUS PALMAS', empenho: '2026NE000106' }
+  ]
+  assert.deepEqual(ic.minutasDoEmpenho(linhas, '2026NE105').map(linha => linha.emitente), ['158336 - IFTO/CAMPUS PALMAS'])
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Definir substitutivo de contrato', ativo: true }]), 'definir')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Definir substitutivo de contrato', ativo: false }]), 'usada')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Remover substitutivo de contrato', ativo: true }]), 'substitutivo')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Remover substitutivo de contrato', ativo: false }]), 'contrato')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'PDF Empenho', ativo: true }]), '')
+})
+
+test('manifesto: a página Minutas de empenho tem o script da etapa 4d3', () => {
+  const entrada = manifesto.content_scripts.find(c => c.js.includes('sites/contratos/minutas-empenho.js'))
+  assert.ok(entrada && entrada.matches.some(m => m.includes('/empenho/minuta')))
+  assert.ok(entrada.js.indexOf('sites/contratos/quadro-contratos.js') < entrada.js.indexOf('sites/contratos/minutas-empenho.js'))
+  const lista = manifesto.content_scripts.find(c => c.js.includes('sites/contratos/lista-contratos.js'))
+  assert.ok(lista.js.indexOf('sites/contratos/quadro-contratos.js') < lista.js.indexOf('sites/contratos/lista-contratos.js'))
+})
+
+// v0.47.0 (spec ic-produtos-da-nota, etapa 1): produtos do DANFE e linhas do item. Amostras sem nomes (só números e
+// cabeçalhos) tiradas de duas notas reais (ferramentas-de-teste/notas-fiscais).
+const DANFES = require('./dados/danfe-produtos.json')
+
+test('produtos da nota: lê quantidade, unitário, desconto e total de cada produto do DANFE', () => {
+  assert.deepEqual(ic.produtosDaNota(DANFES.refeicoes), [
+    { quantidade: '2.859,00', unitario: '20,05', desconto: '0,00', total: '57.322,95' },
+    { quantidade: '7.210,00', unitario: '12,05', desconto: '0,00', total: '86.880,50' }
+  ])
+  // 4 casas decimais, cabeçalhos QTDE. e LÍQUIDO, descrição em duas linhas.
+  assert.deepEqual(ic.produtosDaNota(DANFES.cameras), [{ quantidade: '7,0000', unitario: '285,0000', desconto: '0,00', total: '1.995,00' }])
+  assert.deepEqual(ic.produtosDaNota([]), [])
+  assert.deepEqual(ic.produtosDaNota(null), [])
+})
+
+test('linhas do item: uma por produto; unitário menor que o do contrato avisa', () => {
+  const plano = ic.planoDosItens(ic.produtosDaNota(DANFES.refeicoes), '144.203,45', '20,0500')
+  assert.deepEqual(ic.planoDosItens(ic.produtosDaNota(DANFES.refeicoes), '144.203,45', '20.05').avisos, plano.avisos)
+  assert.match(ic.planoDosItens(ic.produtosDaNota(DANFES.refeicoes), '144.203,45', '12.05').erro, /maior que o do contrato \(R\$ 12,05\)/)
+  assert.equal(plano.erro, '')
+  assert.deepEqual(plano.linhas, [{ quantidade: '2859', unitario: '20,05', total: '57.322,95' }, { quantidade: '7210', unitario: '12,05', total: '86.880,50' }])
+  assert.deepEqual(plano.avisos, ['valor unitário da nota (R$ 12,05) menor que o do contrato (R$ 20,05): usei o da nota'])
+  const cameras = ic.planoDosItens(ic.produtosDaNota(DANFES.cameras), '1.995,00', '285,00')
+  assert.deepEqual(cameras.linhas, [{ quantidade: '7', unitario: '285,00', total: '1.995,00' }])
+  assert.deepEqual(cameras.avisos, [])
+})
+
+test('linhas do item: motivos de não preencher (D3, D5, D6, D7)', () => {
+  const produtos = ic.produtosDaNota(DANFES.refeicoes)
+  assert.match(ic.planoDosItens(produtos, '144.203,45', '15,00').erro, /^valor unitário da nota \(R\$ 20,05\) maior que o do contrato \(R\$ 15,00\)/)
+  assert.match(ic.planoDosItens(produtos, '144.203,46', '20,05').erro, /^os produtos da nota somam R\$ 144\.203,45 e a nota é R\$ 144\.203,46/)
+  assert.match(ic.planoDosItens([], '1,00').erro, /^não consegui ler os produtos da nota/)
+  const comDesconto = [{ quantidade: '1,00', unitario: '10,00', desconto: '1,00', total: '9,00' }]
+  assert.match(ic.planoDosItens(comDesconto, '9,00', '10,00').motivo, /desconto/)
+  const contaErrada = [{ quantidade: '2,00', unitario: '10,00', desconto: '0,00', total: '21,00' }]
+  assert.match(ic.planoDosItens(contaErrada, '21,00', '10,00').motivo, /não dá/)
+  assert.deepEqual(ic.planoDosItens(produtos, '144.203,45', '').avisos, ['não li o valor unitário do contrato para comparar: confira se a nota não passa dele'])
+})
+
+test('contrato do tipo Empenho: número de empenho ou caminho do empenho', () => {
+  assert.equal(ic.contratoTipoEmpenho({ numero: '2026NE000105' }), true)
+  assert.equal(ic.contratoTipoEmpenho({ contrato: '2026 NE 000105' }), true)
+  assert.equal(ic.contratoTipoEmpenho({ numero: '00011/2022', viaEmpenho: true }), true)
+  assert.equal(ic.contratoTipoEmpenho({ numero: '00011/2022' }), false)
+  assert.equal(ic.contratoTipoEmpenho(null), false)
+})
+
+test('pacote e plano: produtos só na nota de material de contrato comum (etapa 2, D2)', () => {
+  const nota = { modelo: 'nfe', tipoInstrumento: 'Nota Fiscal', numero: '1', valor: '144.203,45' }
+  const base = { processo: '23236.010039/2022-91', contratoId: '1', nota, optante: { valor: 'Não' } }
+  const produtos = ic.produtosDaNota(DANFES.refeicoes)
+  const comum = ic.montarPacote({ ...base, material: true, produtos })
+  assert.equal(ic.planoDoCadastro(comum).produtos.length, 2)
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, tipoEmpenho: true, produtos })).produtos, null)
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, produtos })).produtos, null)
+  assert.deepEqual(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, produtos: [] })).produtos, [])
 })

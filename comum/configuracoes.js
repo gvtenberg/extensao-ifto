@@ -93,6 +93,8 @@
     menuCopiar: true,
     // v0.36.0 (spec duplicar-documento, D9): "Duplicar documento" no menu do ícone do documento na árvore.
     duplicarDocumento: true,
+    // v0.41.2 (usuário, 03/12/2026): depois de duplicar um documento externo, abre a página de alterar a cópia.
+    duplicarExternoAlterar: true,
     // v0.34.0: botão "Blocos Internos" na barra do Controle de Processos, depois de "Controle de Prazos".
     botaoBlocosInternos: true,
     // v0.40.0 (spec instrumento-cobranca, etapa 1): botão "Instrumento de Cobrança" no SEI (mesmas regras do SICAF
@@ -103,6 +105,9 @@
     // "" = ainda não escolhido: os mesmos de antes, ver documentosDoCnpj em comum/sicaf.js). Instalação nova: "nenhum".
     documentosCnpj: '',
     contratosIc: Object.freeze([]),
+    // v0.42.0 (spec trocar-uasg-contratos, R3): UASGs do Contratos.gov.br que a pessoa usa (6 dígitos, vírgula ou espaço).
+    // Vazio = usar as que o site oferece na página "Mudar UG".
+    uasgsContratos: '',
     // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
     caixasPorProcesso: Object.freeze([]),
     unidades: Object.freeze([])

@@ -153,7 +153,7 @@
   async function por (bloco, substituir) {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       // v0.33.0: "substituir" troca o bloco antigo pelo novo.
       if (substituir && jaTem(editor)) {
         const tirado = await tirar()
@@ -161,7 +161,7 @@
       }
       if (jaTem(editor)) return { ok: true, jaTinha: true }
       const alvo = lugarDoBloco(editor)
-      if (!alvo) return { ok: false, erro: 'Não achei uma parte do documento que dê para editar.' }
+      if (!alvo) return { ok: false, erro: 'Não encontrei uma parte do documento que dê para editar.' }
       ajuda().porBloco(editor, alvo, bloco)
       if (!jaTem(editor)) return { ok: false, erro: 'O editor não aceitou o espaço.' }
       return { ok: true }
@@ -175,7 +175,7 @@
   async function porLinhas (linhas) {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       const todas = secoes(editor)
       const alvos = (linhas || []).map(linha => {
         const secao = todas[linha.raiz]
@@ -183,7 +183,7 @@
         const vista = dom && editor.editing.view.domConverter.mapDomToView(dom)
         return { linha, elemento: vista && editor.editing.mapper.toModelElement(vista) }
       })
-      if (!alvos.length || alvos.some(({ elemento }) => !elemento)) return { ok: false, erro: 'Não achei no editor o lugar da linha em branco.' }
+      if (!alvos.length || alvos.some(({ elemento }) => !elemento)) return { ok: false, erro: 'Não encontrei no editor o lugar da linha em branco.' }
       editor.model.change(escritor => {
         for (const { linha, elemento } of alvos) {
           const estiloDoVizinho = elemento.getAttribute('estilo')
@@ -201,7 +201,7 @@
   async function tirar () {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'Não achei o editor do SEI.' }
+      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
       const mudancas = {}
       for (const secao of secoes(editor)) {
         const html = editor.getData({ rootName: secao.nome })

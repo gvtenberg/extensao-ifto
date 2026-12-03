@@ -848,3 +848,131 @@ E: O aviso diz "Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (di
 ### T370 – Janela das notas igual à janela do CNPJ (v0.41.1)
 F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar"). Depois, feche, selecione um CNPJ num ateste e abra a janela do CNPJ.
 E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marcar (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), sem os botões grandes; as notas em lista simples, sem moldura. Marcar e desmarcar uma caixa muda o texto do botão de buscar; com as quatro desmarcadas, o botão fica cinza.
+
+### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.2)
+F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
+E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão procura 2026, depois 2025 e 2024: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
+
+
+### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
+F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
+E: A linha da fatura mostra "Nota 5971 – " e o nome da empresa (não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
+
+### T373 – Sicaf, Consulta e Instrumento de Cobrança incluídos de uma vez, sem Anexo repetido (v0.41.2)
+F: Num processo com nota sem SICAF, sem Simples e sem Instrumento de Cobrança, selecione o CNPJ e peça os três documentos. Na aba de cadastro do Contratos.gov.br que abrir, confira e salve. Volte ao SEI sem clicar ainda em "Incluir no processo".
+E: A tela de cadastro não mostra o aviso "não consegui usar a Consulta do Simples Nacional": o campo de optante vem da consulta que a busca acabou de fazer. Depois de salvar, não abre uma segunda janela: a janela "Incluir no processo" ganha o aviso verde "Instrumento de Cobrança nº … salvo" e o Anexo da nota passa a dizer "(com o PDF)". Ao clicar em "Incluir no processo", entram Sicaf, Consulta e um único Anexo, já com o PDF do Instrumento.
+
+### T374 – Duplicar documento externo que já tem arquivo (v0.41.2) (Crítico)
+F: Com o Console aberto (F12 › Console), num processo, clique no ícone de um documento externo que já tem o PDF (por exemplo, uma Nota Fiscal) e escolha "Duplicar documento". Repita com um documento externo digitalizado, se houver.
+E: A cópia aparece na árvore, sem o arquivo, com a data de hoje, o mesmo formato (Nato-digital ou Digitalizado) e o mesmo nível de acesso (Público ou Restrito) do original. Não aparece "O SEI não salvou a cópia.". No Console aparecem as linhas "Extensão IFTO: duplicar documento externo: dados da cópia." e "… cópia salva pelo SEI.". Se der erro, copie a linha "Extensão IFTO: o SEI não salvou a cópia…" e envie no chat.
+
+### T375 – Duplicar documento externo abre a página de alteração da cópia (v0.41.2)
+F: Com o Console aberto (F12 › Console), num processo, clique no ícone de um documento externo e escolha "Duplicar documento". Depois, nas configurações da extensão, desmarque "Abrir a cópia de documento externo para alteração" e duplique de novo.
+E: Na primeira vez, a cópia aparece na árvore e, logo depois, abre à direita a página "Alterar Registro de Documento Externo" da cópia (a mesma em que se anexa o arquivo), com o campo "Nome na Árvore" já selecionado: ao digitar, o nome antigo é trocado pelo novo. No Console aparecem "Extensão IFTO: duplicar documento externo: página de alterar a cópia aberta." e "… campo \"Nome na Árvore\" selecionado.". Na segunda vez, a cópia só aparece na árvore, sem abrir a página de alteração. Se a página não abrir, copie a linha "Extensão IFTO: duplicar documento externo: não consegui abrir…" e envie no chat.
+
+### T376 – Instrumento de Cobrança: unidade, valor unitário, quantidade e valor total (v0.41.2)
+F: Com o Console aberto (F12 › Console), abra o cadastro pelo botão "Instrumento de Cobrança" do SEI numa nota de um contrato. Se puder, use também um contrato em que a unidade 158336 não esteja cadastrada.
+E: A unidade vem "158336 - IFTO/CAMPUS PALMAS"; sem ela, o quadro mostra aviso vermelho "a UASG 158336 não é unidade descentralizada deste contrato…", o campo fica com borda vermelha e nenhuma outra unidade é escolhida. Se o site preencher sozinho um valor unitário ou uma quantidade diferentes, o quadro mostra aviso amarelo com o valor do site e o item fica com o valor da nota e quantidade 1. Valor total do item, Referência e Empenho valem o da nota; se não, aviso vermelho. No Console aparecem linhas "Extensão IFTO: cadastro do Instrumento de Cobrança…".
+
+### T377 – Confirmação ao criar o Instrumento de Cobrança com unidade ou valor diferentes (v0.41.2) (Crítico)
+F: Na tela já preenchida, troque o Valor total do item por outro valor (ou a unidade, se houver outra) e clique em "Criar Instrumento de Cobrança". Depois repita com tudo certo.
+E: Com a diferença, aparece uma pergunta listando o que está diferente; "Cancelar" não cria nada e a tela continua como está; "OK" cria. Com tudo certo, não aparece pergunta e o instrumento é criado normalmente.
+## Trocar UASG no Contratos.gov.br
+
+### T378 – Campo "UASGs do Contratos.gov.br" nas configurações (v0.42.0)
+F: Abra as configurações da extensão, no cartão do Instrumento de Cobrança, digite no campo "UASGs do Contratos.gov.br": 158131 158336, 15833, 158131 e saia do campo. Feche e abra as configurações de novo.
+E: O campo guarda só "158131, 158336" (sem repetir e sem o número de 5 dígitos). Apagando tudo, o campo fica vazio.
+
+### T380 – Janela da lista de contratos se arrasta e "Procurar novamente" (v0.42.0)
+F: Na janela da extensão sobre a lista de contratos, arraste-a pelo topo (onde está "Extensão IFTO"). Depois, com um CNPJ sem contrato, confira os botões.
+E: A janela se move e os botões continuam clicáveis. Os botões se chamam "Trocar UASG" e "Procurar novamente" (nunca "Procurar de novo").
+
+### T381 – Várias UASGs: lista dentro da janela e UASG acrescentada às configurações (v0.42.0)
+F: Com um usuário que tenha mais de duas UASGs no "Mudar UG/UASG" do site (ou, se só tiver duas, pule este teste), digite 158336 no campo das configurações, procure um CNPJ sem contrato e clique em "Trocar UASG". Escolha na lista uma UASG que não esteja no campo.
+E: A lista mostra primeiro as UASGs do campo e depois as outras do site (sem a que o site está usando). Ao escolher, a troca acontece e a UASG escolhida passa a aparecer no campo das configurações. Com o campo vazio, ele continua vazio.
+
+### T382 – Troca pela página "Mudar UG" quando a troca em segundo plano falha (v0.42.0)
+F: Abra o Console (F12 › Rede). Faça uma troca pelo botão "Trocar UASG" (como no teste que já passou), deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UASG".
+E: O site abre sozinho a página "Mudar UG/UASG", a extensão escolhe a UASG e clica em "Alterar", a lista de contratos volta e a janela diz "UASG trocada para …" e procura de novo. No Console, a linha "usando a página Mudar UG, porque…" explica o motivo.
+
+### T383 – Fechar a janela do Instrumento de Cobrança para o fluxo (v0.42.1)
+F: Com o Console aberto (F12 › Console), num processo do SEI sem contrato salvo, clique em "Instrumento de Cobrança" e depois em "Abrir o Contratos.gov.br"; na aba que abrir, clique no × do quadro da extensão. Feche a aba, atualize o SEI (F5) e abra você mesmo a lista de contratos do Contratos.gov.br. Repita, mas desta vez feche a janela do SEI com o × ou Esc antes de abrir o site.
+E: Depois do × (no quadro do site ou na janela do SEI), a lista aberta por você aparece sem nenhum quadro da extensão e sem pesquisar CNPJ. No Console aparece "Extensão IFTO: … fluxo cancelado pela pessoa" ou "procura parada pela pessoa". Sem clicar no ×, depois de 10 minutos a lista também não pesquisa mais sozinha.
+
+### T384 – × na janela "Procurando no Contratos.gov.br" interrompe a busca (v0.42.1)
+F: Peça o Instrumento de Cobrança de uma nota que tenha contrato salvo; enquanto a janela "Procurando no Contratos.gov.br" está aberta, clique no × dela.
+E: A janela fecha, a aba da busca fecha e a extensão não abre mais nada sozinha; o botão "Instrumento de Cobrança" do SEI funciona de novo normalmente.
+
+### T385 – × cancela a busca do SICAF, do Simples e do TCU (v0.42.1)
+F: Com o Console aberto (F12 › Console), selecione um CNPJ no SEI e peça o SICAF e a Consulta do Simples; enquanto a janela "Buscando no SICAF…" está aberta, clique no × (ou Esc). Depois peça de novo o TCU (e o Instrumento de Cobrança, se houver nota) e clique no × da janela "Consultando o TCU".
+E: A janela fecha, a aba do SICAF/Simples fecha e a janela de resultado não aparece depois. Com o TCU, nenhuma janela "Incluir no processo" aparece e no Console há "Extensão IFTO: TCU: consulta cancelada pela pessoa". Pedir de novo funciona normalmente.
+
+### T386 – × cancela o Compras IFTO, Duplicar documento e as janelas de leitura da lista da direção (v0.42.1)
+F: (a) No Compras IFTO, inclua uma peça no processo e clique no × da janela "Incluindo: …" enquanto o editor abre. (b) Duplique um documento externo e clique no × logo em seguida. (c) Abra "Adicionar vários" na lista para a direção e clique no × enquanto lê.
+E: (a) A janela do editor fecha e o texto não é salvo por cima de nada (o documento criado fica no processo, vazio). (b) Nenhuma página de alterar a cópia abre sozinha. (c) Nenhuma lista aparece depois do ×.
+
+### T387 – Nota de material: contrato do tipo Empenho achado pelo empenho (v0.45.0) (Crítico)
+F: Com o Console aberto (F12 › Console), num processo com "Ateste Fatura Materiais" cujo empenho já virou contrato do tipo Empenho, sem contrato salvo, peça o Instrumento de Cobrança e clique em "Abrir Contratos.gov.br" na nota. Na lista que abrir, confira e clique no contrato. Não salve o cadastro.
+E: O aviso do SEI fala em "contrato do tipo Empenho" e no empenho do ateste. A lista pesquisa o empenho (forma longa, 2026NE000…) e mostra só o contrato da empresa da nota (mesmo havendo o mesmo número de outros fornecedores). Ao clicar, a mesma aba abre o cadastro já preenchido com a nota, sem o quadro "Salvar este contrato?". No Console aparecem linhas "Extensão IFTO: contrato do tipo Empenho:".
+
+### T388 – Empenho ainda não é contrato: janela de minutas substitutivas (v0.45.0)
+F: Repita o T387 com um empenho de material de Palmas que já é substitutivo de contrato, mas ainda não virou contrato.
+E: O quadro diz "Falta criar o contrato do tipo Empenho"; a janela "Minutas de Empenho Substitutivas de Contrato" do site abre com o empenho marcado e o botão "Criar Contrato(s) do tipo Empenho" destacado. A extensão não clica nele. Depois que você clicar e o site criar, a lista procura de novo e mostra o contrato (como no T387).
+
+### T389 – Empenho que não está na janela: página Minutas de empenho (v0.45.0)
+F: Repita o T387 com um empenho de material de Palmas que ainda não foi definido como substitutivo. No quadro, clique em "Abrir Minutas de empenho"; siga o que o quadro pedir e volte à lista.
+E: A página "Minutas de empenho" pesquisa o empenho, fica só com a linha da Unidade Emitente "158336 - IFTO/CAMPUS PALMAS", abre o menu dele e destaca "Definir substitutivo de contrato" (a extensão não clica). Depois de você definir, o quadro diz "Substitutivo de contrato definido" e "Voltar à lista de contratos" leva à janela do T388. Com um número que não existe, o quadro diz "Empenho não encontrado".
+
+## Folha de Encaminhamento preenchida pela extensão
+
+### T390 – Botão e janela da Folha de Encaminhamento (v0.44.0)
+F: Na CGOC, abra um processo de serviço que tenha, depois da última Folha, a nota, o ateste, o Sicaf e a Consulta. Clique em "Folha de Encaminhamento" na barra da extensão (Console aberto, F12).
+E: A janela lista a nota (número, empresa em maiúsculas, data de emissão), o ateste, o Sicaf, a Consulta e o empenho, com os números SEI certos; avisos amarelos só para o que faltar. Nada é criado. A janela se move; ×, Esc e Cancelar fecham sem deixar nada. No Console há "Extensão IFTO: Folha de Encaminhamento: dados lidos".
+
+### T391 – Criar a Folha: cópia da última com a tabela nova, sem salvar (v0.44.0) (Crítico)
+F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela e a data. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
+E: O SEI cria a cópia e abre o editor; aparece "Folha preenchida pela extensão" e a tabela tem uma linha por nota: empresa em negrito + "Executado:" + data, número da nota (nota longa como 2026000001800 vira 2026-1800) com o link da nota, competência, links do ateste, Sicaf e Consulta e o empenho. Os links aparecem como links do SEI e continuam links depois de Salvar. A data é a de hoje e o Assunto é o da Folha antiga. Nada foi salvo nem assinado pela extensão. Ctrl+Z desfaz.
+
+### T392 – Competência, empenho e cabeçalho da Consulta (v0.44.0)
+F: Repita o T391 em três casos: (a) empresa igual à da última Folha; (b) empresa diferente; (c) empenho diferente do da última Folha; (d) processo com Consulta do TCU em vez do Simples.
+E: (a) competência = mês seguinte ao da Folha antiga; (b) mês anterior à emissão da nota; (c) aviso amarelo sobre o Assunto e o link do empenho achado na árvore (sem ele, número sem link e aviso); (d) o cabeçalho da coluna vira "CONSULTA TCU". Com duas notas, a Folha tem duas linhas.
+
+### T393 – Fechar a janela da duplicação para o fluxo (v0.44.0)
+F: Clique em "Criar Folha de Encaminhamento" e, na janela "Duplicar documento", clique em Cancelar (ou ×) antes de o editor abrir. Depois abra por conta própria outro documento no editor.
+E: Nada é preenchido no editor aberto depois e no Console não há "cópia achada no editor". Com mais de 10 minutos sem usar, a tarefa também deixa de valer.
+
+### T394 – Último passo do Sicaf + Consulta + Anexo (v0.46.0)
+F: Num processo de serviço, selecione o CNPJ de uma nota e inclua Sicaf, Consulta e Anexo pela janela de inclusão.
+E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento"; ao clicar, a janela da Folha já lista o Sicaf e a Consulta recém-incluídos. Sem Sicaf ou sem Consulta entre os documentos incluídos, o botão não aparece e a janela fecha como antes.
+
+### T395 – Processo sem Folha: modelo de outro processo (v0.46.0)
+F: Num processo sem nenhuma Folha de Encaminhamento, abra "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento". Confira o formulário do SEI e salve.
+E: O formulário do documento novo abre com o tipo Folha de Encaminhamento e o outro documento como modelo (a extensão não salva sozinha, pois não lê o cadastro de outro processo). Depois de salvar, o editor abre com a tabela preenchida e o aviso amarelo para trocar o Assunto.
+
+### T396 – Instrumento de Cobrança com Série preenche até o fim (v0.46.1)
+F: No SEI, num processo com nota fiscal que tenha Série, clique para cadastrar o Instrumento de Cobrança e deixe a extensão preencher a tela do Contratos.gov.br.
+E: O preenchimento vai até o fim (Série, itens, empenho, datas), mesmo passando de 1 minuto, e mostra a janela com o resultado; não aparece "Não consegui preencher" ("não respondeu" ou "Receiving end does not exist"). O console mostra "preenchimento do Instrumento de Cobrança levou N s". Nada é salvo sozinho.
+
+### T397 – Nota de material: produtos lidos no SEI (v0.47.0)
+F: No SEI, abra um processo com nota de material (ateste "Ateste Fatura Materiais") de contrato comum, por exemplo a nota da C M S MATOS. Abra o console (F12 > Console) e clique para cadastrar o Instrumento de Cobrança.
+E: O console mostra "Extensão IFTO: Instrumento de Cobrança, nota de material …: 2 produto(s) lido(s) do DANFE – 2.859,00 × 20,05 = 57.322,95; 7.210,00 × 12,05 = 86.880,50; contrato comum (uma linha por produto)".
+
+### T398 – Cadastro do Instrumento de Cobrança com uma linha por produto da nota (v0.47.0) (Crítico)
+F: Com a mesma nota do T397, deixe a extensão preencher a tela de cadastro do Contratos.gov.br. Não salve.
+E: A aba Itens tem 2 linhas do item: 2859 × R$ 20,05 = R$ 57.322,95 e 7210 × R$ 12,05 = R$ 86.880,50, as duas com País "Não se aplica"; a soma é R$ 144.203,45 (valor da nota). A janela da extensão mostra em verde "Item: 2 linha(s), uma por produto da nota" e em amarelo "valor unitário da nota (R$ 12,05) menor que o do contrato (R$ 20,05): usei o da nota". Nada é salvo sozinho.
+
+### T399 – Nota de material que não divide o item (v0.47.0)
+F: Se tiver: (a) nota de material de contrato do tipo Empenho; (b) nota de material de contrato com mais de um item; (c) nota escaneada (PDF só com imagem). Deixe a extensão preencher o cadastro de cada uma. Não salve.
+E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes, com o aviso amarelo "a nota tem N produtos: divida o item à mão". (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".
+
+### T400 – Número da fatura cujo nome no SEI parece um ano (v0.47.1)
+F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126) e clique para cadastrar o Instrumento de Cobrança.
+E: A lista mostra "Nota 2094" e "Nota 2126" (antes mostrava "Nota 1" para a 2094), sem aviso amarelo de número diferente do nome no SEI.
+
+### T401 – Valor bruto da fatura de passagens aéreas (v0.47.2)
+F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126), abra o console (F12 > Console) e clique para cadastrar o Instrumento de Cobrança de cada fatura. Não salve.
+E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (antes vinham 4.299,28 e 3.145,02). O console mostra "Extensão IFTO: Instrumento de Cobrança, nota 2094 - número 2094 , valor 4.455,65 (Bruto s/imp., antes dos impostos)".
+
+### T402 – Cópia das configurações dentro de Geral (v0.47.3)
+F: Clique no ícone da extensão > Configurações. Veja o menu da esquerda e o grupo Geral. Em "Cópia das configurações", clique em "Baixar cópia das configurações" e depois em "Escolher o arquivo…" e carregue o arquivo baixado.
+E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo depois de "Dados da extensão", aparece o quadro "Cópia das configurações" com as partes "Baixar cópia" e "Carregar cópia". Baixar e carregar funcionam como antes.

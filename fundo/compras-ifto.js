@@ -90,3 +90,14 @@ async function concluirEditor (resultado, fecharJanela) {
   await trazerAbaParaFrente(tarefa.idAbaSei)
 }
 navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVE_EDITOR))
+// v0.42.1 (usuário, 03/12/2026): × na janela "Incluindo": para o preenchimento e fecha a janela do editor.
+// O documento já criado no SEI fica como está (a pessoa vê o aviso e termina à mão).
+async function cancelarEditor () {
+  const tarefa = await lerTarefaDoEditor()
+  if (tarefa) {
+    await navegador.storage.local.remove(CHAVE_EDITOR)
+    try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ }
+  }
+  console.log('Extensão IFTO: Compras: preenchimento do editor cancelado pela pessoa.')
+  return { ok: true }
+}

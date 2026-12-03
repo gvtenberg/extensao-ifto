@@ -1,0 +1,10 @@
+# Contratos.gov.br: material invoice and contract of type Empenho
+
+A material invoice ("Ateste Fatura Materiais") is paid by an empenho that becomes a "contrato do tipo Empenho" (empenho substitutivo de contrato) on Contratos.gov.br; only then it has a contract ID and an Instrumento de Cobrança. Spec done: `specs/feitas/instrumento-cobranca-preencher.md` (stages 4d1–4d3, v0.45.0); site pages and states: `specs/feitas/instrumento-cobranca-empenho-site.md`. Code: `comum/instrumento-cobranca.js` (pure rules), `sites/contratos/lista-contratos.js`, `sites/contratos/minutas-empenho.js`, `sites/contratos/quadro-contratos.js` (shared window and table search), SEI side in `sites/sei/sicaf.js`.
+
+- **When:** the note's ateste is a material one and the process has no saved contract. The SEI button "Abrir Contratos.gov.br" leaves `icProcessoPendente` with the empenho (valid 10 min, renewed at each step on the site); no empenho in the ateste = the CNPJ search.
+- **Match (F25):** the same empenho number exists for several campuses and suppliers: a contract counts only with the number **and** the invoice CNPJ; on the minutas page only "Unidade Emitente" 158336. Never by number alone.
+- **Found (4d1, F15):** the window shows it; the person clicks it; the SEI tab with the note prepares the data and the cadastro opens filled in the same tab. The contract is **not saved** in the process list and the "Salvar este contrato?" box does not appear.
+- **Not a contract yet (4d2, 4d3, F22, F23):** the extension prepares and **the person clicks** every button that writes: in the list's modal "Minutas de Empenho Substitutivas de Contrato" it checks the empenho and highlights "Criar Contrato(s) do tipo Empenho"; on "Minutas de empenho" it opens the empenho's menu and highlights "Definir substitutivo de contrato" (or "Remover", then "Definir", when it was a substitutivo but missing from the modal). Already a contract but not listed: check the UASG. Used in a regular contract: CNPJ search.
+- **Out:** one invoice paid by several empenhos (F24, `ideias.md`).
+- Every window here has × that stops the flow and erases the note (top rule).

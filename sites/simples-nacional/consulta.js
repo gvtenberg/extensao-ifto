@@ -60,7 +60,7 @@
   async function consultar (pedido, titulo) {
     const campo = document.getElementById('Cnpj')
     const botao = document.querySelector('#consultarForm button.h-captcha, #consultarForm button[type="submit"], #consultarForm button')
-    if (!botao) throw new Error('Não achei o botão "Consultar" na página do Simples Nacional.')
+    if (!botao) throw new Error('Não encontrei o botão "Consultar" na página do Simples Nacional.')
     campo.focus()
     campo.value = pedido.cnpj
     campo.dispatchEvent(new Event('input', { bubbles: true }))

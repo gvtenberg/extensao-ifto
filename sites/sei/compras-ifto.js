@@ -89,6 +89,7 @@
     let incluir
     try {
       incluir = await abrirIncluir(lida)
+      if (espera.cancelada) return // v0.42.1 (usuário, 03/12/2026): × = não segue
     } catch (erro) {
       espera.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
       espera.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
@@ -106,7 +107,7 @@
 
     // Tipo (D4): sugerido pelo nome; a pessoa pode trocar.
     const listaDeTipos = criar('select', {}, [criar('option', { value: '', textContent: 'Escolha o tipo de documento' }), ...incluir.tipos.map(tipo => criar('option', { value: tipo.id, textContent: tipo.nome, selected: Boolean(sugerido && sugerido.id === tipo.id) }))])
-    const notaDoTipo = criar('p', { className: 'apoio', textContent: sugerido ? 'Tipo sugerido pelo nome da peça: confira.' : 'Não achei um tipo parecido: escolha na lista.' })
+    const notaDoTipo = criar('p', { className: 'apoio', textContent: sugerido ? 'Tipo sugerido pelo nome da peça: confira.' : 'Não encontrei um tipo parecido: escolha na lista.' })
     const avisoRepetido = criar('p', { className: 'aviso amarelo', hidden: true })
     const confirmaRepetido = criar('input', { type: 'checkbox' })
     const linhaRepetido = criar('label', { className: 'escolha', hidden: true }, [confirmaRepetido, criar('span', { textContent: 'Criar mesmo assim' })])
@@ -210,7 +211,7 @@
     if (!opcoesDoTexto.length) throw new Error(`"${tipo.nome}" não é um documento feito no editor do SEI. Escolha outro tipo.`)
     const rotuloDe = campo => { const rotulo = campo.id && formulario.querySelector(`label[for="${campo.id}"]`); return (rotulo ? rotulo.textContent : '') + ' ' + campo.id }
     const nenhum = opcoesDoTexto.find(campo => /nenhum/i.test(rotuloDe(campo))) || opcoesDoTexto.find(campo => campo.getAttribute('value') === 'N')
-    if (!nenhum) throw new Error('Não achei a opção "Texto inicial: Nenhum" no formulário do SEI.')
+    if (!nenhum) throw new Error('Não encontrei a opção "Texto inicial: Nenhum" no formulário do SEI.')
     const novos = { hdnIdSerie: tipo.id, rdoTextoInicial: nenhum.getAttribute('value'), rdoNivelAcesso: restrito ? '1' : '0', hdnFlagDocumentoCadastro: '2' }
     const grau = formulario.querySelector('select[name="selGrauSigilo"]')
     if (temOpcaoNula(grau)) novos.selGrauSigilo = 'null'
@@ -253,16 +254,19 @@
 
   // Janela de andamento e resultado.
   async function criarESalvar ({ peca, html, tipo, lida, restrito, hipotese, hoje }) {
-    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` })], botoes: [] })
+    // v0.42.1 (usuário, 03/12/2026): × para o fluxo: o fundo fecha a janela do editor e apaga a tarefa; depois de cada espera, confere andamento.cancelada.
+    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [], aoCancelar: () => navegador.runtime.sendMessage({ tipo: 'comprasCancelar' }).catch(() => null) })
     let criado
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
     } catch (erro) {
+      if (andamento.cancelada) return
       andamento.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'O documento não foi criado: ' + erro.message }), criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
       andamento.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')
+    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
     await navegador.storage.local.set({ comprasCriados: regras.lembrarCriado(comprasCriados, { idProcesso: lida.idProcesso, idTipo: tipo.id, data: hoje }) })
     const nome = criado.rotulo || `${tipo.nome} (novo)`
     const terminar = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
@@ -270,7 +274,7 @@
 
     // v0.21.0 (etapa 3): texto no corpo e Salvar, numa janela do editor aberta pela extensão (nunca assina).
     if (!criado.urlEditor) {
-      terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não achei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
+      terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
       return
     }
     andamento.trocarConteudo([criar('p', { className: 'aviso verde', textContent: `Documento criado: ${nome}.` }), criar('p', { textContent: 'Abrindo o editor do SEI para colocar o texto e salvar… (a janela do editor fecha sozinha)' })])
@@ -280,6 +284,7 @@
     } catch (erro) {
       resultado = { ok: false, erro: erro.message }
     }
+    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa no editor.')
     const sobreOEditor = resultado.editor ? criar('p', { className: 'apoio', textContent: `Editor do SEI: ${resultado.editor}; seções: ${(resultado.secoes || []).join(', ') || '—'}${resultado.corpo ? '; texto posto em: ' + resultado.corpo : ''}.` }) : null
     if (!resultado.ok) {
       terminar([
