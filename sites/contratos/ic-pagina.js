@@ -177,10 +177,11 @@
         }
       }
       if (busca.achou) {
-        // v0.41.1 (usuário, 03/12/2026): o aviso diz de que ano é o empenho; de ano anterior (restos a pagar) pede conferência.
-        const anoAchado = regras.normalizarEmpenho(busca.texto).slice(0, 4)
-        const atual = anoAchado === anos[0]
-        anotar(`Empenho de ${anoAchado}${atual ? '' : ' (restos a pagar)'}`, nomeEmpenho, true, atual ? '' : `não é do ano atual (${anos[0]}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')
+        // v0.41.1 (usuário, 03/12/2026): o aviso mostra o empenho na forma curta (2026NE123; o site só pesquisa a longa,
+        // 2026NE000123), que já diz o ano; de ano anterior (restos a pagar) pede conferência.
+        const curto = regras.normalizarEmpenho(busca.texto)
+        const atual = curto.slice(0, 4) === anos[0]
+        anotar(`Empenho ${curto}${atual ? '' : ' (restos a pagar)'}`, nomeEmpenho, true, atual ? '' : `não é do ano atual (${anos[0]}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')
         const saldo = regras.saldoDoEmpenho(busca.texto)
         const alvo = regras.centavos(plano.valor)
         // v0.41.1 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; escolhe mesmo assim e avisa com os valores.
