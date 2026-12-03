@@ -775,7 +775,57 @@
     return Boolean(contrato.viaEmpenho) || /^\d{4}NE\d+$/i.test(String(contrato.numero || contrato.contrato || '').replace(/\s+/g, ''))
   }
 
-  const api = { produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // ---------- v0.43.0 (spec unidade-descentralizada-ic, etapa 1): UASG 158336 como unidade descentralizada ----------
+  // Contrato do tipo Empenho muitas vezes não tem a UASG do campus em "Unidades Descentralizadas"; sem ela, a lista
+  // "Unidade" do cadastro do Instrumento de Cobrança não oferece a 158336 (F18) e nada pode ser preenchido (D1).
+  // Os pedidos saem da própria página (mesma origem e mesma sessão do site, como "Trocar UASG"): contratos.sistema.gov.br
+  // e contratos.comprasnet.gov.br são o mesmo site; sem origem, a do Contratos.gov.br.
+  const ORIGEM_UNIDADES = 'https://contratos.comprasnet.gov.br'
+  const enderecoUnidades = (id, origem = ORIGEM_UNIDADES) => `${origem}/gescon/contrato/${id}/contratounidadedescentralizada`
+  const enderecoNovaUnidade = (id, origem = ORIGEM_UNIDADES) => `${enderecoUnidades(id, origem)}/create`
+  // D3: a mesma busca que a lista "Unidades" do site faz (select2 → api/unidade?q=…).
+  const enderecoBuscaUnidade = (uasg = UG_CAMPUS, origem = ORIGEM_UNIDADES) => `${origem}/api/unidade?q=${encodeURIComponent(uasg)}`
+  // D5: a tela de cadastro lida em segundo plano, para ver as opções da lista Unidade.
+  const enderecoCadastroDireto = (id, origem = ORIGEM_UNIDADES) => `${origem}/meus-contratos/${id}/instrumento-cobranca/create`
+  // D3: resposta { data: [{ id, codigo, nomeresumido }] }; devolve o número interno do site (id) da UASG, ou ''.
+  function codigoDaUnidade (resposta, uasg = UG_CAMPUS) {
+    const lista = resposta && Array.isArray(resposta.data) ? resposta.data : []
+    const achada = lista.find(item => item && String(item.codigo || '').trim() === String(uasg))
+    return achada && /^\d+$/.test(String(achada.id)) ? String(achada.id) : ''
+  }
+  // D4: `_token` do formulário (o mesmo campo escondido de todas as páginas do site).
+  function tokenDoFormulario (html) {
+    const texto = String(html || '')
+    const achado = /<input[^>]*name="_token"[^>]*value="([^"]+)"/.exec(texto) || /<input[^>]*value="([^"]+)"[^>]*name="_token"/.exec(texto)
+    return achado ? achado[1] : ''
+  }
+  // D1 e D5: a UASG está entre as opções de `unidade_id` da tela de cadastro? null = a lista não está na página
+  // (outra página, como a de login); true/false = tem ou não tem a opção "158336 - …".
+  function unidadeNasOpcoes (html, uasg = UG_CAMPUS) {
+    const bloco = /<select[^>]*name="unidade_id"[^>]*>([\s\S]*?)<\/select>/.exec(String(html || ''))
+    if (!bloco) return null
+    return new RegExp('<option[^>]*>\\s*' + uasg + '\\s*-').test(bloco[1])
+  }
+  // D1 (na página aberta): os textos das opções da lista `unidade_id`.
+  const unidadeNosTextos = (textos, uasg = UG_CAMPUS) => (textos || []).some(texto => new RegExp('^\\s*' + uasg + '\\s*-').test(String(texto || '')))
+  // D4: os campos do formulário "Adicionar unidades" do site (Salvar e voltar).
+  function corpoNovaUnidade ({ token, contratoId, codigo, origem }) {
+    const corpo = new URLSearchParams()
+    corpo.append('_token', token)
+    corpo.append('http_referrer', enderecoUnidades(contratoId, origem))
+    corpo.append('contrato_id', String(contratoId))
+    corpo.append('unidades[]', String(codigo))
+    corpo.append('save_action', 'save_and_back')
+    return corpo.toString()
+  }
+  // Erros que o site mostra no formulário ("Por favor, corrija os seguintes erros: …"), para o aviso e o console.
+  function errosDoFormulario (html) {
+    const bloco = /callout-danger[\s\S]*?<ul>([\s\S]*?)<\/ul>/.exec(String(html || ''))
+    if (!bloco) return []
+    return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  }
+
+  const api = { ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

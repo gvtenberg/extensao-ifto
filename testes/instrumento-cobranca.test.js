@@ -742,3 +742,50 @@ test('lerNotaParaIc: chave da NF-e com grupos separados por vários espaços', (
   const texto = 'N.   3.626\nSÉRIE 1\nNF-e\nCHAVE   DE   ACESSO \n4226   0914   1599   5700   0602   5500   1000   0036 2614   4481   7420 \nDANFE\n'
   assert.equal(ic.lerNotaParaIc(texto).chave, '42260914159957000602550010000036261444817420')
 })
+
+// v0.43.0 (spec unidade-descentralizada-ic, etapa 1): trechos das páginas salvas do Contratos.gov.br (contrato 1086787).
+test('unidade descentralizada: endereços do site', () => {
+  assert.equal(ic.enderecoUnidades('1086787'), 'https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada')
+  assert.equal(ic.enderecoNovaUnidade('1086787'), 'https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada/create')
+  assert.equal(ic.enderecoBuscaUnidade(), 'https://contratos.comprasnet.gov.br/api/unidade?q=158336')
+  assert.equal(ic.enderecoBuscaUnidade('158336', 'https://contratos.sistema.gov.br'), 'https://contratos.sistema.gov.br/api/unidade?q=158336')
+  assert.equal(ic.enderecoNovaUnidade('1086787', 'https://contratos.sistema.gov.br'), 'https://contratos.sistema.gov.br/gescon/contrato/1086787/contratounidadedescentralizada/create')
+  assert.equal(ic.enderecoCadastroDireto('1086787', 'https://contratos.sistema.gov.br'), 'https://contratos.sistema.gov.br/meus-contratos/1086787/instrumento-cobranca/create')
+})
+
+test('unidade descentralizada: código do site vem da busca, só com a UASG 158336 (D3)', () => {
+  const resposta = { current_page: 1, last_page: 1, data: [{ id: 9299, codigo: '158337', nomeresumido: 'IFTO/CAMPUS ARAGUAT' }, { id: 9298, codigo: '158336', nomeresumido: 'IFTO/CAMPUS PALMAS' }] }
+  assert.equal(ic.codigoDaUnidade(resposta), '9298')
+  assert.equal(ic.codigoDaUnidade({ data: [{ id: 9299, codigo: '158337' }] }), '')
+  assert.equal(ic.codigoDaUnidade({ data: [{ id: 'x', codigo: '158336' }] }), '')
+  assert.equal(ic.codigoDaUnidade(null), '')
+  assert.equal(ic.codigoDaUnidade({ erro: 'x' }), '')
+})
+
+test('unidade descentralizada: _token do formulário e corpo do envio (D4)', () => {
+  const html = '<form method="post" action="https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada">\n<input type="hidden" name="_token" value="OnREWFtxHAxjVV27syQ6n8qbCDh6EWZIxK8NkIwP">'
+  assert.equal(ic.tokenDoFormulario(html), 'OnREWFtxHAxjVV27syQ6n8qbCDh6EWZIxK8NkIwP')
+  assert.equal(ic.tokenDoFormulario('<input value="abc" name="_token">'), 'abc')
+  assert.equal(ic.tokenDoFormulario('<p>sem formulário</p>'), '')
+  const corpo = new URLSearchParams(ic.corpoNovaUnidade({ token: 'abc', contratoId: '1086787', codigo: '9298' }))
+  assert.equal(new URLSearchParams(ic.corpoNovaUnidade({ token: 'abc', contratoId: '1', codigo: '9298', origem: 'https://contratos.sistema.gov.br' })).get('http_referrer'), 'https://contratos.sistema.gov.br/gescon/contrato/1/contratounidadedescentralizada')
+  assert.deepEqual([...corpo.entries()], [['_token', 'abc'], ['http_referrer', 'https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada'], ['contrato_id', '1086787'], ['unidades[]', '9298'], ['save_action', 'save_and_back']])
+})
+
+test('unidade descentralizada: 158336 nas opções da Unidade do cadastro (D1, D5)', () => {
+  const sem = '<select name="unidade_id" style="width: 100%" class="form-control select2_from_array">\n<option value="">-</option>\n<option value="9105">158131 - IF DO TOCANTINS</option>\n<option value="9299" data-select2-id="39">158337 - IFTO/CAMPUS ARAGUAT</option>\n</select>'
+  const com = sem.replace('</select>', '<option value="9298" data-select2-id="40">158336 - IFTO/CAMPUS PALMAS</option>\n</select>')
+  assert.equal(ic.unidadeNasOpcoes(sem), false)
+  assert.equal(ic.unidadeNasOpcoes(com), true)
+  assert.equal(ic.unidadeNasOpcoes('<form>login</form>'), null)
+  // Outro campo com a 158336 não conta.
+  assert.equal(ic.unidadeNasOpcoes('<select name="outro"><option>158336 - X</option></select>' + sem), false)
+  assert.equal(ic.unidadeNosTextos(['-', '158131 - IF DO TOCANTINS', '158336 - IFTO/CAMPUS PALMAS']), true)
+  assert.equal(ic.unidadeNosTextos(['-', '158131 - IF DO TOCANTINS', '1583361 - X']), false)
+})
+
+test('unidade descentralizada: erros que o site mostra no formulário', () => {
+  const html = '<div class="callout callout-danger">\n<h4>Por favor, corrija os seguintes erros:</h4>\n<ul>\n<li>O campo unidades é obrigatório.</li>\n</ul>\n</div>'
+  assert.deepEqual(ic.errosDoFormulario(html), ['O campo unidades é obrigatório.'])
+  assert.deepEqual(ic.errosDoFormulario('<p>ok</p>'), [])
+})

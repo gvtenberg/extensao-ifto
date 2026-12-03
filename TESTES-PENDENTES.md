@@ -984,3 +984,15 @@ E: O aviso diz "Nota 3626 (material): … procura o contrato do tipo Empenho 202
 ### T404 – Chave da NF-e e Consulta do Simples em pasta fechada (v0.42.1)
 F: No SEI, abra o processo 23236.023830/2025-11 (nota 3.626 da HM, ateste 3384848 na Pasta IX). Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no ateste e siga até a tela do Instrumento de Cobrança no Contratos.gov.br. Não salve.
 E: O campo da chave de acesso vem preenchido com 42260914159957000602550010000036261444817420. Não aparece mais o aviso da Consulta "A A ROCHA": "Optante pelo Simples" vem "Não" lido da "Consulta Simples Nacional HM COMERCIO IMPORTACAO E (3385630)". O console mostra "a nota não está na pasta aberta: procurando nas pastas de antes".
+
+### T405 – Contrato que já tem a UG 158336 continua igual (v0.43.0)
+F: No SEI, abra um processo de nota com contrato salvo que já tem a UG 158336 (por exemplo 23236.010039/2022-91) e clique no botão "Instrumento de Cobrança" até abrir a tela de cadastro no Contratos.gov.br. Abra o console (F12 > Console). Não salve.
+E: A extensão preenche o cadastro como antes, sem aviso de unidade. O console mostra "Extensão IFTO: unidade descentralizada: contrato … UASG 158336 está nela".
+
+### T406 – Adicionar a UG 158336 ao contrato e preencher o cadastro (Crítico) (v0.43.0)
+F: No SEI, abra o processo 23236.023830/2025-11 (nota de material, contrato do tipo Empenho 1086787, sem a UG 158336) e siga até a tela de cadastro do Instrumento de Cobrança. Abra o console (F12 > Console). Confira que nenhum campo foi preenchido e que a janela da extensão mostra o aviso vermelho, o link "Ver as unidades descentralizadas do contrato" e o botão "Adicionar a UG 158336 a este contrato". Clique no botão. Não salve o cadastro.
+E: O botão mostra "Adicionando…"; depois a página recarrega sozinha e a extensão preenche o cadastro, com "158336 - IFTO/CAMPUS PALMAS" em Unidade e o PDF anexado. No link, o contrato passa a ter a UG 158336 (e nenhuma outra mudança). O console mostra as linhas "Extensão IFTO: unidade descentralizada:" com o código 9298, a resposta do envio e "está na lista Unidade". Se der errado, a janela diz o motivo em vermelho e a página não recarrega. Teste também: abra de novo num contrato sem a UG e clique em "Fechar" (ou Esc): a janela some e a extensão não faz mais nada nessa tela.
+
+### T407 – Lista de contratos avisa que falta a UG 158336 (v0.43.0)
+F: No SEI, numa nota de material cujo contrato do tipo Empenho ainda não tem a UG 158336, clique em "Abrir Contratos.gov.br". Na janela da extensão na lista de contratos, escolha o contrato do tipo Empenho. Abra o console (F12 > Console).
+E: A janela mostra "Conferindo o contrato…" e depois "Falta a UG no contrato" com o link e o botão "Adicionar a UG 158336 a este contrato". Ao clicar, a extensão cadastra a UG, confere e segue para o cadastro ("Abrindo o cadastro…"). Num contrato que já tem a UG, segue direto para o cadastro. O × fecha a janela e para tudo.

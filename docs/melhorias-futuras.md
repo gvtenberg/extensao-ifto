@@ -8,12 +8,12 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### In progress
 
+- **Round v0.43.0 (03/12/2026, branch `rodada/v0.43.0`, on top of `rodada/v0.42.1`, not pushed):** UASG 158336 as unidade descentralizada before filling the IC, `specs/feitas/unidade-descentralizada-ic.md` (all 3 stages), rules in `regras/contratos-unidade-descentralizada.md`. Tests T405–T407 (T406 critical). Publish after v0.42.1 is merged.
 - **Round v0.41.2 (03/12/2026, branch `rodada/v0.41.2`, pull request #462 open, not merged):** changes after v0.41.1 (PR #446): IC empenho only of the campus, invoice CNPJ without dots, Sicaf+Consulta+IC together, duplicate external document fixes and the "open for change" option. Tests T371–T377 (T376–T377: stage 4e, F18–F21, coded 03/12/2026 on `rodada/v0.41.2-ic`). IC stage 4d (material invoice → contract of type Empenho) coded as v0.45.0 on `rodada/v0.43.0-empenho` (merged locally into `rodada/v0.41.2`), tests T387–T389; spec `instrumento-cobranca-preencher` done (`specs/feitas/`).
 - **In progress:** `specs/base-e-sei.md`: stages 1, 2, 3 and 5 done (v0.1.0; v0.27.0 pre-filled external document and type from the file name; v0.27.1 drag files onto the tree; v0.27.2 copy of the settings to a file); stage 4 postponed (D8); stage 6 (other SEI++ features): T01 and T02 passed without comments, ask the user which features. Tests T168–T175 (T171 critical: writes to the SEI).
 
 ### Planned (with spec)
 
-- **Ready to code (03/12/2026, planned v0.43.0, after round v0.42.1 is published):** `specs/unidade-descentralizada-ic.md`, 3 stages (rules; IC page check + "Adicionar a UG 158336" button; same in the contracts list). No open decisions.
 - **Round v0.42.1 (03/12/2026, branch `rodada/v0.42.1`, not pushed):** fixes: material ateste with selected CNPJ searches the empenho; NF-e key with several spaces; Simples Consulta in a closed folder. Tests T403–T404.
 - **Done, waiting for tests (03/12/2026, v0.47.0, branch `rodada/v0.47.0` merged locally into `rodada/v0.41.2`, not pushed):** IC of a material invoice in a regular contract, one item row per invoice product, `specs/feitas/ic-produtos-da-nota.md`, rules in `regras/ic-produtos-da-nota.md`. Tests T397–T399 (T398 critical). Also v0.46.1 (IC filling goes on after the site's "Série" error; background kept awake), T396.
 - **Done, waiting for tests (03/12/2026, v0.42.0, merged locally into `rodada/v0.41.2`, not pushed):** "Trocar UASG" in the contracts-list window, `specs/feitas/trocar-uasg-contratos.md`, rules in `regras/contratos-trocar-uasg.md`. Tests T378–T382; the version and test numbers may need renumbering before the merge (other round may take 0.42.0).

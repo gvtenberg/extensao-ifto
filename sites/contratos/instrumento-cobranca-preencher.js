@@ -36,13 +36,22 @@
     .falta { color: #A61B1B; } .confira { color: #8A5A00; } .feito { color: #1E5E33; }
     .botoes { display: flex; justify-content: flex-end; margin-top: 8px; }
     button { padding: 6px 14px; border-radius: 6px; border: 1px solid #9AA6A0; background: #fff; font: inherit; cursor: pointer; }
+    button.principal { background: #1E5E33; border-color: #1E5E33; color: #fff; }
+    button:disabled { opacity: .6; cursor: default; }
+    a { color: #1E5E33; }
   ` })
   const quadro = criar('div', { className: 'quadro' })
   raiz.append(estilo, quadro)
   document.body.append(hospedeiro)
   // v0.41.0 (regra do usuário): a janela se arrasta pelo topo, para não tampar o site.
   globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(quadro, alvo => Boolean(alvo.closest('.topo')))
-  const mostrar = (titulo, filhos) => quadro.replaceChildren(criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('h2', { textContent: titulo })]), ...filhos, criar('div', { className: 'botoes' }, [criar('button', { type: 'button', textContent: 'Fechar', onclick: () => hospedeiro.remove() })]))
+  // v0.43.0 (D8): aoFechar = o que parar quando a janela fecha (Fechar ou Esc).
+  let fecharJanela = () => hospedeiro.remove()
+  document.addEventListener('keydown', evento => { if (evento.key === 'Escape' && hospedeiro.isConnected) fecharJanela() })
+  const mostrar = (titulo, filhos, aoFechar) => {
+    fecharJanela = () => { hospedeiro.remove(); if (aoFechar) aoFechar() }
+    quadro.replaceChildren(criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('h2', { textContent: titulo })]), ...filhos, criar('div', { className: 'botoes' }, [criar('button', { type: 'button', textContent: 'Fechar', onclick: () => fecharJanela() })]))
+  }
 
   if (!pacote) {
     console.warn('[extensão IFTO] Cadastro do Instrumento de Cobrança sem os dados da nota:', icAbrindo)
@@ -73,6 +82,27 @@
     return
   }
   await esperar(3000)
+
+  // v0.43.0 (spec unidade-descentralizada-ic, D1): antes de preencher qualquer campo, a UASG 158336 tem de estar na
+  // lista "Unidade". Sem ela, nada é preenchido: aviso vermelho com o botão que a cadastra no contrato (D2–D5); depois
+  // de conferido, a página recarrega e a extensão confere de novo e preenche com o mesmo pacote (D6).
+  const seletorUnidade = document.querySelector('select[name="unidade_id"]')
+  const textosUnidade = seletorUnidade ? [...seletorUnidade.options].map(opcao => opcao.textContent.trim()) : []
+  console.log(`Extensão IFTO: unidade descentralizada: contrato ${id}: lista Unidade da tela com ${textosUnidade.length} opções; UASG ${regras.UG_CAMPUS} ${regras.unidadeNosTextos(textosUnidade) ? 'está nela' : 'NÃO está nela: nada será preenchido'}`)
+  if (!regras.unidadeNosTextos(textosUnidade)) {
+    // D8: fechar para o fluxo e apaga o que o SEI guardou (inclusive o pacote desta nota).
+    const parar = () => {
+      navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+      console.log('Extensão IFTO: unidade descentralizada: janela fechada pela pessoa; fluxo parado e recados apagados.')
+    }
+    mostrar('Não preenchi o cadastro', globalThis.ExtensaoIFTO.unidadeDescentralizada.avisoComBotao({
+      criar,
+      contratoId: id,
+      classeAviso: 'falta',
+      aoAdicionar: () => { console.log('Extensão IFTO: unidade descentralizada: conferida; recarregando a tela para preencher.'); location.reload() }
+    }), parar)
+    return
+  }
 
   const plano = regras.planoDoCadastro(pacote, salvo)
   // v0.47.0 (spec ic-produtos-da-nota, D2): contrato do tipo Empenho (número do instrumento = empenho): uma linha, como antes.

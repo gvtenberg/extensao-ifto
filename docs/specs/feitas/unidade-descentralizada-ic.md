@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done (03/12/2026, v0.43.0, branch `rodada/v0.43.0`), waiting for tests T405–T407
 - **Requested on:** 03/12/2026 · **Deadline or priority:** after round v0.42.1 is published (separate rounds, user)
 - **Planned version:** 0.43.0 (master middle +1 when the round starts; recompute from master then)
 
@@ -41,9 +41,12 @@ None open (all answered by the user on 03/12/2026, see section 4).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rules + tests (`testes/instrumento-cobranca.test.js`) with the saved pages: unit code from the search answer, `_token` from the create page, 158336 in `unidade_id` options, POST body. Test: `npm test`.
-- [ ] Stage 2 – IC page: check Unidade first (D1), stop with red notice, link and button; click = D3, D4, D5, then reload and fill (D6); console lines. Test: process 23236.023830/2025-11 on a contract without 158336 (critical: writes to Contratos.gov.br).
-- [ ] Stage 3 – Contracts-list window: same check and button after choosing the Empenho contract (D7). Test: choose a contract without 158336 in the list.
+Coding note (03/12/2026): the requests go from the page itself, on the page's own address (`contratos.sistema.gov.br` on the create page, `contratos.comprasnet.gov.br` on the list), not always on comprasnet as D3–D5 say: same site, and the page's session is the one that is open (pattern of "Trocar UASG"). Code in `sites/contratos/unidade-descentralizada.js`. In the contracts list, when the check cannot be done (e.g. login asked) the flow goes on and the create page checks again (D1).
+
+
+- [x] (coded 03/12/2026, v0.43.0) Stage 1 – Pure rules + tests (`testes/instrumento-cobranca.test.js`) with the saved pages: unit code from the search answer, `_token` from the create page, 158336 in `unidade_id` options, POST body. Test: `npm test`.
+- [x] (coded 03/12/2026, v0.43.0, T406) Stage 2 – IC page: check Unidade first (D1), stop with red notice, link and button; click = D3, D4, D5, then reload and fill (D6); console lines. Test: process 23236.023830/2025-11 on a contract without 158336 (critical: writes to Contratos.gov.br).
+- [x] (coded 03/12/2026, v0.43.0, T407) Stage 3 – Contracts-list window: same check and button after choosing the Empenho contract (D7). Test: choose a contract without 158336 in the list.
 
 ## 7. Manual tests
 

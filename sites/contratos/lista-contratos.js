@@ -131,7 +131,21 @@
     location.href = new URL('/empenho/minuta', location.origin).href
   }
   // 4d1: a aba do SEI com a nota prepara os dados e o fundo abre o cadastro nesta aba.
+  // v0.43.0 (spec unidade-descentralizada-ic, D7): antes de abrir o cadastro, confere se a UASG 158336 está na lista
+  // "Unidade" dele; sem ela, a mesma janela mostra o botão que a cadastra no contrato e só depois segue. Sem conseguir
+  // conferir, segue (a tela de cadastro confere de novo, D1).
   async function usarContrato (contrato) {
+    const unidade = globalThis.ExtensaoIFTO.unidadeDescentralizada
+    mostrar(criar('h2', { textContent: 'Conferindo o contrato…' }), criar('p', { textContent: `Vendo se a UG ${regras.UG_CAMPUS} está na lista "Unidade" do cadastro.` }))
+    const conferido = await unidade.verificar(contrato.id)
+    if (q.parado) return
+    if (conferido.tem === false) {
+      mostrar(criar('h2', { textContent: 'Falta a UG no contrato' }), ...unidade.avisoComBotao({ criar, contratoId: contrato.id, classeAviso: 'aviso', aoAdicionar: () => { if (!q.parado) abrirCadastro(contrato) } }))
+      return
+    }
+    abrirCadastro(contrato)
+  }
+  async function abrirCadastro (contrato) {
     mostrar(criar('h2', { textContent: 'Abrindo o cadastro…' }), criar('p', { textContent: 'A aba do SEI está preparando os dados da nota.' }))
     const resposta = await navegador.runtime.sendMessage({ tipo: 'icContratoEmpenho', processo: icProcessoPendente.processo, empenho, contrato }).catch(erro => ({ ok: false, erro: erro.message }))
     logEmpenho('contrato escolhido', contrato.id, '· resposta:', resposta)
