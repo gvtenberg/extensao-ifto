@@ -89,6 +89,7 @@
     let incluir
     try {
       incluir = await abrirIncluir(lida)
+      if (espera.cancelada) return // v0.42.1 (usuário, 03/12/2026): × = não segue
     } catch (erro) {
       espera.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
       espera.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
@@ -253,16 +254,19 @@
 
   // Janela de andamento e resultado.
   async function criarESalvar ({ peca, html, tipo, lida, restrito, hipotese, hoje }) {
-    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` })], botoes: [] })
+    // v0.42.1 (usuário, 03/12/2026): × para o fluxo: o fundo fecha a janela do editor e apaga a tarefa; depois de cada espera, confere andamento.cancelada.
+    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` })], botoes: [], aoCancelar: () => navegador.runtime.sendMessage({ tipo: 'comprasCancelar' }).catch(() => null) })
     let criado
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
     } catch (erro) {
+      if (andamento.cancelada) return
       andamento.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'O documento não foi criado: ' + erro.message }), criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
       andamento.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')
+    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
     await navegador.storage.local.set({ comprasCriados: regras.lembrarCriado(comprasCriados, { idProcesso: lida.idProcesso, idTipo: tipo.id, data: hoje }) })
     const nome = criado.rotulo || `${tipo.nome} (novo)`
     const terminar = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
@@ -280,6 +284,7 @@
     } catch (erro) {
       resultado = { ok: false, erro: erro.message }
     }
+    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa no editor.')
     const sobreOEditor = resultado.editor ? criar('p', { className: 'apoio', textContent: `Editor do SEI: ${resultado.editor}; seções: ${(resultado.secoes || []).join(', ') || '—'}${resultado.corpo ? '; texto posto em: ' + resultado.corpo : ''}.` }) : null
     if (!resultado.ok) {
       terminar([

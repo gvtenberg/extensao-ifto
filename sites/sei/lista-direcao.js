@@ -211,6 +211,7 @@
       let falhou = false
       try { lida = await menuDocumento.arvoreCompleta(lida) } catch (erro) { falhou = true }
       await ler()
+      if (aberta.cancelada) return // v0.42.1: × durante a leitura = não segue
       const documentos = lida.documentos.filter(doc => doc.podeAssinar && regras.numeroDoDocumento(doc.rotulo))
       const pessoa = assinante()
       const caixas = documentos.map(documento => {
@@ -253,6 +254,7 @@
     try {
       const { pessoas } = await atribuicao.lerTela(lida)
       opcoes = await configuracoes.lerConfiguracoes()
+      if (aberta.cancelada) return // v0.42.1
       const escolher = (rotulo, papel) => {
         const guardada = { matricula: opcoes[`direcao${papel}Matricula`], nome: opcoes[`direcao${papel}Nome`] }
         const todas = pessoas.some(p => p.matricula === guardada.matricula) || !guardada.nome ? pessoas : [guardada, ...pessoas]

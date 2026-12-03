@@ -2,20 +2,34 @@
 // públicos do site (sem abrir aba). Devolve { cnpj: { razaoSocial, arquivo (base64), nomeDoArquivo, avisos } | { erro } }.
 const tcu = globalThis.ExtensaoIFTO.tcu
 
+// v0.42.1 (usuário, 03/12/2026): × na janela "Consultando o TCU" aborta os pedidos em andamento e para a fila.
+const pedidosTcu = new Set()
+let tcuCancelado = false
+function cancelarTcu () {
+  tcuCancelado = true
+  for (const controle of pedidosTcu) controle.abort()
+  console.log('Extensão IFTO: TCU: consulta cancelada pela pessoa.')
+  return { ok: true }
+}
+
 async function pedirAoTcu (endereco, cabecalhos) {
   const controle = new AbortController()
+  pedidosTcu.add(controle)
   const relogio = setTimeout(() => controle.abort(), tcu.LIMITE_TCU_MS)
   try {
     return await fetch(endereco, { credentials: 'omit', cache: 'no-store', headers: cabecalhos, signal: controle.signal })
   } finally {
     clearTimeout(relogio)
+    pedidosTcu.delete(controle)
   }
 }
 
 async function buscarTcu (cnpjs) {
   if (!await navegador.permissions.contains({ origins: tcu.ORIGENS_TCU })) return { semPermissao: true }
   const resultados = {}
+  tcuCancelado = false
   for (const cnpj of [...new Set((cnpjs || []).filter(regras.cnpjValido))]) {
+    if (tcuCancelado) break
     try {
       const resposta = await pedirAoTcu(tcu.enderecoCertidao(cnpj), { accept: 'application/json' })
       if (!resposta.ok) throw new Error(`O site do TCU respondeu com erro (${resposta.status}).`)

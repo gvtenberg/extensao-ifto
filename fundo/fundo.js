@@ -80,9 +80,11 @@ function tratarRecado (recado, remetente) {
     case 'icAndamento': return andamentoIc()
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
+    case 'tcuCancelar': return cancelarTcu()
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
     case 'comprasPreencher': return abrirEditor(recado, aba)
+    case 'comprasCancelar': return cancelarEditor()
     case 'comprasConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#compras') }).then(() => ({ ok: true }))
     // v0.22.0 (spec minuta-edital): marca MINUTA dos editais, no editor do SEI de onde veio o recado.
     case 'minutaVerificar': return minutaNoEditor(remetente, false)

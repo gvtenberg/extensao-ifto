@@ -906,3 +906,11 @@ E: Depois do × (no quadro do site ou na janela do SEI), a lista aberta por voc�
 ### T384 – × na janela "Procurando no Contratos.gov.br" interrompe a busca (v0.42.1)
 F: Peça o Instrumento de Cobrança de uma nota que tenha contrato salvo; enquanto a janela "Procurando no Contratos.gov.br" está aberta, clique no × dela.
 E: A janela fecha, a aba da busca fecha e a extensão não abre mais nada sozinha; o botão "Instrumento de Cobrança" do SEI funciona de novo normalmente.
+
+### T385 – × cancela a busca do SICAF, do Simples e do TCU (v0.42.1)
+F: Com o Console aberto (F12 › Console), selecione um CNPJ no SEI e peça o SICAF e a Consulta do Simples; enquanto a janela "Buscando no SICAF…" está aberta, clique no × (ou Esc). Depois peça de novo o TCU (e o Instrumento de Cobrança, se houver nota) e clique no × da janela "Consultando o TCU".
+E: A janela fecha, a aba do SICAF/Simples fecha e a janela de resultado não aparece depois. Com o TCU, nenhuma janela "Incluir no processo" aparece e no Console há "Extensão IFTO: TCU: consulta cancelada pela pessoa". Pedir de novo funciona normalmente.
+
+### T386 – × cancela o Compras IFTO, Duplicar documento e as janelas de leitura da lista da direção (v0.42.1)
+F: (a) No Compras IFTO, inclua uma peça no processo e clique no × da janela "Incluindo: …" enquanto o editor abre. (b) Duplique um documento externo e clique no × logo em seguida. (c) Abra "Adicionar vários" na lista para a direção e clique no × enquanto lê.
+E: (a) A janela do editor fecha e o texto não é salvo por cima de nada (o documento criado fica no processo, vazio). (b) Nenhuma página de alterar a cópia abre sozinha. (c) Nenhuma lista aparece depois do ×.

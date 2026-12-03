@@ -132,9 +132,15 @@
       corpo,
       botoes: [],
       // v0.41.2 (usuário, 03/12/2026): × ou Esc = a pessoa desistiu: para o fluxo que abriu a janela (aoCancelar) e fecha.
+      // api.cancelada: o fluxo que espera esta janela confere depois de cada espera e para (nada de abrir abas ou escrever depois do ×).
+      // api.aoCancelar pode ser trocado enquanto o fluxo avança (a janela serve a várias fases).
+      cancelada: false,
+      aoCancelar: aoCancelar || null,
       cancelar () {
         if (!aberta) return
-        if (aoCancelar) { try { aoCancelar() } catch (erro) { console.warn('Extensão IFTO: erro ao cancelar o fluxo da janela:', erro) } }
+        api.cancelada = true
+        const parar = api.aoCancelar
+        if (parar) { try { parar() } catch (erro) { console.warn('Extensão IFTO: erro ao cancelar o fluxo da janela:', erro) } }
         api.fechar()
       },
       fechar () {

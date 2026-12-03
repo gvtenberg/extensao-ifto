@@ -34,6 +34,8 @@
     const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: `Criando a cópia de ${documento.rotulo} (sem o arquivo)…` })], botoes: [] })
     try {
       const salvo = await seiPedidos.duplicarExterno(lida, documento)
+      // v0.42.1 (usuário, 03/12/2026): × durante o pedido: a cópia já foi criada, mas nada mais é aberto sozinho.
+      if (aberta.cancelada) return console.log('Extensão IFTO: duplicar documento externo: cancelado pela pessoa; a cópia já estava criada.')
       aberta.fechar()
       janela.mensagemRapida(`Cópia de ${documento.rotulo} criada, sem o arquivo.`)
       // v0.41.2 (usuário, 03/12/2026): se ligado nas configurações, abre a página de alterar a cópia.

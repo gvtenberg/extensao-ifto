@@ -76,6 +76,7 @@
       const direto = recado.origem === 'selecao' && cnpj && documentos.length === 1
       const aberta = direto ? janela.abrir({ titulo: regras.textoDoBotaoCnpj(documentos), conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] }) : null
       contexto.selecao = cnpj ? await lerSelecao(contexto, cnpj) : { tipo: 'outro', notas: [], nome: '' }
+      if (aberta && aberta.cancelada) return // v0.42.1: × durante a leitura = não segue
       const jaTem = contexto.selecao.jaTem || {}
       if (direto && !jaTem[documentos[0]] && (documentos[0] !== 'ic' || contexto.selecao.notas.length)) {
         buscarCnpj(cnpj, aberta, oQueDos(documentos), { ...contexto, notas: contexto.selecao.notas })
@@ -196,7 +197,7 @@
       titulo: caixas.length ? 'Incluir documentos do CNPJ' : regras.textoDoBotaoCnpj(documentos),
       conteudo,
       botoes: [
-        { texto: 'Cancelar', aoClicar: j => j.fechar() },
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() },
         {
           texto: 'Incluir',
           tipo: 'principal',
@@ -208,7 +209,7 @@
             const notas = lista.includes('ic') ? await notasEscolhidas() : []
             // D14: caixa "já tem" marcada de novo = inclui outra vez.
             const forcar = { sicaf: lista.includes('sicaf') && Boolean(jaTem.sicaf), simples: lista.includes('simples') && Boolean(jaTem.simples), tcu: lista.includes('tcu') && Boolean(jaTem.tcu) }
-            if (notas) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar })
+            if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar })
           }
         }
       ]
@@ -238,6 +239,7 @@
     if (lida && ((oQue.sicaf && !forcar.sicaf) || (oQue.simples && !forcar.simples))) {
       aberta.trocarConteudo([criar('p', { textContent: 'Conferindo o que já está no processo…' })])
       const existentes = await jaNoProcesso(lida)
+      if (aberta.cancelada) return // v0.42.1
       if (!forcar.sicaf && existentes.cnpjsComSicaf.has(cnpj)) grupo.precisaSicaf = false
       if (!forcar.simples && existentes.raizesComConsulta.has(regras.raizDoCnpj(cnpj))) grupo.precisaSimples = false
       if (!grupo.precisaSicaf && !grupo.precisaSimples && !oQue.tcu && !oQue.anexo) {
@@ -273,7 +275,7 @@
   async function conferirSites (grupos, aberta, voltar) {
     const NOMES = { sicaf: 'SICAF', simples: 'Simples Nacional' }
     const sites = [grupos.some(grupo => grupo.precisaSicaf) && 'sicaf', grupos.some(grupo => grupo.precisaSimples) && 'simples'].filter(Boolean)
-    const cancelar = { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.fechar(); if (voltar) voltar() } }
+    const cancelar = { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.cancelar(); if (voltar) voltar() } }
     aberta.trocarConteudo([criar('p', { textContent: `Conferindo se ${sites.length > 1 ? 'os sites respondem' : 'o site responde'} (até ${regras.LIMITE_DA_RESPOSTA_MS / 1000} segundos)…` })])
     aberta.trocarBotoes([cancelar])
     const limite = new Promise(resolve => setTimeout(() => resolve(null), regras.LIMITE_DA_RESPOSTA_MS + 5000))
@@ -284,6 +286,7 @@
     const nomes = fora.map(site => 'o ' + NOMES[site]).join(' e ')
     const varios = fora.length > 1
     return new Promise(resolve => {
+      aberta.aoCancelar = () => resolve(null) // v0.42.1: × também responde à pergunta, senão a busca ficava esperando
       aberta.trocarConteudo([
         criar('p', { className: 'aviso amarelo', textContent: `${nomes[0].toUpperCase() + nomes.slice(1)} não ${varios ? 'estão' : 'está'} respondendo agora. ${varios ? 'Os sites podem' : 'O site pode'} estar fora do ar, ou a internet caiu.` }),
         criar('p', { className: 'apoio', textContent: 'Você pode tentar assim mesmo, pular (o que faltar não será buscado) ou cancelar e tentar mais tarde.' })
@@ -305,14 +308,14 @@
         criar('p', { className: 'apoio', textContent: `Clique em "Abrir configurações" e depois em "Permitir acesso ao Compras.gov.br e ao Simples Nacional". Volte a esta aba e clique em "${BUSCAR[quais]}".` })
       ])
       aberta.trocarBotoes([
-        { texto: 'Cancelar', aoClicar: j => j.fechar() },
+        { texto: 'Cancelar', aoClicar: j => j.cancelar() },
         { texto: 'Abrir configurações', aoClicar: () => pedirAoFundo({ tipo: 'abrirConfiguracoes' }) },
         { texto: BUSCAR[quais], tipo: 'principal', aoClicar: j => buscarNoSicaf(grupos, resultado, j, quais, voltar, oQue, extra) }
       ])
       return
     }
     const pular = await conferirSites(grupos, aberta, voltar)
-    if (!pular) return
+    if (!pular || aberta.cancelada) return
     pedidoAtual = { grupos, resultado, quais, voltar, oQue, ...extra }
     janelaDaBusca = aberta
     const sites = { sicaf: 'O SICAF abre', simples: 'O Simples Nacional abre' }[quais] || 'O SICAF e o Simples Nacional abrem'
@@ -327,16 +330,19 @@
       criar('p', { className: 'apoio', textContent: `${sites} numa nova aba. Se pedirem, entre com Gov.br ou resolva a verificação. O resto é automático e, no fim, você volta para cá.` })
     ])
     const esquecer = () => { pararVigia(); pedidoAtual = null; janelaDaBusca = null }
+    // v0.42.1 (usuário, 03/12/2026): × ou Esc na janela da busca = cancelar: fecha a aba do site e apaga a tarefa do fundo.
+    aberta.aoCancelar = () => { esquecer(); pedirAoFundo({ tipo: 'sicafCancelar' }) }
     const voltarOuFechar = voltar
-      ? [{ texto: 'Voltar', tipo: 'principal', aoClicar: j => { j.fechar(); voltar() } }, { texto: 'Fechar', aoClicar: j => j.fechar() }]
-      : [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]
+      ? [{ texto: 'Voltar', tipo: 'principal', aoClicar: j => { j.fechar(); voltar() } }, { texto: 'Fechar', aoClicar: j => j.cancelar() }]
+      : [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
     const pararComAviso = texto => {
       esquecer()
+      aberta.aoCancelar = null // a busca já parou: nada mais a cancelar
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: texto })])
       aberta.trocarBotoes(voltarOuFechar)
     }
     aberta.trocarBotoes([
-      { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { esquecer(); pedirAoFundo({ tipo: 'sicafCancelar' }); j.fechar(); if (voltar) voltar() } },
+      { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.cancelar(); if (voltar) voltar() } },
       { texto: 'Pular este site', aoClicar: j => { alerta.hidden = true; j.botoes[1].disabled = true; pedirAoFundo({ tipo: 'sicafPular' }) } }
     ])
     // Acompanha a busca a cada 3 s (o fundo da extensão grava cada passo com a hora).
@@ -492,6 +498,7 @@
       resultados = await chegou
       clearInterval(relogio)
     }
+    if (aberta.cancelada) return 'cancelado' // v0.42.1: × na janela da busca = para o fluxo todo
     aberta.fechar()
     for (const nota of todas) {
       const achado = resultados[nota.id] || { erro: 'O Contratos.gov.br não respondeu.' }
@@ -683,8 +690,10 @@
   // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
   async function buscarTcu (fornecedores) {
     if (!fornecedores.length) return
-    const aberta = janela.abrir({ titulo: 'Consultando o TCU', conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` })], botoes: [] })
+    // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
+    const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` })], botoes: [] })
     const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
+    if (aberta.cancelada) return 'cancelado'
     aberta.fechar()
     for (const fornecedor of fornecedores) {
       fornecedor.pediuTcu = true
@@ -738,7 +747,7 @@
         console.warn('[extensão IFTO] Não consegui ler as notas do processo:', erro.message)
       }
     }
-    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida) await buscarIcs(fornecedores, lida.numero)
+    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await buscarIcs(fornecedores, lida.numero) === 'cancelado') return
     // v0.18.2: última conferência, com a árvore de agora: Sicaf ou Consulta que já está no processo com o
     // CNPJ deste fornecedor não é incluído de novo.
     const existentes = lida ? await jaNoProcesso(lida) : null
@@ -770,7 +779,7 @@
       fornecedor.jaTemTcu = Boolean(lida) && regras.trechoPendente(lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu' && nomesDele.some(nome => regras.nomesParecidos(nome, regras.nomeDoDocumento(doc.rotulo))))
     }
     // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (sem aba).
-    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.tcu) await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)))
+    if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.tcu && await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu))) === 'cancelado') return
     const naoLidos = existentes ? existentes.naoLidos : []
     // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
     // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
