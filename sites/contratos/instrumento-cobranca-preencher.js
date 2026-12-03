@@ -75,6 +75,11 @@
   await esperar(3000)
 
   const plano = regras.planoDoCadastro(pacote, salvo)
+  // v0.47.0 (spec ic-produtos-da-nota, D2): contrato do tipo Empenho (número do instrumento = empenho): uma linha, como antes.
+  if (plano.produtos && regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) {
+    console.log('Extensão IFTO: contrato do tipo Empenho', cabecalho.contrato, ': item com uma linha só (os produtos da nota não dividem o item)')
+    plano.produtos = null
+  }
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.

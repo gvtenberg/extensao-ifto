@@ -116,6 +116,64 @@
     return entrada.files.length === 1
   }
 
+  function paisDaLinha (linha, anotar, rotulo = 'Item: País de fabricação') {
+    const nome = `${linha}[paisfabricacao_id]`
+    const pais = campo(nome)
+    const opcaoPais = pais ? regras.acharOpcao(opcoesDe(pais), 'Não se aplica') : null
+    anotar(rotulo, nome, Boolean(opcaoPais) && escolherNaLista(nome, opcaoPais), 'escolha "Não se aplica"')
+  }
+  // Linhas do item na ordem da tela: "contratofaturasitem[0]", "contratofaturasitem[1]"…
+  const linhasDoItem = () => [...document.querySelectorAll('[name^="contratofaturasitem["][name$="[quantidade_faturado]"]')].map(el => el.name.replace(/\[quantidade_faturado\]$/, ''))
+  const mesmaQuantidade = (lido, pedido) => Number(String(lido || '').trim().replace(',', '.')) === Number(String(pedido).replace(',', '.'))
+
+  // v0.47.0 (spec ic-produtos-da-nota, etapa 3, D3–D8): nota de material de contrato comum com um item só: uma linha
+  // do item por produto da nota (botão de copiar do site), com a quantidade e o valor unitário da nota; a soma das
+  // linhas tem de dar o valor da nota. Qualquer problema: o item fica em branco e o aviso vermelho diz por quê.
+  async function preencherProdutos (plano, anotar) {
+    const primeira = linhasDoItem()[0] || 'contratofaturasitem[0]'
+    const nomeUnitario = `${primeira}[valorunitario_faturado]`
+    // Unitário do contrato: o campo escondido do site ("20.05"); sem ele, o que o site pôs no campo visível.
+    const doContrato = (campo(`${primeira}[valorunitario]`) || {}).value || (campo(nomeUnitario) || {}).value || ''
+    const itens = regras.planoDosItens(plano.produtos, plano.valor, doContrato)
+    console.log('Extensão IFTO: Instrumento de Cobrança, item pelos produtos da nota:', { produtos: plano.produtos.length, unitarioDoContrato: doContrato, linhas: itens.linhas, motivo: itens.motivo || 'nenhum' })
+    const emBranco = motivo => {
+      for (const sub of ['valorunitario_faturado', 'quantidade_faturado']) escreverTexto(`${primeira}[${sub}]`, '')
+      anotar('Item: valores', nomeUnitario, false, motivo)
+    }
+    if (itens.erro) return emBranco(itens.erro)
+    // D8: uma cópia da linha por produto a mais; linha que não aparece em 15 s: nada mais é escrito no item.
+    for (let quantas = linhasDoItem().length; quantas < itens.linhas.length; quantas = linhasDoItem().length) {
+      const botao = document.querySelector('button.copy-item.btn-acao-item')
+      if (!botao) return emBranco('não encontrei o botão de copiar a linha do item: preencha à mão, uma linha por produto da nota')
+      botao.click()
+      const apareceu = await ate(() => linhasDoItem().length > quantas, 15000)
+      console.log(`Extensão IFTO: linha ${quantas + 1} do item ${apareceu ? 'criada com o botão de copiar' : 'não apareceu em 15 s'}`)
+      if (!apareceu) return emBranco(`as linhas do item não apareceram (${quantas} de ${itens.linhas.length}): preencha à mão, uma linha por produto da nota`)
+      await esperar(500)
+    }
+    const nomes = linhasDoItem()
+    if (nomes.length > itens.linhas.length) return emBranco(`o item tem ${nomes.length} linhas e a nota ${itens.linhas.length} produtos: apague as linhas a mais e preencha à mão`)
+    let aceitou = true
+    for (const [posicao, linha] of itens.linhas.entries()) {
+      const nome = nomes[posicao]
+      const unitarioOk = escreverValor(`${nome}[valorunitario_faturado]`, linha.unitario)
+      escreverTexto(`${nome}[quantidade_faturado]`, linha.quantidade)
+      const quantidadeOk = mesmaQuantidade((campo(`${nome}[quantidade_faturado]`) || {}).value, linha.quantidade)
+      escreverValor(`${nome}[valortotal_faturado]`, linha.total)
+      if (!unitarioOk || !quantidadeOk) aceitou = false
+      console.log(`Extensão IFTO: linha ${posicao + 1} do item: ${linha.quantidade} × ${linha.unitario} = ${linha.total}${unitarioOk && quantidadeOk ? '' : ' (o site não aceitou o valor unitário ou a quantidade)'}`)
+      paisDaLinha(nome, anotar, `Item, linha ${posicao + 1}: País de fabricação`)
+    }
+    anotar(`Item: ${itens.linhas.length} linha(s), uma por produto da nota`, nomeUnitario, aceitou, 'o site não aceitou o valor unitário ou a quantidade de alguma linha: confira cada linha com a nota')
+    for (const aviso of itens.avisos) anotar('Item: valor unitário', nomeUnitario, true, aviso, 'amarelo')
+    // D6: a soma dos totais lidos de volta tem de dar o valor da nota (o site recalcula cada linha).
+    await esperar(500)
+    const totais = nomes.slice(0, itens.linhas.length).map(nome => (campo(`${nome}[valortotal_faturado]`) || {}).value || '')
+    const soma = totais.reduce((total, valor) => total + (regras.centavos(valor) || 0), 0)
+    console.log('Extensão IFTO: totais das linhas do item lidos do site:', totais, '; soma', regras.valorDeCentavos(soma), '; nota', plano.valor)
+    if (soma !== regras.centavos(plano.valor)) anotar('Valor total do item', `${nomes[0]}[valortotal_faturado]`, false, `as linhas somam R$ ${regras.valorDeCentavos(soma)}, mas a nota é R$ ${plano.valor}: corrija`)
+  }
+
   async function preencher (plano, arquivo) {
     const itens = []
     const escolhidos = { item: '' }
@@ -155,7 +213,14 @@
       const busca = await escolherNaBusca('contratoitem_id', (textoItem, quantos) => quantos === 1 || (plano.itemSalvo && textoItem === plano.itemSalvo))
       if (busca.achou) escolhidos.item = busca.texto
       anotar('Itens do histórico', 'contratoitem_id', busca.achou, busca.textos.length > 1 ? 'há mais de um item: escolha o certo (a extensão guarda a escolha)' : 'o site não mostrou item')
-      if (busca.achou) {
+      // v0.47.0 (spec ic-produtos-da-nota, D4): contrato com mais de um item: como antes, com aviso para dividir à mão.
+      if (plano.produtos && busca.textos.length > 1 && plano.produtos.length > 1) anotar('Item: produtos da nota', 'contratoitem_id', true, `a nota tem ${plano.produtos.length} produtos: divida o item à mão, uma linha por produto`, 'amarelo')
+      if (busca.achou && plano.produtos && busca.textos.length === 1) {
+        if (await ate(() => linhaDe('contratofaturasitem', 0, 'valorunitario_faturado'), 20000)) {
+          await esperar(1500)
+          await preencherProdutos(plano, anotar)
+        } else anotar('Item: valores', 'contratofaturasitem[0][valorunitario_faturado]', false, 'a linha do item não apareceu: preencha à mão, uma linha por produto da nota')
+      } else if (busca.achou) {
         const linha = await ate(() => linhaDe('contratofaturasitem', 0, 'valorunitario_faturado'), 20000)
         const unitario = 'contratofaturasitem[0][valorunitario_faturado]'
         const quantidade = 'contratofaturasitem[0][quantidade_faturado]'
@@ -177,9 +242,7 @@
           const totalLido = campo(total).value.trim()
           if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija`)
         }
-        const pais = linhaDe('contratofaturasitem', 0, 'paisfabricacao_id')
-        const opcaoPais = pais ? regras.acharOpcao(opcoesDe(pais), 'Não se aplica') : null
-        anotar('Item: País de fabricação', 'contratofaturasitem[0][paisfabricacao_id]', Boolean(opcaoPais) && escolherNaLista('contratofaturasitem[0][paisfabricacao_id]', opcaoPais), 'escolha "Não se aplica"')
+        paisDaLinha('contratofaturasitem[0]', anotar)
       }
     }
 

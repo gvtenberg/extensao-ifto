@@ -522,7 +522,8 @@
   const empenhoLongo = texto => { const curto = normalizarEmpenho(texto); return curto ? curto.replace(/NE(\d+)$/, (_, numero) => 'NE' + numero.padStart(6, '0')) : '' }
   const doisTextoBr = texto => /^(\d{2})\/(\d{2})\/(\d{4})$/.test(String(texto || '').trim()) ? String(texto).trim() : ''
   // Pacote guardado pelo SEI. Sem processo, contrato ou nota lida, não serve.
-  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', recebimento = '', tipoLista = '', arquivo = null, agora = Date.now() } = {}) {
+  // v0.47.0 (spec ic-produtos-da-nota, etapa 2): nota de material leva os produtos do DANFE e se o contrato é do tipo Empenho.
+  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', recebimento = '', tipoLista = '', arquivo = null, material = false, tipoEmpenho = false, produtos = null, agora = Date.now() } = {}) {
     if (!processoValido(processo) || !contratoId || !nota || !nota.modelo) return null
     return {
       quando: agora,
@@ -534,7 +535,10 @@
       empenho: normalizarEmpenho(empenho),
       recebimento: doisTextoBr(recebimento),
       tipoLista: tipoListaConhecido(tipoLista),
-      arquivo: arquivo && arquivo.base64 ? { base64: arquivo.base64, nome: String(arquivo.nome || 'nota.pdf') } : null
+      arquivo: arquivo && arquivo.base64 ? { base64: arquivo.base64, nome: String(arquivo.nome || 'nota.pdf') } : null,
+      material: Boolean(material),
+      tipoEmpenho: Boolean(tipoEmpenho),
+      produtos: material && Array.isArray(produtos) ? produtos.map(({ quantidade, unitario, desconto, total }) => ({ quantidade, unitario, desconto, total })) : null
     }
   }
   function pacoteValido (pacote, id, agora = Date.now()) {
@@ -624,7 +628,9 @@
       itemSalvo: contrato.itemIc || '',
       optante: pacote.optante,
       recebimento: pacote.recebimento,
-      liquidacao: pacote.recebimento
+      liquidacao: pacote.recebimento,
+      // v0.47.0: uma linha do item por produto só na nota de material de contrato comum (D2).
+      produtos: pacote.material && !pacote.tipoEmpenho ? pacote.produtos || [] : null
     }
   }
 
@@ -651,7 +657,116 @@
     return problemas
   }
 
-  const api = { atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // v0.47.0 (spec ic-produtos-da-nota, D1 e D7): produtos da tabela do DANFE ("DADOS DOS PRODUTOS / SERVIÇOS"), lidos
+  // pela posição de cada pedaço do PDF: cabeçalhos QUANTIDADE/QTDE., UNITÁRIO, DESCONTO e TOTAL/LÍQUIDO dão as colunas;
+  // cada linha com número nas três colunas é um produto (linha só de descrição não conta). Sem tabela: [].
+  const NUMERO_DANFE = /^(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4}$/
+  // "2.859,00" → 28590000; "285,0000" → 2850000 (décimos de milésimo); sem número: null.
+  function decimal4 (texto) {
+    const limpo = String(texto || '').trim()
+    if (!NUMERO_DANFE.test(limpo)) return null
+    const [inteiro, fracao] = limpo.replace(/\./g, '').split(',')
+    return Number(inteiro) * 10000 + Number(fracao.padEnd(4, '0'))
+  }
+  // 28590000 → "2.859"; 120500 → "12,05"; 123456 → "12,3456" (o formato do site e dos avisos).
+  // milhar = false: sem ponto de milhar (a quantidade do site é lida com parseFloat: "2.859" seria 2,859).
+  function textoDecimal4 (valor, minimo = 0, milhar = true) {
+    const inteiro = milhar ? String(Math.floor(valor / 10000)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(Math.floor(valor / 10000))
+    let fracao = String(valor % 10000).padStart(4, '0').replace(/0+$/, '')
+    if (fracao.length < minimo) fracao = fracao.padEnd(minimo, '0')
+    return fracao ? `${inteiro},${fracao}` : inteiro
+  }
+  const COLUNAS_DANFE = Object.freeze({
+    quantidade: /^(?:QUANTIDADE|QTDE?\.?|QUANT\.?)$/,
+    unitario: /^(?:VALOR\s+)?UNITARIO$/,
+    desconto: /^(?:VALOR\s+)?(?:DESCONTO|DESC\.?)$/,
+    total: /^(?:VALOR\s+)?(?:TOTAL|LIQUIDO)$/
+  })
+  const FIM_DA_TABELA = /^(?:DADOS ADICIONAIS|CALCULO DO ISSQN|INFORMACOES COMPLEMENTARES)/
+  function produtosDaNota (itens) {
+    const lista = (itens || []).filter(item => item && String(item.t || '').trim())
+    const produtos = []
+    for (const titulo of lista.filter(item => /^DADOS DOS? PRODUTOS?/.test(simples(item.t)))) {
+      const daPagina = lista.filter(item => item.p === titulo.p)
+      // Cabeçalhos: até ~25 pontos abaixo do título.
+      const faixa = daPagina.filter(item => item.y < titulo.y && titulo.y - item.y <= 25)
+      const colunas = {}
+      for (const [nome, padrao] of Object.entries(COLUNAS_DANFE)) {
+        const rotulo = faixa.find(item => padrao.test(simples(item.t)))
+        if (rotulo) colunas[nome] = rotulo.x + (rotulo.w || 0) / 2
+      }
+      if (colunas.quantidade == null || colunas.unitario == null || colunas.total == null) continue
+      const baseDoCabecalho = Math.min(...faixa.map(item => item.y))
+      const fim = daPagina.filter(item => item.y < baseDoCabecalho && FIM_DA_TABELA.test(simples(item.t))).sort((a, b) => b.y - a.y)[0]
+      const corpo = daPagina.filter(item => item.y < baseDoCabecalho - 1 && (!fim || item.y > fim.y + 1)).sort((a, b) => b.y - a.y || a.x - b.x)
+      const linhas = []
+      for (const item of corpo) {
+        const linha = linhas.find(outra => Math.abs(outra.y - item.y) <= 1.5)
+        if (linha) linha.pedacos.push(item)
+        else linhas.push({ y: item.y, pedacos: [item] })
+      }
+      for (const linha of linhas) {
+        const numeros = linha.pedacos.filter(item => NUMERO_DANFE.test(String(item.t).trim()))
+        // Número de cada coluna: o que cobre o centro do cabeçalho; senão o mais perto (até 25 pontos).
+        const naColuna = centro => {
+          const cobre = numeros.find(item => item.x - 2 <= centro && centro <= item.x + (item.w || 0) + 2)
+          if (cobre) return String(cobre.t).trim()
+          const perto = numeros.map(item => ({ item, distancia: Math.abs(item.x + (item.w || 0) / 2 - centro) })).filter(par => par.distancia <= 25).sort((a, b) => a.distancia - b.distancia)[0]
+          return perto ? String(perto.item.t).trim() : ''
+        }
+        const produto = { quantidade: naColuna(colunas.quantidade), unitario: naColuna(colunas.unitario), desconto: colunas.desconto == null ? '' : naColuna(colunas.desconto), total: naColuna(colunas.total) }
+        if (produto.quantidade && produto.unitario && produto.total) produtos.push(produto)
+      }
+    }
+    return produtos
+  }
+
+  // v0.47.0 (D3, D5–D7): linhas do item do cadastro, uma por produto da nota, ou o motivo de não preencher o item.
+  // unitarioDoContrato: valor unitário do item no site ("20,05", "20,0500"); vazio = sem comparação (aviso amarelo).
+  // Devolve { linhas: [{ quantidade, unitario, total }], avisos: [texto amarelo], erro: texto vermelho ('' = preenche),
+  // motivo: para o console }.
+  function planoDosItens (produtos, notaValor, unitarioDoContrato = '') {
+    const naoLeu = motivo => ({ linhas: [], avisos: [], erro: 'não consegui ler os produtos da nota: preencha o item à mão', motivo })
+    if (!produtos || !produtos.length) return naoLeu('nenhum produto na tabela do DANFE (PDF escaneado ou modelo desconhecido)')
+    const contas = []
+    for (const [posicao, produto] of produtos.entries()) {
+      const conta = { quantidade: decimal4(produto.quantidade), unitario: decimal4(produto.unitario), total: decimal4(produto.total), desconto: produto.desconto ? decimal4(produto.desconto) : 0 }
+      if ([conta.quantidade, conta.unitario, conta.total, conta.desconto].some(valor => valor == null)) return naoLeu(`produto ${posicao + 1}: número que não entendi`)
+      if (conta.desconto > 0) return naoLeu(`produto ${posicao + 1}: tem desconto (${produto.desconto})`)
+      // D7: quantidade × unitário = total do produto, em centavos.
+      const totalCentavos = Math.round(conta.total / 100)
+      if (Math.round(conta.quantidade * conta.unitario / 1e6) !== totalCentavos) return naoLeu(`produto ${posicao + 1}: ${produto.quantidade} × ${produto.unitario} não dá ${produto.total}`)
+      contas.push({ ...conta, totalCentavos })
+    }
+    const soma = contas.reduce((total, conta) => total + conta.totalCentavos, 0)
+    const alvo = centavos(notaValor)
+    if (alvo == null || soma !== alvo) {
+      return { linhas: [], avisos: [], erro: `os produtos da nota somam R$ ${valorDeCentavos(soma)} e a nota é R$ ${alvo == null ? '?' : valorDeCentavos(alvo)}: preencha o item à mão`, motivo: 'soma dos produtos diferente do valor da nota' }
+    }
+    const avisos = []
+    // O campo escondido do site traz o unitário do contrato como no banco ("944956.83"); o visível, com máscara ("20,0500").
+    const textoContrato = String(unitarioDoContrato || '').trim()
+    const doContrato = decimal4(/^\d+\.\d+$/.test(textoContrato) ? textoContrato.replace('.', ',').replace(/(,\d{4})\d+$/, '$1') : textoContrato)
+    const reais = valor => 'R$ ' + textoDecimal4(valor, 2)
+    if (doContrato == null) avisos.push('não li o valor unitário do contrato para comparar: confira se a nota não passa dele')
+    else {
+      // D3: maior que o do contrato não preenche; menor usa o da nota com aviso (toda vez).
+      const maior = contas.find(conta => conta.unitario > doContrato)
+      if (maior) return { linhas: [], avisos: [], erro: `valor unitário da nota (${reais(maior.unitario)}) maior que o do contrato (${reais(doContrato)}): preencha o item à mão`, motivo: 'unitário da nota maior que o do contrato' }
+      for (const conta of contas.filter(conta => conta.unitario < doContrato)) avisos.push(`valor unitário da nota (${reais(conta.unitario)}) menor que o do contrato (${reais(doContrato)}): usei o da nota`)
+    }
+    const linhas = contas.map(conta => ({ quantidade: textoDecimal4(conta.quantidade, 0, false), unitario: textoDecimal4(conta.unitario, 2), total: valorDeCentavos(conta.totalCentavos) }))
+    return { linhas, avisos, erro: '', motivo: '' }
+  }
+
+  // v0.47.0 (D2): contrato do tipo Empenho (empenho substitutivo de contrato): o número do instrumento é um empenho
+  // ("2026NE000105") ou veio pelo caminho do contrato do tipo Empenho.
+  function contratoTipoEmpenho (contrato) {
+    if (!contrato) return false
+    return Boolean(contrato.viaEmpenho) || /^\d{4}NE\d+$/i.test(String(contrato.numero || contrato.contrato || '').replace(/\s+/g, ''))
+  }
+
+  const api = { produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

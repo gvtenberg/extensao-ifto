@@ -664,3 +664,61 @@ test('manifesto: a página Minutas de empenho tem o script da etapa 4d3', () => 
   const lista = manifesto.content_scripts.find(c => c.js.includes('sites/contratos/lista-contratos.js'))
   assert.ok(lista.js.indexOf('sites/contratos/quadro-contratos.js') < lista.js.indexOf('sites/contratos/lista-contratos.js'))
 })
+
+// v0.47.0 (spec ic-produtos-da-nota, etapa 1): produtos do DANFE e linhas do item. Amostras sem nomes (só números e
+// cabeçalhos) tiradas de duas notas reais (ferramentas-de-teste/notas-fiscais).
+const DANFES = require('./dados/danfe-produtos.json')
+
+test('produtos da nota: lê quantidade, unitário, desconto e total de cada produto do DANFE', () => {
+  assert.deepEqual(ic.produtosDaNota(DANFES.refeicoes), [
+    { quantidade: '2.859,00', unitario: '20,05', desconto: '0,00', total: '57.322,95' },
+    { quantidade: '7.210,00', unitario: '12,05', desconto: '0,00', total: '86.880,50' }
+  ])
+  // 4 casas decimais, cabeçalhos QTDE. e LÍQUIDO, descrição em duas linhas.
+  assert.deepEqual(ic.produtosDaNota(DANFES.cameras), [{ quantidade: '7,0000', unitario: '285,0000', desconto: '0,00', total: '1.995,00' }])
+  assert.deepEqual(ic.produtosDaNota([]), [])
+  assert.deepEqual(ic.produtosDaNota(null), [])
+})
+
+test('linhas do item: uma por produto; unitário menor que o do contrato avisa', () => {
+  const plano = ic.planoDosItens(ic.produtosDaNota(DANFES.refeicoes), '144.203,45', '20,0500')
+  assert.deepEqual(ic.planoDosItens(ic.produtosDaNota(DANFES.refeicoes), '144.203,45', '20.05').avisos, plano.avisos)
+  assert.match(ic.planoDosItens(ic.produtosDaNota(DANFES.refeicoes), '144.203,45', '12.05').erro, /maior que o do contrato \(R\$ 12,05\)/)
+  assert.equal(plano.erro, '')
+  assert.deepEqual(plano.linhas, [{ quantidade: '2859', unitario: '20,05', total: '57.322,95' }, { quantidade: '7210', unitario: '12,05', total: '86.880,50' }])
+  assert.deepEqual(plano.avisos, ['valor unitário da nota (R$ 12,05) menor que o do contrato (R$ 20,05): usei o da nota'])
+  const cameras = ic.planoDosItens(ic.produtosDaNota(DANFES.cameras), '1.995,00', '285,00')
+  assert.deepEqual(cameras.linhas, [{ quantidade: '7', unitario: '285,00', total: '1.995,00' }])
+  assert.deepEqual(cameras.avisos, [])
+})
+
+test('linhas do item: motivos de não preencher (D3, D5, D6, D7)', () => {
+  const produtos = ic.produtosDaNota(DANFES.refeicoes)
+  assert.match(ic.planoDosItens(produtos, '144.203,45', '15,00').erro, /^valor unitário da nota \(R\$ 20,05\) maior que o do contrato \(R\$ 15,00\)/)
+  assert.match(ic.planoDosItens(produtos, '144.203,46', '20,05').erro, /^os produtos da nota somam R\$ 144\.203,45 e a nota é R\$ 144\.203,46/)
+  assert.match(ic.planoDosItens([], '1,00').erro, /^não consegui ler os produtos da nota/)
+  const comDesconto = [{ quantidade: '1,00', unitario: '10,00', desconto: '1,00', total: '9,00' }]
+  assert.match(ic.planoDosItens(comDesconto, '9,00', '10,00').motivo, /desconto/)
+  const contaErrada = [{ quantidade: '2,00', unitario: '10,00', desconto: '0,00', total: '21,00' }]
+  assert.match(ic.planoDosItens(contaErrada, '21,00', '10,00').motivo, /não dá/)
+  assert.deepEqual(ic.planoDosItens(produtos, '144.203,45', '').avisos, ['não li o valor unitário do contrato para comparar: confira se a nota não passa dele'])
+})
+
+test('contrato do tipo Empenho: número de empenho ou caminho do empenho', () => {
+  assert.equal(ic.contratoTipoEmpenho({ numero: '2026NE000105' }), true)
+  assert.equal(ic.contratoTipoEmpenho({ contrato: '2026 NE 000105' }), true)
+  assert.equal(ic.contratoTipoEmpenho({ numero: '00011/2022', viaEmpenho: true }), true)
+  assert.equal(ic.contratoTipoEmpenho({ numero: '00011/2022' }), false)
+  assert.equal(ic.contratoTipoEmpenho(null), false)
+})
+
+test('pacote e plano: produtos só na nota de material de contrato comum (etapa 2, D2)', () => {
+  const nota = { modelo: 'nfe', tipoInstrumento: 'Nota Fiscal', numero: '1', valor: '144.203,45' }
+  const base = { processo: '23236.010039/2022-91', contratoId: '1', nota, optante: { valor: 'Não' } }
+  const produtos = ic.produtosDaNota(DANFES.refeicoes)
+  const comum = ic.montarPacote({ ...base, material: true, produtos })
+  assert.equal(ic.planoDoCadastro(comum).produtos.length, 2)
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, tipoEmpenho: true, produtos })).produtos, null)
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, produtos })).produtos, null)
+  assert.deepEqual(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, produtos: [] })).produtos, [])
+})

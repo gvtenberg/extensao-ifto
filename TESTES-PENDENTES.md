@@ -952,3 +952,15 @@ E: O formulário do documento novo abre com o tipo Folha de Encaminhamento e o o
 ### T396 – Instrumento de Cobrança com Série preenche até o fim (v0.46.1)
 F: No SEI, num processo com nota fiscal que tenha Série, clique para cadastrar o Instrumento de Cobrança e deixe a extensão preencher a tela do Contratos.gov.br.
 E: O preenchimento vai até o fim (Série, itens, empenho, datas), mesmo passando de 1 minuto, e mostra a janela com o resultado; não aparece "Não consegui preencher" ("não respondeu" ou "Receiving end does not exist"). O console mostra "preenchimento do Instrumento de Cobrança levou N s". Nada é salvo sozinho.
+
+### T397 – Nota de material: produtos lidos no SEI (v0.47.0)
+F: No SEI, abra um processo com nota de material (ateste "Ateste Fatura Materiais") de contrato comum, por exemplo a nota da C M S MATOS. Abra o console (F12 > Console) e clique para cadastrar o Instrumento de Cobrança.
+E: O console mostra "Extensão IFTO: Instrumento de Cobrança, nota de material …: 2 produto(s) lido(s) do DANFE – 2.859,00 × 20,05 = 57.322,95; 7.210,00 × 12,05 = 86.880,50; contrato comum (uma linha por produto)".
+
+### T398 – Cadastro do Instrumento de Cobrança com uma linha por produto da nota (v0.47.0) (Crítico)
+F: Com a mesma nota do T397, deixe a extensão preencher a tela de cadastro do Contratos.gov.br. Não salve.
+E: A aba Itens tem 2 linhas do item: 2859 × R$ 20,05 = R$ 57.322,95 e 7210 × R$ 12,05 = R$ 86.880,50, as duas com País "Não se aplica"; a soma é R$ 144.203,45 (valor da nota). A janela da extensão mostra em verde "Item: 2 linha(s), uma por produto da nota" e em amarelo "valor unitário da nota (R$ 12,05) menor que o do contrato (R$ 20,05): usei o da nota". Nada é salvo sozinho.
+
+### T399 – Nota de material que não divide o item (v0.47.0)
+F: Se tiver: (a) nota de material de contrato do tipo Empenho; (b) nota de material de contrato com mais de um item; (c) nota escaneada (PDF só com imagem). Deixe a extensão preencher o cadastro de cada uma. Não salve.
+E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes, com o aviso amarelo "a nota tem N produtos: divida o item à mão". (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".

@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done (v0.47.0, 03/12/2026), waiting for the user's tests
 - **Requested on:** 03/12/2026 · **Deadline or priority:** next round (user is testing the IC now)
 - **Planned version:** 0.47.0
 
@@ -42,10 +42,13 @@ None open (all answered in the chat on 03/12/2026).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rules in `comum/instrumento-cobranca.js`: `produtosDaNota(itens)` reads the DANFE product rows (quantity, unit, total, discount) from positioned text; `planoDosItens(produtos, notaValor, unitarioDoContrato)` returns rows or the reason not to fill (D3, D5–D7); `contratoTipoEmpenho(contrato)` (D2). Automated tests with the two samples in `ferramentas-de-teste/notas-fiscais/` turned into anonymous fixtures. Test: `npm test`.
-- [ ] Stage 2 – SEI side: for a material ateste, reads the products with the invoice and puts them, the ateste type and the contract type in the pacote; console lines. Test: console on the SEI shows the products read for the test invoice.
-- [ ] Stage 3 – Contratos.gov.br side: for a regular contract with one item, compares with the unit value the site fills, copies the row with `copy-item`, fills each row, checks the sum against the invoice (D6), warnings in the result window; other cases as today. Test: fill the C M S MATOS invoice (2 rows) and see the window; never saves.
+- [x] Stage 1 – Pure rules in `comum/instrumento-cobranca.js`: `produtosDaNota(itens)` reads the DANFE product rows (quantity, unit, total, discount) from positioned text; `planoDosItens(produtos, notaValor, unitarioDoContrato)` returns rows or the reason not to fill (D3, D5–D7); `contratoTipoEmpenho(contrato)` (D2). Automated tests with the two samples in `ferramentas-de-teste/notas-fiscais/` turned into anonymous fixtures. Test: `npm test`.
+- [x] Stage 2 – SEI side: for a material ateste, reads the products with the invoice and puts them, the ateste type and the contract type in the pacote; console lines. Test: console on the SEI shows the products read for the test invoice.
+- [x] Stage 3 – Contratos.gov.br side: for a regular contract with one item, compares with the unit value the site fills, copies the row with `copy-item`, fills each row, checks the sum against the invoice (D6), warnings in the result window; other cases as today. Test: fill the C M S MATOS invoice (2 rows) and see the window; never saves.
 
 ## 7. Manual tests
+
+T397 (stage 2), T398 (stage 3, critical), T399 (stage 3, other cases). Found while coding: the site reads the quantity with `parseFloat`, so it is written without thousands dot ("2859"); the contract's unit value comes from the hidden field `contratofaturasitem[0][valorunitario]` ("20.05").
+
 
 Each stage's tests go to `TESTES-PENDENTES.md` (numbers T…, in Portuguese). Stage 3 test is **critical** (writes on the official screen, without saving).

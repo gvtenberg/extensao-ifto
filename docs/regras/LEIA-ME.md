@@ -6,6 +6,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 
 | File | Subject |
 | --- | --- |
+| `ic-produtos-da-nota.md` | IC of a material invoice in a regular contract: one item row per DANFE product, sums checked |
 | `contratos-empenho-material.md` | Material invoice: contract of type Empenho on Contratos.gov.br (search by empenho, modal, Minutas de empenho) |
 | `geral.md` | Browsers, login and spreadsheet access, installation, costs |
 | `sei.md` | IFTO SEI: version, login and signing, tree and buttons |

@@ -1209,7 +1209,20 @@
     const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
     const empenho = (nota.ateste && nota.ateste.empenhos[0]) || regras.empenhosDoTexto(texto)[0] || ''
     const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
+    // v0.47.0 (spec ic-produtos-da-nota, etapa 2, D1–D2): nota de material: produtos do DANFE (mesma leitura do PDF,
+    // já guardada) para uma linha do item por produto; contrato do tipo Empenho fica como antes.
+    const material = Boolean(nota.ateste && nota.ateste.material)
+    const tipoEmpenho = material && regrasIc.contratoTipoEmpenho(contrato)
+    let produtos = null
+    if (material) {
+      const leitura = await passo('ler os produtos da nota', () => leituraDoDocumento(nota))
+      produtos = leitura ? regrasIc.produtosDaNota(leitura.itens) : []
+      console.log(`Extensão IFTO: Instrumento de Cobrança, nota de material ${nota.numeroIc || nota.numero || '?'}: ${produtos.length} produto(s) lido(s) do DANFE${produtos.length ? ' – ' + produtos.map(produto => `${produto.quantidade} × ${produto.unitario} = ${produto.total}${produto.desconto && produto.desconto !== '0,00' ? ' (desconto ' + produto.desconto + ')' : ''}`).join('; ') : ''}; contrato ${tipoEmpenho ? 'do tipo Empenho (uma linha, como antes)' : 'comum (uma linha por produto)'}`)
+    }
     const pacote = regrasIc.montarPacote({
+      material,
+      tipoEmpenho,
+      produtos,
       processo: lida.numero,
       contratoId: contrato.id,
       nota: lido.nota,
@@ -1232,7 +1245,7 @@
     try {
       const lida = await arvoreDoTrecho()
       if (!lida) throw new Error('não consegui ler a árvore do processo')
-      pacote = await pacoteDoCadastro(nota, lida, contrato)
+      pacote = await pacoteDoCadastro(nota, lida, { ...contrato, viaEmpenho: true })
     } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
     if (pacote) await guardarPacote(pacote)
     await avisarAbertura(contrato.id, motivo)
