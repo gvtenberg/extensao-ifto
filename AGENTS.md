@@ -10,6 +10,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - **Every extension window that opens over a page must be movable** (user, asked many times; saved 02/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`ExtensaoIFTO.janelaMovel.tornarMovel`); buttons stay clickable and text stays selectable. New windows: movable from the first version. Detail in `docs/padrao-visual.md`.
 - **Every extension window must look alike, in a clean style** (user, 02/12/2026): same pieces in all of them (plain checkboxes, plain lists, no large on/off buttons or framed cards), so none looks like it is from another extension. Copy an existing window's pieces; detail in `docs/padrao-visual.md`.
+- **Closing a window stops its flow** (user, 03/12/2026): the ×, Esc, "Fechar" and "Cancelar" of any extension window that started something (a search, a task saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. New windows: `aoCancelar` in `janela.abrir`; detail in `docs/padrao-visual.md`.
 
 ## Language (12/11/2026)
 

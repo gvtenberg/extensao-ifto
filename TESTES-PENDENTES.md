@@ -883,10 +883,6 @@ E: Com a diferença, aparece uma pergunta listando o que está diferente; "Cance
 F: Abra as configurações da extensão, no cartão do Instrumento de Cobrança, digite no campo "UASGs do Contratos.gov.br": 158131 158336, 15833, 158131 e saia do campo. Feche e abra as configurações de novo.
 E: O campo guarda só "158131, 158336" (sem repetir e sem o número de 5 dígitos). Apagando tudo, o campo fica vazio.
 
-### T379 – "Trocar UASG" acha o contrato de outra UASG (v0.42.0)
-F: Entre no Contratos.gov.br com o site na UASG 158131 e, no SEI, use "Abrir Contratos.gov.br" de um processo cuja empresa tenha contrato só na UASG 158336. Quando aparecer "Não encontrei contrato da empresa… na UASG 158131", clique em "Trocar UASG".
-E: A janela mostra "Trocando para a UASG 158336…", a página recarrega, a janela volta com "UASG trocada para 158336. Procurando o contrato…" e mostra o contrato. No Console (F12) há linhas "Extensão IFTO: contratos, trocar UASG:".
-
 ### T380 – Janela da lista de contratos se arrasta e "Procurar novamente" (v0.42.0)
 F: Na janela da extensão sobre a lista de contratos, arraste-a pelo topo (onde está "Extensão IFTO"). Depois, com um CNPJ sem contrato, confira os botões.
 E: A janela se move e os botões continuam clicáveis. Os botões se chamam "Trocar UASG" e "Procurar novamente" (nunca "Procurar de novo").
@@ -896,7 +892,7 @@ F: Com um usuário que tenha mais de duas UASGs no "Mudar UG/UASG" do site (ou, 
 E: A lista mostra primeiro as UASGs do campo e depois as outras do site (sem a que o site está usando). Ao escolher, a troca acontece e a UASG escolhida passa a aparecer no campo das configurações. Com o campo vazio, ele continua vazio.
 
 ### T382 – Troca pela página "Mudar UG" quando a troca em segundo plano falha (v0.42.0)
-F: Abra o Console (F12 › Rede). Faça uma troca como no T379, deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UASG".
+F: Abra o Console (F12 › Rede). Faça uma troca pelo botão "Trocar UASG" (como no teste que já passou), deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UASG".
 E: O site abre sozinho a página "Mudar UG/UASG", a extensão escolhe a UASG e clica em "Alterar", a lista de contratos volta e a janela diz "UASG trocada para …" e procura de novo. No Console, a linha "usando a página Mudar UG, porque…" explica o motivo.
 
 ### T383 – Fechar a janela do Instrumento de Cobrança para o fluxo (v0.42.1)
