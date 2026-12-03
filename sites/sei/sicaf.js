@@ -1146,6 +1146,8 @@
   async function lerDadosDaNota (nota, lida) {
     const { texto, itens } = await leituraDoDocumento(nota)
     const dados = regrasIc.lerNotaParaIc(texto, itens)
+    // v0.47.2: qual valor foi lido (o bruto, sem os impostos, vale antes do total da fatura).
+    console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- número', dados.numero || '?', ', valor', dados.valor || '?', dados.origemDoValor === 'bruto' ? '(Bruto s/imp., antes dos impostos)' : '(total da nota)')
     const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
     // v0.41.2 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
     let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''

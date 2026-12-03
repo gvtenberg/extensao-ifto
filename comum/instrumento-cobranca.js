@@ -376,6 +376,11 @@
     }
     return ''
   }
+  // v0.47.2: valor bruto, antes dos impostos ("Bruto s/imp. 4.455,65="), nas faturas de passagens aéreas.
+  function valorBruto (texto) {
+    const achado = /BRUTO\s*S\s*\/\s*IMP\.?\s*:?\s*(?:R\$\s*)?((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})/i.exec(String(texto || '').replace(/\s+/g, ' '))
+    return achado ? achado[1] : ''
+  }
   // v0.41.0 (correção): leitura pela posição na página. O pdf.js entrega os pedaços de texto fora de ordem em muitas
   // faturas; com as coordenadas de cada pedaço ({ t, x, y, w, h, p }), o valor de um campo é o que está logo abaixo
   // do rótulo (mesma coluna) ou logo à direita dele, na mesma linha.
@@ -448,8 +453,11 @@
     const referencia = doTexto && doTexto.origem === 'periodo' ? doTexto : posicao.referencia || doTexto
     // Fatura: a posição vale primeiro (cada empresa tem seu modelo); NFS-e e NF-e: as regras do texto, que já conhecem os modelos.
     const naoZero = valor => (centavos(valor) || 0) > 0 ? valor : ''
-    const valor = modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor)
-    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor }
+    // v0.47.2 (usuário, 03/12/2026): fatura de passagens aéreas (Corp Travel): o "TOTAL DA FATURA" é o líquido, sem os
+    // impostos ("KANDIR"); vale o bruto, "Bruto s/imp. 4.455,65=".
+    const bruto = modelo === 'fatura' ? naoZero(valorBruto(texto)) : ''
+    const valor = bruto || (modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor))
+    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total' }
     nota.faltando = [!emissao && 'data de emissão', !numero && 'número', !referencia && 'mês de referência', !valor && 'valor'].filter(Boolean)
     if (modelo === 'nfe' && !nota.chave) nota.faltando.push('chave de acesso')
     return nota

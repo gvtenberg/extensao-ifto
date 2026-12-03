@@ -968,3 +968,7 @@ E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes
 ### T400 – Número da fatura cujo nome no SEI parece um ano (v0.47.1)
 F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126) e clique para cadastrar o Instrumento de Cobrança.
 E: A lista mostra "Nota 2094" e "Nota 2126" (antes mostrava "Nota 1" para a 2094), sem aviso amarelo de número diferente do nome no SEI.
+
+### T401 – Valor bruto da fatura de passagens aéreas (v0.47.2)
+F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126), abra o console (F12 > Console) e clique para cadastrar o Instrumento de Cobrança de cada fatura. Não salve.
+E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (antes vinham 4.299,28 e 3.145,02). O console mostra "Extensão IFTO: Instrumento de Cobrança, nota 2094 - número 2094 , valor 4.455,65 (Bruto s/imp., antes dos impostos)".

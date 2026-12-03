@@ -397,6 +397,16 @@ test('instrumento de cobrança (4a): Fatura e NFS-e nacional (período em datas)
   assert.deepEqual([nacional.numero, nacional.emissao, nacional.valor, ic.referenciaEmTexto(nacional.referencia)], ['121', '03/11/2026', '3.589,00', '10/2026'])
 })
 
+test('instrumento de cobrança (v0.47.2): fatura de passagens aéreas vale o "Bruto s/imp.", não o líquido', () => {
+  const resumo = (numero, liquido, bruto) => `${FATURA.replace(/2094/g, numero).replace(/4\.299,28/g, liquido)}
+RESUMO : TARIFA 3.161,08+ TAXA 98,36+ -------------- Bruto s/imp. ${bruto}= -------------- KANDIR-TAR 107,48- KANDIR-TX 6,94- -------------- Líquido ${liquido}= Página 1`
+  const a = ic.lerNotaParaIc(resumo('2094', '4.299,28', '4.455,65'))
+  const b = ic.lerNotaParaIc(resumo('2126', '3.145,02', '3.259,44'))
+  assert.deepEqual([a.numero, a.valor, a.origemDoValor], ['2094', '4.455,65', 'bruto'])
+  assert.deepEqual([b.numero, b.valor, b.origemDoValor], ['2126', '3.259,44', 'bruto'])
+  assert.equal(ic.lerNotaParaIc(FATURA).origemDoValor, 'total')
+})
+
 test('instrumento de cobrança (4a): número da NFS-e nacional pela chave (com e sem o ano de Palmas)', () => {
   assert.equal(ic.numeroDaChaveNfse('17210001213019295000270202600000123826110371271676'), '1238')
   assert.equal(ic.numeroDaChaveNfse('52188051203817702000150000000085856526115850200990'), '858565')
