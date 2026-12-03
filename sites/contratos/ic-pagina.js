@@ -2,7 +2,7 @@
 // dentro da página do Contratos.gov.br (world MAIN, posto pelo fundo com scripting.executeScript, junto com
 // comum/conferir-documento.js e comum/instrumento-cobranca.js). Só no MAIN dá para falar com o jQuery, o select2 e
 // o flatpickr do site. NUNCA salva: só preenche; a pessoa confere e clica no botão de criar do site.
-// Devolve { itens: [{ campo, nome, ok, nivel, motivo }], escolhidos: { item, empenho } }.
+// Devolve { itens: [{ campo, nome, ok, nivel, motivo }], escolhidos: { item } }.
 (function (raiz) {
   const regras = raiz.ExtensaoIFTO.instrumentoCobranca
   const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
@@ -107,7 +107,7 @@
 
   async function preencher (plano, arquivo) {
     const itens = []
-    const escolhidos = { item: '', empenho: '' }
+    const escolhidos = { item: '' }
     const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => itens.push({ campo: nomeDoCampo, nome, ok, nivel, motivo })
     const texto = (rotulo, nome, valor) => anotar(rotulo, nome, valor ? escreverTexto(nome, valor) : false, valor ? 'o site não aceitou o valor' : 'não consegui ler da nota')
     const lista = (rotulo, nome, procurado) => {
@@ -166,18 +166,21 @@
       let busca = { achou: false, textos: [] }
       let motivo = `não há empenho de ${anos.join(', ').replace(/, (?=[^,]*$)/, ' nem ')} ${doCampus} neste contrato: escolha o empenho certo`
       if (plano.empenho) {
-        busca = await escolherNaBusca(nomeEmpenho, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho), regras.empenhoLongo(plano.empenho))
-        motivo = `o empenho ${plano.empenho} não está na lista do site`
+        // v0.41.1 (usuário, 03/12/2026): JAMAIS escolher sozinha empenho de outra UG, nem o escrito na nota.
+        busca = await escolherNaBusca(nomeEmpenho, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho) && regras.empenhoDoCampus(textoOpcao), regras.empenhoLongo(plano.empenho))
+        motivo = busca.textos.some(textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho)) ? `o empenho ${plano.empenho} da nota não é ${doCampus}: escolha o empenho certo` : `o empenho ${plano.empenho} não está na lista do site`
       } else {
         for (const ano of anos) {
           busca = await escolherNaBusca(nomeEmpenho, (textoOpcao, quantos, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }, ano + 'NE')
           if (busca.achou) break
-          if (regras.empenhosDoAno(busca.textos, ano).length > 1) { motivo = `há mais de um empenho de ${ano} ${doCampus}: escolha o certo (a extensão guarda a escolha)`; break }
+          if (regras.empenhosDoAno(busca.textos, ano).length > 1) { motivo = `há mais de um empenho de ${ano} ${doCampus}: escolha o da nota`; break }
         }
       }
-      anotar('Empenho', nomeEmpenho, busca.achou, motivo)
       if (busca.achou) {
-        escolhidos.empenho = regras.normalizarEmpenho(busca.texto)
+        // v0.41.1 (usuário, 03/12/2026): o aviso diz de que ano é o empenho; de ano anterior (restos a pagar) pede conferência.
+        const anoAchado = regras.normalizarEmpenho(busca.texto).slice(0, 4)
+        const atual = anoAchado === anos[0]
+        anotar(`Empenho de ${anoAchado}${atual ? '' : ' (restos a pagar)'}`, nomeEmpenho, true, atual ? '' : `não é do ano atual (${anos[0]}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')
         const saldo = regras.saldoDoEmpenho(busca.texto)
         const alvo = regras.centavos(plano.valor)
         // v0.41.1 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; escolhe mesmo assim e avisa com os valores.
@@ -187,7 +190,7 @@
         const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
         anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1 && escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0]), opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
         anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', escreverTexto('contratofaturasempenhos[0][valorref]', plano.valor), 'o site não aceitou o valor')
-      }
+      } else anotar('Empenho', nomeEmpenho, false, motivo)
     } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
 
     // Tributações e Liquidação
