@@ -16,6 +16,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `sicaf.md` | Automatic SICAF: goal, settings and units, invoices without SICAF, invoice × ateste check |
 | `sicaf-busca.md` | SICAF search; Sicaf/Consulta/Anexo in the SEI |
 | `sicaf-cnpj.md` | Documents for a selected CNPJ |
+| `folha-encaminhamento.md` | Folha de Encaminhamento filled by the extension: button, data and rules, task for the editor, never saves |
 | `contratos-trocar-uasg.md` | Contratos.gov.br: switch UASG when the CNPJ search finds no contract |
 | `compras-ifto.md` | Compras IFTO pieces into the SEI (CCL): site and permission, message format, list of pieces, type, access level, create, fill and save (never sign) |
 | `conferir-documento.md` | Checking SEI documents: process number, before signing, timbre and footer, date, switches |

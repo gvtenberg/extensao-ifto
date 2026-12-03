@@ -18,6 +18,13 @@
 
   barra.botao('folha-encaminhamento', { texto: TITULO, titulo: 'Preparar a próxima Folha de Encaminhamento com os dados da nota, do ateste, do Sicaf, da Consulta e do empenho', ordem: 17, aoClicar: () => abrir() })
 
+  // v0.44.0 (etapa 4): último passo do fluxo Sicaf + Consulta (+ Anexo): a janela de inclusão (sei-pedidos.js) oferece
+  // "Criar Folha de Encaminhamento" quando incluiu o Sicaf e a Consulta (só aparece na CGOC, onde este código roda).
+  ExtensaoIFTO.folhaEncaminhamentoPasso = {
+    quer: itens => (itens || []).some(item => item.tipo === 'Sicaf') && (itens || []).some(item => item.tipo === 'Consulta'),
+    abrir: () => abrir()
+  }
+
   const apagarTarefa = () => navegador.storage.local.remove(regras.CHAVE_TAREFA)
   let janelaAberta = null
 
@@ -44,6 +51,12 @@
   async function preparar (aberta) {
     let lida = seiPedidos.arvoreAberta()
     if (!lida) throw new Error('Não consegui ler a árvore do processo. Abra um processo e espere a árvore aparecer.')
+    // v0.44.0 (etapa 4): logo depois de incluir Sicaf e Consulta a árvore da tela pode ser a de antes; lê de novo no SEI.
+    const endereco = document.getElementById('ifrArvore').getAttribute('src')
+    if (endereco) {
+      const nova = await seiPedidos.pedir(endereco).then(pagina => ExtensaoIFTO.sei.lerArvore(pagina.html)).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
+      if (nova && nova.idProcesso === lida.idProcesso) lida = { ...lida, documentos: nova.documentos }
+    }
     let documentos = lida.documentos
     const ehFolha = doc => sicaf.tipoNaArvore(doc.rotulo) === 'folha'
     // Processo longo: sem Folha na pasta aberta, abre as pastas de antes (como o Sicaf faz).

@@ -922,3 +922,29 @@ E: O quadro diz "Falta criar o contrato do tipo Empenho"; a janela "Minutas de E
 ### T389 – Empenho que não está na janela: página Minutas de empenho (v0.45.0)
 F: Repita o T387 com um empenho de material de Palmas que ainda não foi definido como substitutivo. No quadro, clique em "Abrir Minutas de empenho"; siga o que o quadro pedir e volte à lista.
 E: A página "Minutas de empenho" pesquisa o empenho, fica só com a linha da Unidade Emitente "158336 - IFTO/CAMPUS PALMAS", abre o menu dele e destaca "Definir substitutivo de contrato" (a extensão não clica). Depois de você definir, o quadro diz "Substitutivo de contrato definido" e "Voltar à lista de contratos" leva à janela do T388. Com um número que não existe, o quadro diz "Empenho não encontrado".
+
+## Folha de Encaminhamento preenchida pela extensão
+
+### T390 – Botão e janela da Folha de Encaminhamento (v0.44.0)
+F: Na CGOC, abra um processo de serviço que tenha, depois da última Folha, a nota, o ateste, o Sicaf e a Consulta. Clique em "Folha de Encaminhamento" na barra da extensão (Console aberto, F12).
+E: A janela lista a nota (número, empresa em maiúsculas, data de emissão), o ateste, o Sicaf, a Consulta e o empenho, com os números SEI certos; avisos amarelos só para o que faltar. Nada é criado. A janela se move; ×, Esc e Cancelar fecham sem deixar nada. No Console há "Extensão IFTO: Folha de Encaminhamento: dados lidos".
+
+### T391 – Criar a Folha: cópia da última com a tabela nova, sem salvar (v0.44.0) (Crítico)
+F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela e a data. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
+E: O SEI cria a cópia e abre o editor; aparece "Folha preenchida pela extensão" e a tabela tem uma linha por nota: empresa em negrito + "Executado:" + data, número da nota (nota longa como 2026000001800 vira 2026-1800) com o link da nota, competência, links do ateste, Sicaf e Consulta e o empenho. Os links aparecem como links do SEI e continuam links depois de Salvar. A data é a de hoje e o Assunto é o da Folha antiga. Nada foi salvo nem assinado pela extensão. Ctrl+Z desfaz.
+
+### T392 – Competência, empenho e cabeçalho da Consulta (v0.44.0)
+F: Repita o T391 em três casos: (a) empresa igual à da última Folha; (b) empresa diferente; (c) empenho diferente do da última Folha; (d) processo com Consulta do TCU em vez do Simples.
+E: (a) competência = mês seguinte ao da Folha antiga; (b) mês anterior à emissão da nota; (c) aviso amarelo sobre o Assunto e o link do empenho achado na árvore (sem ele, número sem link e aviso); (d) o cabeçalho da coluna vira "CONSULTA TCU". Com duas notas, a Folha tem duas linhas.
+
+### T393 – Fechar a janela da duplicação para o fluxo (v0.44.0)
+F: Clique em "Criar Folha de Encaminhamento" e, na janela "Duplicar documento", clique em Cancelar (ou ×) antes de o editor abrir. Depois abra por conta própria outro documento no editor.
+E: Nada é preenchido no editor aberto depois e no Console não há "cópia achada no editor". Com mais de 10 minutos sem usar, a tarefa também deixa de valer.
+
+### T394 – Último passo do Sicaf + Consulta + Anexo (v0.46.0)
+F: Num processo de serviço, selecione o CNPJ de uma nota e inclua Sicaf, Consulta e Anexo pela janela de inclusão.
+E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento"; ao clicar, a janela da Folha já lista o Sicaf e a Consulta recém-incluídos. Sem Sicaf ou sem Consulta entre os documentos incluídos, o botão não aparece e a janela fecha como antes.
+
+### T395 – Processo sem Folha: modelo de outro processo (v0.46.0)
+F: Num processo sem nenhuma Folha de Encaminhamento, abra "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento". Confira o formulário do SEI e salve.
+E: O formulário do documento novo abre com o tipo Folha de Encaminhamento e o outro documento como modelo (a extensão não salva sozinha, pois não lê o cadastro de outro processo). Depois de salvar, o editor abre com a tabela preenchida e o aviso amarelo para trocar o Assunto.

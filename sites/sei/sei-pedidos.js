@@ -418,6 +418,17 @@
     if (incluidos.length) abrirIncluido(lida, salvos).catch(() => {})
     const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.documentosPagamento.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
+    // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
+    // Encaminhamento (a pessoa clica; nada é criado sozinho).
+    const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
+    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens)) {
+      aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
+      aberta.trocarBotoes([
+        { texto: 'Fechar', aoClicar: j => j.fechar() },
+        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { j.fechar(); passoFolha.abrir() } }
+      ])
+      return
+    }
     if (!erro && incluidos.length === itens.length) {
       aberta.fechar()
       ExtensaoIFTO.janela.mensagemRapida(feitos)
