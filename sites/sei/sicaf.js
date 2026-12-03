@@ -88,17 +88,27 @@
 
   // v0.40.0 (spec documentos-do-cnpj, D8, D12): o documento onde o CNPJ foi selecionado (ateste ou nota), as notas
   // dele e o nome da empresa. Sem processo aberto ou outro documento: { tipo: 'outro', notas: [] }.
+  // v0.41.1 (correção, usuário 02/12/2026, processo 23236.021969/2024-31): CNPJ selecionado no ateste = os dados da
+  // nota vêm do próprio texto do ateste (número e número SEI), sem ler o ateste de novo no SEI e sem precisar dele na
+  // árvore aberta. As pastas anteriores só são abertas quando a nota do ateste não está na árvore já lida.
   async function lerSelecao (contexto, cnpj) {
     try {
       const lida = await arvoreDoTrecho()
       if (!lida) return { tipo: 'outro', notas: [], nome: '' }
       const doc = regras.documentoDoEndereco(lida.documentos, contexto.endereco)
+      const tipo = doc ? regras.tipoNaArvore(doc.rotulo) : null
       let itens = []
-      if (doc && regras.tipoNaArvore(doc.rotulo) === 'ateste') {
-        itens = await lerAteste(doc)
-        if (!itens.length) itens = regras.lerAteste(contexto.textoDoDocumento)
+      if (tipo === 'ateste' || !doc) itens = regras.lerAteste(contexto.textoDoDocumento).filter(item => item.notas.length)
+      if (tipo === 'ateste' && !itens.length) itens = await lerAteste(doc)
+      let selecao = regras.notasDaSelecao(lida.documentos, doc, cnpj, itens)
+      if (selecao.notas.some(nota => !nota.link)) {
+        const completa = await comPastasAnteriores(lida)
+        if (completa.documentos.length > lida.documentos.length) {
+          const docCompleto = doc ? completa.documentos.find(outro => outro.id === doc.id) || doc : regras.documentoDoEndereco(completa.documentos, contexto.endereco)
+          selecao = regras.notasDaSelecao(completa.documentos, docCompleto, cnpj, itens)
+          return { ...selecao, jaTem: regras.jaTemNoTrecho(completa.documentos, selecao) }
+        }
       }
-      const selecao = regras.notasDaSelecao(lida.documentos, doc, cnpj, itens)
       // Etapa 3 (D13): Sicaf e Consultas já no trecho do ateste (ou da nota), pelo nome.
       return { ...selecao, jaTem: regras.jaTemNoTrecho(lida.documentos, selecao) }
     } catch (erro) {
@@ -175,7 +185,9 @@
       if (!campoSei.value.trim()) return erro('Digite o número SEI da nota ou fatura.')
       const lida = await arvoreDoTrecho()
       if (!lida) return erro('Abra o processo da nota para incluir o Instrumento de Cobrança.')
-      const nota = regras.notaPeloNumeroSei(lida.documentos, campoSei.value)
+      let nota = regras.notaPeloNumeroSei(lida.documentos, campoSei.value)
+      // v0.41.1 (correção): nota numa pasta anterior.
+      if (!nota) nota = regras.notaPeloNumeroSei((await comPastasAnteriores(lida)).documentos, campoSei.value)
       if (!nota) return erro('Não achei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
       if (nota.naoENota) return erro('O documento ' + campoSei.value.trim() + ' não é uma nota fiscal nem uma fatura.')
       return [nota]
@@ -425,11 +437,16 @@
   // processo (D24), pelo número da nota (D12, D26). Achou: nota.ic (PDF da página "Visualizar"); não: nota.icErro.
   // soEstes: só estes contratos (botão "Instrumento de Cobrança", contrato já escolhido).
   async function buscarIcs (fornecedores, processo, soEstes = null, { cadastrar = true } = {}) {
+    // v0.41.0 (usuário, 02/12/2026): empresa com 2 ou mais contratos no processo: a pessoa diz antes de qual contrato é
+    // cada nota (ou "Não sei", que procura em todos, como antes). Não fica guardado: cada nota tem um número diferente.
+    const escolhidos = soEstes ? new Map() : await escolherContratos(fornecedores, processo)
+    if (!escolhidos) return
     const porContrato = new Map()
     for (const fornecedor of fornecedores) {
       for (const nota of fornecedor.notas || []) {
         if (nota.anexoFeito || nota.ic) continue
-        const contratos = soEstes || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
+        delete nota.icSemContrato // v0.41.1: de uma busca anterior, antes de o contrato ser salvo
+        const contratos = soEstes || escolhidos.get(nota.id) || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
         // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
         if (!contratos.length) { nota.icErro = 'Este processo ainda não tem contrato ligado a ele.'; nota.icSemContrato = { processo, cnpj: fornecedor.cnpj }; continue }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
@@ -481,6 +498,59 @@
     }
     if (cadastrar) await cadastrarFaltantes(todas)
     else if (abaLivreIc != null) { pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null }
+  }
+  // Janela "De qual contrato é cada nota?": só as notas com 2 ou mais contratos possíveis. Devolve Map nota → [contrato]
+  // (só as escolhidas; "Não sei" fica de fora e procura em todos) ou null se a pessoa cancelar.
+  function escolherContratos (fornecedores, processo) {
+    const perguntas = []
+    for (const fornecedor of fornecedores) {
+      for (const nota of fornecedor.notas || []) {
+        if (nota.anexoFeito || nota.ic || !nota.numeroIc) continue
+        const contratos = regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
+        if (contratos.length < 2) continue
+        const lista = criar('select', {}, [
+          criar('option', { value: '', textContent: 'Escolha o contrato…' }),
+          ...contratos.map((contrato, posicao) => criar('option', { value: String(posicao), textContent: regrasIc.nomeParaEscolha(contrato) })),
+          criar('option', { value: 'todos', textContent: 'Não sei: procurar em todos' })
+        ])
+        perguntas.push({ nota, contratos, lista })
+      }
+    }
+    if (!perguntas.length) return Promise.resolve(new Map())
+    const aviso = criar('p', { className: 'aviso amarelo', hidden: true, textContent: 'Escolha o contrato de cada nota (ou "Não sei: procurar em todos").' })
+    return new Promise(resolve => {
+      let respondeu = false
+      const responder = valor => { if (!respondeu) { respondeu = true; resolve(valor) } }
+      janela.abrir({
+        titulo: 'De qual contrato é cada nota?',
+        conteudo: [
+          criar('p', { textContent: 'A empresa tem mais de um contrato neste processo. Escolha o contrato de cada nota: a extensão procura o Instrumento de Cobrança só nele.' }),
+          // Uma nota por bloco: número em cima, nome no SEI embaixo (menor) e a lista na largura toda (02/12/2026:
+          // lado a lado, o nome ficava espremido, uma letra por linha).
+          ...perguntas.map(({ nota, lista }) => criar('label', { className: 'nota-contrato' }, [
+            criar('strong', { textContent: `Nota ${nota.numeroIc}` }),
+            nota.rotulo ? criar('span', { className: 'apoio', textContent: nota.rotulo }) : null,
+            lista
+          ])),
+          aviso
+        ],
+        aoFechar: () => responder(null),
+        botoes: [
+          { texto: 'Cancelar', aoClicar: j => { responder(null); j.fechar() } },
+          {
+            texto: 'Procurar',
+            tipo: 'principal',
+            aoClicar: j => {
+              if (perguntas.some(({ lista }) => !lista.value)) { aviso.hidden = false; return }
+              const escolhidos = new Map()
+              for (const { nota, contratos, lista } of perguntas) if (lista.value !== 'todos') escolhidos.set(nota.id, [contratos[Number(lista.value)]])
+              responder(escolhidos)
+              j.fechar()
+            }
+          }
+        ]
+      })
+    })
   }
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
@@ -568,15 +638,41 @@
     const { processo, cnpj } = nota.icSemContrato
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
     botao.addEventListener('click', async () => {
+      // v0.41.1 (usuário, 02/12/2026): a janela não se redesenha; se o contrato foi salvo depois que ela abriu, o
+      // clique faz o mesmo que "Cadastrar": procura a nota no contrato e abre o cadastro preenchido (antes procurava
+      // o CNPJ de novo).
+      const salvos = regrasIc.contratosDaNota(opcoes.contratosIc, processo, cnpj)
+      if (salvos.length) {
+        botao.disabled = true
+        delete nota.icErro
+        // v0.41.1 (correção, usuário 02/12/2026): janela sem nada mais para incluir fica inútil (a busca abre a dela
+        // e o cadastro segue no site): fecha. Com SICAF ou Simples para incluir, fica aberta e só troca o aviso.
+        const daJanela = janelaDoResultado && janelaDoResultado.corpo.contains(paragrafo) ? janelaDoResultado : null
+        if (daJanela && !daJanela.temItens) daJanela.fechar()
+        await buscarIcs([{ cnpj, notas: [nota] }], processo)
+        if (paragrafo.isConnected) paragrafo.replaceWith(...linhasDoIc({ notas: [nota] }))
+        return
+      }
       await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, quando: Date.now() } })
       // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
       const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
       if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
     })
-    return criar('p', { className: 'aviso amarelo' }, [
-      `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `,
-      botao
-    ])
+    const texto = document.createTextNode(`Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
+    const paragrafo = criar('p', { className: 'aviso amarelo' }, [texto, botao])
+    // v0.41.1 (correção, usuário 02/12/2026): contrato salvo no site com esta janela aberta = o aviso muda na hora
+    // (antes continuava pedindo para abrir o Contratos.gov.br).
+    const aoMudar = (mudancas, area) => {
+      if (!paragrafo.isConnected && paragrafo.dataset.mostrado) { navegador.storage.onChanged.removeListener(aoMudar); return }
+      if (area !== 'local' || !mudancas.configuracoes) return
+      const contratos = regrasIc.contratosDaNota((mudancas.configuracoes.newValue || {}).contratosIc, processo, cnpj)
+      if (!contratos.length || botao.disabled) return
+      texto.textContent = `Nota ${nota.numeroIc || nota.numero || '?'}: contrato salvo. Clique para procurar a nota nele e abrir o cadastro do Instrumento de Cobrança. `
+      botao.textContent = 'Procurar a nota no contrato'
+    }
+    navegador.storage.onChanged.addListener(aoMudar)
+    requestAnimationFrame(() => { paragrafo.dataset.mostrado = '1' })
+    return paragrafo
   }
 
   // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
@@ -776,6 +872,8 @@
         }
       ]
     })
+    // v0.41.1: tem documentos para incluir (o botão "Abrir Contratos.gov.br" não fecha esta janela).
+    janelaDoResultado.temItens = true
   }
 
   if (!quadroArvore) return
@@ -791,7 +889,8 @@
   const botao = barra.botao(ID, { texto: 'Notas sem SICAF', titulo: '', ordem: 15, aoClicar: () => clicou() })
   const escreverNoBotao = texto => { botao.lastChild.textContent = ' ' + texto }
   // v0.18.0: o botão das notas só na CGOC com "Automática"; com "Sempre ligada" fica só o "Incluir SICAF".
-  const avisoLigado = () => regras.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica'
+  // v0.41.1 (usuário, 02/12/2026): na CGOC, "Sempre ligada" também mostra o aviso das notas (além do "Incluir SICAF").
+  const avisoLigado = () => regras.ehCgoc(unidade) && ['automatica', 'sempre'].includes(opcoes.incluirSicaf)
 
   // ---------- Leitura do processo ----------
   // O que já foi lido não é lido de novo (o documento não muda depois de assinado ou incluído).
@@ -810,7 +909,20 @@
   const lerAteste = doc => lerUmaVez('ateste' + doc.id, () => seiPedidos.pedir(doc.link).then(pagina => regras.lerAteste(regras.textoDoHtml(pagina.html)))).catch(() => [])
   // Texto do PDF (nota, Sicaf, Consulta); null quando não abriu.
   // v0.41.0: a leitura guarda também os pedaços com a posição (para as faturas do Instrumento de Cobrança).
-  const leituraDoDocumento = doc => lerUmaVez('leitura' + doc.id, () => seiPedidos.baixarPdf(doc.link).then(bytes => pdfTexto.lerPdf(bytes)))
+  // v0.41.0 (correção, 02/12/2026): documento de pasta antiga pode estar na árvore sem o endereço do arquivo (nota 9583
+  // do 23236.001586/2022-85, pasta 49): abre só a pasta dele no SEI (como o clique na pasta) e pega o endereço lá.
+  async function comEndereco (doc) {
+    if (doc.link) return doc
+    const lida = seiPedidos.arvoreAberta()
+    const pasta = Number(String(doc.pasta || '').replace('PASTA', '')) || null
+    console.warn('Extensão IFTO: documento sem o endereço do arquivo na árvore; abrindo a pasta dele.', { documento: doc.rotulo, pasta: doc.pasta || 'nenhuma' })
+    if (!lida) return doc
+    const aberta = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida, pasta)
+    const achado = aberta.documentos.find(outro => outro.id === doc.id && outro.link)
+    if (achado) doc.link = achado.link
+    return doc
+  }
+  const leituraDoDocumento = doc => lerUmaVez('leitura' + doc.id, () => comEndereco(doc).then(comLink => seiPedidos.baixarPdf(comLink.link)).then(bytes => pdfTexto.lerPdf(bytes)))
   const textoDoDocumento = doc => leituraDoDocumento(doc).then(leitura => leitura.texto)
   // CNPJs dentro do PDF do Sicaf ou da Consulta; null quando não abriu (aviso na janela).
   const cnpjsDoDocumento = doc => textoDoDocumento(doc).then(regras.acharCnpjs, erro => {
@@ -819,9 +931,11 @@
   })
 
   // v0.37.0: processo longo vem em pastas e só a última fica aberta; sem Folha à vista, o trecho pendente pode
-  // começar numa pasta fechada (notas 9852 e 9853 do 23236.017252/2025-76 ficavam de fora). Lê então a árvore
-  // com todas as pastas abertas (só leitura), uma vez por árvore; se o SEI não responder, fica a aberta.
+  // começar numa pasta fechada (notas 9852 e 9853 do 23236.017252/2025-76 ficavam de fora). Lê então as pastas
+  // fechadas de antes (até 2 desde a v0.41.0; antes eram todas), uma vez por árvore; se o SEI não responder, fica a aberta.
   let ultimaCompleta = null
+  // Árvore com as pastas de antes abertas (até 2); se o SEI não abrir, a mesma árvore.
+  const comPastasAnteriores = lida => ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).catch(() => lida)
   async function arvoreDoTrecho () {
     const lida = quadroArvore ? seiPedidos.arvoreAberta() : null
     if (!lida || !lida.linkAbrirPastas || lida.documentos.some(doc => regras.tipoNaArvore(doc.rotulo) === 'folha')) return lida
@@ -980,13 +1094,11 @@
     // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
     // depois da própria nota (o CNPJ confirma a empresa). A árvore lida antes da inclusão não a tem: sem nenhuma,
     // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não achei na Consulta").
-    const consultasDepoisDaNota = documentos => {
-      const posicao = documentos.findIndex(doc => doc.id === nota.id)
-      return (posicao >= 0 ? documentos.slice(posicao + 1) : regras.trechoPendente(documentos)).filter(doc => regras.tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
-    }
-    let consultas = consultasDepoisDaNota(lida.documentos)
-    if (!consultas.length) consultas = consultasDepoisDaNota(await arvoreDoSei(lida).catch(() => lida.documentos))
-    let motivoConsulta = consultas.length ? '' : 'não há documento "Consulta" com PDF depois da nota na árvore'
+    // Correção (02/12/2026): nota sem id na árvore ou Consulta fora do trecho: tenta as outras Consultas (regras.consultasDaNota).
+    let achadas = regras.consultasDaNota(lida.documentos, nota)
+    if (!achadas.depois.length) achadas = regras.consultasDaNota(await arvoreDoSei(lida).catch(() => lida.documentos), nota)
+    const consultas = [...achadas.depois, ...achadas.outras].slice(0, 6)
+    let motivoConsulta = consultas.length ? '' : 'não há documento "Consulta" com PDF na árvore'
     if (!raiz) motivoConsulta = 'não li o CNPJ da nota para achar a Consulta dela'
     for (const doc of raiz ? consultas : []) {
       const cnpjs = await cnpjsDoDocumento(doc)
@@ -999,7 +1111,7 @@
         : !cnpjs.length ? `não achei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
           : `o CNPJ de "${doc.rotulo}" é diferente do da nota`
     }
-    if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta)
+    if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta, { nota: nota.id, sei: nota.sei, depoisDaNota: achadas.depois.map(doc => doc.rotulo), outras: achadas.outras.map(doc => doc.rotulo) })
     return { motivoConsulta, ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }
   }
 
@@ -1034,7 +1146,7 @@
     }
     const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
     const empenho = (nota.ateste && nota.ateste.empenhos[0]) || regras.empenhosDoTexto(texto)[0] || ''
-    const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf(nota.link))))
+    const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
     const pacote = regrasIc.montarPacote({
       processo: lida.numero,
       contratoId: contrato.id,
@@ -1096,25 +1208,24 @@
       confirmouVermelho = 0
       alerta.hidden = true
       const botao = aberta && aberta.botoes[1]
-      // v0.40.0 (usuário, 01/12/2026): os 4 botões desligados = botão de buscar cinza, com o que fazer.
+      // v0.40.0 (usuário, 01/12/2026): as 4 caixas desmarcadas = botão de buscar cinza, com o que fazer.
       if (botao) { botao.textContent = algumaEscolha() ? textoDoBotao() : 'Ligue pelo menos um documento'; botao.className = algumaEscolha() ? 'acao principal' : 'acao'; botao.disabled = !marcadas().length || !algumaEscolha() }
     }
-    // v0.40.0 (usuário, 01/12/2026): só botões de ligar e desligar, sem explicação (quem usa já conhece).
-    const OPCOES = [['sicaf', 'SICAF'], ['simples', 'Simples\nNacional'], ['tcu', 'Consulta\nTCU'], ['anexo', 'Instrumento\nde Cobrança']]
+    // v0.41.1 (usuário, 02/12/2026): caixas de marcar iguais às da janela do CNPJ selecionado (antes, botões de ligar e
+    // desligar, de 01/12/2026): as janelas da extensão ficam parecidas (docs/padrao-visual.md).
+    const OPCOES = ['sicaf', 'simples', 'tcu', 'anexo'].map(chave => [chave, regras.NOMES_DOCUMENTOS_CNPJ[chave === 'anexo' ? 'ic' : chave]])
     // v0.40.0 (usuário, 01/12/2026): avisa quando os botões vieram da escolha guardada (some ao mudar um botão).
     const guardado = criar('p', { className: 'guardado', textContent: 'Guardado para este processo', hidden: !salvas || notas.tocadas.length > 0 })
-    const caixas = criar('div', { className: 'botoes-escolha' }, OPCOES.map(([chave, nome]) => {
-      const botao = criar('button', { type: 'button', className: 'escolher', textContent: nome })
-      botao.setAttribute('aria-pressed', String(Boolean(escolhas[chave])))
-      botao.addEventListener('click', () => {
-        escolhas[chave] = !escolhas[chave]
-        botao.setAttribute('aria-pressed', String(escolhas[chave]))
+    const caixas = criar('div', { className: 'caixas' }, [criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }), ...OPCOES.map(([chave, nome]) => {
+      const caixa = criar('input', { type: 'checkbox', checked: Boolean(escolhas[chave]) })
+      caixa.addEventListener('change', () => {
+        escolhas[chave] = caixa.checked
         if (!notas.tocadas.includes(chave)) notas.tocadas.push(chave)
         guardado.hidden = true
         aoMarcar()
       })
-      return botao
-    }))
+      return criar('label', { className: 'escolha' }, [caixa, ' ' + nome])
+    })])
     const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
     aberta = janela.abrir({
       titulo: regras.textoDoAviso(notas, { comIc: comIc() }),
@@ -1167,7 +1278,8 @@
     // umas 10 notas sem rolar; um clique em qualquer parte livre do cartão marca ou desmarca a nota.
     const cabeca = [criar('h2', { textContent: titulo }), botaoVerNota(nota)]
     const partes = [criar('div', { className: 'linha' }, cabeca)]
-    const cartao = criar('div', { className: 'cartao compacto' })
+    // v0.41.1 (usuário, 02/12/2026): nota em lista simples, sem moldura, como as notas da janela do CNPJ selecionado.
+    const cartao = criar('div', { className: 'cartao compacto lista' })
     if (aoMarcar) {
       const marca = criar('input', { type: 'checkbox', className: 'marcar', checked: nota.marcada, title: 'Marcada: entra na busca. Desmarcada: fica de fora.' })
       const mudar = () => { nota.marcada = marca.checked; cartao.classList.toggle('desmarcada', !marca.checked); aoMarcar() }

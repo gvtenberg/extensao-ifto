@@ -6,20 +6,49 @@
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const funcoes = []
 
-  // Documentos de pastas fechadas não vêm com a árvore: lê a árvore com todas as pastas abertas (só leitura).
-  async function arvoreCompleta (lida) {
-    if (!lida.linkAbrirPastas) return lida
-    const { html } = await ExtensaoIFTO.seiPedidos.pedir(lida.linkAbrirPastas)
-    const completa = ExtensaoIFTO.sei.lerArvore(html)
-    if (completa.idProcesso !== lida.idProcesso) return lida
-    return { ...lida, documentos: completa.documentos }
+  // Documentos de pastas fechadas não vêm com a árvore. v0.41.0 (usuário, 02/12/2026): "Abrir todas as Pastas"
+  // demorava muito nos processos grandes; agora abre só as pastas fechadas logo antes da aberta (até 2), uma por vez,
+  // com o mesmo pedido que o SEI faz ao clicar na pasta (só leitura). pasta: abrir só esta (número).
+  const PASTAS_ANTERIORES = 2
+  async function arvoreCompleta (lida, pasta = null) {
+    let documentoDaArvore
+    try { documentoDaArvore = document.getElementById('ifrArvore').contentDocument } catch (erro) { return lida }
+    if (!documentoDaArvore) return lida
+    const { sei, seiPedidos, documentosPagamento } = ExtensaoIFTO
+    const pastas = sei.lerPastas([...documentoDaArvore.scripts].map(script => script.textContent).join('\n'))
+    const numeros = pasta ? [pasta] : sei.pastasParaAbrir(Object.keys(pastas), lida.documentos.filter(doc => doc.link).map(doc => doc.pasta), PASTAS_ANTERIORES)
+    const campoArvore = documentoDaArvore.getElementById('hdnArvore')
+    let documentos = lida.documentos
+    for (const numero of numeros) {
+      if (!pastas[numero] || !pastas[numero].link) continue
+      const corpo = documentosPagamento.montarCorpo([['hdnPastaAtual', 'PASTA' + numero], ['hdnProtocolos', pastas[numero].protocolos], ['hdnArvore', campoArvore ? campoArvore.value : '']])
+      const { html } = await seiPedidos.pedir(pastas[numero].link, corpo)
+      if (!/infraArvoreNo\(/.test(html)) throw new Error(`o SEI não abriu a pasta ${numero} do processo`)
+      // A resposta da pasta pode vir com as aspas em código de página (&#39;, &quot;): o SEI a lê já convertida.
+      const texto = html.replace(/\r/g, '').replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"') + '\n'
+      // Documento que já estava na árvore sem o endereço do arquivo fica com o da pasta (nota 9583, 02/12/2026).
+      const daPasta = sei.lerArvore(texto).documentos.map(doc => documentos.find(outro => outro.id === doc.id && outro.link) || doc)
+      const semEndereco = daPasta.find(doc => !doc.link)
+      if (semEndereco) {
+        const posicao = texto.indexOf('"' + semEndereco.id + '"')
+        console.warn(`Extensão IFTO: a pasta ${numero} veio sem o endereço do arquivo de "${semEndereco.rotulo}". Trecho da resposta do SEI:`, texto.slice(Math.max(0, posicao - 60), posicao + 900).replace(/infra_hash=\w+/g, 'infra_hash=…'))
+      }
+      documentos = [...daPasta, ...documentos.filter(doc => !daPasta.some(outro => outro.id === doc.id))]
+    }
+    return { ...lida, documentos }
   }
   async function acharDocumento (id) {
     let lida = ExtensaoIFTO.seiPedidos.arvoreAberta()
     if (!lida) return null
     let documento = lida.documentos.find(doc => doc.id === id)
     if (!documento) {
-      lida = await arvoreCompleta(lida)
+      // O documento clicado está numa pasta que a pessoa abriu na árvore: abre só essa pasta.
+      let pasta = null
+      try {
+        const div = document.getElementById('ifrArvore').contentDocument.getElementById('anchor' + id).closest('[id^="divPASTA"]')
+        pasta = div ? Number(div.id.replace('divPASTA', '')) || null : null
+      } catch (erro) { pasta = null }
+      lida = await arvoreCompleta(lida, pasta)
       documento = lida.documentos.find(doc => doc.id === id)
     }
     return documento ? { lida, documento } : null

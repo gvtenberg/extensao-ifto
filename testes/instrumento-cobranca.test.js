@@ -129,19 +129,36 @@ test('instrumento de cobrança: linha da lista pelos cabeçalhos e busca da nota
   assert.equal(ic.lerLinhaDaLista(['c', 'u', 'f', 't', 'NF', '77', 'd', 'R$ 1,00', 'Pendente']).numero, '77')
 })
 
-test('instrumento de cobrança: PDF da página Visualizar (título, campos, tabelas em linhas, fonte; sem Ações)', () => {
-  const pares = [{ campo: 'Contrato:', valor: '00011/2022' }, { campo: 'Número:', valor: '1238' }, { campo: 'Empenhos:', valor: ['Número – Subelemento – Valor', '2026NE000013 – 03 - VIGILANCIA OSTENSIVA – R$ 42.705,02'] }, { campo: 'Repactuação:', valor: '' }, { campo: 'Ações', valor: '' }]
-  const paragrafos = ic.paragrafosDoIc(pares, { endereco: 'https://x/show', agora: new Date(2026, 11, 1, 9, 5) })
-  assert.equal(paragrafos[0].texto, 'Instrumento de Cobrança nº 1238 – Contrato 00011/2022')
-  assert.deepEqual(paragrafos[2].partes, [{ texto: 'Número: ', negrito: true }, { texto: '1238' }])
-  assert.deepEqual(paragrafos[3].partes, [{ texto: 'Empenhos:', negrito: true }])
-  assert.equal(paragrafos[5].partes[0].texto.trim(), '2026NE000013 – 03 - VIGILANCIA OSTENSIVA – R$ 42.705,02')
-  assert.deepEqual(paragrafos[6].partes[1], { texto: '–' })
-  assert.ok(!paragrafos.some(p => (p.partes || []).some(parte => /Ações/.test(parte.texto))))
-  assert.equal(paragrafos[paragrafos.length - 1].texto, 'Página "Visualizar" do Contratos.gov.br, lida em 01/12/2026 09:05 (https://x/show).')
+test('instrumento de cobrança: PDF igual à impressão da página Visualizar (cabeçalho, tabela, links) (v0.41.1)', async () => {
+  const pares = [
+    { campo: 'Contrato:', valor: '00011/2022' },
+    { campo: 'Número:', valor: '1238' },
+    { campo: 'Empenhos:', valor: '', tabela: { cabecalho: ['Número', 'Subelemento', 'Valor'], linhas: [['2026NE000013', '03 - VIGILANCIA OSTENSIVA', 'R$ 42.705,02']] } },
+    { campo: 'Mês / Ano Referência:', valor: ['10 / 2026 - R$ 42.705,02'] },
+    { campo: 'Arquivo do Instrumento do Cobrança:', valor: 'Baixar Arquivo', links: [{ texto: 'Baixar Arquivo', endereco: 'https://x/nota.pdf' }] },
+    { campo: 'Ações', valor: '' }
+  ]
+  const opcoes = { endereco: 'https://x/2532566/show', editar: 'https://x/2532566/edit', lista: 'https://x/lista', cabecalho: ['FULANO - UASG: 158131', 'CNPJ: 10742006000198 - Órgão: 26424'] }
+  const paragrafos = ic.paragrafosDoIc(pares, opcoes)
+  assert.equal(paragrafos[0].texto, 'FULANO - UASG: 158131')
+  assert.equal(paragrafos[2].texto, 'Instrumentos de cobrança')
+  assert.equal(paragrafos[3].partes[0].link, 'https://x/lista')
+  assert.deepEqual(paragrafos[4].colunas.map(c => c.partes[0].texto), ['Contrato:', '00011/2022'])
+  assert.equal(paragrafos[4].fundo, '0.95 0.95 0.95')
+  assert.equal(paragrafos[5].fundo, '')
+  assert.deepEqual(paragrafos[6].colunas.map(c => (c.partes[0] || {}).texto), ['Empenhos:', 'Número', 'Subelemento', 'Valor'])
+  assert.deepEqual(paragrafos[7].colunas.map(c => (c.partes[0] || {}).texto), [undefined, '2026NE000013', '03 - VIGILANCIA OSTENSIVA', 'R$ 42.705,02'])
+  assert.deepEqual(paragrafos[8].colunas[1].partes[0].texto, '10 / 2026 - R$ 42.705,02')
+  assert.deepEqual(paragrafos[9].colunas[1].partes, [{ texto: 'Baixar Arquivo', link: 'https://x/nota.pdf' }])
+  assert.deepEqual(paragrafos[10].colunas[1].partes.map(p => p.link || p.texto), ['https://x/2532566/edit', ' · ', 'https://x/2532566/show'])
   assert.equal(ic.nomeDoArquivoIc('01238', new Date(2026, 11, 1)), 'InstrumentoCobranca_1238_2026-12-01.pdf')
-  const pdf = require('../comum/pdf-texto.js').gerarPdf(paragrafos, { titulo: 'IC' })
-  assert.ok(Buffer.from(pdf).toString('latin1').startsWith('%PDF-1.4'))
+  const folha = ic.folhaDoPdfIc('https://x/2532566/show', new Date(2026, 11, 1, 9, 5))
+  assert.deepEqual(folha.rodape, ['{pagina} de {total}', '01/12/2026, 09:05'])
+  const pdf = require('../comum/pdf-texto.js').gerarPdf(paragrafos, { titulo: 'IC', ...folha })
+  const texto = Buffer.from(pdf).toString('latin1')
+  assert.ok(texto.startsWith('%PDF-1.4'))
+  assert.match(texto, /\/Subtype \/Link .*\/URI \(https:\/\/x\/nota\.pdf\)/)
+  assert.match(texto, /\(1 de 1\) Tj/)
 })
 
 test('instrumento de cobrança: contratos da nota (com mais de um no processo, o do CNPJ da nota)', () => {
@@ -231,7 +248,7 @@ test('instrumento de cobrança: quantas confirmações os avisos pedem (CNPJ ou 
   const ateste = { empresa: '', cnpj: '13019295000270', notas: ['55'], seis: [], empenhos: [], valores: ['200,00'] }
   const avisos = sicaf.conferirNota(texto, ateste).avisos.filter(aviso => aviso.nivel === 'vermelho')
   assert.ok(avisos.find(aviso => /^CNPJ diferente/.test(aviso.texto)).duplo)
-  assert.ok(avisos.find(aviso => /^Valor do ateste/.test(aviso.texto)).duplo)
+  assert.ok(avisos.find(aviso => /^Valor diferente/.test(aviso.texto)).duplo)
   const soNumero = sicaf.conferirNota(texto, { ...ateste, cnpj: '07783734000133', valores: ['100,00'], notas: ['56'] }).avisos.filter(aviso => aviso.nivel === 'vermelho')
   assert.equal(soNumero.length, 1)
   assert.equal(soNumero[0].duplo, undefined)
@@ -480,6 +497,10 @@ test('instrumento de cobrança (4b): listas do site (unidade, termo mais recente
   assert.equal(ic.empenhoCombina('2026NE000013 - (UG 158336) - Saldo Empenho a Liquidar R$ 1.000,00', '2026NE13'), true)
   assert.equal(ic.empenhoCombina('2026NE000014 - (UG 158336)', '2026NE13'), false)
   assert.equal(ic.empenhoCombina('2026NE000013', ''), false)
+  assert.equal(ic.empenhoLongo('2026NE25'), '2026NE000025')
+  assert.equal(ic.empenhoLongo('2026 ne 000025'), '2026NE000025')
+  assert.equal(ic.empenhoLongo('2026NE1234567'), '2026NE1234567')
+  assert.equal(ic.empenhoLongo(''), '')
   assert.equal(ic.saldoDoEmpenho('2026NE000013 - Saldo Empenho a Liquidar: R$ 1.000,50'), 100050)
   assert.equal(ic.saldoDoEmpenho('2026NE000013 - sem saldo'), null)
 })
@@ -545,4 +566,11 @@ test('v0.41.0: empenho do ano da UG do campus, ano da emissão e opção "Todos"
   assert.equal(ic.anoDaEmissao('', new Date(2027, 0, 5)), '2027')
   assert.equal(ic.ehOpcaoTodos(' Todos '), true)
   assert.equal(ic.ehOpcaoTodos('Item 1 - Todos os serviços'), false)
+})
+
+// v0.41.0: nome de cada contrato na escolha "De qual contrato é cada nota?".
+test('nomeParaEscolha mostra o número, o tipo e a empresa do contrato', () => {
+  const { nomeParaEscolha } = require('../comum/instrumento-cobranca.js')
+  assert.equal(nomeParaEscolha({ id: '123', contrato: '05/2024', tipoLista: 'Serviços', fornecedor: 'Bela Vista' }), 'Contrato 05/2024 – Serviços – Bela Vista')
+  assert.equal(nomeParaEscolha({ id: '123' }), 'Contrato ID 123')
 })

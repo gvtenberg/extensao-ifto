@@ -119,6 +119,8 @@
     const processo = lista.find(no => no.tipo === 'PROCESSO')
     const documentos = lista.filter(no => no.tipo === 'DOCUMENTO').map(no => ({
       id: no.id,
+      // v0.41.0: pasta do processo longo ("PASTA49"), para abrir só as pastas de antes da que já veio aberta.
+      pasta: no.pai && /^PASTA\d+$/.test(no.pai) ? no.pai : '',
       rotulo: no.rotulo,
       feitoNoSei: /documento_interno/.test(no.icone),
       semConteudo: /documento_sem_conteudo/.test(no.icone),
@@ -145,6 +147,28 @@
       linkAtribuir: ((/href="(controlador\.php\?acao=procedimento_atribuicao_cadastrar[^"]*)"/.exec(acoesDoProcesso) || [])[1] || '').replace(/&amp;/g, '&'),
       linkAbrirPastas: link(/infraArvoreAcao\("ABRIR_PASTAS",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)"/)
     }
+  }
+
+  // v0.41.0 (usuário, 02/12/2026): processo longo vem em pastas; o script da árvore tem o endereço de cada uma
+  // (Pastas[n]['link'] e Pastas[n]['protocolos']), que o SEI usa ao abrir uma pasta só.
+  function lerPastas (texto) {
+    const pastas = {}
+    const padrao = /Pastas\[(\d+)\]\['(link|protocolos)'\]\s*=\s*'([^']*)'/g
+    let achado
+    while ((achado = padrao.exec(texto || ''))) {
+      pastas[achado[1]] = pastas[achado[1]] || { link: '', protocolos: '' }
+      pastas[achado[1]][achado[2]] = achado[2] === 'link' ? achado[3].replace(/&amp;/g, '&') : achado[3]
+    }
+    return pastas
+  }
+  // Abrir todas as pastas demorava nos processos grandes: abre só as fechadas logo antes da primeira pasta que já veio
+  // com documentos (até `quantas`), da mais nova para a mais antiga. numeros: pastas do processo; comDocumentos:
+  // a pasta de cada documento já lido ("PASTA50"). Sem pastas, nada a abrir.
+  function pastasParaAbrir (numeros, comDocumentos, quantas = 2) {
+    const abertas = (comDocumentos || []).map(pasta => Number(String(pasta || '').replace('PASTA', ''))).filter(Boolean)
+    if (!abertas.length) return []
+    const primeira = Math.min(...abertas)
+    return (numeros || []).map(Number).filter(numero => numero && numero < primeira).sort((a, b) => b - a).slice(0, quantas)
   }
 
   // v0.9.2: opção de uma função nas configurações: "automatica" (só na unidade dela), "sempre" ou
@@ -200,7 +224,7 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  const api = { linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, ligadaNaUnidade, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CCL, unidadeAberta }
+  const api = { linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CCL, unidadeAberta }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

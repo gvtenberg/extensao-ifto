@@ -7,6 +7,9 @@ async function preencherIc (remetente, recado) {
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
   const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (plano, arquivo) => globalThis.ExtensaoIFTO.icPagina.preencher(plano, arquivo), args: [recado.plano, recado.arquivo || null] })
   const resultado = execucao && execucao.result
+  // v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a
+  // extensão acha o Instrumento novo, monta o PDF e o leva ao SEI (fundo/busca-ic.js, icSalvoNaLista).
+  if (resultado && recado.espera) await guardarEsperaIc(remetente.tab.id, recado.espera)
   return resultado ? { ok: true, ...resultado } : { ok: false, erro: 'A página do Contratos.gov.br não respondeu.' }
 }
 
@@ -17,10 +20,12 @@ async function abrirCadastroIc (recado) {
   const regrasIc = globalThis.ExtensaoIFTO.instrumentoCobranca
   const url = regrasIc.enderecoCadastro(recado.id)
   // A aba da busca, quando veio: vira a tela de cadastro (sem fechar e abrir outra).
+  // v0.41.1 (usuário, 02/12/2026): a aba é acompanhada como a lista de contratos: se o site pedir a entrada (login),
+  // a extensão clica e depois volta à tela de cadastro (acompanharEntrada, fundo/busca-ic.js).
   if (recado.aba != null) {
-    try { await navegador.tabs.update(recado.aba, { url, active: true }); return { ok: true } } catch (erro) { /* aba fechada: abre outra */ }
+    try { await acompanharEntrada(recado.aba, String(recado.id)); await navegador.tabs.update(recado.aba, { url, active: true }); return { ok: true } } catch (erro) { /* aba fechada: abre outra */ }
   }
-  await navegador.tabs.create({ url, active: recado.ativa !== false })
+  await abrirAbaAnotada({ active: recado.ativa !== false }, url, idAba => acompanharEntrada(idAba, String(recado.id)))
   return { ok: true }
 }
 

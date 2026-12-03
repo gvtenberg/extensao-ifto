@@ -53,6 +53,10 @@
   // do arquivo (documento_download_anexo) e baixa esse; se não for PDF, explica o motivo.
   const ehPdf = bytes => new TextDecoder('latin1').decode(new Uint8Array(bytes).slice(0, 1024)).includes('%PDF')
   async function baixarPdf (endereco) {
+    // v0.41.0 (correção, 02/12/2026): sem endereço, o pedido ia para a própria página do SEI e o erro era só
+    // "não devolveu um PDF" (nota 9583 do 23236.001586/2022-85, numa pasta fechada). Agora diz o motivo e o console
+    // mostra o pedido e o que o SEI devolveu, para achar a causa.
+    if (!endereco) throw new Error('a árvore do SEI não trouxe o endereço do arquivo deste documento')
     const bytes = await baixar(endereco)
     if (ehPdf(bytes)) return bytes
     const html = new TextDecoder('windows-1252').decode(bytes)
@@ -61,6 +65,8 @@
       const outro = await baixar(new URL(dentro.replace(/&amp;/g, '&'), new URL(endereco, location.href)).href)
       if (ehPdf(outro)) return outro
     }
+    const pagina = lerHtml(html)
+    console.warn('Extensão IFTO: o SEI não devolveu um PDF.', { pedido: String(endereco).replace(/infra_hash=\w+/, 'infra_hash=…'), titulo: pagina.title, texto: (pagina.body ? pagina.body.textContent : html).replace(/\s+/g, ' ').trim().slice(0, 300), linkDeDentro: dentro || 'nenhum' })
     throw new Error(/pwdSenha|login\.php/i.test(html) ? 'a sessão do SEI terminou' : 'o SEI não devolveu um PDF')
   }
 
@@ -304,15 +310,15 @@
   }
 
   // v0.38.0 (#355, usuário, 27/11/2026): "Duplicar documento" de um documento externo: lê o "Alterar Documento
-  // Externo" do original e salva um externo novo do mesmo tipo, com os mesmos dados (nome na árvore, data,
-  // número, formato, remetente, interessados, classificação, observações, nível de acesso), sem o arquivo.
+  // Externo" do original e salva um externo novo do mesmo tipo, com os mesmos dados (nome na árvore, data de
+  // hoje desde a v0.41.1, número, formato, remetente, interessados, classificação, observações, nível de acesso), sem o arquivo.
   // Depois abre o novo na árvore.
   async function duplicarExterno (lida, documento) {
     const regras = ExtensaoIFTO.duplicarDocumento
     const original = await pedir(new URL(documento.linkAlterar, location.href).href)
     const doOriginal = formularioDoExterno(original)
     if (!doOriginal) throw new Error(`O SEI não abriu o cadastro de ${documento.rotulo}.`)
-    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal))
+    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal), ExtensaoIFTO.documentoExterno.dataDeHoje())
     if (!copiar.hdnIdSerie) throw new Error(`Não consegui ler o tipo de ${documento.rotulo}.`)
     const paginaEmBranco = await abrirExternoNovo(lida)
     const emBranco = formularioDoExterno(paginaEmBranco)

@@ -191,6 +191,19 @@
     lista.forEach((doc, posicao) => { if (tipoNaArvore(doc.rotulo) === 'folha') ultima = posicao })
     return lista.slice(ultima + 1)
   }
+  // v0.41.0 (correção, usuário 02/12/2026: processo 23236.001586/2022-85 com a Consulta depois da nota e do ateste
+  // não achava): Consultas do Simples com PDF para conferir a nota, na ordem de tentar. Primeiro as de depois da
+  // nota (achada pelo id ou pelo número SEI; a que veio só do ateste não tem id na árvore), da mais perto para a
+  // mais longe; depois as outras da árvore, da mais nova para a mais antiga. Quem usa confirma pelo CNPJ.
+  function consultasDaNota (documentos, nota) {
+    const lista = documentos || []
+    const ehConsulta = doc => tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo
+    let posicao = nota ? lista.findIndex(doc => doc.id === nota.id) : -1
+    if (posicao < 0 && nota && nota.sei) posicao = lista.findIndex(doc => numeroSei(doc.rotulo) === String(nota.sei))
+    const depois = posicao >= 0 ? lista.slice(posicao + 1).filter(ehConsulta) : []
+    const outras = lista.filter(doc => ehConsulta(doc) && !depois.includes(doc)).reverse()
+    return { depois, outras }
+  }
 
   // ---------- Ateste ----------
   // Linhas "Empresa:", "CNPJ:", "Número da nota fiscal: 3.626 ( 3384844 )", "Nota de Empenho:" /
@@ -204,7 +217,7 @@
     for (const linha of linhas) {
       const n = normalizar(linha)
       if (/^(EMPRESA|FORNECEDOR|CONTRATADA|RAZAO SOCIAL)\s*:/.test(n)) {
-        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], seis: [], empenhos: [], valores: [] }
+        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [] }
         itens.push(atual)
         continue
       }
@@ -214,7 +227,15 @@
       } else if (/^(N[UO]MERO|NO?\.?)\s*(D[AO]S?\s*)?(NOTAS?|NF|FATURAS?)/.test(n)) {
         const resto = valorDepois(linha)
         for (const sei of resto.matchAll(/\(\s*(\d{6,})\s*\)/g)) atual.seis.push(sei[1])
-        const semSei = resto.replace(/\(\s*\d+\s*\)/g, ' ')
+        let semSei = resto.replace(/\(\s*\d+\s*\)/g, ' ')
+        // v0.41.1 (correção, 02/12/2026, processo 23236.021969/2024-31): NFS-e com o ano ("2026-1800") é uma nota
+        // só, a 1800 (antes virava duas: 2026 e 1800). O número não aparece no PDF: comAno pula a conferência.
+        semSei = semSei.replace(/\b(20\d{2})\s*[-\/]\s*(\d+)\b/g, (tudo, ano, numero) => {
+          const limpo = semZerosIc(numero)
+          atual.notas.push(limpo)
+          atual.comAno.push(limpo)
+          return ' '
+        })
         for (const numero of semSei.matchAll(/\d[\d.]*/g)) atual.notas.push(soDigitos(numero[0]).replace(/^0+(?=\d)/, ''))
       } else if (/EMPENHO/.test(n)) {
         for (const empenho of n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)) atual.empenhos.push(`${empenho[1]}NE${empenho[2]}`)
@@ -224,7 +245,7 @@
     }
     // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
     const data = dataDoAteste(texto)
-    return itens.filter(item => item.empresa || item.cnpj).map(item => ({ ...item, data }))
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, ...item }) => comAno.length ? { ...item, comAno, data } : { ...item, data })
   }
   function dataDoAteste (texto) {
     const achado = /assinado eletronicamente[\s\S]{0,300}?\bem\s+(\d{2}\/\d{2}\/\d{4})/i.exec(String(texto || ''))
@@ -273,7 +294,7 @@
       const sei = numeroSei(doc.rotulo)
       // Ateste da nota: pelo número SEI (quando o ateste traz) ou pelo número da nota; empate: pelo nome.
       let candidatos = itensDeAteste.filter(item => item.seis.includes(sei))
-      if (!candidatos.length) candidatos = itensDeAteste.filter(item => item.notas.some(outro => mesmoNumero(outro, numero)))
+      if (!candidatos.length) candidatos = itensDeAteste.filter(item => item.notas.some(outro => mesmoNumero(outro, numero) || mesmoNumero(outro, numeroDoIc(doc.rotulo))))
       const ateste = candidatos.find(item => nomesParecidos(item.empresa, fornecedor)) || candidatos[0] || null
       // v0.40.0 (etapa 2 do Instrumento de Cobrança): número com o ano ("2026-1238" e "2026 1238" = 1238).
       const numeroIc = numeroDoIc(doc.rotulo)
@@ -284,7 +305,7 @@
       const anexoFeito = anexosComArquivo.some(doNumero)
       // D42: Anexo com o nome desta nota e sem o PDF (muitos processos têm): recebe o PDF do Instrumento.
       const anexoSemPdf = anexoFeito ? null : anexosSemPdf.find(doNumero) || null
-      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei, numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
+      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, pasta: doc.pasta || '', sei, numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
     })
     const cnpjsComSicaf = new Set(sicafsComArquivo.flatMap(doc => cnpjsDosSicafs[doc.id] || []))
     const raizesComConsulta = new Set(consultasComArquivo.flatMap(doc => (cnpjsDasConsultas[doc.id] || []).map(raizDoCnpj)))
@@ -325,11 +346,25 @@
   // já está no processo (anexoFeito); sem PDF e com nome = recebe o PDF (anexoSemPdf, D11 pede confirmação).
   // v0.40.0 (revisão): com o nome da empresa nos dois lados, o Anexo também precisa ter o nome parecido (dois
   // fornecedores podem ter a mesma nota número 70). Sem nome no Anexo ou na nota = só pelo número, como antes.
+  // v0.41.1 (correção, usuário 02/12/2026, processo 23236.001586/2022-85): o Anexo pode trazer o serviço, não a
+  // empresa ("Anexo Instrumento de Cobrança NF nº 9584 Manutenção"). Só fica de fora quando o nome do Anexo
+  // parece outra empresa: está todo em maiúsculas (como os nomes de empresa) ou lembra uma empresa da árvore
+  // (Sicaf, Consulta ou nota de outro fornecedor). Serviço em letras comuns ("Apoio Adm") vale pelo número.
   function anexosDaNota (documentos, numeroIc, fornecedor = '') {
     const doAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')
+    const semSei = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
+    const empresasDaArvore = (documentos || []).map(doc => {
+      const tipo = tipoNaArvore(doc.rotulo)
+      if (tipo === 'sicaf') return semSei(doc.rotulo).replace(/^sicaf\s*/i, '')
+      if (tipo === 'consulta' || tipo === 'tcu') return semSei(doc.rotulo).replace(/^consulta\s+(consolidada\s+(tcu\s+)?|simples\s+nacional\s+)?/i, '')
+      if (tipo === 'nota') { const nome = lerRotuloDaNota(doc.rotulo).fornecedor; return /\d/.test(nome) ? '' : nome }
+      return ''
+    }).filter(nome => nome && !(fornecedor && nomesParecidos(nome, fornecedor)))
     const mesmaEmpresa = doc => {
       const nome = lerRotuloDaNota(doAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
-      return !nome || !fornecedor || nomesParecidos(nome, fornecedor)
+      if (!nome || !fornecedor || nomesParecidos(nome, fornecedor)) return true
+      const pareceEmpresa = !/[a-zà-ÿ]/.test(nome) || empresasDaArvore.some(outra => nomesParecidos(nome, outra))
+      return !pareceEmpresa
     }
     const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
       numeroDoIc(doAnexo(doc)) === numeroIc && mesmaEmpresa(doc))
@@ -350,7 +385,8 @@
   // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro
   // documento (ou sem documento) = { tipo: 'outro', notas: [] }. itensDoAteste: lerAteste do documento.
   function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
-    const tipo = doc ? tipoNaArvore(doc.rotulo) : null
+    // v0.41.1: sem o documento na árvore lida (ateste numa pasta fechada), vale o texto do ateste selecionado.
+    const tipo = doc ? tipoNaArvore(doc.rotulo) : (itensDoAteste || []).length ? 'ateste' : null
     if (tipo === 'nota') {
       const nota = notaDaArvore(documentos, doc)
       return { tipo, doc, nome: nota.fornecedor, notas: [nota] }
@@ -369,7 +405,7 @@
         // A nota na árvore: pelo número SEI; sem ele, pelo número (a mais perto antes do ateste).
         let naArvore = sei ? notasNaArvore.find(outro => numeroSei(outro.rotulo) === sei) : null
         if (!naArvore) {
-          const doNumero = notasNaArvore.filter(outro => mesmoNumero(lerRotuloDaNota(outro.rotulo).numero, numero))
+          const doNumero = notasNaArvore.filter(outro => mesmoNumero(lerRotuloDaNota(outro.rotulo).numero, numero) || mesmoNumero(numeroDoIc(outro.rotulo), numero))
           naArvore = doNumero.filter(outro => documentos.indexOf(outro) < posicaoDoAteste).pop() || doNumero[0] || null
         }
         if (naArvore) {
@@ -441,6 +477,22 @@
   function valoresDoTexto (texto) {
     return new Set([...String(texto || '').matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)].map(achado => valorLimpo(achado[0])))
   }
+  // v0.41.1 (usuário, 02/12/2026, nota 965 do 23236.010366/2024-12): valor total da nota, para o aviso mostrar os
+  // dois valores lado a lado. O primeiro valor depois do rótulo do total, na ordem; sem rótulo conhecido: ''.
+  const ROTULOS_DO_TOTAL = ['TOTAL A PAGAR', 'VALOR TOTAL D[AO] (?:NOTA|NFS-?E|NF|FATURA|DOCUMENTO)', 'VALOR TOTAL NF', 'VALOR L[IÍ]QUIDO(?: D[AO] (?:NOTA|NFS-?E|NF))?', 'VALOR D[OA]S? SERVI[ÇC]OS?', 'TOTAL DA FATURA', 'VALOR TOTAL']
+  function valorTotalDoTexto (texto) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    for (const rotulo of ROTULOS_DO_TOTAL) {
+      const achado = new RegExp(rotulo + '[^0-9]{0,40}?((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})(?!\\d)', 'i').exec(t)
+      if (achado && Number(valorLimpo(achado[1]).replace(',', '')) > 0) return achado[1]
+    }
+    return ''
+  }
+  // "1.234,56" a partir de centavos (123456).
+  const reaisDeCentavos = total => {
+    const [inteiro, centavo] = (Math.abs(total) / 100).toFixed(2).split('.')
+    return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + centavo
+  }
   // Empenhos "2026NE174", "2026 NE 000174" → "2026NE174".
   function empenhosDoTexto (texto) {
     return [...normalizar(texto).matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(achado => `${achado[1]}NE${achado[2]}`)
@@ -493,11 +545,17 @@
     }
     if (!ateste.cnpj) amarelo('O ateste não tem o CNPJ da empresa.')
     const numeros = numerosDoTexto(texto)
-    const faltaNumero = ateste.notas.filter(numero => !numeros.has(numero))
+    const faltaNumero = ateste.notas.filter(numero => !numeros.has(numero) && !(ateste.comAno || []).includes(numero))
     if (faltaNumero.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não aparece na nota.`)
     if (ateste.notas.length > 1 && faltaNumero.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) aparece na nota.`)
     const valores = valoresDoTexto(texto)
-    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) vermelho(`Valor do ateste (R$ ${ateste.valores.join(', R$ ')}) não aparece na nota.`, true)
+    // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
+    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {
+      const daNota = valorTotalDoTexto(texto)
+      const emCentavos = valor => Number(valorLimpo(valor).replace(',', ''))
+      const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${reaisDeCentavos(emCentavos(daNota) - emCentavos(ateste.valores[0]))})` : ''
+      vermelho(`Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não achei o valor total'}${diferenca}.`, true)
+    }
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {
       vermelho(`Empenho diferente: nota ${empenhosDaNota[0]}, ateste ${ateste.empenhos.join(', ')}.`)
@@ -884,8 +942,8 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, lerAteste, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
-    cnpjsDaNota, notaSemTexto, empenhosDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
+    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro

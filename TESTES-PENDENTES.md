@@ -785,9 +785,66 @@ F: Com um contrato que tem mais de um item no histórico (ou mais de um empenho)
 E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na primeira.
 F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
 E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
+### T356 – Depois de salvar o Instrumento de Cobrança, o PDF vai para o Anexo vazio (v0.41.1) (Crítico)
+> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 9584 Manutenção"). Nada é gravado no SEI sem o seu clique.
+F: No processo 23236.001586/2022-85 (Instrumentos já cadastrados), busque as notas 9583 e 9584 pela janela das notas, com "Instrumento de Cobrança" marcado.
+E: A janela mostra que cada nota vai para o seu Anexo vazio ("Anexo Instrumento de Cobrança NF nº 9583 Apoio Adm" e "… 9584 Manutenção"); ao confirmar, o PDF entra nesses Anexos, sem criar documento novo.
+F: Em outro processo, deixe a extensão abrir o cadastro de uma nota, confira e clique em "Salvar" no site.
+E: O site volta para a lista; um aviso da extensão diz que está procurando o Instrumento salvo; a aba do SEI vem para a frente com a janela "Instrumento de Cobrança salvo", o link "Ver o PDF" e o Anexo de destino. Só ao clicar em "Pôr o PDF no Anexo" o PDF entra no processo. Com duas notas salvas, as duas aparecem na mesma janela.
+F: Salve um cadastro com o processo fechado no SEI.
+E: O aviso no site pede para abrir o processo no SEI e recarregar a página (F5); depois disso o PDF vai para o SEI.
+### T357 – PDF do Instrumento de Cobrança igual ao do site (v0.41.1)
+F: Abra o PDF de um Instrumento posto pela extensão e compare com a impressão da página "Visualizar" do site (botão da impressora > Salvar como PDF).
+E: Mesmo cabeçalho (seu nome, UASG, CNPJ, órgão), mesmos campos na mesma ordem, linhas listradas, tabelas de Empenhos e Histórico com as colunas; "Baixar Arquivo" abre o PDF da nota e, em Ações, "Editar" e "Visualizar" abrem o Instrumento no site. Diga no cartão o que ficou diferente.
+### T358 – Empenho achado no cadastro do Instrumento de Cobrança (v0.41.1)
+F: Num processo cuja nota traz o empenho na forma curta (ex.: 2026NE25), abra o cadastro do Instrumento de Cobrança pela extensão.
+E: O campo Empenho vem preenchido com o empenho certo (o site mostra 2026NE000025), sem o aviso "o empenho … não está na lista do site".
+### T359 – Nota com número de 1 ou 2 dígitos é achada na lista do site (v0.41.1)
+F: No SEI, peça o Instrumento de Cobrança de uma nota com número curto (ex.: nota 7 ou 45) que já tenha Instrumento no site.
+E: Na aba do site, a Situação muda sozinha para "Pendente", a extensão acha a nota e leva o PDF; no fim a Situação volta para "-". Se a nota não estiver pendente (ex.: paga), a extensão tira o filtro, lê a lista inteira (demora mais) e acha do mesmo jeito.
+### T360 – Entrada automática no Contratos.gov.br na busca do Instrumento de Cobrança (v0.41.1)
+F: Com "Entrar com SerproID" ligado nas configurações e a sessão do Gov.br vencida (ou depois de sair do Contratos.gov.br), peça no SEI o Instrumento de Cobrança de uma nota.
+E: A aba do Contratos.gov.br abre na entrada, a extensão clica sozinha em "Entrar com gov.br" e, na página do Gov.br, em SerproID; você só lê o QR code ou digita o código. Depois da entrada, a aba volta sozinha para a lista de Instrumentos de Cobrança do contrato e a busca continua. Se o site voltar para a página de entrada logo depois do login, a extensão clica de novo em "Entrar com gov.br" sozinha (até 3 vezes) e entra sem pedir nada.
+### T361 – Entrada automática depois de salvar o Instrumento de Cobrança (v0.41.1)
+F: Abra o cadastro do Instrumento de Cobrança pela extensão e deixe a aba parada até a sessão do Gov.br vencer (ou saia do Gov.br em outra aba); depois clique em "Salvar".
+E: Se o site pedir a entrada, a extensão clica em "Entrar com gov.br" e em SerproID como na busca; depois da entrada a aba volta sozinha para a lista do contrato, acha o Instrumento novo e o SEI pergunta se põe o PDF no Anexo. (Se o site perder o que foi preenchido ao pedir a entrada, anote no card.)
+### T362 – Sessão vence no meio da busca ou ao abrir o cadastro do Instrumento de Cobrança (v0.41.1)
+F: Com "Entrar com SerproID" ligado, peça no SEI o Instrumento de Cobrança de uma nota e, enquanto a aba do Contratos.gov.br procura (ou quando ela vira a tela de cadastro), saia do Gov.br em outra aba. Repita deixando a sessão vencer antes de a extensão abrir o link.
+E: Sempre que o site mostrar a página de entrada, a extensão clica sozinha em "Entrar com gov.br" (e em SerproID no Gov.br). Depois da entrada, a aba volta sozinha para a lista do contrato (a busca recomeça) ou para a tela de cadastro. A nota nunca aparece como "sem Instrumento de Cobrança" só porque a sessão venceu.
 ### T355 – Nota sem Instrumento de Cobrança: a aba da busca vira o cadastro (v0.41.0)
 F: Na janela das notas (SICAF/Simples) com "Instrumento de Cobrança" ligado, busque uma nota que ainda não tem Instrumento de Cobrança no site (ex.: fatura 28942859, contrato 358350). Olhe a aba do Contratos.gov.br que abre.
 E: Na lista do site, a extensão digita o número da nota na caixa "Pesquisar..." e espera o resultado. Sem Instrumento de Cobrança, a mesma aba (sem fechar) vira a tela de cadastro; depois de o site terminar de carregar, ela se preenche sozinha (como no T353), sem salvar. A fatura 28942859 entra com número 28942859, emissão 26/11/2026, referência 11/2026 e valor 29.430,00.
 F: Repita com uma nota que já tem Instrumento de Cobrança, mas que não aparece na primeira página da lista.
 E: A extensão acha o Instrumento pela pesquisa e põe o PDF dele no Anexo (não abre cadastro).
 F: Se a tela do site mostrar "Leitura da nota no SEI" em amarelo, copie o texto para o cartão.
+### T363 – Contrato salvo com a janela do SEI ainda aberta (v0.41.1)
+F: Num processo sem contrato salvo, na janela das notas (SICAF/Simples) clique em "Abrir Contratos.gov.br", escolha o contrato e salve-o no quadro "Salvar este contrato?". Volte à aba do SEI, sem fechar a janela, e clique de novo em "Abrir Contratos.gov.br".
+E: A extensão não pesquisa o CNPJ de novo: procura a nota na lista do contrato salvo e, se ela não tiver Instrumento de Cobrança, abre o cadastro já preenchido (sem salvar). O aviso amarelo na janela do SEI troca para o resultado dessa busca.
+
+### T364 – Ateste numa pasta anterior, com nota que começa com o ano (v0.41.1)
+F: Abra o processo 23236.021969/2024-31. Abra o ateste da nota 2026-1800 (fica numa pasta anterior à última Folha de Encaminhamento), selecione o CNPJ da FENIX e peça o Instrumento de Cobrança.
+E: A janela mostra a caixa "Nota 1800 (3398462)" marcada, sem pedir o número SEI da nota, e uma nota só (não aparece uma "Nota 2026" a mais). Seguindo, o cadastro no Contratos.gov.br vem com o número 1800.
+
+### T365 – Contrato salvo: o aviso muda e a janela sem utilidade fecha (v0.41.1)
+F: Num processo sem contrato salvo, peça o Instrumento de Cobrança de uma nota. Na janela do SEI, clique em "Abrir Contratos.gov.br", escolha o contrato e salve-o. Volte à aba do SEI sem fechar a janela e clique no botão do aviso.
+E: Ao voltar, o aviso já diz "contrato salvo" e o botão se chama "Procurar a nota no contrato". Ao clicar, a janela antiga fecha (se não tinha SICAF ou Simples para incluir) e só fica a janela "Procurando no Contratos.gov.br"; o cadastro abre preenchido. Se a janela tinha SICAF ou Simples para incluir, ela continua aberta, com o aviso da nota atualizado.
+
+### T366 – Instrumento salvo vai para o Anexo vazio de uma pasta anterior (v0.41.1)
+F: Abra o processo 23236.021969/2024-31 (o "Anexo Instrumento de Cobrança NF nº 2026 1800" vazio fica numa pasta anterior à última Folha de Encaminhamento). Salve o Instrumento de Cobrança da nota 1800 no Contratos.gov.br e volte à aba do SEI.
+E: A janela "Instrumento de Cobrança salvo" diz "vai para o Anexo vazio Anexo Instrumento de Cobrança NF nº 2026 1800 (3400113)" e o botão é "Pôr o PDF no Anexo". Ao clicar, o PDF entra nesse Anexo (não é criado um Anexo novo).
+
+### T367 – Duplicar documento externo com a data de hoje (v0.41.1)
+F: Num processo, clique no ícone de um documento externo com data antiga, na árvore, e escolha "Duplicar documento".
+E: O documento novo aparece na árvore com o mesmo tipo e nome, mas com a data de hoje (confira em "Consultar/Alterar Documento Externo").
+
+### T368 – Aviso das notas sem SICAF com "Sempre ligada" na CGOC (v0.41.1)
+F: Nas configurações, em "SICAF e Simples Nacional", marque "Sempre ligada". No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
+E: No alto da página aparecem os dois botões: o aviso das notas (por exemplo "1 empresa sem SICAF ou Simples (2 notas) – Buscar") e o "Incluir SICAF". Em outra unidade, só o "Incluir SICAF".
+
+### T369 – Aviso de valor diferente mostra os dois valores (v0.41.1)
+F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar") e veja o cartão da nota 965.
+E: O aviso diz "Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00)."
+
+### T370 – Janela das notas igual à janela do CNPJ (v0.41.1)
+F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar"). Depois, feche, selecione um CNPJ num ateste e abra a janela do CNPJ.
+E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marcar (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), sem os botões grandes; as notas em lista simples, sem moldura. Marcar e desmarcar uma caixa muda o texto do botão de buscar; com as quatro desmarcadas, o botão fica cinza.

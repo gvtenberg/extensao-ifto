@@ -9,6 +9,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Top rules (never forget)
 
 - **Every extension window that opens over a page must be movable** (user, asked many times; saved 02/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`ExtensaoIFTO.janelaMovel.tornarMovel`); buttons stay clickable and text stays selectable. New windows: movable from the first version. Detail in `docs/padrao-visual.md`.
+- **Every extension window must look alike, in a clean style** (user, 02/12/2026): same pieces in all of them (plain checkboxes, plain lists, no large on/off buttons or framed cards), so none looks like it is from another extension. Copy an existing window's pieces; detail in `docs/padrao-visual.md`.
 
 ## Language (12/11/2026)
 
@@ -17,7 +18,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Economical reading
 
-- **First command of the session, only on the owner's computers** (`git config user.name` is `gvtenberg`; anyone else skips it, see `CONTRIBUTING.md`): `git -C ~/regras-claude pull -q --ff-only` (the user's general rules, in the private repository `gvtenberg/regras-claude`; since 26/11/2026 this project keeps no copy). If it fails, say so in one line and go on.
+- **First command of each new session (once, never on every message), only on the owner's computers** (`git config user.name` is `gvtenberg`; anyone else skips it, see `CONTRIBUTING.md`): `timeout 10 git -C ~/regras-claude pull -q --ff-only` (gives up after 10 seconds, 02/12/2026; the user's general rules, in the private repository `gvtenberg/regras-claude`; since 26/11/2026 this project keeps no copy). If it fails, say so in one line and go on.
 - At the start **do not read** `docs/` or `TESTES-PENDENTES.md`. Read only what the task needs, only the needed part, and do not re-read what was already read in the session.
 - Files with several sections have the "**Sections**" index on line 3: read the first 5 lines and search for the title. `docs/historico.md`: search for the version. `TESTES-PENDENTES.md`: `### T12`, never the whole file. To resume work: only "Status" in `docs/melhorias-futuras.md`.
 - Where things are: `docs/README.md` (index). File map: `grep -rn "name" docs/arquitetura/`. Rules: `docs/regras/LEIA-ME.md`.
@@ -97,7 +98,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Conventions
 
 - Plain JavaScript, no build step, Manifest V3. Pure rules (no page) in `comum/`, working in the browser and in Node (`module.exports` or `globalThis.ExtensaoIFTO`); page code in `sites/<site>/`.
-- Reuse functions and shared files (`comum/`, e.g. `comum/sei.js`): see `programacao.md`.
+- **Reusing code (02/12/2026, user: ALWAYS):** before writing any code, search (grep) how the extension already does the same step in another feature (same site, same login, same window) and use that code; when it is almost the same, move it to a shared function (`comum/`, `fundo/base.js`) instead of writing a new one. The chat reply says in one line which existing code was reused, or why none fit. Prefer the simplest change (KISS, YAGNI, DRY; `programacao.md`).
 - Short comments in Portuguese explaining **why**, with the version when it is a new rule (`// v0.2.0: ...`).
 - Extension texts in plain Portuguese, no unexplained acronyms, **written for the people who use the extension, not for the programmer** (v0.4.1): no GitHub, Actions, code, push, signed version, file names or technical terms; what is for the programmer goes in `docs/` (rule in `docs/padrao-visual.md`).
 - Values in the same format as the system ("R$ 1.234,56"); budget types are **never** added together.
