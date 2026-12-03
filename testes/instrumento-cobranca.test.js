@@ -557,13 +557,17 @@ test('instrumento de cobrança (4a): sem o texto da nota, o que se sabe pelo SEI
   assert.equal(ic.notaPeloSei({ rotulo: 'Nota fiscal nº 1238 RG (3400100)', numeroIc: '1238' }).modelo, 'nfse')
 })
 
-test('v0.41.0: empenho do ano da UG do campus, ano da emissão e opção "Todos"', () => {
+test('v0.41.1: empenho só da UG do campus, anos da procura e opção "Todos"', () => {
   const textos = ['2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026', '2026NE000002 - (UG 158366) - 15.833.600/0001-00 - 20/01/2026', '2025NE000099 - (UG 158336) - 25.089.509/0001-83 - 10/02/2025']
   assert.deepEqual(ic.empenhosDoAno(textos, '2026'), [textos[0]])
-  assert.deepEqual(ic.empenhosDoAno(['2026NE000001', '2026NE000002'], '2026'), ['2026NE000001', '2026NE000002'])
+  assert.deepEqual(ic.empenhosDoAno(textos, '2025'), [textos[2]])
+  // De outra unidade (ou sem a UG no texto) nunca serve.
+  assert.deepEqual(ic.empenhosDoAno([textos[1]], '2026'), [])
+  assert.deepEqual(ic.empenhosDoAno(['2026NE000001', '2026NE000002'], '2026'), [])
   assert.deepEqual(ic.empenhosDoAno(['2025NE000001'], '2026'), [])
-  assert.equal(ic.anoDaEmissao('15/11/2026'), '2026')
-  assert.equal(ic.anoDaEmissao('', new Date(2027, 0, 5)), '2027')
+  assert.deepEqual(ic.anosDoEmpenho(new Date(2026, 11, 3)), ['2026', '2025', '2024'])
+  assert.equal(ic.valorDeCentavos(123456), '1.234,56')
+  assert.equal(ic.valorDeCentavos(null), '')
   assert.equal(ic.ehOpcaoTodos(' Todos '), true)
   assert.equal(ic.ehOpcaoTodos('Item 1 - Todos os serviços'), false)
 })

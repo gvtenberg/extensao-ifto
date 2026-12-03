@@ -159,15 +159,29 @@
     if (await garantirLinha('contratofaturasempenhos', 'empenho')) {
       // v0.41.1: com o empenho, pesquisa na forma longa (2026NE000025), a única que o site acha.
       // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, pesquisa "<ano>NE" e escolhe se só um é do ano e da UG.
-      const ano = regras.anoDaEmissao(plano.emissao)
-      const unico = (textoOpcao, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }
-      const busca = await escolherNaBusca('contratofaturasempenhos[0][empenho]', (textoOpcao, quantos, textos) => regras.empenhoCombina(textoOpcao, plano.empenho) || (!plano.empenho && (quantos === 1 || unico(textoOpcao, textos))), plano.empenho ? regras.empenhoLongo(plano.empenho) : ano + 'NE')
-      anotar('Empenho', 'contratofaturasempenhos[0][empenho]', busca.achou, plano.empenho ? `o empenho ${plano.empenho} não está na lista do site` : `há mais de um empenho de ${ano} da UG ${regras.UG_CAMPUS} (ou nenhum): escolha o certo (a extensão guarda a escolha)`)
+      // v0.41.1 (usuário, 03/12/2026): só da UG do campus; sem empenho do ano atual, procura no anterior e depois dois anos antes.
+      const nomeEmpenho = 'contratofaturasempenhos[0][empenho]'
+      const anos = regras.anosDoEmpenho()
+      const doCampus = 'do campus (UG ' + regras.UG_CAMPUS + ')'
+      let busca = { achou: false, textos: [] }
+      let motivo = `não há empenho de ${anos.join(', ').replace(/, (?=[^,]*$)/, ' nem ')} ${doCampus} neste contrato: escolha o empenho certo`
+      if (plano.empenho) {
+        busca = await escolherNaBusca(nomeEmpenho, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho), regras.empenhoLongo(plano.empenho))
+        motivo = `o empenho ${plano.empenho} não está na lista do site`
+      } else {
+        for (const ano of anos) {
+          busca = await escolherNaBusca(nomeEmpenho, (textoOpcao, quantos, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }, ano + 'NE')
+          if (busca.achou) break
+          if (regras.empenhosDoAno(busca.textos, ano).length > 1) { motivo = `há mais de um empenho de ${ano} ${doCampus}: escolha o certo (a extensão guarda a escolha)`; break }
+        }
+      }
+      anotar('Empenho', nomeEmpenho, busca.achou, motivo)
       if (busca.achou) {
         escolhidos.empenho = regras.normalizarEmpenho(busca.texto)
         const saldo = regras.saldoDoEmpenho(busca.texto)
         const alvo = regras.centavos(plano.valor)
-        if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', 'contratofaturasempenhos[0][empenho]', true, 'saldo do empenho insuficiente para o valor da nota', 'amarelo')
+        // v0.41.1 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; escolhe mesmo assim e avisa com os valores.
+        if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', nomeEmpenho, true, `saldo do empenho no sistema (R$ ${regras.valorDeCentavos(saldo)}) menor que o valor da nota (R$ ${regras.valorDeCentavos(alvo)}): confira o saldo real`, 'amarelo')
         // O subelemento só vem do site depois de escolher o empenho e demora: espera até 1 minuto.
         const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
         const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)

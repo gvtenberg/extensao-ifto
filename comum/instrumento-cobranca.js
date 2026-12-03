@@ -543,22 +543,25 @@
   }
   const opcaoDoAno = (opcoes, ano) => (opcoes || []).find(opcao => String(opcao.valor) === String(ano) || String(opcao.texto).trim() === String(ano)) || null
   // "29430,00" → "29.430,00" (o formato do site); sem valor: ''.
-  function valorNoSite (texto) {
-    const total = centavos(texto)
+  const valorNoSite = texto => valorDeCentavos(centavos(texto))
+  // 7862 → "78,62" (v0.41.1: usado também no aviso de saldo do empenho).
+  function valorDeCentavos (total) {
     if (total == null) return ''
     const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
     return `${inteiro},${String(total % 100).padStart(2, '0')}`
   }
-  // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, procura o do ano da emissão ("2026NE…") da UG do campus;
-  // devolve os textos que servem (um só = a extensão escolhe). Sem nenhum da UG, os do ano.
+  // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, procura o do ano ("2026NE…") da UG do campus;
+  // devolve os textos que servem (um só = a extensão escolhe).
+  // v0.41.1 (usuário, 03/12/2026): só os da UG do campus; empenho de outra unidade nunca serve.
   const UG_CAMPUS = '158336'
   function empenhosDoAno (textos, ano, ug = UG_CAMPUS) {
     const doAno = (textos || []).filter(texto => String(texto).toUpperCase().replace(/\s+/g, '').includes(String(ano) + 'NE'))
     // Texto do site: "2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026".
-    const daUg = doAno.filter(texto => new RegExp('UG\\s*' + ug + '\\b', 'i').test(String(texto)))
-    return daUg.length ? daUg : doAno
+    return doAno.filter(texto => new RegExp('U(?:AS)?G\\s*' + ug + '\\b', 'i').test(String(texto)))
   }
-  const anoDaEmissao = (emissao, hoje = new Date()) => (/(20\d{2})/.exec(String(emissao || '')) || [])[1] || String(hoje.getFullYear())
+  // v0.41.1 (usuário, 03/12/2026): quase sempre o empenho é do ano atual; sem ele, restos a pagar do ano anterior e,
+  // por último, de dois anos antes. Ordem da procura.
+  const anosDoEmpenho = (hoje = new Date()) => [0, 1, 2].map(atras => String(hoje.getFullYear() - atras))
   // A opção "Todos" da lista de itens do site não é um item (v0.41.0, usuário, 02/12/2026).
   const ehOpcaoTodos = texto => /^todos$/i.test(String(texto || '').trim())
   // O que o preenchimento da página precisa (sem o PDF, que vai à parte), em textos já no formato do site.
@@ -584,7 +587,7 @@
     }
   }
 
-  const api = { empenhosDoAno, anoDaEmissao, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  const api = { empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

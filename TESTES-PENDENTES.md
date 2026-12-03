@@ -848,3 +848,8 @@ E: O aviso diz "Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (di
 ### T370 – Janela das notas igual à janela do CNPJ (v0.41.1)
 F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar"). Depois, feche, selecione um CNPJ num ateste e abra a janela do CNPJ.
 E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marcar (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), sem os botões grandes; as notas em lista simples, sem moldura. Marcar e desmarcar uma caixa muda o texto do botão de buscar; com as quatro desmarcadas, o botão fica cinza.
+
+### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.1)
+F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
+E: No primeiro, a extensão procura 2026, depois 2025 e 2024, e nunca escolhe empenho de outra unidade: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)". No segundo, escolhe o empenho; se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota.
+
