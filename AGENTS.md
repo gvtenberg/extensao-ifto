@@ -32,7 +32,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - New improvement: `/planejar <improvement>` creates `docs/specs/<name>.md` from `_modelo.md` with small stages; `/etapa <spec> <n>` codes one stage. Never code with a `[ ]` decision that affects the stage, never decide alone; every doubt is asked in the chat at once (choice window, up to 4 questions, suggestion first). Small fixes need no spec.
 - Model per phase (user, 01/12/2026): plan and review with Opus, program with Sonnet, medium effort; each command checks the model first and stops on the wrong one (no subagent).
-- Several specs at once: one chat and one worktree each, no background agents. Manual tests: `/testes`.
+- Several specs at once: one chat and one worktree each, no background agents. **Every agent leaves everything committed when it finishes** (user, 03/12/2026): no loose edits in any folder, so the next agent or the user never finds changes that nobody owns; in a worktree, merge into the round branch and remove the worktree. Manual tests: `/testes`.
 - Detail: `docs/fluxo-de-trabalho.md`.
 
 ## Who the user is
