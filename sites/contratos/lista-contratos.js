@@ -5,7 +5,7 @@
 // quadro oferece "Trocar UASG" (v0.42.0, spec trocar-uasg-contratos): troca a unidade do site e procura de novo.
 (async function () {
   if (window.top !== window) return
-  const { instrumentoCobranca: regras, configuracoes, trocarUasg: uasgs, janelaMovel } = globalThis.ExtensaoIFTO
+  const { instrumentoCobranca: regras, configuracoes, trocarUasg: uasgs } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   if (document.querySelector('[data-extensao-ifto="lista-contratos"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
@@ -15,58 +15,22 @@
   if (!cnpj) return
   const cnpjFormatado = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
 
-  const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos); return el }
-  const hospedeiro = criar('div')
-  hospedeiro.dataset.extensaoIfto = 'lista-contratos'
-  const raiz = hospedeiro.attachShadow({ mode: 'open' })
-  raiz.append(criar('style', { textContent: `
-    :host { all: initial; }
-    .quadro { position: fixed; z-index: 2147483000; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; overflow: auto;
-      background: #fff; color: #1B2420; border: 1px solid #C9D1CC; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
-      font: 14px/1.45 system-ui, sans-serif; padding: 14px 16px; }
-    .topo { cursor: move; user-select: none; display: flex; align-items: center; justify-content: space-between; }
-    .topo .parar { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; text-align: center; }
-    .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
-    h2 { font-size: 15px; margin: 6px 0; }
-    p { margin: 0 0 8px; }
-    .aviso { background: #FFF6D6; border: 1px solid #B7791F; border-radius: 6px; padding: 6px 8px; }
-    .botoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    button { padding: 6px 12px; border-radius: 6px; border: 1px solid #9AA6A0; background: #fff; font: inherit; cursor: pointer; text-align: left; }
-    button.principal { background: #1E5E33; border-color: #1E5E33; color: #fff; }
-    select { padding: 6px 8px; border-radius: 6px; border: 1px solid #9AA6A0; font: inherit; width: 100%; }
-  ` }))
-  const quadro = criar('div', { className: 'quadro' })
-  raiz.append(quadro)
-  document.body.append(hospedeiro)
-  // v0.42.0 (R9, regra do usuário): a janela se arrasta pelo topo, para não tampar a lista do site.
-  janelaMovel.tornarMovel(quadro, alvo => Boolean(alvo.closest('.topo')))
+  // v0.43.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
+  const { criar, abrirQuadro, pesquisar, destacar, esperar } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.2 (usuário, 03/12/2026): × = parar a procura e fechar. Apaga o CNPJ guardado pelo SEI (senão a extensão
   // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
-  let parado = false
-  async function parar () {
-    parado = true
-    hospedeiro.remove()
+  const q = abrirQuadro('lista-contratos', async () => {
     await navegador.storage.local.remove(['icProcessoPendente', 'trocaUasgPendente'])
     navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
     console.log('Extensão IFTO: contratos: procura parada pela pessoa; recados apagados.')
-  }
-  const topo = () => criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('button', { type: 'button', className: 'parar', textContent: '×', title: 'Parar a procura e fechar', onclick: parar })])
-  const mostrar = (...filhos) => quadro.replaceChildren(topo(), ...filhos)
-  const aviso = texto => criar('p', { className: 'aviso', textContent: texto })
+  })
+  const { mostrar, aviso } = q
+  const parado = () => q.parado
   const log = (...partes) => console.log('Extensão IFTO: contratos, trocar UASG:', ...partes)
+  // v0.43.0 (F15): nota de material = procura o empenho do ateste (contrato do tipo Empenho), não o CNPJ.
+  const empenho = regras.empenhoPendente(icProcessoPendente)
+  const logEmpenho = (...partes) => console.log('Extensão IFTO: contrato do tipo Empenho:', ...partes)
 
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
-  const tabelaPronta = () => {
-    if (!document.getElementById('crudTable')) return false
-    const caixa = document.getElementById('crudTable_processing')
-    if (caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') return false
-    return Boolean(document.querySelector('#crudTable tbody tr'))
-  }
-  async function esperarTabela (limiteMs = 20000) {
-    const fim = Date.now() + limiteMs
-    while (Date.now() < fim && !parado) { if (tabelaPronta()) return true; await esperar(300) }
-    return false
-  }
   const linhas = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3).map(tr => ({
     numero: (tr.cells[1] && tr.cells[1].textContent) || '',
     fornecedor: ((tr.cells[2] && (tr.cells[2].querySelector('[title]') || tr.cells[2]).getAttribute('title')) || (tr.cells[2] && tr.cells[2].textContent) || '').trim(),
@@ -77,43 +41,105 @@
   const uasgAtual = () => uasgs.uasgDoCabecalho((document.querySelector('div.pull-left.info') || {}).textContent || '')
 
   async function procurar (textoInicial) {
-    mostrar(criar('h2', { textContent: textoInicial || 'Procurando o contrato…' }), criar('p', { textContent: `CNPJ ${cnpjFormatado}. Tirando os filtros do site e pesquisando. Para parar, clique no × do quadro.` }))
-    if (!(await esperarTabela())) { if (parado) return; mostrar(aviso('A lista de contratos não abriu. Entre no site (gov.br) e clique em "Procurar novamente".'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
-    // Filtros ligados escondem contratos: o botão "Remover filtros" só aparece quando há algum.
-    const remover = document.getElementById('remove_filters_button')
-    if (parado) return
-    if (remover && !remover.classList.contains('hidden')) { remover.click(); await esperar(1500); await esperarTabela(); if (parado) return }
-    const campo = document.querySelector('#crudTable_filter input[type="search"]')
-    if (!campo) { mostrar(criar('p', { className: 'aviso', textContent: 'Não encontrei o campo "Pesquisar" da lista. Digite o CNPJ nele e escolha o contrato.' })); return }
-    campo.value = cnpjFormatado
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: '0' }))
-    await esperar(1500)
-    await esperarTabela(10000)
-    if (parado) return
+    const alvo = empenho ? `Empenho ${empenho}, empresa de CNPJ ${cnpjFormatado}` : `CNPJ ${cnpjFormatado}`
+    mostrar(criar('h2', { textContent: textoInicial || 'Procurando o contrato…' }), criar('p', { textContent: `${alvo}. Tirando os filtros do site e pesquisando. Para parar, clique no × do quadro.` }))
+    const situacao = await pesquisar(empenho || cnpjFormatado, parado)
+    if (situacao === 'parado') return
+    if (situacao === 'sem-tabela') { mostrar(aviso('A lista de contratos não abriu. Entre no site (gov.br) e clique em "Procurar novamente".'), q.botoes([botaoDeNovo()])); return }
+    if (situacao === 'sem-campo') { mostrar(aviso(`Não encontrei o campo "Pesquisar" da lista. Digite ${empenho ? 'o empenho ' + empenho : 'o CNPJ'} nele e escolha o contrato.`)); return }
+    if (empenho) { mostrarEmpenho(); return }
     const contratos = regras.contratosDoCnpjNaLista(linhas(), cnpj)
     if (!contratos.length) {
       mostrar(
         criar('h2', { textContent: 'Nenhum contrato deste CNPJ' }),
         aviso(uasgs.textoSemContrato(cnpjFormatado, uasgAtual())),
-        criar('div', { className: 'botoes' }, [botaoTrocar(), botaoDeNovo()])
+        q.botoes([botaoTrocar(), botaoDeNovo()])
       )
       return
     }
     mostrar(
       criar('h2', { textContent: contratos.length === 1 ? 'Contrato encontrado' : 'Escolha o contrato da nota' }),
       criar('p', { textContent: 'Clique para abrir o cadastro do Instrumento de Cobrança deste contrato. Lá a extensão pergunta se você quer salvar o contrato para o processo.' }),
-      criar('div', { className: 'botoes' }, contratos.map((contrato, i) => {
-        const botao = criar('button', { type: 'button', className: contratos.length === 1 ? 'principal' : '', textContent: `Contrato ${contrato.contrato || contrato.id} – ${contrato.fornecedor}` })
-        botao.addEventListener('click', () => { window.location.href = regras.enderecoCadastro(contrato.id) })
-        return botao
-      }))
+      q.botoes(contratos.map(contrato => q.botao(`Contrato ${contrato.contrato || contrato.id} – ${contrato.fornecedor}`, () => { window.location.href = regras.enderecoCadastro(contrato.id) }, contratos.length === 1)))
     )
   }
-  function botaoDeNovo () {
-    const botao = criar('button', { type: 'button', textContent: 'Procurar novamente' })
-    botao.addEventListener('click', () => procurar())
-    return botao
+  function botaoDeNovo () { return q.botao('Procurar novamente', () => procurar()) }
+
+  // ---- v0.43.0 (spec instrumento-cobranca-preencher, etapas 4d1 e 4d2, F15, F22, F25) ----
+  // O recado do SEI vale 10 minutos; enquanto a pessoa segue os passos no site, cada passo o renova.
+  async function renovarPendente (mudanca = {}) {
+    const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')
+    if (atual) await navegador.storage.local.set({ icProcessoPendente: { ...atual, ...mudanca, quando: Date.now() } })
+  }
+  async function mostrarEmpenho () {
+    const daLista = linhas()
+    const contratos = regras.contratosDoEmpenhoNaLista(daLista, empenho, cnpj)
+    logEmpenho('procurei', empenho, '· linhas na lista:', daLista.length, '· do empenho e do CNPJ:', contratos.length, '· UASG do site:', uasgAtual() || '(não lida)')
+    // 4d1 (F15): achou = a pessoa confere e clica; o contrato não é salvo no processo.
+    if (contratos.length) {
+      mostrar(
+        criar('h2', { textContent: contratos.length === 1 ? 'Contrato do tipo Empenho encontrado' : 'Escolha o contrato do tipo Empenho' }),
+        criar('p', { textContent: 'Confira e clique no contrato: a extensão abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O contrato não fica salvo no processo.' }),
+        q.botoes(contratos.map(contrato => q.botao(`Empenho ${contrato.contrato} – ${contrato.fornecedor}`, () => usarContrato(contrato), contratos.length === 1)))
+      )
+      return
+    }
+    // 4d2 (F22): ainda não é contrato, mas está na janela "Minutas de Empenho Substitutivas de Contrato".
+    const doModal = linhasDoModal()
+    const minuta = regras.minutaNoModal(doModal, empenho, cnpj)
+    logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela')
+    if (minuta) { await prepararModal(minuta); return }
+    // 4d3: nem na lista nem na janela: a página "Minutas de empenho" mostra o passo que falta.
+    mostrar(
+      criar('h2', { textContent: 'O empenho ainda não é contrato' }),
+      aviso(`O empenho ${empenho} desta empresa não está na lista de contratos nem na janela "Minutas de Empenho Substitutivas de Contrato"${uasgAtual() ? ' da UASG ' + uasgAtual() : ''}.`),
+      criar('p', { textContent: 'Na página "Minutas de empenho", a extensão procura o empenho e mostra o passo que falta. Se o contrato for de outra UASG, use "Trocar UASG".' }),
+      q.botoes([q.botao('Abrir Minutas de empenho', abrirMinutas, true), botaoTrocar(), botaoDeNovo()])
+    )
+  }
+  // Janela do site já está na página (escondida): número do empenho e CNPJ achados pelo formato de cada coluna.
+  function linhasDoModal () {
+    return [...document.querySelectorAll('#modal-lista-minutas-empenho-forca-contrato tbody tr')].map(tr => {
+      const textos = [...tr.cells].map(celula => celula.textContent.trim())
+      const caixa = tr.querySelector('input.minuta-check')
+      return { numero: textos.find(texto => /\d{4}\s*NE\s*\d+/i.test(texto)) || '', cnpj: textos.find(texto => /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(texto)) || '', minuta: caixa ? caixa.value : '', tr, caixa }
+    }).filter(linha => linha.caixa)
+  }
+  // F22: a extensão abre a janela do site (não grava), marca o empenho e destaca "Criar Contrato(s) do tipo Empenho";
+  // quem clica é a pessoa. Depois de o site criar, a lista abre de novo e a procura (4d1) acha o contrato.
+  async function prepararModal (minuta) {
+    const modal = document.getElementById('modal-lista-minutas-empenho-forca-contrato')
+    const abrir = document.querySelector('[data-target="#modal-lista-minutas-empenho-forca-contrato"]')
+    if (abrir && modal && getComputedStyle(modal).display === 'none') abrir.click()
+    await esperar(600)
+    if (!minuta.caixa.checked) minuta.caixa.click()
+    destacar(minuta.tr)
+    const criarBotao = document.getElementById('submeter-dados')
+    destacar(criarBotao)
+    await renovarPendente()
+    logEmpenho('janela de minutas aberta, empenho marcado (minuta', minuta.minuta + '); botão "Criar"', criarBotao ? 'destacado' : 'não encontrado')
+    mostrar(
+      criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
+      criar('p', { textContent: `O empenho ${empenho} está na janela "Minutas de Empenho Substitutivas de Contrato". Abri a janela e marquei o empenho.` }),
+      aviso('Confira e clique em "Criar Contrato(s) do tipo Empenho" (botão destacado). Depois que o site criar o contrato, a extensão procura o empenho de novo.'),
+      q.botoes([botaoDeNovo()])
+    )
+  }
+  async function abrirMinutas () {
+    await renovarPendente({ semModal: true })
+    logEmpenho('abrindo Minutas de empenho para', empenho)
+    location.href = new URL('/empenho/minuta', location.origin).href
+  }
+  // 4d1: a aba do SEI com a nota prepara os dados e o fundo abre o cadastro nesta aba.
+  async function usarContrato (contrato) {
+    mostrar(criar('h2', { textContent: 'Abrindo o cadastro…' }), criar('p', { textContent: 'A aba do SEI está preparando os dados da nota.' }))
+    const resposta = await navegador.runtime.sendMessage({ tipo: 'icContratoEmpenho', processo: icProcessoPendente.processo, empenho, contrato }).catch(erro => ({ ok: false, erro: erro.message }))
+    logEmpenho('contrato escolhido', contrato.id, '· resposta:', resposta)
+    if ((resposta && resposta.ok) || q.parado) return
+    mostrar(
+      aviso('Não encontrei a aba do SEI com esta nota. No SEI, abra o processo e clique de novo em "Abrir Contratos.gov.br" na nota. Se preferir, abra o cadastro sem preencher.'),
+      q.botoes([q.botao('Abrir o cadastro sem preencher', () => { window.location.href = regras.enderecoCadastro(contrato.id) }), botaoDeNovo()])
+    )
   }
 
   // ---- v0.42.0 (spec trocar-uasg-contratos): Trocar UASG ----
@@ -175,7 +201,7 @@
       log('troca em segundo plano: resposta', resposta.status)
       if (!resposta.ok) return trocarPelaPagina(opcao.uasg, 'o site recusou a troca (' + resposta.status + ')')
     } catch (erro) { return trocarPelaPagina(opcao.uasg, 'a troca falhou: ' + erro.message) }
-    if (parado) return
+    if (q.parado) return
     location.reload()
   }
 

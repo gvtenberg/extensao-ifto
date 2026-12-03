@@ -40,6 +40,16 @@
   // ---------- CNPJ escolhido (seleção, menu do botão direito ou campo da janela) ----------
   navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
     if (!recado) return
+    // v0.43.0 (F15): a pessoa confirmou no site o contrato do tipo Empenho da nota de material: esta aba (com o
+    // processo aberto e a nota à espera) prepara os dados e abre o cadastro na aba da lista. Não salva o contrato.
+    if (recado.tipo === 'icContratoEmpenho') {
+      const nota = esperandoEmpenho.get(chaveDoEmpenho(recado.processo, recado.empenho))
+      if (!nota) { responder({ recebido: false }); return }
+      responder({ recebido: true })
+      esperandoEmpenho.delete(chaveDoEmpenho(recado.processo, recado.empenho))
+      cadastrarNoEmpenho(nota, recado.contrato, recado.aba)
+      return
+    }
     if (recado.tipo === 'icPronto') {
       responder({ recebido: true })
       abaLivreIc = recado.abaLivre == null ? null : recado.abaLivre
@@ -457,7 +467,13 @@
         delete nota.icSemContrato // v0.41.1: de uma busca anterior, antes de o contrato ser salvo
         const contratos = soEstes || escolhidos.get(nota.id) || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
         // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
-        if (!contratos.length) { nota.icErro = 'Este processo ainda não tem contrato ligado a ele.'; nota.icSemContrato = { processo, cnpj: fornecedor.cnpj }; continue }
+        if (!contratos.length) {
+          // v0.43.0 (F15): nota de material = procura no site o contrato do tipo Empenho pelo empenho do ateste.
+          const empenho = nota.ateste && nota.ateste.material ? (nota.ateste.empenhos || [])[0] || '' : ''
+          nota.icErro = empenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
+          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empenho }
+          continue
+        }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
         nota.icContratos = contratos
         const ateste = nota.ateste
@@ -645,8 +661,11 @@
   }
   // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
   // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
+  // v0.43.0 (F15): notas de material à espera do contrato do tipo Empenho escolhido no site (chave: processo + empenho).
+  const esperandoEmpenho = new Map()
+  const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
   function avisoSemContrato (nota) {
-    const { processo, cnpj } = nota.icSemContrato
+    const { processo, cnpj, empenho } = nota.icSemContrato
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
     botao.addEventListener('click', async () => {
       // v0.41.1 (usuário, 02/12/2026): a janela não se redesenha; se o contrato foi salvo depois que ela abriu, o
@@ -664,12 +683,16 @@
         if (paragrafo.isConnected) paragrafo.replaceWith(...linhasDoIc({ notas: [nota] }))
         return
       }
-      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, quando: Date.now() } })
+      if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
+      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empenho: empenho || '', quando: Date.now() } })
+      console.log('Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
       // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
       const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
       if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
     })
-    const texto = document.createTextNode(`Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
+    const texto = document.createTextNode(empenho
+      ? `Nota ${nota.numeroIc || nota.numero || '?'} (material): clique para abrir o Contratos.gov.br. A extensão procura o contrato do tipo Empenho ${empenho} desta empresa e você confirma. `
+      : `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
     const paragrafo = criar('p', { className: 'aviso amarelo' }, [texto, botao])
     // v0.41.1 (correção, usuário 02/12/2026): contrato salvo no site com esta janela aberta = o aviso muda na hora
     // (antes continuava pedindo para abrir o Contratos.gov.br).
@@ -1202,6 +1225,20 @@
   }
   // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela
   // mostra o motivo em vez de ficar em branco sem dizer nada.
+  async function cadastrarNoEmpenho (nota, contrato, aba) {
+    console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc, 'no contrato do tipo Empenho', contrato.contrato, '(ID', contrato.id + ')')
+    let pacote = null
+    let motivo = ''
+    try {
+      const lida = await arvoreDoTrecho()
+      if (!lida) throw new Error('não consegui ler a árvore do processo')
+      pacote = await pacoteDoCadastro(nota, lida, contrato)
+    } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
+    if (pacote) await guardarPacote(pacote)
+    await avisarAbertura(contrato.id, motivo)
+    const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, aba })
+    console.log('Extensão IFTO: Instrumento de Cobrança: cadastro do contrato do tipo Empenho', resposta && resposta.ok ? 'aberto' : 'não abriu', resposta || '')
+  }
   async function avisarAbertura (contratoId, motivo) {
     await navegador.storage.local.set({ icAbrindo: { id: String(contratoId), quando: Date.now(), motivo: motivo || '' } })
   }

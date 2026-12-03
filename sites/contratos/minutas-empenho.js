@@ -1,0 +1,141 @@
+// v0.43.0 (spec instrumento-cobranca-preencher, etapa 4d3, F22, F23, F25): página "Minutas de empenho" (módulo Gestão
+// orçamentária) aberta pela janela da lista de contratos, quando o empenho da nota de material ainda não virou
+// contrato do tipo Empenho. A extensão pesquisa o empenho, fica só com a minuta emitida pela UG do campus (outros
+// campi têm o mesmo número), lê no menu "Ações" em que passo ela está e abre o menu com a opção destacada.
+// Nada é gravado pela extensão: "Definir/Remover substitutivo de contrato" é sempre clicado pela pessoa (F22).
+(async function () {
+  if (window.top !== window) return
+  const { instrumentoCobranca: regras, configuracoes, quadroContratos } = globalThis.ExtensaoIFTO
+  const navegador = globalThis.browser || globalThis.chrome
+  if (document.querySelector('[data-extensao-ifto="minutas-empenho"]')) return
+  const opcoes = await configuracoes.lerConfiguracoes()
+  if (!opcoes.instrumentoCobranca) return
+  const { icProcessoPendente } = await navegador.storage.local.get('icProcessoPendente')
+  const empenho = regras.empenhoPendente(icProcessoPendente)
+  if (!empenho) return
+
+  const { criar, abrirQuadro, pesquisar, destacar, esperar } = quadroContratos
+  const q = abrirQuadro('minutas-empenho', async () => {
+    await navegador.storage.local.remove(['icProcessoPendente'])
+    navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+    console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.')
+  })
+  const { mostrar, aviso } = q
+  const parado = () => q.parado
+  const log = (...partes) => console.log('Extensão IFTO: minutas de empenho:', ...partes)
+
+  async function renovarPendente (mudanca = {}) {
+    const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')
+    if (atual) await navegador.storage.local.set({ icProcessoPendente: { ...atual, ...mudanca, quando: Date.now() } })
+  }
+  async function voltarALista (mudanca = {}) {
+    await renovarPendente({ semModal: false, ...mudanca })
+    location.href = new URL('/gescon/contrato', location.origin).href
+  }
+  const botaoVoltar = (principal = true) => q.botao('Voltar à lista de contratos', () => voltarALista(), principal)
+  const botaoDeNovo = () => q.botao('Procurar novamente', () => procurar())
+
+  // Colunas pelo cabeçalho ("Unidade Emitente do Empenho", "Mensagem SIAFI"); sem ele, a ordem da página salva.
+  function linhas () {
+    const cabecalhos = [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.trim().toUpperCase())
+    const coluna = (trecho, padrao) => { const posicao = cabecalhos.findIndex(texto => texto.includes(trecho)); return posicao >= 0 ? posicao : padrao }
+    const emitente = coluna('EMITENTE', 2)
+    const siafi = coluna('SIAFI', 7)
+    return [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => tr.cells.length > siafi).map(tr => ({
+      tr,
+      emitente: tr.cells[emitente].textContent.trim(),
+      empenho: tr.cells[siafi].textContent.trim(),
+      acoes: [...tr.querySelectorAll('a')].filter(a => /substitutivo/i.test(a.textContent)).map(a => ({
+        texto: a.textContent.trim(),
+        ativo: a.getAttribute('href') !== '#' && !a.classList.contains('disabled') && !a.closest('.disabled'),
+        el: a
+      }))
+    }))
+  }
+  // Abre o menu "Ações" da linha (não grava) e destaca a opção que a pessoa deve clicar.
+  async function abrirMenu (minuta, trecho) {
+    const menu = minuta.tr.querySelector('.dropdown-toggle')
+    if (menu && menu.getAttribute('aria-expanded') !== 'true') menu.click()
+    await esperar(300)
+    const opcao = minuta.acoes.find(acao => acao.texto.toUpperCase().includes(trecho))
+    destacar(minuta.tr)
+    log('menu aberto; opção', trecho, opcao ? 'destacada' : 'não encontrada')
+    return Boolean(opcao && destacar(opcao.el))
+  }
+
+  // Um passo por situação da minuta (tabela em docs/specs/instrumento-cobranca-empenho-site.md).
+  const PASSOS = {
+    definir: async minuta => {
+      await abrirMenu(minuta, 'DEFINIR')
+      mostrar(
+        criar('h2', { textContent: 'Falta definir o substitutivo de contrato' }),
+        aviso(`Abri o menu do empenho ${empenho}: clique em "Definir substitutivo de contrato" (destacado).`),
+        criar('p', { textContent: 'Depois, clique em "Voltar à lista de contratos": lá a extensão abre a janela "Minutas de Empenho Substitutivas de Contrato" com o empenho marcado.' }),
+        q.botoes([botaoVoltar(), botaoDeNovo()])
+      )
+    },
+    substitutivo: async minuta => {
+      // F23: já é substitutivo, mas a lista não o mostrou na janela de minutas: remover e definir de novo.
+      if (icProcessoPendente.semModal) {
+        await abrirMenu(minuta, 'REMOVER')
+        mostrar(
+          criar('h2', { textContent: 'Remova e defina de novo' }),
+          aviso(`O empenho ${empenho} já é substitutivo de contrato, mas não apareceu na janela "Minutas de Empenho Substitutivas de Contrato". Abri o menu dele: clique em "Remover substitutivo de contrato" (destacado) e, depois, em "Definir substitutivo de contrato".`),
+          criar('p', { textContent: 'Em seguida, clique em "Voltar à lista de contratos".' }),
+          q.botoes([botaoVoltar(), botaoDeNovo()])
+        )
+        await renovarPendente({ semModal: false })
+        return
+      }
+      mostrar(
+        criar('h2', { textContent: 'Substitutivo de contrato definido' }),
+        criar('p', { textContent: `O empenho ${empenho} já é substitutivo de contrato. Volte à lista de contratos: a extensão abre a janela "Minutas de Empenho Substitutivas de Contrato" com ele marcado.` }),
+        q.botoes([botaoVoltar(), botaoDeNovo()])
+      )
+    },
+    contrato: async () => {
+      mostrar(
+        criar('h2', { textContent: 'O empenho já é contrato' }),
+        aviso(`O empenho ${empenho} já virou contrato do tipo Empenho, mas não apareceu na lista de contratos. Confira a UASG do site: na lista, use "Trocar UASG".`),
+        q.botoes([botaoVoltar(), botaoDeNovo()])
+      )
+    },
+    usada: async () => {
+      mostrar(
+        criar('h2', { textContent: 'Empenho de contrato comum' }),
+        aviso(`O empenho ${empenho} está em um contrato comum (não pode ser substitutivo). Procure o contrato pelo CNPJ da empresa.`),
+        q.botoes([q.botao('Procurar pelo CNPJ', () => voltarALista({ empenho: '' }), true), botaoDeNovo()])
+      )
+    },
+    '': async () => {
+      mostrar(
+        aviso(`Não encontrei as opções de substitutivo de contrato no menu do empenho ${empenho}. Abra o menu "Ações" dele e confira.`),
+        q.botoes([botaoVoltar(false), botaoDeNovo()])
+      )
+    }
+  }
+
+  async function procurar () {
+    mostrar(criar('h2', { textContent: 'Procurando o empenho…' }), criar('p', { textContent: `Empenho ${empenho}. Tirando os filtros do site e pesquisando. Para parar, clique no × do quadro.` }))
+    const situacao = await pesquisar(empenho, parado)
+    if (situacao === 'parado') return
+    if (situacao !== 'ok') { mostrar(aviso(`A lista de minutas de empenho não abriu ou não tem o campo "Pesquisar". Entre no site (gov.br) e clique em "Procurar novamente", ou pesquise ${empenho} à mão.`), q.botoes([botaoDeNovo()])); return }
+    const todas = linhas()
+    const doCampus = regras.minutasDoEmpenho(todas, empenho)
+    log('procurei', empenho, '· linhas:', todas.length, '· da UG', regras.UG_CAMPUS + ':', doCampus.length)
+    if (!doCampus.length) {
+      mostrar(
+        criar('h2', { textContent: 'Empenho não encontrado' }),
+        aviso(`Não encontrei o empenho ${empenho} emitido pela UG ${regras.UG_CAMPUS} nas minutas de empenho. Confira o número do empenho no ateste e na nota; se estiver certo, pode ser um problema do site.`),
+        q.botoes([botaoDeNovo(), botaoVoltar(false)])
+      )
+      return
+    }
+    const minuta = doCampus[0]
+    const estado = regras.estadoDaMinuta(minuta.acoes)
+    log('situação da minuta:', estado || '(sem opção de substitutivo)', '· opções:', minuta.acoes.map(acao => acao.texto + (acao.ativo ? '' : ' (desativada)')).join('; '))
+    await renovarPendente()
+    await PASSOS[estado](minuta)
+  }
+  procurar()
+})()

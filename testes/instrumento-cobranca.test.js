@@ -612,3 +612,55 @@ test('cnpjPendente só vale por 10 minutos e a lista de recados a apagar cobre o
   assert.equal(ic.cnpjPendente(clique, 1000 + ic.VALIDADE_BUSCA_CNPJ_MS + 1), '', 'depois de 10 minutos não procura mais')
   for (const chave of ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']) assert.ok(ic.CHAVES_PENDENTES_IC.includes(chave), chave)
 })
+
+// v0.43.0 (etapas 4d1–4d3, F15, F22–F25): nota de material e contrato do tipo Empenho
+test('ateste de material e empenho pendente (forma longa, só com CNPJ e dentro de 10 minutos)', () => {
+  assert.equal(ic.atesteDeMaterial('Ateste Fatura Materiais 3375110'), true)
+  assert.equal(ic.atesteDeMaterial('Ateste Fatura Material'), true)
+  assert.equal(ic.atesteDeMaterial('Ateste Fatura Serviços 3388682'), false)
+  const clique = { processo: '23236.010039/2022-91', cnpj: '53.885.047/0001-46', empenho: '2026NE105', quando: 1000 }
+  assert.equal(ic.empenhoPendente(clique, 2000), '2026NE000105')
+  assert.equal(ic.empenhoPendente({ ...clique, empenho: '' }, 2000), '')
+  assert.equal(ic.empenhoPendente(clique, 1000 + ic.VALIDADE_BUSCA_CNPJ_MS + 1), '')
+  assert.equal(ic.perguntaNaTela([], '922393', clique, 2000), null, 'contrato do tipo Empenho não é salvo no processo')
+})
+
+test('lista de contratos: o mesmo empenho de vários fornecedores vale só com o CNPJ da nota (F25)', () => {
+  const linhas = [
+    { numero: '2026NE000105', fornecedor: '42.188.247/0001-23 - VILAS BOAS - COM. ATAC. DE AL...', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/1065599' },
+    { numero: '2026NE000105', fornecedor: '53.885.047/0001-46 - VAMIX REPRESENTACOES E SERVIC...', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/922393' },
+    { numero: '2026NE000106', fornecedor: '53.885.047/0001-46 - VAMIX REPRESENTACOES E SERVIC...', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/922400' }
+  ]
+  const achados = ic.contratosDoEmpenhoNaLista(linhas, '2026NE105', '53885047000146')
+  assert.deepEqual(achados.map(item => item.id), ['922393'])
+  assert.deepEqual(ic.contratosDoEmpenhoNaLista(linhas, '2026NE105', '00000000000000'), [])
+})
+
+test('janela de minutas substitutivas: empenho e CNPJ', () => {
+  const linhas = [{ numero: '2026NE000053', cnpj: '60.310.783/0001-31', minuta: '7179946' }, { numero: '2026NE000632', cnpj: '06.343.763/0001-11', minuta: '7806078' }]
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', '06343763000111').minuta, '7806078')
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', '60310783000131'), null)
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', ''), null)
+})
+
+test('minutas de empenho: só a do campus e a situação pelo menu Ações', () => {
+  const linhas = [
+    { emitente: '158628 - IFTO-C. DIANOPOLIS', empenho: '2026NE000105' },
+    { emitente: '158336 - IFTO/CAMPUS PALMAS', empenho: '2026NE000105' },
+    { emitente: '158336 - IFTO/CAMPUS PALMAS', empenho: '2026NE000106' }
+  ]
+  assert.deepEqual(ic.minutasDoEmpenho(linhas, '2026NE105').map(linha => linha.emitente), ['158336 - IFTO/CAMPUS PALMAS'])
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Definir substitutivo de contrato', ativo: true }]), 'definir')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Definir substitutivo de contrato', ativo: false }]), 'usada')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Remover substitutivo de contrato', ativo: true }]), 'substitutivo')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'Remover substitutivo de contrato', ativo: false }]), 'contrato')
+  assert.equal(ic.estadoDaMinuta([{ texto: 'PDF Empenho', ativo: true }]), '')
+})
+
+test('manifesto: a página Minutas de empenho tem o script da etapa 4d3', () => {
+  const entrada = manifesto.content_scripts.find(c => c.js.includes('sites/contratos/minutas-empenho.js'))
+  assert.ok(entrada && entrada.matches.some(m => m.includes('/empenho/minuta')))
+  assert.ok(entrada.js.indexOf('sites/contratos/quadro-contratos.js') < entrada.js.indexOf('sites/contratos/minutas-empenho.js'))
+  const lista = manifesto.content_scripts.find(c => c.js.includes('sites/contratos/lista-contratos.js'))
+  assert.ok(lista.js.indexOf('sites/contratos/quadro-contratos.js') < lista.js.indexOf('sites/contratos/lista-contratos.js'))
+})

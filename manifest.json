@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.42.1",
+  "version": "0.43.0",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
@@ -35,7 +35,12 @@
     {
       "matches": ["*://contratos.comprasnet.gov.br/gescon/contrato", "*://contratos.comprasnet.gov.br/gescon/contrato?*", "*://contratos.sistema.gov.br/gescon/contrato", "*://contratos.sistema.gov.br/gescon/contrato?*"],
       "run_at": "document_idle",
-      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "sites/contratos/lista-contratos.js"]
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "sites/contratos/quadro-contratos.js", "sites/contratos/lista-contratos.js"]
+    },
+    {
+      "matches": ["*://contratos.comprasnet.gov.br/empenho/minuta", "*://contratos.comprasnet.gov.br/empenho/minuta?*", "*://contratos.sistema.gov.br/empenho/minuta", "*://contratos.sistema.gov.br/empenho/minuta?*"],
+      "run_at": "document_idle",
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "sites/contratos/quadro-contratos.js", "sites/contratos/minutas-empenho.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/*", "*://contratos.sistema.gov.br/*"],

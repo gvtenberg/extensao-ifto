@@ -2,11 +2,11 @@
 
 **Sections**: 1. Goal (what for) · 2. Out of scope · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. Notes of the coding (02/12/2026)
 
-- **Status:** stage 4e coded on 03/12/2026 (v0.41.2, tests T376–T377); stage 4d planned on 03/12/2026 as 4d1–4d3 with the saved pages (`instrumento-cobranca-empenho-site.md`, decisions F22–F25); next: `/etapa instrumento-cobranca-preencher 4d1-4d3` with Sonnet. Stages 4a, 4b and 4c coded on 02/12/2026 (v0.41.0); waiting for the user's tests T352–T354 (T353 and T354 are critical: they open the real site). Not pushed yet
+- **Status:** all stages coded (4a–4c v0.41.0, 4e v0.41.2, 4d1–4d3 v0.43.0 on 03/12/2026); waiting for the user's tests (T352–T354, T376–T377, T387–T389). Spec done; rules in `regras/contratos-empenho-material.md`.
 - **Requested on:** 23/11/2026 (planned 02/12/2026) · **Deadline or priority:** next in the Instrumento de Cobrança line
 - **Planned version:** 0.41.0 (first stage of this spec: the open round `rodada/v0.40.1` becomes `rodada/v0.41.0`)
 
-Stage 4 of `instrumento-cobranca.md` (its decisions D1–D45 still apply; here only what is new). Form fields and samples: `instrumento-cobranca-site.md`, "IC form fields" and "Sample filled IC".
+Stage 4 of `../instrumento-cobranca.md` (its decisions D1–D45 still apply; here only what is new). Form fields and samples: `../instrumento-cobranca-site.md`, "IC form fields" and "Sample filled IC".
 
 More on this subject: `instrumento-cobranca-preencher-decisoes.md` (3. Decisions to confirm).
 
@@ -41,9 +41,9 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 - [x] (coded, waiting for T353) Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
 - [x] (coded, waiting for T354) Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
 - [x] (coded 03/12/2026, v0.41.2, waiting for T376–T377) Stage 4e – F18–F21 (unit 158336 missing, Valor unitário, Quantidade, Valor total, confirmation on Salvar). Fix of round v0.41.2, no new spec.
-- [ ] Stage 4d1 – F15, F25: material ateste → the contract list searches the empenho (long form) and keeps only rows with the invoice CNPJ; one found = shown, the person confirms before the cadastro opens (not saved in the process list); none = next stage's path, or the CNPJ search (F14) when the ateste has no empenho.
-- [ ] Stage 4d2 – F22: not in the list → the same page's modal "Minutas de Empenho Substitutivas de Contrato" (rows already in the HTML): finds the empenho + CNPJ, checks its row and highlights "Criar Contrato(s) do tipo Empenho"; the person clicks; after the site reloads, 4d1 searches again.
-- [ ] Stage 4d3 – F22, F23: not in the modal → opens Minutas de empenho, searches the number, keeps Unidade Emitente 158336, reads the state (table in `instrumento-cobranca-empenho-site.md`), opens the "Ações" menu and highlights the option, or explains; not found = warning to check the number. Every window of 4d stops its flow with × (top rule).
+- [x] (coded 03/12/2026, v0.43.0, waiting for T387–T389) Stage 4d1 – F15, F25: material ateste → the contract list searches the empenho (long form) and keeps only rows with the invoice CNPJ; one found = shown, the person confirms before the cadastro opens (not saved in the process list); none = next stage's path, or the CNPJ search (F14) when the ateste has no empenho.
+- [x] (coded 03/12/2026, v0.43.0, waiting for T387–T389) Stage 4d2 – F22: not in the list → the same page's modal "Minutas de Empenho Substitutivas de Contrato" (rows already in the HTML): finds the empenho + CNPJ, checks its row and highlights "Criar Contrato(s) do tipo Empenho"; the person clicks; after the site reloads, 4d1 searches again.
+- [x] (coded 03/12/2026, v0.43.0, waiting for T387–T389) Stage 4d3 – F22, F23: not in the modal → opens Minutas de empenho, searches the number, keeps Unidade Emitente 158336, reads the state (table in `instrumento-cobranca-empenho-site.md`), opens the "Ações" menu and highlights the option, or explains; not found = warning to check the number. Every window of 4d stops its flow with × (top rule).
 
 ## 7. Manual tests
 

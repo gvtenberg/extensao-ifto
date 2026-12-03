@@ -6,6 +6,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 
 | File | Subject |
 | --- | --- |
+| `contratos-empenho-material.md` | Material invoice: contract of type Empenho on Contratos.gov.br (search by empenho, modal, Minutas de empenho) |
 | `geral.md` | Browsers, login and spreadsheet access, installation, costs |
 | `sei.md` | IFTO SEI: version, login and signing, tree and buttons |
 | `sei-documentos.md` | Creating and including documents (external, internal, dropped files) |

@@ -67,6 +67,8 @@
   // quando o contrato não está salvo em processo nenhum. Devolve o processo sugerido ('' = a pessoa digita).
   function perguntaNaTela (lista, id, pendente, agora = Date.now()) {
     const processoDoSei = pendenteValido(pendente, agora) ? pendente.processo : ''
+    // v0.43.0 (F15): contrato do tipo Empenho achado pelo empenho do ateste de material não é salvo no processo.
+    if (empenhoPendente(pendente, agora)) return null
     const doId = (lista || []).filter(item => String(item.id) === String(id))
     if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei }
     return doId.length ? null : { processo: '' }
@@ -76,6 +78,40 @@
     const cnpj = soDigitos(pendente && pendente.cnpj)
     return pendenteValido(pendente, agora) && agora - pendente.quando <= VALIDADE_BUSCA_CNPJ_MS && cnpj.length === 14 ? cnpj : ''
   }
+  // ---------- v0.43.0 (spec instrumento-cobranca-preencher, etapas 4d1–4d3, F15, F22–F25) ----------
+  // Nota de material ("Ateste Fatura Materiais"): paga por um empenho que vira "contrato do tipo Empenho" no site.
+  const atesteDeMaterial = rotulo => /\bATESTE\b.*\bMATERIA/.test(simples(rotulo))
+  // Empenho (forma longa, 2026NE000105) que o clique do SEI deixou para a lista procurar; '' = procurar pelo CNPJ.
+  function empenhoPendente (pendente, agora = Date.now()) {
+    if (!pendente || !pendente.empenho || !cnpjPendente(pendente, agora)) return ''
+    return empenhoLongo(pendente.empenho) || ''
+  }
+  // F25: o mesmo número de empenho existe em vários campi e fornecedores: vale só com o número E o CNPJ da nota.
+  function contratosDoEmpenhoNaLista (linhas, empenho, cnpj) {
+    return contratosDoCnpjNaLista(linhas, cnpj).filter(item => empenhoCombina(item.contrato, empenho))
+  }
+  // Janela "Minutas de Empenho Substitutivas de Contrato" (linhas: { numero, cnpj, minuta }): a do empenho e do CNPJ.
+  function minutaNoModal (linhas, empenho, cnpj) {
+    return (linhas || []).find(linha => empenhoCombina(linha.numero, empenho) && soDigitos(linha.cnpj) === soDigitos(cnpj) && soDigitos(cnpj).length === 14) || null
+  }
+  // Página "Minutas de empenho" (linhas: { emitente, empenho, id, acoes: [{ texto, ativo }] }): as do empenho
+  // emitidas pela UG do campus ("158336 - IFTO/CAMPUS PALMAS"); outros campi têm o mesmo número.
+  function minutasDoEmpenho (linhas, empenho, ug = UG_CAMPUS) {
+    return (linhas || []).filter(linha => empenhoCombina(linha.empenho, empenho) && new RegExp('^\\s*' + ug + '\\b').test(String(linha.emitente || '')))
+  }
+  // Situação da minuta pela opção do menu "Ações" (tabela em docs/specs/instrumento-cobranca-empenho-site.md):
+  // definir = ainda não é substitutivo; usada = está num contrato comum; substitutivo = falta criar o contrato;
+  // contrato = já virou contrato do tipo Empenho; '' = não encontrei a opção.
+  function estadoDaMinuta (acoes) {
+    const achar = trecho => (acoes || []).find(acao => simples(acao.texto).includes(trecho))
+    const definir = achar('DEFINIR SUBSTITUTIVO')
+    const remover = achar('REMOVER SUBSTITUTIVO')
+    if (remover) return remover.ativo ? 'substitutivo' : 'contrato'
+    if (definir) return definir.ativo ? 'definir' : 'usada'
+    return ''
+  }
+  const ENDERECO_MINUTAS = 'https://contratos.comprasnet.gov.br/empenho/minuta'
+
   // Linhas da lista de contratos do site (cada uma: { href, numero, fornecedor }) que são do CNPJ. A coluna do
   // fornecedor é "13.019.295/0002-70 - NOME"; o ID vem do link "Visualizar" (…/gescon/contrato/<id>).
   function contratosDoCnpjNaLista (linhas, cnpj) {
@@ -615,7 +651,7 @@
     return problemas
   }
 
-  const api = { VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  const api = { atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

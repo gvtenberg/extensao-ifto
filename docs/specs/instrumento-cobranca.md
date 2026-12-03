@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal (what for) · 2. Out of scope · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–3 and 2b done (v0.40.0, merged); D45 and fixes in v0.40.1 (branch `rodada/v0.40.1`, local only, T351). Next: stage 4, planned in `instrumento-cobranca-preencher.md` (stages 4a–4c; waits for the console test F2 and the SEI inner-frame pages F3). Open: D29 (to test), D36 (user researching)
+- **Status:** stages 1–3 and 2b done (v0.40.0, merged); D45 and fixes in v0.40.1 (branch `rodada/v0.40.1`, local only, T351). Next: stage 4, planned in `feitas/instrumento-cobranca-preencher.md` (stages 4a–4c; waits for the console test F2 and the SEI inner-frame pages F3). Open: D29 (to test), D36 (user researching)
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
@@ -52,7 +52,7 @@ Provisional, to review after the open decisions (continuing contracts first, as 
 - [x] Stage 2 (v0.40.0, 01/12/2026) – Missing IC PDF (D26, D27): count empty IC Anexos (name, no PDF) and invoices without one in the bar notice; the invoices window's IC box finds the IC on the site by invoice number and puts its PDF into the Anexo (D42); boxes as D44 (Crítico)
 - [x] Stage 2b (v0.40.0, 01/12/2026) – TCU lookup and boxes saved per contract/process (D43; needs saved TCU pages)
 - [x] Stage 3 (v0.40.0, 01/12/2026) – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
-- [ ] Stage 4 – Fill the 6 tabs without saving (Crítico): own spec `instrumento-cobranca-preencher.md` (4a–4c)
+- [x] (coded up to v0.43.0, waiting for tests) Stage 4 – Fill the 6 tabs without saving (Crítico): own spec `feitas/instrumento-cobranca-preencher.md` (4a–4e, 4d1–4d3)
 - [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico) — **postponed** (D20)
 - [ ] Stage 5 – Summary, save, find the new IC and attach its PDF (reuses stage 2) (Crítico)
 - [ ] Stage 6 – Help page and "Ajuda" buttons (D22)

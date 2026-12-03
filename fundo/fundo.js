@@ -77,6 +77,7 @@ function tratarRecado (recado, remetente) {
     case 'icFecharAba': return fecharAbaIc(recado)
     case 'icPular': return pularIc()
     case 'icCancelar': return cancelarFluxoIc()
+    case 'icContratoEmpenho': return levarContratoDoEmpenho(recado, aba)
     case 'icAndamento': return andamentoIc()
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
