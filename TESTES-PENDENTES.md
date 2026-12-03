@@ -836,3 +836,7 @@ E: A janela "Instrumento de Cobrança salvo" diz "vai para o Anexo vazio Anexo I
 ### T367 – Duplicar documento externo com a data de hoje (v0.41.1)
 F: Num processo, clique no ícone de um documento externo com data antiga, na árvore, e escolha "Duplicar documento".
 E: O documento novo aparece na árvore com o mesmo tipo e nome, mas com a data de hoje (confira em "Consultar/Alterar Documento Externo").
+
+### T368 – Aviso das notas sem SICAF com "Sempre ligada" na CGOC (v0.41.1)
+F: Nas configurações, em "SICAF e Simples Nacional", marque "Sempre ligada". No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
+E: No alto da página aparecem os dois botões: o aviso das notas (por exemplo "1 empresa sem SICAF ou Simples (2 notas) – Buscar") e o "Incluir SICAF". Em outra unidade, só o "Incluir SICAF".
