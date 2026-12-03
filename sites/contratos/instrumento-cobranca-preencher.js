@@ -76,12 +76,19 @@
 
   const plano = regras.planoDoCadastro(pacote, salvo)
   let resposta
+  // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
+  // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
+  const acordar = setInterval(() => navegador.runtime.sendMessage({ tipo: 'manterAcordado' }).catch(erro => console.warn('Extensão IFTO: o fundo da extensão não respondeu ao recado de manter ligado:', erro.message)), 20000)
+  const inicio = Date.now()
   try {
     // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.
     const espera = { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo }
     resposta = await navegador.runtime.sendMessage({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera })
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
+  } finally {
+    clearInterval(acordar)
+    console.log(`Extensão IFTO: preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
   if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: resto })
   if (!resposta || !resposta.ok) {

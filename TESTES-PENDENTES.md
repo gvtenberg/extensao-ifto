@@ -948,3 +948,7 @@ E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento";
 ### T395 – Processo sem Folha: modelo de outro processo (v0.46.0)
 F: Num processo sem nenhuma Folha de Encaminhamento, abra "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento". Confira o formulário do SEI e salve.
 E: O formulário do documento novo abre com o tipo Folha de Encaminhamento e o outro documento como modelo (a extensão não salva sozinha, pois não lê o cadastro de outro processo). Depois de salvar, o editor abre com a tabela preenchida e o aviso amarelo para trocar o Assunto.
+
+### T396 – Instrumento de Cobrança com Série preenche até o fim (v0.46.1)
+F: No SEI, num processo com nota fiscal que tenha Série, clique para cadastrar o Instrumento de Cobrança e deixe a extensão preencher a tela do Contratos.gov.br.
+E: O preenchimento vai até o fim (Série, itens, empenho, datas), mesmo passando de 1 minuto, e mostra a janela com o resultado; não aparece "Não consegui preencher" ("não respondeu" ou "Receiving end does not exist"). O console mostra "preenchimento do Instrumento de Cobrança levou N s". Nada é salvo sozinho.

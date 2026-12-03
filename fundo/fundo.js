@@ -73,6 +73,9 @@ function tratarRecado (recado, remetente) {
     case 'icAbrirLista': return abrirListaContratos(aba)
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
+    // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
+    // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
+    case 'manterAcordado': return Promise.resolve({ ok: true })
     case 'icAbrirCadastro': return abrirCadastroIc(recado)
     case 'icFecharAba': return fecharAbaIc(recado)
     case 'icPular': return pularIc()

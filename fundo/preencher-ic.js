@@ -7,10 +7,18 @@ async function preencherIc (remetente, recado) {
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
   const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (plano, arquivo) => globalThis.ExtensaoIFTO.icPagina.preencher(plano, arquivo), args: [recado.plano, recado.arquivo || null] })
   const resultado = execucao && execucao.result
+  // v0.46.1 (usuário, 03/12/2026): sem resultado, mostra o motivo no console da página (o Firefox devolve o erro em
+  // execucao.error quando o preenchimento para no meio); antes só dizia "não respondeu".
+  if (!resultado) {
+    const erro = execucao && execucao.error
+    const detalhe = erro ? String((erro && erro.message) || erro) : 'a página não devolveu resultado (recarregou ou fechou?)'
+    console.error('Extensão IFTO: preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
+    return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.', detalhe }
+  }
   // v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a
   // extensão acha o Instrumento novo, monta o PDF e o leva ao SEI (fundo/busca-ic.js, icSalvoNaLista).
   if (resultado && recado.espera) await guardarEsperaIc(remetente.tab.id, recado.espera)
-  return resultado ? { ok: true, ...resultado } : { ok: false, erro: 'A página do Contratos.gov.br não respondeu.' }
+  return { ok: true, ...resultado }
 }
 
 // v0.41.0 (usuário, 02/12/2026): abre a tela de cadastro do contrato numa aba nova, a pedido do SEI, quando a busca

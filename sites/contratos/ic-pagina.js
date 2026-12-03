@@ -26,7 +26,11 @@
     el.value = valor
     avisarMudanca(el)
     el.dispatchEvent(new Event('blur', { bubbles: true }))
-    if (jq()) jq()(el).trigger('keyup').trigger('blur')
+    // v0.46.1 (usuário, 03/12/2026): o campo "Série" do site chama no keyup uma função que não existe
+    // (serieNotaFiscal) e o erro parava todo o preenchimento; erro do próprio site só vai ao console.
+    for (const tipo of ['keyup', 'blur']) {
+      try { if (jq()) jq()(el).trigger(tipo) } catch (erro) { console.warn(`Extensão IFTO: o site deu erro no campo ${nome} (${tipo}); sigo o preenchimento:`, erro && erro.message) }
+    }
     return el.value === valor
   }
   // v0.41.2 (F19–F21): campo de dinheiro com máscara do site: vale se o valor lido, em centavos, é o pedido.
@@ -234,5 +238,13 @@
     return { itens, escolhidos }
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPagina: { preencher } })
+  // v0.46.1 (usuário, 03/12/2026): se o preenchimento parar no meio, o console da página mostra onde (linha do erro).
+  async function preencherComAviso (plano, arquivo) {
+    try { return await preencher(plano, arquivo) } catch (erro) {
+      console.error('Extensão IFTO: cadastro do Instrumento de Cobrança parou no meio:', erro && erro.stack ? erro.stack : erro)
+      throw erro
+    }
+  }
+
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPagina: { preencher: preencherComAviso } })
 })(globalThis)
