@@ -613,7 +613,7 @@ test('cnpjPendente só vale por 10 minutos e a lista de recados a apagar cobre o
   for (const chave of ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']) assert.ok(ic.CHAVES_PENDENTES_IC.includes(chave), chave)
 })
 
-// v0.43.0 (etapas 4d1–4d3, F15, F22–F25): nota de material e contrato do tipo Empenho
+// v0.45.0 (etapas 4d1–4d3, F15, F22–F25): nota de material e contrato do tipo Empenho
 test('ateste de material e empenho pendente (forma longa, só com CNPJ e dentro de 10 minutos)', () => {
   assert.equal(ic.atesteDeMaterial('Ateste Fatura Materiais 3375110'), true)
   assert.equal(ic.atesteDeMaterial('Ateste Fatura Material'), true)

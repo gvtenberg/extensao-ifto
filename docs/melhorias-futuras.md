@@ -8,7 +8,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### In progress
 
-- **Round v0.41.2 (03/12/2026, branch `rodada/v0.41.2`, pull request #462 open, not merged):** changes after v0.41.1 (PR #446): IC empenho only of the campus, invoice CNPJ without dots, Sicaf+Consulta+IC together, duplicate external document fixes and the "open for change" option. Tests T371–T377 (T376–T377: stage 4e, F18–F21, coded 03/12/2026 on `rodada/v0.41.2-ic`). IC stage 4d (material invoice → contract of type Empenho) coded as v0.43.0 on `rodada/v0.43.0-empenho` (merged locally into `rodada/v0.41.2`), tests T387–T389; spec `instrumento-cobranca-preencher` done (`specs/feitas/`).
+- **Round v0.41.2 (03/12/2026, branch `rodada/v0.41.2`, pull request #462 open, not merged):** changes after v0.41.1 (PR #446): IC empenho only of the campus, invoice CNPJ without dots, Sicaf+Consulta+IC together, duplicate external document fixes and the "open for change" option. Tests T371–T377 (T376–T377: stage 4e, F18–F21, coded 03/12/2026 on `rodada/v0.41.2-ic`). IC stage 4d (material invoice → contract of type Empenho) coded as v0.45.0 on `rodada/v0.43.0-empenho` (merged locally into `rodada/v0.41.2`), tests T387–T389; spec `instrumento-cobranca-preencher` done (`specs/feitas/`).
 - **In progress:** `specs/base-e-sei.md`: stages 1, 2, 3 and 5 done (v0.1.0; v0.27.0 pre-filled external document and type from the file name; v0.27.1 drag files onto the tree; v0.27.2 copy of the settings to a file); stage 4 postponed (D8); stage 6 (other SEI++ features): T01 and T02 passed without comments, ask the user which features. Tests T168–T175 (T171 critical: writes to the SEI).
 
 ### Planned (with spec)

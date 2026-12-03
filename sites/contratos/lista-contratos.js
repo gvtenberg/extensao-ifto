@@ -15,7 +15,7 @@
   if (!cnpj) return
   const cnpjFormatado = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
 
-  // v0.43.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
+  // v0.45.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
   const { criar, abrirQuadro, pesquisar, destacar, esperar } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.2 (usuário, 03/12/2026): × = parar a procura e fechar. Apaga o CNPJ guardado pelo SEI (senão a extensão
   // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
@@ -27,7 +27,7 @@
   const { mostrar, aviso } = q
   const parado = () => q.parado
   const log = (...partes) => console.log('Extensão IFTO: contratos, trocar UASG:', ...partes)
-  // v0.43.0 (F15): nota de material = procura o empenho do ateste (contrato do tipo Empenho), não o CNPJ.
+  // v0.45.0 (F15): nota de material = procura o empenho do ateste (contrato do tipo Empenho), não o CNPJ.
   const empenho = regras.empenhoPendente(icProcessoPendente)
   const logEmpenho = (...partes) => console.log('Extensão IFTO: contrato do tipo Empenho:', ...partes)
 
@@ -65,7 +65,7 @@
   }
   function botaoDeNovo () { return q.botao('Procurar novamente', () => procurar()) }
 
-  // ---- v0.43.0 (spec instrumento-cobranca-preencher, etapas 4d1 e 4d2, F15, F22, F25) ----
+  // ---- v0.45.0 (spec instrumento-cobranca-preencher, etapas 4d1 e 4d2, F15, F22, F25) ----
   // O recado do SEI vale 10 minutos; enquanto a pessoa segue os passos no site, cada passo o renova.
   async function renovarPendente (mudanca = {}) {
     const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')

@@ -1,4 +1,4 @@
-// v0.43.0 (spec instrumento-cobranca-preencher, etapa 4d3): peças comuns das janelas da extensão sobre as listas do
+// v0.45.0 (spec instrumento-cobranca-preencher, etapa 4d3): peças comuns das janelas da extensão sobre as listas do
 // Contratos.gov.br (lista de contratos e Minutas de empenho), tiradas de sites/contratos/lista-contratos.js para as
 // duas janelas serem iguais (regra do usuário) sem copiar código. As duas listas são tabelas do mesmo tipo (#crudTable).
 (function (raiz) {

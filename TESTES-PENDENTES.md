@@ -911,14 +911,14 @@ E: A janela fecha, a aba do SICAF/Simples fecha e a janela de resultado não apa
 F: (a) No Compras IFTO, inclua uma peça no processo e clique no × da janela "Incluindo: …" enquanto o editor abre. (b) Duplique um documento externo e clique no × logo em seguida. (c) Abra "Adicionar vários" na lista para a direção e clique no × enquanto lê.
 E: (a) A janela do editor fecha e o texto não é salvo por cima de nada (o documento criado fica no processo, vazio). (b) Nenhuma página de alterar a cópia abre sozinha. (c) Nenhuma lista aparece depois do ×.
 
-### T387 – Nota de material: contrato do tipo Empenho achado pelo empenho (v0.43.0) (Crítico)
+### T387 – Nota de material: contrato do tipo Empenho achado pelo empenho (v0.45.0) (Crítico)
 F: Com o Console aberto (F12 › Console), num processo com "Ateste Fatura Materiais" cujo empenho já virou contrato do tipo Empenho, sem contrato salvo, peça o Instrumento de Cobrança e clique em "Abrir Contratos.gov.br" na nota. Na lista que abrir, confira e clique no contrato. Não salve o cadastro.
 E: O aviso do SEI fala em "contrato do tipo Empenho" e no empenho do ateste. A lista pesquisa o empenho (forma longa, 2026NE000…) e mostra só o contrato da empresa da nota (mesmo havendo o mesmo número de outros fornecedores). Ao clicar, a mesma aba abre o cadastro já preenchido com a nota, sem o quadro "Salvar este contrato?". No Console aparecem linhas "Extensão IFTO: contrato do tipo Empenho:".
 
-### T388 – Empenho ainda não é contrato: janela de minutas substitutivas (v0.43.0)
+### T388 – Empenho ainda não é contrato: janela de minutas substitutivas (v0.45.0)
 F: Repita o T387 com um empenho de material de Palmas que já é substitutivo de contrato, mas ainda não virou contrato.
 E: O quadro diz "Falta criar o contrato do tipo Empenho"; a janela "Minutas de Empenho Substitutivas de Contrato" do site abre com o empenho marcado e o botão "Criar Contrato(s) do tipo Empenho" destacado. A extensão não clica nele. Depois que você clicar e o site criar, a lista procura de novo e mostra o contrato (como no T387).
 
-### T389 – Empenho que não está na janela: página Minutas de empenho (v0.43.0)
+### T389 – Empenho que não está na janela: página Minutas de empenho (v0.45.0)
 F: Repita o T387 com um empenho de material de Palmas que ainda não foi definido como substitutivo. No quadro, clique em "Abrir Minutas de empenho"; siga o que o quadro pedir e volte à lista.
 E: A página "Minutas de empenho" pesquisa o empenho, fica só com a linha da Unidade Emitente "158336 - IFTO/CAMPUS PALMAS", abre o menu dele e destaca "Definir substitutivo de contrato" (a extensão não clica). Depois de você definir, o quadro diz "Substitutivo de contrato definido" e "Voltar à lista de contratos" leva à janela do T388. Com um número que não existe, o quadro diz "Empenho não encontrado".

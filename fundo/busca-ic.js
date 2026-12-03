@@ -253,7 +253,7 @@ async function cancelarFluxoIc () {
   return { ok: true }
 }
 
-// v0.43.0 (spec instrumento-cobranca-preencher, etapa 4d1, F15): a pessoa confirmou na lista de contratos o contrato do
+// v0.45.0 (spec instrumento-cobranca-preencher, etapa 4d1, F15): a pessoa confirmou na lista de contratos o contrato do
 // tipo Empenho da nota de material. Leva a escolha à aba do SEI que tem a nota à espera (processo + empenho); ela
 // prepara os dados e pede icAbrirCadastro nesta mesma aba. Nenhuma aba do SEI aceitou: a lista avisa a pessoa.
 async function levarContratoDoEmpenho (recado, aba) {

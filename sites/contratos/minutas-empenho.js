@@ -1,4 +1,4 @@
-// v0.43.0 (spec instrumento-cobranca-preencher, etapa 4d3, F22, F23, F25): página "Minutas de empenho" (módulo Gestão
+// v0.45.0 (spec instrumento-cobranca-preencher, etapa 4d3, F22, F23, F25): página "Minutas de empenho" (módulo Gestão
 // orçamentária) aberta pela janela da lista de contratos, quando o empenho da nota de material ainda não virou
 // contrato do tipo Empenho. A extensão pesquisa o empenho, fica só com a minuta emitida pela UG do campus (outros
 // campi têm o mesmo número), lê no menu "Ações" em que passo ela está e abre o menu com a opção destacada.

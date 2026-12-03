@@ -67,7 +67,7 @@
   // quando o contrato não está salvo em processo nenhum. Devolve o processo sugerido ('' = a pessoa digita).
   function perguntaNaTela (lista, id, pendente, agora = Date.now()) {
     const processoDoSei = pendenteValido(pendente, agora) ? pendente.processo : ''
-    // v0.43.0 (F15): contrato do tipo Empenho achado pelo empenho do ateste de material não é salvo no processo.
+    // v0.45.0 (F15): contrato do tipo Empenho achado pelo empenho do ateste de material não é salvo no processo.
     if (empenhoPendente(pendente, agora)) return null
     const doId = (lista || []).filter(item => String(item.id) === String(id))
     if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei }
@@ -78,7 +78,7 @@
     const cnpj = soDigitos(pendente && pendente.cnpj)
     return pendenteValido(pendente, agora) && agora - pendente.quando <= VALIDADE_BUSCA_CNPJ_MS && cnpj.length === 14 ? cnpj : ''
   }
-  // ---------- v0.43.0 (spec instrumento-cobranca-preencher, etapas 4d1–4d3, F15, F22–F25) ----------
+  // ---------- v0.45.0 (spec instrumento-cobranca-preencher, etapas 4d1–4d3, F15, F22–F25) ----------
   // Nota de material ("Ateste Fatura Materiais"): paga por um empenho que vira "contrato do tipo Empenho" no site.
   const atesteDeMaterial = rotulo => /\bATESTE\b.*\bMATERIA/.test(simples(rotulo))
   // Empenho (forma longa, 2026NE000105) que o clique do SEI deixou para a lista procurar; '' = procurar pelo CNPJ.

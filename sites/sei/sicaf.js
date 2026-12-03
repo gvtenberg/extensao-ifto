@@ -40,7 +40,7 @@
   // ---------- CNPJ escolhido (seleção, menu do botão direito ou campo da janela) ----------
   navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
     if (!recado) return
-    // v0.43.0 (F15): a pessoa confirmou no site o contrato do tipo Empenho da nota de material: esta aba (com o
+    // v0.45.0 (F15): a pessoa confirmou no site o contrato do tipo Empenho da nota de material: esta aba (com o
     // processo aberto e a nota à espera) prepara os dados e abre o cadastro na aba da lista. Não salva o contrato.
     if (recado.tipo === 'icContratoEmpenho') {
       const nota = esperandoEmpenho.get(chaveDoEmpenho(recado.processo, recado.empenho))
@@ -468,7 +468,7 @@
         const contratos = soEstes || escolhidos.get(nota.id) || regrasIc.contratosDaNota(opcoes.contratosIc, processo, fornecedor.cnpj)
         // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
         if (!contratos.length) {
-          // v0.43.0 (F15): nota de material = procura no site o contrato do tipo Empenho pelo empenho do ateste.
+          // v0.45.0 (F15): nota de material = procura no site o contrato do tipo Empenho pelo empenho do ateste.
           const empenho = nota.ateste && nota.ateste.material ? (nota.ateste.empenhos || [])[0] || '' : ''
           nota.icErro = empenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
           nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empenho }
@@ -661,7 +661,7 @@
   }
   // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
   // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
-  // v0.43.0 (F15): notas de material à espera do contrato do tipo Empenho escolhido no site (chave: processo + empenho).
+  // v0.45.0 (F15): notas de material à espera do contrato do tipo Empenho escolhido no site (chave: processo + empenho).
   const esperandoEmpenho = new Map()
   const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
   function avisoSemContrato (nota) {

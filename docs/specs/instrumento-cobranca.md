@@ -52,7 +52,7 @@ Provisional, to review after the open decisions (continuing contracts first, as 
 - [x] Stage 2 (v0.40.0, 01/12/2026) – Missing IC PDF (D26, D27): count empty IC Anexos (name, no PDF) and invoices without one in the bar notice; the invoices window's IC box finds the IC on the site by invoice number and puts its PDF into the Anexo (D42); boxes as D44 (Crítico)
 - [x] Stage 2b (v0.40.0, 01/12/2026) – TCU lookup and boxes saved per contract/process (D43; needs saved TCU pages)
 - [x] Stage 3 (v0.40.0, 01/12/2026) – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
-- [x] (coded up to v0.43.0, waiting for tests) Stage 4 – Fill the 6 tabs without saving (Crítico): own spec `feitas/instrumento-cobranca-preencher.md` (4a–4e, 4d1–4d3)
+- [x] (coded up to v0.45.0, waiting for tests) Stage 4 – Fill the 6 tabs without saving (Crítico): own spec `feitas/instrumento-cobranca-preencher.md` (4a–4e, 4d1–4d3)
 - [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico) — **postponed** (D20)
 - [ ] Stage 5 – Summary, save, find the new IC and attach its PDF (reuses stage 2) (Crítico)
 - [ ] Stage 6 – Help page and "Ajuda" buttons (D22)
