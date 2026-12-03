@@ -125,9 +125,9 @@
               <span class="dica">Avisa quando a linha "Processo nº" do documento não é a do processo em que ele está, e avisa antes de assinar.</span></span>
           </label>
           <label class="opcao">
-            <input type="checkbox" id="conferirTimbre">
-            <span>Timbre (unidades do Campus Palmas)
-              <span class="dica">Avisa quando as linhas abaixo do brasão não são as da sua unidade (veja "Minhas unidades").</span></span>
+            <input type="checkbox" id="conferirCabecalho">
+            <span>Cabeçalho (unidades do Campus Palmas)
+              <span class="dica">Avisa quando as linhas abaixo do brasão não são as da sua unidade (veja "Minhas unidades"). Ao abrir o editor, tira sozinha as linhas em branco do cabeçalho, com o botão "Desfazer".</span></span>
           </label>
           <label class="opcao">
             <input type="checkbox" id="conferirRodape">
@@ -155,7 +155,7 @@
           <label class="opcao">
             <input type="checkbox" id="espacamentoDocumento">
             <span>Espaço entre as partes do documento
-              <span class="dica">Ao abrir o editor, põe uma linha de espaço entre as partes que estão grudadas (timbre, número, data, processo, nome de quem assina); depois do timbre, uma linha e meia. Uma caixa mostra onde, com o botão "Desfazer". Se não houver linha em branco entre a data e o nome de quem assina, ou entre quem assina e o rodapé, pergunta se quer adicionar. Só fica no documento se você clicar em Salvar.</span></span>
+              <span class="dica">Ao abrir o editor, põe uma linha de espaço entre as partes que estão grudadas (cabeçalho, número, data, processo, nome de quem assina); depois do cabeçalho, uma linha e meia. Uma caixa mostra onde, com o botão "Desfazer". Se não houver linha em branco entre a data e o nome de quem assina, ou entre quem assina e o rodapé, pergunta se quer adicionar. Só fica no documento se você clicar em Salvar.</span></span>
           </label>
         </div>
         <div class="cartao">
@@ -286,8 +286,8 @@
       <section class="grupo" id="unidades">
         <h2>Minhas unidades</h2>
         <div class="cartao">
-          <!-- v0.26.0: dados de cada unidade para conferir o timbre e o rodapé (spec conferir-documento). -->
-          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o timbre e o rodapé dos documentos. Ficam guardados só neste navegador.</p>
+          <!-- v0.26.0: dados de cada unidade para conferir o cabeçalho e o rodapé (spec conferir-documento). -->
+          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o cabeçalho e o rodapé dos documentos. Ficam guardados só neste navegador.</p>
         </div>
         <div id="listaUnidades" class="grupo ativo"></div>
         <div><button type="button" class="botao principal" id="novaUnidade">Adicionar unidade</button></div>
@@ -298,7 +298,7 @@
               <label>Telefone<input data-campo="telefone" placeholder="63 3236-4000"></label>
               <label>E-mail<input data-campo="email" type="email" placeholder="palmas@ifto.edu.br"></label>
             </div>
-            <label>Linhas do setor no timbre (uma por linha, abaixo de "Campus Palmas")<textarea data-campo="linhas" placeholder="Diretoria de Administração e Planejamento&#10;Coordenação de Gestão Orçamentária e de Contratos"></textarea></label>
+            <label>Linhas do setor no cabeçalho (uma por linha, abaixo de "Campus Palmas")<textarea data-campo="linhas" placeholder="Diretoria de Administração e Planejamento&#10;Coordenação de Gestão Orçamentária e de Contratos"></textarea></label>
             <div class="acoes"><button type="button" class="botao pequeno" data-acao="remover">Remover unidade</button></div>
           </div>
         </template>

@@ -65,11 +65,11 @@
     margensTabela: true,
     // v0.25.0: aviso "Corrigir a numeração" quando um item de edital tem o número longo demais ("10.10.").
     numeracaoEdital: true,
-    // v0.26.0 (spec conferir-documento): conferir número do processo, timbre e rodapé e dar espaço entre as
+    // v0.26.0 (spec conferir-documento): conferir número do processo, cabeçalho e rodapé e dar espaço entre as
     // partes do documento (todas ligadas, D10). "unidades": "Minhas unidades" (sigla, telefone, e-mail e
-    // linhas do setor no timbre), só neste navegador.
+    // linhas do setor no cabeçalho), só neste navegador.
     conferirProcesso: true,
-    conferirTimbre: true,
+    conferirCabecalho: true,
     conferirRodape: true,
     // v0.26.9 (etapa 8): data do documento ainda não assinado (mês ou ano errado, dia que não chegou, padrão).
     conferirData: true,
@@ -115,7 +115,8 @@
 
   // Junta o que o usuário gravou com os padrões; opções que não existem mais são ignoradas.
   // v0.31.1: opções que mudaram de nome; quem já tinha ligado com o nome antigo continua com ela ligada.
-  const NOMES_ANTIGOS = { copiaAutomatica: 'salvamentoAutomatico' }
+  // v0.43.0: "timbre" passou a se chamar "cabeçalho" (pedido do usuário, 03/12/2026).
+  const NOMES_ANTIGOS = { copiaAutomatica: 'salvamentoAutomatico', conferirTimbre: 'conferirCabecalho' }
   function comPadroes (gravadas) {
     const resultado = { ...PADROES }
     for (const [antigo, novo] of Object.entries(NOMES_ANTIGOS)) {

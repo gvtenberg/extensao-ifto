@@ -20,7 +20,7 @@
     if (corrigindo) return
     if (!quebrados) { if (caixa) { caixa.remover(); caixa = null } return }
     if (caixa && caixa.item.isConnected) { caixa.corpo.querySelector('p').textContent = texto(quebrados); return }
-    caixa = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir a numeração')
+    caixa = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir espaço dos números longos')
     caixa.botao.addEventListener('click', async () => {
       corrigindo = true
       caixa.botao.disabled = true
@@ -31,7 +31,7 @@
         corrigindo = false
         return
       }
-      caixa.mostrar('ok', 'Pronto: os números longos ganharam espaço e os outros ficaram iguais. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.')
+      caixa.mostrar('ok', 'Números longos corrigidos; os outros ficaram iguais. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.')
     })
   }
 

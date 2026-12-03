@@ -17,7 +17,7 @@
 
   const plural = (n, um, varios) => n === 1 ? um : varios
   const textoCaixas = n => `Parte do texto está dentro de ${plural(n, 'uma caixa escondida', n + ' caixas escondidas')} do modelo antigo do SEI. Por isso a numeração automática pode sair errada (por exemplo, "3.3" logo depois do título 3, em vez de "3.1").`
-  const textoDigitados = n => `${plural(n, 'Um parágrafo tem', n + ' parágrafos têm')} o número digitado à mão (como "3.1."). Dá para trocar pela numeração automática, que se ajusta sozinha quando um item entra ou sai.`
+  const textoDigitados = n => `${plural(n, 'Um parágrafo tem', n + ' parágrafos têm')} o número digitado à mão (como "3.1."). É possível trocá-lo pela numeração automática, que se ajusta sozinha quando um item entra ou sai.`
 
   function tirarAviso (qual) {
     if (avisos[qual]) { avisos[qual].remover(); avisos[qual] = null }
@@ -30,7 +30,7 @@
     if (feito('caixas')) return
     if (!n) return tirarAviso('caixas')
     if (avisos.caixas && avisos.caixas.item.isConnected) { avisos.caixas.corpo.querySelector('p').textContent = textoCaixas(n); return }
-    const aviso = caixaEditor.criarCaixa('numeracao-caixas', textoCaixas(n), 'Tirar o texto das caixas')
+    const aviso = caixaEditor.criarCaixa('numeracao-caixas', textoCaixas(n), 'Tirar texto das caixas escondidas')
     avisos.caixas = aviso
     aviso.botao.addEventListener('click', async () => {
       ocupado = true
@@ -43,7 +43,7 @@
         return
       }
       aviso.feito = true
-      aviso.mostrar('ok', 'Pronto: o texto saiu das caixas escondidas e a numeração automática volta a contar certo. ' + DESFAZER)
+      aviso.mostrar('ok', 'Texto retirado das caixas escondidas: a numeração automática volta a contar certo. ' + DESFAZER)
     })
   }
 
@@ -51,7 +51,7 @@
     if (feito('digitados')) return
     if (!n) return tirarAviso('digitados')
     if (avisos.digitados && avisos.digitados.item.isConnected) { avisos.digitados.corpo.querySelector('p').textContent = textoDigitados(n); return }
-    const aviso = caixaEditor.criarCaixa('numeracao-digitada', textoDigitados(n), 'Revisar e converter')
+    const aviso = caixaEditor.criarCaixa('numeracao-digitada', textoDigitados(n), 'Revisar números digitados à mão')
     avisos.digitados = aviso
     aviso.botao.addEventListener('click', () => abrirRevisao(aviso))
   }

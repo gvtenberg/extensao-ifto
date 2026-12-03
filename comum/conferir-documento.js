@@ -1,4 +1,4 @@
-// v0.26.0 (spec conferir-documento): conferir o documento do SEI (número do processo, timbre, rodapé) e os
+// v0.26.0 (spec conferir-documento): conferir o documento do SEI (número do processo, cabeçalho, rodapé) e os
 // dados das unidades da pessoa ("Minhas unidades" nas configurações). Regras puras: rodam no navegador e no Node.
 (function (raiz) {
   const sohTexto = valor => String(valor == null ? '' : valor).replace(/\s+/g, ' ').trim()
@@ -155,8 +155,8 @@
     return problemas
   }
 
-  // ---- v0.26.5: timbre e rodapé (unidades do Campus Palmas; D3, D4, D11, D12, D14) ----
-  const TIMBRE_FIXO = Object.freeze(['Ministério da Educação', 'Secretaria de Educação Profissional e Tecnológica', 'Instituto Federal de Educação, Ciência e Tecnologia do Tocantins', 'Campus Palmas'])
+  // ---- v0.26.5: cabeçalho e rodapé (unidades do Campus Palmas; D3, D4, D11, D12, D14) ----
+  const CABECALHO_FIXO = Object.freeze(['Ministério da Educação', 'Secretaria de Educação Profissional e Tecnológica', 'Instituto Federal de Educação, Ciência e Tecnologia do Tocantins', 'Campus Palmas'])
   // D14: Gabinete (PAL/REI/IFTO) sem cadastro em "Minhas unidades".
   const LINHAS_DO_GABINETE = Object.freeze(['Gabinete da Direção-Geral'])
   const TELEFONE_PADRAO = '6332364000'
@@ -166,15 +166,15 @@
   const ehReitoria = linha => comparavel(linha) === 'reitoria'
   const paragrafos = html => [...String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
   const classeDe = atributos => (/class\s*=\s*"([^"]*)"/i.exec(atributos) || [])[1] || ''
-  const ehDoTimbre = classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe)
+  const ehDoCabecalho = classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe)
   const ehDoRodape = classe => /rodape/i.test(classe)
 
-  // Linhas do timbre (texto), na ordem; a do brasão (sem texto) fica de fora.
-  function linhasDoTimbre (secoes) {
+  // Linhas do cabeçalho (texto), na ordem; a do brasão (sem texto) fica de fora.
+  function linhasDoCabecalho (secoes) {
     const linhas = []
     for (const secao of secoes || []) {
       for (const [, atributos, dentro] of paragrafos(secao.html)) {
-        if (!ehDoTimbre(classeDe(atributos))) continue
+        if (!ehDoCabecalho(classeDe(atributos))) continue
         const texto = textoDoHtml(dentro)
         if (texto) linhas.push(texto)
       }
@@ -182,12 +182,12 @@
     return linhas
   }
 
-  // Seção (do editor) que tem o timbre ou o rodapé.
+  // Seção (do editor) que tem o cabeçalho ou o rodapé.
   function secaoCom (secoes, eh) {
     return (secoes || []).find(secao => paragrafos(secao.html).some(([, atributos]) => eh(classeDe(atributos)))) || null
   }
 
-  // v0.34.2 (pedido do usuário): a linha "Reitoria" no timbre não é divergência (antes era, D12): fica onde a
+  // v0.34.2 (pedido do usuário): a linha "Reitoria" no cabeçalho não é divergência (antes era, D12): fica onde a
   // pessoa a pôs, depois da linha que já estava acima dela.
   function comReitoria (esperado, linhas) {
     const novo = esperado.filter(linha => !ehReitoria(linha))
@@ -200,16 +200,16 @@
     return novo
   }
 
-  // Linhas que o timbre deve ter: as fixas e as do setor da unidade. Unidade sem cadastro: as fixas e as
+  // Linhas que o cabeçalho deve ter: as fixas e as do setor da unidade. Unidade sem cadastro: as fixas e as
   // outras linhas que já estão lá (sem "Reitoria", D12), porque não dá para saber as do setor.
-  function timbreEsperado (linhas, unidade, sigla) {
-    if (unidade && unidade.linhas && unidade.linhas.length) return [...TIMBRE_FIXO, ...unidade.linhas]
-    if (siglaDaUnidade(sigla) === 'PAL/REI/IFTO') return [...TIMBRE_FIXO, ...LINHAS_DO_GABINETE]
-    const outras = (linhas || []).filter(linha => !ehReitoria(linha) && !TIMBRE_FIXO.some(fixa => mesmaLinha(fixa, linha)))
-    return [...TIMBRE_FIXO, ...outras]
+  function cabecalhoEsperado (linhas, unidade, sigla) {
+    if (unidade && unidade.linhas && unidade.linhas.length) return [...CABECALHO_FIXO, ...unidade.linhas]
+    if (siglaDaUnidade(sigla) === 'PAL/REI/IFTO') return [...CABECALHO_FIXO, ...LINHAS_DO_GABINETE]
+    const outras = (linhas || []).filter(linha => !ehReitoria(linha) && !CABECALHO_FIXO.some(fixa => mesmaLinha(fixa, linha)))
+    return [...CABECALHO_FIXO, ...outras]
   }
 
-  // v0.33.0 (pedido do usuário, 19/11/2026): cada palavra do timbre começa com letra maiúscula ("Gestão
+  // v0.33.0 (pedido do usuário, 19/11/2026): cada palavra do cabeçalho começa com letra maiúscula ("Gestão
   // Orçamentária"), menos as palavras de ligação (de, da, e…) e a letra logo depois de um hífen (depende da
   // classe da palavra: pode ser maiúscula ou minúscula).
   const LIGACOES = new Set(['a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'sem', 'sob'])
@@ -223,60 +223,70 @@
     })
   }
 
-  // v0.33.0: parágrafos do timbre com linha a mais: em branco (sem texto nem brasão) ou com quebra de linha
-  // dentro (<br>), que deixam espaço vazio no cabeçalho.
-  function linhasVaziasDoTimbre (secoes) {
-    let vazias = 0
-    for (const secao of secoes || []) {
-      for (const [, atributos, dentro] of paragrafos(secao.html)) {
-        if (!ehDoTimbre(classeDe(atributos))) continue
-        if (/<img\b/i.test(dentro)) continue
-        if (!textoDoHtml(dentro).replace(/[\u200b-\u200d\u2060\ufeff\s]/g, '')) vazias++
-        else vazias += (dentro.match(/<br\b[^>]*>/gi) || []).length
-      }
-    }
-    return vazias
+  // v0.33.0: parágrafos do cabeçalho com linha a mais: em branco (sem texto nem brasão) ou com quebra de linha
+  // dentro (<br>), que deixam espaço vazio no cabeçalho. v0.43.0: em branco = só espaços, <br> e marcas de
+  // letra vazias; o parágrafo com imagem ou outro elemento (o brasão, o bloco do espaçamento) nunca conta.
+  const SEM_CONTEUDO = /<\/?(?:span|strong|em|b|i|u|s|sub|sup|font)\b[^>]*>|<br\b[^>]*>|&nbsp;|&#160;|[\u200b-\u200d\u2060\ufeff\s]/gi
+  const emBranco = dentro => !String(dentro).replace(SEM_CONTEUDO, '')
+  const linhasVaziasDoCabecalho = secoes => (secoes || []).reduce((soma, secao) => soma + tirarLinhasVaziasDoCabecalho(secao.html).tiradas, 0)
+  // Pedaços com texto de uma linha com <br> dentro (cada um vira uma linha).
+  const pedacosDaLinha = dentro => String(dentro).split(/<br\b[^>]*>/i).filter(pedaco => !emBranco(pedaco))
+
+  // v0.43.0 (pedido do usuário, 03/12/2026): ao abrir o editor, a extensão tira sozinha as linhas em branco do
+  // cabeçalho: o parágrafo em branco sai; o com <br> dentro vira uma linha para cada pedaço com texto, com a mesma
+  // classe. Devolve { html, tiradas } (tiradas = 0: nada mudou).
+  function tirarLinhasVaziasDoCabecalho (html) {
+    let tiradas = 0
+    const novo = String(html || '').replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (tudo, attrs, dentro) => {
+      if (!ehDoCabecalho(classeDe(attrs))) return tudo
+      if (emBranco(dentro)) { tiradas++; return '' }
+      if (/<img\b/i.test(dentro) || !/<br\b/i.test(dentro)) return tudo
+      const pedacos = pedacosDaLinha(dentro)
+      tiradas += (dentro.match(/<br\b[^>]*>/gi) || []).length + 1 - pedacos.length
+      return pedacos.map(pedaco => `<p${attrs}>${pedaco.trim()}</p>`).join('')
+    })
+    return { html: tiradas ? novo : String(html || ''), tiradas }
   }
 
-  // Confere o timbre: null se o documento não tem timbre. Devolve { certo, faltam, sobram, foraDeOrdem,
+  // Confere o cabeçalho: null se o documento não tem cabeçalho. Devolve { certo, faltam, sobram, foraDeOrdem,
   // minusculas (linhas com palavra em minúscula: { escrito, certo }), vazias (nº de linhas a mais), esperado }.
-  function conferirTimbre (secoes, unidade, sigla) {
-    const linhas = linhasDoTimbre(secoes)
+  function conferirCabecalho (secoes, unidade, sigla) {
+    const linhas = linhasDoCabecalho(secoes)
     if (!linhas.length) return null
-    const esperado = comReitoria(timbreEsperado(linhas, unidade, sigla), linhas).map(comMaiusculas)
+    const esperado = comReitoria(cabecalhoEsperado(linhas, unidade, sigla), linhas).map(comMaiusculas)
     const faltam = esperado.filter(linha => !linhas.some(outra => mesmaLinha(outra, linha)))
     const sobram = linhas.filter(linha => !esperado.some(outra => mesmaLinha(outra, linha)))
     const igual = linhas.length === esperado.length && linhas.every((linha, i) => mesmaLinha(linha, esperado[i]))
     const minusculas = linhas.filter(linha => comMaiusculas(sohTexto(linha)) !== sohTexto(linha) && esperado.some(outra => mesmaLinha(outra, linha)))
       .map(linha => ({ escrito: sohTexto(linha), certo: comMaiusculas(sohTexto(linha)) }))
-    const vazias = linhasVaziasDoTimbre(secoes)
+    const vazias = linhasVaziasDoCabecalho(secoes)
     return { certo: igual && !minusculas.length && !vazias, faltam, sobram, foraDeOrdem: !igual && !faltam.length && !sobram.length, minusculas, vazias, esperado }
   }
 
-  function avisosDoTimbre (conferido) {
+  function avisosDoCabecalho (conferido) {
     const avisos = []
     for (const linha of conferido.faltam) avisos.push(`Falta a linha "${linha}".`)
     for (const linha of conferido.sobram) avisos.push(`A linha "${linha}" não é desta unidade.`)
     if (conferido.foraDeOrdem) avisos.push('As linhas estão fora de ordem.')
     for (const linha of conferido.minusculas || []) avisos.push(`A linha "${linha.escrito}" deve ser "${linha.certo}".`)
-    if (conferido.vazias) avisos.push(conferido.vazias === 1 ? 'O timbre tem uma linha em branco a mais.' : `O timbre tem ${conferido.vazias} linhas em branco a mais.`)
+    if (conferido.vazias) avisos.push(conferido.vazias === 1 ? 'O cabeçalho tem uma linha em branco a mais.' : `O cabeçalho tem ${conferido.vazias} linhas em branco a mais.`)
     return avisos
   }
 
   const escaparHtml = texto => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-  // Timbre corrigido: o parágrafo do brasão fica; as linhas de texto viram as esperadas, com a mesma classe
+  // Cabeçalho corrigido: o parágrafo do brasão fica; as linhas de texto viram as esperadas, com a mesma classe
   // (v0.35.2: "Campus" em itálico).
-  function corrigirTimbre (html, esperado) {
-    const lista = paragrafos(html).filter(([, atributos]) => ehDoTimbre(classeDe(atributos)))
+  function corrigirCabecalho (html, esperado) {
+    const lista = paragrafos(html).filter(([, atributos]) => ehDoCabecalho(classeDe(atributos)))
     const comTexto = lista.filter(([, , dentro]) => textoDoHtml(dentro))
     if (!comTexto.length) return null
     const atributos = comTexto[0][1]
     const novas = esperado.map(linha => `<p${atributos}>${porItalico(escaparHtml(linha))}</p>`).join('')
     let posto = false
     const novo = String(html).replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (tudo, attrs, dentro) => {
-      if (!ehDoTimbre(classeDe(attrs))) return tudo
-      // v0.33.0: linha em branco do timbre (sem o brasão) sai.
+      if (!ehDoCabecalho(classeDe(attrs))) return tudo
+      // v0.33.0: linha em branco do cabeçalho (sem o brasão) sai.
       if (!textoDoHtml(dentro).replace(/[\u200b-\u200d\u2060\ufeff\s]/g, '')) return /<img\b/i.test(dentro) ? tudo : ''
       if (posto) return ''
       posto = true
@@ -363,17 +373,17 @@
     })
   }
 
-  // "Usar este timbre como padrão da unidade" (D3): linhas do setor = as do timbre depois das fixas (sem
+  // "Usar este cabeçalho como padrão da unidade" (D3): linhas do setor = as do cabeçalho depois das fixas (sem
   // "Reitoria").
   function linhasDoSetor (secoes) {
-    return linhasDoTimbre(secoes).filter(linha => !ehReitoria(linha) && !TIMBRE_FIXO.some(fixa => mesmaLinha(fixa, linha)))
+    return linhasDoCabecalho(secoes).filter(linha => !ehReitoria(linha) && !CABECALHO_FIXO.some(fixa => mesmaLinha(fixa, linha)))
   }
 
   // v0.35.3 (pedido do usuário, 24/11/2026): o que este documento tem e a unidade ainda não tem guardado em
   // "Minhas unidades": linhas do setor, telefone e e-mail do campus. null quando não há nada a sugerir.
-  function sugerirUnidade (secoes, unidade, { timbre = true, rodape = true } = {}) {
+  function sugerirUnidade (secoes, unidade, { cabecalho = true, rodape = true } = {}) {
     const sugestao = {}
-    if (timbre && !(unidade && unidade.linhas && unidade.linhas.length)) {
+    if (cabecalho && !(unidade && unidade.linhas && unidade.linhas.length)) {
       const linhas = linhasDoSetor(secoes).map(comMaiusculas)
       if (linhas.length) sugestao.linhas = linhas
     }
@@ -386,7 +396,7 @@
     return Object.keys(sugestao).length ? sugestao : null
   }
   function linhasDaSugestao (sugestao) {
-    const itens = (sugestao.linhas || []).map(linha => `Timbre: ${linha}`)
+    const itens = (sugestao.linhas || []).map(linha => `Cabeçalho: ${linha}`)
     if (sugestao.telefone) itens.push(`Telefone do rodapé: ${sugestao.telefone}`)
     if (sugestao.email) itens.push(`E-mail do rodapé: ${sugestao.email}`)
     return itens
@@ -434,7 +444,7 @@
   }
 
   // ---- v0.35.2: "Campus" e "Campi" em itálico (toda unidade) ----
-  // Só texto em maiúsculas fica de fora (decisão do usuário, 24/11/2026): timbre e nomes de evento contam.
+  // Só texto em maiúsculas fica de fora (decisão do usuário, 24/11/2026): cabeçalho e nomes de evento contam.
   // Também ficam de fora e-mails e endereços de internet.
   const PEDACOS = /<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1\s*>|<[^>]+>|[^<]+/gi
   const SEM_FIM = /^(br|img|hr|input|col|wbr|meta|link|source)$/i
@@ -595,7 +605,7 @@
   // Documento já assinado: a página do documento mostra "Documento assinado eletronicamente por".
   const estaAssinado = html => /assinado\s+eletronicamente\s+por/i.test(textoDoHtml(html))
 
-  const api = { siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, textoDoHtml, formatarProcesso, mesmoProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, CARGO_DA_DIRETORA, CARGOS_PADRAO, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, TIMBRE_FIXO, comMaiusculas, linhasVaziasDoTimbre, linhasDoTimbre, timbreEsperado, conferirTimbre, avisosDoTimbre, corrigirTimbre, secaoCom, ehDoTimbre, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
+  const api = { siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, textoDoHtml, formatarProcesso, mesmoProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, CARGO_DA_DIRETORA, CARGOS_PADRAO, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, CABECALHO_FIXO, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, linhasDoCabecalho, cabecalhoEsperado, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { conferirDocumento: api })
 })(globalThis)

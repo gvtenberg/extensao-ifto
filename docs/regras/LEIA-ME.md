@@ -21,7 +21,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `contratos-trocar-uasg.md` | Contratos.gov.br: switch UASG when the CNPJ search finds no contract |
 | `contratos-unidade-descentralizada.md` | Contratos.gov.br: add UASG 158336 as unidade descentralizada before filling the IC |
 | `compras-ifto.md` | Compras IFTO pieces into the SEI (CCL): site and permission, message format, list of pieces, type, access level, create, fill and save (never sign) |
-| `conferir-documento.md` | Checking SEI documents: process number, before signing, timbre and footer, date, switches |
+| `conferir-documento.md` | Checking SEI documents: process number, before signing, cabeçalho and footer, date, switches |
 | `conferir-documento-espacamento.md` | Checking SEI documents: spacing between parts |
 | `lista-direcao.md` | List of documents for the director to sign: menu, panel, copied text, who is signing, automatic assignment and undo |
 | `lista-assinaturas.md` | Signature list in the SEI (Director-General): accepted formats, panel, sign and next, unit, settings |

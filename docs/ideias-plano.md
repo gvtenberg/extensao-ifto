@@ -49,7 +49,7 @@ Continuation of `ideias.md` (one line each; **[spec]** = already has a spec).
   - Yellow warnings: new colour palette (T258).
   - Notices that close by themselves: a bar on top that starts full and shrinks until the notice closes; pauses with the mouse over it; "×" closes now; only for success notices (errors and questions stay) (T259, T267).
   - Simpler GitHub test cards: only version, commit and where (T262).
-  - Screen in the settings to see and edit the unit data the extension saved (timbre, footer, signature) (T267).
+  - Screen in the settings to see and edit the unit data the extension saved (cabeçalho, footer, signature) (T267).
 - **[spec]** `specs/feitas/folha-encaminhamento.md`. Fatura and Nota fiscal: also add the "Folha de Encaminhamento" (and a real Instrumento de Cobrança, see `specs/instrumento-cobranca.md`), not only the blank Anexo (26/11/2026, user: later).
 - SEI background colour option (26/11/2026, user).
 - Make the project follow the LGPD (Brazil's data protection law) (#355, 26/11/2026).

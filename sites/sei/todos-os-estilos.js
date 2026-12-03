@@ -26,12 +26,12 @@
   // R7 (v0.29.2, etapa 3): opção desligada e o documento já usa estilos extras: avisa, sem mexer no texto.
   const verificado = await navegador.runtime.sendMessage({ tipo: 'estilosVerificar' }).catch(() => null)
   if (!verificado || !verificado.ok || !verificado.usa) return
-  const caixa = caixaEditor.criarCaixa('todos-os-estilos', 'Este documento usa estilos da extensão (os marcados com ★). Com a opção "Todos os estilos em todos os documentos" desligada, eles podem ser perdidos ao salvar.', 'Ligar de novo')
+  const caixa = caixaEditor.criarCaixa('todos-os-estilos', 'Este documento usa estilos da extensão (os marcados com ★). Com a opção "Todos os estilos em todos os documentos" desligada, eles podem se perder ao salvar.', 'Ligar de novo os estilos com ★')
   caixa.botao.addEventListener('click', async () => {
     caixa.botao.disabled = true
     await configuracoes.gravarConfiguracoes({ ...(await configuracoes.lerConfiguracoes()), todosOsEstilos: true })
     const resposta = await preparar()
-    if (resposta && resposta.ok) caixa.mostrar('ok', 'Pronto: a opção foi ligada de novo e os estilos com ★ voltaram à lista.')
-    else caixa.mostrar('erro', 'A opção foi ligada de novo, mas não consegui mostrar os estilos agora. Feche o editor e abra de novo. ' + ((resposta && resposta.erro) || ''))
+    if (resposta && resposta.ok) caixa.mostrar('ok', 'Opção ligada de novo: os estilos com ★ voltaram à lista.')
+    else caixa.mostrar('erro', 'A opção foi ligada de novo, mas não consegui mostrar os estilos agora. Feche o editor e abra-o de novo. ' + ((resposta && resposta.erro) || ''))
   })
 })()

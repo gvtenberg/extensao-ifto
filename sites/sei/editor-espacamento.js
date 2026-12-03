@@ -130,7 +130,7 @@
     }
   }
 
-  // Onde fica o bloco: no parágrafo do brasão (sem texto; a pessoa quase nunca mexe nele, e "Corrigir timbre"
+  // Onde fica o bloco: no parágrafo do brasão (sem texto; a pessoa quase nunca mexe nele, e "Corrigir cabeçalho"
   // o mantém); se não der, no primeiro parágrafo do corpo; se não, no primeiro de uma seção que dá para editar.
   function lugarDoBloco (editor) {
     const modelo = editor.model

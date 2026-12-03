@@ -33,10 +33,14 @@ async function extensaoIftoLerEditor () {
 }
 
 // Põe o texto novo nas seções dadas ({ nomeDaSecao: html }). Devolve { ok, erro }.
-async function extensaoIftoGravarEditor (mudancas) {
+// v0.43.0: com "esperado" ({ nomeDaSecao: html }), só grava se as seções ainda têm esse texto; senão { ok: false, mudou: true }.
+async function extensaoIftoGravarEditor (mudancas, esperado) {
   try {
     const infra = window.infraEditor
     const ck5 = infra && infra.editor && infra.editor.model ? infra.editor : null
+    const ck4 = window.CKEDITOR && window.CKEDITOR.instances
+    const atual = nome => ck5 ? ck5.getData({ rootName: nome }) : (ck4 && ck4[nome] ? ck4[nome].getData() : null)
+    if (esperado && Object.entries(esperado).some(([nome, html]) => atual(nome) !== html)) return { ok: false, mudou: true, erro: 'O texto do editor mudou.' }
     if (ck5) {
       // isUndoable: a pessoa pode desfazer com Ctrl+Z (versões antigas do editor ignoram a opção).
       ck5.data.set(mudancas, { batchType: { isUndoable: true } })

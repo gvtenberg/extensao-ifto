@@ -996,3 +996,26 @@ E: O botão mostra "Adicionando…"; depois a página recarrega sozinha e a exte
 ### T407 – Lista de contratos avisa que falta a UG 158336 (v0.43.0)
 F: No SEI, numa nota de material cujo contrato do tipo Empenho ainda não tem a UG 158336, clique em "Abrir Contratos.gov.br". Na janela da extensão na lista de contratos, escolha o contrato do tipo Empenho. Abra o console (F12 > Console).
 E: A janela mostra "Conferindo o contrato…" e depois "Falta a UG no contrato" com o link e o botão "Adicionar a UG 158336 a este contrato". Ao clicar, a extensão cadastra a UG, confere e segue para o cadastro ("Abrindo o cadastro…"). Num contrato que já tem a UG, segue direto para o cadastro. O × fecha a janela e para tudo.
+
+## Avisos curtos no editor, data com zero e cabeçalho (v0.43.0)
+> Entre no SEI com a extensão na versão 0.43.0, com todas as opções de "Documentos do SEI" ligadas, numa unidade do Campus Palmas. Use documentos de teste não assinados.
+
+### T408 – Data com zero antes do dia é aceita (v0.43.0)
+F: Num documento de teste não assinado, escreva a data de hoje com o zero antes do dia, como o SEI faz (ex.: "Palmas, 03 de dezembro de 2026."), salve e abra o editor. Depois troque por "Palmas, 3 de dezembro de 2026.", salve e abra de novo.
+E: Nas duas vezes não aparece aviso da data. Com uma data de outro dia (ex.: "Palmas, 2 de dezembro de 2026."), o aviso mostra o botão "Corrigir data para 03 de dezembro de 2026" e, ao clicar, a data fica "Palmas, 03 de dezembro de 2026.".
+
+### T409 – Avisos curtos com o botão (?) (v0.43.0)
+F: Abra no editor um documento com vários problemas (data antiga, número do processo errado, partes grudadas). Clique no (?) de um aviso e depois de novo.
+E: A janela de avisos ficou mais estreita; cada aviso mostra só o botão com o que ele faz (ex.: "Corrigir data para …", "Corrigir processo para …", "Desfazer espaçamento automático entre seções"), quase sempre numa linha só. O (?) mostra a explicação e a esconde no segundo clique; ao abrir outro documento, as explicações começam escondidas.
+
+### T410 – Linhas em branco do cabeçalho saem sozinhas (v0.43.0)
+F: Num documento de teste, ponha uma linha em branco entre duas linhas do cabeçalho (abaixo do brasão), salve e abra o editor de novo. Abra o console (F12 > Console).
+E: A linha em branco já sumiu, sem clique; a janela de avisos mostra "Desfazer remoção de linhas em branco no cabeçalho". O brasão continua no lugar e o espaçamento automático continua certo. O console mostra "Extensão IFTO: linhas em branco tiradas do cabeçalho: 1".
+
+### T411 – Desfazer a remoção das linhas em branco do cabeçalho (v0.43.0)
+F: No mesmo documento do T410, clique em "Desfazer remoção de linhas em branco no cabeçalho" e feche o editor sem salvar.
+E: A linha em branco volta ao cabeçalho e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
+
+### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
+F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
+E: Em nenhum lugar aparece "timbre": a opção se chama "Cabeçalho (unidades do Campus Palmas)" e continua como estava antes (ligada ou desligada). O aviso mostra "Corrigir cabeçalho" e, se for o caso, "Guardar este cabeçalho como padrão da unidade …".

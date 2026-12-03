@@ -24,7 +24,7 @@
     return true
   }
   function avisar (conferido) {
-    const caixa = caixaEditor.criarCaixa('data-documento', 'Confira a data do documento:', `Corrigir para "${conferido.nova}"`)
+    const caixa = caixaEditor.criarCaixa('data-documento', 'A data do documento precisa de correção:', `Corrigir data para ${conferido.nova}`)
     const lista = caixaEditor.criar('ul')
     for (const problema of conferido.problemas) lista.append(caixaEditor.criar('li', { textContent: problema }))
     caixa.botao.before(lista)
@@ -36,7 +36,7 @@
         caixa.mostrar('erro', 'Não consegui corrigir a data. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
         return
       }
-      caixa.mostrar('ok', `Data trocada para ${resultado.nova}. Confira o documento e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.`)
+      caixa.mostrar('ok', `Data corrigida para ${resultado.nova}. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.`)
     })
   }
   caixaEditor.quandoConferirDeNovo(conferir)

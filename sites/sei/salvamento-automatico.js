@@ -233,10 +233,10 @@
     indicar('Salvamento automático parado: há uma versão salva antes. Clique aqui para escolher.', 'aviso', () => oferecer(copia, atual), 'Há uma versão salva: clique para escolher')
     // Salvo no SEI depois da cópia (por outra pessoa ou outra janela): restaurar apagaria isso.
     const conflito = Boolean(copia.versaoSei && atual.versaoSei && copia.versaoSei !== atual.versaoSei)
-    const caixa = caixaEditor.criarCaixa('salvamento-automatico', 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quando(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.', 'Restaurar esta versão')
+    const caixa = caixaEditor.criarCaixa('salvamento-automatico', 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quando(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.', 'Restaurar versão salva neste computador')
     if (conflito) caixa.botao.before(criar('p', { className: 'erro', textContent: 'Atenção: o documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois. Veja as diferenças antes.' }))
     const ver = criar('button', { type: 'button', className: 'secundario', textContent: 'Ver diferenças' })
-    const descartar = criar('button', { type: 'button', className: 'secundario', textContent: 'Descartar esta versão' })
+    const descartar = criar('button', { type: 'button', className: 'secundario', textContent: 'Descartar versão salva' })
     caixa.corpo.append(ver, descartar)
     ver.addEventListener('click', () => mostrarDiferencas(copia))
     caixa.botao.addEventListener('click', async () => {
@@ -268,8 +268,9 @@
     const trava = (await armazem.get(regras.chaveJanela(id)))[regras.chaveJanela(id)]
     if (regras.janelaViva(trava, minhaJanela, Date.now())) {
       indicar('Salvamento automático parado: este documento está aberto em outra janela.', 'aviso', null, 'Parado: aberto em outra janela')
-      const caixa = caixaEditor.criarCaixa('salvamento-automatico', 'Este documento também está aberto em outra janela do editor. Só a outra janela faz o salvamento automático. Para não perder trabalho, feche uma das duas.', 'Entendi')
-      caixa.botao.addEventListener('click', () => caixa.remover())
+      // v0.43.0: só informa: sem botão, a primeira frase fica à vista e a explicação no (?).
+      const caixa = caixaEditor.criarCaixa('salvamento-automatico', 'Documento aberto também em outra janela do editor.', '')
+      caixa.botao.replaceWith(criar('p', { textContent: 'Só a outra janela faz o salvamento automático. Para não perder trabalho, feche uma das duas.' }))
       return
     }
     const travar = () => armazem.set({ [regras.chaveJanela(id)]: { janela: minhaJanela, vivo: Date.now() } }).catch(() => {})

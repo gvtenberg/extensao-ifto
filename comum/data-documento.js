@@ -101,15 +101,17 @@
     return datas
   }
 
-  // Data no padrão: "1º de dezembro de 2026", "2 de novembro de 2026" (sem zero na frente).
-  const dataEscrita = (dia, mes, ano) => (dia === 1 ? '1º' : String(dia)) + ' de ' + MESES[mes - 1] + ' de ' + ano
+  // Data no padrão: "1º de dezembro de 2026", "03 de dezembro de 2026". v0.43.0 (pedido do usuário, 03/12/2026):
+  // dias 2 a 9 com zero na frente, como o SEI escreve; antes, sem o zero.
+  const dataEscrita = (dia, mes, ano) => (dia === 1 ? '1º' : doisDigitos(dia)) + ' de ' + MESES[mes - 1] + ' de ' + ano
   const dataDeHoje = hoje => ({ dia: hoje.getDate(), mes: hoje.getMonth() + 1, ano: hoje.getFullYear() })
   const valor = data => data.ano * 10000 + data.mes * 100 + data.dia
 
   // Confere as datas (só em documento ainda não assinado; a comparação é com hoje). Errada: mês ou ano
   // diferentes dos de hoje, um dia que ainda não chegou ou que já passou (v0.34.2: em todo tipo de documento;
-  // antes, só no Ofício e na Portaria). Fora do padrão: zero na frente do dia, "1" sem "º", "º" em outro dia
-  // e, na linha "Cidade, data", mês com letra maiúscula ou sem o ponto final.
+  // antes, só no Ofício e na Portaria). Fora do padrão: "1" sem "º" (v0.43.0: "01" do SEI vale), "º" em outro
+  // dia e, na linha "Cidade, data", mês com letra maiúscula ou sem o ponto final. v0.43.0: o dia com ou sem o
+  // zero na frente ("03" ou "3") vale; antes, o zero era erro e o SEI sempre o põe.
   // Devolve null (sem data), a primeira data com problema { certo: false, errada, problemas, escrita, hoje,
   // nova, … } ou, se todas estão certas, a primeira { certo: true, … }.
   function conferirData (secoes, hoje = new Date()) {
@@ -125,9 +127,9 @@
       else if (valor(data) > valor(atual)) problemas.push(`A data ainda não chegou: o texto diz ${escrita}, mas hoje é ${hojeEscrito}.`)
       else if (valor(data) < valor(atual)) problemas.push(`A data já passou: o texto diz ${escrita}, mas hoje é ${hojeEscrito}.`)
       else errada = false
-      if (/^0/.test(data.diaEscrito)) problemas.push(`Escreva o dia sem o zero na frente ("${data.dia} de", não "${data.diaEscrito} de").`)
-      if (data.dia === 1 && data.ordinal !== 'º') problemas.push('No primeiro dia do mês, escreva "1º de".')
-      if (data.dia !== 1 && data.ordinal) problemas.push(`Só o dia 1 leva o "º" (escreva "${data.dia} de").`)
+      const primeiroCerto = (data.diaEscrito === '1' && data.ordinal === 'º') || (data.diaEscrito === '01' && !data.ordinal)
+      if (data.dia === 1 && !primeiroCerto) problemas.push('No primeiro dia do mês, escreva "1º de".')
+      if (data.dia !== 1 && data.ordinal) problemas.push(`Só o dia 1 leva o "º" (escreva "${doisDigitos(data.dia)} de").`)
       if (data.tipo === 'cidade' && data.mesEscrito !== data.mesEscrito.toLowerCase()) problemas.push(`Escreva o mês com letra minúscula ("${MESES[data.mes - 1]}").`)
       if (!data.ponto) problemas.push('Falta o ponto final depois do ano.')
       if (!problemas.length) continue

@@ -46,7 +46,7 @@
     if (!partes.length) { if (aviso) { aviso.remover(); aviso = null } return }
     const texto = `Este documento tem marcas da AGU: ${emLista(partes)}.`
     if (aviso && aviso.item.isConnected) { aviso.corpo.querySelector('p').textContent = texto; return }
-    aviso = caixaEditor.criarCaixa('formatacao-agu', texto, 'Remover Formatação da AGU')
+    aviso = caixaEditor.criarCaixa('formatacao-agu', texto, 'Remover formatação da AGU')
     aviso.botao.addEventListener('click', () => abrirRevisao(aviso))
   }
 
@@ -73,7 +73,7 @@
     const daLista = lido.itens.map(item => ({ id: item.id, texto: item.tipo === 'riscado' ? `Riscado: "${item.texto}"` : item.texto, detalhe: item.detalhe, desligado: item.desligado }))
     const baloes = lido.balao ? ' Os comentários saem do SEI só quando você clicar em Salvar.' : ''
     painel = painelRevisao.abrirPainel({
-      titulo: 'Remover Formatação da AGU',
+      titulo: 'Remover formatação da AGU',
       explicacao: 'Tudo o que está marcado sai do texto. Clique numa linha para ver o trecho no documento; desmarque o que deve ficar.' + baloes,
       itens: [...linhasDosGrupos(lido), ...daLista],
       rotuloDoBotao: 'Remover os marcados',

@@ -123,7 +123,10 @@ function tratarRecado (recado, remetente) {
     // v0.26.2 (spec conferir-documento): conferir o documento no editor (número do processo).
     case 'conferirVerificar': return conferirNoEditor(remetente, { sigla: recado.sigla })
     case 'conferirCorrigir': return conferirNoEditor(remetente, recado)
-    // v0.26.5 (D3): linhas do setor do timbre aberto no editor, para "Usar este timbre como padrão da unidade".
+    // v0.43.0: tira sozinho as linhas em branco do cabeçalho ao abrir o editor; "desfazer" as põe de volta.
+    case 'cabecalhoTirarVazias': return vaziasDoCabecalhoNoEditor(remetente)
+    case 'cabecalhoDesfazerVazias': return desfazerVaziasDoCabecalho(remetente, recado)
+    // v0.26.5 (D3): linhas do setor do cabeçalho aberto no editor, para "Usar este cabeçalho como padrão da unidade".
     case 'conferirLinhasDoSetor': return rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer).then(lido => lido.ok ? { ok: true, linhas: globalThis.ExtensaoIFTO.conferirDocumento.linhasDoSetor(lido.secoes) } : lido)
     // v0.17.5: texto de um PDF pedido pela página do SEI (no Firefox o pdf.js só funciona aqui).
     case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.lerPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })

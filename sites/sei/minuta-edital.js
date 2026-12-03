@@ -17,7 +17,7 @@
   const verificado = await pedir('minutaVerificar')
   if (!verificado || !verificado.ok || !verificado.marcas) return
 
-  const caixa = criarCaixa('minuta-edital', 'Este edital ainda tem a marca "MINUTA", que veio da minuta (no fundo da página e do PDF, ou nas linhas "* MINUTA DE DOCUMENTO").', 'Remover marca MINUTA')
+  const caixa = criarCaixa('minuta-edital', 'Este edital ainda tem a marca "MINUTA", que veio da minuta: no fundo da página e do PDF, ou nas linhas "* MINUTA DE DOCUMENTO".', 'Remover marca MINUTA')
   const botao = caixa.botao
 
   function mostrar (classe, texto, trechos = []) {
@@ -25,7 +25,7 @@
     if (trechos.length) {
       const lista = criar('ul')
       lista.append(...trechos.map(trecho => criar('li', { textContent: trecho })))
-      extras.push(criar('p', { className: 'aviso', textContent: 'O texto ainda tem a palavra "minuta" aqui (corrija à mão, se for o caso):' }), lista)
+      extras.push(criar('p', { className: 'aviso', textContent: 'A palavra "minuta" continua nestes trechos (corrija à mão, se for o caso):' }), lista)
     }
     caixa.mostrar(classe, texto, ...extras)
   }
@@ -39,7 +39,7 @@
       return
     }
     if (resultado.restou) {
-      mostrar('erro', 'Tirei parte da marca, mas ela ainda está no texto. Não salve: feche o editor sem salvar e avise o responsável na CGOC.')
+      mostrar('erro', 'Removi parte da marca, mas ela continua no texto. Não salve: feche o editor sem salvar e avise o responsável na CGOC.')
       return
     }
     mostrar('ok', 'Marca MINUTA removida do texto. Confira o documento e clique em Salvar no editor. Se algo saiu errado, feche o editor sem salvar.', resultado.trechos || [])
