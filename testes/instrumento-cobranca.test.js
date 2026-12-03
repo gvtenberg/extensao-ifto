@@ -101,6 +101,10 @@ test('instrumento de cobrança: número da nota pelo nome na árvore (ano + núm
   assert.equal(sicaf.numeroDoIc('Nota fiscal nº 063 CHC SOLUÇOES (3375105)'), '63')
   assert.equal(sicaf.numeroDoIc('Fatura nº 12/2026 ACME'), '12')
   assert.equal(sicaf.numeroDoIc('NF 3.626 X'), '3626')
+  // v0.47.1: número que parece ano, seguido do período da fatura.
+  assert.equal(sicaf.numeroDoIc('Fatura nº 2094 - 01-30/10/2026 (3388597)'), '2094')
+  assert.equal(sicaf.numeroDoIc('Fatura nº 2126 - 01-15/11/2026 (3388605)'), '2126')
+  assert.equal(sicaf.numeroDoIc('Fatura nº 2026 - 01-15/11/2026 (3388605)'), '2026')
   assert.equal(sicaf.numeroDoIc('Ateste'), '')
 })
 

@@ -184,7 +184,9 @@
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
     const depois = /(?:\bn[º°o]?\.?|n[uú]mero)\s*[:.]?\s*(\d[\d.\-\/ ]*)/i.exec(semSei) || /(\d[\d.\-\/ ]*)/.exec(semSei)
     if (!depois) return ''
-    const anoENumero = /^(20\d{2})[\s\-/]+(\d{1,9})\b/.exec(depois[1])
+    // v0.47.1 (fatura 2094, 03/12/2026): "Fatura nº 2094 - 01-30/10/2026" virava 1. Ano só se for crível (2015–2039)
+    // e se o número seguinte não começar uma data ("01-30/10").
+    const anoENumero = /^(20(?:1[5-9]|[23]\d))[\s\-/]+(\d{1,9})\b(?![\-/]\d)/.exec(depois[1])
     if (anoENumero) return semZerosIc(anoENumero[2])
     return semZerosIc((/^[\d.]+/.exec(depois[1]) || [''])[0])
   }

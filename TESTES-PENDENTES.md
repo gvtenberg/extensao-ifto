@@ -964,3 +964,7 @@ E: A aba Itens tem 2 linhas do item: 2859 × R$ 20,05 = R$ 57.322,95 e 7210 × R
 ### T399 – Nota de material que não divide o item (v0.47.0)
 F: Se tiver: (a) nota de material de contrato do tipo Empenho; (b) nota de material de contrato com mais de um item; (c) nota escaneada (PDF só com imagem). Deixe a extensão preencher o cadastro de cada uma. Não salve.
 E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes, com o aviso amarelo "a nota tem N produtos: divida o item à mão". (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".
+
+### T400 – Número da fatura cujo nome no SEI parece um ano (v0.47.1)
+F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126) e clique para cadastrar o Instrumento de Cobrança.
+E: A lista mostra "Nota 2094" e "Nota 2126" (antes mostrava "Nota 1" para a 2094), sem aviso amarelo de número diferente do nome no SEI.
