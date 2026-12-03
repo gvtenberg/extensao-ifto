@@ -736,3 +736,9 @@ test('pacote e plano: produtos só na nota de material de contrato comum (etapa 
   assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, produtos })).produtos, null)
   assert.deepEqual(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, produtos: [] })).produtos, [])
 })
+
+// v0.42.1: DANFE 3.626 da HM (2026NE174.pdf): o pdf.js separa os grupos da chave com 3 espaços.
+test('lerNotaParaIc: chave da NF-e com grupos separados por vários espaços', () => {
+  const texto = 'N.   3.626\nSÉRIE 1\nNF-e\nCHAVE   DE   ACESSO \n4226   0914   1599   5700   0602   5500   1000   0036 2614   4481   7420 \nDANFE\n'
+  assert.equal(ic.lerNotaParaIc(texto).chave, '42260914159957000602550010000036261444817420')
+})

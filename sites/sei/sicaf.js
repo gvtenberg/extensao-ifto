@@ -1161,6 +1161,15 @@
     // Correção (02/12/2026): nota sem id na árvore ou Consulta fora do trecho: tenta as outras Consultas (regras.consultasDaNota).
     let achadas = regras.consultasDaNota(lida.documentos, nota)
     if (!achadas.depois.length) achadas = regras.consultasDaNota(await arvoreDoSei(lida).catch(() => lida.documentos), nota)
+    // v0.42.1 (correção, usuário 03/12/2026, processo 23236.023830/2025-11): nota e Consulta numa pasta fechada (a
+    // aberta só tinha a Consulta de outra empresa): abre as pastas de antes (até 2), como o CNPJ selecionado já faz.
+    if (!achadas.depois.length) {
+      const completa = await comPastasAnteriores(lida)
+      if (completa.documentos.length > lida.documentos.length) {
+        console.info('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '- a nota não está na pasta aberta: procurando nas pastas de antes')
+        achadas = regras.consultasDaNota(completa.documentos, nota)
+      }
+    }
     const consultas = [...achadas.depois, ...achadas.outras].slice(0, 6)
     let motivoConsulta = consultas.length ? '' : 'não há documento "Consulta" com PDF na árvore'
     if (!raiz) motivoConsulta = 'não li o CNPJ da nota para achar a Consulta dela'

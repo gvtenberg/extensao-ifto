@@ -976,3 +976,11 @@ E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (a
 ### T402 – Cópia das configurações dentro de Geral (v0.47.3)
 F: Clique no ícone da extensão > Configurações. Veja o menu da esquerda e o grupo Geral. Em "Cópia das configurações", clique em "Baixar cópia das configurações" e depois em "Escolher o arquivo…" e carregue o arquivo baixado.
 E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo depois de "Dados da extensão", aparece o quadro "Cópia das configurações" com as partes "Baixar cópia" e "Carregar cópia". Baixar e carregar funcionam como antes.
+
+### T403 – CNPJ selecionado no ateste de materiais procura o empenho no Contratos (v0.42.1)
+F: No SEI, abra o processo 23236.023830/2025-11 e o documento "Ateste Fatura Materiais 3384848". Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no texto do ateste e, na janela da extensão, clique no botão para abrir o Contratos.gov.br.
+E: O aviso diz "Nota 3626 (material): … procura o contrato do tipo Empenho 2026NE174 …". No Contratos.gov.br, a extensão pesquisa 2026NE000174 (não o CNPJ). O console mostra "Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar o empenho 2026NE174 (nota de material)".
+
+### T404 – Chave da NF-e e Consulta do Simples em pasta fechada (v0.42.1)
+F: No SEI, abra o processo 23236.023830/2025-11 (nota 3.626 da HM, ateste 3384848 na Pasta IX). Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no ateste e siga até a tela do Instrumento de Cobrança no Contratos.gov.br. Não salve.
+E: O campo da chave de acesso vem preenchido com 42260914159957000602550010000036261444817420. Não aparece mais o aviso da Consulta "A A ROCHA": "Optante pelo Simples" vem "Não" lido da "Consulta Simples Nacional HM COMERCIO IMPORTACAO E (3385630)". O console mostra "a nota não está na pasta aberta: procurando nas pastas de antes".

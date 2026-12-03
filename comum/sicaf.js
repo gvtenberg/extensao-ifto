@@ -150,6 +150,8 @@
   // consulta ou anexo. Exemplos do processo guardado (13/11/2026): "Nota fiscal nº 063 CHC SOLUÇOES EM
   // SERV. E COM. LTDA (3375105)", "Ateste Fatura Materiais 3375107", "Folha de Encaminhamento 269 (3376800)".
   // v0.37.0 (usuário, 26/11/2026): Fatura também precisa de SICAF e Simples Nacional, igual à nota fiscal.
+  // v0.45.0 (F15): "Ateste Fatura Materiais" = nota de material, paga por um contrato do tipo Empenho.
+  const atesteDeMaterial = rotulo => /\bmateria/i.test(String(rotulo || ''))
   function tipoNaArvore (rotulo) {
     const r = normalizar(rotulo)
     if (/^(NOTA FISCAL|NF-?E?\b|NFS-?E\b|DANFE\b|FATURA\b)/.test(r)) return 'nota'
@@ -290,7 +292,7 @@
   // também fica pendente (só com a função ligada nas configurações).
   function situacaoDoProcesso (documentos, { atestes = {}, cnpjsDosSicafs = {}, cnpjsDasConsultas = {}, cnpjsDasNotas = {}, comIc = false } = {}) {
     const trecho = trechoPendente(documentos)
-    const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id, material: /\bmateria/i.test(String(doc.rotulo || '')) })))
+    const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id, material: atesteDeMaterial(doc.rotulo) })))
     const sicafsComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'sicaf' && doc.temArquivo)
     const consultasComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
     const anexosComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && doc.temArquivo)
@@ -401,7 +403,10 @@
       return { tipo, doc, nome: nota.fornecedor, notas: [nota] }
     }
     if (tipo !== 'ateste') return { tipo: 'outro', doc: doc || null, nome: '', notas: [] }
-    const itens = itensDoAteste || []
+    // v0.42.1 (correção, usuário 03/12/2026, processo 23236.023830/2025-11): CNPJ selecionado no "Ateste Fatura
+    // Materiais" também marca a nota como de material, para o Contratos.gov.br procurar pelo empenho, não pelo CNPJ.
+    const material = Boolean(doc && atesteDeMaterial(doc.rotulo))
+    const itens = (itensDoAteste || []).map(item => ({ ...item, material }))
     let daEmpresa = itens.filter(item => item.cnpj && raizDoCnpj(item.cnpj) === raizDoCnpj(cnpj))
     // v0.40.0 (revisão): o único item só vale quando não tem CNPJ; com outro CNPJ é de outra empresa.
     if (!daEmpresa.length && itens.length === 1 && !itens[0].cnpj) daEmpresa = itens

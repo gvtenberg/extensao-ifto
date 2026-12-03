@@ -564,6 +564,19 @@ test('notasDaSelecao: CNPJ no ateste antes da Folha acha a fatura e o Anexo vazi
   assert.equal(lida.notas[0].anexoSemPdf.id, '12')
 })
 
+// v0.42.1: processo 23236.023830/2025-11, CNPJ selecionado no "Ateste Fatura Materiais 3384848".
+test('notasDaSelecao: CNPJ no ateste de materiais leva o empenho (Contratos procura pelo empenho)', () => {
+  const arvore = [
+    { id: '20', rotulo: 'Nota fiscal nº 3.626 HM COMERCIO IMPORTACAO E EXPORTACAO LTDA (3384844)', temArquivo: true, link: 'x' },
+    { id: '21', rotulo: 'Ateste Fatura Materiais 3384848', temArquivo: false, feitoNoSei: true, link: 'y' }
+  ]
+  const itens = sicaf.lerAteste('Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\nCNPJ: 14.159.957/0006-02\nNúmero da nota fiscal: 3.626 ( 3384844 )\nNota de Empenho: 2026NE174 ( 3339685 )\nValor da nota fiscal: R$ 914,60')
+  const nota = sicaf.notasDaSelecao(arvore, arvore[1], '14159957000602', itens).notas[0]
+  assert.equal(nota.ateste.material, true)
+  assert.deepEqual(nota.ateste.empenhos, ['2026NE174'])
+  assert.equal(sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '14159957000190', atesteBeta).notas[0].ateste.material, false)
+})
+
 test('notasDaSelecao: na própria nota; Anexo com PDF = já feito; outro documento = sem notas', () => {
   const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[4], '14159957000190')
   assert.equal(lida.tipo, 'nota')

@@ -316,7 +316,8 @@
   function chaveDaNota (texto, modelo) {
     if (modelo === 'nfse') return (/(?<!\d)\d{50}(?!\d)/.exec(String(texto || '')) || [''])[0]
     if (modelo !== 'nfe') return ''
-    const achado = /(?<!\d)(?:\d{4}\s?){10}\d{4}(?!\d)/.exec(String(texto || ''))
+    // v0.42.1 (correção, usuário 03/12/2026, DANFE 3.626 da HM): o pdf.js pode separar os grupos com até 3 espaços.
+    const achado = /(?<!\d)(?:\d{4}\s{0,3}){10}\d{4}(?!\d)/.exec(String(texto || ''))
     return achado ? soDigitos(achado[0]) : ''
   }
   // Número da NFS-e nacional: posições 24 a 36 da chave (13 números). Palmas põe o ano antes ("2026000001238" = nº 1238).
