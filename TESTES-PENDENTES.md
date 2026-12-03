@@ -972,3 +972,7 @@ E: A lista mostra "Nota 2094" e "Nota 2126" (antes mostrava "Nota 1" para a 2094
 ### T401 – Valor bruto da fatura de passagens aéreas (v0.47.2)
 F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126), abra o console (F12 > Console) e clique para cadastrar o Instrumento de Cobrança de cada fatura. Não salve.
 E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (antes vinham 4.299,28 e 3.145,02). O console mostra "Extensão IFTO: Instrumento de Cobrança, nota 2094 - número 2094 , valor 4.455,65 (Bruto s/imp., antes dos impostos)".
+
+### T402 – Cópia das configurações dentro de Geral (v0.47.3)
+F: Clique no ícone da extensão > Configurações. Veja o menu da esquerda e o grupo Geral. Em "Cópia das configurações", clique em "Baixar cópia das configurações" e depois em "Escolher o arquivo…" e carregue o arquivo baixado.
+E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo depois de "Dados da extensão", aparece o quadro "Cópia das configurações" com as partes "Baixar cópia" e "Carregar cópia". Baixar e carregar funcionam como antes.

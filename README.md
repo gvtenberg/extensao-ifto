@@ -119,7 +119,7 @@ Nos dois casos, as configurações e a lista de assinaturas são mantidas.
 
 ## Configurações
 
-Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha é gravada na hora, sem botão de salvar. O menu à esquerda mostra um grupo de cada vez: Geral, Documentos do SEI, Minhas unidades, Direção-geral, SICAF e Simples, Licitação, Cópia das configurações, Dicas e Ajuda.
+Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha é gravada na hora, sem botão de salvar. O menu à esquerda mostra um grupo de cada vez: Geral, Documentos do SEI, Minhas unidades, Direção-geral, SICAF e Simples, Licitação, Dicas e Ajuda.
 
 **Geral (todas as unidades)**
 
@@ -128,6 +128,9 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 - **Navegador reconhece o campo de senha** (ligada de início): faz o navegador voltar a oferecer a senha guardada no SEI.
 - **Desativar a extensão no SEI** / **Ativar de novo:** desliga (ou liga de novo) todas as funções da extensão no SEI, por exemplo depois do aviso de versão nova do SEI.
 - **Dados da extensão:** **Voltar às configurações padrão** (todas as escolhas voltam a ser as do início; as permissões já dadas continuam) e **Apagar todos os dados da extensão** (configurações, versões salvas automaticamente, conteúdo copiado, lista de assinaturas e o restante; não dá para desfazer).
+- **Cópia das configurações** (logo abaixo de "Dados da extensão"):
+  - **Baixar cópia das configurações:** guarda todas as escolhas da página (inclusive "Minhas unidades" e as regras do tipo de documento) num arquivo na pasta Downloads, para guardar ou passar para outro computador ou colega.
+  - **Carregar cópia:** escolha o arquivo baixado; depois de confirmar, as configurações deste navegador são trocadas pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: permita de novo, se precisar.
 
 **Documentos do SEI (todas as unidades)**
 
@@ -157,11 +160,6 @@ Cada função abaixo tem três opções: **Automática** (liga só na unidade in
 - **Instrumento de Cobrança (Contratos.gov.br)** (opcional, desligado no início): mostra o botão "Instrumento de Cobrança" no SEI. Ao ligar, o navegador pede acesso ao Contratos.gov.br; a extensão lê o número do contrato, a empresa, o CNPJ e a unidade no alto da tela de cadastro e, na busca, a lista e a página "Visualizar" dos Instrumentos de Cobrança do contrato; não preenche nem salva nada no site. Os contratos salvos aparecem logo abaixo, um por linha (processo = número do contrato no site = Tipo Lista); para apagar um, apague a linha. O campo **UASGs do Contratos.gov.br** guarda as UASGs que você usa (6 números, separados por vírgula ou espaço); o botão "Trocar UASG" mostra essas primeiro. Vazio: usa as UASGs que o site oferece.
 - **Acesso ao Gov.br com o certificado SerproID** (opcional, desligado no início): quando a consulta ao SICAF exige login, a extensão seleciona automaticamente o certificado SerproID na página do Gov.br. Ao ligar, o navegador solicita acesso apenas a essa página (sso.acesso.gov.br); a extensão não lê nem armazena CPF, senha, QR code ou código. Desligada, a consulta funciona normalmente: na página do Gov.br, selecione "Seu certificado digital em nuvem" e depois "SerproID".
 - **Licitação (CCL): peças do Compras IFTO e Remover Formatação da AGU:** automática na CCL (CCL/GAC/DAP/PAL/REI/IFTO). Na primeira vez, clique em **Permitir no Compras IFTO** e, depois, recarregue a página do Compras IFTO (F5): só então aparece o botão "Enviar ao SEI" lá (só quem usa o Compras IFTO precisa permitir).
-
-**Cópia das configurações**
-
-- **Baixar cópia das configurações:** guarda todas as escolhas da página (inclusive "Minhas unidades" e as regras do tipo de documento) num arquivo na pasta Downloads, para guardar ou passar para outro computador ou colega.
-- **Carregar cópia:** escolha o arquivo baixado; depois de confirmar, as configurações deste navegador são trocadas pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: permita de novo, se precisar.
 
 **Dicas**
 
