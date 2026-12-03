@@ -18,76 +18,52 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Economical reading
 
-- **First command of each new session (once, never on every message), only on the owner's computers** (`git config user.name` is `gvtenberg`; anyone else skips it, see `CONTRIBUTING.md`): `timeout 10 git -C ~/regras-claude pull -q --ff-only` (gives up after 10 seconds, 02/12/2026; the user's general rules, in the private repository `gvtenberg/regras-claude`; since 26/11/2026 this project keeps no copy). If it fails, say so in one line and go on.
-- At the start **do not read** `docs/` or `TESTES-PENDENTES.md`. Read only what the task needs, only the needed part, and do not re-read what was already read in the session.
-- Files with several sections have the "**Sections**" index on line 3: read the first 5 lines and search for the title. `docs/historico.md`: search for the version. `TESTES-PENDENTES.md`: `### T12`, never the whole file. To resume work: only "Status" in `docs/melhorias-futuras.md`.
-- Where things are: `docs/README.md` (index). File map: `grep -rn "name" docs/arquitetura/`. Rules: `docs/regras/LEIA-ME.md`.
+- First command of each new session, only on the owner's computers (`git config user.name` is `gvtenberg`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
+- At the start do not read `docs/` or `TESTES-PENDENTES.md`; read only the needed part, never twice in a session. Files with several sections: "**Sections**" index on line 3 (read 5 lines, then search the title). `TESTES-PENDENTES.md`: search `### T12`; `docs/historico.md`: search the version; to resume work: "Status" in `docs/melhorias-futuras.md`.
+- Where things are: `docs/README.md` (index); file map: `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`.
 
 ## Documentation (so another person or machine can continue)
 
-- All `.md` files go into git (except what is in `ferramentas-de-teste/`). When changing code or a rule, update the right `.md` in the same commit (architecture, rules, history, tests, spec, Status).
-- Done: `docs/historico.md` and `docs/specs/feitas/`. Pending: "Status" section of `docs/melhorias-futuras.md` (update at the end of each stage or round), `docs/specs/` and `TESTES-PENDENTES.md`. Do not create another file that repeats this.
-- One subject per file, small (up to ~1,500 words; split when it grows); `##` titles that work as search terms; "**Sections**" index on line 3 when there are several sections; never repeat what is in another file (point to it).
+- **Always keep the `.md` files organized** (user, 03/12/2026, asked many times): one subject per file, small (up to ~1,500 words; `AGENTS.md`, sent in every message, as short as possible: details go to `docs/` with a pointer), "**Sections**" index on line 3 when there are several `##` sections, `##` titles that work as search terms, nothing repeated (point to the other file). Check it whenever a `.md` is changed; split or move at once when it grows.
+- All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`. Pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`, `TESTES-PENDENTES.md`.
 
 ## How we work (small specs)
 
-1. **Plan** (`/planejar <improvement>`): interview the user and create `docs/specs/<name>.md` from `_modelo.md`, with small stages (each fits in one conversation).
-2. **Decisions:** a choice that changes a rule, a screen, data read or written (spreadsheet, SEI) or that is hard to undo goes to "Decisions to confirm" with `[ ]`; **do not code** with a `[ ]` that affects the stage and never decide alone.
-   - Every doubt is asked **in the chat as soon as it appears** (never left only in the spec nor waiting for the stage where it is used); the answer goes into the spec.
-   - With alternatives, ask through the **choice window** (up to 4 questions at a time; the suggestion first; each question self-explanatory). Plain text only when there are no options.
-3. **Execute** (`/etapa <spec> <n>`): read only the spec and what it points to. When done: tests, version, history, Status, commit and stage checked.
-4. **End of the improvement:** rules to `docs/regras/`, the line leaves `melhorias-futuras.md`/`ideias.md`, spec to `docs/specs/feitas/`.
-- **Model per phase** (01/12/2026, user; this project only): plan (`/planejar`, decisions) with **Opus, medium effort**; program (`/etapa`, fixes) with **Sonnet, medium effort**; review with **Opus, medium effort**. `model:` and `effort:` in `.claude/commands/` ask for the switch, but it was not seen working on 01/12/2026 (the session stayed on Opus). So each command checks the model first (its step 0): on the wrong model it warns and **stops** (user, 01/12/2026: no subagent, the user wants to see the work on screen); the effort cannot be seen by Claude, so it only reminds to check it with `/model`. When the user only writes in plain text to plan or to program a spec, run the matching command (Skill tool). The review subagent is started with model `opus` and effort `medium` (wins over the Sonnet default for subagents).
-- Small fixes and test fixes do not need a spec.
-- **Several specs at the same time:** the user opens one chat per spec, each in its own worktree; do not start background agents for this.
-- **Manual tests** (`/testes`): the user answers on the GitHub cards.
+- New improvement: `/planejar <improvement>` creates `docs/specs/<name>.md` from `_modelo.md` with small stages; `/etapa <spec> <n>` codes one stage. Never code with a `[ ]` decision that affects the stage, never decide alone; every doubt is asked in the chat at once (choice window, up to 4 questions, suggestion first). Small fixes need no spec.
+- Model per phase (user, 01/12/2026): plan and review with Opus, program with Sonnet, medium effort; each command checks the model first and stops on the wrong one (no subagent).
+- Several specs at once: one chat and one worktree each, no background agents. Manual tests: `/testes`.
+- Detail: `docs/fluxo-de-trabalho.md`.
 
 ## Who the user is
 
-- Head of CGOC (Budget Management and Contracts Coordination), **not from IT**: plain language, no jargon; commands with the exact text to type and the click path in the browser.
-- Ask when in doubt and give suggestions. Often sends several requests in one message.
-- Big change, hard to undo, or that writes to an official system (SEI, spreadsheet): proposal + confirmation first.
-- New permanent instruction: propose adding it here (in the right place), not only in the automatic memory.
-- New ideas: one line in `docs/ideias.md`. New rules: in the right file of `docs/regras/`.
-- README.md: the user manual for colleagues, in Portuguese. Update it when a feature, setting or install step changes; the contact text also appears on the settings page (same wording).
-- **When the user leaves** and asks you to continue: do what is already decided (specs without `[ ]`), plan the rest and bring the questions in blocks at the end, with suggestions.
+- Head of CGOC, **not from IT**: plain language, exact commands and click paths. Ask when in doubt, with suggestions; often sends several requests in one message.
+- Big, hard-to-undo change or writing to an official system (SEI, spreadsheet): proposal + confirmation first.
+- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md`; new rules: `docs/regras/`. `README.md` = user manual (Portuguese), updated when a feature, setting or install step changes.
+- When the user leaves: do what is decided, plan the rest, questions in blocks at the end.
 
 ## Reply after changing code
 
-- **What changed** (short) · **What I tested** (one line) · **Tests**: only number and title, one per line ("T11 – Instalar pelo GitHub"); the step-by-step stays only in `TESTES-PENDENTES.md`. A **critical** test goes in full in the reply.
-- **Test locally first:** every reply after changing code ends with how to test before the merge: the exact `cd` to the worktree folder, `npm run rodar-sei` (VS Code menu **Terminal > New Terminal**; already open: F5 on the page) and a clickable link to the first new test in `TESTES-PENDENTES.md` (line of `### Tnnn`, found with `grep -n`).
-- Do not list the changed files. Give the pull request link and say whether the merge makes Mozilla sign; end with suggestions (general rules).
-- **Long conversation:** leave everything committed and noted and recommend `/clear` (general rules).
+- **What changed** (short) · **What I tested** (one line) · **Tests**: number and title only ("T11 – Instalar pelo GitHub"); a **critical** test in full.
+- End with how to test locally: the exact `cd`, `npm run rodar-sei` (VS Code **Terminal > New Terminal**; already open: F5) and a link to the first new `### Tnnn` line in `TESTES-PENDENTES.md`.
+- Do not list changed files. Pull request link only when one exists (never opened without the user asking). End with suggestions; long conversation: everything committed, recommend `/clear`.
 
 ## Tests
 
-- Format, cards and repeated numbers: `docs/testes.md` (read before writing or reading manual tests).
-- `TESTES-PENDENTES.md` (Portuguese) is the source of the GitHub cards, created when master receives the file (merge). New number at the end, never reused; never delete a test without "Passou" on the card (or the user's request). An uncommented test = it worked.
-- **Close cards early** (27/11/2026, user): when reading the cards, a passed test with no comment is closed at once; a card with a comment is closed as soon as its fix is committed (or when nothing is needed). Each early close gets a short comment "corrigido em vX.Y.Z (commit …), entra no próximo merge" and the label `aguardando merge`, removed at the merge. A fix that fails in the next test: reopen the same card (no new card). Open cards = work not done yet.
-- Automated tests at every stage; the user tests the whole improvement at the end. Only stop earlier for a **critical** test (writes to an official system – SEI, spreadsheet – or decides the direction of the next stage), marked "(Crítico)".
-- Minimum check: `npm test` and `npm run conferir`. **Never test with screenshots** (nor open the browser to see the screen) without the user's explicit request.
+- Manual tests: `TESTES-PENDENTES.md` (Portuguese), source of the GitHub cards; format, cards and early closing in `docs/testes.md` (read before writing or reading tests). New number at the end, never reused; never delete a test without "Passou" on the card.
+- Automated tests at every stage: `npm test` and `npm run conferir`. The user tests the whole improvement at the end; stop earlier only for a **critical** test ("(Crítico)"). **Never test with screenshots** without the user's request.
 
 ## Version and git
 
-- Not the owner (`git config user.name` is not `gvtenberg`, e.g. the fork `dcarvalho89/extensao-ifto`): read `CONTRIBUTING.md` first.
-- **Version number (same rule for everyone: owner and colleagues), format `0.MIDDLE.LAST`:**
-  - The next number after the last one in **master's** `docs/historico.md`; never skip, never reuse. Only `manifest.json` holds it, plus one or two lines in `docs/historico.md` with the date (dd/mm/yyyy).
-  - **Middle +1** (last back to 0) only at the **first stage of a new improvement** (a new spec, or an old spec resumed with new features: one middle number per spec, 18/11/2026). Its other stages, fixes and small changes: **last +1**. Example: master at 0.21.1 → new improvement 0.22.0 → its stage 2 0.22.1 → a fix 0.22.2.
-  - Changes not merged into master yet share the open number (same line in `historico.md`); after the merge, a new number, otherwise Mozilla does not sign and the extension does not update. Each version is signed only once by Mozilla.
-  - **Before opening or updating a pull request** (27/11/2026, user): `git fetch origin` + `git merge origin/master`, `npm test`, and check that the version is the next one after master's (`git show origin/master:manifest.json`); otherwise the pull request check fails ("branch desatualizado", "versão fora da sequência").
-  - **Pull request from a fork:** one number for the whole pull request (stages inside the fork do not bump), taken only when updating the fork with master (`CONTRIBUTING.md`). The pull request check refuses any other number.
-- **Never commit on `master`** nor push to it (25/11/2026, user): branch + pull request, flow in `programacao.md`, "Pull requests" (its `main` is `master` here). **A merge with a new version makes Mozilla sign and update everybody's extension:** say so when asking for the merge; the user tests before it with `npm run rodar-sei`.
-- **One round = one pull request = one version = one signing** (26/11/2026, user): Mozilla takes long to sign and more changes always follow, so the work of a round (stages, test fixes, small changes) piles up on one branch `rodada/vX.Y.Z` with **one version number** (middle +1 if the round has a new improvement, else last +1). Pull requests already open are merged into it (their versions and test numbers renumbered) and closed pointing to it. Only the end of the round goes to master, after the user tests with `npm run rodar-sei`. An urgent fix may go alone.
-- **No version, no signing:** what does not go into the extension: docs (`.md`, `docs/`, `.claude/`), `.github/`, `testes/`, `package.json` and `package-lock.json` (commit "docs: …", "ci: …", "test: …" or "chore: …").
-- **Few commits** (02/12/2026, user; replaces the rule of 25/11/2026 "commit after every change"): a new commit only for a **different feature or stage**, or when the previous commit **was already pushed** to GitHub. Fixes and adjustments to a feature whose commit was not pushed yet go into that same commit (`git commit --amend`, or fold them in before the push), with their docs and tests; never one commit per fix. Still commit (or amend) in the same reply, so nothing is lost, and commit pending changes before each stage or round.
-- Commit format **"vX.Y.Z: type: short summary"** (e.g. "v0.1.3: feat: procurar atualização na janela"); types in `programacao.md`. Check in `git status` that nothing from `ferramentas-de-teste/`, keys or `.xpi` got in.
+- Not the owner (`git config user.name` is not `gvtenberg`): read `CONTRIBUTING.md` first.
+- Version `0.MIDDLE.LAST`, only in `manifest.json` plus a line in `docs/historico.md`: the next after **master's** (`git fetch origin` + `git show origin/master:manifest.json` before the first commit of a round; a merged number is never reused). Middle +1 at the first stage of a new improvement, otherwise last +1. Docs, `.github/`, `testes/`, `package*.json` get no version.
+- **Never commit on or push to `master`.** **No push and no pull request unless the user asks** (03/12/2026, user; wins over `programacao.md` and the commands), after testing locally with `npm run rodar-sei`. Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
+- One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits: fixes to an unpushed commit go into it (`--amend`). Format "vX.Y.Z: type: short summary"; nothing from `ferramentas-de-teste/`, keys or `.xpi`.
+- Detail (forks, renumbering, before a pull request): `docs/versao-e-git.md`.
 
 ## Commands
 
-- `npm test` (rules; create a test for each new rule in `comum/`) · `npm run conferir` (Mozilla check; end of each stage) · `npm run rodar-sei` (test Firefox on the SEI; the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details and temporary install: `docs/comandos.md`.
-- GitHub: `assinar.yml` checks each pull request; on master, a new `manifest.json` version is signed by Mozilla and published in Releases (`docs/publicacao.md`). Dependabot: monthly pull requests, never merged by themselves; run the tests first (they do not sign).
-- `ferramentas-de-teste/` is in `.gitignore`: **never goes into git**; every local test or reference file (saved SEI pages, SEI++ packages) lives there. Never remove lines from `.gitignore` without permission (adding is fine, with notice).
-- Keys and passwords (Google, Mozilla) never go into git: they live in `.env.local`, in GitHub secrets or in the browser settings.
+- `npm test` · `npm run conferir` · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
+- `ferramentas-de-teste/` (local test and reference files) and keys/passwords (`.env.local`, GitHub secrets) **never go into git**. Never remove lines from `.gitignore` without permission.
 
 ## How it works (decided)
 
@@ -97,10 +73,9 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Conventions
 
-- Plain JavaScript, no build step, Manifest V3. Pure rules (no page) in `comum/`, working in the browser and in Node (`module.exports` or `globalThis.ExtensaoIFTO`); page code in `sites/<site>/`.
-- **Reusing code (02/12/2026, user: ALWAYS):** before writing any code, search (grep) how the extension already does the same step in another feature (same site, same login, same window) and use that code; when it is almost the same, move it to a shared function (`comum/`, `fundo/base.js`) instead of writing a new one. The chat reply says in one line which existing code was reused, or why none fit. Prefer the simplest change (KISS, YAGNI, DRY; `programacao.md`).
-- **Debug messages in the console (03/12/2026, user; asked before and never saved until now):** every feature added or changed must write to the browser console (F12 > Console) what it did and, above all, **why it failed**: a line starting with `Extensão IFTO:` with the step, the data used (no passwords, keys or personal data) and what the site or the SEI answered. A failure that only shows a message in the window, with nothing in the console, is a bug. The user copies these lines into the chat; never guess the cause without them.
-- Short comments in Portuguese explaining **why**, with the version when it is a new rule (`// v0.2.0: ...`).
-- Extension texts in plain, **correct** Portuguese, neither informal nor stiff (readers are university teachers and staff, not from IT: no slang or colloquial words, "Não encontrei", never "Não achei"; no bureaucratic style; user, 03/12/2026), no unexplained acronyms, **written for the people who use the extension, not for the programmer** (v0.4.1): no GitHub, Actions, code, push, signed version, file names or technical terms; what is for the programmer goes in `docs/` (rule in `docs/padrao-visual.md`).
-- Values in the same format as the system ("R$ 1.234,56"); budget types are **never** added together.
-- Never write anything to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming first. Exception decided on 12/11/2026: "Assinar e próximo" — the user's click is the confirmation for that document (`docs/regras/lista-assinaturas.md`). Exception decided on 23/11/2026: process assignment when adding to the director's list, if turned on (`docs/regras/lista-direcao.md`).
+- Plain JavaScript, no build step, Manifest V3. Pure rules in `comum/` (browser and Node); page code in `sites/<site>/`. Short comments in Portuguese on **why**, with the version for new rules (`// v0.2.0: ...`).
+- **Reuse code, ALWAYS** (user, 02/12/2026): grep how the extension already does the same step and use it (or move it to `comum/`, `fundo/base.js`); the reply says in one line what was reused. Simplest change (KISS, YAGNI, DRY).
+- **Console messages, ALWAYS** (user, 03/12/2026): every feature added or changed writes `Extensão IFTO: …` lines (step, data used without passwords or personal data, the site's answer) and, above all, why it failed. Never guess a cause without these lines.
+- Extension texts in plain, **correct** Portuguese for the people who use it ("Não encontrei", never "Não achei"; no technical terms): `docs/padrao-visual.md`. Values like the system ("R$ 1.234,56"); budget types never added together.
+- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo" (`docs/regras/lista-assinaturas.md`) and process assignment in the director's list (`docs/regras/lista-direcao.md`).
+- Detail: `docs/convencoes.md`.

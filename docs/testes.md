@@ -8,3 +8,11 @@ Read only when writing, changing or reading manual tests.
 - An uncommented test = it worked. Never delete a test without "Passou" on the card (or the user's request). Only append at the end and check that the count did not go down.
 - Improvement with several stages: each stage's tests go into the file, but the user tests everything together at the end. Only stop earlier for a **critical** test (writes to an official system – SEI, spreadsheet – or decides the direction of the next stage), marked "(Crítico)". Automated tests run at every stage.
 - Minimum check: `npm test` and `npm run conferir`. **Never test with screenshots** (nor open the browser to see the screen) without the user's explicit request.
+
+## Rules moved from AGENTS.md (03/12/2026)
+
+- Format, cards and repeated numbers: `docs/testes.md` (read before writing or reading manual tests).
+- `TESTES-PENDENTES.md` (Portuguese) is the source of the GitHub cards, created when master receives the file (merge). New number at the end, never reused; never delete a test without "Passou" on the card (or the user's request). An uncommented test = it worked.
+- **Close cards early** (27/11/2026, user): when reading the cards, a passed test with no comment is closed at once; a card with a comment is closed as soon as its fix is committed (or when nothing is needed). Each early close gets a short comment "corrigido em vX.Y.Z (commit …), entra no próximo merge" and the label `aguardando merge`, removed at the merge. A fix that fails in the next test: reopen the same card (no new card). Open cards = work not done yet.
+- Automated tests at every stage; the user tests the whole improvement at the end. Only stop earlier for a **critical** test (writes to an official system – SEI, spreadsheet – or decides the direction of the next stage), marked "(Crítico)".
+- Minimum check: `npm test` and `npm run conferir`. **Never test with screenshots** (nor open the browser to see the screen) without the user's explicit request.

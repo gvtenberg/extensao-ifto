@@ -1,5 +1,7 @@
 # Publishing: Mozilla signing via GitHub, and the Chrome package
 
+**Sections**: How it works · One-time setup (Mozilla keys) · Publish a new version · Install on a computer (Firefox) · Chrome version · Saved passwords in the SEI · Common problems
+
 Firefox only installs an extension permanently if Mozilla has signed it. We use **unlisted** signing (free, not shown in the store). GitHub does the signing, and the extension is downloaded straight from GitHub, so nothing has to be sent from the development computer.
 
 **Sections**: How it works · One-time setup (Mozilla keys) · Publish a new version · Install on a computer (Firefox) · Chrome version · Saved passwords in the SEI · Common problems
