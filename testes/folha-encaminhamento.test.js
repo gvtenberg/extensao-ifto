@@ -1,0 +1,127 @@
+// Regras da Folha de Encaminhamento (comum/folha-encaminhamento.js), com a Folha de exemplo (SEI 3376780).
+const test = require('node:test')
+const assert = require('node:assert')
+const fs = require('node:fs')
+const path = require('node:path')
+const f = require('../comum/folha-encaminhamento.js')
+
+const caminho = path.join(__dirname, '..', 'ferramentas-de-teste', 'paginas-sei', 'Folha-de-encaminhamento.html')
+const amostra = fs.existsSync(caminho) ? fs.readFileSync(caminho, 'utf8') : null
+const semAmostra = amostra ? false : 'Folha de exemplo não está nesta cópia (ferramentas-de-teste não vai para o git)'
+
+const nota = (extra = {}) => ({
+  empresa: 'TELECOMUNICACOES BRASILIA LTDA', emissao: '01/12/2026', numero: '5831', seiNota: { id: '3700001', numero: '3406270' },
+  ateste: { id: '3700002', numero: '3406271' }, sicaf: { id: '3700003', numero: '3406272' }, consulta: { id: '3700004', numero: '3406273' },
+  empenho: '2026NE000018', ...extra
+})
+
+test('D3 numeroNaFolha: número longo vira ano-número; outras formas ficam como estão', () => {
+  assert.equal(f.numeroNaFolha('2026000001800'), '2026-1800')
+  assert.equal(f.numeroNaFolha('2026000000333'), '2026-333')
+  assert.equal(f.numeroNaFolha('2026000001624'), '2026-1624')
+  assert.equal(f.numeroNaFolha('1238'), '1238')
+  assert.equal(f.numeroNaFolha('NOTA_1238'), 'NOTA_1238')
+  assert.equal(f.numeroNaFolha('2026-1800'), '2026-1800')
+  assert.equal(f.numeroNaFolha(''), '')
+  assert.equal(f.numeroNaFolha('2026000000000'), '2026000000000')
+})
+
+test('D4 competência: mesma empresa = mês seguinte; outra = mês anterior à emissão', () => {
+  assert.equal(f.competenciaNova({ ultima: { empresa: 'TELECOMUNICACOES BRASILIA LTDA', competencia: 'Outubro/2026' }, empresa: { nome: 'Telecomunicacoes Brasilia' }, emissao: '01/12/2026' }), 'Novembro/2026')
+  assert.equal(f.competenciaNova({ ultima: { empresa: 'OUTRA LTDA', competencia: 'Outubro/2026' }, empresa: { nome: 'TELECOMUNICACOES BRASILIA LTDA' }, emissao: '03/12/2026' }), 'Novembro/2026')
+  assert.equal(f.competenciaNova({ ultima: { empresa: 'A LTDA', competencia: 'Dezembro/2026' }, empresa: { nome: 'A LTDA' }, emissao: '05/01/2027' }), 'Janeiro/2027')
+  assert.equal(f.competenciaNova({ empresa: { nome: 'A' }, emissao: '05/01/2027' }), 'Dezembro/2026')
+  assert.equal(f.competenciaNova({ empresa: { nome: 'A' }, emissao: '' }), '')
+  assert.equal(f.competenciaNova({ ultima: { empresa: 'A', competencia: 'Março/2026' }, empresa: { nome: 'A' }, emissao: '' }), 'Abril/2026')
+})
+
+test('mesmaEmpresa: CNPJ manda quando os dois existem; senão o nome', () => {
+  assert.equal(f.mesmaEmpresa({ nome: 'X', cnpj: '12.345.678/0001-95' }, { nome: 'Y', cnpj: '12345678000195' }), true)
+  assert.equal(f.mesmaEmpresa({ nome: 'X', cnpj: '12.345.678/0001-95' }, { nome: 'X', cnpj: '98.765.432/0001-98' }), false)
+  assert.equal(f.mesmaEmpresa({ nome: 'Empresa Ltda' }, { nome: 'EMPRESA' }), true)
+  assert.equal(f.mesmaEmpresa({ nome: 'Empresa A' }, { nome: 'Empresa B' }), false)
+})
+
+test('D7 cabeçalho, data e link', () => {
+  assert.equal(f.cabecalhoDaConsulta('tcu'), 'CONSULTA TCU')
+  assert.equal(f.cabecalhoDaConsulta('simples'), 'SIMPLES NACIONAL')
+  assert.equal(f.linhaDaData(new Date(2026, 11, 3)), 'Palmas, 03 de dezembro de 2026.')
+  assert.equal(f.linkSei({ id: '3685487', numero: '3406270' }), '#{3685487|3406270}#')
+  assert.equal(f.linkSei(null), '')
+  assert.equal(f.empenhoCurto('2026NE000018'), '2026NE18')
+})
+
+test('lerFolha: colunas, linha, competência e data da Folha de exemplo', { skip: semAmostra }, () => {
+  const folha = f.lerFolha(amostra)
+  assert.deepEqual(folha.colunas.map(c => c.tipo), ['empresa', 'nota', 'competencia', 'ateste', 'sicaf', 'consulta', 'empenho'])
+  assert.equal(folha.linhas.length, 1)
+  assert.equal(folha.linhas[0].empresa, 'TELECOMUNICACOES BRASILIA LTDA')
+  assert.equal(folha.linhas[0].executado, '01/11/2026')
+  assert.equal(folha.linhas[0].nota, '5830')
+  assert.equal(folha.linhas[0].competencia, 'Outubro/2026')
+  assert.equal(folha.linhas[0].empenho, '2026NE18')
+  assert.match(folha.linhaDaData, /Palmas, 05 de novembro de 2026/)
+})
+
+test('lerFolha: sem tabela devolve null', () => {
+  assert.equal(f.lerFolha('<p>nada</p>'), null)
+})
+
+test('montarFolha: mesma empresa, mesmo empenho: nova linha, mantém o link do empenho, data de hoje', { skip: semAmostra }, () => {
+  const { html, avisos } = f.montarFolha(amostra, { notas: [nota()], hoje: new Date(2026, 11, 3), tipoConsulta: 'simples' })
+  assert.deepEqual(avisos, [])
+  const folha = f.lerFolha(html)
+  assert.equal(folha.linhas.length, 1)
+  assert.equal(folha.linhas[0].nota, '5831')
+  assert.equal(folha.linhas[0].competencia, 'Novembro/2026')
+  assert.equal(folha.linhas[0].executado, '01/12/2026')
+  assert.equal(folha.linhas[0].empenho, '2026NE18')
+  assert.match(html, /lnkSei3298704/) // link do empenho da Folha antiga
+  assert.match(html, /#\{3700001\|3406270\}#/)
+  assert.match(html, /#\{3700002\|3406271\}#/)
+  assert.match(html, /#\{3700003\|3406272\}#/)
+  assert.match(html, /#\{3700004\|3406273\}#/)
+  assert.match(html, /Palmas, 03 de dezembro de 2026\./)
+  assert.doesNotMatch(html, /5830/)
+  assert.match(html, /GUNTEMBERG PEREIRA OLIVEIRA/) // linha da assinatura continua
+})
+
+test('montarFolha D5/D7: duas notas, uma linha cada; consulta TCU muda o cabeçalho', { skip: semAmostra }, () => {
+  const { html } = f.montarFolha(amostra, { notas: [nota(), nota({ numero: '2026000001800', emissao: '02/12/2026' })], hoje: new Date(2026, 11, 3), tipoConsulta: 'tcu' })
+  const folha = f.lerFolha(html)
+  assert.equal(folha.linhas.length, 2)
+  assert.equal(folha.linhas[1].nota, '2026-1800')
+  assert.equal(folha.colunas[5].titulo, 'CONSULTA TCU')
+  assert.doesNotMatch(html, /SIMPLES NACIONAL/)
+})
+
+test('montarFolha D9/D8: empenho diferente: documento achado vira link; sem ele, aviso; aviso do Assunto', { skip: semAmostra }, () => {
+  const com = f.montarFolha(amostra, { notas: [nota({ empenho: '2026NE30', empenhoSei: { id: '3800000', numero: '3500000' } })], hoje: new Date(2026, 11, 3) })
+  assert.match(com.html, /#\{3800000\|3500000\}#/)
+  assert.doesNotMatch(com.html, /lnkSei3298704/)
+  assert.equal(com.avisos.length, 1)
+  assert.match(com.avisos[0], /Assunto/)
+  const sem = f.montarFolha(amostra, { notas: [nota({ empenho: '2026NE30' })], hoje: new Date(2026, 11, 3) })
+  assert.equal(sem.avisos.length, 2)
+  assert.match(sem.avisos.join(' '), /2026NE30/)
+  const nenhum = f.montarFolha(amostra, { notas: [nota({ empenho: '' })], hoje: new Date(2026, 11, 3) })
+  assert.match(nenhum.avisos.join(' '), /Não encontrei o empenho/)
+})
+
+test('montarFolha: outra empresa usa o mês anterior à emissão; coluna Comprovante SUAP fica vazia com aviso', { skip: semAmostra }, () => {
+  const comSuap = amostra.replace('<strong>N° Empenho</strong></p></td>', '<strong>N° Empenho</strong></p></td><td><p><strong>Comprovante SUAP</strong></p></td>')
+    .replace(/(<strong>2026NE18<\/strong>[\s\S]*?<\/td>)/, '$1<td><p>x</p></td>')
+  const { html, avisos } = f.montarFolha(comSuap, { notas: [nota({ empresa: 'OUTRA EMPRESA LTDA', emissao: '10/12/2026', empenho: '2026NE18' })], hoje: new Date(2026, 11, 10) })
+  assert.equal(f.lerFolha(html).linhas[0].competencia, 'Novembro/2026')
+  assert.match(avisos.join(' '), /Comprovante SUAP/)
+})
+
+test('montarFolha: erros claros', () => {
+  assert.match(f.montarFolha('<p>sem tabela</p>', { notas: [nota()] }).erro, /tabela/)
+  assert.match(f.montarFolha('<table><tr><td>Empresa</td><td>Ateste</td></tr></table>', { notas: [] }).erro, /Nenhuma nota/)
+})
+
+test('montarFolha D6/D10: Folha de outro processo avisa para trocar o Assunto', { skip: semAmostra }, () => {
+  const { avisos } = f.montarFolha(amostra, { notas: [nota()], hoje: new Date(2026, 11, 3), processoNovo: true })
+  assert.match(avisos.join(' '), /Assunto/)
+})
