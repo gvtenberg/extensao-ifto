@@ -1208,25 +1208,24 @@
       confirmouVermelho = 0
       alerta.hidden = true
       const botao = aberta && aberta.botoes[1]
-      // v0.40.0 (usuário, 01/12/2026): os 4 botões desligados = botão de buscar cinza, com o que fazer.
+      // v0.40.0 (usuário, 01/12/2026): as 4 caixas desmarcadas = botão de buscar cinza, com o que fazer.
       if (botao) { botao.textContent = algumaEscolha() ? textoDoBotao() : 'Ligue pelo menos um documento'; botao.className = algumaEscolha() ? 'acao principal' : 'acao'; botao.disabled = !marcadas().length || !algumaEscolha() }
     }
-    // v0.40.0 (usuário, 01/12/2026): só botões de ligar e desligar, sem explicação (quem usa já conhece).
-    const OPCOES = [['sicaf', 'SICAF'], ['simples', 'Simples\nNacional'], ['tcu', 'Consulta\nTCU'], ['anexo', 'Instrumento\nde Cobrança']]
+    // v0.41.1 (usuário, 02/12/2026): caixas de marcar iguais às da janela do CNPJ selecionado (antes, botões de ligar e
+    // desligar, de 01/12/2026): as janelas da extensão ficam parecidas (docs/padrao-visual.md).
+    const OPCOES = ['sicaf', 'simples', 'tcu', 'anexo'].map(chave => [chave, regras.NOMES_DOCUMENTOS_CNPJ[chave === 'anexo' ? 'ic' : chave]])
     // v0.40.0 (usuário, 01/12/2026): avisa quando os botões vieram da escolha guardada (some ao mudar um botão).
     const guardado = criar('p', { className: 'guardado', textContent: 'Guardado para este processo', hidden: !salvas || notas.tocadas.length > 0 })
-    const caixas = criar('div', { className: 'botoes-escolha' }, OPCOES.map(([chave, nome]) => {
-      const botao = criar('button', { type: 'button', className: 'escolher', textContent: nome })
-      botao.setAttribute('aria-pressed', String(Boolean(escolhas[chave])))
-      botao.addEventListener('click', () => {
-        escolhas[chave] = !escolhas[chave]
-        botao.setAttribute('aria-pressed', String(escolhas[chave]))
+    const caixas = criar('div', { className: 'caixas' }, [criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }), ...OPCOES.map(([chave, nome]) => {
+      const caixa = criar('input', { type: 'checkbox', checked: Boolean(escolhas[chave]) })
+      caixa.addEventListener('change', () => {
+        escolhas[chave] = caixa.checked
         if (!notas.tocadas.includes(chave)) notas.tocadas.push(chave)
         guardado.hidden = true
         aoMarcar()
       })
-      return botao
-    }))
+      return criar('label', { className: 'escolha' }, [caixa, ' ' + nome])
+    })])
     const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
     aberta = janela.abrir({
       titulo: regras.textoDoAviso(notas, { comIc: comIc() }),
@@ -1279,7 +1278,8 @@
     // umas 10 notas sem rolar; um clique em qualquer parte livre do cartão marca ou desmarca a nota.
     const cabeca = [criar('h2', { textContent: titulo }), botaoVerNota(nota)]
     const partes = [criar('div', { className: 'linha' }, cabeca)]
-    const cartao = criar('div', { className: 'cartao compacto' })
+    // v0.41.1 (usuário, 02/12/2026): nota em lista simples, sem moldura, como as notas da janela do CNPJ selecionado.
+    const cartao = criar('div', { className: 'cartao compacto lista' })
     if (aoMarcar) {
       const marca = criar('input', { type: 'checkbox', className: 'marcar', checked: nota.marcada, title: 'Marcada: entra na busca. Desmarcada: fica de fora.' })
       const mudar = () => { nota.marcada = marca.checked; cartao.classList.toggle('desmarcada', !marca.checked); aoMarcar() }
