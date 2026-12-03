@@ -13,6 +13,8 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
+- **Ready to code (03/12/2026, planned v0.43.0, after round v0.42.1 is published):** `specs/unidade-descentralizada-ic.md`, 3 stages (rules; IC page check + "Adicionar a UG 158336" button; same in the contracts list). No open decisions.
+- **Round v0.42.1 (03/12/2026, branch `rodada/v0.42.1`, not pushed):** fixes: material ateste with selected CNPJ searches the empenho; NF-e key with several spaces; Simples Consulta in a closed folder. Tests T403–T404.
 - **Done, waiting for tests (03/12/2026, v0.47.0, branch `rodada/v0.47.0` merged locally into `rodada/v0.41.2`, not pushed):** IC of a material invoice in a regular contract, one item row per invoice product, `specs/feitas/ic-produtos-da-nota.md`, rules in `regras/ic-produtos-da-nota.md`. Tests T397–T399 (T398 critical). Also v0.46.1 (IC filling goes on after the site's "Série" error; background kept awake), T396.
 - **Done, waiting for tests (03/12/2026, v0.42.0, merged locally into `rodada/v0.41.2`, not pushed):** "Trocar UASG" in the contracts-list window, `specs/feitas/trocar-uasg-contratos.md`, rules in `regras/contratos-trocar-uasg.md`. Tests T378–T382; the version and test numbers may need renumbering before the merge (other round may take 0.42.0).
 - **Done, waiting for tests (03/12/2026, v0.43.0 to v0.46.0, local in `rodada/v0.41.2`, not pushed):** Folha de Encaminhamento filled by the extension, `specs/feitas/folha-encaminhamento.md`, rules in `regras/folha-encaminhamento.md`, tests T390–T395 (T391 critical). Later: Comprovante SUAP column for material notas.
