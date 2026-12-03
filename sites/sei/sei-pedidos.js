@@ -318,7 +318,7 @@
     const original = await pedir(new URL(documento.linkAlterar, location.href).href)
     const doOriginal = formularioDoExterno(original)
     if (!doOriginal) throw new Error(`O SEI não abriu o cadastro de ${documento.rotulo}.`)
-    // v0.41.1: escolhas travadas (disabled) do original, que o leitor de formulário pula.
+    // v0.41.2: escolhas travadas (disabled) do original, que o leitor de formulário pula.
     const travados = {}
     for (const nome of regras.TRAVAVEIS) {
       const marcado = doOriginal.querySelector(`input[name="${nome}"][checked], select[name="${nome}"] option[selected]`)
@@ -336,7 +336,7 @@
     if (!doTipo) throw new Error('O SEI não abriu o formulário do documento externo.')
     const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
     const regrasPagamento = ExtensaoIFTO.documentosPagamento
-    // v0.41.1 (correção, usuário 03/12/2026: "O SEI não salvou a cópia." sem nada no console): mostra no console o
+    // v0.41.2 (correção, usuário 03/12/2026: "O SEI não salvou a cópia." sem nada no console): mostra no console o
     // que o SEI devolveu, para achar a causa.
     if (formularioDoExterno(resposta)) {
       const devolvida = lerHtml(resposta.html)
@@ -356,7 +356,7 @@
     return salvo
   }
 
-  // v0.41.1 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
+  // v0.41.2 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
   // do ícone de alterar na árvore), para a pessoa mudar o nome na árvore e os outros dados. Espera a árvore nova
   // trazer o documento e a direita mostrar a página dele (até 20 s); depois troca só o quadro de dentro.
   async function abrirAlterarExterno (idDocumento) {
@@ -373,7 +373,7 @@
         if (new URL(fora.contentWindow.location.href).searchParams.get('id_documento') === doc.id && fora.contentDocument.readyState === 'complete') dentro = fora.contentDocument.getElementById('ifrVisualizacao')
       } catch (erro) { /* tenta de novo */ }
       if (!dentro) continue
-      // v0.41.1 (usuário, 03/12/2026): ao abrir, seleciona "Nome na Árvore" para a pessoa já digitar o nome novo
+      // v0.41.2 (usuário, 03/12/2026): ao abrir, seleciona "Nome na Árvore" para a pessoa já digitar o nome novo
       // (300 ms depois do carregamento, para o SEI não levar o cursor para outro campo ao iniciar a página).
       dentro.addEventListener('load', () => setTimeout(() => {
         let campo = null

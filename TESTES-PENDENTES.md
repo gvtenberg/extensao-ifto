@@ -849,23 +849,23 @@ E: O aviso diz "Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (di
 F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar"). Depois, feche, selecione um CNPJ num ateste e abra a janela do CNPJ.
 E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marcar (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), sem os botões grandes; as notas em lista simples, sem moldura. Marcar e desmarcar uma caixa muda o texto do botão de buscar; com as quatro desmarcadas, o botão fica cinza.
 
-### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.1)
+### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.2)
 F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
 E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão procura 2026, depois 2025 e 2024: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
 
 
-### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.1)
+### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
 E: A linha da fatura mostra "Nota 5971 – " e o nome da empresa (não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
 
-### T373 – Sicaf, Consulta e Instrumento de Cobrança incluídos de uma vez, sem Anexo repetido (v0.41.1)
+### T373 – Sicaf, Consulta e Instrumento de Cobrança incluídos de uma vez, sem Anexo repetido (v0.41.2)
 F: Num processo com nota sem SICAF, sem Simples e sem Instrumento de Cobrança, selecione o CNPJ e peça os três documentos. Na aba de cadastro do Contratos.gov.br que abrir, confira e salve. Volte ao SEI sem clicar ainda em "Incluir no processo".
 E: A tela de cadastro não mostra o aviso "não consegui usar a Consulta do Simples Nacional": o campo de optante vem da consulta que a busca acabou de fazer. Depois de salvar, não abre uma segunda janela: a janela "Incluir no processo" ganha o aviso verde "Instrumento de Cobrança nº … salvo" e o Anexo da nota passa a dizer "(com o PDF)". Ao clicar em "Incluir no processo", entram Sicaf, Consulta e um único Anexo, já com o PDF do Instrumento.
 
-### T374 – Duplicar documento externo que já tem arquivo (v0.41.1) (Crítico)
+### T374 – Duplicar documento externo que já tem arquivo (v0.41.2) (Crítico)
 F: Com o Console aberto (F12 › Console), num processo, clique no ícone de um documento externo que já tem o PDF (por exemplo, uma Nota Fiscal) e escolha "Duplicar documento". Repita com um documento externo digitalizado, se houver.
 E: A cópia aparece na árvore, sem o arquivo, com a data de hoje, o mesmo formato (Nato-digital ou Digitalizado) e o mesmo nível de acesso (Público ou Restrito) do original. Não aparece "O SEI não salvou a cópia.". No Console aparecem as linhas "Extensão IFTO: duplicar documento externo: dados da cópia." e "… cópia salva pelo SEI.". Se der erro, copie a linha "Extensão IFTO: o SEI não salvou a cópia…" e envie no chat.
 
-### T375 – Duplicar documento externo abre a página de alteração da cópia (v0.41.1)
+### T375 – Duplicar documento externo abre a página de alteração da cópia (v0.41.2)
 F: Com o Console aberto (F12 › Console), num processo, clique no ícone de um documento externo e escolha "Duplicar documento". Depois, nas configurações da extensão, desmarque "Abrir a cópia de documento externo para alteração" e duplique de novo.
 E: Na primeira vez, a cópia aparece na árvore e, logo depois, abre à direita a página "Alterar Registro de Documento Externo" da cópia (a mesma em que se anexa o arquivo), com o campo "Nome na Árvore" já selecionado: ao digitar, o nome antigo é trocado pelo novo. No Console aparecem "Extensão IFTO: duplicar documento externo: página de alterar a cópia aberta." e "… campo \"Nome na Árvore\" selecionado.". Na segunda vez, a cópia só aparece na árvore, sem abrir a página de alteração. Se a página não abrir, copie a linha "Extensão IFTO: duplicar documento externo: não consegui abrir…" e envie no chat.

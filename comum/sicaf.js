@@ -94,7 +94,7 @@
   }
 
   // CNPJs formatados (00.000.000/0000-00) e válidos, na ordem do texto, sem repetir.
-  // v0.41.1 (nota 5971, 03/12/2026): semPontos = aceita também os 14 algarismos juntos ("18843645000151"),
+  // v0.41.2 (nota 5971, 03/12/2026): semPontos = aceita também os 14 algarismos juntos ("18843645000151"),
   // como algumas faturas trazem; só para notas, porque nos outros documentos um número solto pode não ser CNPJ.
   function acharCnpjs (texto, { semPontos = false } = {}) {
     const achados = []
@@ -309,7 +309,7 @@
       const anexoFeito = anexosComArquivo.some(doNumero)
       // D42: Anexo com o nome desta nota e sem o PDF (muitos processos têm): recebe o PDF do Instrumento.
       const anexoSemPdf = anexoFeito ? null : anexosSemPdf.find(doNumero) || null
-      // v0.41.1 (fatura 5971, 03/12/2026): nome na árvore sem número nem empresa (ex.: "Fatura"): vale o do ateste,
+      // v0.41.2 (fatura 5971, 03/12/2026): nome na árvore sem número nem empresa (ex.: "Fatura"): vale o do ateste,
       // quando ele traz uma nota só; antes aparecia "Nota ? – fornecedor".
       const doAteste = ateste && ateste.notas.length === 1 ? semZerosIc(ateste.notas[0]) : ''
       return { id: doc.id, rotulo: doc.rotulo, link: doc.link, pasta: doc.pasta || '', sei, numero: numero || doAteste || null, numeroIc: numeroIc || doAteste, fornecedor: fornecedor || (ateste && ateste.empresa) || '', ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }

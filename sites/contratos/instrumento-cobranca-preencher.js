@@ -113,7 +113,7 @@
   ])
 
   // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.
-  // v0.41.1 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.
+  // v0.41.2 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.
   const guardarEscolha = async (chave, valor) => {
     const atuais = await configuracoes.lerConfiguracoes()
     const antigo = (atuais.contratosIc || []).find(item => String(item.id) === String(id) && regras.mesmoProcesso(item.processo, pacote.processo))

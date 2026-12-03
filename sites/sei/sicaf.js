@@ -444,7 +444,7 @@
     const porContrato = new Map()
     for (const fornecedor of fornecedores) {
       for (const nota of fornecedor.notas || []) {
-        // v0.41.1 (usuário, 03/12/2026): Sicaf, Consulta e Instrumento entram juntos no SEI, depois do cadastro; a
+        // v0.41.2 (usuário, 03/12/2026): Sicaf, Consulta e Instrumento entram juntos no SEI, depois do cadastro; a
         // Consulta ainda não está na árvore quando o cadastro abre: o cadastro usa o PDF que a busca acabou de trazer.
         if (fornecedor.simplesBytes) nota.consultaDaBusca = fornecedor.simplesBytes
         if (nota.anexoFeito || nota.ic) continue
@@ -879,7 +879,7 @@
     })
     // v0.41.1: tem documentos para incluir (o botão "Abrir Contratos.gov.br" não fecha esta janela).
     janelaDoResultado.temItens = true
-    // v0.41.1 (usuário, 03/12/2026, processo 23236.003685/2025-44): Instrumento de Cobrança salvo no site com esta
+    // v0.41.2 (usuário, 03/12/2026, processo 23236.003685/2025-44): Instrumento de Cobrança salvo no site com esta
     // janela ainda esperando o clique: o PDF entra no Anexo da nota aqui. Antes abria outra janela, e cada uma
     // criava o seu Anexo (um vazio e outro com o PDF).
     const estaJanela = janelaDoResultado
@@ -1111,7 +1111,7 @@
     const { texto, itens } = await leituraDoDocumento(nota)
     const dados = regrasIc.lerNotaParaIc(texto, itens)
     const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
-    // v0.41.1 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
+    // v0.41.2 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
     let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''
     if (regrasIc.optanteDaConsulta(textoConsulta)) {
       return { motivoConsulta: '', ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }

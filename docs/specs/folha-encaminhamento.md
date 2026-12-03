@@ -3,8 +3,8 @@
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
 - **Status:** waiting for decisions (D3)
-- **Requested on:** 03/12/2026 · **Deadline or priority:** next improvement, after the IC fixes of round v0.41.1
-- **Planned version:** 0.42.0 (the open round `rodada/v0.41.1` becomes v0.42.0 when stage 1 enters it; if v0.41.1 is merged first, a new round v0.42.0)
+- **Requested on:** 03/12/2026 · **Deadline or priority:** next improvement, after the IC fixes of round v0.41.2
+- **Planned version:** 0.42.0 (the open round `rodada/v0.41.2` becomes v0.42.0 when stage 1 enters it; if v0.41.2 is merged first, a new round v0.42.0)
 
 ## 1. Goal (what for)
 

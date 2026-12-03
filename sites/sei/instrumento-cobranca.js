@@ -181,7 +181,7 @@
     const lida = opcoes.instrumentoCobranca ? seiPedidos.arvoreAberta() : null
     if (!lida || !regras.mesmoProcesso(lida.numero, recado.processo)) { responder({ recebido: false }); return }
     responder({ recebido: true })
-    // v0.41.1 (usuário, 03/12/2026): a janela "Incluir no processo" ainda está aberta com o Anexo desta nota: o PDF
+    // v0.41.2 (usuário, 03/12/2026): a janela "Incluir no processo" ainda está aberta com o Anexo desta nota: o PDF
     // entra nela, sem abrir outra (antes as duas criavam um Anexo cada).
     const notas = ExtensaoIFTO.notasDoProcesso
     if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado))) return
@@ -239,7 +239,7 @@
       botoes: [
         { texto: 'Fechar', aoClicar: j => { j.fechar(); janelaDosSalvos = null; salvos = [] } },
         ...(itens.length ? [{ texto: itens.length === 1 ? 'Pôr o PDF no Anexo' : `Pôr os ${itens.length} PDFs nos Anexos`, tipo: 'principal', aoClicar: async j => {
-          // v0.41.1 (usuário, 03/12/2026): o destino é visto de novo no clique: um Anexo vazio desta nota pode ter
+          // v0.41.2 (usuário, 03/12/2026): o destino é visto de novo no clique: um Anexo vazio desta nota pode ter
           // entrado no processo depois que a janela abriu (outra janela da extensão); o PDF vai para ele.
           j.botoes.forEach(botao => { botao.disabled = true })
           const agora = await montarSalvos().catch(() => null)

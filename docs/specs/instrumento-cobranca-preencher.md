@@ -62,7 +62,7 @@ When the user opens the create page from the SEI "Instrumento de Cobrança" butt
 - [x] Stage 4a (v0.41.0, Dt. Recebimento = ateste date; Série of NF-e goes without leading zeros, "001" → "1"; Referência uses the end month of a period that crosses months, with a warning) – Read the invoice (NFS-e, DANFE, Fatura: date, number, série, key, period, Optante) and the Simples Consulta, with automated tests from the samples; Dt. Recebimento from the SEI after F3. The "Instrumento de Cobrança" window in the SEI shows what was read. Nothing is filled on the site yet.
 - [x] (coded, waiting for T353) Stage 4b – After F2: auto-fill of Dados básicos, Outras informações (Repactuação, Referência, Empenhos), Tributações (Optante) and Liquidação; box with what is missing (Crítico: the user checks the form and leaves without saving).
 - [x] (coded, waiting for T354) Stage 4c – Itens (Histórico, Itens do histórico with the saved choice, the item row, Glosa/Juros/Multa) and the invoice PDF in "Arquivo do Instrumento de Cobrança" (Crítico).
-- [ ] Stage 4e – F18–F21 (unit 158336 missing, Valor unitário, Quantidade, Valor total, confirmation on Salvar). Fix of round v0.41.1, no new spec.
+- [ ] Stage 4e – F18–F21 (unit 158336 missing, Valor unitário, Quantidade, Valor total, confirmation on Salvar). Fix of round v0.41.2, no new spec.
 - [ ] Stage 4d – F15: material ateste → contract searched by empenho on Contratos.gov.br, confirmed by the user. Waiting for the saved page of the site's contract list searched by an empenho.
 
 ## 7. Manual tests

@@ -474,7 +474,7 @@ test('instrumento de cobrança (4b): plano do cadastro com valor no formato do s
   const plano = ic.planoDoCadastro(pacote, { tipoLista: 'LOCAÇÕES', empenhoIc: '2026NE7', itemIc: '24015 - SERVIÇO' })
   assert.equal(plano.valor, '29.430,00')
   assert.equal(plano.tipoLista, 'LOCAÇÕES')
-  // v0.41.1: o empenho guardado de antes não vale (cada nota pode ser de um empenho).
+  // v0.41.2: o empenho guardado de antes não vale (cada nota pode ser de um empenho).
   assert.equal(plano.empenho, '')
   assert.equal(plano.itemSalvo, '24015 - SERVIÇO')
   assert.equal(plano.optante, 'Não')
@@ -558,7 +558,7 @@ test('instrumento de cobrança (4a): sem o texto da nota, o que se sabe pelo SEI
   assert.equal(ic.notaPeloSei({ rotulo: 'Nota fiscal nº 1238 RG (3400100)', numeroIc: '1238' }).modelo, 'nfse')
 })
 
-test('v0.41.1: empenho só da UG do campus, anos da procura e opção "Todos"', () => {
+test('v0.41.2: empenho só da UG do campus, anos da procura e opção "Todos"', () => {
   const textos = ['2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026', '2026NE000002 - (UG 158366) - 15.833.600/0001-00 - 20/01/2026', '2025NE000099 - (UG 158336) - 25.089.509/0001-83 - 10/02/2025']
   assert.deepEqual(ic.empenhosDoAno(textos, '2026'), [textos[0]])
   assert.deepEqual(ic.empenhosDoAno(textos, '2025'), [textos[2]])

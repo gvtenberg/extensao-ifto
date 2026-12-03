@@ -544,7 +544,7 @@
   const opcaoDoAno = (opcoes, ano) => (opcoes || []).find(opcao => String(opcao.valor) === String(ano) || String(opcao.texto).trim() === String(ano)) || null
   // "29430,00" → "29.430,00" (o formato do site); sem valor: ''.
   const valorNoSite = texto => valorDeCentavos(centavos(texto))
-  // 7862 → "78,62" (v0.41.1: usado também no aviso de saldo do empenho).
+  // 7862 → "78,62" (v0.41.2: usado também no aviso de saldo do empenho).
   function valorDeCentavos (total) {
     if (total == null) return ''
     const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -552,14 +552,14 @@
   }
   // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, procura o do ano ("2026NE…") da UG do campus;
   // devolve os textos que servem (um só = a extensão escolhe).
-  // v0.41.1 (usuário, 03/12/2026): só os da UG do campus; empenho de outra unidade nunca serve.
+  // v0.41.2 (usuário, 03/12/2026): só os da UG do campus; empenho de outra unidade nunca serve.
   const UG_CAMPUS = '158336'
   // Texto do site: "2026NE000001 - (UG 158336) - 25.089.509/0001-83 - 15/01/2026". JAMAIS escolher sozinha outra UG.
   const empenhoDoCampus = (texto, ug = UG_CAMPUS) => new RegExp('U(?:AS)?G\\s*' + ug + '\\b', 'i').test(String(texto || ''))
   function empenhosDoAno (textos, ano, ug = UG_CAMPUS) {
     return (textos || []).filter(texto => String(texto).toUpperCase().replace(/\s+/g, '').includes(String(ano) + 'NE') && empenhoDoCampus(texto, ug))
   }
-  // v0.41.1 (usuário, 03/12/2026): quase sempre o empenho é do ano atual; sem ele, restos a pagar do ano anterior e,
+  // v0.41.2 (usuário, 03/12/2026): quase sempre o empenho é do ano atual; sem ele, restos a pagar do ano anterior e,
   // por último, de dois anos antes. Ordem da procura.
   const anosDoEmpenho = (hoje = new Date()) => [0, 1, 2].map(atras => String(hoje.getFullYear() - atras))
   // A opção "Todos" da lista de itens do site não é um item (v0.41.0, usuário, 02/12/2026).
@@ -579,7 +579,7 @@
       chave: nota.chave,
       valor,
       referencia: nota.referencia ? { mes: nota.referencia.mes, ano: nota.referencia.ano } : null,
-      empenho: pacote.empenho || '', // v0.41.1: o empenho escolhido antes não serve para a próxima nota
+      empenho: pacote.empenho || '', // v0.41.2: o empenho escolhido antes não serve para a próxima nota
       itemSalvo: contrato.itemIc || '',
       optante: pacote.optante,
       recebimento: pacote.recebimento,

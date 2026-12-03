@@ -36,7 +36,7 @@
       const salvo = await seiPedidos.duplicarExterno(lida, documento)
       aberta.fechar()
       janela.mensagemRapida(`Cópia de ${documento.rotulo} criada, sem o arquivo.`)
-      // v0.41.1 (usuário, 03/12/2026): se ligado nas configurações, abre a página de alterar a cópia.
+      // v0.41.2 (usuário, 03/12/2026): se ligado nas configurações, abre a página de alterar a cópia.
       if (opcoes.duplicarExternoAlterar && salvo && salvo.id) await seiPedidos.abrirAlterarExterno(salvo.id)
       else if (opcoes.duplicarExternoAlterar) console.warn('Extensão IFTO: duplicar documento externo: o SEI não informou o número da cópia; a página de alterar não foi aberta.')
     } catch (erro) {

@@ -159,14 +159,14 @@
     if (await garantirLinha('contratofaturasempenhos', 'empenho')) {
       // v0.41.1: com o empenho, pesquisa na forma longa (2026NE000025), a única que o site acha.
       // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, pesquisa "<ano>NE" e escolhe se só um é do ano e da UG.
-      // v0.41.1 (usuário, 03/12/2026): só da UG do campus; sem empenho do ano atual, procura no anterior e depois dois anos antes.
+      // v0.41.2 (usuário, 03/12/2026): só da UG do campus; sem empenho do ano atual, procura no anterior e depois dois anos antes.
       const nomeEmpenho = 'contratofaturasempenhos[0][empenho]'
       const anos = regras.anosDoEmpenho()
       const doCampus = 'do campus (UG ' + regras.UG_CAMPUS + ')'
       let busca = { achou: false, textos: [] }
       let motivo = `não há empenho de ${anos.join(', ').replace(/, (?=[^,]*$)/, ' nem ')} ${doCampus} neste contrato: escolha o empenho certo`
       if (plano.empenho) {
-        // v0.41.1 (usuário, 03/12/2026): JAMAIS escolher sozinha empenho de outra UG, nem o escrito na nota.
+        // v0.41.2 (usuário, 03/12/2026): JAMAIS escolher sozinha empenho de outra UG, nem o escrito na nota.
         busca = await escolherNaBusca(nomeEmpenho, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho) && regras.empenhoDoCampus(textoOpcao), regras.empenhoLongo(plano.empenho))
         motivo = busca.textos.some(textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho)) ? `o empenho ${plano.empenho} da nota não é ${doCampus}: escolha o empenho certo` : `o empenho ${plano.empenho} não está na lista do site`
       } else {
@@ -177,14 +177,14 @@
         }
       }
       if (busca.achou) {
-        // v0.41.1 (usuário, 03/12/2026): o aviso mostra o empenho na forma curta (2026NE123; o site só pesquisa a longa,
+        // v0.41.2 (usuário, 03/12/2026): o aviso mostra o empenho na forma curta (2026NE123; o site só pesquisa a longa,
         // 2026NE000123), que já diz o ano; de ano anterior (restos a pagar) pede conferência.
         const curto = regras.normalizarEmpenho(busca.texto)
         const atual = curto.slice(0, 4) === anos[0]
         anotar(`Empenho ${curto}${atual ? '' : ' (restos a pagar)'}`, nomeEmpenho, true, atual ? '' : `não é do ano atual (${anos[0]}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')
         const saldo = regras.saldoDoEmpenho(busca.texto)
         const alvo = regras.centavos(plano.valor)
-        // v0.41.1 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; escolhe mesmo assim e avisa com os valores.
+        // v0.41.2 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; escolhe mesmo assim e avisa com os valores.
         if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', nomeEmpenho, true, `saldo do empenho no sistema (R$ ${regras.valorDeCentavos(saldo)}) menor que o valor da nota (R$ ${regras.valorDeCentavos(alvo)}): confira o saldo real`, 'amarelo')
         // O subelemento só vem do site depois de escolher o empenho e demora: espera até 1 minuto.
         const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
