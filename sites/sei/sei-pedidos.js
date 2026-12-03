@@ -310,15 +310,15 @@
   }
 
   // v0.38.0 (#355, usuário, 27/11/2026): "Duplicar documento" de um documento externo: lê o "Alterar Documento
-  // Externo" do original e salva um externo novo do mesmo tipo, com os mesmos dados (nome na árvore, data,
-  // número, formato, remetente, interessados, classificação, observações, nível de acesso), sem o arquivo.
+  // Externo" do original e salva um externo novo do mesmo tipo, com os mesmos dados (nome na árvore, data de
+  // hoje desde a v0.41.1, número, formato, remetente, interessados, classificação, observações, nível de acesso), sem o arquivo.
   // Depois abre o novo na árvore.
   async function duplicarExterno (lida, documento) {
     const regras = ExtensaoIFTO.duplicarDocumento
     const original = await pedir(new URL(documento.linkAlterar, location.href).href)
     const doOriginal = formularioDoExterno(original)
     if (!doOriginal) throw new Error(`O SEI não abriu o cadastro de ${documento.rotulo}.`)
-    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal))
+    const copiar = regras.camposDoExterno(camposDoFormulario(doOriginal), ExtensaoIFTO.documentoExterno.dataDeHoje())
     if (!copiar.hdnIdSerie) throw new Error(`Não consegui ler o tipo de ${documento.rotulo}.`)
     const paginaEmBranco = await abrirExternoNovo(lida)
     const emBranco = formularioDoExterno(paginaEmBranco)

@@ -47,11 +47,13 @@
 
   // Campos do "Alterar Documento Externo" do original que vão para a cópia ([[nome, valor]] → objeto). O
   // arquivo (hdnAnexos) e os números do original (documento, processo) ficam de fora.
-  const DO_EXTERNO = ['hdnIdSerie', 'txtDataElaboracao', 'txtNumero', 'txtNomeArvore', 'txtDinValor', 'txtDescricao', 'rdoFormato',
+  // v0.41.1 (correção, usuário 02/12/2026): a data é a de hoje (hoje, dd/mm/aaaa), não a do original.
+  const DO_EXTERNO = ['hdnIdSerie', 'txtNumero', 'txtNomeArvore', 'txtDinValor', 'txtDescricao', 'rdoFormato',
     'selTipoConferencia', 'hdnIdTipoConferencia', 'txtRemetente', 'hdnIdRemetente', 'hdnInteressados', 'hdnDestinatarios', 'hdnAssuntos',
     'txaObservacoes', 'rdoNivelAcesso', 'selGrauSigilo', 'selHipoteseLegal', 'hdnStaNivelAcessoLocal', 'hdnIdHipoteseLegal', 'hdnStaGrauSigilo']
-  function camposDoExterno (campos) {
+  function camposDoExterno (campos, hoje = '') {
     const copia = {}
+    if (hoje) copia.txtDataElaboracao = hoje
     for (const [nome, valor] of campos || []) if (DO_EXTERNO.includes(nome)) copia[nome] = valor
     for (const [nome, valor] of campos || []) if (nome === 'selSerie' && !copia.hdnIdSerie && valor && valor !== 'null') copia.hdnIdSerie = valor
     return copia

@@ -832,3 +832,7 @@ E: Ao voltar, o aviso já diz "contrato salvo" e o botão se chama "Procurar a n
 ### T366 – Instrumento salvo vai para o Anexo vazio de uma pasta anterior (v0.41.1)
 F: Abra o processo 23236.021969/2024-31 (o "Anexo Instrumento de Cobrança NF nº 2026 1800" vazio fica numa pasta anterior à última Folha de Encaminhamento). Salve o Instrumento de Cobrança da nota 1800 no Contratos.gov.br e volte à aba do SEI.
 E: A janela "Instrumento de Cobrança salvo" diz "vai para o Anexo vazio Anexo Instrumento de Cobrança NF nº 2026 1800 (3400113)" e o botão é "Pôr o PDF no Anexo". Ao clicar, o PDF entra nesse Anexo (não é criado um Anexo novo).
+
+### T367 – Duplicar documento externo com a data de hoje (v0.41.1)
+F: Num processo, clique no ícone de um documento externo com data antiga, na árvore, e escolha "Duplicar documento".
+E: O documento novo aparece na árvore com o mesmo tipo e nome, mas com a data de hoje (confira em "Consultar/Alterar Documento Externo").
