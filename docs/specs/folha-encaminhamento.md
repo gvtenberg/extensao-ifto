@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** waiting for decisions (D3)
+- **Status:** decisions done, ready for `/etapa`
 - **Requested on:** 03/12/2026 · **Deadline or priority:** next improvement, after the IC fixes of round v0.41.2
 - **Planned version:** 0.42.0 (the open round `rodada/v0.41.2` becomes v0.42.0 when stage 1 enters it; if v0.41.2 is merged first, a new round v0.42.0)
 
@@ -18,13 +18,13 @@ After Sicaf, Consulta (Simples Nacional or TCU) and Instrumento de Cobrança are
 
 ## 3. Decisions to confirm
 
-- [ ] D3 – Expanded nota number ("2026-1080" in the Folha; "1080" in the IC). The user answered "depends on the nota": which rule? (asked in the chat on 03/12/2026)
-  - Answer:
+- [x] D3 – decided, see section 4.
 
 ## 4. Decided rules
 
 - D1 (03/12/2026): **one flow for every process** (service and material). Last step of the Sicaf + Consulta + IC flow ("Criar Folha de Encaminhamento" in the same window, after the three documents) **and** an option of its own for when the three documents are already in the process (e.g. added on another day).
 - D2 (03/12/2026): the extension **duplicates the last Folha** (same code as "Duplicar documento"), opens it in the editor and **types the new values without saving**; the user checks and clicks Salvar. Never signs. The click on "Criar Folha de Encaminhamento" is the confirmation to create the copy (the window says that, until Salvar, the new Folha still has the old values).
+- D3 (03/12/2026): **expanded nota number.** Number in the long form (year + zeros + number, 13 digits, e.g. `2026000001800`): Folha shows `2026-1800` (year, hyphen, number without leading zeros); the IC keeps only `1800`. Any other form (e.g. `NOTA_1238`): kept as it is, no year added. The SEI recommends "2026-1800" but not every sector does it, so the extension only converts the long form. Samples: `16___2026000001800___IFTO_PALMAS.pdf`, `NFS_e_2026000000333`, `NOTA_1238`, `16___2026000001624`.
 - D4 (03/12/2026): **Competência** – if the last Folha is from the same company (name or CNPJ): month after the one written in it (Outubro/2026 → Novembro/2026). Otherwise: month before the nota's emission. Format "Mês/aaaa".
 - D5 (03/12/2026): **several notas after the last Folha** → one Folha, **one table row per nota**.
 - D6/D10 (03/12/2026): **no Folha in the process** → the user types the SEI number of a Folha from another process; the extension uses it as the model ("Documento Modelo" of the new document), fills the table and the date; the Assunto is kept as copied with a yellow notice to change it (contract, empenho request).
