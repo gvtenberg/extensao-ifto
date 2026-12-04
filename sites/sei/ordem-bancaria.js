@@ -97,7 +97,9 @@
       item.erro = 'Este arquivo não é PDF.'
       return item
     }
-    const bytes = await arquivo.arrayBuffer()
+    // v0.43.1: no Firefox, arquivo.arrayBuffer() devolve bytes presos à página do SEI e a extensão parava em
+    // "Permission denied to access property constructor" (nenhuma OB era lida); o Response da extensão faz a cópia.
+    const bytes = new Uint8Array(await new Response(arquivo).arrayBuffer())
     let texto = ''
     try {
       texto = await pdfTexto.textoDoPdf(bytes)
@@ -148,7 +150,18 @@
   function linhaDaLista (item) {
     const dados = item.dados || {}
     const titulo = dados.ob ? `OB ${regras.obCurta(dados.ob)} · ${dados.processo || 'sem processo'}` : item.arquivo
-    const filhos = [criar('h2', { textContent: titulo })]
+    // v0.43.1: cada OB lida tem a caixa (marcada = vai em "Começar"); a repetida começa desmarcada e a pessoa decide.
+    let cabecalho = criar('h2', { textContent: titulo })
+    if (!item.erro && dados.processo) {
+      const caixa = criar('input', { type: 'checkbox', checked: !item.fora })
+      caixa.addEventListener('change', () => {
+        item.fora = !caixa.checked
+        log(`OB ${regras.obCurta(dados.ob)} ${caixa.checked ? 'marcada' : 'desmarcada'} na lista ("${item.arquivo}").`)
+        gravar().then(desenharLista).catch(erro => mostrarErro(erro.message))
+      })
+      cabecalho = criar('h2', {}, [criar('label', {}, [caixa, ' ' + titulo])])
+    }
+    const filhos = [cabecalho]
     if (dados.ob) filhos.push(criar('p', { className: 'detalhe', textContent: [regras.nomeDaEmpresa(dados.favorecido), dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') }))
     // Normalização: na lista o nome é só texto (lista simples); ele pode ser mudado em cada parada.
     if (!item.erro) filhos.push(criar('p', { className: 'detalhe', textContent: `Nome na árvore: ${item.nome}` }))
