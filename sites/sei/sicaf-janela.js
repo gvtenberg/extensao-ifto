@@ -56,9 +56,10 @@
     ul { margin: 0; padding-left: 20px; }
   `
 
-  // v0.37.0 (T274, janelas-extensao-frente-barra-botoes-sei.htm): as janelas da extensão abrem no canto de
-  // cima, à esquerda, da área que mostra o processo e os documentos (#divArvoreConteudoIfr, dentro do quadro
-  // da direita, ifrConteudoVisualizacao), abaixo da barra de botões do SEI, para não cobrir os botões. Sem essa área: null (lugar antigo).
+  // v0.37.0 (T274, janelas-extensao-frente-barra-botoes-sei.htm): as janelas da extensão abrem no alto da área que
+  // mostra o processo e os documentos (#divArvoreConteudoIfr, dentro do quadro da direita, ifrConteudoVisualizacao),
+  // abaixo da barra de botões do SEI, para não cobrir os botões. v0.43.0 (usuário, 04/12/2026): no canto da DIREITA
+  // dessa área (antes: à esquerda). Sem essa área: null (lugar antigo, à direita da tela).
   function lugarDasJanelas () {
     try {
       // A área fica dentro do quadro ifrConteudoVisualizacao da página do processo.
@@ -68,14 +69,14 @@
       const fora = quadro.getBoundingClientRect()
       const dentro = area.getBoundingClientRect()
       if (!dentro.width || !dentro.height) return null
-      return { top: Math.round(fora.top + dentro.top + 8), left: Math.round(fora.left + dentro.left + 8) }
+      return { top: Math.round(fora.top + dentro.top + 8), right: Math.max(8, Math.round(window.innerWidth - (fora.left + dentro.right) + 8)) }
     } catch (erro) {
       return null
     }
   }
   const noLugar = elemento => {
     const lugar = lugarDasJanelas()
-    if (lugar) Object.assign(elemento.style, { top: lugar.top + 'px', left: lugar.left + 'px', right: 'auto' })
+    if (lugar) Object.assign(elemento.style, { top: lugar.top + 'px', right: lugar.right + 'px', left: 'auto' })
   }
 
   // abrir({ titulo, conteudo: [nós], botoes: [{ texto, tipo: 'principal'|'perigo', aoClicar(janela) }] })
@@ -167,6 +168,7 @@
     noLugar(caixa)
     raiz.append(caixa)
     document.body.append(hospedeiro)
+    ExtensaoIFTO.quadro.evitarSobreposicao(caixa)
     setTimeout(() => hospedeiro.remove(), segundos * 1000)
   }
 

@@ -9,7 +9,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `ic-produtos-da-nota.md` | IC of a material invoice in a regular contract: one item row per DANFE product, sums checked |
 | `contratos-empenho-material.md` | Material invoice: contract of type Empenho on Contratos.gov.br (search by empenho, modal, Minutas de empenho) |
 | `geral.md` | Browsers, login and spreadsheet access, installation, costs |
-| `../padrao-visual.md` | Windows and colours: one frame (`comum/quadro.js`), one colour list, buttons, focus (spec `quadro-unico-e-cores`) |
+| `../padrao-visual-janelas.md` | Windows and colours: one frame (`comum/quadro.js`), one colour list, buttons, focus (spec `quadro-unico-e-cores`) |
 | `sei.md` | IFTO SEI: version, login and signing, tree and buttons |
 | `sei-documentos.md` | Creating and including documents (external, internal, dropped files) |
 | `sei-editor.md` | SEI editor: tables, long numbers, MINUTA mark, automatic save |

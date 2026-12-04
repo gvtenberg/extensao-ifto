@@ -15,7 +15,12 @@
         const alto = Math.min(Math.max(0, movimento.clientY - dy), window.innerHeight - 40)
         Object.assign(janela.style, { left: esquerda + 'px', top: alto + 'px', right: 'auto', bottom: 'auto' })
       }
-      const soltar = () => { janela.removeEventListener('pointermove', mover); janela.removeEventListener('pointerup', soltar) }
+      // v0.43.0 (usuário, 04/12/2026): solta sobre outra janela da extensão = vai para o lugar livre mais perto (comum/quadro.js).
+      const soltar = () => {
+        janela.removeEventListener('pointermove', mover)
+        janela.removeEventListener('pointerup', soltar)
+        if (ExtensaoIFTO.quadro && ExtensaoIFTO.quadro.arrumar) ExtensaoIFTO.quadro.arrumar(janela)
+      }
       janela.setPointerCapture(evento.pointerId)
       janela.addEventListener('pointermove', mover)
       janela.addEventListener('pointerup', soltar)

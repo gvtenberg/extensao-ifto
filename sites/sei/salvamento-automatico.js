@@ -167,12 +167,12 @@
   // --- Janela "Ver diferenças" ---
   function mostrarDiferencas (copia) {
     // v0.43.0 (spec quadro-unico-e-cores, etapa 4): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores).
-    // v0.31.3 (T195): painel à esquerda, abaixo dos botões do editor e longe da caixa da extensão (direita), sem fundo escuro.
+    // v0.31.3 (T195): abaixo dos botões do editor, sem fundo escuro. v0.43.0: à direita, como todas (nunca sobre a caixa da extensão).
     const quadro = globalThis.ExtensaoIFTO.quadro.criarQuadro({
       titulo: 'Diferenças entre o documento no SEI e a versão salva neste computador',
       recolher: true,
       estilo: `
-        .janela { z-index: 100001; top: 100px; left: 16px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 116px); font-size: 13px; line-height: 1.45; }
+        .janela { z-index: 100001; top: 100px; right: 16px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 116px); font-size: 13px; line-height: 1.45; }
         .legenda { margin: 0 0 10px; color: var(--texto-2); }
         .item { border-top: 1px solid var(--linha); padding: 8px 0 6px; }
         .rotulo { font-weight: 600; margin-bottom: 4px; }

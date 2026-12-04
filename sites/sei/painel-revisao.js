@@ -5,8 +5,9 @@
 (function (raiz) {
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4): o quadro (topo, IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js.
   const ESTILO = `
-    .janela { z-index: 100001; top: 100px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); max-height: none; font-size: 13px; line-height: 1.4; }
-    .janela.recolhida { bottom: auto; }
+    /* v0.43.0 (usuário, 04/12/2026): à direita, como todas as janelas; altura fixa (o lugar livre é procurado pelo alto). */
+    .janela { z-index: 100001; top: 100px; right: 16px; height: calc(100vh - 116px); width: min(400px, calc(100vw - 32px)); max-height: none; font-size: 13px; line-height: 1.4; }
+    .janela.recolhida { height: auto; }
     .corpo { flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
     .explicacao { padding: 4px 12px 6px; }
     .todos { display: flex; gap: 12px; padding: 0 12px 6px; }

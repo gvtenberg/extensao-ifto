@@ -1173,3 +1173,15 @@ E: "Procurando no Contratos.gov.br", "Salvar este contrato?" e "Preenchendo o ca
 ### T449 – Janela do ícone e Configurações: um botão verde e "Apagar" em vermelho (v0.43.0)
 F: Abra a janela do ícone da extensão; depois, nas Configurações > Geral, desça até o fim.
 E: Na janela do ícone, "Configurações" é botão branco com contorno (sem verde cheio); nas Configurações, "Cópia das configurações" vem antes de "Dados da extensão" e o botão "Apagar todos os dados da extensão" tem contorno vermelho.
+
+### T450 – Janelas da extensão nunca uma sobre a outra, todas à direita (v0.43.0)
+F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois arraste uma janela por cima da outra e solte.
+E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; a janela solta sobre outra vai sozinha para o lugar livre mais perto.
+
+### T451 – Lista de assinaturas com × e texto mais legível (v0.43.0)
+F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; abra de novo, cole uma lista e comece; aperte o × do alto.
+E: O texto de ajuda aparece escuro e legível; no "Colar lista" o × faz o mesmo que "Cancelar"; com a lista aberta, o × pergunta "Apagar a lista de assinaturas deste navegador?" e só apaga se você confirmar.
+
+### T452 – Avisos do editor com botões em verde-claro (v0.43.0)
+F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho).
+E: Os botões dos avisos têm fundo verde-claro com contorno verde e se destacam no quadro branco; nenhum botão verde escuro cheio na caixa de avisos.

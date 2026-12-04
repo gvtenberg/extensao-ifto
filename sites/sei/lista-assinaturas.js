@@ -79,6 +79,16 @@
   let antesDeArrastar = null
   painel.addEventListener('pointerdown', () => { antesDeArrastar = painel.getBoundingClientRect() }, true)
   globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(painel, alvo => Boolean(alvo.closest('.cabecalho')))
+  // v0.43.0 (usuário, 04/12/2026): nunca sobre outra janela da extensão (comum/quadro.js).
+  globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(painel)
+  // v0.43.0 (usuário, 04/12/2026): toda janela com "Cancelar" tem também o × no alto; Esc faz o mesmo que o ×.
+  let aoFecharPainel = null
+  const botaoFechar = (acao, titulo) => { aoFecharPainel = acao; return el('button', { type: 'button', class: 'icone', title: titulo, onclick: acao }, '×') }
+  painel.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape' || !aoFecharPainel) return
+    evento.stopPropagation()
+    aoFecharPainel()
+  })
   painel.addEventListener('pointerup', () => {
     const caixa = antesDeArrastar
     antesDeArrastar = null
@@ -204,6 +214,7 @@
     })
   }
 
+  function cancelarColar () { modo = estado ? 'navegar' : 'fechado'; erros = []; desenhar() }
   function desenharColar () {
     painel.className = 'painel'
     const caixa = el('textarea', {
@@ -225,9 +236,9 @@
       if (boas) corpo.push(el('button', { type: 'button', class: 'botao', onclick: () => comecar(true) }, `Começar só com as ${boas} reconhecidas`))
     }
     corpo.push(el('div', { class: 'acoes' },
-      el('button', { type: 'button', class: 'botao', onclick: () => { modo = estado ? 'navegar' : 'fechado'; erros = []; desenhar() } }, 'Cancelar'),
+      el('button', { type: 'button', class: 'botao', onclick: cancelarColar }, 'Cancelar'),
       el('button', { type: 'button', class: 'botao principal', onclick: () => comecar(false) }, 'Conferir e começar')))
-    painel.replaceChildren(cabecalho('Colar lista'), el('div', { class: 'corpo' }, corpo))
+    painel.replaceChildren(cabecalho('Colar lista', botaoFechar(cancelarColar, 'Fechar (igual a "Cancelar")')), el('div', { class: 'corpo' }, corpo))
     caixa.focus()
   }
 
@@ -284,7 +295,8 @@
       painel.className = 'painel minimizado'
       painel.replaceChildren(cabecalho('Assinaturas', contador,
         el('button', { type: 'button', class: 'icone', title: 'Próximo (Alt+→)', disabled: estado.posicao === total - 1, onclick: () => irPara(estado.posicao + 1) }, '▶'),
-        el('button', { type: 'button', class: 'icone', title: 'Abrir o painel', onclick: () => minimizarPainel(false) }, '▢')))
+        el('button', { type: 'button', class: 'icone', title: 'Abrir o painel', onclick: () => minimizarPainel(false) }, '▢'),
+        botaoFechar(limpar, 'Fechar e apagar a lista (igual a "Limpar lista")')))
       return
     }
     painel.className = 'painel'
@@ -313,7 +325,7 @@
         el('button', { type: 'button', class: 'link perigo', onclick: limpar }, 'Limpar lista')),
       verLista ? listaCompleta() : null
     ]
-    painel.replaceChildren(cabecalho('Lista de assinaturas', contador, minimizar), el('div', { class: 'corpo' }, corpo))
+    painel.replaceChildren(cabecalho('Lista de assinaturas', contador, minimizar, botaoFechar(limpar, 'Fechar e apagar a lista (igual a "Limpar lista")')), el('div', { class: 'corpo' }, corpo))
   }
 
   function listaCompleta () {
@@ -511,7 +523,8 @@
       .espaco { flex: 1; }
       .contador { font-weight: 700; font-size: 14px; }
       .corpo { padding: 8px 10px 10px; display: grid; gap: 8px; }
-      .apoio { color: var(--texto-2); font-size: 12px; margin: 0; }
+      /* v0.43.0 (usuário, 04/12/2026): texto de ajuda mais legível (antes cinza, 12 px). */
+      .apoio { color: var(--texto); font-size: 13px; margin: 0; }
       .rotulo { color: var(--texto-2); }
       .item { display: grid; gap: 2px; }
       .etiquetas { display: flex; gap: 6px; margin-bottom: 2px; }

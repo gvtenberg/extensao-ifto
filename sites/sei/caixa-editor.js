@@ -6,7 +6,7 @@
   // fixa na tela e que a pessoa pode arrastar pela barra de cima (o lugar não fica salvo).
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
   // borda verde fina, etiqueta IFTO, título em negrito, × de 28 px, foco visível. Aqui todos os botões têm
-  // contorno (D5: nenhum verde cheio nesta caixa); o do aviso continua em negrito.
+  // contorno e fundo verde-claro (D5: nenhum verde cheio nesta caixa); o do aviso continua em negrito.
   const ESTILO = `
     :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
     .caixa { position: fixed; z-index: 100000; right: 16px; bottom: 16px; width: min(310px, calc(100vw - 32px));
@@ -52,9 +52,11 @@
     .ok { color: var(--ok); font-weight: 600; }
     ul { margin: 0 0 6px; padding-left: 18px; }
     .principal, .secundario { display: block; width: 100%; min-height: 28px; margin-bottom: 4px; padding: 4px 8px; border: 1px solid var(--marca); border-radius: 6px;
-      background: var(--cartao); color: var(--marca); font: 12px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+      background: var(--ok-fundo); color: var(--marca); font: 12px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+    /* v0.43.0 (usuário, 04/12/2026): botões dos avisos com fundo verde-claro, para se destacarem no quadro branco;
+       o verde escuro cheio fica para os botões de confirmação das outras janelas. */
     .principal { font-weight: 600; }
-    .principal:hover, .secundario:hover { background: var(--ok-fundo); }
+    .principal:hover, .secundario:hover { filter: brightness(.95); }
     /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso (.secundario). */
     .principal:disabled, .secundario:disabled { opacity: .55; cursor: default; }
   `
@@ -91,6 +93,9 @@
     icone.append(abrir, dispensar)
     sombra.append(criar('style', { textContent: ESTILO }), caixa, icone)
     document.body.append(hospedeiro)
+    // v0.43.0 (usuário, 04/12/2026): nunca sobre outra janela da extensão (comum/quadro.js).
+    globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(caixa)
+    globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(icone)
     const estado = { hospedeiro, lista, caixa, icone, abrir, reabrir, movida: false, dispensada: false }
     janela = estado
     fechar.addEventListener('click', fecharAvisos)

@@ -118,6 +118,7 @@
     const teclas = evento => { if (evento.key === 'Escape' && evento.composedPath().includes(hospedeiro)) { evento.stopPropagation(); api.cancelar() } }
     document.addEventListener('keydown', teclas, true)
     if (botaoFechar) botaoFechar.addEventListener('click', () => api.cancelar())
+    evitarSobreposicao(janela)
     if (ExtensaoIFTO.janelaMovel) ExtensaoIFTO.janelaMovel.tornarMovel(janela, alvo => topo.contains(alvo))
     else console.warn('Extensão IFTO: comum/janela-movel.js não carregado; a janela "' + titulo + '" não pode ser arrastada.')
     if (pai) {
@@ -127,6 +128,52 @@
     return api
   }
 
+  // v0.43.0 (usuário, 04/12/2026): uma janela da extensão NUNCA fica sobre outra. Janelas = os elementos fixos de
+  // primeiro nível dentro das "shadow roots" marcadas com data-extensao-ifto (janelas, caixa do editor, painel da
+  // lista de assinaturas, barra da extensão, mensagens). arrumar(el): se el bate em outra, vai para o lugar livre
+  // mais perto de onde estava (a tela é varrida a cada 16 px); sem lugar livre, fica onde está (linha no console).
+  const MARGEM = 8
+  function janelasAbertas (exceto) {
+    const lista = []
+    for (const hospedeiro of document.querySelectorAll('[data-extensao-ifto]')) {
+      const sombra = hospedeiro.shadowRoot
+      if (!sombra || (exceto && exceto.getRootNode() === sombra)) continue
+      for (const filho of sombra.children) {
+        if (filho.tagName === 'STYLE') continue
+        const caixa = filho.getBoundingClientRect()
+        if (!caixa.width || !caixa.height || getComputedStyle(filho).position !== 'fixed') continue
+        lista.push(caixa)
+      }
+    }
+    return lista
+  }
+  function arrumar (el) {
+    if (!el || !el.isConnected) return
+    const caixa = el.getBoundingClientRect()
+    if (!caixa.width || !caixa.height) return
+    const outras = janelasAbertas(el)
+    const bate = (x, y) => outras.some(o => x < o.right + MARGEM && x + caixa.width > o.left - MARGEM && y < o.bottom + MARGEM && y + caixa.height > o.top - MARGEM)
+    if (!bate(caixa.left, caixa.top)) return
+    const maxX = window.innerWidth - caixa.width - MARGEM
+    const maxY = Math.max(MARGEM, window.innerHeight - Math.min(caixa.height, window.innerHeight - 2 * MARGEM) - MARGEM)
+    let melhor = null
+    for (let y = MARGEM; y <= maxY; y += 16) {
+      for (let x = maxX; x >= MARGEM; x -= 16) {
+        const custo = Math.abs(x - caixa.left) + Math.abs(y - caixa.top)
+        if ((!melhor || custo < melhor.custo) && !bate(x, y)) melhor = { x, y, custo }
+      }
+    }
+    if (!melhor) { console.warn('Extensão IFTO: não há lugar livre na tela para a janela sem ficar sobre outra janela da extensão.'); return }
+    Object.assign(el.style, { left: Math.round(melhor.x) + 'px', top: Math.round(melhor.y) + 'px', right: 'auto', bottom: 'auto' })
+    console.log('Extensão IFTO: janela levada para um lugar livre, para não ficar sobre outra janela da extensão.')
+  }
+  // Confere ao aparecer e sempre que a janela muda de tamanho (conteúdo novo pode fazê-la crescer sobre outra).
+  function evitarSobreposicao (el) {
+    if (typeof ResizeObserver === 'undefined') return
+    let pedido = 0
+    new ResizeObserver(() => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(() => arrumar(el)) }).observe(el)
+  }
+
   function elemento (tag, classe, texto) {
     const novo = document.createElement(tag)
     if (classe) novo.className = classe
@@ -134,6 +181,6 @@
     return novo
   }
 
-  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro }
-  if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro }
+  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao }
+  if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao }
 })()
