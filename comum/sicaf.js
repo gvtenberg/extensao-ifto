@@ -225,7 +225,7 @@
     for (const linha of linhas) {
       const n = normalizar(linha)
       if (/^(EMPRESA|FORNECEDOR|CONTRATADA|RAZAO SOCIAL)\s*:/.test(n)) {
-        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [] }
+        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [], empenhoDasNotas: [], semEmpenho: 0 }
         itens.push(atual)
         continue
       }
@@ -246,14 +246,37 @@
         })
         for (const numero of semSei.matchAll(/\d[\d.]*/g)) atual.notas.push(soDigitos(numero[0]).replace(/^0+(?=\d)/, ''))
       } else if (/EMPENHO/.test(n)) {
-        for (const empenho of n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)) atual.empenhos.push(`${empenho[1]}NE${empenho[2]}`)
+        const daLinha = [...n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(empenho => `${empenho[1]}NE${empenho[2]}`)
+        atual.empenhos.push(...daLinha)
+        // v0.43.0 (usuário, 03/12/2026, ateste 3388446: nota 2195 = 2026NE167, nota 2190 = 2026NE171): o empenho escrito
+        // depois de uma nota é o dela (todas as notas ainda sem empenho recebem o primeiro desta linha).
+        if (daLinha.length) for (; atual.semEmpenho < atual.notas.length; atual.semEmpenho++) atual.empenhoDasNotas[atual.semEmpenho] = daLinha[0]
       } else if (/^VALOR/.test(n)) {
         for (const valor of linha.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}/g)) atual.valores.push(valor[0])
       }
     }
     // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
     const data = dataDoAteste(texto)
-    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, ...item }) => comAno.length ? { ...item, comAno, data } : { ...item, data })
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, ...item }) => ({ ...item, ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), data }))
+  }
+  // v0.43.0: o empenho de uma nota do ateste (pelo número SEI ou pelo número da nota); sem ligação, o primeiro.
+  function empenhoDaNota (ateste, nota = {}) {
+    if (!ateste) return ''
+    let posicao = nota.sei && (ateste.seis || []).length === (ateste.notas || []).length ? ateste.seis.indexOf(String(nota.sei)) : -1
+    const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
+    if (posicao < 0 && numero) posicao = (ateste.notas || []).indexOf(numero)
+    return (posicao >= 0 && (ateste.empenhoDasNotas || [])[posicao]) || (ateste.empenhos || [])[0] || ''
+  }
+  // v0.43.0 (usuário, 04/12/2026, ateste 3388446 com 2 notas): o valor de uma nota do ateste, como o empenho; com mais
+  // de um valor e sem ligação com a nota, '' (antes a nota sem texto ficava sem valor no Instrumento de Cobrança).
+  function valorDaNota (ateste, nota = {}) {
+    const valores = (ateste && ateste.valores) || []
+    if (valores.length === 1) return valores[0]
+    if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
+    let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
+    const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
+    if (posicao < 0 && numero) posicao = ateste.notas.indexOf(numero)
+    return posicao >= 0 ? valores[posicao] : ''
   }
   function dataDoAteste (texto) {
     const achado = /assinado eletronicamente[\s\S]{0,300}?\bem\s+(\d{2}\/\d{2}\/\d{4})/i.exec(String(texto || ''))
@@ -266,6 +289,9 @@
     return normalizar(nome).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p && !PALAVRAS_FRACAS.has(p))
   }
   function nomesParecidos (a, b) {
+    return parecidosPalavraAPalavra(a, b) || comIniciais(a, b) || comIniciais(b, a)
+  }
+  function parecidosPalavraAPalavra (a, b) {
     let curto = palavras(a)
     let longo = palavras(b)
     if (!curto.length || !longo.length) return false
@@ -278,6 +304,22 @@
       if (achou >= 0) { iguais++; posicao = achou + 1 }
     }
     return iguais / curto.length >= 0.6
+  }
+  // v0.43.0 (usuário, 03/12/2026, processo 23236.023830/2025-11): o Sicaf e a Consulta levam a razão social com
+  // iniciais ("A A ROCHA LTDA") e a nota o nome inteiro ("ARNOU ARAUJO ROCHA"). Vale quando cada letra sozinha é a
+  // inicial da palavra da vez no outro nome e cada palavra inteira também está nele, na mesma ordem.
+  function comIniciais (comLetras, inteiro) {
+    const pedacos = normalizar(comLetras).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p && (p.length === 1 || !PALAVRAS_FRACAS.has(p)))
+    while (pedacos.length && pedacos[pedacos.length - 1] === 'S') pedacos.pop() // "S A" / "S.A." no fim
+    const outras = normalizar(inteiro).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p.length > 1 && !PALAVRAS_FRACAS.has(p))
+    if (!pedacos.some(p => p.length === 1) || !pedacos.some(p => p.length > 1)) return false
+    let posicao = 0
+    for (const pedaco of pedacos) {
+      const achou = outras.findIndex((outra, i) => i >= posicao && (pedaco.length === 1 ? outra[0] === pedaco : outra.startsWith(pedaco) || pedaco.startsWith(outra)))
+      if (achou < 0) return false
+      posicao = achou + 1
+    }
+    return true
   }
 
   // ---------- Situação do processo (etapa 1) ----------
@@ -956,7 +998,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,

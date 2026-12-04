@@ -1019,3 +1019,61 @@ E: A linha em branco volta ao cabeçalho e o aviso diz que ela voltou. Sem Salva
 ### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
 F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
 E: Em nenhum lugar aparece "timbre": a opção se chama "Cabeçalho (unidades do Campus Palmas)" e continua como estava antes (ligada ou desligada). O aviso mostra "Corrigir cabeçalho" e, se for o caso, "Guardar este cabeçalho como padrão da unidade …".
+
+## Contrato do tipo Empenho e unidades no comprasnet (v0.43.0)
+
+### T413 – Contrato do tipo Empenho nunca pergunta "Salvar este contrato?" (v0.43.0)
+F: No Contratos.gov.br, abra por conta própria (sem clicar no SEI) a tela "Cadastrar instrumento de cobrança" de um contrato do tipo Empenho (número como 2026NE000105). Abra o console (F12 > Console). Depois, abra a mesma tela de um contrato comum que ainda não está salvo.
+E: No contrato do tipo Empenho, a janela "Salvar este contrato?" não aparece e o console mostra "Extensão IFTO: contrato … é do tipo Empenho: não pergunto se deve ser salvo.". No contrato comum, a janela aparece como antes.
+
+### T414 – Contrato do tipo Empenho: só o da UG 158336 vira botão (v0.43.0)
+F: No SEI, numa nota de material ("Ateste Fatura Materiais"), clique em "Abrir Contratos.gov.br". Abra o console (F12 > Console).
+E: A lista do site passa a mostrar a coluna "Unidade Gestora Origem do Contrato" sozinha, sem o menu "Visibilidade da coluna" abrir na tela. A janela da extensão mostra como botão só o contrato do empenho e da empresa com "158336 - IFTO/CAMPUS PALMAS". O console mostra "Extensão IFTO: contrato do tipo Empenho: coluna Unidade Gestora Origem do Contrato pelo código do site: ligada" e quantos contratos são da UG 158336 e de outras unidades.
+
+### T415 – Botão "Mostrar contratos de outras unidades" (v0.43.0)
+F: Repita o T414 com um empenho cujo número e empresa também existam em contrato de outra unidade do IFTO (raro; se não houver, marque como não testado).
+E: A janela mostra "Mostrar contratos de outras unidades (n)". Ao clicar, aparecem esses contratos, com "UG" e o código da unidade no botão, e um aviso vermelho para usar só se o empenho foi mesmo feito por outra unidade para o Campus Palmas.
+
+### T416 – Um só contrato do tipo Empenho da UG 158336 abre o cadastro do IC sozinho (v0.43.0)
+F: No SEI, numa nota de material ("Ateste Fatura Materiais") cujo empenho já é contrato do tipo Empenho, clique em "Abrir Contratos.gov.br". Abra o console (F12 > Console).
+E: Sem nenhum clique, a janela da extensão mostra "Conferindo o contrato…" e depois abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O console mostra "um só contrato da UG 158336 (…): abrindo o cadastro do IC sem esperar o clique". Se faltar a UG no contrato, aparece o botão "Adicionar a UG 158336 a este contrato", como antes.
+
+### T417 – Botão "–" recolhe as janelas grandes do Contratos.gov.br (v0.43.0)
+F: Abra pelo SEI o cadastro do Instrumento de Cobrança (janela da extensão no canto de baixo, à esquerda) e clique no "–" do topo. Clique de novo. Faça o mesmo na janela da lista de contratos e na de "Minutas de empenho".
+E: No primeiro clique, a janela fica só com o topo (selo "Extensão IFTO", título e botões). No segundo, volta inteira. Ela continua podendo ser arrastada, e o × continua parando e fechando.
+
+### T418 – PDF anexado a um documento que já existia abre sozinho (v0.43.0)
+F: No processo 23236.023830/2025-11 (ou outro com um "Anexo" sem PDF numa pasta fechada), use o "Instrumento de Cobrança" do SEI e clique em "Pôr o PDF no Anexo". Abra o console (F12 > Console).
+E: Depois de incluir, o documento que recebeu o PDF abre à direita, mesmo estando numa pasta fechada. O console mostra "Extensão IFTO: abrir o documento incluído: … aberto pelo link da árvore".
+
+### T419 – CNPJ selecionado no ateste reconhece Sicaf e Consulta com o nome abreviado (v0.43.0)
+F: No processo 23236.023830/2025-11, abra o "Ateste Fatura Materiais 3388446" (duas notas da ARNOU ARAUJO ROCHA), selecione o CNPJ da empresa e abra o console (F12 > Console).
+E: A janela mostra que o Sicaf e a Consulta do Simples já estão no processo ("Sicaf A A ROCHA LTDA" e "Consulta Simples Nacional A A ROCHA LTDA"). O console mostra "Extensão IFTO: CNPJ selecionado: documento … · empresa … · Sicaf: Sicaf A A ROCHA LTDA (3400023) · Consulta do Simples: Consulta Simples Nacional A A ROCHA LTDA (3400024)". Se não funcionar, copie essa linha do console.
+
+### T420 – Ateste com duas notas: cada nota procura o seu empenho (v0.43.0)
+F: No processo 23236.023830/2025-11, abra o "Ateste Fatura Materiais 3388446" e selecione o CNPJ 29.524.989/0001-14.
+E: A janela mostra "Nota 2195 (material): … contrato do tipo Empenho 2026NE167 …" e "Nota 2190 (material): … contrato do tipo Empenho 2026NE171 …". Ao clicar em "Abrir Contratos.gov.br" da nota 2190, a extensão pesquisa 2026NE171.
+
+### T421 – Ateste e nota de material sem empenho: a janela pede o empenho (v0.43.0)
+F: Num processo com um "Ateste Fatura Materiais" sem a linha "Nota de Empenho" e uma nota de material (DANFE) que também não traz o empenho, selecione o CNPJ da empresa no ateste. Abra o console (F12 > Console). (Se não houver um caso real, marque como não testado.)
+E: O aviso da nota diz que nem o ateste nem a nota trazem o empenho e mostra um campo "Empenho (ex.: 2026NE167)" antes de "Abrir Contratos.gov.br". Sem digitar, ou digitando algo fora do formato, aparece em vermelho "Digite o empenho no formato 2026NE167." e nada abre. Com o empenho certo, o Contratos.gov.br abre e procura esse empenho. Nota de serviço (NFS-e) ou ateste de serviço continuam procurando pelo CNPJ, sem o campo.
+
+### T422 – IC de nota de material em PDF só com imagem (Crítico) (v0.43.0)
+F: No processo 23236.023830/2025-11, selecione o CNPJ no "Ateste Fatura Materiais" 3388446 (notas 2195 e 2190, PDFs só com imagem) e siga até o cadastro do Instrumento de Cobrança da nota 2195. Abra o console nas duas páginas (F12 > Console). Não salve o cadastro.
+E: No console do SEI aparece "o PDF da nota foi baixado, mas é só imagem (sem texto)". No cadastro: Tipo de Instrumento "Nota Fiscal Eletrônica"; valor R$ 273,70 (o da nota 2195 no ateste) no empenho e na referência; a quantidade e o valor unitário ficam como o site pôs (2 × R$ 136,85), com aviso amarelo para conferir, nunca trocados por 1; o país de fabricação fica para você escolher (sem "Não se aplica"); "Optante pelo Simples" vem da Consulta do processo, sem o aviso "não encontrei na Consulta nem na nota". Data de emissão e mês de referência ficam em vermelho com o aviso de que o PDF é só imagem.
+
+### T423 – Nota de serviço continua com quantidade 1 e "Não se aplica" (v0.43.0)
+F: Cadastre pelo SEI o Instrumento de Cobrança de uma nota de serviço (NFS-e) de contrato salvo. Não salve.
+E: Como antes: quantidade 1, valor unitário = valor da nota, país "Não se aplica". O valor do empenho continua certo mesmo quando o site demora a mostrar o subelemento.
+
+### T424 – Empenho já substitutivo: botão "Criar contrato do tipo Empenho" nas Minutas de empenho (Crítico) (v0.43.0)
+F: Com um ateste de material cujo empenho já é substitutivo de contrato mas ainda não virou contrato (ex.: 2026NE000103, PLUS SPORT), siga pelo SEI até a lista de contratos do Contratos.gov.br. Abra o console (F12 > Console) em cada página. Se a extensão levar à página "Minutas de empenho", confira a linha destacada e clique em "Criar contrato do tipo Empenho" (isso grava no site: só clique se o empenho for mesmo para virar contrato).
+E: Na lista, o console mostra "janela de minutas substitutivas: … · empenhos da janela: …" (copie essa linha se o empenho não for achado). Se o empenho estiver na janela do site, ela abre com ele marcado, como antes. Nas Minutas de empenho, a janela da extensão não pede mais para remover e definir de novo: mostra o botão "Criar contrato do tipo Empenho"; o console mostra "minuta 7240631 · chave do site lida" e, no clique, "criando o contrato do tipo Empenho pela minuta 7240631". O site cria o contrato e abre a lista de contratos; a extensão acha o contrato, confere se a UG 158336 está como unidade descentralizada (oferece o botão para cadastrá-la, se faltar) e abre o cadastro do Instrumento de Cobrança.
+
+### T425 – Empenho ainda não substitutivo: definir e depois criar o contrato (v0.43.0)
+F: Com um empenho de material que ainda não é substitutivo de contrato, siga até a página "Minutas de empenho" e clique em "Definir substitutivo de contrato" (destacado). (Se não houver um caso real, marque como não testado.)
+E: Depois que o site marca o empenho, a janela da extensão mostra o botão "Criar contrato do tipo Empenho" (se não mostrar, "Procurar novamente" o faz aparecer). Fechar a janela (×) para tudo, como antes.
+
+### T426 – Empenho no CNPJ de outra empresa: aviso amarelo e "seguir mesmo assim" (Crítico) (v0.43.0)
+F: Com a nota 9852 (empresa que incorporou a PLUS SPORT, CNPJ 19.444.651/…), selecione o CNPJ no ateste do empenho 2026NE103 e siga até a lista de contratos do Contratos.gov.br. Abra o console (F12 > Console). Não salve o cadastro do Instrumento de Cobrança.
+E: A janela mostra "O empenho é de outra empresa", com o aviso amarelo "O contrato do tipo Empenho 2026NE000103 da UG 158336 existe, mas é de outra empresa: 34.386.298/0001-31 – PLUS SPORT… A nota é do CNPJ 19.444.651/…" e o botão amarelo "É este empenho, seguir mesmo assim (34.386.298/0001-31)". Os contratos 2026NE000103 de Colinas e Araguatins não aparecem. O console mostra "o empenho 2026NE000103 da UG 158336 é contrato de outro CNPJ: …". Nada segue sem o clique. Ao clicar, a extensão confere a UG 158336 no contrato: como ela falta, mostra o botão para cadastrá-la como unidade descentralizada; depois de cadastrar, abre o cadastro do Instrumento de Cobrança preenchido com a nota. Repita com a outra nota da mesma empresa.

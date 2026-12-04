@@ -16,7 +16,7 @@
   const cnpjFormatado = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
 
   // v0.45.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
-  const { criar, abrirQuadro, pesquisar, destacar, esperar } = globalThis.ExtensaoIFTO.quadroContratos
+  const { criar, abrirQuadro, pesquisar, destacar, esperar, esperarTabela } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.2 (usuário, 03/12/2026): × = parar a procura e fechar. Apaga o CNPJ guardado pelo SEI (senão a extensão
   // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
   const q = abrirQuadro('lista-contratos', async () => {
@@ -31,11 +31,50 @@
   const empenho = regras.empenhoPendente(icProcessoPendente)
   const logEmpenho = (...partes) => console.log('Extensão IFTO: contrato do tipo Empenho:', ...partes)
 
-  const linhas = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3).map(tr => ({
-    numero: (tr.cells[1] && tr.cells[1].textContent) || '',
-    fornecedor: ((tr.cells[2] && (tr.cells[2].querySelector('[title]') || tr.cells[2]).getAttribute('title')) || (tr.cells[2] && tr.cells[2].textContent) || '').trim(),
-    href: ((tr.querySelector('a[title="Visualizar"]') || {}).href) || ''
-  }))
+  // v0.43.0: colunas achadas pelo título (a coluna "Unidade Gestora Origem do Contrato", quando aparece, fica antes
+  // de "Fornecedor" e empurra as outras); sem o título, as posições de antes (1 = número, 2 = fornecedor).
+  const TITULO_UG = 'Unidade Gestora Origem do Contrato'
+  const titulos = () => [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim())
+  const coluna = (nome, padrao) => { const i = titulos().indexOf(nome); return i >= 0 ? i : padrao }
+  const linhas = () => {
+    const [cNumero, cFornecedor, cUg] = [coluna('Número do instrumento', 1), coluna('Fornecedor', 2), coluna(TITULO_UG, -1)]
+    return [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3).map(tr => {
+      const celula = tr.cells[cFornecedor]
+      return {
+        numero: (tr.cells[cNumero] && tr.cells[cNumero].textContent) || '',
+        fornecedor: ((celula && (celula.querySelector('[title]') || celula).getAttribute('title')) || (celula && celula.textContent) || '').trim(),
+        ug: (cUg >= 0 && tr.cells[cUg] && tr.cells[cUg].textContent.replace(/\s+/g, ' ').trim()) || '',
+        href: ((tr.querySelector('a[title="Visualizar"]') || {}).href) || ''
+      }
+    })
+  }
+  // v0.43.0 (usuário, 03/12/2026): liga a coluna como a pessoa faria: "Visibilidade da coluna" > "Unidade Gestora
+  // Origem do Contrato" (desde 03/12, pelo código do site, em fundo/preencher-ic.js). Só mostra a coluna na tela (nada é gravado no site). Devolve true se a coluna está na tabela.
+  async function mostrarColunaUg () {
+    if (titulos().includes(TITULO_UG)) { logEmpenho('coluna', TITULO_UG, 'já aparece na lista'); return true }
+    // Primeiro pelo código do site (sem abrir o menu na tela); se falhar, clica no menu como antes.
+    const resposta = await navegador.runtime.sendMessage({ tipo: 'contratosMostrarColuna', titulo: TITULO_UG }).catch(erro => ({ ok: false, erro: erro.message }))
+    logEmpenho('coluna', TITULO_UG, 'pelo código do site:', resposta && resposta.ok ? (resposta.jaAparecia ? 'já aparecia' : 'ligada (coluna ' + resposta.indice + ')') : 'falhou (' + ((resposta && resposta.erro) || 'sem resposta') + '); vou clicar no menu')
+    if (resposta && resposta.ok) {
+      for (let i = 0; i < 20 && !parado() && !titulos().includes(TITULO_UG); i++) await esperar(300)
+      await esperarTabela(parado, 5000)
+      if (titulos().includes(TITULO_UG)) return true
+    }
+    const botao = document.querySelector('button.buttons-colvis')
+    if (!botao) { logEmpenho('não encontrei o botão "Visibilidade da coluna" do site'); return false }
+    botao.click()
+    await esperar(400)
+    const opcao = [...document.querySelectorAll('.buttons-columnVisibility')].find(li => li.textContent.replace(/\s+/g, ' ').trim() === TITULO_UG)
+    if (!opcao) logEmpenho('o menu "Visibilidade da coluna" não tem a opção', TITULO_UG)
+    else if (!opcao.classList.contains('active')) (opcao.querySelector('a') || opcao).click()
+    const fundo = document.querySelector('.dt-button-background')
+    if (fundo) fundo.click()
+    else document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape', keyCode: 27 }))
+    for (let i = 0; i < 20 && !parado(); i++) { await esperar(300); if (titulos().includes(TITULO_UG) && await esperarTabela(parado, 5000)) break }
+    const ok = titulos().includes(TITULO_UG)
+    logEmpenho('coluna', TITULO_UG, ok ? 'ligada pela extensão' : 'não apareceu depois do clique')
+    return ok
+  }
 
   // R2: UASG que o site está usando, lida do cabeçalho ("UG/UASG: 158131").
   const uasgAtual = () => uasgs.uasgDoCabecalho((document.querySelector('div.pull-left.info') || {}).textContent || '')
@@ -71,32 +110,80 @@
     const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')
     if (atual) await navegador.storage.local.set({ icProcessoPendente: { ...atual, ...mudanca, quando: Date.now() } })
   }
+  // v0.43.0 (usuário, 03/12/2026): só os contratos da UG 158336 viram botão; os de outra unidade do IFTO (mesmo número
+  // e mesma empresa, raro) ficam atrás de "Mostrar contratos de outras unidades".
+  const rotuloUg = contrato => (/^\s*(\d{6})\b/.exec(contrato.ug || '') || [])[1]
+  const botaoContrato = (contrato, principal) => q.botao(`Empenho ${contrato.contrato} – ${contrato.fornecedor}${rotuloUg(contrato) && rotuloUg(contrato) !== regras.UG_CAMPUS ? ' – UG ' + rotuloUg(contrato) : ''}`, () => usarContrato(contrato), principal)
+  function botaoOutras (outros) {
+    return q.botao(`Mostrar contratos de outras unidades (${outros.length})`, () => {
+      logEmpenho('a pessoa pediu os contratos de outras unidades:', outros.map(c => `${c.id} (${c.ug})`).join(', '))
+      mostrar(
+        criar('h2', { textContent: 'Contratos de outras unidades' }),
+        aviso(`Estes contratos do tipo Empenho são de outra unidade do IFTO, não da UG ${regras.UG_CAMPUS}. Use um deles só se a nota for mesmo de um empenho feito por outra unidade para o Campus Palmas.`),
+        q.botoes([...outros.map(contrato => botaoContrato(contrato, false)), botaoDeNovo()])
+      )
+    })
+  }
+  // Botão amarelo: segue com o contrato de outro CNPJ só depois do clique (a conferência da UG continua em usarContrato).
+  function botaoOutroCnpj (contrato) {
+    const botao = q.botao(`É este empenho, seguir mesmo assim (${contrato.cnpj})`, () => {
+      logEmpenho('a pessoa confirmou o contrato', contrato.id, 'de outro CNPJ')
+      usarContrato(contrato)
+    })
+    botao.style.cssText = 'background:#FFF6D6;border:1px solid #B7791F;color:#5F370E'
+    return botao
+  }
   async function mostrarEmpenho () {
+    const temColuna = await mostrarColunaUg()
+    if (parado()) return
     const daLista = linhas()
-    const contratos = regras.contratosDoEmpenhoNaLista(daLista, empenho, cnpj)
-    logEmpenho('procurei', empenho, '· linhas na lista:', daLista.length, '· do empenho e do CNPJ:', contratos.length, '· UASG do site:', uasgAtual() || '(não lida)')
+    const { doCampus, outros, semUg } = regras.separarPelaUg(regras.contratosDoEmpenhoNaLista(daLista, empenho, cnpj))
+    const contratos = [...doCampus, ...semUg]
+    logEmpenho('procurei', empenho, '· linhas na lista:', daLista.length, '· do empenho e do CNPJ: da UG', regras.UG_CAMPUS, doCampus.length, '· de outras unidades', outros.length, outros.map(c => c.ug).join(', ') || '', '· sem unidade lida', semUg.length, '· coluna da UG:', temColuna ? 'sim' : 'não', '· UASG do site:', uasgAtual() || '(não lida)')
+    const extra = outros.length ? [botaoOutras(outros)] : []
+    // v0.43.0 (usuário, 03/12/2026): um só contrato do empenho, do CNPJ e da UG 158336 = abre o cadastro do IC sozinho
+    // (contrato do tipo Empenho não é salvo, então não há o que a pessoa escolher). UG não lida = a pessoa confere e clica.
+    if (doCampus.length === 1 && !semUg.length) {
+      logEmpenho('um só contrato da UG', regras.UG_CAMPUS, '(' + doCampus[0].id + '): abrindo o cadastro do IC sem esperar o clique')
+      usarContrato(doCampus[0])
+      return
+    }
     // 4d1 (F15): achou = a pessoa confere e clica; o contrato não é salvo no processo.
     if (contratos.length) {
       mostrar(
         criar('h2', { textContent: contratos.length === 1 ? 'Contrato do tipo Empenho encontrado' : 'Escolha o contrato do tipo Empenho' }),
-        criar('p', { textContent: 'Confira e clique no contrato: a extensão abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O contrato não fica salvo no processo.' }),
-        q.botoes(contratos.map(contrato => q.botao(`Empenho ${contrato.contrato} – ${contrato.fornecedor}`, () => usarContrato(contrato), contratos.length === 1)))
+        criar('p', { textContent: doCampus.length ? `Contrato da UG ${regras.UG_CAMPUS} (Campus Palmas). Confira e clique: a extensão abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O contrato não fica salvo no processo.` : 'Confira e clique no contrato: a extensão abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O contrato não fica salvo no processo.' }),
+        ...(semUg.length ? [aviso(`Não consegui ver a unidade de origem${semUg.length > 1 ? ' destes contratos' : ' deste contrato'}. Confira na coluna "${TITULO_UG}" se é da UG ${regras.UG_CAMPUS}.`)] : []),
+        q.botoes([...contratos.map(contrato => botaoContrato(contrato, contratos.length === 1)), ...extra])
+      )
+      return
+    }
+    // v0.43.0 (usuário, 04/12/2026): o empenho da UG 158336 já é contrato, mas de outro CNPJ: a pessoa decide.
+    const outroCnpj = regras.separarPelaUg(regras.contratosDoEmpenhoOutroCnpj(daLista, empenho, cnpj)).doCampus
+    if (outroCnpj.length) {
+      logEmpenho('o empenho', empenho, 'da UG', regras.UG_CAMPUS, 'é contrato de outro CNPJ:', outroCnpj.map(c => `${c.id} (${c.cnpj.slice(0, 10)}…)`).join(', '), '· CNPJ da nota:', cnpjFormatado.slice(0, 10) + '…')
+      mostrar(
+        criar('h2', { textContent: 'O empenho é de outra empresa' }),
+        ...outroCnpj.map(contrato => aviso(`O contrato do tipo Empenho ${contrato.contrato} da UG ${regras.UG_CAMPUS} existe, mas é de outra empresa: ${contrato.cnpj} – ${contrato.fornecedor}. A nota é do CNPJ ${cnpjFormatado}.`)),
+        criar('p', { textContent: 'Isso acontece quando a empresa foi comprada (incorporada) por outra ou mudou de CNPJ, ou quando o empenho informado no ateste está errado. Confira os documentos do processo antes de seguir.' }),
+        q.botoes([...outroCnpj.map(contrato => botaoOutroCnpj(contrato)), botaoDeNovo()])
       )
       return
     }
     // 4d2 (F22): ainda não é contrato, mas está na janela "Minutas de Empenho Substitutivas de Contrato".
     const doModal = linhasDoModal()
     const minuta = regras.minutaNoModal(doModal, empenho, cnpj)
-    logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela')
+    logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela', '· CNPJ da nota:', cnpj.slice(0, 8) + '…', '· empenhos da janela:', doModal.map(linha => linha.numero + ' (' + soDigitosCnpj(linha.cnpj).slice(0, 8) + '…)').join(', ') || 'nenhum', '· janela na página:', Boolean(document.getElementById('modal-lista-minutas-empenho-forca-contrato')))
     if (minuta) { await prepararModal(minuta); return }
     // 4d3: nem na lista nem na janela: a página "Minutas de empenho" mostra o passo que falta.
     mostrar(
       criar('h2', { textContent: 'O empenho ainda não é contrato' }),
       aviso(`O empenho ${empenho} desta empresa não está na lista de contratos nem na janela "Minutas de Empenho Substitutivas de Contrato"${uasgAtual() ? ' da UASG ' + uasgAtual() : ''}.`),
       criar('p', { textContent: 'Na página "Minutas de empenho", a extensão procura o empenho e mostra o passo que falta. Se o contrato for de outra UASG, use "Trocar UASG".' }),
-      q.botoes([q.botao('Abrir Minutas de empenho', abrirMinutas, true), botaoTrocar(), botaoDeNovo()])
+      q.botoes([q.botao('Abrir Minutas de empenho', abrirMinutas, true), botaoTrocar(), botaoDeNovo(), ...extra])
     )
   }
+  const soDigitosCnpj = texto => String(texto || '').replace(/\D/g, '')
   // Janela do site já está na página (escondida): número do empenho e CNPJ achados pelo formato de cada coluna.
   function linhasDoModal () {
     return [...document.querySelectorAll('#modal-lista-minutas-empenho-forca-contrato tbody tr')].map(tr => {

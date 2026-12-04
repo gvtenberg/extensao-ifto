@@ -23,6 +23,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Pending
 
+- **Pending (future improvement, user, 04/12/2026):** add the **Planos Internos (PI)** to the extension, to use in the SIAFI when detailing the budget (detalhamento de orçamento). Sources: the PI spreadsheet https://docs.google.com/spreadsheets/d/14aLW-PIBUJsMniglOySvqgoBfAq55Dx-F0jK4xkgNgc/edit , the system made by the Reitoria https://planointerno.onrender.com/ and the MEC rule (Portaria nº 3, de 10/12/2021) https://www.in.gov.br/en/web/dou/-/portaria-n-3-de-10-de-dezembro-de-2021-367474980 . No spec yet; plan it with `/planejar`.
 - **Pending (future improvement, user, 03/12/2026):** the IC must always take the **gross** value of the invoice (before taxes); it is almost always the largest value on the invoice. Today only "Bruto s/imp." (Corp Travel, v0.47.2) is handled; other models still take the total label. No spec yet.
 - **Pending (future improvement, user, 03/12/2026):** review every text the extension shows against the wording rule (`padrao-visual.md`, "Clear and correct wording"): find what is informal (e.g. "dá para", "Não consegui", "de novo") or too technical, propose new wording to the user in a list and change only what is approved. No spec yet.
 - **URGENT, pending (03/12/2026, user; later, not now):** add debug messages in the browser console to **every existing feature** (rule in `AGENTS.md`, Conventions), so the user can copy the error details into the chat. No spec yet; plan it with `/planejar`.

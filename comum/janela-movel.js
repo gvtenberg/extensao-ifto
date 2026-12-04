@@ -22,6 +22,14 @@
       evento.preventDefault()
     })
   }
-  ExtensaoIFTO.janelaMovel = { tornarMovel }
-  if (typeof module !== 'undefined') module.exports = { tornarMovel }
+  // v0.43.0 (usuário, 03/12/2026): botão "–" que recolhe a janela grande (fica só o topo) e a abre de novo; igual ao
+  // das janelas do SEI (sites/sei/sicaf-janela.js). O CSS de quem usa esconde o resto: .recolhida > :not(.topo).
+  function botaoRecolher (janela, classe = 'recolher') {
+    const botao = document.createElement('button')
+    Object.assign(botao, { type: 'button', className: classe, textContent: '–', title: 'Recolher ou abrir a janela' })
+    botao.addEventListener('click', () => janela.classList.toggle('recolhida'))
+    return botao
+  }
+  ExtensaoIFTO.janelaMovel = { tornarMovel, botaoRecolher }
+  if (typeof module !== 'undefined') module.exports = { tornarMovel, botaoRecolher }
 })()

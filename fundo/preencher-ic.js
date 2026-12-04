@@ -42,3 +42,26 @@ async function fecharAbaIc (recado) {
   try { if (recado.aba != null) await navegador.tabs.remove(recado.aba) } catch (erro) { /* já fechada */ }
   return { ok: true }
 }
+
+// v0.43.0 (usuário, 03/12/2026): liga a coluna da lista de contratos pelo DataTables do site (world MAIN), o mesmo que o
+// menu "Visibilidade da coluna" faz, sem abrir o menu na tela. Só muda a tela; nada vai para o site.
+async function mostrarColunaContratos (remetente, recado) {
+  if (!remetente.tab || !recado.titulo) return { ok: false, erro: 'Pedido sem aba ou sem título.' }
+  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const [execucao] = await navegador.scripting.executeScript({
+    target: alvo,
+    world: 'MAIN',
+    args: [recado.titulo],
+    func: titulo => {
+      const $ = globalThis.jQuery
+      if (!$ || !$.fn || !$.fn.dataTable || !$.fn.dataTable.isDataTable('#crudTable')) return { ok: false, erro: 'a tabela do site não usa DataTables ou ainda não abriu' }
+      const tabela = $('#crudTable').DataTable()
+      const indice = tabela.columns().header().toArray().findIndex(th => th.textContent.replace(/\s+/g, ' ').trim() === titulo)
+      if (indice < 0) return { ok: false, erro: 'a tabela não tem a coluna' }
+      const antes = tabela.column(indice).visible()
+      if (!antes) tabela.column(indice).visible(true)
+      return { ok: true, indice, jaAparecia: antes }
+    }
+  })
+  return (execucao && execucao.result) || { ok: false, erro: (execucao && execucao.error && String(execucao.error)) || 'a página não respondeu' }
+}

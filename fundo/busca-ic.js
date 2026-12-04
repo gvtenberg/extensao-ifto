@@ -270,3 +270,15 @@ async function levarContratoDoEmpenho (recado, aba) {
   console.warn('Extensão IFTO: contrato do tipo Empenho: nenhuma aba do SEI tem a nota à espera (processo', recado.processo + ')')
   return { ok: false, semSei: true }
 }
+
+// v0.43.0 (usuário, 03/12/2026): pedidos de "Unidades Descentralizadas" feitos pela tela do IC
+// (contratos.sistema.gov.br), que só existem em contratos.comprasnet.gov.br. Só aceita endereços do comprasnet.
+async function lerContratos (recado) {
+  const endereco = String(recado.endereco || '')
+  if (!endereco.startsWith(icRegras.ORIGEM_UNIDADES + '/')) return { erro: 'endereço fora do Contratos.gov.br' }
+  const opcoes = recado.opcoes || {}
+  const resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: opcoes.method || 'GET', headers: opcoes.headers || {}, body: opcoes.body })
+  const texto = await resposta.text()
+  console.log('Extensão IFTO: unidade descentralizada: pedido pelo fundo', opcoes.method || 'GET', endereco.split('?')[0], '- resposta', resposta.status, '- o site foi para', resposta.url.split('?')[0])
+  return { status: resposta.status, url: resposta.url, texto }
+}

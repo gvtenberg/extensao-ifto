@@ -10,7 +10,9 @@
       background: #fff; color: #1B2420; border: 1px solid #C9D1CC; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
       font: 14px/1.45 system-ui, sans-serif; padding: 14px 16px; }
     .topo { cursor: move; user-select: none; display: flex; align-items: center; justify-content: space-between; }
-    .topo .parar { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; text-align: center; }
+    .quadro.recolhida > :not(.topo) { display: none; }
+    .topo .acoes { display: flex; gap: 2px; }
+    .topo .parar, .topo .recolher { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; text-align: center; }
     .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
     h2 { font-size: 15px; margin: 6px 0; }
     p { margin: 0 0 8px; }
@@ -38,7 +40,7 @@
         if (aoParar) await aoParar()
       },
       mostrar (...filhos) {
-        const topo = criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('button', { type: 'button', className: 'parar', textContent: '×', title: 'Parar e fechar', onclick: () => api.parar() })])
+        const topo = criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('span', { className: 'acoes' }, [raiz.ExtensaoIFTO.janelaMovel.botaoRecolher(quadro), criar('button', { type: 'button', className: 'parar', textContent: '×', title: 'Parar e fechar', onclick: () => api.parar() })])])
         quadro.replaceChildren(topo, ...filhos.filter(Boolean))
       },
       aviso: texto => criar('p', { className: 'aviso', textContent: texto }),

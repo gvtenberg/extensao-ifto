@@ -271,9 +271,12 @@
     const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) ? null : salvo)
     const conhecidos = certos.every(Boolean) ? certos : certos.slice(0, 1).filter(Boolean)
     const primeiro = ExtensaoIFTO.sei.primeiroIncluido(conhecidos, antes, [])
+    // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
+    // abriu): documento que já existia e recebeu o arquivo também abre, quando não há documento novo.
+    const alterado = salvos.find(salvo => salvo && !salvo.link && antes.includes(salvo.id))
     if (primeiro && primeiro.link) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)))
+    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id), sempreClicar: true } : null))
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.
@@ -287,13 +290,15 @@
       if (!nova) continue
       if (nova.idProcesso !== idProcesso) return
       const alvo = acharAlvo(nova)
-      if (!alvo) return
+      if (!alvo) { console.log('Extensão IFTO: abrir o documento incluído: não encontrei qual abrir na árvore nova.'); return }
       await esperar(1000)
       const direita = document.getElementById('ifrConteudoVisualizacao')
       // sempreClicar: a direita pode ainda mostrar o documento antes de o SEI trocar pelo último da árvore.
-      try { if (!sempreClicar && new URL(direita.contentWindow.location.href).searchParams.get('id_documento') === alvo.id) return } catch (erro) { /* clica */ }
+      try { if (!(sempreClicar || alvo.sempreClicar) && new URL(direita.contentWindow.location.href).searchParams.get('id_documento') === alvo.id) return } catch (erro) { /* clica */ }
       const link = quadro.contentDocument && quadro.contentDocument.getElementById('anchor' + alvo.id)
+      // v0.43.0: o link de um documento em pasta fechada existe, mas está escondido; o clique dele funciona igual.
       if (link) { link.scrollIntoView({ block: 'nearest' }); link.click() }
+      console.log('Extensão IFTO: abrir o documento incluído:', alvo.id, link ? 'aberto pelo link da árvore' + (link.offsetParent ? '' : ' (o documento está numa pasta fechada)') : 'não encontrei o link dele na árvore')
       return
     }
   }

@@ -21,6 +21,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - First command of each new session, only on the owner's computers (`git config user.name` is `gvtenberg`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
 - At the start do not read `docs/` or `TESTES-PENDENTES.md`; read only the needed part, never twice in a session. Files with several sections: "**Sections**" index on line 3 (read 5 lines, then search the title). `TESTES-PENDENTES.md`: search `### T12`; `docs/historico.md`: search the version; to resume work: "Status" in `docs/melhorias-futuras.md`.
+- **Saved pages and PDFs (`ferramentas-de-teste/`): ALWAYS read with `node scripts/ler-arquivo.js`** (user, 03/12/2026): modes `texto` (with a search term), `arvore`, `tabela`, `campos`. Read a file directly only if the script fails, and then fix the script. Detail: `docs/comandos.md`.
 - Where things are: `docs/README.md` (index); file map: `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`.
 
 ## Documentation (so another person or machine can continue)

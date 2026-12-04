@@ -28,7 +28,10 @@
     .quadro { position: fixed; z-index: 2147483000; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; overflow: auto;
       background: #fff; color: #1B2420; border: 1px solid #C9D1CC; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
       font: 14px/1.45 system-ui, sans-serif; padding: 14px 16px; }
-    .topo { cursor: move; user-select: none; }
+    .topo { cursor: move; user-select: none; display: flex; align-items: center; gap: 8px; }
+    .topo h2 { flex: 1; }
+    .topo .recolher { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; }
+    .quadro.recolhida > :not(.topo) { display: none; }
     .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
     h2 { font-size: 15px; margin: 6px 0; }
     p { margin: 0 0 8px; }
@@ -50,7 +53,7 @@
   document.addEventListener('keydown', evento => { if (evento.key === 'Escape' && hospedeiro.isConnected) fecharJanela() })
   const mostrar = (titulo, filhos, aoFechar) => {
     fecharJanela = () => { hospedeiro.remove(); if (aoFechar) aoFechar() }
-    quadro.replaceChildren(criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('h2', { textContent: titulo })]), ...filhos, criar('div', { className: 'botoes' }, [criar('button', { type: 'button', textContent: 'Fechar', onclick: () => fecharJanela() })]))
+    quadro.replaceChildren(criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('h2', { textContent: titulo }), globalThis.ExtensaoIFTO.janelaMovel.botaoRecolher(quadro)]), ...filhos, criar('div', { className: 'botoes' }, [criar('button', { type: 'button', textContent: 'Fechar', onclick: () => fecharJanela() })]))
   }
 
   if (!pacote) {

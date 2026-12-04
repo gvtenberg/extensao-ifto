@@ -47,11 +47,11 @@ test('textoDoHtml e lerAteste (modelos de materiais e de serviços)', () => {
   const html = '<p>Empresa: HM COMERCIO</p><p>CNPJ: 14.159.957/0006-02</p><p>N&uacute;mero da nota fiscal: 3.626 ( 3384844 )</p>' +
     '<p>Nota de Empenho: 2026NE174 ( 3339685 )</p><p>Valor da nota fiscal: R$&nbsp;914,60 (novecentos)</p>'
   assert.deepEqual(sicaf.lerAteste(sicaf.textoDoHtml(html)), [{
-    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], data: ''
+    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], empenhoDasNotas: ['2026NE174'], data: ''
   }])
   const servicos = 'Empresa: VICENTE FILHO SOARES\nCNPJ: 15.267.066/0001-10\nNúmero da nota fiscal: 121\nNúmero do empenho: 2026NE14\nValor da nota fiscal: 3.589,00 (três mil)'
   assert.deepEqual(sicaf.lerAteste(servicos)[0], {
-    empresa: 'VICENTE FILHO SOARES', cnpj: '15267066000110', notas: ['121'], seis: [], empenhos: ['2026NE14'], valores: ['3.589,00'], data: ''
+    empresa: 'VICENTE FILHO SOARES', cnpj: '15267066000110', notas: ['121'], seis: [], empenhos: ['2026NE14'], valores: ['3.589,00'], empenhoDasNotas: ['2026NE14'], data: ''
   })
   // v0.41.0: data do ateste = dia da assinatura no SEI (não o "Palmas, 09 de setembro" digitado).
   const assinado = servicos + '\nPalmas, 09 de setembro de 2026.\nDocumento assinado eletronicamente por Laecio Vieira, Gerente, em 09/11/2026, às 14:26, conforme horário oficial'
@@ -65,6 +65,11 @@ test('nomes parecidos: abreviações e acentos', () => {
   assert.equal(sicaf.nomesParecidos('CHC SOLUÇOES EM SERV. E COM. LTDA', 'CHC SOLUCOES EM SERVICOS E COMERCIO LTDA'), true)
   assert.equal(sicaf.nomesParecidos('HM COMERCIO IMPORTACAO E EXPORTACAO LTDA', 'HM COMERCIO IMPORTACAO E EXPORTACAO LTDA.'), true)
   assert.equal(sicaf.nomesParecidos('CHC Soluções', 'TRIUNFO ILUMINAÇÃO LTDA'), false)
+  // v0.43.0: razão social com iniciais (Sicaf) e nome inteiro (nota).
+  assert.equal(sicaf.nomesParecidos('ARNOU ARAUJO ROCHA', 'A A ROCHA LTDA'), true)
+  assert.equal(sicaf.nomesParecidos('A A ROCHA LTDA', 'ARNOU ARAUJO ROCHA LTDA'), true)
+  assert.equal(sicaf.nomesParecidos('B A ROCHA LTDA', 'ARNOU ARAUJO ROCHA'), false)
+  assert.equal(sicaf.nomesParecidos('A A ROCHA LTDA', 'ARNOU ARAUJO SILVA'), false)
 })
 
 const arvoreExemplo = [
@@ -730,4 +735,23 @@ test('sicaf: valor diferente mostra o do ateste e o da nota, com a diferença', 
   assert.equal(aviso.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).')
   const semTotal = sicaf.conferirNota(texto.replace(/TOTAL A PAGAR|VALOR TOTAL NF/g, 'X'), ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não encontrei o valor total.')
+})
+
+test('ateste com duas notas: cada nota com o seu empenho (ateste 3388446, v0.43.0)', () => {
+  const texto = ['Empresa: ARNOU ARAUJO ROCHA', 'CNPJ: 29.524.989/0001-14', 'Número da nota fiscal: 002.195 ( 3387366 )', 'Nota de Empenho: 2026NE167 ( 3333082 )', 'Valor da nota fiscal: R$ 273,70', 'Número da nota fiscal: 002.190 ( 3387376 )', 'Nota de Empenho: 2026NE171 ( 3339676 )', 'Valor da nota fiscal: R$ 440,96'].join('\n')
+  const [item] = sicaf.lerAteste(texto)
+  assert.deepEqual(item.empenhoDasNotas, ['2026NE167', '2026NE171'])
+  assert.equal(sicaf.empenhoDaNota(item, { numero: '2190' }), '2026NE171')
+  assert.equal(sicaf.empenhoDaNota(item, { sei: '3387366', numero: '' }), '2026NE167')
+  assert.equal(sicaf.empenhoDaNota(item, { numero: '9999' }), '2026NE167')
+  assert.equal(sicaf.empenhoDaNota(null, { numero: '2190' }), '')
+})
+
+test('v0.43.0: valor de cada nota do ateste com duas notas (3388446)', () => {
+  const item = { notas: ['2195', '2190'], seis: ['3387366', '3387376'], valores: ['273,70', '440,96'] }
+  assert.equal(sicaf.valorDaNota(item, { sei: '3387376' }), '440,96')
+  assert.equal(sicaf.valorDaNota(item, { numero: '2195' }), '273,70')
+  assert.equal(sicaf.valorDaNota(item, { numero: '9999' }), '')
+  assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '10,00')
+  assert.equal(sicaf.valorDaNota(null, {}), '')
 })

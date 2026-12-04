@@ -650,11 +650,41 @@ test('lista de contratos: o mesmo empenho de vários fornecedores vale só com o
   assert.deepEqual(ic.contratosDoEmpenhoNaLista(linhas, '2026NE105', '00000000000000'), [])
 })
 
+test('lista de contratos: contrato do tipo Empenho separado pela UG de origem (v0.43.0)', () => {
+  const href = id => 'https://contratos.comprasnet.gov.br/gescon/contrato/' + id
+  const linhas = [
+    { numero: '2026NE000174', ug: '158336 - IFTO/CAMPUS PALMAS', fornecedor: '14.159.957/0006-02 - HM COMERCIO', href: href('1086787') },
+    { numero: '2026NE000174', ug: '158131 - IFTO/REITORIA', fornecedor: '14.159.957/0006-02 - HM COMERCIO', href: href('1086790') },
+    { numero: '2026NE000174', fornecedor: '14.159.957/0006-02 - HM COMERCIO', href: href('1086791') }
+  ]
+  const grupos = ic.separarPelaUg(ic.contratosDoEmpenhoNaLista(linhas, '2026NE174', '14159957000602'))
+  assert.deepEqual(grupos.doCampus.map(item => item.id), ['1086787'])
+  assert.deepEqual(grupos.outros.map(item => item.id), ['1086790'])
+  assert.deepEqual(grupos.semUg.map(item => item.id), ['1086791'])
+})
+
+test('empenho da lista no CNPJ de outra empresa (incorporada)', () => {
+  const linhas = [
+    { numero: '2026NE000103', ug: '158336 - IFTO/CAMPUS PALMAS', fornecedor: '34.386.298/0001-31 - PLUS SPORT COMERCIO', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/500/show' },
+    { numero: '2026NE000103', ug: '158633 - IFTO-C. COLINAS TO', fornecedor: '09.664.031/0001-11 - A A COSTA', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/501/show' }
+  ]
+  assert.deepEqual(ic.contratosDoEmpenhoNaLista(linhas, '2026NE103', '19444651000100'), [])
+  const outros = ic.separarPelaUg(ic.contratosDoEmpenhoOutroCnpj(linhas, '2026NE103', '19444651000100')).doCampus
+  assert.deepEqual(outros.map(item => item.id), ['500'])
+  assert.equal(outros[0].cnpj, '34.386.298/0001-31')
+  assert.deepEqual(ic.contratosDoEmpenhoOutroCnpj(linhas, '2026NE103', '34386298000131').map(item => item.id), ['501'])
+  assert.equal(ic.contratosDoCnpjNaLista(linhas, '34386298000131')[0].id, '500')
+  assert.deepEqual(ic.contratosDoCnpjNaLista(linhas, ''), [])
+})
+
 test('janela de minutas substitutivas: empenho e CNPJ', () => {
   const linhas = [{ numero: '2026NE000053', cnpj: '60.310.783/0001-31', minuta: '7179946' }, { numero: '2026NE000632', cnpj: '06.343.763/0001-11', minuta: '7806078' }]
   assert.equal(ic.minutaNoModal(linhas, '2026NE632', '06343763000111').minuta, '7806078')
   assert.equal(ic.minutaNoModal(linhas, '2026NE632', '60310783000131'), null)
   assert.equal(ic.minutaNoModal(linhas, '2026NE632', ''), null)
+  // v0.43.0: nota de outra filial da mesma empresa (mesmos 8 primeiros dígitos)
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', '06343763000202').minuta, '7806078')
+  assert.equal(ic.minutaNoModal(linhas, '2026NE53', '06343763000202'), null)
 })
 
 test('minutas de empenho: só a do campus e a situação pelo menu Ações', () => {
@@ -788,4 +818,14 @@ test('unidade descentralizada: erros que o site mostra no formulário', () => {
   const html = '<div class="callout callout-danger">\n<h4>Por favor, corrija os seguintes erros:</h4>\n<ul>\n<li>O campo unidades é obrigatório.</li>\n</ul>\n</div>'
   assert.deepEqual(ic.errosDoFormulario(html), ['O campo unidades é obrigatório.'])
   assert.deepEqual(ic.errosDoFormulario('<p>ok</p>'), [])
+})
+
+test('v0.43.0: nota de material sem texto vira NF-e; plano diz que é material', () => {
+  assert.equal(ic.notaPeloSei({ rotulo: 'Nota fiscal nº 002.195 ARNOU ARAUJO ROCHA (3387366)', numeroIc: '2195', ateste: { material: true } }).modelo, 'nfe')
+  const nota = { ...ic.notaPeloSei({ rotulo: 'Nota fiscal nº 2195 (3387366)', numeroIc: '2195', ateste: { material: true } }), valor: '273,70' }
+  const pacote = ic.montarPacote({ processo: '23236.023830/2025-11', contratoId: '1086789', nota, material: true, tipoEmpenho: true, produtos: [] })
+  const plano = ic.planoDoCadastro(pacote)
+  assert.equal(plano.material, true)
+  assert.deepEqual(plano.produtosDaNota, [])
+  assert.equal(plano.produtos, null)
 })

@@ -124,7 +124,7 @@
     if (!achados.sicaf) avisos.push(`Nota ${rotulo}: não encontrei o Sicaf de ${empresa || 'a empresa'}.`)
     const consultaDoc = achados.simples || achados.tcu
     if (!consultaDoc) avisos.push(`Nota ${rotulo}: não encontrei a Consulta (Simples Nacional ou TCU).`)
-    const empenho = (nota.ateste && nota.ateste.empenhos[0]) || sicaf.empenhosDoTexto(texto)[0] || ''
+    const empenho = sicaf.empenhoDaNota(nota.ateste, nota) || sicaf.empenhosDoTexto(texto)[0] || ''
     const empenhoDoc = empenho ? await acharDocumentoDoEmpenho(documentos, empenho, ultima) : null
     return {
       empresa,

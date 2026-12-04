@@ -40,6 +40,17 @@
     escreverTexto(nome, valor)
     return regras.mesmoValor(el.value, valor)
   }
+  // v0.43.0 (usuário, 04/12/2026): o site às vezes reescreve o campo até 1 s depois (itens e empenho): confere e
+  // escreve de novo uma vez.
+  async function escreverValorFirme (nome, valor) {
+    if (!valor) return false
+    escreverValor(nome, valor)
+    await esperar(1200)
+    const el = campo(nome)
+    if (el && regras.mesmoValor(el.value, valor)) return true
+    console.log(`Extensão IFTO: o site trocou o valor de ${nome} para "${el ? el.value : '(campo sumiu)'}"; escrevo de novo`)
+    return escreverValor(nome, valor)
+  }
   // flatpickr: a instância fica no campo ou num elemento em volta; sem ela, o valor vai direto no campo.
   function escreverData (nome, valor) {
     const el = campo(nome)
@@ -116,8 +127,10 @@
     return entrada.files.length === 1
   }
 
-  function paisDaLinha (linha, anotar, rotulo = 'Item: País de fabricação') {
+  // v0.43.0 (usuário, 04/12/2026): "Não se aplica" só para serviço; material tem país de fabricação (Brasil, China…).
+  function paisDaLinha (linha, anotar, rotulo = 'Item: País de fabricação', material = false) {
     const nome = `${linha}[paisfabricacao_id]`
+    if (material) return anotar(rotulo, nome, false, 'escolha o país de fabricação do material (veja na nota; normalmente Brasil ou China)')
     const pais = campo(nome)
     const opcaoPais = pais ? regras.acharOpcao(opcoesDe(pais), 'Não se aplica') : null
     anotar(rotulo, nome, Boolean(opcaoPais) && escolherNaLista(nome, opcaoPais), 'escolha "Não se aplica"')
@@ -162,7 +175,7 @@
       escreverValor(`${nome}[valortotal_faturado]`, linha.total)
       if (!unitarioOk || !quantidadeOk) aceitou = false
       console.log(`Extensão IFTO: linha ${posicao + 1} do item: ${linha.quantidade} × ${linha.unitario} = ${linha.total}${unitarioOk && quantidadeOk ? '' : ' (o site não aceitou o valor unitário ou a quantidade)'}`)
-      paisDaLinha(nome, anotar, `Item, linha ${posicao + 1}: País de fabricação`)
+      paisDaLinha(nome, anotar, `Item, linha ${posicao + 1}: País de fabricação`, true)
     }
     anotar(`Item: ${itens.linhas.length} linha(s), uma por produto da nota`, nomeUnitario, aceitou, 'o site não aceitou o valor unitário ou a quantidade de alguma linha: confira cada linha com a nota')
     for (const aviso of itens.avisos) anotar('Item: valor unitário', nomeUnitario, true, aviso, 'amarelo')
@@ -172,6 +185,26 @@
     const soma = totais.reduce((total, valor) => total + (regras.centavos(valor) || 0), 0)
     console.log('Extensão IFTO: totais das linhas do item lidos do site:', totais, '; soma', regras.valorDeCentavos(soma), '; nota', plano.valor)
     if (soma !== regras.centavos(plano.valor)) anotar('Valor total do item', `${nomes[0]}[valortotal_faturado]`, false, `as linhas somam R$ ${regras.valorDeCentavos(soma)}, mas a nota é R$ ${plano.valor}: corrija`)
+  }
+
+  // v0.43.0 (usuário, 04/12/2026): material (contrato do tipo Empenho, uma linha): a quantidade é a da nota, nunca 1.
+  // Um produto lido do DANFE: quantidade e unitário dele. Sem produtos: fica o que o site pôs, se der o valor da nota.
+  async function itemDeMaterial (plano, anotar, doSite, { unitario, quantidade, total }) {
+    const produtos = plano.produtosDaNota || []
+    if (produtos.length === 1) {
+      const unitarioOk = escreverValor(unitario, produtos[0].unitario)
+      escreverTexto(quantidade, produtos[0].quantidade)
+      const quantidadeOk = mesmaQuantidade(campo(quantidade).value, produtos[0].quantidade)
+      escreverValor(total, produtos[0].total)
+      anotar('Item: valores', unitario, unitarioOk && quantidadeOk, 'o site não aceitou o valor unitário ou a quantidade: preencha à mão como na nota')
+    } else {
+      anotar('Item: quantidade e valor unitário', quantidade, true, produtos.length ? `a nota tem ${produtos.length} produtos: confira a quantidade e o valor unitário com a nota` : `deixei o que o site pôs (${doSite.quantidade || '?'} × R$ ${doSite.unitario || '?'}): confira com a nota`, 'amarelo')
+    }
+    await esperar(1000)
+    const totalLido = campo(total).value.trim()
+    console.log('Extensão IFTO: item de material:', { produtos: produtos.length, quantidade: campo(quantidade).value, unitario: campo(unitario).value, total: totalLido, nota: plano.valor || '(sem valor)' })
+    if (!plano.valor) anotar('Valor total do item', total, false, `não tenho o valor da nota: confira se R$ ${totalLido || '(em branco)'} é o valor da nota`)
+    else if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija a quantidade ou o valor unitário como na nota`)
   }
 
   async function preencher (plano, arquivo) {
@@ -228,8 +261,13 @@
         if (!linha) anotar('Item: valores', unitario, false, 'a linha do item não apareceu: preencha à mão (quantidade 1, valor = valor da nota)')
         else {
           // v0.41.2 (usuário, 03/12/2026, F19 e F20): o site às vezes preenche sozinho o valor e a quantidade do item.
-          await esperar(1500)
+          // v0.43.0 (usuário, 04/12/2026): o site pode levar mais de 1 s: espera o valor aparecer (até 5 s).
+          await ate(() => campo(unitario) && campo(unitario).value.trim(), 5000)
+          await esperar(500)
           const doSite = { unitario: campo(unitario).value.trim(), quantidade: campo(quantidade).value.trim() }
+          console.log('Extensão IFTO: item preenchido pelo site:', doSite, '; nota', plano.valor || '(sem valor)', plano.material ? '(material)' : '')
+          if (plano.material) await itemDeMaterial(plano, anotar, doSite, { unitario, quantidade, total })
+          else {
           if (doSite.unitario && !regras.mesmoValor(doSite.unitario, plano.valor)) anotar('Valor unitário', unitario, true, `o site tinha preenchido R$ ${doSite.unitario}; troquei pelo valor da nota (R$ ${plano.valor})`, 'amarelo')
           if (!regras.quantidadeEhUm(doSite.quantidade)) anotar('Quantidade', quantidade, true, `o site tinha preenchido ${doSite.quantidade}; troquei por 1`, 'amarelo')
           const unitarioOk = escreverValor(unitario, plano.valor)
@@ -241,8 +279,9 @@
           await esperar(500)
           const totalLido = campo(total).value.trim()
           if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija`)
+          }
         }
-        paisDaLinha('contratofaturasitem[0]', anotar)
+        paisDaLinha('contratofaturasitem[0]', anotar, undefined, plano.material)
       }
     }
 
@@ -290,7 +329,7 @@
         const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
         const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
         anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1 && escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0]), opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
-        anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', escreverValor('contratofaturasempenhos[0][valorref]', plano.valor), 'o site não aceitou o valor')
+        anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', await escreverValorFirme('contratofaturasempenhos[0][valorref]', plano.valor), plano.valor ? 'o site não aceitou o valor' : 'não tenho o valor da nota: preencha à mão')
       } else anotar('Empenho', nomeEmpenho, false, motivo)
     } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
 

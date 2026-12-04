@@ -16,6 +16,9 @@
   const campo = nome => ((document.querySelector(`[bp-field-name="${nome}"] span`) || {}).textContent || '').trim()
   const cabecalho = regras.lerCabecalho({ unidade: campo('unidade2'), contrato: campo('contrato2'), fornecedor: campo('fornecedor2') })
   if (!cabecalho.contrato) { console.warn('[extensão IFTO] Não encontrei o cabeçalho do contrato nesta página.'); return }
+  // v0.43.0 (usuário, 03/12/2026): contrato do tipo Empenho (número 2026NE…) nunca é salvo, venha de onde vier: quase
+  // sempre há um só IC por empenho. Antes, a pergunta voltava após 10 minutos do clique no SEI ou com a tela aberta à mão.
+  if (regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) { console.log('Extensão IFTO: contrato', cabecalho.contrato, 'é do tipo Empenho: não pergunto se deve ser salvo.'); return }
 
   const hospedeiro = document.createElement('div')
   hospedeiro.dataset.extensaoIfto = 'salvar-contrato'
