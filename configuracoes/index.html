@@ -48,6 +48,7 @@
       <a href="#unidades">Minhas unidades</a>
       <a href="#direcao">Direção-geral</a>
       <a href="#sicaf">SICAF e Simples</a>
+      <a href="#financeiro">Execução Financeira</a>
       <a href="#compras">Licitação</a>
       <a href="#dicas">Dicas</a>
       <a href="#ajuda">Ajuda</a>
@@ -403,6 +404,30 @@
           <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
           <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
           <label class="campo">UASGs do Contratos.gov.br (6 números cada, separadas por vírgula ou espaço). Quando o contrato não está na UASG que o site usa, o botão "Trocar UASG" mostra estas primeiro. Vazio: a extensão usa as UASGs que o próprio site oferece.<input type="text" data-config="uasgsContratos" placeholder="158131, 158336"></label>
+        </div>
+      </section>
+
+      <!-- v0.44.0 (spec ordens-bancarias, D2, D14, D15). -->
+      <section class="grupo" id="financeiro">
+        <h2>Execução Financeira (CEF)</h2>
+        <div class="cartao">
+          <h1>Ordens Bancárias</h1>
+          <p class="apoio">Botão "Ordens Bancárias" no SEI: escolha ou arraste os PDFs das Ordens Bancárias impressas do SIAFI. A extensão lê cada PDF, abre o processo dele e mostra se vai pôr o PDF no documento vazio da mesma nota fiscal ou criar um documento novo. Nada é gravado no SEI antes do seu clique em "Incluir".</p>
+          <label class="opcao"><input type="radio" name="ordensBancarias" value="automatica"><span>Automática (só na CEF)</span></label>
+          <label class="opcao"><input type="radio" name="ordensBancarias" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
+          <label class="opcao"><input type="radio" name="ordensBancarias" value="desligada"><span>Desligada</span></label>
+          <!-- Revisão: escondida até a etapa 6 da spec, que a faz funcionar. -->
+          <label class="opcao" hidden>
+            <input type="checkbox" id="ordensBancariasSemConfirmar">
+            <span>Incluir sem pedir confirmação
+              <span class="dica">A janela mostra todas as Ordens Bancárias e o botão "Incluir todas" inclui uma por uma, sem abrir cada processo. Desligada: a extensão abre cada processo e espera o seu clique em "Incluir".</span></span>
+          </label>
+          <!-- Revisão: escondida até a etapa 5 da spec, que a faz funcionar. -->
+          <label class="opcao" hidden>
+            <input type="checkbox" id="ordensBancariasConcluir">
+            <span>Concluir os processos depois de incluir
+              <span class="dica">O processo só é concluído nesta unidade depois da última Ordem Bancária dele, e só se todas entraram sem erro. Depois de concluir, o arquivo anexado não pode mais ser trocado.</span></span>
+          </label>
         </div>
       </section>
 

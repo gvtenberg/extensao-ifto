@@ -104,15 +104,9 @@
   // ---------- Abrir o item pela pesquisa rápida do SEI ----------
   function abrirItem () {
     const item = estado.itens[estado.posicao]
-    const formulario = document.getElementById('frmProtocoloPesquisaRapida')
-    const campo = document.getElementById('txtPesquisaRapida')
-    if (!formulario || !campo) {
-      aviso = 'Não encontrei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.'
-      desenhar()
-      return
-    }
-    campo.value = regras.textoDaPesquisa(item)
-    formulario.submit()
+    if (sei.pesquisaRapida(regras.textoDaPesquisa(item))) return
+    aviso = 'Não encontrei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.'
+    desenhar()
   }
   async function irPara (posicao) {
     estado.posicao = regras.limitarPosicao(posicao, estado.itens.length)

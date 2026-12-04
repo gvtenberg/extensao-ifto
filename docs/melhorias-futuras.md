@@ -14,7 +14,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Planned (04/12/2026):** first Finance (CEF) feature, Ordens Bancárias PDFs into their SEI processes, `specs/ordens-bancarias.md`, ready to code (no open decisions), 7 stages (confirm mode, conclude, automatic mode, OB PDF dragged onto the tree); version = next free middle number.
+- **In progress (04/12/2026):** first Finance (CEF) feature, Ordens Bancárias PDFs into their SEI processes, `specs/ordens-bancarias.md`: stages 1–4 coded as v0.44.0 on `rodada/v0.43.0` (T435–T440, T439 critical). Next: T439 by the user, then stage 5 (needs the saved page with "Concluir Processo"), 6 (automatic mode) and 7 (OB PDF dragged onto the tree).
 - **Round v0.42.1 (03/12/2026, branch `rodada/v0.42.1`, not pushed):** fixes: material ateste with selected CNPJ searches the empenho; NF-e key with several spaces; Simples Consulta in a closed folder. Tests T403–T404.
 - **Done, waiting for tests (03/12/2026, v0.47.0, branch `rodada/v0.47.0` merged locally into `rodada/v0.41.2`, not pushed):** IC of a material invoice in a regular contract, one item row per invoice product, `specs/feitas/ic-produtos-da-nota.md`, rules in `regras/ic-produtos-da-nota.md`. Tests T397–T399 (T398 critical). Also v0.46.1 (IC filling goes on after the site's "Série" error; background kept awake), T396.
 - **Done, waiting for tests (03/12/2026, v0.42.0, merged locally into `rodada/v0.41.2`, not pushed):** "Trocar UASG" in the contracts-list window, `specs/feitas/trocar-uasg-contratos.md`, rules in `regras/contratos-trocar-uasg.md`. Tests T378–T382; the version and test numbers may need renumbering before the merge (other round may take 0.42.0).

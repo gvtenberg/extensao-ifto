@@ -47,6 +47,7 @@ a.botao:not([hidden]) { display: flex; align-items: center; justify-content: cen
 .link-discreto { font-size: 0.85em; color: var(--texto); text-align: center; }
 
 .opcao { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 8px 0; cursor: pointer; }
+.opcao[hidden] { display: none; }
 .opcao input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--marca); }
 
 .aviso { border-radius: 8px; padding: 10px 12px; font-size: 13px; }

@@ -69,6 +69,7 @@
         "comum/conferir-documento.js",
         "comum/instrumento-cobranca.js",
         "comum/folha-encaminhamento.js",
+        "comum/ordem-bancaria.js",
         "sites/sei/todas-as-paginas.js",
         "sites/sei/barra-extensao.js",
         "sites/sei/sei-pedidos.js",
@@ -83,7 +84,8 @@
         "sites/sei/arrastar-arquivos.js",
         "sites/sei/compras-ifto.js",
         "sites/sei/instrumento-cobranca.js",
-        "sites/sei/folha-encaminhamento.js"
+        "sites/sei/folha-encaminhamento.js",
+        "sites/sei/ordem-bancaria.js"
       ]
     },
     {

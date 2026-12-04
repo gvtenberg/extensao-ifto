@@ -1107,3 +1107,31 @@ E: Na janela da extensão aparece "Simples Nacional: o site está com problema e
 ### T434 – Sicaf e Consulta do TCU reconhecidos com o nome da empresa escrito errado no ateste (v0.43.0)
 F: No processo 23236.021489/2026-32, abra a pasta I, selecione o CNPJ no "Ateste Fatura Materiais 3400591" (empresa escrita "ASSOCIAO DOS AGRICULTORES…") e clique para inserir os documentos.
 E: A extensão reconhece que o processo já tem o "Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E (3400868)" e a "Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES (3400869)" e não pede para inseri-los de novo.
+
+## Ordens Bancárias (CEF; testes feitos na CGOC)
+> antes de testar: os PDFs de exemplo estão em ferramentas-de-teste/documentos-externos-sei/ (no computador de desenvolvimento). Os testes são na CGOC: o processo 23236.019425/2022-48 precisa estar aberto na CGOC (OBs 627 e 670 são dele).
+
+### T435 – Ordens Bancárias: botão, janela e leitura dos PDFs (v0.44.0)
+F: Na CGOC, em Configurações › Execução Financeira, marque "Sempre ligada". No SEI, clique em "Ordens Bancárias" na caixa IFTO, depois em "Escolher arquivos" e escolha os 11 PDFs de exemplo (ou arraste-os para a janela). Abra o console (F12 > Console).
+E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). As OBs 638 e 671 aparecem uma vez só, com "arquivo repetido, enviado só uma vez"; botão "Começar (9)". A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
+
+### T436 – Ordens Bancárias: ligada só onde escolhido, e o × apaga a lista (v0.44.0)
+F: Em Configurações › Execução Financeira, marque "Automática (só na CEF)" e recarregue o SEI (F5) na CGOC. Depois marque "Sempre ligada", recarregue, escolha 2 PDFs, feche a janela no × e clique de novo em "Ordens Bancárias".
+E: Com "Automática", a CGOC não mostra o botão. Com "Sempre ligada", mostra. Depois do ×, a janela abre vazia.
+
+### T437 – Ordens Bancárias: conferir cada processo sem incluir (v0.44.0)
+F: Na CGOC, ponha os 11 PDFs, clique em "Começar" e passe pelas OBs com "Pular" e "Anterior", sem clicar em "Incluir". Console aberto.
+E: O processo de cada OB abre sozinho e a janela volta depois de a página recarregar. Processos que não estão abertos na CGOC: em vermelho "O processo não está aberto nesta unidade." No 23236.019425/2022-48, a OB 627 avisa que já existe a Ordem Bancária da NF 1299 com arquivo. Console: "Extensão IFTO: Ordens Bancárias: conferência: …".
+
+### T438 – Ordens Bancárias: documento vazio criado por outra unidade (v0.44.0)
+F: Na CGOC, ponha só o PDF da OB 670 (NF 1301, processo 23236.019425/2022-48) e clique em "Começar". Não clique em "Incluir".
+E: Aviso amarelo "O documento vazio 3400572 foi criado por outra unidade; vou criar um novo. Peça à unidade que o criou para excluí-lo." e a janela diz que vai criar um documento novo (o vazio é da CEF).
+
+### T439 – Ordens Bancárias: incluir no documento vazio da unidade e em documento novo (v0.44.0) (Crítico)
+> antes: no 23236.019425/2022-48, na CGOC, crie pelo SEI um documento externo vazio (Incluir Documento › Externo, tipo "Ordem Bancária", Nome na Árvore "C M S MATOS - NF 1301", sem arquivo) e anote o número dele.
+F: Ponha o PDF da OB 670 e clique em "Começar" e em "Incluir". Depois ponha o PDF da OB 627, clique em "Começar", em "Incluir" e em "OK" na pergunta. Vá até o fim. Console aberto.
+E: OB 670: a janela usa o vazio que você criou (avisa do 3400572 da CEF); o PDF entra nele, o nome e a data não mudam, e ele abre à direita ("Pronto: incluída no documento vazio …"). OB 627: nasce a "Ordem Bancária C M S MATOS - NF 1299" com data de hoje, Nato-digital e Público, e abre à direita ("Pronto: criada (…)"). No fim, o resumo por processo; "Fechar" apaga a lista. Depois exclua no SEI o documento repetido da NF 1299.
+
+### T440 – Ordens Bancárias: OB que já tem arquivo no processo (v0.44.0)
+F: Na CGOC, ponha o PDF da OB 627 (a NF 1299 já tem Ordem Bancária com arquivo no 23236.019425/2022-48), clique em "Começar" e em "Incluir"; na pergunta, clique em "Cancelar".
+E: A janela avisa que já existe a Ordem Bancária da NF 1299 com arquivo; o "Incluir" pergunta "Já existe a Ordem Bancária da NF 1299 com arquivo neste processo. Incluir mesmo assim?" e "Cancelar" não inclui nada.

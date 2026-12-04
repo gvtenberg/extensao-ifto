@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** stages 1–4 coded (v0.44.0, round `rodada/v0.43.0`, 04/12/2026); next: the user runs the critical test T439, then stage 5 (first save the process page with "Concluir Processo" as evidence)
 - **Requested on:** 04/12/2026 · **Deadline or priority:** first feature for Finance (CEF)
 - **Planned version:** next free middle number at stage 1 (master is 0.42.0; local rounds already use up to v0.47.x: check `git branch --list 'rodada/*'`)
 
@@ -58,10 +58,10 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rules `comum/ordem-bancaria.js` + Node tests: fields from the PDF text **as pdf.js gives it** (fixtures = short excerpts in `testes/`, never the real files), D4, D5, D6, NF match and blank choice from tree nodes and actions (D7–D11), "last OB of the process" (D15). Test: `npm test`.
-- [ ] Stage 2 – Settings (D2, D14, D15 switches only), bar button and window (D1): add PDFs, read them, list process / OB / tree name / warnings. Read only. Test: CEF, the 11 sample PDFs.
-- [ ] Stage 3 – Confirm mode, read only part: open each OB's process (quick search, saved state, Anterior/Próximo/Pular), check D7–D11 and show it. Test: process with a CEF blank, with another unit's blank, not open in the unit.
-- [ ] Stage 4 – Confirm mode writing: "Incluir" (D12), stay to check, D11 question, summary (D16), console (D17). **Critical test** (first real write).
+- [x] Stage 1 – Pure rules `comum/ordem-bancaria.js` + Node tests: fields from the PDF text **as pdf.js gives it** (fixtures = short excerpts in `testes/`, never the real files), D4, D5, D6, NF match and blank choice from tree nodes and actions (D7–D11), "last OB of the process" (D15). Test: `npm test`.
+- [x] Stage 2 – Settings (D2, D14, D15 switches only), bar button and window (D1): add PDFs, read them, list process / OB / tree name / warnings. Read only. Test: CEF, the 11 sample PDFs.
+- [x] Stage 3 – Confirm mode, read only part: open each OB's process (quick search, saved state, Anterior/Próximo/Pular), check D7–D11 and show it. Test: process with a CEF blank, with another unit's blank, not open in the unit.
+- [x] Stage 4 – Confirm mode writing: "Incluir" (D12), stay to check, D11 question, summary (D16), console (D17). **Critical test** (first real write).
 - [ ] Stage 5 – Concluding (D15): buttons and auto-conclude. Before coding, save the process page with "Concluir Processo" (evidence of the SEI request). Critical test.
 - [ ] Stage 6 – Automatic mode (D14): "Incluir todas" without opening processes, Parar, then Anterior/Próximo viewer.
 - [ ] Stage 7 – OB PDF dragged onto the tree (D18), reusing stages 1 and 4. Test: drag an OB PDF onto a process with a CEF blank of the same NF.
