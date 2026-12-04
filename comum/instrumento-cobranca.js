@@ -90,9 +90,24 @@
   function contratosDoEmpenhoNaLista (linhas, empenho, cnpj) {
     return contratosDoCnpjNaLista(linhas, cnpj).filter(item => empenhoCombina(item.contrato, empenho))
   }
+  // v0.43.0 (usuário, 03/12/2026): os 12 campi podem ter o mesmo número de empenho (até da mesma empresa); a coluna
+  // "Unidade Gestora Origem do Contrato" ("158336 - IFTO/CAMPUS PALMAS") diz de qual é. Sem a coluna (ug vazia), semUg.
+  function separarPelaUg (contratos, ug = UG_CAMPUS) {
+    const grupos = { doCampus: [], outros: [], semUg: [] }
+    for (const item of contratos || []) {
+      const codigo = (/^\s*(\d{6})\b/.exec(String(item.ug || '')) || [])[1]
+      grupos[!codigo ? 'semUg' : codigo === String(ug) ? 'doCampus' : 'outros'].push(item)
+    }
+    return grupos
+  }
   // Janela "Minutas de Empenho Substitutivas de Contrato" (linhas: { numero, cnpj, minuta }): a do empenho e do CNPJ.
+  // v0.43.0 (usuário, 04/12/2026): a nota pode vir de outra filial da empresa (CNPJ com o mesmo começo de 8 dígitos);
+  // CNPJ igual vale primeiro, depois a mesma empresa.
   function minutaNoModal (linhas, empenho, cnpj) {
-    return (linhas || []).find(linha => empenhoCombina(linha.numero, empenho) && soDigitos(linha.cnpj) === soDigitos(cnpj) && soDigitos(cnpj).length === 14) || null
+    const alvo = soDigitos(cnpj)
+    if (alvo.length !== 14) return null
+    const doEmpenho = (linhas || []).filter(linha => empenhoCombina(linha.numero, empenho))
+    return doEmpenho.find(linha => soDigitos(linha.cnpj) === alvo) || doEmpenho.find(linha => soDigitos(linha.cnpj).slice(0, 8) === alvo.slice(0, 8)) || null
   }
   // Página "Minutas de empenho" (linhas: { emitente, empenho, id, acoes: [{ texto, ativo }] }): as do empenho
   // emitidas pela UG do campus ("158336 - IFTO/CAMPUS PALMAS"); outros campi têm o mesmo número.
@@ -116,13 +131,22 @@
   // fornecedor é "13.019.295/0002-70 - NOME"; o ID vem do link "Visualizar" (…/gescon/contrato/<id>).
   function contratosDoCnpjNaLista (linhas, cnpj) {
     const procurado = soDigitos(cnpj)
+    return procurado ? contratosDaLista(linhas).filter(item => soDigitos(item.cnpj) === procurado) : []
+  }
+  // v0.43.0 (usuário, 04/12/2026): o empenho existe, mas no CNPJ de outra empresa (empresa incorporada que mudou de
+  // CNPJ, ou empenho errado no ateste). A extensão não sabe qual dos dois: mostra em amarelo e a pessoa decide.
+  function contratosDoEmpenhoOutroCnpj (linhas, empenho, cnpj) {
+    const procurado = soDigitos(cnpj)
+    return contratosDaLista(linhas).filter(item => empenhoCombina(item.contrato, empenho) && soDigitos(item.cnpj) !== procurado)
+  }
+  function contratosDaLista (linhas) {
     const achados = []
     for (const linha of linhas || []) {
       const forn = /^\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})\s*-\s*(.*)$/.exec(linha.fornecedor || '')
       const id = (/\/gescon\/contrato\/(\d+)(?:[/?#]|$)/.exec(String(linha.href || '')) || [])[1]
-      if (!procurado || !forn || !id || soDigitos(forn[1]) !== procurado) continue
+      if (!forn || !id) continue
       if (achados.some(item => item.id === id)) continue
-      achados.push({ id, contrato: String(linha.numero || '').trim(), cnpj: forn[1], fornecedor: forn[2].trim() })
+      achados.push({ id, contrato: String(linha.numero || '').trim(), cnpj: forn[1], fornecedor: forn[2].trim(), ...(linha.ug ? { ug: String(linha.ug).trim() } : {}) })
     }
     return achados
   }
@@ -316,7 +340,8 @@
   function chaveDaNota (texto, modelo) {
     if (modelo === 'nfse') return (/(?<!\d)\d{50}(?!\d)/.exec(String(texto || '')) || [''])[0]
     if (modelo !== 'nfe') return ''
-    const achado = /(?<!\d)(?:\d{4}\s?){10}\d{4}(?!\d)/.exec(String(texto || ''))
+    // v0.42.1 (correção, usuário 03/12/2026, DANFE 3.626 da HM): o pdf.js pode separar os grupos com até 3 espaços.
+    const achado = /(?<!\d)(?:\d{4}\s{0,3}){10}\d{4}(?!\d)/.exec(String(texto || ''))
     return achado ? soDigitos(achado[0]) : ''
   }
   // Número da NFS-e nacional: posições 24 a 36 da chave (13 números). Palmas põe o ano antes ("2026000001238" = nº 1238).
@@ -466,7 +491,9 @@
   // ("Fatura nº 28942859 …", "Nota fiscal nº 1238 …") e o número; o valor vem do ateste (resumoDaNota).
   function notaPeloSei (nota) {
     const rotulo = String((nota && nota.rotulo) || '')
-    const modelo = /^\s*fatura/i.test(rotulo) ? 'fatura' : /\b(DANFE|NF-?e)\b/i.test(rotulo) ? 'nfe' : 'nfse'
+    // v0.43.0 (usuário, 04/12/2026): ateste de material = NF-e (DANFE), mesmo com o nome "Nota fiscal nº" no SEI.
+    const material = Boolean(nota && nota.ateste && nota.ateste.material)
+    const modelo = /^\s*fatura/i.test(rotulo) ? 'fatura' : material || /\b(DANFE|NF-?e)\b/i.test(rotulo) ? 'nfe' : 'nfse'
     const numero = String((nota && (nota.numeroIc || nota.numero)) || '')
     return { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao: '', numero, serie: '', chave: '', referencia: null, valor: '', faltando: ['data de emissão', 'mês de referência', 'valor', ...(numero ? [] : ['número'])] }
   }
@@ -638,7 +665,10 @@
       recebimento: pacote.recebimento,
       liquidacao: pacote.recebimento,
       // v0.47.0: uma linha do item por produto só na nota de material de contrato comum (D2).
-      produtos: pacote.material && !pacote.tipoEmpenho ? pacote.produtos || [] : null
+      produtos: pacote.material && !pacote.tipoEmpenho ? pacote.produtos || [] : null,
+      // v0.43.0 (usuário, 04/12/2026): material nunca vai com quantidade 1 nem país "Não se aplica"; segue a nota.
+      material: Boolean(pacote.material),
+      produtosDaNota: pacote.material ? pacote.produtos || [] : []
     }
   }
 
@@ -774,7 +804,57 @@
     return Boolean(contrato.viaEmpenho) || /^\d{4}NE\d+$/i.test(String(contrato.numero || contrato.contrato || '').replace(/\s+/g, ''))
   }
 
-  const api = { produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  // ---------- v0.43.0 (spec unidade-descentralizada-ic, etapa 1): UASG 158336 como unidade descentralizada ----------
+  // Contrato do tipo Empenho muitas vezes não tem a UASG do campus em "Unidades Descentralizadas"; sem ela, a lista
+  // "Unidade" do cadastro do Instrumento de Cobrança não oferece a 158336 (F18) e nada pode ser preenchido (D1).
+  // Os pedidos saem da própria página (mesma origem e mesma sessão do site, como "Trocar UASG"): contratos.sistema.gov.br
+  // e contratos.comprasnet.gov.br são o mesmo site; sem origem, a do Contratos.gov.br.
+  const ORIGEM_UNIDADES = 'https://contratos.comprasnet.gov.br'
+  const enderecoUnidades = (id, origem = ORIGEM_UNIDADES) => `${origem}/gescon/contrato/${id}/contratounidadedescentralizada`
+  const enderecoNovaUnidade = (id, origem = ORIGEM_UNIDADES) => `${enderecoUnidades(id, origem)}/create`
+  // D3: a mesma busca que a lista "Unidades" do site faz (select2 → api/unidade?q=…).
+  const enderecoBuscaUnidade = (uasg = UG_CAMPUS, origem = ORIGEM_UNIDADES) => `${origem}/api/unidade?q=${encodeURIComponent(uasg)}`
+  // D5: a tela de cadastro lida em segundo plano, para ver as opções da lista Unidade.
+  const enderecoCadastroDireto = (id, origem = ORIGEM_UNIDADES) => `${origem}/meus-contratos/${id}/instrumento-cobranca/create`
+  // D3: resposta { data: [{ id, codigo, nomeresumido }] }; devolve o número interno do site (id) da UASG, ou ''.
+  function codigoDaUnidade (resposta, uasg = UG_CAMPUS) {
+    const lista = resposta && Array.isArray(resposta.data) ? resposta.data : []
+    const achada = lista.find(item => item && String(item.codigo || '').trim() === String(uasg))
+    return achada && /^\d+$/.test(String(achada.id)) ? String(achada.id) : ''
+  }
+  // D4: `_token` do formulário (o mesmo campo escondido de todas as páginas do site).
+  function tokenDoFormulario (html) {
+    const texto = String(html || '')
+    const achado = /<input[^>]*name="_token"[^>]*value="([^"]+)"/.exec(texto) || /<input[^>]*value="([^"]+)"[^>]*name="_token"/.exec(texto)
+    return achado ? achado[1] : ''
+  }
+  // D1 e D5: a UASG está entre as opções de `unidade_id` da tela de cadastro? null = a lista não está na página
+  // (outra página, como a de login); true/false = tem ou não tem a opção "158336 - …".
+  function unidadeNasOpcoes (html, uasg = UG_CAMPUS) {
+    const bloco = /<select[^>]*name="unidade_id"[^>]*>([\s\S]*?)<\/select>/.exec(String(html || ''))
+    if (!bloco) return null
+    return new RegExp('<option[^>]*>\\s*' + uasg + '\\s*-').test(bloco[1])
+  }
+  // D1 (na página aberta): os textos das opções da lista `unidade_id`.
+  const unidadeNosTextos = (textos, uasg = UG_CAMPUS) => (textos || []).some(texto => new RegExp('^\\s*' + uasg + '\\s*-').test(String(texto || '')))
+  // D4: os campos do formulário "Adicionar unidades" do site (Salvar e voltar).
+  function corpoNovaUnidade ({ token, contratoId, codigo, origem }) {
+    const corpo = new URLSearchParams()
+    corpo.append('_token', token)
+    corpo.append('http_referrer', enderecoUnidades(contratoId, origem))
+    corpo.append('contrato_id', String(contratoId))
+    corpo.append('unidades[]', String(codigo))
+    corpo.append('save_action', 'save_and_back')
+    return corpo.toString()
+  }
+  // Erros que o site mostra no formulário ("Por favor, corrija os seguintes erros: …"), para o aviso e o console.
+  function errosDoFormulario (html) {
+    const bloco = /callout-danger[\s\S]*?<ul>([\s\S]*?)<\/ul>/.exec(String(html || ''))
+    if (!bloco) return []
+    return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  }
+
+  const api = { ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

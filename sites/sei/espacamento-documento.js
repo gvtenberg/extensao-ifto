@@ -1,6 +1,6 @@
 // v0.26.11 (spec conferir-documento, etapa 7, D1, D9, D21, D22–D24): ao abrir o editor do SEI, em todo tipo de documento
 // ainda não assinado (v0.33.0: também com o espaçamento antigo, que é refeito se faltava alguma parte), a extensão põe uma linha de espaço entre as partes que estão
-// grudadas (timbre, número, data, "Processo nº", destinatário, nome de quem assina) e avisa numa caixa com o
+// grudadas (cabeçalho, número, data, "Processo nº", destinatário, nome de quem assina) e avisa numa caixa com o
 // botão "Desfazer". Fica no documento só quando a pessoa clica em Salvar.
 (async function () {
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
@@ -20,8 +20,8 @@
   // Depois o espaço automático é refeito, para não somar com a linha nova.
   function oferecerLinhas (faltam) {
     if (!faltam.length) return
-    const rotulo = faltam.length > 1 ? 'Adicionar as linhas em branco' : 'Adicionar a linha em branco'
-    const caixa = caixaEditor.criarCaixa('linhas-em-branco', 'Falta uma linha em branco perto de quem assina. Adicionar?', rotulo)
+    const rotulo = faltam.length > 1 ? 'Adicionar linhas em branco perto de quem assina' : 'Adicionar linha em branco perto de quem assina'
+    const caixa = caixaEditor.criarCaixa('linhas-em-branco', 'Falta linha em branco perto de quem assina:', rotulo)
     const lista = caixaEditor.criar('ul')
     for (const linha of faltam) lista.append(caixaEditor.criar('li', { textContent: linha.antes ? `Entre "${curto(linha.antes)}" e "${curto(linha.depois)}"` : `Antes de "${curto(linha.depois)}"` }))
     caixa.botao.before(lista)
@@ -40,13 +40,13 @@
         if (!novo.lacunas.length) await caixaEditor.pedirAoFundo('espacamentoDesfazer')
         else if (!regras.mesmoEspacamento(depois.atual, novo)) await caixaEditor.pedirAoFundo('espacamentoPor', { bloco: novo.bloco, substituir: true })
       }
-      caixa.mostrar('ok', 'Pronto. Confira e clique em Salvar no editor. Para desfazer, apague a linha ou feche o editor sem salvar.')
+      caixa.mostrar('ok', 'Linha em branco adicionada. Confira e clique em Salvar no editor. Para desfazer, apague a linha ou feche o editor sem salvar.')
     })
   }
 
   // v0.26.11 (D22): com o editor aberto o documento nunca está assinado (o SEI tira a assinatura ao abrir).
   // v0.33.0: o documento que já tem o espaço é conferido de novo; se o espaço novo for diferente (lacunas que
-  // faltavam, como depois do timbre e antes do destinatário), o bloco antigo é trocado pelo novo.
+  // faltavam, como depois do cabeçalho e antes do destinatário), o bloco antigo é trocado pelo novo.
   const medido = await caixaEditor.pedirAoFundo('espacamentoMedir')
   if (!medido || !medido.ok || !medido.documento) return
   oferecerLinhas(regras.linhasQueFaltam(medido.documento))
@@ -58,9 +58,9 @@
   if (!posto || !posto.ok || posto.jaTinha) return
 
   const frase = medido.jaTem
-    ? 'A extensão atualizou o espaço entre as partes do documento. Agora há uma linha de espaço antes de:'
-    : 'As partes do documento estavam grudadas: a extensão pôs uma linha de espaço antes de:'
-  const caixa = caixaEditor.criarCaixa('espacamento', frase, 'Desfazer')
+    ? 'A extensão atualizou o espaçamento entre as seções do documento. Agora há uma linha de espaço antes de:'
+    : 'As seções do documento estavam grudadas. A extensão colocou uma linha de espaço antes de:'
+  const caixa = caixaEditor.criarCaixa('espacamento', frase, 'Desfazer espaçamento automático entre seções')
   caixa.resolver() // só informa: não conta no número do ícone (v0.36.2)
   const lista = caixaEditor.criar('ul')
   for (const lacuna of plano.lacunas) lista.append(caixaEditor.criar('li', { textContent: `"${curto(lacuna.depois)}"` }))
@@ -74,6 +74,6 @@
       caixa.mostrar('erro', 'Não consegui desfazer. ' + ((resultado && resultado.erro) || '') + ' Use Ctrl+Z ou feche o editor sem salvar.')
       return
     }
-    caixa.mostrar('ok', 'Pronto, o espaço foi tirado. Clique em Salvar no editor para guardar assim.')
+    caixa.mostrar('ok', 'Espaçamento automático desfeito. Clique em Salvar no editor para guardar assim.')
   })
 })()

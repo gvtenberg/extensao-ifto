@@ -150,6 +150,8 @@
   // consulta ou anexo. Exemplos do processo guardado (13/11/2026): "Nota fiscal nº 063 CHC SOLUÇOES EM
   // SERV. E COM. LTDA (3375105)", "Ateste Fatura Materiais 3375107", "Folha de Encaminhamento 269 (3376800)".
   // v0.37.0 (usuário, 26/11/2026): Fatura também precisa de SICAF e Simples Nacional, igual à nota fiscal.
+  // v0.45.0 (F15): "Ateste Fatura Materiais" = nota de material, paga por um contrato do tipo Empenho.
+  const atesteDeMaterial = rotulo => /\bmateria/i.test(String(rotulo || ''))
   function tipoNaArvore (rotulo) {
     const r = normalizar(rotulo)
     if (/^(NOTA FISCAL|NF-?E?\b|NFS-?E\b|DANFE\b|FATURA\b)/.test(r)) return 'nota'
@@ -170,7 +172,7 @@
   // "Nota fiscal nº 063 CHC SOLUÇOES… (3375105)" → { numero: '63', fornecedor: 'CHC SOLUÇOES…' }
   function lerRotuloDaNota (rotulo) {
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
-    const achado = /^\S+(?:\s+fiscal)?(?:\s+eletr[oô]nica)?(?:\s+de\s+servi[cç]os?)?\s*(?:n\.?\s*[º°o]?\.?|n[uú]mero)?\s*([\d.]+)\s*(.*)$/i.exec(semSei)
+    const achado = /^\S+(?:\s+fiscal)?(?:\s+eletr[oô]nica)?(?:\s+de\s+servi[cç]os?)?\s*(?:n\.?\s*[º°o]?\.?:?|n[uú]mero:?)?\s*([\d.]+)\s*(.*)$/i.exec(semSei)
     if (!achado) return { numero: null, fornecedor: '' }
     const numero = soDigitos(achado[1]).replace(/^0+(?=\d)/, '') || null
     return { numero, fornecedor: achado[2].replace(/^[-–\s]+/, '').trim() }
@@ -223,7 +225,7 @@
     for (const linha of linhas) {
       const n = normalizar(linha)
       if (/^(EMPRESA|FORNECEDOR|CONTRATADA|RAZAO SOCIAL)\s*:/.test(n)) {
-        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [] }
+        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [], empenhoDasNotas: [], semEmpenho: 0 }
         itens.push(atual)
         continue
       }
@@ -244,14 +246,47 @@
         })
         for (const numero of semSei.matchAll(/\d[\d.]*/g)) atual.notas.push(soDigitos(numero[0]).replace(/^0+(?=\d)/, ''))
       } else if (/EMPENHO/.test(n)) {
-        for (const empenho of n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)) atual.empenhos.push(`${empenho[1]}NE${empenho[2]}`)
+        const daLinha = [...n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(empenho => `${empenho[1]}NE${empenho[2]}`)
+        atual.empenhos.push(...daLinha)
+        // v0.43.0 (usuário, 03/12/2026, ateste 3388446: nota 2195 = 2026NE167, nota 2190 = 2026NE171): o empenho escrito
+        // depois de uma nota é o dela (todas as notas ainda sem empenho recebem o primeiro desta linha).
+        if (daLinha.length) for (; atual.semEmpenho < atual.notas.length; atual.semEmpenho++) atual.empenhoDasNotas[atual.semEmpenho] = daLinha[0]
       } else if (/^VALOR/.test(n)) {
-        for (const valor of linha.matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}/g)) atual.valores.push(valor[0])
+        // v0.43.0 (correção, 04/12/2026, processo 23236.021491/2026-10): "4391,80" sem ponto de milhar virava "391,80".
+        for (const valor of linha.matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?!\d)/g)) atual.valores.push(valor[0])
       }
     }
     // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
     const data = dataDoAteste(texto)
-    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, ...item }) => comAno.length ? { ...item, comAno, data } : { ...item, data })
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, ...item }) => ({ ...item, ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), data }))
+  }
+  // v0.43.0: o empenho de uma nota do ateste (pelo número SEI ou pelo número da nota); sem ligação, o primeiro.
+  function empenhoDaNota (ateste, nota = {}) {
+    if (!ateste) return ''
+    let posicao = nota.sei && (ateste.seis || []).length === (ateste.notas || []).length ? ateste.seis.indexOf(String(nota.sei)) : -1
+    const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
+    if (posicao < 0 && numero) posicao = (ateste.notas || []).indexOf(numero)
+    return (posicao >= 0 && (ateste.empenhoDasNotas || [])[posicao]) || (ateste.empenhos || [])[0] || ''
+  }
+  // v0.43.0 (usuário, 04/12/2026: um ateste anterior trazia o empenho digitado errado): empenho da nota de material,
+  // de onde veio e se a nota fiscal confirma o do ateste. doAteste: '2026NE104'; daNota: empenhos lidos na nota fiscal.
+  function conferirEmpenho (doAteste, daNota = []) {
+    const curto = empenho => String(empenho || '').toUpperCase().replace(/\s/g, '').replace(/NE0*(?=\d)/, 'NE')
+    const naNota = [...new Set((daNota || []).map(curto).filter(Boolean))]
+    if (!doAteste) return { empenho: naNota[0] || '', origem: naNota.length ? 'nota' : '', conferido: false, naNota }
+    const empenho = curto(doAteste)
+    return { empenho, origem: 'ateste', conferido: naNota.includes(empenho), outro: naNota.length > 0 && !naNota.includes(empenho), naNota }
+  }
+  // v0.43.0 (usuário, 04/12/2026, ateste 3388446 com 2 notas): o valor de uma nota do ateste, como o empenho; com mais
+  // de um valor e sem ligação com a nota, '' (antes a nota sem texto ficava sem valor no Instrumento de Cobrança).
+  function valorDaNota (ateste, nota = {}) {
+    const valores = (ateste && ateste.valores) || []
+    if (valores.length === 1) return valores[0]
+    if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
+    let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
+    const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
+    if (posicao < 0 && numero) posicao = ateste.notas.indexOf(numero)
+    return posicao >= 0 ? valores[posicao] : ''
   }
   function dataDoAteste (texto) {
     const achado = /assinado eletronicamente[\s\S]{0,300}?\bem\s+(\d{2}\/\d{2}\/\d{4})/i.exec(String(texto || ''))
@@ -264,18 +299,52 @@
     return normalizar(nome).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p && !PALAVRAS_FRACAS.has(p))
   }
   function nomesParecidos (a, b) {
+    return parecidosPalavraAPalavra(a, b) || comIniciais(a, b) || comIniciais(b, a)
+  }
+  // v0.43.0 (usuário, 04/12/2026, processo 23236.021489/2026-32): o ateste escreveu "ASSOCIAO" e o Sicaf "ASSOCIACAO".
+  // Palavras iguais no começo (uma começa com a outra) ou, com erro de digitação, as 6 primeiras letras iguais.
+  function palavraParecida (a, b) {
+    if (a.startsWith(b) || b.startsWith(a)) return true
+    // v0.43.0 (revisão): só com letras esquecidas na digitação ("COMERCIAL" e "COMERCIO" são empresas diferentes).
+    return a.length >= 6 && b.length >= 6 && a.slice(0, 6) === b.slice(0, 6) && umaLetraDeDiferenca(a, b)
+  }
+  // A palavra mais curta tem de ser a mais longa com até 2 letras esquecidas ("ASSOCIAO" em "ASSOCIACAO"); letra trocada não vale.
+  function umaLetraDeDiferenca (a, b) {
+    const [curta, longa] = a.length <= b.length ? [a, b] : [b, a]
+    if (longa.length - curta.length > 2) return false
+    let i = 0
+    for (const letra of longa) if (letra === curta[i]) i++
+    return i === curta.length
+  }
+  function parecidosPalavraAPalavra (a, b) {
     let curto = palavras(a)
     let longo = palavras(b)
     if (!curto.length || !longo.length) return false
     if (curto.length > longo.length) [curto, longo] = [longo, curto]
-    if (!longo[0].startsWith(curto[0]) && !curto[0].startsWith(longo[0])) return false
+    if (!palavraParecida(longo[0], curto[0])) return false
     let posicao = 0
     let iguais = 0
     for (const palavra of curto) {
-      const achou = longo.findIndex((outra, i) => i >= posicao && (outra.startsWith(palavra) || palavra.startsWith(outra)))
+      const achou = longo.findIndex((outra, i) => i >= posicao && palavraParecida(outra, palavra))
       if (achou >= 0) { iguais++; posicao = achou + 1 }
     }
     return iguais / curto.length >= 0.6
+  }
+  // v0.43.0 (usuário, 03/12/2026, processo 23236.023830/2025-11): o Sicaf e a Consulta levam a razão social com
+  // iniciais ("A A ROCHA LTDA") e a nota o nome inteiro ("ARNOU ARAUJO ROCHA"). Vale quando cada letra sozinha é a
+  // inicial da palavra da vez no outro nome e cada palavra inteira também está nele, na mesma ordem.
+  function comIniciais (comLetras, inteiro) {
+    const pedacos = normalizar(comLetras).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p && (p.length === 1 || !PALAVRAS_FRACAS.has(p)))
+    while (pedacos.length && pedacos[pedacos.length - 1] === 'S') pedacos.pop() // "S A" / "S.A." no fim
+    const outras = normalizar(inteiro).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p.length > 1 && !PALAVRAS_FRACAS.has(p))
+    if (!pedacos.some(p => p.length === 1) || !pedacos.some(p => p.length > 1)) return false
+    let posicao = 0
+    for (const pedaco of pedacos) {
+      const achou = outras.findIndex((outra, i) => i >= posicao && (pedaco.length === 1 ? outra[0] === pedaco : outra.startsWith(pedaco) || pedaco.startsWith(outra)))
+      if (achou < 0) return false
+      posicao = achou + 1
+    }
+    return true
   }
 
   // ---------- Situação do processo (etapa 1) ----------
@@ -290,7 +359,7 @@
   // também fica pendente (só com a função ligada nas configurações).
   function situacaoDoProcesso (documentos, { atestes = {}, cnpjsDosSicafs = {}, cnpjsDasConsultas = {}, cnpjsDasNotas = {}, comIc = false } = {}) {
     const trecho = trechoPendente(documentos)
-    const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id, material: /\bmateria/i.test(String(doc.rotulo || '')) })))
+    const itensDeAteste = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'ateste').flatMap(doc => (atestes[doc.id] || []).map(item => ({ ...item, idAteste: doc.id, material: atesteDeMaterial(doc.rotulo) })))
     const sicafsComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'sicaf' && doc.temArquivo)
     const consultasComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
     const anexosComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && doc.temArquivo)
@@ -393,6 +462,17 @@
   // D8, D12: onde o CNPJ foi selecionado. Ateste: as notas dessa empresa no ateste ("Número da nota fiscal:
   // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro
   // documento (ou sem documento) = { tipo: 'outro', notas: [] }. itensDoAteste: lerAteste do documento.
+  // A única nota entre o ateste (posição) e o ateste ou a Folha anterior; nenhuma ou mais de uma = null.
+  function notaLogoAntes (documentos, posicao) {
+    const lista = documentos || []
+    const doTrecho = []
+    for (let i = posicao - 1; i >= 0; i--) {
+      const tipo = tipoNaArvore(lista[i].rotulo)
+      if (tipo === 'ateste' || tipo === 'folha') break
+      if (tipo === 'nota') doTrecho.push(lista[i])
+    }
+    return doTrecho.length === 1 ? doTrecho[0] : null
+  }
   function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
     // v0.41.1: sem o documento na árvore lida (ateste numa pasta fechada), vale o texto do ateste selecionado.
     const tipo = doc ? tipoNaArvore(doc.rotulo) : (itensDoAteste || []).length ? 'ateste' : null
@@ -401,7 +481,10 @@
       return { tipo, doc, nome: nota.fornecedor, notas: [nota] }
     }
     if (tipo !== 'ateste') return { tipo: 'outro', doc: doc || null, nome: '', notas: [] }
-    const itens = itensDoAteste || []
+    // v0.42.1 (correção, usuário 03/12/2026, processo 23236.023830/2025-11): CNPJ selecionado no "Ateste Fatura
+    // Materiais" também marca a nota como de material, para o Contratos.gov.br procurar pelo empenho, não pelo CNPJ.
+    const material = Boolean(doc && atesteDeMaterial(doc.rotulo))
+    const itens = (itensDoAteste || []).map(item => ({ ...item, material }))
     let daEmpresa = itens.filter(item => item.cnpj && raizDoCnpj(item.cnpj) === raizDoCnpj(cnpj))
     // v0.40.0 (revisão): o único item só vale quando não tem CNPJ; com outro CNPJ é de outra empresa.
     if (!daEmpresa.length && itens.length === 1 && !itens[0].cnpj) daEmpresa = itens
@@ -419,6 +502,19 @@
         }
         if (naArvore) {
           if (!notas.some(outra => outra.id === naArvore.id)) notas.push(notaDaArvore(documentos, naArvore, item))
+          return
+        }
+        // v0.43.0 (correção, usuário 04/12/2026, processo 23236.021491/2026-10): nome da nota no SEI com o número errado
+        // ("Nota fiscal Nº: 007.921.42", o ateste e o PDF dizem 7.921.421) e o ateste sem o número SEI dela. Só quando o
+        // ateste tem uma nota só: vale a única nota logo antes do ateste (depois do ateste ou da Folha anterior), com o
+        // número do ateste e o aviso para corrigir o nome no SEI.
+        const antes = notaLogoAntes(documentos, posicaoDoAteste)
+        // v0.43.0 (revisão): se a nota logo antes traz o nome de outra empresa no SEI, não vale (misturaria os dados).
+        const nomeAntes = antes ? lerRotuloDaNota(antes.rotulo).fornecedor : ''
+        const outraEmpresa = Boolean(nomeAntes && !/\d/.test(nomeAntes) && item.empresa && !nomesParecidos(nomeAntes, item.empresa))
+        if (daEmpresa.length === 1 && item.notas.length === 1 && antes && !outraEmpresa && !notas.some(outra => outra.id === antes.id)) {
+          const numeroIc = semZerosIc(numero)
+          notas.push({ ...notaDaArvore(documentos, antes, item), numero: numeroIc, numeroIc, nomeComOutroNumero: antes.rotulo, ...anexosDaNota(documentos, numeroIc, item.empresa) })
           return
         }
         // Nota que não está na árvore: o Anexo novo usa o número e o nome da empresa do ateste.
@@ -951,7 +1047,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,

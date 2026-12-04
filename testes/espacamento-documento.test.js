@@ -29,7 +29,7 @@ function bloco (raiz, secao, classe, texto, medidas = {}) {
   }
 }
 
-// Despacho como o 3390347: timbre, número, data, caixa "Processo/Interessado/Assunto", destinatário, linha em
+// Despacho como o 3390347: cabeçalho, número, data, caixa "Processo/Interessado/Assunto", destinatário, linha em
 // branco, corpo, assinatura e rodapé (cada parte numa seção do editor).
 function despacho () {
   posicoes = {}
@@ -50,7 +50,7 @@ function despacho () {
   }
 }
 
-test('Despacho: espaço depois do timbre, do número, da data, do "Processo" e antes de quem assina', () => {
+test('Despacho: espaço depois do cabeçalho, do número, da data, do "Processo" e antes de quem assina', () => {
   const plano = planejarEspacamento(despacho())
   assert.deepEqual(plano.lacunas.map(lacuna => lacuna.depois), [
     'DESPACHO Nº 367/2026/DEPPI/PAL/REI/IFTO', 'Palmas, 17 de novembro de 2026.', 'Processo nº: 23236.023147/2026-57',
@@ -74,10 +74,10 @@ test('nada entre linhas da mesma seção, com linha em branco no meio, nem dentr
 })
 
 // v0.33.0: o documento salvo não tem a seção só com a linha vazia do editor, nem a linha em branco logo depois
-// do timbre (Despacho 3392797 e Capa de Processo): timbre e número, "Assunto" e destinatário ficavam grudados.
+// do cabeçalho (Despacho 3392797 e Capa de Processo): cabeçalho e número, "Assunto" e destinatário ficavam grudados.
 test('separador que o SEI não salva não conta como espaço; linha em branco salva conta pela altura', () => {
   posicoes = {}
-  const timbre = bloco(0, 'Cabeçalho', 'IFTO_Cabeçalho_Novo', 'Coordenação de Gestão Orçamentária e Contratos', { abaixo: 0 })
+  const cabecalho = bloco(0, 'Cabeçalho', 'IFTO_Cabeçalho_Novo', 'Coordenação de Gestão Orçamentária e Contratos', { abaixo: 0 })
   const separador = bloco(1, 'Separador de seção', 'IFTO_Alin_direita_sem_espaço', '')
   Object.assign(separador, { altura: 32 })
   const numero = bloco(2, 'Identificador', 'IFTO_padrao_Alin_Esquerda_sem_espaço', 'DESPACHO Nº 67/2026/CGOC/GAC/DAP/PAL/REI/IFTO', { acima: 0 })
@@ -88,7 +88,7 @@ test('separador que o SEI não salva não conta como espaço; linha em branco sa
   const linha = bloco(6, 'Separador de seção3', 'IFTO_Alin_direita_sem_espaço', '')
   Object.assign(linha, { altura: 32 })
   const corpo = bloco(7, 'Corpo', 'IFTO_Item_Nvl_1', 'Encaminhamos o processo')
-  const documento = { blocos: [timbre, separador, numero, caixa, vazio, vocativo, linha, corpo], outras: [] }
+  const documento = { blocos: [cabecalho, separador, numero, caixa, vazio, vocativo, linha, corpo], outras: [] }
   const plano = planejarEspacamento(documento)
   assert.deepEqual(plano.lacunas.map(lacuna => lacuna.depois), ['DESPACHO Nº 67/2026/CGOC/GAC/DAP/PAL/REI/IFTO', 'Processo nº: 1', 'Ao Senhor Diretor'])
   assert.equal(plano.lacunas[0].margem, 1.5)
@@ -115,14 +115,14 @@ test('Despacho novo: o separador entre "Assunto" e o destinatário não conta co
   assert.ok(!planejarEspacamento(documento).lacunas.some(lacuna => lacuna.depois.startsWith('Ao Diretor')))
 })
 
-test('Capa de Processo: espaço entre o timbre e "Processo:" (o separador depois do timbre não é salvo)', () => {
+test('Capa de Processo: espaço entre o cabeçalho e "Processo:" (o separador depois do cabeçalho não é salvo)', () => {
   posicoes = {}
-  const timbre = bloco(0, 'Cabeçalho', 'IFTO_Cabeçalho_Novo', 'Coordenação de Gestão Orçamentária e Contratos', { abaixo: -7 })
+  const cabecalho = bloco(0, 'Cabeçalho', 'IFTO_Cabeçalho_Novo', 'Coordenação de Gestão Orçamentária e Contratos', { abaixo: -7 })
   const separador = bloco(1, 'Separador de seção', 'IFTO_Alin_direita_sem_espaço', '')
   Object.assign(separador, { altura: 32 })
   const corpo = bloco(2, 'Corpo', 'Texto_Justificado', 'Processo: 23236.023277/2026-90', { acima: 2 })
   corpo.margemTopo = 8
-  const plano = planejarEspacamento({ blocos: [timbre, separador, corpo], outras: [] })
+  const plano = planejarEspacamento({ blocos: [cabecalho, separador, corpo], outras: [] })
   assert.deepEqual(plano.lacunas.map(lacuna => lacuna.depois), ['Processo: 23236.023277/2026-90'])
   assert.equal(plano.lacunas[0].margem, 1.82)
 })
@@ -235,16 +235,16 @@ test('linha da data e o bloco de estilo não atrapalham a conferência da data',
 })
 
 // v0.34.2: Notificação 3394735.
-test('Notificação: uma linha e meia depois do timbre e uma linha inteira entre o número e "Assunto:"', () => {
+test('Notificação: uma linha e meia depois do cabeçalho e uma linha inteira entre o número e "Assunto:"', () => {
   posicoes = {}
-  const timbre = bloco(0, 'Cabeçalho', 'IFTO_Cabeçalho_Novo', 'Coordenação de Gestão Orçamentária e Contratos', { abaixo: -8.1 })
-  Object.assign(timbre, { margemBaixo: 14.4 })
+  const cabecalho = bloco(0, 'Cabeçalho', 'IFTO_Cabeçalho_Novo', 'Coordenação de Gestão Orçamentária e Contratos', { abaixo: -8.1 })
+  Object.assign(cabecalho, { margemBaixo: 14.4 })
   const numero = bloco(1, 'Identificador', 'Texto_Centralizado_Maiusculas', 'notificação nº 4/2026/PORT/880/2022/PAL/REI/IFTO, de 23 de novembro de 2026', { acima: 0, abaixo: 0 })
   const assunto = bloco(2, 'Corpo', 'Texto_Justificado', 'Assunto: Resposta', { acima: 0, abaixo: 0 })
   Object.assign(assunto, { margemTopo: 8, margemBaixo: 8 })
   const notificada = bloco(2, 'Corpo', 'Texto_Justificado', 'Notificada: X', { acima: 0, abaixo: 0 })
   Object.assign(notificada, { margemTopo: 8, margemBaixo: 8 })
-  const plano = planejarEspacamento({ blocos: [timbre, numero, assunto, notificada], outras: [] })
+  const plano = planejarEspacamento({ blocos: [cabecalho, numero, assunto, notificada], outras: [] })
   assert.deepEqual(plano.lacunas.map(lacuna => [lacuna.seletor, lacuna.margem]), [
     ['p.IFTO_Cabe\\0000e7alho_Novo+p.Texto_Centralizado_Maiusculas', 2.01],
     ['p.Texto_Centralizado_Maiusculas+p.Texto_Justificado', 1]

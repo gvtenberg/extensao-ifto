@@ -4,45 +4,61 @@
   const navegador = globalThis.browser || globalThis.chrome
   // v0.26.8 (T112, T117, T122, T133, T140, T142): todos os avisos numa janela só, no canto inferior direito,
   // fixa na tela e que a pessoa pode arrastar pela barra de cima (o lugar não fica salvo).
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
+  // borda verde fina, etiqueta IFTO, título em negrito, × de 28 px, foco visível. Aqui todos os botões têm
+  // contorno e fundo verde-claro (D5: nenhum verde cheio nesta caixa); o do aviso continua em negrito.
   const ESTILO = `
-    :host { all: initial; }
-    .caixa { position: fixed; z-index: 100000; right: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px));
+    :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
+    .caixa { position: fixed; z-index: 100000; right: 16px; bottom: 16px; width: min(310px, calc(100vw - 32px));
       max-height: calc(100vh - 32px); display: flex; flex-direction: column;
-      font: 13px/1.4 system-ui, sans-serif; color: #1B2420; background: #fff; border: 1px solid #C9D1CC;
-      border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); overflow: hidden; }
-    .topo { touch-action: none; display: flex; align-items: center; justify-content: space-between; cursor: move; user-select: none;
-      background: #F1F4F2; border-bottom: 1px solid #C9D1CC; }
-    .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-bottom-right-radius: 4px; }
-    .titulo { flex: 1; padding: 0 8px; font-size: 12px; color: #555; }
-    .fechar { border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 8px; cursor: pointer; color: #555; }
-    .reabrir { border: 0; background: none; padding: 2px 4px; font-size: 12px; color: #1E5E33; text-decoration: underline; cursor: pointer; }
+      font: 13px/1.4 system-ui, sans-serif; color: var(--texto); background: var(--cartao); border: 1px solid var(--marca);
+      border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); overflow: hidden; }
+    .topo { touch-action: none; display: flex; align-items: center; gap: 6px; padding: 2px 2px 2px 10px; cursor: move; user-select: none;
+      border-bottom: 1px solid var(--linha); }
+    .marca { flex: none; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
+    .titulo { flex: 1; font-size: 13px; font-weight: 600; color: var(--texto); }
+    .fechar { flex: none; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; font-size: 18px; line-height: 1; padding: 0; cursor: pointer; color: var(--texto-2); }
+    .fechar:hover { background: var(--fundo); color: var(--texto); }
+    .reabrir { border: 0; background: none; padding: 2px 4px; font-size: 12px; color: var(--marca); text-decoration: underline; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
     /* v0.36.2: a janela fechada vira este ícone, no mesmo lugar. */
     .icone { position: fixed; z-index: 100000; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 5px;
-      padding: 5px 7px; border: 1px solid #fff; border-radius: 6px; background: #1E5E33; color: #fff; cursor: pointer;
+      padding: 5px 7px; border: 1px solid var(--cartao); border-radius: 6px; background: var(--marca); color: var(--cartao); cursor: pointer;
       font: 700 11px/1.4 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.3); user-select: none; touch-action: none; }
-    .icone button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .icone button:focus-visible { outline: 2px solid var(--cartao); outline-offset: 2px; }
     .icone .abrir { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-    .icone .fechar { padding: 0 2px; font-size: 13px; color: #fff; }
-    .numero { min-width: 16px; padding: 0 4px; border-radius: 8px; background: #fff; color: #1E5E33; text-align: center; box-sizing: border-box; }
+    .icone .fechar { width: auto; height: auto; padding: 0 2px; font-size: 13px; color: var(--cartao); }
+    .icone .fechar:hover { background: none; }
+    .numero { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--cartao); color: var(--marca); text-align: center; box-sizing: border-box; }
     [hidden] { display: none !important; }
     @media print { :host { display: none !important; } }
     .lista { overflow-y: auto; }
-    .aviso-item { position: relative; border-top: 1px solid #E3E8E5; }
+    /* v0.43.0 (pedido de um colega, 03/12/2026): avisos curtos. Cada aviso mostra só o botão (o título do que
+       faz); a explicação fica escondida atrás do (?). Sem botão (só aviso), o primeiro parágrafo é o título. */
+    .aviso-item { display: flex; align-items: flex-start; gap: 2px; padding: 6px 2px 6px 10px; border-top: 1px solid var(--linha); }
     .aviso-item:first-child { border-top: 0; }
-    .aviso-item > .fechar { position: absolute; top: 2px; right: 0; }
-    .corpo { padding: 8px 26px 10px 10px; }
-    p { margin: 0 0 8px; }
-    .aviso { color: #8A5A00; }
-    .erro { color: #B3261E; }
-    .ok { color: #1E5E33; font-weight: 600; }
-    ul { margin: 0 0 8px; padding-left: 18px; }
-    .principal { width: 100%; padding: 6px 10px; border: 0; border-radius: 4px; background: #1E5E33; color: #fff;
-      font: inherit; font-weight: 600; cursor: pointer; }
-    .principal:disabled { opacity: .6; cursor: default; }
-    /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso. */
-    .secundario { width: 100%; margin-top: 6px; padding: 5px 10px; border: 1px solid #1E5E33; border-radius: 4px;
-      background: #fff; color: #1E5E33; font: inherit; cursor: pointer; }
-    .secundario:disabled { opacity: .6; cursor: default; }
+    .corpo { flex: 1; min-width: 0; }
+    .corpo > :last-child { margin-bottom: 0; }
+    .corpo.resumido > :not(.principal):not(.secundario):not(.ok):not(.erro:not(:empty)) { display: none; }
+    .corpo.resumido:not(:has(> .principal, > .secundario)) > p:first-child { display: block; }
+    .botoes-item { display: flex; align-items: center; }
+    .ajuda { width: 20px; height: 20px; padding: 0; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--cartao);
+      color: var(--texto-2); font: 700 11px/1 system-ui, sans-serif; cursor: pointer; }
+    .ajuda[aria-expanded="true"] { border-color: var(--marca); background: var(--marca); color: var(--cartao); }
+    .botoes-item .fechar { width: 24px; height: 24px; font-size: 16px; }
+    p { margin: 0 0 6px; }
+    .aviso { color: var(--pendente); }
+    .erro { color: var(--erro); }
+    .ok { color: var(--ok); font-weight: 600; }
+    ul { margin: 0 0 6px; padding-left: 18px; }
+    .principal, .secundario { display: block; width: 100%; min-height: 28px; margin-bottom: 4px; padding: 4px 8px; border: 1px solid var(--marca); border-radius: 6px;
+      background: var(--ok-fundo); color: var(--marca); font: 12px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+    /* v0.43.0 (usuário, 04/12/2026): botões dos avisos com fundo verde-claro, para se destacarem no quadro branco;
+       o verde escuro cheio fica para os botões de confirmação das outras janelas. */
+    .principal { font-weight: 600; }
+    .principal:hover, .secundario:hover { filter: brightness(.95); }
+    /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso (.secundario). */
+    .principal:disabled, .secundario:disabled { opacity: .55; cursor: default; }
   `
   const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
 
@@ -77,6 +93,9 @@
     icone.append(abrir, dispensar)
     sombra.append(criar('style', { textContent: ESTILO }), caixa, icone)
     document.body.append(hospedeiro)
+    // v0.43.0 (usuário, 04/12/2026): nunca sobre outra janela da extensão (comum/quadro.js).
+    globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(caixa)
+    globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(icone)
     const estado = { hospedeiro, lista, caixa, icone, abrir, reabrir, movida: false, dispensada: false }
     janela = estado
     fechar.addEventListener('click', fecharAvisos)
@@ -169,16 +188,21 @@
 
   // Um aviso dentro da janela única, com o texto e o botão principal. Devolve { corpo, botao, mostrar(classe, texto, ...extras), resolver() }.
   // Chamado de novo com o mesmo nome, troca o aviso antigo. "passageiro": some ao fechar, não vai para o ícone.
+  // v0.43.0: o texto (e o que o aviso puser antes ou depois do botão) é a explicação, escondida até o clique no (?).
   function criarCaixa (nome, texto, rotuloDoBotao, { passageiro = false } = {}) {
     const { lista } = janelaDeAvisos()
     const antigo = [...lista.children].find(item => item.dataset.nome === nome)
     const item = criar('div', { className: 'aviso-item' })
     item.dataset.nome = nome
     const fechar = criar('button', { type: 'button', className: 'fechar', title: 'Fechar este aviso', textContent: '×' })
-    const corpo = criar('div', { className: 'corpo' })
+    const ajuda = criar('button', { type: 'button', className: 'ajuda', title: 'Mostrar a explicação', textContent: '?' })
+    ajuda.setAttribute('aria-expanded', 'false')
+    const corpo = criar('div', { className: 'corpo resumido' })
     const botao = criar('button', { type: 'button', className: 'principal', textContent: rotuloDoBotao })
     corpo.append(criar('p', { textContent: texto }), botao)
-    item.append(corpo, fechar)
+    const botoes = criar('div', { className: 'botoes-item' })
+    botoes.append(ajuda, fechar)
+    item.append(corpo, botoes)
     if (antigo) antigo.replaceWith(item)
     else lista.append(item)
     // Resolvido (ou só informação): continua na janela e no ícone, mas não conta no número.
@@ -186,8 +210,16 @@
     const resolver = (sim = true) => { if (sim) item.dataset.resolvido = '1'; else delete item.dataset.resolvido }
     resolver(false)
     fechar.addEventListener('click', () => { fecharItem(item); atualizarJanela() })
+    ajuda.addEventListener('click', () => {
+      const aberta = corpo.classList.toggle('resumido') === false
+      ajuda.setAttribute('aria-expanded', String(aberta))
+      ajuda.title = aberta ? 'Esconder a explicação' : 'Mostrar a explicação'
+    })
+    // A resposta de um clique fica toda à vista (não há mais o que explicar).
     const mostrar = (classe, frase, ...extras) => {
       corpo.replaceChildren(criar('p', { className: classe, textContent: frase }), ...extras)
+      corpo.classList.remove('resumido')
+      ajuda.hidden = true
       resolver(classe === 'ok')
       // A resposta de um clique aparece mesmo se a janela foi fechada enquanto isso.
       if (item.isConnected && item.hidden) { item.hidden = false; atualizarJanela() }
@@ -220,7 +252,7 @@
       if (respostas.includes(true)) return
       const caixa = criarCaixa('conferido', '', '', { passageiro: true })
       if (respostas.includes(null)) caixa.mostrar('erro', 'Não consegui conferir o texto aberto no editor. Feche o editor e abra de novo.')
-      else caixa.mostrar('ok', 'Nada a corrigir no texto aberto neste editor. Se você já corrigiu, clique em Salvar: só depois disso o documento muda.')
+      else caixa.mostrar('ok', 'Nada a corrigir neste documento. Se você corrigiu algo, clique em Salvar no editor para guardar.')
     } finally {
       conferindo = false
     }

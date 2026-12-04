@@ -9,6 +9,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `ic-produtos-da-nota.md` | IC of a material invoice in a regular contract: one item row per DANFE product, sums checked |
 | `contratos-empenho-material.md` | Material invoice: contract of type Empenho on Contratos.gov.br (search by empenho, modal, Minutas de empenho) |
 | `geral.md` | Browsers, login and spreadsheet access, installation, costs |
+| `../padrao-visual-janelas.md` | Windows and colours: one frame (`comum/quadro.js`), one colour list, buttons, focus (spec `quadro-unico-e-cores`) |
 | `sei.md` | IFTO SEI: version, login and signing, tree and buttons |
 | `sei-documentos.md` | Creating and including documents (external, internal, dropped files) |
 | `sei-editor.md` | SEI editor: tables, long numbers, MINUTA mark, automatic save |
@@ -19,8 +20,9 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `sicaf-cnpj.md` | Documents for a selected CNPJ |
 | `folha-encaminhamento.md` | Folha de Encaminhamento filled by the extension: button, data and rules, task for the editor, never saves |
 | `contratos-trocar-uasg.md` | Contratos.gov.br: switch UASG when the CNPJ search finds no contract |
+| `contratos-unidade-descentralizada.md` | Contratos.gov.br: add UASG 158336 as unidade descentralizada before filling the IC |
 | `compras-ifto.md` | Compras IFTO pieces into the SEI (CCL): site and permission, message format, list of pieces, type, access level, create, fill and save (never sign) |
-| `conferir-documento.md` | Checking SEI documents: process number, before signing, timbre and footer, date, switches |
+| `conferir-documento.md` | Checking SEI documents: process number, before signing, cabeçalho and footer, date, switches |
 | `conferir-documento-espacamento.md` | Checking SEI documents: spacing between parts |
 | `lista-direcao.md` | List of documents for the director to sign: menu, panel, copied text, who is signing, automatic assignment and undo |
 | `lista-assinaturas.md` | Signature list in the SEI (Director-General): accepted formats, panel, sign and next, unit, settings |

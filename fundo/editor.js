@@ -135,7 +135,7 @@ async function minutaNoEditor (remetente, remover) {
     mudancas[secao.nome] = limpo.html
     removidas += limpo.removidas
   }
-  if (!removidas) return { ok: false, erro: 'A marca está numa parte do documento que não dá para editar.', marcas }
+  if (!removidas) return { ok: false, erro: 'A marca está numa parte do documento que não é possível editar.', marcas }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [mudancas])
   if (!gravado.ok) return { ok: false, erro: gravado.erro, marcas }
   const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
@@ -145,11 +145,11 @@ async function minutaNoEditor (remetente, remover) {
 }
 
 // v0.26.2 (spec conferir-documento): confere o texto do editor; com "qual" corrige só aquela parte e confere
-// de novo. Nunca salva. 'processo': troca o número só na linha "Processo nº:". v0.26.5: 'timbre' e 'rodape'
+// de novo. Nunca salva. 'processo': troca o número só na linha "Processo nº:". v0.26.5: 'cabecalho' e 'rodape'
 // (só em unidades do Campus Palmas; dados da unidade em "Minhas unidades").
 // v0.33.0: 'capa' (Data de Autuação, Tipo, Especificação e Interessados da Capa de Processo).
 // v0.35.2: 'cargo' e 'italico'.
-// Devolve { ok, erro, processo, timbre, rodape, capa, cargo, italico } (cada um null quando não há o que conferir).
+// Devolve { ok, erro, processo, cabecalho, rodape, capa, cargo, italico } (cada um null quando não há o que conferir).
 async function conferirNoEditor (remetente, recado) {
   const regras = globalThis.ExtensaoIFTO.conferirDocumento
   const opcoes = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
@@ -168,11 +168,11 @@ async function conferirNoEditor (remetente, recado) {
   }
   const conferir = secoes => ({
     processo: opcoes.conferirProcesso ? regras.conferirProcesso(secoes) : null,
-    timbre: palmas && opcoes.conferirTimbre ? regras.conferirTimbre(secoes, unidade, sigla) : null,
+    cabecalho: palmas && opcoes.conferirCabecalho ? regras.conferirCabecalho(secoes, unidade, sigla) : null,
     rodape: palmas && opcoes.conferirRodape ? regras.conferirRodape(secoes, unidade) : null,
     capa: opcoes.conferirProcesso ? capaDe(secoes) : null,
-    // v0.35.3: o que dá para guardar em "Minhas unidades" (unidade sem timbre ou sem rodapé guardado).
-    sugestao: palmas ? regras.sugerirUnidade(secoes, unidade, { timbre: opcoes.conferirTimbre, rodape: opcoes.conferirRodape }) : null,
+    // v0.35.3: o que dá para guardar em "Minhas unidades" (unidade sem cabeçalho ou sem rodapé guardado).
+    sugestao: palmas ? regras.sugerirUnidade(secoes, unidade, { cabecalho: opcoes.conferirCabecalho, rodape: opcoes.conferirRodape }) : null,
     // v0.35.2: cargo da diretora-geral (só PAL/REI/IFTO) e "Campus"/"Campi" em itálico (toda unidade).
     cargo: opcoes.conferirCargo ? regras.conferirCargo(secoes, sigla, opcoes.cargosPorUnidade) : null,
     italico: opcoes.conferirItalico ? regras.conferirItalico(secoes) : null
@@ -187,9 +187,9 @@ async function conferirNoEditor (remetente, recado) {
   if (qual === 'processo') {
     secao = lido.secoes.find(outra => outra.nome === antes.processo.secao)
     novo = secao && !antes.processo.link && regras.corrigirProcesso(secao.html, antes.processo.processo)
-  } else if (qual === 'timbre') {
-    secao = regras.secaoCom(lido.secoes, regras.ehDoTimbre)
-    novo = secao && regras.corrigirTimbre(secao.html, antes.timbre.esperado)
+  } else if (qual === 'cabecalho') {
+    secao = regras.secaoCom(lido.secoes, regras.ehDoCabecalho)
+    novo = secao && regras.corrigirCabecalho(secao.html, antes.cabecalho.esperado)
   } else if (qual === 'capa') {
     secao = lido.secoes.find(outra => outra.nome === antes.capa.secao)
     novo = secao && dadosProcesso.corrigirCapa(secao.html, antes.capa.dados, antes.capa)
@@ -205,7 +205,7 @@ async function conferirNoEditor (remetente, recado) {
   let mudancas = {}
   if (qual === 'italico') mudancas = regras.corrigirItalico(lido.secoes)
   else if (secao && secao.editavel && novo) mudancas = { [secao.nome]: novo }
-  if (!Object.keys(mudancas).length) return { ok: false, erro: 'Essa parte do documento não dá para mudar no editor.' }
+  if (!Object.keys(mudancas).length) return { ok: false, erro: 'Essa parte do documento não é possível mudar no editor.' }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [mudancas])
   if (!gravado.ok) return { ok: false, erro: gravado.erro }
   const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
@@ -213,6 +213,36 @@ async function conferirNoEditor (remetente, recado) {
   const ficou = conferido && conferido[qual] && (conferido[qual].certo || (qual === 'italico' && conferido.italico.quantos === conferido.italico.travados))
   if (!ficou) return { ok: false, erro: 'O editor não ficou com o texto novo.' }
   return { ok: true, ...conferido }
+}
+
+// v0.43.0 (pedido do usuário, 03/12/2026): tira as linhas em branco do cabeçalho (unidades do Campus Palmas,
+// com "Cabeçalho" ligado). Grava só se a seção não mudou desde a leitura (o espaçamento automático também
+// escreve ao abrir o editor); se mudou, lê de novo (até 3 vezes). Nunca salva.
+// Devolve { ok, erro, tiradas, secao, antes, depois } (antes/depois: HTML da seção, para "Desfazer").
+async function vaziasDoCabecalhoNoEditor (remetente) {
+  const regras = globalThis.ExtensaoIFTO.conferirDocumento
+  const rodar = rodarNoEditor(remetente)
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    const lido = await rodar(globalThis.ExtensaoIFTO.editorLer)
+    if (!lido.ok) return { ok: false, erro: lido.erro }
+    const secao = regras.secaoCom(lido.secoes, regras.ehDoCabecalho)
+    if (!secao || !secao.editavel) return { ok: true, tiradas: 0 }
+    const { html, tiradas } = regras.tirarLinhasVaziasDoCabecalho(secao.html)
+    if (!tiradas) return { ok: true, tiradas: 0 }
+    const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: html }, { [secao.nome]: secao.html }])
+    if (gravado.mudou) { console.log('Extensão IFTO: cabeçalho mudou enquanto as linhas em branco eram tiradas; tentativa', tentativa); continue }
+    if (!gravado.ok) return { ok: false, erro: gravado.erro }
+    const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
+    const agora = depois.ok && depois.secoes.find(outra => outra.nome === secao.nome)
+    return { ok: true, tiradas, secao: secao.nome, antes: secao.html, depois: agora ? agora.html : html }
+  }
+  return { ok: false, erro: 'O texto do editor mudou várias vezes enquanto a extensão trabalhava.' }
+}
+// "Desfazer": põe de volta o cabeçalho de antes, só se a pessoa não mexeu nele depois.
+async function desfazerVaziasDoCabecalho (remetente, recado) {
+  const gravado = await rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: recado.antes }, { [recado.secao]: recado.depois }])
+  if (gravado.mudou) return { ok: false, erro: 'O cabeçalho foi alterado depois. Use Ctrl+Z ou feche o editor sem salvar.' }
+  return gravado
 }
 
 // v0.23.0 (spec data-documento): data do Ofício e da Portaria. v0.26.9 (spec conferir-documento, etapa 8):

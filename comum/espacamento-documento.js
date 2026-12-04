@@ -1,5 +1,5 @@
 // v0.26.11 (spec conferir-documento, etapa 7): espaço entre as partes do documento, em todo tipo. No SEI 5 as
-// linhas do timbre e da assinatura têm altura de linha de 10% e os estilos "sem espaço" não têm margem, então
+// linhas do cabeçalho e da assinatura têm altura de linha de 10% e os estilos "sem espaço" não têm margem, então
 // número, data, "Processo nº", destinatário e o nome de quem assina ficam grudados. A parte da página
 // (sites/sei/editor-espacamento.js) mede, no editor, a distância entre a última linha de cada parte e a
 // primeira da seguinte; estas regras escolhem as distâncias menores que meia linha e montam um bloco de estilo
@@ -10,13 +10,13 @@
   // Distâncias em "tamanho da letra": menos de meia linha é grudado; o espaço novo deixa uma linha inteira.
   const LIMITE = 0.5
   const LINHA = 1
-  // v0.34.2 (Notificação 3394735): depois do timbre, uma linha e meia; depois do número do documento, uma linha
+  // v0.34.2 (Notificação 3394735): depois do cabeçalho, uma linha e meia; depois do número do documento, uma linha
   // inteira mesmo quando já havia meia. Nesses dois lugares a distância menor que a desejada já recebe o espaço.
-  const LINHA_DO_TIMBRE = 1.5
-  const ehDoTimbre = bloco => (bloco.classes || []).some(classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe))
+  const LINHA_DO_CABECALHO = 1.5
+  const ehDoCabecalho = bloco => (bloco.classes || []).some(classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe))
   const ehIdentificador = bloco => /^Identificador/i.test(bloco.secao || '')
   function espacoDesejado (ultimo, bloco) {
-    if (ultimo.raiz !== bloco.raiz && ehDoTimbre(ultimo)) return { limite: LINHA_DO_TIMBRE, linha: LINHA_DO_TIMBRE }
+    if (ultimo.raiz !== bloco.raiz && ehDoCabecalho(ultimo)) return { limite: LINHA_DO_CABECALHO, linha: LINHA_DO_CABECALHO }
     if (ultimo.raiz !== bloco.raiz && ehIdentificador(ultimo)) return { limite: LINHA, linha: LINHA }
     return { limite: LIMITE, linha: LINHA }
   }
@@ -85,18 +85,18 @@
   // css, bloco } (bloco vazio quando não há o que fazer).
   // v0.33.0: o documento salvo é diferente do editor. A seção que só tem uma linha vazia do editor ("Separador
   // de seção" com <p><br data-cke-filler></p>: semNada) não é salva; no editor ela e a borda de cada seção
-  // afastam as partes, mas no documento salvo e no PDF elas ficam grudadas (timbre e número, "Assunto" e
+  // afastam as partes, mas no documento salvo e no PDF elas ficam grudadas (cabeçalho e número, "Assunto" e
   // destinatário). Então a distância é a do documento salvo: o que sobra do bloco de cima e do de baixo, as
   // linhas em branco que existem de verdade (altura medida) e as margens entre eles.
   function semFantasmas (blocos) {
     const porSecao = new Map()
     for (const bloco of blocos) porSecao.set(bloco.raiz, [...(porSecao.get(bloco.raiz) || []), bloco])
-    // Também a seção só de linhas em branco logo depois do timbre (Capa de Processo, 19/11/2026: o SEI não a salva).
+    // Também a seção só de linhas em branco logo depois do cabeçalho (Capa de Processo, 19/11/2026: o SEI não a salva).
     const secoes = [...porSecao]
     // v0.36.2 (Despacho 3397868): e a que vem depois da caixa "Processo/Interessado/Assunto", que a pessoa não edita:
     // no documento novo ela tem uma linha em branco na primeira abertura, e o SEI a tira ao salvar.
     const ehCaixa = bloco => bloco.tag === 'div' && !bloco.vazio && !bloco.outro && !(bloco.classes || []).length
-    const some = (lista, antes) => antes.some(ehDoTimbre) || (ehCaixa(antes[antes.length - 1]) && lista.every(bloco => bloco.editavel === false))
+    const some = (lista, antes) => antes.some(ehDoCabecalho) || (ehCaixa(antes[antes.length - 1]) && lista.every(bloco => bloco.editavel === false))
     const fantasmas = new Set(secoes.filter(([, lista], i) => lista.every(bloco => bloco.vazio && bloco.semNada) ||
       (i > 0 && lista.every(bloco => bloco.vazio) && some(lista, secoes[i - 1][1]))).map(([raiz]) => raiz))
     return blocos.filter(bloco => !fantasmas.has(bloco.raiz))
@@ -109,7 +109,7 @@
     const caixa = { tag: 'div', classes: [] }
     const variantes = []
     for (let m = 1; m < partes.length; m++) {
-      if (partes[m].raiz === partes[m - 1].raiz || ehDoTimbre(partes[m - 1])) continue
+      if (partes[m].raiz === partes[m - 1].raiz || ehDoCabecalho(partes[m - 1])) continue
       const comCaixa = [...partes.slice(0, m), caixa, ...partes.slice(m)]
       if (acertos(comCaixa, blocos).length || outras.some(irmaos => acertos(comCaixa, irmaos).length)) continue
       variantes.push(comCaixa.map(seletorDe).join('+'))

@@ -67,10 +67,11 @@ test('data errada: mês, ano, dia que não chegou; Ofício e Portaria também di
 
 test('data fora do padrão: zero, º, mês maiúsculo, ponto final', () => {
   const um = new Date(2026, 11, 1)
-  const zero = conferirData([p('<p>Palmas, 06 de novembro de 2026.</p>')], new Date(2026, 10, 6))
-  assert.equal(zero.errada, false)
-  assert.deepEqual(zero.problemas, ['Escreva o dia sem o zero na frente ("6 de", não "06 de").'])
-  assert.equal(zero.nova, '6 de novembro de 2026')
+  // v0.43.0: com ou sem o zero na frente, como o SEI escreve ("03"); o dia 1 vale "1º" ou "01".
+  assert.equal(conferirData([p('<p>Palmas, 06 de novembro de 2026.</p>')], new Date(2026, 10, 6)).certo, true)
+  assert.equal(conferirData([p('<p>Palmas, 6 de novembro de 2026.</p>')], new Date(2026, 10, 6)).certo, true)
+  assert.equal(conferirData([p('<p>Palmas, 01 de dezembro de 2026.</p>')], um).certo, true)
+  assert.equal(conferirData([p('<p>Palmas, 3 de novembro de 2026.</p>')], new Date(2026, 10, 6)).nova, '06 de novembro de 2026')
   assert.deepEqual(conferirData([p('<p>Palmas, 1 de dezembro de 2026.</p>')], um).problemas, ['No primeiro dia do mês, escreva "1º de".'])
   assert.equal(conferirData([p('<p>Palmas, 1º de dezembro de 2026.</p>')], um).certo, true)
   assert.equal(conferirData([p('<p>Palmas, 1&ordm; de dezembro de 2026.</p>')], um).certo, true)
@@ -85,8 +86,8 @@ test('corrige a data no HTML: hoje quando errada, padrão quando só fora do pad
   const ateste = '<p class="IFTO_Alin_direita_sem_espaço" data-c="31">Palmas, 09&nbsp;de setembro de 2026</p>'
   const conferido = conferirData([p(ateste)], HOJE)
   assert.equal(corrigirData(ateste, conferido), '<p class="IFTO_Alin_direita_sem_espaço" data-c="31">Palmas, 18&nbsp;de novembro de 2026.</p>')
-  const zero = '<p>Palmas, <strong>06 de Novembro de 2026</strong>.</p>'
-  assert.equal(corrigirData(zero, conferirData([p(zero)], new Date(2026, 10, 6))), '<p>Palmas, <strong>6 de novembro de 2026</strong>.</p>')
+  const zero = '<p>Palmas, <strong>6 de Novembro de 2026</strong>.</p>'
+  assert.equal(corrigirData(zero, conferirData([p(zero)], new Date(2026, 10, 6))), '<p>Palmas, <strong>06 de novembro de 2026</strong>.</p>')
   const titulo = '<p>PORTARIA Nº 12/2026/PAL/REI/IFTO, DE 28 DE ABRIL DE 2026</p>'
   assert.equal(corrigirData(titulo, conferirData([p(titulo)], new Date(2026, 11, 1))), '<p>PORTARIA Nº 12/2026/PAL/REI/IFTO, DE 1º DE DEZEMBRO DE 2026</p>')
   assert.equal(corrigirData('<p>outro</p>', conferido), null)

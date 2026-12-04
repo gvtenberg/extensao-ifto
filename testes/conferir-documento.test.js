@@ -22,10 +22,10 @@ test('v0.26.0: unidade guardada sem linhas vazias, sem siglas repetidas', () => 
 })
 
 // v0.26.2: trechos como o SEI os guarda (Despacho 67/2026/CGOC e Minuta 3384558, páginas salvas).
-const timbre = '<p class="IFTO_Timbre">Ministério da Educação</p><p class="IFTO_padrao_Alin_Esquerda_sem_espa&ccedil;o">DESPACHO N&ordm;&nbsp;67/2026/CGOC</p>'
+const cabecalho = '<p class="IFTO_Timbre">Ministério da Educação</p><p class="IFTO_padrao_Alin_Esquerda_sem_espa&ccedil;o">DESPACHO N&ordm;&nbsp;67/2026/CGOC</p>'
 const linha = num => '<div><p class="IFTO_padrao_Alin_Esquerda_sem_espa&ccedil;o">Processo n&ordm;: <b>' + num + '</b></p><p>Interessado: <b>X</b></p></div>'
 const referencia = num => '<table><tbody><tr><td><strong>Refer&ecirc;ncia:</strong> Processo n&ordm; ' + num + '</td><td>SEI nº 3384977</td></tr></tbody></table>'
-const secoes = (num, ref) => [{ nome: 's1', html: timbre, editavel: false }, { nome: 's2', html: linha(num), editavel: true }, { nome: 's3', html: '<p>Cita o processo nº 99999.999999/2020-99.</p>', editavel: true }, { nome: 's4', html: referencia(ref), editavel: false }]
+const secoes = (num, ref) => [{ nome: 's1', html: cabecalho, editavel: false }, { nome: 's2', html: linha(num), editavel: true }, { nome: 's3', html: '<p>Cita o processo nº 99999.999999/2020-99.</p>', editavel: true }, { nome: 's4', html: referencia(ref), editavel: false }]
 
 test('v0.26.2: texto do HTML sem tags, entidades e caracteres invisíveis', () => {
   assert.equal(c.textoDoHtml('<p>Processo n&ordm;:&nbsp;<b>1</b>​</p>'), 'Processo nº: 1')
@@ -42,7 +42,7 @@ test('v0.26.2: número do processo certo e errado', () => {
 })
 
 test('v0.26.2: sem a linha (Ofício) ou sem a referência não há o que conferir; o corpo não conta', () => {
-  assert.equal(c.conferirProcesso([{ nome: 'a', html: timbre }, { nome: 'b', html: '<p>Senhor Diretor, o processo nº 23236.000001/2025-11…</p>' + referencia('23236.018761/2026-05') }]), null)
+  assert.equal(c.conferirProcesso([{ nome: 'a', html: cabecalho }, { nome: 'b', html: '<p>Senhor Diretor, o processo nº 23236.000001/2025-11…</p>' + referencia('23236.018761/2026-05') }]), null)
   assert.equal(c.conferirProcesso([{ nome: 'a', html: linha('23236.000001/2025-11') }]), null)
   const muitos = '<p>linha</p>'.repeat(25)
   assert.equal(c.conferirProcesso([{ nome: 'a', html: muitos + linha('23236.000001/2025-11') + referencia('23236.018761/2026-05') }]), null)
@@ -103,49 +103,49 @@ test('v0.26.4: número SEI do documento e "Assinar mesmo assim" só no dia', () 
   assert.deepEqual(c.aceitar(guardado, ['9'], new Date(2026, 10, 19)).numeros, ['9'])
 })
 
-// v0.26.5: timbre e rodapé, como nas páginas salvas (Despacho 67/2026/CGOC, Folha de encaminhamento).
+// v0.26.5: cabeçalho e rodapé, como nas páginas salvas (Despacho 67/2026/CGOC, Folha de encaminhamento).
 const cab = linhas => '<p class="IFTO_Cabe&ccedil;alho_"><img src="x"></p>' + linhas.map(l => '<p class="IFTO_Cabe&ccedil;alho_Novo">' + l + '</p>').join('')
 const FIXO = ['Minist&eacute;rio da Educa&ccedil;&atilde;o', 'Secretaria de Educa&ccedil;&atilde;o Profissional e Tecnol&oacute;gica', 'Instituto Federal de Educa&ccedil;&atilde;o, Ci&ecirc;ncia e Tecnologia do Tocantins']
 const cgoc = { sigla: 'CGOC/PAL/REI/IFTO', telefone: '63 3236-4012', email: 'contratos.palmas@ifto.edu.br', linhas: ['Diretoria de Administração e Planejamento', 'Coordenação de Gestão Orçamentária e Contratos'] }
 
-test('v0.26.5: timbre certo, com espaço duro e caracteres invisíveis', () => {
-  const r = c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Campus&nbsp;Palmas', 'Diretoria de Administração e Planejamento⁠', 'Coordenação de Gestão Orçamentária e Contratos ']) }], cgoc, cgoc.sigla)
+test('v0.26.5: cabeçalho certo, com espaço duro e caracteres invisíveis', () => {
+  const r = c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Campus&nbsp;Palmas', 'Diretoria de Administração e Planejamento⁠', 'Coordenação de Gestão Orçamentária e Contratos ']) }], cgoc, cgoc.sigla)
   assert.equal(r.certo, true)
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: '<p>sem timbre</p>' }], cgoc, cgoc.sigla), null)
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: '<p>sem cabeçalho</p>' }], cgoc, cgoc.sigla), null)
 })
 
-test('v0.26.5: timbre com "Reitoria" e sem as linhas do setor (D12)', () => {
-  const r = c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Reitoria']) }], cgoc, cgoc.sigla)
+test('v0.26.5: cabeçalho com "Reitoria" e sem as linhas do setor (D12)', () => {
+  const r = c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Reitoria']) }], cgoc, cgoc.sigla)
   assert.equal(r.certo, false)
-  assert.deepEqual(c.avisosDoTimbre(r), ['Falta a linha "Campus Palmas".', 'Falta a linha "Diretoria de Administração e Planejamento".', 'Falta a linha "Coordenação de Gestão Orçamentária e Contratos".'])
+  assert.deepEqual(c.avisosDoCabecalho(r), ['Falta a linha "Campus Palmas".', 'Falta a linha "Diretoria de Administração e Planejamento".', 'Falta a linha "Coordenação de Gestão Orçamentária e Contratos".'])
   // unidade sem cadastro: só as fixas e "Reitoria" contam
-  const sem = c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Campus Palmas', 'Gerência X']) }], null, 'X/PAL/REI/IFTO')
+  const sem = c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Campus Palmas', 'Gerência X']) }], null, 'X/PAL/REI/IFTO')
   assert.equal(sem.certo, true)
   // D14: Gabinete sem cadastro
-  const gab = c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Campus Palmas']) }], null, 'PAL/REI/IFTO')
+  const gab = c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Campus Palmas']) }], null, 'PAL/REI/IFTO')
   assert.deepEqual(gab.faltam, ['Gabinete da Direção-Geral'])
 })
 
-test('v0.34.2: "Reitoria" no timbre não é divergência e fica no lugar ao corrigir', () => {
+test('v0.34.2: "Reitoria" no cabeçalho não é divergência e fica no lugar ao corrigir', () => {
   const certo = [...FIXO, 'Reitoria', 'Campus Palmas', ...cgoc.linhas]
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: cab(certo) }], cgoc, cgoc.sigla).certo, true)
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: cab(certo) }], null, 'X/PAL/REI/IFTO').certo, true)
-  // "Reitoria" digitada em "Minhas unidades": também vale o timbre sem ela.
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: cab(certo) }], cgoc, cgoc.sigla).certo, true)
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: cab(certo) }], null, 'X/PAL/REI/IFTO').certo, true)
+  // "Reitoria" digitada em "Minhas unidades": também vale o cabeçalho sem ela.
   const comReitoria = { ...cgoc, linhas: ['Reitoria', ...cgoc.linhas] }
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Campus Palmas', ...cgoc.linhas]) }], comReitoria, cgoc.sigla).certo, true)
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: cab(certo) }], comReitoria, cgoc.sigla).certo, true)
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Campus Palmas', ...cgoc.linhas]) }], comReitoria, cgoc.sigla).certo, true)
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: cab(certo) }], comReitoria, cgoc.sigla).certo, true)
   // Outra divergência: corrige só ela e mantém "Reitoria".
-  const r = c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Reitoria', 'Campus Palmas', 'Gerência X']) }], cgoc, cgoc.sigla)
+  const r = c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Reitoria', 'Campus Palmas', 'Gerência X']) }], cgoc, cgoc.sigla)
   assert.equal(r.certo, false)
-  assert.ok(!c.avisosDoTimbre(r).some(aviso => aviso.includes('Reitoria')))
+  assert.ok(!c.avisosDoCabecalho(r).some(aviso => aviso.includes('Reitoria')))
   assert.deepEqual(r.esperado.slice(2, 5), ['Instituto Federal de Educação, Ciência e Tecnologia do Tocantins', 'Reitoria', 'Campus Palmas'])
 })
 
-test('v0.26.5: corrigir o timbre mantém o brasão e a classe', () => {
-  const r = c.conferirTimbre([{ nome: 'a', html: cab([...FIXO, 'Reitoria']) }], cgoc, cgoc.sigla)
-  const novo = c.corrigirTimbre(cab([...FIXO, 'Reitoria']), r.esperado)
+test('v0.26.5: corrigir o cabeçalho mantém o brasão e a classe', () => {
+  const r = c.conferirCabecalho([{ nome: 'a', html: cab([...FIXO, 'Reitoria']) }], cgoc, cgoc.sigla)
+  const novo = c.corrigirCabecalho(cab([...FIXO, 'Reitoria']), r.esperado)
   assert.ok(novo.startsWith('<p class="IFTO_Cabe&ccedil;alho_"><img src="x"></p><p class="IFTO_Cabe&ccedil;alho_Novo">Ministério da Educação</p>'))
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: novo }], cgoc, cgoc.sigla).certo, true)
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: novo }], cgoc, cgoc.sigla).certo, true)
   assert.deepEqual(c.linhasDoSetor([{ html: cab([...FIXO, 'Reitoria', 'Campus Palmas', 'Gerência X']) }]), ['Gerência X'])
 })
 
@@ -203,21 +203,32 @@ test('linha "Processo:" sem o nº também é conferida (Capa de Processo)', () =
   assert.equal(c.linhaDoProcesso([{ nome: 'x', html: '<p>Processo de Pagamento do Contrato 23236.016968/2026-37</p>' }]), null)
 })
 
-// v0.33.0 (pedido do usuário, 19/11/2026): palavra do timbre em minúscula e linhas em branco a mais.
-test('timbre: palavra em minúscula (menos ligação e depois do hífen) e linhas em branco a mais', () => {
+// v0.33.0 (pedido do usuário, 19/11/2026): palavra do cabeçalho em minúscula e linhas em branco a mais.
+test('cabeçalho: palavra em minúscula (menos ligação e depois do hífen) e linhas em branco a mais', () => {
   assert.equal(c.comMaiusculas('Coordenação de Gestão orçamentária e Contratos'), 'Coordenação de Gestão Orçamentária e Contratos')
   assert.equal(c.comMaiusculas('Pró-reitoria de Ensino'), 'Pró-reitoria de Ensino')
   assert.equal(c.comMaiusculas('de Apoio'), 'De Apoio')
   const html = '<p class="IFTO_Cabeçalho_Novo"><img src="x"></p>' + [...FIXO, 'Campus Palmas', 'Diretoria de Administração e Planejamento'].map((linha, i) => `<p class="IFTO_Cabeçalho_Novo">${i === 1 ? '<br>' : ''}${linha}</p>`).join('') +
     '<p class="IFTO_Cabeçalho_Novo">Coordenação de Gestão orçamentária e Contratos</p><p class="IFTO_Cabeçalho_Novo">&nbsp;</p>'
-  const r = c.conferirTimbre([{ nome: 'a', html }], cgoc, cgoc.sigla)
+  const r = c.conferirCabecalho([{ nome: 'a', html }], cgoc, cgoc.sigla)
   assert.equal(r.certo, false)
   assert.equal(r.vazias, 2)
   assert.deepEqual(r.minusculas, [{ escrito: 'Coordenação de Gestão orçamentária e Contratos', certo: 'Coordenação de Gestão Orçamentária e Contratos' }])
-  assert.deepEqual(c.avisosDoTimbre(r), ['A linha "Coordenação de Gestão orçamentária e Contratos" deve ser "Coordenação de Gestão Orçamentária e Contratos".', 'O timbre tem 2 linhas em branco a mais.'])
-  const novo = c.corrigirTimbre(html, r.esperado)
+  assert.deepEqual(c.avisosDoCabecalho(r), ['A linha "Coordenação de Gestão orçamentária e Contratos" deve ser "Coordenação de Gestão Orçamentária e Contratos".', 'O cabeçalho tem 2 linhas em branco a mais.'])
+  const novo = c.corrigirCabecalho(html, r.esperado)
   assert.ok(novo.includes('<img src="x">'))
-  assert.equal(c.conferirTimbre([{ nome: 'a', html: novo }], cgoc, cgoc.sigla).certo, true)
+  assert.equal(c.conferirCabecalho([{ nome: 'a', html: novo }], cgoc, cgoc.sigla).certo, true)
+})
+
+// v0.43.0: as linhas em branco do cabeçalho saem sozinhas ao abrir o editor; brasão e outras partes ficam.
+test('v0.43.0: tira as linhas em branco do cabeçalho', () => {
+  const k = 'class="IFTO_Cabeçalho_Novo"'
+  const html = `<p ${k}><img src="x"><br></p><p ${k}>&nbsp;</p><p ${k}><span> </span><br></p><p ${k}><br>Ministério da Educação</p><p ${k}>Campus<br>Palmas</p><p ${k}><style>.x{}</style></p><p>&nbsp;</p>`
+  const r = c.tirarLinhasVaziasDoCabecalho(html)
+  assert.equal(r.tiradas, 3)
+  assert.equal(r.html, `<p ${k}><img src="x"><br></p><p ${k}>Ministério da Educação</p><p ${k}>Campus</p><p ${k}>Palmas</p><p ${k}><style>.x{}</style></p><p>&nbsp;</p>`)
+  assert.equal(c.linhasVaziasDoCabecalho([{ nome: 'a', html }]), 3)
+  assert.deepEqual(c.tirarLinhasVaziasDoCabecalho(r.html), { html: r.html, tiradas: 0 })
 })
 
 // v0.35.2: "Campus"/"Campi" em itálico.
@@ -235,8 +246,8 @@ test('v0.35.2: Campus e Campi sem itálico', () => {
   assert.equal(c.conferirItalico([{ nome: 'b', html: '<p>Campus</p>', editavel: false }]).travados, 1)
 })
 
-test('v0.35.2: corrigir o timbre deixa Campus em itálico', () => {
-  assert.equal(c.corrigirTimbre('<p class="IFTO_Cabeçalho_Novo">x</p>', ['Campus Palmas']), '<p class="IFTO_Cabeçalho_Novo"><i>Campus</i> Palmas</p>')
+test('v0.35.2: corrigir o cabeçalho deixa Campus em itálico', () => {
+  assert.equal(c.corrigirCabecalho('<p class="IFTO_Cabeçalho_Novo">x</p>', ['Campus Palmas']), '<p class="IFTO_Cabeçalho_Novo"><i>Campus</i> Palmas</p>')
 })
 
 test('v0.35.2: cargo da diretora-geral, só na PAL/REI/IFTO', () => {
@@ -275,7 +286,7 @@ test('v0.35.2: cargo da diretora-geral, só na PAL/REI/IFTO', () => {
   assert.deepEqual(c.problemasParaAssinar(casos[0] + '<p>assinado eletronicamente por X</p>', opcoes, new Date(), DG), [])
 })
 
-test('v0.35.3: sugere guardar o timbre e o rodapé da unidade sem cadastro, só o que falta', () => {
+test('v0.35.3: sugere guardar o cabeçalho e o rodapé da unidade sem cadastro, só o que falta', () => {
   const html = '<p class="IFTO_Cabeçalho_Novo">Reitoria</p><p class="IFTO_Cabeçalho_Novo"><i>Campus</i> Palmas</p><p class="IFTO_Cabeçalho_Novo">Diretoria de Administração e Planejamento</p>' + c.rodapeEsperado(null)
   const secoes = [{ nome: 'a', html }]
   const tudo = { linhas: ['Diretoria de Administração e Planejamento'], telefone: '63 3236-4000', email: 'palmas@ifto.edu.br' }
@@ -283,7 +294,7 @@ test('v0.35.3: sugere guardar o timbre e o rodapé da unidade sem cadastro, só 
   assert.equal(c.linhasDaSugestao(tudo).length, 3)
   assert.deepEqual(c.sugerirUnidade(secoes, { linhas: ['X'], telefone: '', email: '' }), { telefone: tudo.telefone, email: tudo.email })
   assert.equal(c.sugerirUnidade(secoes, tudo), null)
-  assert.equal(c.sugerirUnidade(secoes, null, { timbre: false, rodape: false }), null)
+  assert.equal(c.sugerirUnidade(secoes, null, { cabecalho: false, rodape: false }), null)
   // Cada unidade guarda os seus dados.
   const unidades = c.limparUnidades([{ sigla: 'CGOC/PAL/REI/IFTO', linhas: ['X'] }, { sigla: 'DAP/PAL/REI/IFTO', ...tudo }])
   assert.deepEqual(c.acharUnidade(unidades, 'CGOC/PAL/REI/IFTO').linhas, ['X'])

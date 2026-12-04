@@ -3,32 +3,27 @@
 // mudança já marcada; o clique numa linha leva o editor até ela; quem desmarca mantém aquela parte. Abre só pelo
 // clique da pessoa (janela da extensão nunca abre sozinha, 26/11/2026). Sem fundo escuro: a página continua rolando.
 (function (raiz) {
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4): o quadro (topo, IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js.
   const ESTILO = `
-    :host { all: initial; }
-    .painel { position: fixed; z-index: 100001; top: 100px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px));
-      display: flex; flex-direction: column; font: 13px/1.4 system-ui, sans-serif; color: #1B2420; background: #fff;
-      border: 1px solid #C9D1CC; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); overflow: hidden; }
-    .topo { display: flex; align-items: center; background: #F1F4F2; border-bottom: 1px solid #C9D1CC; }
-    .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-bottom-right-radius: 4px; align-self: flex-start; }
-    .titulo { flex: 1; padding: 4px 8px; font-weight: 600; }
-    .fechar { border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 8px; cursor: pointer; color: #555; }
-    .explicacao { padding: 8px 10px 4px; margin: 0; }
-    .todos { display: flex; gap: 12px; padding: 0 10px 6px; }
-    .todos button { border: 0; background: none; padding: 0; color: #1E5E33; text-decoration: underline; cursor: pointer; font: inherit; }
-    .lista { flex: 1; overflow-y: auto; border-top: 1px solid #E3E8E5; margin: 0; padding: 0; list-style: none; }
-    .lista li { display: flex; gap: 6px; align-items: flex-start; padding: 6px 10px; border-bottom: 1px solid #E3E8E5; }
-    .lista li.desligado { color: #777; }
-    .lista input { margin-top: 3px; }
+    /* v0.43.0 (usuário, 04/12/2026): à direita, como todas as janelas; altura fixa (o lugar livre é procurado pelo alto). */
+    .janela { z-index: 100001; top: 100px; right: 16px; height: calc(100vh - 116px); width: min(400px, calc(100vw - 32px)); max-height: none; font-size: 13px; line-height: 1.4; }
+    .janela.recolhida { height: auto; }
+    .corpo { flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+    .explicacao { padding: 4px 12px 6px; }
+    .todos { display: flex; gap: 12px; padding: 0 12px 6px; }
+    .todos button { border: 0; background: none; padding: 0; color: var(--marca); text-decoration: underline; cursor: pointer; font: inherit; }
+    .lista { flex: 1; overflow-y: auto; border-top: 1px solid var(--linha); margin: 0; padding: 0; list-style: none; }
+    .lista li { display: flex; gap: 6px; align-items: flex-start; padding: 6px 12px; border-bottom: 1px solid var(--linha); }
+    .lista li.desligado { color: var(--texto-2); }
+    .lista input { margin-top: 3px; accent-color: var(--marca); }
     .ir { flex: 1; border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
     .ir:hover .texto { text-decoration: underline; }
-    .detalhe { display: block; font-size: 12px; color: #555; }
-    .destaque { color: #8A5A00; font-weight: 600; }
-    .rodape { padding: 8px 10px 10px; border-top: 1px solid #C9D1CC; }
-    .rodape p { margin: 0 0 6px; }
-    .principal { width: 100%; padding: 6px 10px; border: 0; border-radius: 4px; background: #1E5E33; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-    .principal:disabled { opacity: .6; cursor: default; }
-    .erro { color: #B3261E; }
-    .ok { color: #1E5E33; font-weight: 600; }
+    .detalhe { display: block; font-size: 12px; color: var(--texto-2); }
+    .destaque { color: var(--pendente); font-weight: 600; }
+    .botoes p { flex-basis: 100%; }
+    .botoes p.erro { color: var(--erro); }
+    .botoes p.ok { color: var(--ok); font-weight: 600; }
+    .botoes button.acao.principal { flex: 1; }
     @media print { :host { display: none !important; } }
   `
   const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
@@ -38,15 +33,10 @@
   // Devolve { fechar, mostrar(classe, frase) }.
   function abrirPainel ({ titulo, explicacao, itens, rotuloDoBotao, aoIr, aoConfirmar }) {
     if (aberto) aberto.fechar()
-    const hospedeiro = criar('div')
+    // Fechar (× ou Esc) não muda nada no texto.
+    const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo, recolher: true, estilo: ESTILO, pai: null, aoFechar: () => { if (aberto === api) aberto = null } })
+    const { hospedeiro } = quadro
     hospedeiro.dataset.extensaoIfto = 'painel-revisao'
-    const sombra = hospedeiro.attachShadow({ mode: 'open' })
-    const painel = criar('div', { className: 'painel' })
-    painel.setAttribute('role', 'dialog')
-    painel.setAttribute('aria-label', titulo)
-    const fechar = criar('button', { type: 'button', className: 'fechar', title: 'Fechar sem mudar nada', textContent: '×' })
-    const topo = criar('div', { className: 'topo' })
-    topo.append(criar('span', { className: 'marca', textContent: 'IFTO' }), criar('span', { className: 'titulo', textContent: titulo }), fechar)
     const marcarTodos = criar('button', { type: 'button', textContent: 'Marcar todos' })
     const desmarcarTodos = criar('button', { type: 'button', textContent: 'Desmarcar todos' })
     const todos = criar('div', { className: 'todos' })
@@ -67,12 +57,11 @@
       if (!item.desligado) caixas.push(marcar)
     }
     const mensagem = criar('p', { hidden: true })
-    const botao = criar('button', { type: 'button', className: 'principal', textContent: rotuloDoBotao })
-    const rodape = criar('div', { className: 'rodape' })
-    rodape.append(mensagem, botao)
-    painel.append(topo, criar('p', { className: 'explicacao', textContent: explicacao }), todos, lista, rodape)
-    sombra.append(criar('style', { textContent: ESTILO }), painel)
+    const botao = criar('button', { type: 'button', className: 'acao principal', textContent: rotuloDoBotao })
+    quadro.barra.append(mensagem, botao)
+    quadro.corpo.append(criar('p', { className: 'explicacao', textContent: explicacao }), todos, lista)
     document.body.append(hospedeiro)
+    quadro.focar()
 
     const atualizar = () => {
       const marcados = caixas.filter(caixa => caixa.checked).length
@@ -89,15 +78,14 @@
       mensagem.textContent = frase
       mensagem.hidden = false
     }
-    const api = { fechar: () => { hospedeiro.remove(); if (aberto === api) aberto = null }, mostrar }
-    fechar.addEventListener('click', api.fechar)
+    const api = { fechar: () => quadro.fechar(), mostrar }
     botao.addEventListener('click', async () => {
       botao.disabled = true
       const ids = caixas.filter(caixa => caixa.checked).map(caixa => caixa.dataset.id)
       try {
         await aoConfirmar(ids)
       } catch (erro) {
-        mostrar('erro', 'Não consegui mudar o texto: ' + erro.message + ' Nada foi salvo.')
+        console.warn('Extensão IFTO: painel de revisão: não consegui mudar o texto:', erro.message); mostrar('erro', 'Não consegui mudar o texto. Nada foi salvo. Atualize a página (F5) e tente de novo.')
         botao.disabled = false
       }
     })

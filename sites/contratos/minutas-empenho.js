@@ -19,7 +19,7 @@
     await navegador.storage.local.remove(['icProcessoPendente'])
     navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
     console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.')
-  })
+  }, 'Minutas de empenho')
   const { mostrar, aviso } = q
   const parado = () => q.parado
   const log = (...partes) => console.log('Extensão IFTO: minutas de empenho:', ...partes)
@@ -63,6 +63,34 @@
     return Boolean(opcao && destacar(opcao.el))
   }
 
+  // Número interno da minuta (o mesmo da caixa da janela do site): está no endereço do menu, ".../minuta/7240631/toogleforcacontrato".
+  function idDaMinuta (minuta) {
+    for (const acao of minuta.acoes) {
+      const achado = /\/minuta\/(\d+)\//.exec(acao.el.getAttribute('href') || '')
+      if (achado) return achado[1]
+    }
+    return ''
+  }
+  // Envia o mesmo formulário do botão "Criar Contrato(s) do tipo Empenho" do site (chave do site + a minuta);
+  // o site responde abrindo a lista de contratos, onde a extensão segue sozinha.
+  async function criarContrato (id, token, botao) {
+    botao.disabled = true
+    try {
+      await renovarPendente({ semModal: false })
+    } catch (erro) {
+      botao.disabled = false
+      console.warn('Extensão IFTO: contrato do tipo Empenho: não consegui renovar o recado antes de criar o contrato:', erro.message)
+      throw erro
+    }
+    log('criando o contrato do tipo Empenho pela minuta', id)
+    const form = criar('form', { method: 'post', action: new URL('/gescon/contrato/contrato-tipo-empenho', location.origin).href, enctype: 'multipart/form-data', style: 'display:none' }, [
+      criar('input', { type: 'hidden', name: '_token', value: token }),
+      criar('input', { type: 'hidden', name: 'minuta[]', value: id })
+    ])
+    document.body.appendChild(form)
+    form.submit()
+  }
+
   // Um passo por situação da minuta (tabela em docs/specs/instrumento-cobranca-empenho-site.md).
   const PASSOS = {
     definir: async minuta => {
@@ -70,27 +98,32 @@
       mostrar(
         criar('h2', { textContent: 'Falta definir o substitutivo de contrato' }),
         aviso(`Abri o menu do empenho ${empenho}: clique em "Definir substitutivo de contrato" (destacado).`),
-        criar('p', { textContent: 'Depois, clique em "Voltar à lista de contratos": lá a extensão abre a janela "Minutas de Empenho Substitutivas de Contrato" com o empenho marcado.' }),
-        q.botoes([botaoVoltar(), botaoDeNovo()])
+        criar('p', { textContent: 'Depois que o site marcar o empenho, a extensão mostra aqui o botão para criar o contrato do tipo Empenho. Se o botão não aparecer, clique em "Procurar novamente".' }),
+        q.botoes([botaoDeNovo(), botaoVoltar(false)])
       )
     },
+    // v0.43.0 (usuário, 04/12/2026): já é substitutivo = botão que cria o contrato do tipo Empenho daqui mesmo, como o
+    // botão "Criar Contrato(s) do tipo Empenho" da lista de contratos (mesmo formulário do site), sem depender da janela
+    // "Minutas de Empenho Substitutivas de Contrato" da lista (que às vezes não mostrava o empenho). Só grava no clique.
     substitutivo: async minuta => {
-      // F23: já é substitutivo, mas a lista não o mostrou na janela de minutas: remover e definir de novo.
-      if (icProcessoPendente.semModal) {
+      const id = idDaMinuta(minuta)
+      const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+      log('minuta', id || '(id não lido)', '· chave do site', token ? 'lida' : 'não encontrada')
+      if (!id || !token) {
         await abrirMenu(minuta, 'REMOVER')
         mostrar(
-          criar('h2', { textContent: 'Remova e defina de novo' }),
-          aviso(`O empenho ${empenho} já é substitutivo de contrato, mas não apareceu na janela "Minutas de Empenho Substitutivas de Contrato". Abri o menu dele: clique em "Remover substitutivo de contrato" (destacado) e, depois, em "Definir substitutivo de contrato".`),
-          criar('p', { textContent: 'Em seguida, clique em "Voltar à lista de contratos".' }),
+          criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
+          aviso(`O empenho ${empenho} já é substitutivo de contrato, mas não consegui preparar o botão que cria o contrato. Volte à lista de contratos e use o botão "Criar Contratos do tipo Empenho" do site.`),
           q.botoes([botaoVoltar(), botaoDeNovo()])
         )
-        await renovarPendente({ semModal: false })
         return
       }
+      destacar(minuta.tr)
+      const botaoCriar = q.botao('Criar contrato do tipo Empenho', () => criarContrato(id, token, botaoCriar), true)
       mostrar(
-        criar('h2', { textContent: 'Substitutivo de contrato definido' }),
-        criar('p', { textContent: `O empenho ${empenho} já é substitutivo de contrato. Volte à lista de contratos: a extensão abre a janela "Minutas de Empenho Substitutivas de Contrato" com ele marcado.` }),
-        q.botoes([botaoVoltar(), botaoDeNovo()])
+        criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
+        criar('p', { textContent: `O empenho ${empenho} já é substitutivo de contrato (linha destacada). Confira e clique no botão: o site cria o contrato do tipo Empenho e a extensão volta à lista de contratos para seguir com o Instrumento de Cobrança.` }),
+        q.botoes([botaoCriar, botaoDeNovo()])
       )
     },
     contrato: async () => {

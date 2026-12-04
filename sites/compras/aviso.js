@@ -19,40 +19,35 @@
     menuManual: 'Clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.',
     naoAbriu: 'O SICAF não abriu. Entre no Compras.gov.br com Gov.br, clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.'
   }
-  const hospedeiro = document.createElement('div')
-  hospedeiro.dataset.extensaoIfto = 'aviso-compras'
-  const raiz = hospedeiro.attachShadow({ mode: 'open' })
-  const estilo = document.createElement('style')
-  estilo.textContent = `
-    :host { all: initial; }
-    .aviso { position: fixed; z-index: 2147483000; top: 12px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px));
-      display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: #fff; color: #1B2420;
-      border: 2px solid #1E5E33; box-shadow: 0 6px 20px rgba(0,0,0,.2); font: 14px/1.5 system-ui, sans-serif; }
-    .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; margin-top: 3px; }
-    p { margin: 0; flex: 1; }
-    button { border: 0; background: none; font-size: 18px; cursor: pointer; color: #5B6660; }
-  `
-  const caixa = document.createElement('div')
-  caixa.className = 'aviso'
-  const marca = document.createElement('span')
-  marca.className = 'marca'
-  marca.textContent = 'IFTO'
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores), agora
+  // também movível (regra das janelas). No alto, no meio da página, como antes.
+  // v0.43.0 (regra "fechar para o fluxo"): ×, Esc: a extensão para de clicar na página e apaga a busca guardada.
+  let parado = false
+  const quadro = globalThis.ExtensaoIFTO.quadro.criarQuadro({
+    titulo: 'Busca do SICAF',
+    pai: null,
+    aoCancelar: () => {
+      parado = true
+      try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: 'sicafCancelar' }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca do SICAF foi fechada:', erro.message) }
+      console.log('Extensão IFTO: aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.')
+    },
+    estilo: '.janela { top: 12px; left: calc(50% - min(280px, calc(50vw - 16px))); width: min(560px, calc(100vw - 32px)); }'
+  })
+  quadro.hospedeiro.dataset.extensaoIfto = 'aviso-compras'
   const texto = document.createElement('p')
   const escrever = chave => { texto.textContent = TEXTOS[chave] }
-  const fechar = document.createElement('button')
-  fechar.textContent = '×'
-  fechar.title = 'Fechar'
-  fechar.addEventListener('click', () => hospedeiro.remove())
-  caixa.append(marca, texto, fechar)
-  raiz.append(estilo, caixa)
-  document.documentElement.append(hospedeiro)
+  quadro.corpo.append(texto)
+  document.documentElement.append(quadro.hospedeiro)
+  quadro.focar()
 
-  const esperar = ms => new Promise(pronto => setTimeout(pronto, ms))
+  // Depois de fechado, nenhuma espera termina: o fluxo para onde estava e não clica mais.
+  const esperar = ms => new Promise(pronto => setTimeout(() => { if (!parado) pronto() }, ms))
   // Passos no console (F12), para saber onde parou se o SICAF não abrir.
   const registrar = passo => console.info('[extensão IFTO] Área de Trabalho:', passo)
   // Tenta várias vezes (as páginas montam os botões aos poucos).
   async function tentar (achar, vezes = 20) {
     for (let vez = 0; vez < vezes; vez++) {
+      if (parado) return null
       const achado = achar()
       if (achado) return achado
       await esperar(500)

@@ -8,19 +8,21 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Top rules (never forget)
 
-- **Every extension window that opens over a page must be movable** (user, asked many times; saved 02/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`ExtensaoIFTO.janelaMovel.tornarMovel`); buttons stay clickable and text stays selectable. New windows: movable from the first version. Detail in `docs/padrao-visual.md`.
-- **Every extension window must look alike, in a clean style** (user, 02/12/2026): same pieces in all of them (plain checkboxes, plain lists, no large on/off buttons or framed cards), so none looks like it is from another extension. Copy an existing window's pieces; detail in `docs/padrao-visual.md`.
-- **Closing a window stops its flow** (user, 03/12/2026): the ×, Esc, "Fechar" and "Cancelar" of any extension window that started something (a search, a task saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. New windows: `aoCancelar` in `janela.abrir`; detail in `docs/padrao-visual.md`.
+- **Every extension window that opens over a page must be movable** (user, asked many times; saved 02/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`ExtensaoIFTO.janelaMovel.tornarMovel`); buttons stay clickable and text stays selectable. New windows: movable from the first version. Detail in `docs/padrao-visual-janelas.md`.
+- **Every extension window must look alike, in a clean style** (user, 02/12/2026): same pieces in all of them (plain checkboxes, plain lists, no large on/off buttons or framed cards), so none looks like it is from another extension. One frame and one colour list since v0.43.0: `criarQuadro` in `comum/quadro.js` (never own frame CSS; `npm test` fails on a colour outside the list); detail in `docs/padrao-visual-janelas.md`.
+- **Never one extension window over another; all open on the right** (user, 04/12/2026): `evitarSobreposicao` in `comum/quadro.js` moves a window to the nearest free place; every window with "Cancelar"/"Fechar" also has the × at the top. Detail in `docs/padrao-visual-janelas.md`.
+- **Closing a window stops its flow** (user, 03/12/2026): the ×, Esc, "Fechar" and "Cancelar" of any extension window that started something (a search, a task saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. New windows: `aoCancelar` in `janela.abrir`; detail in `docs/padrao-visual-janelas.md`.
 
 ## Language (12/11/2026)
 
 - **Chat replies and all `.md` docs in English** (saves tokens; plain, simple English: the user is not from IT). Choice-window questions too.
-- **Stay in Portuguese:** everything the extension shows (texts for its users), `TESTES-PENDENTES.md` (source of the GitHub test cards for the user and colleagues), `README.md`, code comments and identifiers.
+- **Stay in Portuguese:** everything the extension shows (texts for its users), `TESTES-PENDENTES.md` (source of the GitHub test cards for the user and colleagues), `README.md` and `docs/manual/`, code comments and identifiers.
 
 ## Economical reading
 
 - First command of each new session, only on the owner's computers (`git config user.name` is `gvtenberg`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
 - At the start do not read `docs/` or `TESTES-PENDENTES.md`; read only the needed part, never twice in a session. Files with several sections: "**Sections**" index on line 3 (read 5 lines, then search the title). `TESTES-PENDENTES.md`: search `### T12`; `docs/historico.md`: search the version; to resume work: "Status" in `docs/melhorias-futuras.md`.
+- **Saved pages and PDFs (`ferramentas-de-teste/`): ALWAYS read with `node scripts/ler-arquivo.js`** (user, 03/12/2026): modes `texto` (with a search term), `arvore`, `tabela`, `campos`. Read a file directly only if the script fails, and then fix the script. Detail: `docs/comandos.md`.
 - Where things are: `docs/README.md` (index); file map: `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`.
 
 ## Documentation (so another person or machine can continue)
@@ -39,7 +41,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - Head of CGOC, **not from IT**: plain language, exact commands and click paths. Ask when in doubt, with suggestions; often sends several requests in one message.
 - Big, hard-to-undo change or writing to an official system (SEI, spreadsheet): proposal + confirmation first.
-- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md`; new rules: `docs/regras/`. `README.md` = user manual (Portuguese), updated when a feature, setting or install step changes.
+- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md` (general SEI ideas: `ideias-gerais.md`); new rules: `docs/regras/`. `README.md` + `docs/manual/` = user manual (Portuguese: short README, details by subject in `docs/manual/`), updated when a feature, setting or install step changes.
 - When the user leaves: do what is decided, plan the rest, questions in blocks at the end.
 
 ## Reply after changing code
@@ -56,14 +58,14 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Version and git
 
 - Not the owner (`git config user.name` is not `gvtenberg`): read `CONTRIBUTING.md` first.
-- Version `0.MIDDLE.LAST`, only in `manifest.json` plus a line in `docs/historico.md`: the next after **master's** (`git fetch origin` + `git show origin/master:manifest.json` before the first commit of a round; a merged number is never reused). Middle +1 at the first stage of a new improvement, otherwise last +1. Docs, `.github/`, `testes/`, `package*.json` get no version.
+- Version `0.MIDDLE.LAST`, only in `manifest.json` plus a line in `docs/historico.md`: greater than **master's**, usually the next one (skipping numbers is allowed since 04/12/2026; the pull request check only refuses a version not greater than master's) (`git fetch origin` + `git show origin/master:manifest.json` before the first commit of a round; a merged number is never reused). Middle +1 at the first stage of a new improvement, otherwise last +1. Docs, `.github/`, `testes/`, `package*.json` get no version.
 - **Never commit on or push to `master`.** **No push and no pull request unless the user asks** (03/12/2026, user; wins over `programacao.md` and the commands), after testing locally with `npm run rodar-sei`. Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
 - One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits: fixes to an unpushed commit go into it (`--amend`). Format "vX.Y.Z: type: short summary"; nothing from `ferramentas-de-teste/`, keys or `.xpi`.
 - Detail (forks, renumbering, before a pull request): `docs/versao-e-git.md`.
 
 ## Commands
 
-- `npm test` · `npm run conferir` · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
+- `npm test` · `npm run conferir` · `npm run conferir-md` (size and index of the `.md` files) · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
 - `ferramentas-de-teste/` (local test and reference files) and keys/passwords (`.env.local`, GitHub secrets) **never go into git**. Never remove lines from `.gitignore` without permission.
 
 ## How it works (decided)

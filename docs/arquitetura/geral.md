@@ -1,6 +1,6 @@
 # Architecture: Background, other sites, screens, scripts and GitHub
 
-Search by file name (`grep`). Index: `../arquitetura.md`.
+Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `npm run conferir-mapa`.
 
 | File or folder | Purpose |
 | --- | --- |
@@ -19,7 +19,7 @@ Search by file name (`grep`). Index: `../arquitetura.md`.
 | `fundo/busca-ic.js` | (v0.40.0, stage 2) IC search task (`icTarefa`): one tab, one saved contract at a time; back to the list after the login (up to 3 times); "Pular", closed tab; delivers `icPronto` to the SEI tab |
 | `fundo/busca-tcu.js` | (v0.40.0, stage 2b) `tcuBuscar`: JSON and PDF of each CNPJ from the TCU public API (60 s limit each) |
 | `sites/impressao/paisagem.js` | (v0.39.0) Adds `@page { size: auto }` at the end of the page (again before printing) so the browser shows Portrait/Landscape; *.sistema.gov.br by the manifest, other sites by the background. |
-| `fundo/editor.js` | (v0.38.0, from fundo.js) Puts code into the SEI editor page (MAIN world) and runs it (`rodarNoEditor`): tables, numbering, boxes, AGU, typing, styles, auto-save, spacing, MINUTA, check, date. |
+| `fundo/editor.js` | (v0.38.0, from fundo.js) Puts code into the SEI editor page (MAIN world) and runs it (`rodarNoEditor`): tables, numbering, boxes, AGU, typing, styles, auto-save, spacing, MINUTA, check, date. v0.43.0: blank cabeçalho lines (`vaziasDoCabecalhoNoEditor`, `desfazerVaziasDoCabecalho`). |
 | `sites/simples-nacional/consulta.js` | Simples Nacional "Consulta Optantes" page (injected, v0.17.2): types the CNPJ, Consultar, notice for the site check, "Mais informações", reads the result, makes the text PDF and sends it to the background; back to the form for the next CNPJ |
 | `sites/sicaf/consulta.js` | SICAF "Situação do Fornecedor" page (injected): searches the CNPJ and catches the PDF (v0.13.0) |
 | `sites/compras/aviso.js` | Notice on Compras pages (injected): clicks "Entrar com Gov.br" (Governo card), then "SerproID" on the Gov.br login (v0.21.2; only with the `entrarComSerproId` option, v0.21.3) and, on the Área de Trabalho, opens SICAF from the user menu; says where to click when a step fails (v0.13.0; v0.17.3) |
@@ -29,9 +29,17 @@ Search by file name (`grep`). Index: `../arquitetura.md`.
 | `bibliotecas/pdfjs/` | pdf.js 6.4.299 legacy build (Mozilla, Apache-2.0, unmodified copy from npm `pdfjs-dist`): reads PDF text |
 | `icones/` | Instituto Federal mark (v0.9.5): `icone.svg` (Firefox) and `icone-16/32/48/128.png` (Chrome; drawn pixel-aligned per size, 128 with a 16 px transparent border) |
 | `scripts/empacotar-chrome.js` | `npm run empacotar-chrome`: Chrome/Edge package (folder + `.zip` in `web-ext-artifacts/chrome/`, PNG icons, no Firefox keys) |
+| `scripts/conferir-cores.js` | `npm run conferir-cores`: colours written outside the list of `comum/quadro.js` (also a test in `npm test`); `fontes/`: IBM Plex Sans (SIL OFL) for the extension's own pages |
 | `testes/` | Automated tests (`npm test`) |
 | `.github/workflows/testes.yml` and `.github/scripts/` | Test cards on GitHub: one card per new test, closes resolved ones (`testes-para-cartoes.js`); `ler-resultados.js` summarizes what the user marked (for `/testes`); `testes-pendentes.js` reads the file |
 | `.github/scripts/baixar-assinada.js` | When Mozilla answers "Version X already exists", downloads that version's already-signed `.xpi` (AMO API v5, waits up to 30 min) so `assinar.yml` publishes the Release anyway (12/11/2026) |
 | `.github/scripts/conferir-pull-request.js` | Pull request check (in `assinar.yml`, runs on every pull request, never signs): refuses an outdated fork, a version out of sequence, a reused test number or a change to `docs/claude-regras/` by anyone but the owner, with the reason in Portuguese (18/11/2026; rules in `CONTRIBUTING.md`) |
 | `.claude/` | Commands (`/planejar`, `/etapa`, `/testes`) and Claude Code permissions |
 | `.github/workflows/assinar.yml` | GitHub: on every pull request and merge tests and checks; new version: signs with Mozilla (unlisted) and publishes the `.xpi`, the Chrome `.zip` and `updates.json` in Releases (see `publicacao.md`) |
+| `fundo/folha.js` | (v0.43.0, spec `folha-encaminhamento`, stage 3) Writes the new Folha de Encaminhamento in the editor copy that the SEI opened; checks before and after; never saves or signs |
+| `sites/contratos/lista-contratos.js` | (v0.40.0, D45) Contratos.gov.br contract list opened from the SEI notice: clears the filters, searches the company CNPJ, shows the contracts found; the person chooses |
+| `sites/contratos/quadro-contratos.js` | (v0.45.0) Movable window of the contract-list pages (× stops the flow, Esc too, since v0.43.0): `abrirQuadro` |
+| `sites/contratos/mudar-ug.js` | (v0.42.0, spec `trocar-uasg-contratos`) Fallback of "Trocar UASG": opens the site's "Mudar UG" page, picks the UASG, clicks "Alterar" and goes back to the list |
+| `sites/contratos/minutas-empenho.js` | (v0.45.0) "Minutas de empenho" page: finds the empenho of the material invoice and, when the contract of type Empenho does not exist, offers the button that creates it (the site's own form; only on click) |
+| `sites/contratos/unidade-descentralizada.js` | (v0.43.0, spec `unidade-descentralizada-ic`) Checks that UASG 158336 is in the "Unidade" list of the IC form; after the person's click, adds it as decentralized unit of the contract |
+| `scripts/conferir-md.js`, `scripts/conferir-mapa.js`, `scripts/ler-arquivo.js` | `npm run conferir-md` (`.md` files too big or without index), `npm run conferir-mapa` (code files missing in this map), saved pages and PDFs reading (see `docs/comandos.md`) |

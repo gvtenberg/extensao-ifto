@@ -124,7 +124,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (simples.ehSiteDoSimples(aba.url)) {
     const tarefa = await lerTarefa()
     if (tarefa && tarefa.fase === 'simples' && idDaAba === tarefa.idAbaSicaf) {
-      await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/simples-nacional.js', 'comum/pdf-texto.js', 'sites/simples-nacional/consulta.js'])
+      await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/simples-nacional.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/simples-nacional/consulta.js'])
     }
     return
   }
@@ -148,7 +148,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   // v0.37.0 (T299): até 60 segundos depois do clique no menu da Área de Trabalho, uma página pública do SICAF
   // pode ser a de entrada (ainda preparando a sessão): espera nela em vez de voltar ao login.
   if (pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000) {
-    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/consulta.js'])
     return
   }
   if (pagina === 'acessoNegado' || pagina === 'sicafPublico') {
@@ -161,12 +161,12 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
       await gravarTarefa(tarefa)
       await navegador.tabs.update(idDaAba, { url: regras.URL_AREA_DE_TRABALHO })
     } else {
-      await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'naoAbriu' })
+      await injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'naoAbriu' })
     }
   } else if (pagina === 'login') {
     const clicar = !tarefa.cliqueiEntrar
     if (clicar) { tarefa.cliqueiEntrar = true; await gravarTarefa(tarefa) }
-    await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'login', clicar })
+    await injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'login', clicar })
   } else if (pagina === 'loginGovBr') {
     // v0.21.2 / v0.21.3: ver clicarSerproId (fundo/base.js).
     await clicarSerproId(idDaAba, tarefa, () => gravarTarefa(tarefa))
@@ -184,9 +184,9 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (areaEmAndamento.has(idDaAba)) return
     areaEmAndamento.add(idDaAba)
     // Página ainda carregando e o navegador recusou: tenta de novo quando ela terminar de abrir.
-    if (!(await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
+    if (!(await injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
   } else {
-    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/consulta.js'])
   }
 })
 

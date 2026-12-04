@@ -1,0 +1,177 @@
+// v0.43.0: Ordens Bancárias (OB) do SIAFI nos processos do SEI (Execução Financeira, CEF). Regras puras: ler o PDF
+// da OB (texto como o pdf.js entrega), nome na árvore, OB repetida, documento em branco de mesma NF e quando
+// concluir o processo. Spec: docs/specs/ordens-bancarias.md (D3 a D15).
+(function (raiz) {
+  const noNode = typeof module !== 'undefined' && module.exports
+  const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+
+  const TIPO = 'Ordem Bancária'
+
+  // O pdf.js separa as palavras com vários espaços; uma linha por linha do PDF.
+  const linhas = texto => String(texto || '').split('\n').map(linha => linha.replace(/\s+/g, ' ').trim())
+  const textoLimpo = texto => linhas(texto).join('\n')
+  // O PDF repete o cabeçalho da tela do SIAFI: vale o primeiro valor.
+  const primeiro = (texto, padrao) => ((padrao.exec(texto) || [])[1] || '').trim()
+
+  function ehOrdemBancaria (texto) {
+    const limpo = textoLimpo(texto)
+    return /CONSULTA ORDEM BANCARIA|CONSULTA-CONOB/.test(limpo) && /NUMERO ?: ?\d{4}OB\d{6}/.test(limpo)
+  }
+
+  // D3: campos da OB. null se o texto não for de uma OB do SIAFI.
+  function lerOrdemBancaria (texto) {
+    if (!ehOrdemBancaria(texto)) return null
+    const limpo = textoLimpo(texto)
+    const favorecido = primeiro(limpo, /FAVORECIDO ?: ?([^\n]+)/)
+    const documento = /^([\d./-]+)\s*-\s*(.*)$/.exec(favorecido)
+    // A observação pode quebrar a linha no meio da palavra: junta as linhas para achar NF e parcela.
+    const corrido = limpo.replace(/\n/g, ' ')
+    const parcela = /PAGAMENTO DA (\d+) ?[ªºA°]? ?(?:\([^)]*\) ?)?PARCELA/i.exec(corrido)
+    const valor = primeiro(limpo, /VALOR ?: ?([\d.]+,\d{2})/)
+    return {
+      ob: primeiro(limpo, /NUMERO ?: ?(\d{4}OB\d{6})/),
+      processo: primeiro(limpo, /PROCESSO ?: ?(\d{5}\.\d{6}\/\d{4}-\d{2})/),
+      cnpj: documento ? documento[1] : '',
+      favorecido: documento ? documento[2].trim() : favorecido,
+      // Revisão: "NF Nº 1299" também; NF sem nenhum número ("S/N") fica vazia, para nunca casar com todo documento.
+      nf: (primeiro(corrido, /PAGAMENTO DA NF ?(?:N ?[º°O.] ?)?:? ?([^,\s]+)/i).replace(/[.;:]+$/, '').match(/^.*\d.*$/) || [''])[0],
+      parcela: parcela ? parcela[1] : '',
+      valor: valor ? 'R$ ' + valor : ''
+    }
+  }
+
+  // D4: nome da empresa sem LTDA, S/A, ME... e sem a letra solta que o SIAFI corta ("EMPRESARIAL L"), quantas vezes houver.
+  const FINAIS = /^(LTDA\.?|S\/A|S\.?A\.?|ME|EPP|EIRELI|[A-Z])$/i
+  function nomeDaEmpresa (favorecido) {
+    const palavras = String(favorecido || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+    while (palavras.length > 1 && FINAIS.test(palavras[palavras.length - 1])) palavras.pop()
+    return palavras.join(' ').replace(/[\s.,;-]+$/, '')
+  }
+
+  // OB curta para as mensagens: 2026OB000670 -> 670.
+  const obCurta = ob => String(Number(String(ob || '').slice(-6)) || ob || '')
+
+  // D5: "C M S MATOS - NF 1299"; sem NF: "REF PAGAMENTO 11ª PARCELA" ou "<nome> - OB 2026OB000673"; até 50 letras.
+  function nomeNaArvore (dados) {
+    // Revisão: só o nome da empresa é encurtado; a NF ou a OB do fim nunca é cortada (é por ela que a OB é achada depois).
+    const comFim = fim => sei.nomeNaArvore(nomeDaEmpresa(dados && dados.favorecido), 50 - fim.length) + fim
+    if (dados && dados.nf) return comFim(` - NF ${dados.nf}`)
+    if (dados && dados.parcela) return sei.nomeNaArvore(`REF PAGAMENTO ${dados.parcela}ª PARCELA`)
+    return comFim(` - OB ${(dados && dados.ob) || ''}`)
+  }
+
+  // D6: mesma OB em dois arquivos ("… LTDA.pdf" e "… LTDA (2).pdf"): fica a primeira, com a nota.
+  function semRepetidas (lidas) {
+    const vistas = new Map()
+    const resultado = []
+    for (const lida of lidas || []) {
+      const chave = lida && lida.dados && lida.dados.ob
+      if (chave && vistas.has(chave)) {
+        vistas.get(chave).repetida = true
+        continue
+      }
+      if (chave) vistas.set(chave, lida)
+      resultado.push(lida)
+    }
+    return resultado.map(lida => lida.repetida ? Object.assign({}, lida, { nota: 'arquivo repetido, enviado só uma vez' }) : lida)
+  }
+
+  // D8: NF comparada só pelos números, sem zeros à esquerda ("008.724.752" = "8724752").
+  const soNumeros = texto => String(texto || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  const nfDoRotulo = rotulo => soNumeros((/\bNF\s*(?:n?[º°o.]\s*)?:?\s*([\d][\d./-]*)/i.exec(rotulo || '') || [])[1])
+  const parcelaDoRotulo = rotulo => {
+    const achado = /(\d+)\s*[ªºa°]?\s*PARCELA|PARCELA\s*(\d+)/i.exec(rotulo || '')
+    return achado ? String(Number(achado[1] || achado[2])) : ''
+  }
+  const ehOrdem = doc => String((doc && doc.rotulo) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().startsWith('ORDEM BANCARIA')
+
+  // D8: o documento é da mesma OB? Pela NF; sem NF, pela parcela, senão pelo número da OB.
+  function mesmaOrdem (doc, dados) {
+    if (!ehOrdem(doc) || !dados) return false
+    const nf = soNumeros(dados.nf)
+    if (nf) return nfDoRotulo(doc.rotulo) === nf
+    if (dados.parcela && parcelaDoRotulo(doc.rotulo) === String(Number(dados.parcela))) return true
+    const ob = String(dados.ob || '')
+    return Boolean(ob) && (doc.rotulo.includes(ob) || new RegExp(`\\bOB\\s*0*${obCurta(ob)}\\b`, 'i').test(doc.rotulo))
+  }
+
+  // D7, D8, D11: o que a árvore diz (documentos de comum/sei.js lerArvore, pastas fechadas já abertas).
+  // vazios: em branco da mesma OB que esta unidade pode alterar (falta conferir a unidade que o criou);
+  // comArquivo: Ordem Bancária da mesma OB já com arquivo.
+  function candidatos (arvore, dados) {
+    const documentos = (arvore && arvore.documentos) || []
+    const mesmas = documentos.filter(doc => mesmaOrdem(doc, dados))
+    return {
+      aberto: Boolean(arvore && arvore.processoAberto),
+      vazios: mesmas.filter(doc => doc.semConteudo && !doc.temArquivo && doc.linkAlterar),
+      comArquivo: mesmas.filter(doc => doc.temArquivo)
+    }
+  }
+
+  // D8: unidade que criou o documento (página Alterar, hdnIdUnidadeGeradoraProtocolo) = unidade atual?
+  // true / false; null se a página não tiver os dois números.
+  function criadoPorEstaUnidade (htmlAlterar, enderecoOuUnidade) {
+    const geradora = (/id="hdnIdUnidadeGeradoraProtocolo"[^>]*value="(\d+)"|value="(\d+)"[^>]*id="hdnIdUnidadeGeradoraProtocolo"/.exec(htmlAlterar || '') || []).slice(1).find(Boolean)
+    const dado = String(enderecoOuUnidade || '')
+    const atual = /^\d+$/.test(dado) ? dado : (sei.numeroDaUnidade(dado) || sei.numeroDaUnidade(htmlAlterar))
+    if (!geradora || !atual) return null
+    return geradora === atual
+  }
+
+  const numeroSei = doc => (/\((\d+)\)\s*$/.exec((doc && doc.rotulo) || '') || [])[1] || ''
+
+  // D7 a D11: decisão para uma OB. vazios: [{ doc, daUnidade }] na ordem da árvore (daUnidade de criadoPorEstaUnidade;
+  // null = não deu para conferir: não é usado, para nunca pôr o PDF num documento de outra unidade).
+  // acao: 'naoEnviar' | 'anexar' (doc em branco) | 'criar'; perguntar: texto da pergunta do D11 (modo com confirmação).
+  function decidir ({ aberto, vazios = [], comArquivo = [] }, dados) {
+    if (!aberto) return { acao: 'naoEnviar', motivo: 'O processo não está aberto nesta unidade.', avisos: [] }
+    const avisos = []
+    const daUnidade = vazios.filter(item => item.daUnidade === true)
+    for (const item of vazios.filter(item => item.daUnidade === false)) {
+      avisos.push(`O documento vazio ${numeroSei(item.doc)} foi criado por outra unidade${daUnidade.length ? '' : '; vou criar um novo'}. Peça à unidade que o criou para excluí-lo.`)
+    }
+    for (const item of vazios.filter(item => item.daUnidade !== true && item.daUnidade !== false)) {
+      avisos.push(`Não consegui conferir qual unidade criou o documento vazio ${numeroSei(item.doc)}; por segurança, ele não será usado.`)
+    }
+    if (daUnidade.length > 1) avisos.push(`Há ${daUnidade.length} documentos vazios desta OB; usei o primeiro (${numeroSei(daUnidade[0].doc)}).`)
+    const referencia = dados && dados.nf ? `da NF ${dados.nf}` : `da OB ${obCurta(dados && dados.ob)}`
+    const perguntar = comArquivo.length ? `Já existe a Ordem Bancária ${referencia} com arquivo neste processo. Incluir mesmo assim?` : ''
+    if (daUnidade.length) return { acao: 'anexar', doc: daUnidade[0].doc, avisos, perguntar }
+    return { acao: 'criar', doc: null, avisos, perguntar }
+  }
+
+  // D15: o processo só é concluído depois da última OB dele e se todas foram incluídas sem erro.
+  // paradas: [{ processo, ob, estado: 'pendente' | 'incluida' | 'erro' | 'pulada' }].
+  function podeConcluir (paradas, processo) {
+    const doProcesso = (paradas || []).filter(parada => parada.processo === processo)
+    const faltam = doProcesso.filter(parada => parada.estado !== 'incluida')
+    return { pode: doProcesso.length > 0 && !faltam.length, faltam: faltam.map(parada => obCurta(parada.ob)) }
+  }
+  // Texto do botão quando ainda falta OB: "Falta incluir a OB 670 neste processo".
+  function textoFalta (faltam) {
+    if (!faltam || !faltam.length) return ''
+    if (faltam.length === 1) return `Falta incluir a OB ${faltam[0]} neste processo`
+    return `Falta incluir as OBs ${faltam.slice(0, -1).join(', ')} e ${faltam[faltam.length - 1]} neste processo`
+  }
+
+  // D13: paradas = OBs lidas com processo. Próxima (passo 1) ou anterior (-1) a partir de posicao; -1 se não houver.
+  const ehParada = item => Boolean(item && item.dados && item.dados.processo && !item.erro)
+  function outraParada (itens, posicao, passo) {
+    for (let i = posicao + passo; i >= 0 && i < (itens || []).length; i += passo) if (ehParada(itens[i])) return i
+    return -1
+  }
+  const primeiraParada = itens => outraParada(itens, -1, 1)
+
+  // D16: uma linha por PDF no resumo.
+  function linhaDoResumo (item) {
+    const quem = item.dados && item.dados.ob ? `OB ${obCurta(item.dados.ob)}` : item.arquivo
+    if (item.erro) return `${quem}: não enviada: ${item.erro}`
+    const textos = { incluida: item.resultado || 'incluída', erro: `não enviada: ${item.resultado || 'erro no SEI'}`, naoEnviada: `não enviada: ${item.resultado || ''}`, pulada: 'pulada', pendente: 'não enviada: ainda não conferida' }
+    const nota = item.nota ? ` (${item.nota})` : ''
+    return `${quem}: ${textos[item.estado] || textos.pendente}${nota}`
+  }
+
+  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, linhaDoResumo, ehOrdemBancaria, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, soNumeros, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoFalta }
+  if (noNode) module.exports = api
+  else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
+})(globalThis)

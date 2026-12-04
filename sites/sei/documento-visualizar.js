@@ -23,7 +23,7 @@
 
   // v0.26.2: número do processo errado num documento ainda não assinado: aviso com o botão que abre o
   // editor (a correção é só no editor). Documento assinado nunca é tocado.
-  // v0.26.5: e o timbre e o rodapé (unidades do Campus Palmas), numa caixa embaixo, à esquerda.
+  // v0.26.5: e o cabeçalho e o rodapé (unidades do Campus Palmas), numa caixa embaixo, à esquerda.
   const html = document.body.innerHTML
   if (regras.estaAssinado(html)) return
   const secoes = [{ nome: 'pagina', html }]
@@ -47,10 +47,11 @@
   }
   function botaoDoEditor (caixa) {
     if (editar) caixa.botao.addEventListener('click', () => editar.click())
-    else caixa.botao.replaceWith(caixaEditor.criar('p', { className: 'aviso', textContent: 'Clique em "Editar Conteúdo" na barra do SEI para corrigir.' }))
+    else caixa.botao.replaceWith(caixaEditor.criar('p', { className: 'aviso', textContent: 'Para corrigir, clique em "Editar Conteúdo" na barra do SEI.' }))
   }
-  function avisoDaPagina (nome, texto, linhas) {
-    const caixa = caixaEditor.criarCaixa(nome, texto, 'Abrir o editor para corrigir')
+  // v0.43.0: o botão diz o que corrigir (os avisos mostram só o botão; a explicação fica no (?)).
+  function avisoDaPagina (nome, texto, linhas, rotulo) {
+    const caixa = caixaEditor.criarCaixa(nome, texto, rotulo)
     const lista = caixaEditor.criar('ul')
     for (const linha of linhas) lista.append(caixaEditor.criar('li', { textContent: linha }))
     caixa.botao.before(lista)
@@ -59,7 +60,7 @@
   if (configuracoes.conferirProcesso) {
     const processo = regras.conferirProcesso(secoes)
     if (processo && !processo.certo) {
-      const caixa = caixaEditor.criarCaixa('conferir-processo', regras.avisoDoProcesso(processo), 'Abrir o editor para corrigir')
+      const caixa = caixaEditor.criarCaixa('conferir-processo', regras.avisoDoProcesso(processo), 'Corrigir número do processo no editor')
       botaoDoEditor(caixa)
     }
   }
@@ -67,7 +68,7 @@
   if (configuracoes.conferirData && globalThis.ExtensaoIFTO.dataDocumento) {
     const data = globalThis.ExtensaoIFTO.dataDocumento.conferirData(secoes, new Date())
     if (data && !data.certo) {
-      avisoDaPagina('conferir-data', 'Confira a data do documento:', data.problemas)
+      avisoDaPagina('conferir-data', 'A data do documento precisa de correção:', data.problemas, 'Corrigir data no editor')
     }
   }
   // v0.35.2: "Campus"/"Campi" sem itálico (toda unidade). Só o texto do documento: os comentários do SEI ficam de fora.
@@ -76,22 +77,22 @@
     const italico = regras.conferirItalico([{ nome: 'pagina', html: conteudos.length ? conteudos.join('') : html }])
     if (!italico.certo) {
       const trechos = italico.quantos > italico.trechos.length ? [...italico.trechos, '…'] : italico.trechos
-      avisoDaPagina('conferir-italico', regras.avisoDoItalico(italico), trechos)
+      avisoDaPagina('conferir-italico', regras.avisoDoItalico(italico), trechos, 'Colocar "Campus" em itálico no editor')
     }
   }
-  if (!configuracoes.conferirTimbre && !configuracoes.conferirRodape && !configuracoes.conferirCargo) return
+  if (!configuracoes.conferirCabecalho && !configuracoes.conferirRodape && !configuracoes.conferirCargo) return
   const sigla = regras.siglaDaUnidade(await caixaEditor.unidadeAberta())
   if (!regras.ehUnidadePalmas(sigla)) return
   // v0.35.2: cargo da diretora-geral (só na Direção-geral).
   const cargo = configuracoes.conferirCargo ? regras.conferirCargo(secoes, sigla, configuracoes.cargosPorUnidade) : null
-  if (cargo && !cargo.certo && !editorAberto) avisoDaPagina('conferir-cargo', 'Confira o cargo da diretora-geral:', cargo.problemas)
+  if (cargo && !cargo.certo && !editorAberto) avisoDaPagina('conferir-cargo', 'O cargo da diretora-geral precisa de correção:', cargo.problemas, 'Corrigir cargo no editor')
   const unidade = regras.acharUnidade(configuracoes.unidades, sigla)
-  const timbre = configuracoes.conferirTimbre ? regras.conferirTimbre(secoes, unidade, sigla) : null
+  const cabecalho = configuracoes.conferirCabecalho ? regras.conferirCabecalho(secoes, unidade, sigla) : null
   const rodape = configuracoes.conferirRodape ? regras.conferirRodape(secoes, unidade) : null
   // O editor pode ter sido aberto enquanto a extensão lia a unidade.
   if (editorAberto) return
-  const avisos = [...(timbre && !timbre.certo ? regras.avisosDoTimbre(timbre) : []), ...(rodape && !rodape.certo ? rodape.avisos : [])]
+  const avisos = [...(cabecalho && !cabecalho.certo ? regras.avisosDoCabecalho(cabecalho) : []), ...(rodape && !rodape.certo ? rodape.avisos : [])]
   if (!avisos.length) return
-  const partes = [timbre && !timbre.certo && 'o timbre', rodape && !rodape.certo && 'o rodapé'].filter(Boolean).join(' e ')
-  avisoDaPagina('conferir-timbre', `Confira ${partes} desta unidade (${sigla}):`, avisos)
+  const partes = [cabecalho && !cabecalho.certo && 'cabeçalho', rodape && !rodape.certo && 'rodapé'].filter(Boolean).join(' e ')
+  avisoDaPagina('conferir-cabecalho', `O ${partes} não confere com os dados da unidade ${sigla}:`, avisos, `Corrigir ${partes} no editor`)
 })()

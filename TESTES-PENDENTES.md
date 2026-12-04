@@ -976,3 +976,220 @@ E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (a
 ### T402 – Cópia das configurações dentro de Geral (v0.47.3)
 F: Clique no ícone da extensão > Configurações. Veja o menu da esquerda e o grupo Geral. Em "Cópia das configurações", clique em "Baixar cópia das configurações" e depois em "Escolher o arquivo…" e carregue o arquivo baixado.
 E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo depois de "Dados da extensão", aparece o quadro "Cópia das configurações" com as partes "Baixar cópia" e "Carregar cópia". Baixar e carregar funcionam como antes.
+
+### T403 – CNPJ selecionado no ateste de materiais procura o empenho no Contratos (v0.42.1)
+F: No SEI, abra o processo 23236.023830/2025-11 e o documento "Ateste Fatura Materiais 3384848". Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no texto do ateste e, na janela da extensão, clique no botão para abrir o Contratos.gov.br.
+E: O aviso diz "Nota 3626 (material): … procura o contrato do tipo Empenho 2026NE174 …". No Contratos.gov.br, a extensão pesquisa 2026NE000174 (não o CNPJ). O console mostra "Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar o empenho 2026NE174 (nota de material)".
+
+### T404 – Chave da NF-e e Consulta do Simples em pasta fechada (v0.42.1)
+F: No SEI, abra o processo 23236.023830/2025-11 (nota 3.626 da HM, ateste 3384848 na Pasta IX). Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no ateste e siga até a tela do Instrumento de Cobrança no Contratos.gov.br. Não salve.
+E: O campo da chave de acesso vem preenchido com 42260914159957000602550010000036261444817420. Não aparece mais o aviso da Consulta "A A ROCHA": "Optante pelo Simples" vem "Não" lido da "Consulta Simples Nacional HM COMERCIO IMPORTACAO E (3385630)". O console mostra "a nota não está na pasta aberta: procurando nas pastas de antes".
+
+### T405 – Contrato que já tem a UG 158336 continua igual (v0.43.0)
+F: No SEI, abra um processo de nota com contrato salvo que já tem a UG 158336 (por exemplo 23236.010039/2022-91) e clique no botão "Instrumento de Cobrança" até abrir a tela de cadastro no Contratos.gov.br. Abra o console (F12 > Console). Não salve.
+E: A extensão preenche o cadastro como antes, sem aviso de unidade. O console mostra "Extensão IFTO: unidade descentralizada: contrato … UASG 158336 está nela".
+
+### T406 – Adicionar a UG 158336 ao contrato e preencher o cadastro (Crítico) (v0.43.0)
+F: No SEI, abra o processo 23236.023830/2025-11 (nota de material, contrato do tipo Empenho 1086787, sem a UG 158336) e siga até a tela de cadastro do Instrumento de Cobrança. Abra o console (F12 > Console). Confira que nenhum campo foi preenchido e que a janela da extensão mostra o aviso vermelho, o link "Ver as unidades descentralizadas do contrato" e o botão "Adicionar a UG 158336 a este contrato". Clique no botão. Não salve o cadastro.
+E: O botão mostra "Adicionando…"; depois a página recarrega sozinha e a extensão preenche o cadastro, com "158336 - IFTO/CAMPUS PALMAS" em Unidade e o PDF anexado. No link, o contrato passa a ter a UG 158336 (e nenhuma outra mudança). O console mostra as linhas "Extensão IFTO: unidade descentralizada:" com o código 9298, a resposta do envio e "está na lista Unidade". Se der errado, a janela diz o motivo em vermelho e a página não recarrega. Teste também: abra de novo num contrato sem a UG e clique em "Fechar" (ou Esc): a janela some e a extensão não faz mais nada nessa tela.
+
+### T407 – Lista de contratos avisa que falta a UG 158336 (v0.43.0)
+F: No SEI, numa nota de material cujo contrato do tipo Empenho ainda não tem a UG 158336, clique em "Abrir Contratos.gov.br". Na janela da extensão na lista de contratos, escolha o contrato do tipo Empenho. Abra o console (F12 > Console).
+E: A janela mostra "Conferindo o contrato…" e depois "Falta a UG no contrato" com o link e o botão "Adicionar a UG 158336 a este contrato". Ao clicar, a extensão cadastra a UG, confere e segue para o cadastro ("Abrindo o cadastro…"). Num contrato que já tem a UG, segue direto para o cadastro. O × fecha a janela e para tudo.
+
+## Avisos curtos no editor, data com zero e cabeçalho (v0.43.0)
+> Entre no SEI com a extensão na versão 0.43.0, com todas as opções de "Documentos do SEI" ligadas, numa unidade do Campus Palmas. Use documentos de teste não assinados.
+
+### T408 – Data com zero antes do dia é aceita (v0.43.0)
+F: Num documento de teste não assinado, escreva a data de hoje com o zero antes do dia, como o SEI faz (ex.: "Palmas, 03 de dezembro de 2026."), salve e abra o editor. Depois troque por "Palmas, 3 de dezembro de 2026.", salve e abra de novo.
+E: Nas duas vezes não aparece aviso da data. Com uma data de outro dia (ex.: "Palmas, 2 de dezembro de 2026."), o aviso mostra o botão "Corrigir data para 03 de dezembro de 2026" e, ao clicar, a data fica "Palmas, 03 de dezembro de 2026.".
+
+### T409 – Avisos curtos com o botão (?) (v0.43.0)
+F: Abra no editor um documento com vários problemas (data antiga, número do processo errado, partes grudadas). Clique no (?) de um aviso e depois de novo.
+E: A janela de avisos ficou mais estreita; cada aviso mostra só o botão com o que ele faz (ex.: "Corrigir data para …", "Corrigir processo para …", "Desfazer espaçamento automático entre seções"), quase sempre numa linha só. O (?) mostra a explicação e a esconde no segundo clique; ao abrir outro documento, as explicações começam escondidas.
+
+### T410 – Linhas em branco do cabeçalho saem sozinhas (v0.43.0)
+F: Num documento de teste, ponha uma linha em branco entre duas linhas do cabeçalho (abaixo do brasão), salve e abra o editor de novo. Abra o console (F12 > Console).
+E: A linha em branco já sumiu, sem clique; a janela de avisos mostra "Desfazer remoção de linhas em branco no cabeçalho". O brasão continua no lugar e o espaçamento automático continua certo. O console mostra "Extensão IFTO: linhas em branco tiradas do cabeçalho: 1".
+
+### T411 – Desfazer a remoção das linhas em branco do cabeçalho (v0.43.0)
+F: No mesmo documento do T410, clique em "Desfazer remoção de linhas em branco no cabeçalho" e feche o editor sem salvar.
+E: A linha em branco volta ao cabeçalho e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
+
+### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
+F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
+E: Em nenhum lugar aparece "timbre": a opção se chama "Cabeçalho (unidades do Campus Palmas)" e continua como estava antes (ligada ou desligada). O aviso mostra "Corrigir cabeçalho" e, se for o caso, "Guardar este cabeçalho como padrão da unidade …".
+
+## Contrato do tipo Empenho e unidades no comprasnet (v0.43.0)
+
+### T413 – Contrato do tipo Empenho nunca pergunta "Salvar este contrato?" (v0.43.0)
+F: No Contratos.gov.br, abra por conta própria (sem clicar no SEI) a tela "Cadastrar instrumento de cobrança" de um contrato do tipo Empenho (número como 2026NE000105). Abra o console (F12 > Console). Depois, abra a mesma tela de um contrato comum que ainda não está salvo.
+E: No contrato do tipo Empenho, a janela "Salvar este contrato?" não aparece e o console mostra "Extensão IFTO: contrato … é do tipo Empenho: não pergunto se deve ser salvo.". No contrato comum, a janela aparece como antes.
+
+### T414 – Contrato do tipo Empenho: só o da UG 158336 vira botão (v0.43.0)
+F: No SEI, numa nota de material ("Ateste Fatura Materiais"), clique em "Abrir Contratos.gov.br". Abra o console (F12 > Console).
+E: A lista do site passa a mostrar a coluna "Unidade Gestora Origem do Contrato" sozinha, sem o menu "Visibilidade da coluna" abrir na tela. A janela da extensão mostra como botão só o contrato do empenho e da empresa com "158336 - IFTO/CAMPUS PALMAS". O console mostra "Extensão IFTO: contrato do tipo Empenho: coluna Unidade Gestora Origem do Contrato pelo código do site: ligada" e quantos contratos são da UG 158336 e de outras unidades.
+
+### T415 – Botão "Mostrar contratos de outras unidades" (v0.43.0)
+F: Repita o T414 com um empenho cujo número e empresa também existam em contrato de outra unidade do IFTO (raro; se não houver, marque como não testado).
+E: A janela mostra "Mostrar contratos de outras unidades (n)". Ao clicar, aparecem esses contratos, com "UG" e o código da unidade no botão, e um aviso vermelho para usar só se o empenho foi mesmo feito por outra unidade para o Campus Palmas.
+
+### T416 – Um só contrato do tipo Empenho da UG 158336 abre o cadastro do IC sozinho (v0.43.0)
+F: No SEI, numa nota de material ("Ateste Fatura Materiais") cujo empenho já é contrato do tipo Empenho, clique em "Abrir Contratos.gov.br". Abra o console (F12 > Console).
+E: Sem nenhum clique, a janela da extensão mostra "Conferindo o contrato…" e depois abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O console mostra "um só contrato da UG 158336 (…): abrindo o cadastro do IC sem esperar o clique". Se faltar a UG no contrato, aparece o botão "Adicionar a UG 158336 a este contrato", como antes.
+
+### T417 – Botão "–" recolhe as janelas grandes do Contratos.gov.br (v0.43.0)
+F: Abra pelo SEI o cadastro do Instrumento de Cobrança (janela da extensão no canto de baixo, à esquerda) e clique no "–" do topo. Clique de novo. Faça o mesmo na janela da lista de contratos e na de "Minutas de empenho".
+E: No primeiro clique, a janela fica só com o topo (selo "Extensão IFTO", título e botões). No segundo, volta inteira. Ela continua podendo ser arrastada, e o × continua parando e fechando.
+
+### T418 – PDF anexado a um documento que já existia abre sozinho (v0.43.0)
+F: No processo 23236.023830/2025-11 (ou outro com um "Anexo" sem PDF numa pasta fechada), use o "Instrumento de Cobrança" do SEI e clique em "Pôr o PDF no Anexo". Abra o console (F12 > Console).
+E: Depois de incluir, o documento que recebeu o PDF abre à direita, mesmo estando numa pasta fechada. O console mostra "Extensão IFTO: abrir o documento incluído: … aberto pelo link da árvore".
+
+### T419 – CNPJ selecionado no ateste reconhece Sicaf e Consulta com o nome abreviado (v0.43.0)
+F: No processo 23236.023830/2025-11, abra o "Ateste Fatura Materiais 3388446" (duas notas da ARNOU ARAUJO ROCHA), selecione o CNPJ da empresa e abra o console (F12 > Console).
+E: A janela mostra que o Sicaf e a Consulta do Simples já estão no processo ("Sicaf A A ROCHA LTDA" e "Consulta Simples Nacional A A ROCHA LTDA"). O console mostra "Extensão IFTO: CNPJ selecionado: documento … · empresa … · Sicaf: Sicaf A A ROCHA LTDA (3400023) · Consulta do Simples: Consulta Simples Nacional A A ROCHA LTDA (3400024)". Se não funcionar, copie essa linha do console.
+
+### T420 – Ateste com duas notas: cada nota procura o seu empenho (v0.43.0)
+F: No processo 23236.023830/2025-11, abra o "Ateste Fatura Materiais 3388446" e selecione o CNPJ 29.524.989/0001-14.
+E: A janela mostra "Nota 2195 (material): … contrato do tipo Empenho 2026NE167 …" e "Nota 2190 (material): … contrato do tipo Empenho 2026NE171 …". Ao clicar em "Abrir Contratos.gov.br" da nota 2190, a extensão pesquisa 2026NE171.
+
+### T421 – Ateste e nota de material sem empenho: a janela pede o empenho (v0.43.0)
+F: Num processo com um "Ateste Fatura Materiais" sem a linha "Nota de Empenho" e uma nota de material (DANFE) que também não traz o empenho, selecione o CNPJ da empresa no ateste. Abra o console (F12 > Console). (Se não houver um caso real, marque como não testado.)
+E: O aviso da nota diz que nem o ateste nem a nota trazem o empenho e mostra um campo "Empenho (ex.: 2026NE167)" antes de "Abrir Contratos.gov.br". Sem digitar, ou digitando algo fora do formato, aparece em vermelho "Digite o empenho no formato 2026NE167." e nada abre. Com o empenho certo, o Contratos.gov.br abre e procura esse empenho. Nota de serviço (NFS-e) ou ateste de serviço continuam procurando pelo CNPJ, sem o campo.
+
+### T422 – IC de nota de material em PDF só com imagem (Crítico) (v0.43.0)
+F: No processo 23236.023830/2025-11, selecione o CNPJ no "Ateste Fatura Materiais" 3388446 (notas 2195 e 2190, PDFs só com imagem) e siga até o cadastro do Instrumento de Cobrança da nota 2195. Abra o console nas duas páginas (F12 > Console). Não salve o cadastro.
+E: No console do SEI aparece "o PDF da nota foi baixado, mas é só imagem (sem texto)". No cadastro: Tipo de Instrumento "Nota Fiscal Eletrônica"; valor R$ 273,70 (o da nota 2195 no ateste) no empenho e na referência; a quantidade e o valor unitário ficam como o site pôs (2 × R$ 136,85), com aviso amarelo para conferir, nunca trocados por 1; o país de fabricação fica para você escolher (sem "Não se aplica"); "Optante pelo Simples" vem da Consulta do processo, sem o aviso "não encontrei na Consulta nem na nota". Data de emissão e mês de referência ficam em vermelho com o aviso de que o PDF é só imagem.
+
+### T423 – Nota de serviço continua com quantidade 1 e "Não se aplica" (v0.43.0)
+F: Cadastre pelo SEI o Instrumento de Cobrança de uma nota de serviço (NFS-e) de contrato salvo. Não salve.
+E: Como antes: quantidade 1, valor unitário = valor da nota, país "Não se aplica". O valor do empenho continua certo mesmo quando o site demora a mostrar o subelemento.
+
+### T424 – Empenho já substitutivo: botão "Criar contrato do tipo Empenho" nas Minutas de empenho (Crítico) (v0.43.0)
+F: Com um ateste de material cujo empenho já é substitutivo de contrato mas ainda não virou contrato (ex.: 2026NE000103, PLUS SPORT), siga pelo SEI até a lista de contratos do Contratos.gov.br. Abra o console (F12 > Console) em cada página. Se a extensão levar à página "Minutas de empenho", confira a linha destacada e clique em "Criar contrato do tipo Empenho" (isso grava no site: só clique se o empenho for mesmo para virar contrato).
+E: Na lista, o console mostra "janela de minutas substitutivas: … · empenhos da janela: …" (copie essa linha se o empenho não for achado). Se o empenho estiver na janela do site, ela abre com ele marcado, como antes. Nas Minutas de empenho, a janela da extensão não pede mais para remover e definir de novo: mostra o botão "Criar contrato do tipo Empenho"; o console mostra "minuta 7240631 · chave do site lida" e, no clique, "criando o contrato do tipo Empenho pela minuta 7240631". O site cria o contrato e abre a lista de contratos; a extensão acha o contrato, confere se a UG 158336 está como unidade descentralizada (oferece o botão para cadastrá-la, se faltar) e abre o cadastro do Instrumento de Cobrança.
+
+### T425 – Empenho ainda não substitutivo: definir e depois criar o contrato (v0.43.0)
+F: Com um empenho de material que ainda não é substitutivo de contrato, siga até a página "Minutas de empenho" e clique em "Definir substitutivo de contrato" (destacado). (Se não houver um caso real, marque como não testado.)
+E: Depois que o site marca o empenho, a janela da extensão mostra o botão "Criar contrato do tipo Empenho" (se não mostrar, "Procurar novamente" o faz aparecer). Fechar a janela (×) para tudo, como antes.
+
+### T426 – Empenho no CNPJ de outra empresa: aviso amarelo e "seguir mesmo assim" (Crítico) (v0.43.0)
+F: Com a nota 9852 (empresa que incorporou a PLUS SPORT, CNPJ 19.444.651/…), selecione o CNPJ no ateste do empenho 2026NE103 e siga até a lista de contratos do Contratos.gov.br. Abra o console (F12 > Console). Não salve o cadastro do Instrumento de Cobrança.
+E: A janela mostra "O empenho é de outra empresa", com o aviso amarelo "O contrato do tipo Empenho 2026NE000103 da UG 158336 existe, mas é de outra empresa: 34.386.298/0001-31 – PLUS SPORT… A nota é do CNPJ 19.444.651/…" e o botão amarelo "É este empenho, seguir mesmo assim (34.386.298/0001-31)". Os contratos 2026NE000103 de Colinas e Araguatins não aparecem. O console mostra "o empenho 2026NE000103 da UG 158336 é contrato de outro CNPJ: …". Nada segue sem o clique. Ao clicar, a extensão confere a UG 158336 no contrato: como ela falta, mostra o botão para cadastrá-la como unidade descentralizada; depois de cadastrar, abre o cadastro do Instrumento de Cobrança preenchido com a nota. Repita com a outra nota da mesma empresa.
+
+### T427 – Documento incluído pela extensão abre à direita, também o documento em branco que já estava na árvore (v0.43.0)
+F: Num processo de pagamento com um Anexo em branco da nota, use "Pôr o PDF no Anexo" do Instrumento de Cobrança, com o Anexo em branco aberto à direita. Abra o console (F12 > Console). Repita incluindo dois arquivos de uma vez (arrastar arquivos) e criando uma peça pelo Compras IFTO.
+E: Depois de incluir, a árvore recarrega e o SEI mostra à direita o Anexo que recebeu o PDF (não o último documento da árvore), mesmo numa pasta fechada. Com dois arquivos, abre o primeiro incluído. No Compras IFTO, abre o documento criado. O console mostra "Extensão IFTO: abrir o documento incluído: …" com o número do documento aberto. Repita com o Anexo em branco numa pasta (volume) fechada do processo: a extensão abre a pasta sozinha, mostra o Anexo à direita e o console diz "está na pasta N, que vou abrir".
+
+### T429 – Aviso de empenho de outra empresa mostra também o nome da empresa da nota (v0.43.0)
+F: Repita o T426 (nota da K.S. ARTIGOS ESPORTIVOS, empenho 2026NE104): no SEI, clique em "Abrir Contratos.gov.br" no aviso do Instrumento de Cobrança. Abra o console (F12 > Console). Não salve o cadastro.
+E: O aviso amarelo termina com "A nota é do CNPJ 19.444.651/0001-07 – K.S. ARTIGOS ESPORTIVOS LTDA." (o nome como aparece no Sicaf). O console mostra "nome da empresa da nota: recebido do SEI".
+
+### T430 – Aviso do Instrumento de Cobrança: empenho em negrito, de onde veio e se foi conferido na nota fiscal (v0.43.0)
+F: Selecione o CNPJ 19.444.651/0001-07 e peça o Instrumento de Cobrança da nota 9853 (o ateste não traz o empenho; a nota traz o 2026NE104). Abra o console (F12 > Console). Depois, uma nota de material cujo ateste traz o empenho (e, se houver, uma em que o ateste e a nota fiscal trazem empenhos diferentes).
+E: Aviso em linhas curtas, com negrito: "Nota fiscal **9853** (material)" / "Empenho **2026NE104**, tirado **da nota fiscal**" / "**Não conferido**: o ateste não traz o empenho." / "A extensão procura este empenho no Contratos.gov.br e você confirma." e o botão. Ateste e nota iguais: "tirado **do ateste**" e "**Conferido**: a nota fiscal traz o mesmo empenho." Diferentes: "**Atenção**: a nota fiscal traz outro empenho: **…**. Confira qual é o certo antes de seguir." O console mostra "empenho no ateste: … · empenhos na nota: … · conferido: …".
+
+### T431 – Instrumento de Cobrança lê a nota com outro número no nome do SEI (v0.43.0)
+F: No processo 23236.021491/2026-10, selecione o CNPJ no "Ateste Fatura Materiais 3400587" e peça o Instrumento de Cobrança da nota 7.921.421 (no SEI o nome da nota está "Nota fiscal Nº: 007.921.42"). Abra o console (F12 > Console).
+E: O cadastro vem com Dt. Emissão, Referência, o PDF da nota e o optante preenchidos (o Empenho continua para escolher: há dois de 2026). Em "Confira" aparece: "não consegui achar a nota pelo número do ateste (7921421): usei "Nota fiscal Nº: 007.921.42 …", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste". O console do SEI mostra "a nota 7921421 do ateste não está na árvore com esse número; usei a nota logo antes do ateste".
+F: Se a consulta do Simples Nacional der erro no site da Receita, olhe o aviso na janela da extensão no SEI.
+E: A mensagem do site aparece uma vez só, sem o "×" na frente.
+
+### T432 – Instrumento de Cobrança: valor do ateste sem ponto de milhar (v0.43.0)
+F: No processo 23236.021491/2026-10, selecione o CNPJ no "Ateste Fatura Materiais 3400587", peça o Instrumento de Cobrança da nota 7.921.421, escolha o item e o empenho e clique em criar.
+E: Não aparece o aviso "Confira antes de criar … (a nota é R$ 391,80)": o valor da nota é R$ 4.391,80, igual ao do item e do empenho.
+
+### T433 – Simples Nacional fora do ar: mensagem clara na janela da extensão (v0.43.0)
+F: Quando o site do Simples Nacional mostrar "Ocorreu um erro ao tentar consultar o CNPJ.", peça no SEI a busca do SICAF e do Simples Nacional de uma empresa (ou peça o Instrumento de Cobrança, que também consulta o Simples).
+E: Na janela da extensão aparece "Simples Nacional: o site está com problema e não fez a consulta (ele respondeu: "Ocorreu um erro ao tentar consultar o CNPJ."). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde." O console da aba do Simples Nacional mostra "Extensão IFTO: Simples Nacional recusou a consulta do CNPJ … - mensagem do site: …".
+
+### T434 – Sicaf e Consulta do TCU reconhecidos com o nome da empresa escrito errado no ateste (v0.43.0)
+F: No processo 23236.021489/2026-32, abra a pasta I, selecione o CNPJ no "Ateste Fatura Materiais 3400591" (empresa escrita "ASSOCIAO DOS AGRICULTORES…") e clique para inserir os documentos.
+E: A extensão reconhece que o processo já tem o "Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E (3400868)" e a "Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES (3400869)" e não pede para inseri-los de novo.
+
+## Ordens Bancárias (CEF; testes feitos na CGOC)
+> antes de testar: os PDFs de exemplo estão em ferramentas-de-teste/documentos-externos-sei/ (no computador de desenvolvimento). Os testes são na CGOC: o processo 23236.019425/2022-48 precisa estar aberto na CGOC (OBs 627 e 670 são dele).
+
+### T435 – Ordens Bancárias: botão, janela e leitura dos PDFs (v0.43.0)
+F: Na CGOC, em Configurações › Execução Financeira, marque "Sempre ligada". No SEI, clique em "Ordens Bancárias" na caixa IFTO, depois em "Escolher arquivos" e escolha os 11 PDFs de exemplo (ou arraste-os para a janela). Abra o console (F12 > Console).
+E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). As OBs 638 e 671 aparecem uma vez só, com "arquivo repetido, enviado só uma vez"; botão "Começar (9)". A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
+
+### T436 – Ordens Bancárias: ligada só onde escolhido, e o × apaga a lista (v0.43.0)
+F: Em Configurações › Execução Financeira, marque "Automática (só na CEF)" e recarregue o SEI (F5) na CGOC. Depois marque "Sempre ligada", recarregue, escolha 2 PDFs, feche a janela no × e clique de novo em "Ordens Bancárias".
+E: Com "Automática", a CGOC não mostra o botão. Com "Sempre ligada", mostra. Depois do ×, a janela abre vazia.
+
+### T437 – Ordens Bancárias: conferir cada processo sem incluir (v0.43.0)
+F: Na CGOC, ponha os 11 PDFs, clique em "Começar" e passe pelas OBs com "Pular" e "Anterior", sem clicar em "Incluir". Console aberto.
+E: O processo de cada OB abre sozinho e a janela volta depois de a página recarregar. Processos que não estão abertos na CGOC: em vermelho "O processo não está aberto nesta unidade." No 23236.019425/2022-48, a OB 627 avisa que já existe a Ordem Bancária da NF 1299 com arquivo. Console: "Extensão IFTO: Ordens Bancárias: conferência: …".
+
+### T438 – Ordens Bancárias: documento vazio criado por outra unidade (v0.43.0)
+F: Na CGOC, ponha só o PDF da OB 670 (NF 1301, processo 23236.019425/2022-48) e clique em "Começar". Não clique em "Incluir".
+E: Aviso amarelo "O documento vazio 3400572 foi criado por outra unidade; vou criar um novo. Peça à unidade que o criou para excluí-lo." e a janela diz que vai criar um documento novo (o vazio é da CEF).
+
+### T439 – Ordens Bancárias: incluir no documento vazio da unidade e em documento novo (v0.43.0) (Crítico)
+> antes: no 23236.019425/2022-48, na CGOC, crie pelo SEI um documento externo vazio (Incluir Documento › Externo, tipo "Ordem Bancária", Nome na Árvore "C M S MATOS - NF 1301", sem arquivo) e anote o número dele.
+F: Ponha o PDF da OB 670 e clique em "Começar" e em "Incluir". Depois ponha o PDF da OB 627, clique em "Começar", em "Incluir" e em "OK" na pergunta. Vá até o fim. Console aberto.
+E: OB 670: a janela usa o vazio que você criou (avisa do 3400572 da CEF); o PDF entra nele, o nome e a data não mudam, e ele abre à direita ("Pronto: incluída no documento vazio …"). OB 627: nasce a "Ordem Bancária C M S MATOS - NF 1299" com data de hoje, Nato-digital e Público, e abre à direita ("Pronto: criada (…)"). No fim, o resumo por processo; "Fechar" apaga a lista. Depois exclua no SEI o documento repetido da NF 1299.
+
+### T440 – Ordens Bancárias: OB que já tem arquivo no processo (v0.43.0)
+F: Na CGOC, ponha o PDF da OB 627 (a NF 1299 já tem Ordem Bancária com arquivo no 23236.019425/2022-48), clique em "Começar" e em "Incluir"; na pergunta, clique em "Cancelar".
+E: A janela avisa que já existe a Ordem Bancária da NF 1299 com arquivo; o "Incluir" pergunta "Já existe a Ordem Bancária da NF 1299 com arquivo neste processo. Incluir mesmo assim?" e "Cancelar" não inclui nada.
+
+## Quadro único e cores (v0.43.0)
+
+### T441 – Configurações e janela do ícone: fonte e contorno do teclado (v0.43.0)
+F: Abra a janela do ícone da extensão e as Configurações; aperte Tab algumas vezes.
+E: Os textos aparecem na fonte IBM Plex Sans (letras iguais às do sistema de orçamento); cada botão ou caixa que recebe o Tab ganha um contorno verde; nada mudou de lugar.
+
+### T442 – Janelas do SICAF e do Instrumento de Cobrança com o quadro novo (v0.43.0)
+F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e depois o Instrumento de Cobrança; em cada janela arraste pelo título, clique no "–", aperte Tab e depois Esc.
+E: As duas janelas têm borda verde fina, cantos arredondados, etiqueta "IFTO", "–" e "×" à direita e só um botão verde cheio; arrastam pelo título; o "–" deixa só o título; o Tab mostra contorno verde; o Esc fecha e para a busca.
+
+### T443 – Notas, peças e arquivos em lista simples (v0.43.0)
+F: Abra "N notas sem SICAF ou Simples", a lista de peças do Compras IFTO e a janela de arrastar arquivos; clique numa linha de nota.
+E: Os itens aparecem um embaixo do outro, separados só por uma linha fina, sem moldura em volta de cada um; o clique na linha da nota ainda marca e desmarca.
+
+### T444 – Caixa de avisos do editor e painel de revisão com o quadro novo (v0.43.0)
+F: Abra no editor do SEI um documento com aviso da extensão (ex.: data antiga) e, num documento com números digitados, abra o painel de revisão; aperte Tab e Esc no painel.
+E: A caixa de avisos e o painel têm borda verde fina, etiqueta "IFTO" e "×"; na caixa de avisos todos os botões têm só contorno verde (nenhum verde cheio); o painel arrasta pelo título, o "–" recolhe e o Esc fecha sem mudar o texto.
+
+### T445 – "Assinar mesmo assim?" e lista de assinaturas (v0.43.0)
+F: Na Direção-geral, cole uma lista de assinaturas, arraste o painel para outro lugar e recarregue a página; depois tente assinar um documento com o número do processo errado.
+E: O painel tem borda verde fina e topo branco com "IFTO", volta no lugar onde foi deixado; a pergunta abre num quadro igual às outras janelas, com a frase numa faixa amarela, e o Esc ou o × não assinam.
+
+### T446 – Avisos do formulário "Incluir Documento" em amarelo (v0.43.0)
+F: Inclua um documento externo no SEI (ou duplique um documento) e veja os avisos no alto do formulário.
+E: Os avisos do que a extensão fez ("data de hoje marcada", "nível de acesso Público"…) aparecem em faixa amarela; os de erro continuam vermelhos; a barra da extensão e o item "IFTO" do menu do documento têm a mesma etiqueta das janelas.
+
+### T447 – Avisos no SICAF, Simples Nacional e Compras.gov.br com o quadro novo (v0.43.0)
+F: Num processo da CGOC, busque o SICAF e o Simples de uma nota; nas abas que a extensão abrir, arraste o aviso pelo título e depois aperte o ×.
+E: Os avisos ("Busca do SICAF", "Consulta do SICAF", "Consulta do Simples Nacional") têm o mesmo quadro das janelas do SEI, arrastam pelo título, e o × para a busca (a extensão não clica mais na página).
+
+### T448 – Janelas do Contratos.gov.br com o quadro novo (v0.43.0)
+F: Abra o Instrumento de Cobrança de uma nota até a lista de contratos e até a tela de cadastro; em cada janela da extensão, arraste pelo título e use o "–".
+E: "Procurando no Contratos.gov.br", "Salvar este contrato?" e "Preenchendo o cadastro…" têm o mesmo quadro das outras janelas, com "IFTO", "–" e "×"; o × e o Esc param o fluxo como antes; só um botão verde cheio em cada janela.
+
+### T449 – Janela do ícone e Configurações: um botão verde e "Apagar" em vermelho (v0.43.0)
+F: Abra a janela do ícone da extensão; depois, nas Configurações > Geral, desça até o fim.
+E: Na janela do ícone, "Configurações" é botão branco com contorno (sem verde cheio); nas Configurações, "Cópia das configurações" vem antes de "Dados da extensão" e o botão "Apagar todos os dados da extensão" tem contorno vermelho.
+
+### T450 – Janelas da extensão nunca uma sobre a outra, todas à direita (v0.43.0)
+F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois arraste uma janela por cima da outra e solte.
+E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; a janela solta sobre outra vai sozinha para o lugar livre mais perto.
+
+### T451 – Lista de assinaturas com × e texto mais legível (v0.43.0)
+F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; abra de novo, cole uma lista e comece; aperte o × do alto.
+E: O texto de ajuda aparece escuro e legível; no "Colar lista" o × faz o mesmo que "Cancelar"; com a lista aberta, o × pergunta "Apagar a lista de assinaturas deste navegador?" e só apaga se você confirmar.
+
+### T452 – Avisos do editor com botões em verde-claro (v0.43.0)
+F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho).
+E: Os botões dos avisos têm fundo verde-claro com contorno verde e se destacam no quadro branco; nenhum botão verde escuro cheio na caixa de avisos.
+
+### T453 – Botões comuns em verde-claro em toda a extensão (v0.43.0)
+F: Abra uma janela da extensão no SEI (ex.: "N notas sem SICAF ou Simples"), a janela do ícone e as Configurações.
+E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão principal é verde escuro; "Apagar todos os dados da extensão" continua branco com contorno vermelho; na janela do ícone, "Procurar atualização" aparece como link sublinhado.
+
+### T454 – Janela do ícone e Configurações com moldura menor (v0.43.0)
+F: Clique no ícone da extensão e depois abra as Configurações.
+E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.

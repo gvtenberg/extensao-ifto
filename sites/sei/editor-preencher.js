@@ -56,7 +56,7 @@ async function extensaoIftoPreencherESalvar (html) {
   const editaveis = secoes.filter(secao => secao.editavel)
   let corpo = editaveis.length === 1 ? editaveis[0] : editaveis.find(secao => ROTULO_CORPO.test(secao.rotulo))
   if (!corpo) {
-    resultado.erro = editaveis.length ? 'Não consegui saber qual seção do editor é o corpo do texto.' : 'O editor não tem seção que dê para editar.'
+    resultado.erro = editaveis.length ? 'Não consegui saber qual seção do editor é o corpo do texto.' : 'O editor não tem seção que possa ser editada.'
     return resultado
   }
   resultado.corpo = corpo.nome

@@ -75,7 +75,7 @@
       else partes.push('Compacte o arquivo (.zip) ou salve a planilha ou a imagem como PDF e diminua o PDF no ', PDF24, '.')
       avisos.push({ nivel: 'erro', partes })
     } else if (ehPdf(nome) && tamanho > DICA_PDF_ACIMA) {
-      avisos.push({ nivel: 'dica', partes: [`Dica: o PDF "${nome}" tem ${quanto}. Para ocupar menos espaço no SEI, dá para diminuí-lo no `, PDF24, ' ou no ', ILOVEPDF, ' antes de anexar.'] })
+      avisos.push({ nivel: 'dica', partes: [`Dica: o PDF "${nome}" tem ${quanto}. Para ocupar menos espaço no SEI, é possível diminuí-lo no `, PDF24, ' ou no ', ILOVEPDF, ' antes de anexar.'] })
     }
     return avisos
   }
@@ -229,22 +229,21 @@
     return fragmento
   }
 
-  // Aviso no alto do formulário. nivel: "feito" (verde), "dica" (amarelo) ou "erro" (vermelho). v0.36.0: saiu de
+  // Aviso no alto do formulário. nivel: "feito", "dica" (amarelos) ou "erro" (vermelho). v0.36.0: saiu de
   // sites/sei/documento-externo.js, para servir também a duplicar documento.
+  // v0.43.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
+  // o amarelo de alerta, igual à "dica"; cores da lista única (comum/quadro.js: --pendente, --erro e as faixas).
   function avisarNoFormulario (documento, texto, nivel, marca) {
     const destino = documento.getElementById('frmDocumentoCadastro')
     if (!destino) return
-    const cores = {
-      feito: ['#E8F5EC', '#1E5631', '#B7DCC3'],
-      dica: ['#FFF1D6', '#7A4B00', '#F0D49A'],
-      erro: ['#FDECEC', '#8A1C1C', '#F2B8B8']
-    }[nivel] || ['#E8F5EC', '#1E5631', '#B7DCC3']
+    const amarelo = ['#FFF1D6', '#7A4B00']
+    const cores = { feito: amarelo, dica: amarelo, erro: ['#FDE7E4', '#9B1C1C'] }[nivel] || amarelo
     const nota = documento.createElement('div')
     nota.dataset.extensaoIfto = marca
     nota.append(montarPartes(Array.isArray(texto) ? texto : [texto], documento))
     Object.assign(nota.style, {
       margin: '6px 0', padding: '6px 10px', borderRadius: '4px', maxWidth: '90%',
-      background: cores[0], color: cores[1], border: '1px solid ' + cores[2], fontWeight: '600', width: 'fit-content'
+      background: cores[0], color: cores[1], border: '1px solid ' + cores[1], fontWeight: '600', width: 'fit-content'
     })
     destino.prepend(nota)
   }

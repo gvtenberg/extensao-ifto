@@ -271,9 +271,16 @@
     const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) ? null : salvo)
     const conhecidos = certos.every(Boolean) ? certos : certos.slice(0, 1).filter(Boolean)
     const primeiro = ExtensaoIFTO.sei.primeiroIncluido(conhecidos, antes, [])
-    if (primeiro && primeiro.link) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
+    // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
+    // abriu): documento que já existia e recebeu o arquivo também abre, quando não há documento novo.
+    const alterado = salvos.find(salvo => salvo && !salvo.link && antes.includes(salvo.id))
+    // v0.43.0 (usuário, 04/12/2026: o IC posto num documento em branco que já estava na árvore não abria): sem o
+    // link do SEI, clica sempre; a direita ainda mostrava o documento em branco e a extensão achava que já estava aberto.
+    const peloLink = Boolean(primeiro && primeiro.link)
+    console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
+    if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)))
+    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null), !peloLink)
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.
@@ -287,15 +294,39 @@
       if (!nova) continue
       if (nova.idProcesso !== idProcesso) return
       const alvo = acharAlvo(nova)
-      if (!alvo) return
+      if (!alvo) { console.log('Extensão IFTO: abrir o documento incluído: não encontrei qual abrir na árvore nova.'); return }
       await esperar(1000)
       const direita = document.getElementById('ifrConteudoVisualizacao')
       // sempreClicar: a direita pode ainda mostrar o documento antes de o SEI trocar pelo último da árvore.
-      try { if (!sempreClicar && new URL(direita.contentWindow.location.href).searchParams.get('id_documento') === alvo.id) return } catch (erro) { /* clica */ }
-      const link = quadro.contentDocument && quadro.contentDocument.getElementById('anchor' + alvo.id)
+      try { if (!(sempreClicar || alvo.sempreClicar) && new URL(direita.contentWindow.location.href).searchParams.get('id_documento') === alvo.id) return } catch (erro) { /* clica */ }
+      let link = quadro.contentDocument && quadro.contentDocument.getElementById('anchor' + alvo.id)
+      // v0.43.0 (usuário, 04/12/2026: o IC posto no Anexo em branco de uma pasta fechada não abria): o SEI só põe na
+      // árvore os documentos de uma pasta fechada quando ela é aberta; abre a pasta (o mesmo clique da pessoa) e espera.
+      if (!link) link = await abrirPastaDoDocumento(quadro, alvo.id)
       if (link) { link.scrollIntoView({ block: 'nearest' }); link.click() }
+      console.log('Extensão IFTO: abrir o documento incluído:', alvo.id, link ? 'aberto pelo link da árvore' + (link.offsetParent ? '' : ' (o link estava escondido)') : 'não encontrei o link dele na árvore nem nas pastas')
       return
     }
+  }
+
+  // Abre a pasta fechada que tem o documento (Pastas[n]['protocolos'] do script da árvore) e espera o link dele (até 15 s).
+  async function abrirPastaDoDocumento (quadro, idDocumento) {
+    const arvore = quadro.contentDocument
+    if (!arvore) return null
+    const pastas = ExtensaoIFTO.sei.lerPastas([...arvore.scripts].map(script => script.textContent).join('\n'))
+    const numero = Object.keys(pastas).find(chave => pastas[chave].protocolos.split(',').includes(String(idDocumento)))
+    const pasta = numero && arvore.getElementById('anchorPASTA' + numero)
+    console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na árvore aberta;', numero ? 'está na pasta ' + numero + (pasta ? ', que vou abrir' : ', mas não encontrei o link dela') : 'não encontrei a pasta dele', JSON.stringify({ pastas: Object.keys(pastas).length }))
+    if (!pasta) return null
+    pasta.click()
+    const fim = Date.now() + 15000
+    while (Date.now() < fim) {
+      await esperar(300)
+      const link = quadro.contentDocument && quadro.contentDocument.getElementById('anchor' + idDocumento)
+      if (link) return link
+    }
+    console.warn('Extensão IFTO: abrir o documento incluído: abri a pasta', numero, 'mas o documento', idDocumento, 'não apareceu em 15 s.')
+    return null
   }
 
   // v0.37.0 (#355): depois de anexar o arquivo a um documento em branco, recarrega a árvore e abre esse mesmo
@@ -441,5 +472,5 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, duplicarExterno, abrirAlterarExterno }
+  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

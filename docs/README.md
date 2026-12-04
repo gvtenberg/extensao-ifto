@@ -4,10 +4,12 @@
 | --- | --- |
 | `arquitetura.md`, `arquitetura/` | File map of the code |
 | `regras/` | Decided rules, one file per subject (list in `regras/LEIA-ME.md`) |
-| `padrao-visual.md` | Screens, settings and what the extension adds to pages |
+| `padrao-visual.md` | Colours, font and buttons of the extension's own pages (icon window, settings) |
+| `padrao-visual-janelas.md` | Windows over the SEI and other sites: one frame, colours, movable, never over another, right side, ×, closing stops the flow |
 | `melhorias-futuras.md` | Status: done, in progress, pending |
-| `ideias.md`, `ideias-plano.md` | Ideas, one line each; suggested order, other sites, distribution |
+| `ideias.md`, `ideias-gerais.md`, `ideias-plano.md` | Ideas, one line each (recent / general and SEI); suggested order, other sites, distribution |
 | `specs/` | One spec per improvement (`_modelo.md`; finished in `feitas/`) |
+| `manual/` | User manual in Portuguese (features by unit, settings); the short summary is in `../README.md` |
 | `historico.md`, `historico/` | Changelog: what went into each version |
 | `fluxo-de-trabalho.md` | Work flow: specs, decisions, model per phase |
 | `versao-e-git.md` | Version numbers, push, pull requests, rounds, commits |

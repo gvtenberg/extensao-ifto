@@ -144,7 +144,7 @@ const MAX_CLIQUES_ENTRAR = 3
 async function entrarNoContratos (idDaAba, tarefa, gravar) {
   const clicar = (tarefa.cliquesEntrar || 0) < MAX_CLIQUES_ENTRAR
   if (clicar) { tarefa.cliquesEntrar = (tarefa.cliquesEntrar || 0) + 1; tarefa.cliqueiEntrar = true; await gravar() }
-  await injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
+  await injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
 }
 const ehEntradaDoContratos = url => /\/login\b/.test(url)
 // v0.41.1 (usuário, 02/12/2026): a aba abre em branco, a tarefa é anotada com o número dela e só então vai ao
@@ -155,7 +155,7 @@ async function abrirAbaAnotada (opcoes, url, anotar) {
   await navegador.tabs.update(aba.id, { url })
   return aba
 }
-const ARQUIVOS_BUSCA_IC = ['comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'sites/contratos/busca-ic.js']
+const ARQUIVOS_BUSCA_IC = ['comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/busca-ic.js']
 
 // Cada página que termina de abrir na aba da busca (ou na aba do cadastro salvo): a lista do contrato procura as
 // notas; a entrada (login) é feita como no SICAF; depois da entrada o site vai para o início, e a aba volta à lista
@@ -171,7 +171,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (govBr) return clicarSerproId(idDaAba, tarefa, gravar)
     if (ehEntradaDoContratos(aba.url)) return entrarNoContratos(idDaAba, tarefa, gravar)
     if (icRegras.idDaLista(aba.url) === String(pedido.id)) return injetar(idDaAba, ARQUIVOS_BUSCA_IC)
-    if (tarefa.voltasAoInicio >= 3) return injetar(idDaAba, ['sites/contratos/aviso-ic.js'], { modo: 'naoAbriu', endereco: icRegras.enderecoLista(pedido.id) })
+    if (tarefa.voltasAoInicio >= 3) return injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js'], { modo: 'naoAbriu', endereco: icRegras.enderecoLista(pedido.id) })
     tarefa.voltasAoInicio++
     await gravar()
     try { await navegador.tabs.update(idDaAba, { url: icRegras.enderecoLista(pedido.id) }) } catch (erro) { /* aba fechada */ }
@@ -269,4 +269,26 @@ async function levarContratoDoEmpenho (recado, aba) {
   }
   console.warn('Extensão IFTO: contrato do tipo Empenho: nenhuma aba do SEI tem a nota à espera (processo', recado.processo + ')')
   return { ok: false, semSei: true }
+}
+
+// v0.43.0 (usuário, 03/12/2026): pedidos de "Unidades Descentralizadas" feitos pela tela do IC
+// (contratos.sistema.gov.br), que só existem em contratos.comprasnet.gov.br. Só aceita endereços do comprasnet.
+async function lerContratos (recado) {
+  const endereco = String(recado.endereco || '')
+  if (!endereco.startsWith(icRegras.ORIGEM_UNIDADES + '/')) return { erro: 'endereço fora do Contratos.gov.br' }
+  const opcoes = recado.opcoes || {}
+  // v0.43.0 (revisão): só GET e POST, e só o que a tela do IC usa; erro de rede vira recado com a causa no console.
+  const metodo = String(opcoes.method || 'GET').toUpperCase()
+  if (metodo !== 'GET' && metodo !== 'POST') return { erro: 'método não permitido' }
+  let resposta
+  let texto
+  try {
+    resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: metodo, headers: opcoes.headers || {}, body: opcoes.body })
+    texto = await resposta.text()
+  } catch (erro) {
+    console.warn('Extensão IFTO: unidade descentralizada: o pedido pelo fundo falhou:', metodo, endereco.split('?')[0], erro.message)
+    return { erro: 'não consegui falar com o Contratos.gov.br' }
+  }
+  console.log('Extensão IFTO: unidade descentralizada: pedido pelo fundo', opcoes.method || 'GET', endereco.split('?')[0], '- resposta', resposta.status, '- o site foi para', resposta.url.split('?')[0])
+  return { status: resposta.status, url: resposta.url, texto }
 }

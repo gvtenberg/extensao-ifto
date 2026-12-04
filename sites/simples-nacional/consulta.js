@@ -36,7 +36,9 @@
       if (!campo) { voltarAoFormulario(); return }
       if (pedido.pesquisado) {
         // O site voltou ao formulário depois de "Consultar": recusou o CNPJ (com mensagem ou não).
-        const resposta = await enviar({ tipo: 'simplesResultado', fornecedor: pedido.fornecedor, cnpj: pedido.cnpj, recusado: true, erro: textoDoErro() || 'O Simples Nacional não aceitou este CNPJ.' })
+        const doSite = textoDoErro()
+        console.warn('Extensão IFTO: Simples Nacional recusou a consulta do CNPJ', sicaf.formatarCnpj(pedido.cnpj), '- mensagem do site:', doSite || '(nenhuma)')
+        const resposta = await enviar({ tipo: 'simplesResultado', fornecedor: pedido.fornecedor, cnpj: pedido.cnpj, recusado: true, erro: simples.explicarErro(doSite) })
         if (resposta && resposta.repetir) { pedido = await enviar({ tipo: 'simplesQualCnpj' }); continue }
         if (resposta && resposta.proximo) { voltarAoFormulario(); return }
         return
@@ -93,8 +95,11 @@
 
   function textoDoErro () {
     const textos = [...document.querySelectorAll('.text-danger, .validation-summary-errors, .alert-danger, .alert, [style*="color:red"], [style*="color: red"]')]
-      .map(item => item.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)
-    return [...new Set(textos)].join(' ')
+      .map(item => item.textContent.replace(/\s+/g, ' ').trim().replace(/^[×✕]\s*/, '')).filter(Boolean)
+    // v0.43.0 (correção, 04/12/2026): o aviso do site vinha com o "×" do botão de fechar e repetido (o mesmo texto em
+    // .alert e .alert-danger); fica só uma vez, sem o "×" (o trim vem antes: o texto começava com espaço e o "×" ficava).
+    const unicos = [...new Set(textos)]
+    return unicos.filter(texto => !unicos.some(outro => outro !== texto && outro.includes(texto))).join(' ')
   }
 
   // "Mais informações" (o site busca os dados à parte), leitura, PDF e entrega.
@@ -130,15 +135,6 @@
   }
 
   function aviso (mensagem, destaque) {
-    let hospedeiro = document.querySelector('[data-extensao-ifto="aviso-simples"]')
-    if (!hospedeiro) {
-      hospedeiro = document.createElement('div')
-      hospedeiro.dataset.extensaoIfto = 'aviso-simples'
-      hospedeiro.attachShadow({ mode: 'open' }).append(document.createElement('div'))
-      document.documentElement.append(hospedeiro)
-    }
-    const caixa = hospedeiro.shadowRoot.firstChild
-    caixa.textContent = mensagem
-    caixa.setAttribute('style', `position:fixed;z-index:2147483000;bottom:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:12px 14px;border-radius:10px;background:${destaque ? '#FFF6D6' : '#fff'};color:#1B2420;border:2px solid ${destaque ? '#B7791F' : '#1E5E33'};box-shadow:0 6px 20px rgba(0,0,0,.2);font:14px/1.5 system-ui,sans-serif;`)
+    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-simples', tipoParar: 'sicafCancelar', titulo: 'Consulta do Simples Nacional', destaque: Boolean(destaque) }).textContent = mensagem
   }
 })()

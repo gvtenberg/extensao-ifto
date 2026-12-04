@@ -11,15 +11,15 @@
     .titulo-pagina { font-size: 24px; font-weight: 700; margin: 0 0 12px; }
     nav { position: sticky; top: 16px; display: grid; gap: 2px; }
     nav a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--texto); text-decoration: none; }
-    nav a:hover { background: var(--borda); }
-    nav a[aria-current="page"] { background: var(--marca-fundo); color: var(--marca); font-weight: 600; }
+    nav a:hover { background: var(--linha); }
+    nav a[aria-current="page"] { background: var(--ok-fundo); color: var(--marca); font-weight: 600; }
     .grupo { display: grid; gap: 12px; }
     .grupo:not(.ativo) { display: none; }
     .grupo > h2 { font-size: 20px; margin: 0; }
     .cartao { padding: 14px 16px; }
     .opcao { padding: 6px 0; min-height: 36px; }
     .opcao .dica { display: block; color: var(--texto-2); font-size: 12.5px; }
-    .unidade { border: 1px solid var(--borda); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+    .unidade { border: 1px solid var(--linha); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
     .unidade .linha { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .unidade label { display: grid; gap: 2px; font-size: 13px; color: var(--texto-2); }
     .unidade input, .unidade textarea { font: inherit; color: var(--texto); padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; width: 100%; }
@@ -30,7 +30,9 @@
     .campo input, .campo textarea, .campo select { font: inherit; color: var(--texto); padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; width: 100%; background: var(--cartao); }
     .linha-direcao { display: grid; grid-template-columns: 1fr 2fr; gap: 0 8px; }
     .campo textarea { min-height: 60px; resize: vertical; }
-    .cartao h3 { font-size: 14px; font-weight: 600; margin: 14px 0 2px; }
+    /* v0.43.0 (spec quadro-unico-e-cores, etapa 6): título do cartão em h3 (página h1, grupo h2); subtítulo h4. */
+    .cartao h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+    .cartao h4 { font-size: 14px; font-weight: 600; margin: 14px 0 2px; }
     #gravado { position: fixed; right: 16px; bottom: 16px; }
     @media (max-width: 720px) {
       .pagina { grid-template-columns: 1fr; }
@@ -48,6 +50,7 @@
       <a href="#unidades">Minhas unidades</a>
       <a href="#direcao">Direção-geral</a>
       <a href="#sicaf">SICAF e Simples</a>
+      <a href="#financeiro">Execução Financeira</a>
       <a href="#compras">Licitação</a>
       <a href="#dicas">Dicas</a>
       <a href="#ajuda">Ajuda</a>
@@ -79,7 +82,7 @@
         </div>
         <!-- v0.39.0: impressão em paisagem (comum/impressao.js). -->
         <div class="cartao">
-          <h1>Imprimir em paisagem</h1>
+          <h3>Imprimir em paisagem</h3>
           <label class="opcao">
             <input type="checkbox" id="impressaoPaisagem">
             <span>Liberar a escolha Retrato/Paisagem ao imprimir
@@ -90,34 +93,35 @@
           <div class="aviso sucesso" id="impressaoPermitida" hidden>Liberado em todos os sites. Recarregue a página que for imprimir (F5).</div>
           <p><button type="button" class="botao pequeno" id="removerImpressao" hidden>Remover de todos os sites</button></p>
         </div>
-        <!-- v0.31.0: voltar ao padrão e apagar tudo o que a extensão guardou neste navegador. -->
-        <div class="cartao" id="dados-extensao">
-          <h1>Dados da extensão</h1>
-          <p class="apoio">Tudo o que a extensão guarda fica só neste navegador. Ao remover a extensão, o navegador apaga esses dados.</p>
-          <p><button type="button" class="botao" id="voltarPadrao">Voltar às configurações padrão</button></p>
-          <p class="apoio">Todas as escolhas desta página voltam a ser as do início, inclusive "Minhas unidades" e as regras do tipo de documento. As permissões já dadas a outros sites continuam.</p>
-          <p><button type="button" class="botao" id="apagarDados">Apagar todos os dados da extensão</button></p>
-          <p class="apoio">Apaga as configurações, as versões dos documentos salvas automaticamente, o conteúdo copiado com "Copiar conteúdo", a lista de assinaturas, os estilos aprendidos, as peças recebidas do Compras IFTO e o restante guardado pela extensão. Não dá para desfazer.</p>
-        </div>
         <!-- v0.27.2 (spec base-e-sei, etapa 5): baixar e carregar uma cópia das configurações (D5).
-             v0.47.3 (usuário, 03/12/2026): subseção de Geral, depois de "Dados da extensão" (antes era um grupo do menu). -->
+             v0.47.3 (usuário, 03/12/2026): subseção de Geral (antes era um grupo do menu).
+             v0.43.0 (spec quadro-unico-e-cores, D6): acima de "Dados da extensão". -->
         <div class="cartao" id="copia">
-          <h1>Cópia das configurações</h1>
-          <h3>Baixar cópia</h3>
+          <h3>Cópia das configurações</h3>
+          <h4>Baixar cópia</h4>
           <p class="apoio">Guarda num arquivo todas as suas escolhas desta página, inclusive "Minhas unidades" e as regras do tipo de documento. Serve para guardar uma cópia, passar para outro computador ou para um colega. O arquivo vai para a pasta Downloads.</p>
           <p><button type="button" class="botao principal" id="baixarCopia">Baixar cópia das configurações</button></p>
-          <h3>Carregar cópia</h3>
+          <h4>Carregar cópia</h4>
           <p class="apoio">Troca as suas configurações pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: se precisar, permita de novo neste navegador.</p>
           <p><button type="button" class="botao" id="carregarCopia">Escolher o arquivo…</button></p>
           <input type="file" id="arquivoCopia" accept=".json,application/json" hidden>
           <div class="aviso pendencia" id="copiaErro" hidden></div>
+        </div>
+        <!-- v0.31.0: voltar ao padrão e apagar tudo o que a extensão guardou neste navegador. -->
+        <div class="cartao" id="dados-extensao">
+          <h3>Dados da extensão</h3>
+          <p class="apoio">Tudo o que a extensão guarda fica só neste navegador. Ao remover a extensão, o navegador apaga esses dados.</p>
+          <p><button type="button" class="botao" id="voltarPadrao">Voltar às configurações padrão</button></p>
+          <p class="apoio">Todas as escolhas desta página voltam a ser as do início, inclusive "Minhas unidades" e as regras do tipo de documento. As permissões já dadas a outros sites continuam.</p>
+          <p><button type="button" class="botao perigo" id="apagarDados">Apagar todos os dados da extensão</button></p>
+          <p class="apoio">Apaga as configurações, as versões dos documentos salvas automaticamente, o conteúdo copiado com "Copiar conteúdo", a lista de assinaturas, os estilos aprendidos, as peças recebidas do Compras IFTO e o restante guardado pela extensão. Não é possível desfazer.</p>
         </div>
       </section>
 
       <section class="grupo" id="documentos">
         <h2>Documentos do SEI</h2>
         <div class="cartao">
-          <h1>Conferir o documento (todas as unidades)</h1>
+          <h3>Conferir o documento (todas as unidades)</h3>
           <!-- v0.26.0 (spec conferir-documento): as quatro conferências, ligadas no início (D10). -->
           <label class="opcao">
             <input type="checkbox" id="conferirProcesso">
@@ -125,9 +129,9 @@
               <span class="dica">Avisa quando a linha "Processo nº" do documento não é a do processo em que ele está, e avisa antes de assinar.</span></span>
           </label>
           <label class="opcao">
-            <input type="checkbox" id="conferirTimbre">
-            <span>Timbre (unidades do Campus Palmas)
-              <span class="dica">Avisa quando as linhas abaixo do brasão não são as da sua unidade (veja "Minhas unidades").</span></span>
+            <input type="checkbox" id="conferirCabecalho">
+            <span>Cabeçalho (unidades do Campus Palmas)
+              <span class="dica">Avisa quando as linhas abaixo do brasão não são as da sua unidade (veja "Minhas unidades"). Ao abrir o editor, tira sozinha as linhas em branco do cabeçalho, com o botão "Desfazer".</span></span>
           </label>
           <label class="opcao">
             <input type="checkbox" id="conferirRodape">
@@ -155,11 +159,11 @@
           <label class="opcao">
             <input type="checkbox" id="espacamentoDocumento">
             <span>Espaço entre as partes do documento
-              <span class="dica">Ao abrir o editor, põe uma linha de espaço entre as partes que estão grudadas (timbre, número, data, processo, nome de quem assina); depois do timbre, uma linha e meia. Uma caixa mostra onde, com o botão "Desfazer". Se não houver linha em branco entre a data e o nome de quem assina, ou entre quem assina e o rodapé, pergunta se quer adicionar. Só fica no documento se você clicar em Salvar.</span></span>
+              <span class="dica">Ao abrir o editor, põe uma linha de espaço entre as partes que estão grudadas (cabeçalho, número, data, processo, nome de quem assina); depois do cabeçalho, uma linha e meia. Uma caixa mostra onde, com o botão "Desfazer". Se não houver linha em branco entre a data e o nome de quem assina, ou entre quem assina e o rodapé, pergunta se quer adicionar. Só fica no documento se você clicar em Salvar.</span></span>
           </label>
         </div>
         <div class="cartao">
-          <h1>Controle de Processos</h1>
+          <h3>Controle de Processos</h3>
           <!-- v0.34.0. -->
           <label class="opcao">
             <input type="checkbox" id="botaoBlocosInternos">
@@ -168,12 +172,12 @@
           </label>
         </div>
         <div class="cartao">
-          <h1>Página do documento</h1>
+          <h3>Página do documento</h3>
           <!-- v0.26.1 (D15). -->
           <label class="opcao">
             <input type="checkbox" id="copiarAssinaturas">
             <span>Copiar o nome de quem assinou
-              <span class="dica">Na caixa "Documento assinado eletronicamente por…", dá para selecionar e copiar os nomes (Ctrl+C).</span></span>
+              <span class="dica">Na caixa "Documento assinado eletronicamente por…", é possível selecionar e copiar os nomes (Ctrl+C).</span></span>
           </label>
           <!-- v0.30.0. -->
           <label class="opcao">
@@ -195,7 +199,7 @@
           </label>
         </div>
         <div class="cartao">
-          <h1>Editor do SEI</h1>
+          <h3>Editor do SEI</h3>
           <!-- v0.24.0 (spec tabelas-editor) e v0.25.0 (spec numeracao-edital). -->
           <label class="opcao">
             <input type="checkbox" id="moverTabelas">
@@ -230,7 +234,7 @@
         </div>
         <!-- v0.27.0 (spec base-e-sei, etapa 2): valores do documento externo novo e tipo pelo nome do arquivo. -->
         <div class="cartao" id="externo">
-          <h1>Documento externo novo</h1>
+          <h3>Documento externo novo</h3>
           <p class="apoio">Em "Incluir Documento › Externo", a extensão já deixa estes valores escolhidos (com "Preencher documento novo" ligado, em Geral). Você confere e clica em Salvar.</p>
           <p class="apoio"><strong>Nível de acesso</strong></p>
           <label class="opcao"><input type="radio" name="externoNivel" value="publico"><span>Público</span></label>
@@ -251,7 +255,7 @@
           </label>
         </div>
         <div class="cartao">
-          <h1>Ao escolher o arquivo</h1>
+          <h3>Ao escolher o arquivo</h3>
           <p class="apoio">Vale em "Incluir Documento › Externo" e ao arrastar arquivos para o processo. Se você já escolheu o tipo, ele não muda.</p>
           <p class="apoio">O tipo do documento vem do começo do nome do arquivo: "Nota Fiscal 123.pdf" fica com o tipo Nota Fiscal e o Nome na Árvore "123". Se o nome não começar com um tipo do SEI, valem as regras abaixo e, depois, o tipo padrão.</p>
           <label class="campo">Regras próprias (uma por linha: palavra do nome do arquivo = tipo do SEI)<textarea data-config="externoRegras" placeholder="SICAF = Sicaf&#10;FGTS = Certidão"></textarea></label>
@@ -269,11 +273,11 @@
         </div>
         <!-- v0.27.1 (spec base-e-sei, etapa 3): arquivos arrastados para a árvore do processo. -->
         <div class="cartao" id="arrastar">
-          <h1>Arrastar arquivos para o processo</h1>
+          <h3>Arrastar arquivos para o processo</h3>
           <label class="opcao">
             <input type="checkbox" id="arrastarArquivos">
             <span>Incluir arquivos arrastados para a árvore do processo
-              <span class="dica">Arraste um ou mais arquivos do computador para a árvore (à esquerda). Abre uma lista com o tipo e o Nome na Árvore de cada um, para conferir; nada vai para o SEI antes de você clicar em "Incluir no processo". Entram como Nato-digital e Público. Também dá para soltar um arquivo na página de um documento externo em branco (aberto à direita): o arquivo é anexado a ele depois que você clica em "Anexar", sem mudar o tipo, a data nem o acesso.</span></span>
+              <span class="dica">Arraste um ou mais arquivos do computador para a árvore (à esquerda). Abre uma lista com o tipo e o Nome na Árvore de cada um, para conferir; nada vai para o SEI antes de você clicar em "Incluir no processo". Entram como Nato-digital e Público. Também é possível soltar um arquivo na página de um documento externo em branco (aberto à direita): o arquivo é anexado a ele depois que você clica em "Anexar", sem mudar o tipo, a data nem o acesso.</span></span>
           </label>
           <label class="opcao">
             <input type="checkbox" id="arrastarDataDoArquivo">
@@ -286,8 +290,8 @@
       <section class="grupo" id="unidades">
         <h2>Minhas unidades</h2>
         <div class="cartao">
-          <!-- v0.26.0: dados de cada unidade para conferir o timbre e o rodapé (spec conferir-documento). -->
-          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o timbre e o rodapé dos documentos. Ficam guardados só neste navegador.</p>
+          <!-- v0.26.0: dados de cada unidade para conferir o cabeçalho e o rodapé (spec conferir-documento). -->
+          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o cabeçalho e o rodapé dos documentos. Ficam guardados só neste navegador.</p>
         </div>
         <div id="listaUnidades" class="grupo ativo"></div>
         <div><button type="button" class="botao principal" id="novaUnidade">Adicionar unidade</button></div>
@@ -298,7 +302,7 @@
               <label>Telefone<input data-campo="telefone" placeholder="63 3236-4000"></label>
               <label>E-mail<input data-campo="email" type="email" placeholder="palmas@ifto.edu.br"></label>
             </div>
-            <label>Linhas do setor no timbre (uma por linha, abaixo de "Campus Palmas")<textarea data-campo="linhas" placeholder="Diretoria de Administração e Planejamento&#10;Coordenação de Gestão Orçamentária e de Contratos"></textarea></label>
+            <label>Linhas do setor no cabeçalho (uma por linha, abaixo de "Campus Palmas")<textarea data-campo="linhas" placeholder="Diretoria de Administração e Planejamento&#10;Coordenação de Gestão Orçamentária e de Contratos"></textarea></label>
             <div class="acoes"><button type="button" class="botao pequeno" data-acao="remover">Remover unidade</button></div>
           </div>
         </template>
@@ -308,7 +312,7 @@
         <h2>Direção-geral (PAL/REI/IFTO)</h2>
         <p class="apoio">"Automática" liga a função só na Direção-geral. Cada função aparece num botão no alto, à direita, nas páginas do SEI.</p>
         <div class="cartao">
-          <h1>Lista de assinaturas</h1>
+          <h3>Lista de assinaturas</h3>
           <p class="apoio">Painel para colar uma lista de processos e documentos e abrir um por vez, para assinar ou dar ciência.</p>
           <label class="opcao"><input type="radio" name="listaAssinaturas" value="automatica"><span>Automática (só na Direção-geral)</span></label>
           <label class="opcao"><input type="radio" name="listaAssinaturas" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
@@ -316,7 +320,7 @@
         </div>
         <!-- v0.35.0: lista de documentos para a direção assinar (spec lista-para-direcao). -->
         <div class="cartao" id="listaParaDirecao">
-          <h1>Lista para a direção</h1>
+          <h3>Lista para a direção</h3>
           <p class="apoio">Para o gabinete: monte no SEI a lista dos documentos que a direção vai assinar e copie o texto para o WhatsApp. Na árvore do processo, clique no ícone do documento e escolha "Adicionar à lista da direção". Só na Direção-geral. A lista fica guardada só neste navegador.</p>
           <label class="opcao"><input type="checkbox" id="listaDirecao"><span>Usar a lista para a direção</span></label>
           <p class="apoio"><strong>Quem assina.</strong> Digite abaixo, ou, com um processo aberto no SEI, use "Escolher quem assina" no painel da lista.</p>
@@ -338,7 +342,7 @@
         </div>
         <!-- v0.22.0: marca MINUTA dos editais (spec minuta-edital). -->
         <div class="cartao" id="minuta">
-          <h1>Marca MINUTA nos editais</h1>
+          <h3>Marca MINUTA nos editais</h3>
           <p class="apoio">No editor de um Edital que ainda tem a marca d'água "MINUTA", aparece o botão "Remover marca MINUTA". Você confere e clica em Salvar.</p>
           <label class="opcao"><input type="radio" name="minutaEdital" value="automatica"><span>Automática (só na Direção-geral)</span></label>
           <label class="opcao"><input type="radio" name="minutaEdital" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
@@ -356,7 +360,7 @@
         </div>
         <div class="cartao">
           <!-- v0.40.0 (spec documentos-do-cnpj, D1–D5): vale em qualquer unidade, independente da opção acima. -->
-          <h1>Ao selecionar um CNPJ no SEI, mostrar</h1>
+          <h3>Ao selecionar um CNPJ no SEI, mostrar</h3>
           <p class="apoio">Ao selecionar o CNPJ de uma empresa em qualquer página do SEI (por exemplo, no ateste ou na nota fiscal), aparece ao lado o botão "Incluir documentos": você escolhe quais documentos dessa empresa incluir no processo. Com um documento só marcado, o botão já mostra o nome dele (por exemplo, "Incluir SICAF"). Sem nenhum marcado, o botão não aparece.</p>
           <p class="apoio" id="avisoDocumentosCnpj" hidden>Abra o SEI uma vez para ver aqui os documentos que você já usava. Se marcar agora, vale a sua escolha.</p>
           <label class="opcao"><input type="checkbox" data-documento-cnpj="sicaf"><span>SICAF</span></label>
@@ -366,21 +370,21 @@
         </div>
         <div class="cartao">
           <!-- v0.18.2: cópia de cada PDF na pasta Downloads, uma opção por documento. -->
-          <h1>Cópia na pasta Downloads</h1>
+          <h3>Cópia na pasta Downloads</h3>
           <p class="apoio">Os PDFs são incluídos diretamente no processo do SEI. Marque as opções abaixo se também quiser guardar uma cópia no computador:</p>
           <label class="opcao"><input type="checkbox" id="copiaSicaf"><span>PDF do SICAF</span></label>
           <label class="opcao"><input type="checkbox" id="copiaConsulta"><span>PDF da consulta do Simples Nacional</span></label>
         </div>
         <div class="cartao">
           <!-- v0.13.0: acesso ao Compras.gov.br e a Downloads, pedido só a quem usa o SICAF. v0.17.2: e ao Simples Nacional. -->
-          <h1>Permissão de acesso</h1>
+          <h3>Permissão de acesso</h3>
           <p class="apoio">Para consultar o SICAF, o Simples Nacional e a Consulta Consolidada do TCU, a extensão precisa acessar o Compras.gov.br, o site do Simples Nacional e o site de certidões do TCU, e salvar as cópias na pasta Downloads. O navegador solicita essa permissão uma única vez.</p>
           <p><button type="button" class="botao principal" id="permitirSicaf">Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU</button></p>
           <div class="aviso sucesso" id="sicafPermitido" hidden>Acesso ao Compras.gov.br, ao Simples Nacional e ao TCU permitido.</div>
         </div>
         <div class="cartao">
           <!-- v0.21.3: entrada no Gov.br com SerproID, desligada por padrão; acesso à página de login pedido só ao ligar. v0.37.0: textos revistos (pedido do usuário). -->
-          <h1>Acesso ao Gov.br com o certificado SerproID</h1>
+          <h3>Acesso ao Gov.br com o certificado SerproID</h3>
           <p class="apoio">Opcional e desligado no início. Quando a consulta ao SICAF exige login, a extensão abre a página de acesso do Compras.gov.br e seleciona "Entrar com Gov.br". Com esta opção ligada, ela também seleciona o certificado SerproID na página do Gov.br, o que dispensa os cliques em "Seu certificado digital em nuvem" e em "SerproID".</p>
           <ul class="apoio">
             <li><strong>Acesso:</strong> somente à página de login do Gov.br (sso.acesso.gov.br), e apenas quando a própria extensão abriu essa página durante a consulta ao SICAF.</li>
@@ -392,7 +396,7 @@
         </div>
         <div class="cartao">
           <!-- v0.40.0 (spec instrumento-cobranca, etapa 1): desligado por padrão; acesso ao Contratos.gov.br pedido só ao ligar. -->
-          <h1>Instrumento de Cobrança (Contratos.gov.br)</h1>
+          <h3>Instrumento de Cobrança (Contratos.gov.br)</h3>
           <p class="apoio">Opcional e desligado no início. Com a opção "Automática" acima, o botão "Instrumento de Cobrança" aparece nos processos com nota ou fatura e abre o cadastro do Instrumento de Cobrança do contrato no Contratos.gov.br. Com o contrato salvo, a janela das notas também busca no site o Instrumento já cadastrado e coloca o PDF dele no Anexo da nota.</p>
           <ul class="apoio">
             <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
@@ -406,11 +410,35 @@
         </div>
       </section>
 
+      <!-- v0.43.0 (spec ordens-bancarias, D2, D14, D15). -->
+      <section class="grupo" id="financeiro">
+        <h2>Execução Financeira (CEF)</h2>
+        <div class="cartao">
+          <h3>Ordens Bancárias</h3>
+          <p class="apoio">Botão "Ordens Bancárias" no SEI: escolha ou arraste os PDFs das Ordens Bancárias impressas do SIAFI. A extensão lê cada PDF, abre o processo dele e mostra se vai pôr o PDF no documento vazio da mesma nota fiscal ou criar um documento novo. Nada é gravado no SEI antes do seu clique em "Incluir".</p>
+          <label class="opcao"><input type="radio" name="ordensBancarias" value="automatica"><span>Automática (só na CEF)</span></label>
+          <label class="opcao"><input type="radio" name="ordensBancarias" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
+          <label class="opcao"><input type="radio" name="ordensBancarias" value="desligada"><span>Desligada</span></label>
+          <!-- Revisão: escondida até a etapa 6 da spec, que a faz funcionar. -->
+          <label class="opcao" hidden>
+            <input type="checkbox" id="ordensBancariasSemConfirmar">
+            <span>Incluir sem pedir confirmação
+              <span class="dica">A janela mostra todas as Ordens Bancárias e o botão "Incluir todas" inclui uma por uma, sem abrir cada processo. Desligada: a extensão abre cada processo e espera o seu clique em "Incluir".</span></span>
+          </label>
+          <!-- Revisão: escondida até a etapa 5 da spec, que a faz funcionar. -->
+          <label class="opcao" hidden>
+            <input type="checkbox" id="ordensBancariasConcluir">
+            <span>Concluir os processos depois de incluir
+              <span class="dica">O processo só é concluído nesta unidade depois da última Ordem Bancária dele, e só se todas entraram sem erro. Depois de concluir, o arquivo anexado não pode mais ser trocado.</span></span>
+          </label>
+        </div>
+      </section>
+
       <!-- v0.19.0: peças do Compras IFTO no SEI (spec compras-ifto-no-sei). -->
       <section class="grupo" id="compras">
         <h2>Licitação (CCL)</h2>
         <div class="cartao">
-          <h1>Peças do Compras IFTO</h1>
+          <h3>Peças do Compras IFTO</h3>
           <p class="apoio">No Compras IFTO, o botão "Enviar ao SEI" de cada fase manda a peça para a extensão. No SEI, com o processo aberto, aparece o botão "N peças do Compras IFTO": escolha a peça, confira o tipo de documento e o nível de acesso e clique em "Criar e salvar". A extensão cria o documento, coloca o texto e salva. Ela nunca assina.</p>
           <label class="opcao"><input type="radio" name="comprasIfto" value="automatica"><span>Automática (só na CCL)</span></label>
           <label class="opcao"><input type="radio" name="comprasIfto" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
@@ -418,7 +446,7 @@
         </div>
         <!-- v0.37.0 (spec remover-formatacao-agu). -->
         <div class="cartao">
-          <h1>Remover Formatação da AGU</h1>
+          <h3>Remover Formatação da AGU</h3>
           <p class="apoio">Quando o Edital, o Termo de Referência ou uma minuta volta da AGU com texto riscado, colorido ou com "Justificativa Modificação Item(ns)", a janela de avisos do editor mostra "Remover Formatação da AGU". O clique abre uma lista do que vai sair, para você conferir e desmarcar o que deve ficar. A extensão nunca salva: confira e clique em Salvar no editor.</p>
           <label class="opcao"><input type="radio" name="formatacaoAgu" value="automatica"><span>Automática (só na CCL)</span></label>
           <label class="opcao"><input type="radio" name="formatacaoAgu" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>

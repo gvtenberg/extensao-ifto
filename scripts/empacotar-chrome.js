@@ -21,7 +21,7 @@ manifest.background = { service_worker: 'fundo/fundo.js' }
 
 fs.rmSync(pasta, { recursive: true, force: true })
 fs.mkdirSync(pasta, { recursive: true })
-for (const item of ['comum', 'configuracoes', 'janela', 'sites', 'icones', 'fundo', 'bibliotecas', 'LICENSE']) {
+for (const item of ['comum', 'configuracoes', 'janela', 'sites', 'icones', 'fundo', 'bibliotecas', 'fontes', 'LICENSE']) {
   fs.cpSync(path.join(raiz, item), path.join(pasta, item), { recursive: true })
 }
 fs.writeFileSync(path.join(pasta, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')

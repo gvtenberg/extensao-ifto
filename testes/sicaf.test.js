@@ -47,11 +47,11 @@ test('textoDoHtml e lerAteste (modelos de materiais e de serviços)', () => {
   const html = '<p>Empresa: HM COMERCIO</p><p>CNPJ: 14.159.957/0006-02</p><p>N&uacute;mero da nota fiscal: 3.626 ( 3384844 )</p>' +
     '<p>Nota de Empenho: 2026NE174 ( 3339685 )</p><p>Valor da nota fiscal: R$&nbsp;914,60 (novecentos)</p>'
   assert.deepEqual(sicaf.lerAteste(sicaf.textoDoHtml(html)), [{
-    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], data: ''
+    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], empenhoDasNotas: ['2026NE174'], data: ''
   }])
   const servicos = 'Empresa: VICENTE FILHO SOARES\nCNPJ: 15.267.066/0001-10\nNúmero da nota fiscal: 121\nNúmero do empenho: 2026NE14\nValor da nota fiscal: 3.589,00 (três mil)'
   assert.deepEqual(sicaf.lerAteste(servicos)[0], {
-    empresa: 'VICENTE FILHO SOARES', cnpj: '15267066000110', notas: ['121'], seis: [], empenhos: ['2026NE14'], valores: ['3.589,00'], data: ''
+    empresa: 'VICENTE FILHO SOARES', cnpj: '15267066000110', notas: ['121'], seis: [], empenhos: ['2026NE14'], valores: ['3.589,00'], empenhoDasNotas: ['2026NE14'], data: ''
   })
   // v0.41.0: data do ateste = dia da assinatura no SEI (não o "Palmas, 09 de setembro" digitado).
   const assinado = servicos + '\nPalmas, 09 de setembro de 2026.\nDocumento assinado eletronicamente por Laecio Vieira, Gerente, em 09/11/2026, às 14:26, conforme horário oficial'
@@ -65,6 +65,11 @@ test('nomes parecidos: abreviações e acentos', () => {
   assert.equal(sicaf.nomesParecidos('CHC SOLUÇOES EM SERV. E COM. LTDA', 'CHC SOLUCOES EM SERVICOS E COMERCIO LTDA'), true)
   assert.equal(sicaf.nomesParecidos('HM COMERCIO IMPORTACAO E EXPORTACAO LTDA', 'HM COMERCIO IMPORTACAO E EXPORTACAO LTDA.'), true)
   assert.equal(sicaf.nomesParecidos('CHC Soluções', 'TRIUNFO ILUMINAÇÃO LTDA'), false)
+  // v0.43.0: razão social com iniciais (Sicaf) e nome inteiro (nota).
+  assert.equal(sicaf.nomesParecidos('ARNOU ARAUJO ROCHA', 'A A ROCHA LTDA'), true)
+  assert.equal(sicaf.nomesParecidos('A A ROCHA LTDA', 'ARNOU ARAUJO ROCHA LTDA'), true)
+  assert.equal(sicaf.nomesParecidos('B A ROCHA LTDA', 'ARNOU ARAUJO ROCHA'), false)
+  assert.equal(sicaf.nomesParecidos('A A ROCHA LTDA', 'ARNOU ARAUJO SILVA'), false)
 })
 
 const arvoreExemplo = [
@@ -564,6 +569,19 @@ test('notasDaSelecao: CNPJ no ateste antes da Folha acha a fatura e o Anexo vazi
   assert.equal(lida.notas[0].anexoSemPdf.id, '12')
 })
 
+// v0.42.1: processo 23236.023830/2025-11, CNPJ selecionado no "Ateste Fatura Materiais 3384848".
+test('notasDaSelecao: CNPJ no ateste de materiais leva o empenho (Contratos procura pelo empenho)', () => {
+  const arvore = [
+    { id: '20', rotulo: 'Nota fiscal nº 3.626 HM COMERCIO IMPORTACAO E EXPORTACAO LTDA (3384844)', temArquivo: true, link: 'x' },
+    { id: '21', rotulo: 'Ateste Fatura Materiais 3384848', temArquivo: false, feitoNoSei: true, link: 'y' }
+  ]
+  const itens = sicaf.lerAteste('Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\nCNPJ: 14.159.957/0006-02\nNúmero da nota fiscal: 3.626 ( 3384844 )\nNota de Empenho: 2026NE174 ( 3339685 )\nValor da nota fiscal: R$ 914,60')
+  const nota = sicaf.notasDaSelecao(arvore, arvore[1], '14159957000602', itens).notas[0]
+  assert.equal(nota.ateste.material, true)
+  assert.deepEqual(nota.ateste.empenhos, ['2026NE174'])
+  assert.equal(sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[1], '14159957000190', atesteBeta).notas[0].ateste.material, false)
+})
+
 test('notasDaSelecao: na própria nota; Anexo com PDF = já feito; outro documento = sem notas', () => {
   const lida = sicaf.notasDaSelecao(arvoreDoCnpj, arvoreDoCnpj[4], '14159957000190')
   assert.equal(lida.tipo, 'nota')
@@ -717,4 +735,84 @@ test('sicaf: valor diferente mostra o do ateste e o da nota, com a diferença', 
   assert.equal(aviso.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).')
   const semTotal = sicaf.conferirNota(texto.replace(/TOTAL A PAGAR|VALOR TOTAL NF/g, 'X'), ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não encontrei o valor total.')
+})
+
+test('ateste com duas notas: cada nota com o seu empenho (ateste 3388446, v0.43.0)', () => {
+  const texto = ['Empresa: ARNOU ARAUJO ROCHA', 'CNPJ: 29.524.989/0001-14', 'Número da nota fiscal: 002.195 ( 3387366 )', 'Nota de Empenho: 2026NE167 ( 3333082 )', 'Valor da nota fiscal: R$ 273,70', 'Número da nota fiscal: 002.190 ( 3387376 )', 'Nota de Empenho: 2026NE171 ( 3339676 )', 'Valor da nota fiscal: R$ 440,96'].join('\n')
+  const [item] = sicaf.lerAteste(texto)
+  assert.deepEqual(item.empenhoDasNotas, ['2026NE167', '2026NE171'])
+  assert.equal(sicaf.empenhoDaNota(item, { numero: '2190' }), '2026NE171')
+  assert.equal(sicaf.empenhoDaNota(item, { sei: '3387366', numero: '' }), '2026NE167')
+  assert.equal(sicaf.empenhoDaNota(item, { numero: '9999' }), '2026NE167')
+  assert.equal(sicaf.empenhoDaNota(null, { numero: '2190' }), '')
+})
+
+test('v0.43.0: valor de cada nota do ateste com duas notas (3388446)', () => {
+  const item = { notas: ['2195', '2190'], seis: ['3387366', '3387376'], valores: ['273,70', '440,96'] }
+  assert.equal(sicaf.valorDaNota(item, { sei: '3387376' }), '440,96')
+  assert.equal(sicaf.valorDaNota(item, { numero: '2195' }), '273,70')
+  assert.equal(sicaf.valorDaNota(item, { numero: '9999' }), '')
+  assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '10,00')
+  assert.equal(sicaf.valorDaNota(null, {}), '')
+})
+
+test('conferirEmpenho: de onde veio o empenho e se a nota fiscal confirma o do ateste (v0.43.0)', () => {
+  assert.deepEqual(sicaf.conferirEmpenho('2026NE104', ['2026NE104']), { empenho: '2026NE104', origem: 'ateste', conferido: true, outro: false, naNota: ['2026NE104'] })
+  assert.equal(sicaf.conferirEmpenho('2026NE000104', ['2026NE104']).conferido, true)
+  const outro = sicaf.conferirEmpenho('2026NE104', ['2026NE105'])
+  assert.equal(outro.conferido, false); assert.equal(outro.outro, true)
+  assert.deepEqual(sicaf.conferirEmpenho('2026NE104', []), { empenho: '2026NE104', origem: 'ateste', conferido: false, outro: false, naNota: [] })
+  assert.deepEqual(sicaf.conferirEmpenho('', ['2026NE104']), { empenho: '2026NE104', origem: 'nota', conferido: false, naNota: ['2026NE104'] })
+  assert.equal(sicaf.conferirEmpenho('', []).origem, '')
+})
+
+// v0.43.0 (correção, 04/12/2026): processo 23236.021491/2026-10, nome da nota no SEI com um dígito a menos.
+test('notasDaSelecao: nota com outro número no nome do SEI = a única nota logo antes do ateste, com o número do ateste', () => {
+  const arvore = [
+    { id: '1', rotulo: 'Ateste Fatura Materiais 3397249', link: 'a' },
+    { id: '2', rotulo: 'Nota fiscal Nº: 007.921.42 ASSOCIAÇÃO UNIAO (3400582)', temArquivo: true, link: 'nota' },
+    { id: '3', rotulo: 'Ateste Fatura Materiais 3400587', link: 'b' },
+    { id: '4', rotulo: 'Anexo Instrumento de Cobrança NF nº 7.921.421 (3400820)', temArquivo: false, link: 'c' }
+  ]
+  const itens = sicaf.lerAteste('Empresa: ASSOCIACAO UNIAO\nCNPJ: 49.169.482/0001-05\nNúmero da nota fiscal: 7.921.421\nNota de Empenho: 2026NE183')
+  const nota = sicaf.notasDaSelecao(arvore, arvore[2], '49169482000105', itens).notas[0]
+  assert.equal(nota.id, '2')
+  assert.equal(nota.link, 'nota')
+  assert.equal(nota.numeroIc, '7921421')
+  assert.equal(nota.nomeComOutroNumero, arvore[1].rotulo)
+  assert.equal(nota.anexoSemPdf.id, '4')
+  // Duas notas no trecho, ou nenhuma: não escolhe (fica como antes, sem o arquivo).
+  const duas = [arvore[0], arvore[1], { id: '5', rotulo: 'Nota fiscal nº 55 OUTRA (3400583)', link: 'n2' }, arvore[2]]
+  assert.equal(sicaf.notasDaSelecao(duas, duas[3], '49169482000105', itens).notas[0].link, '')
+  const nenhuma = [arvore[0], arvore[2]]
+  assert.equal(sicaf.notasDaSelecao(nenhuma, nenhuma[1], '49169482000105', itens).notas[0].link, '')
+})
+
+test('lerRotuloDaNota: "Nº:" com dois-pontos', () => {
+  assert.equal(sicaf.lerRotuloDaNota('Nota fiscal Nº: 007.921.42 ASSOCIAÇÃO UNIAO (3400582)').numero, '792142')
+  assert.equal(sicaf.lerRotuloDaNota('Nota fiscal nº 063 CHC SOLUÇOES (3375105)').numero, '63')
+})
+
+// v0.43.0 (correção, 04/12/2026, processo 23236.021491/2026-10): valor sem ponto de milhar no ateste.
+test('lerAteste lê o valor sem ponto de milhar inteiro ("4391,80", não "391,80")', () => {
+  const sem = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3679389 (3400582)\nValor da nota fiscal: R$ 4391,80')
+  assert.deepEqual(sem[0].valores, ['4391,80'])
+  const com = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3679389 (3400582)\nValor da nota fiscal: R$ 4.391,80')
+  assert.deepEqual(com[0].valores, ['4.391,80'])
+})
+
+// v0.43.0 (usuário, 04/12/2026, processo 23236.021489/2026-32): nome do ateste com erro de digitação ("ASSOCIAO").
+test('jaTemNoTrecho acha Sicaf e TCU com o nome do ateste digitado errado', () => {
+  const docs = ['Ateste Fatura Materiais 3400591', 'Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E (3400868)', 'Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES (3400869)', 'Anexo Instrumento de Cobrança NF nº ? (3400870)', 'Folha de Encaminhamento 292 (3400876)'].map(rotulo => ({ rotulo }))
+  const jaTem = sicaf.jaTemNoTrecho(docs, { nome: 'ASSOCIAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS DE PA', doc: docs[0], tipo: 'ateste' })
+  assert.equal(jaTem.sicaf, docs[1])
+  assert.equal(jaTem.tcu, docs[2])
+  // Empresas diferentes continuam diferentes.
+  assert.equal(sicaf.jaTemNoTrecho(docs, { nome: 'ASSOCIACAO DOS MORADORES DO JARDIM AURENY', doc: docs[0], tipo: 'ateste' }).sicaf, null)
+})
+
+// v0.43.0 (revisão): nomes de empresas diferentes que começam igual não são o mesmo.
+test('nomesParecidos não confunde COMERCIAL com COMERCIO', () => {
+  assert.equal(sicaf.nomesParecidos('COMERCIAL ALFA NORTE', 'COMERCIO ALFA NORTE'), false)
+  assert.equal(sicaf.nomesParecidos('ASSOCIAO DOS AGRICULTORES', 'ASSOCIACAO DOS AGRICULTORES'), true)
 })

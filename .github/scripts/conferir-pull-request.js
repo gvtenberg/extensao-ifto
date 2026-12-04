@@ -1,5 +1,5 @@
 // Conferência do pull request (assinar.yml, só em pull_request; 18/11/2026). Recusa, com mensagem clara, o pull request
-// que: não tem o master mais novo; altera as regras gerais do dono (docs/claude-regras/); usa versão fora da sequência;
+// que: não tem o master mais novo; altera as regras gerais do dono (docs/claude-regras/); usa versão que não é maior que a do master;
 // reaproveita número de teste. Quem fez o pull request (ou o Claude dele) lê as mensagens em "Details" da conferência.
 // No GitHub o checkout do pull request é um merge: HEAD^1 = master, HEAD^2 = o branch do colega.
 const { execSync } = require('node:child_process')
@@ -12,10 +12,20 @@ function regrasProibidas (mudados, doDono) {
   return doDono ? [] : mudados.filter(a => a.startsWith('docs/claude-regras/'))
 }
 
-// Versões aceitas logo depois da do master: último número +1, ou número do meio +1 (melhoria nova).
+// Versões sugeridas logo depois da do master: último número +1, ou número do meio +1 (melhoria nova).
 function versoesAceitas (doMaster) {
   const [a, b, c] = doMaster.split('.').map(Number)
   return [`${a}.${b}.${c + 1}`, `${a}.${b + 1}.0`]
+}
+
+// 04/12/2026 (usuário): aceita qualquer versão MAIOR que a do master (a Mozilla só exige que a versão suba); pular
+// números é permitido, porque o dono testa localmente com versões novas a cada mudança.
+function versaoMaior (doPr, doMaster) {
+  const partes = v => String(v).split('.').map(Number)
+  const [pr, master] = [partes(doPr), partes(doMaster)]
+  if ([...pr, ...master].some(n => !Number.isInteger(n) || n < 0) || pr.length !== 3 || master.length !== 3) return false
+  for (let i = 0; i < 3; i++) if (pr[i] !== master[i]) return pr[i] > master[i]
+  return false
 }
 
 // Maior número de T e de P que já existiu (o arquivo atual e tudo o que já passou por ele no git).
@@ -56,8 +66,8 @@ function conferir () {
     erros.push(`Este pull request só muda textos ou arquivos que não vão na extensão: a versão fica a do master (${doMaster}), não ${doPr}.`)
   } else if (soTextos) {
     // nada a conferir na versão
-  } else if (!aceitas.includes(doPr)) {
-    erros.push(`Versão ${doPr} fora da sequência: o master está na ${doMaster}. Use ${aceitas[0]} (correções) ou ${aceitas[1]} (melhoria nova), uma só para o pull request inteiro, no manifest.json e no docs/historico.md.`)
+  } else if (!versaoMaior(doPr, doMaster)) {
+    erros.push(`Versão ${doPr} não é maior que a do master (${doMaster}). Use uma versão maior, por exemplo ${aceitas[0]} (correções) ou ${aceitas[1]} (melhoria nova), uma só para o pull request inteiro, no manifest.json e no docs/historico.md.`)
   } else if (!ler('HEAD', 'docs/historico.md').includes(`v${doPr} (`)) {
     erros.push(`Falta a linha da versão v${doPr} no docs/historico.md.`)
   }
@@ -71,8 +81,8 @@ function conferir () {
 
   for (const e of erros) console.log(`::error title=Pull request recusado::${e}`)
   if (erros.length) process.exit(1)
-  console.log('Pull request conferido: master em dia, versão e números de teste na sequência.')
+  console.log('Pull request conferido: master em dia, versão maior que a do master e números de teste na sequência.')
 }
 
 if (require.main === module) conferir()
-module.exports = { regrasProibidas, versoesAceitas, maioresNumeros, numerosNovos, SO_TEXTOS }
+module.exports = { regrasProibidas, versoesAceitas, versaoMaior, maioresNumeros, numerosNovos, SO_TEXTOS }

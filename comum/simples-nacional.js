@@ -113,7 +113,15 @@
   // Decisão D6: "Consulta Simples Nacional <Nome Empresarial>" (o tipo "Consulta" não entra nas 50 letras).
   const nomeDaConsulta = nome => nomeNaArvore(`Simples Nacional ${String(nome || '').replace(/\.\s*$/, '')}`)
 
-  const api = { URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerLinhas, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoArquivo, nomeDaConsulta }
+  // v0.43.0 (usuário, 04/12/2026): "Ocorreu um erro ao tentar consultar o CNPJ." é falha do próprio site da Receita
+  // (ferramentas-de-teste/pagina-gov.br/Simples-Nacional-com-erro.html); a mensagem diz isso e o que fazer.
+  function explicarErro (textoDoSite) {
+    const texto = String(textoDoSite || '').trim()
+    if (!texto) return 'O Simples Nacional não aceitou este CNPJ.'
+    if (/ocorreu um erro/i.test(texto)) return `o site está com problema e não fez a consulta (ele respondeu: "${texto}"). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde.`
+    return texto
+  }
+  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerLinhas, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoArquivo, nomeDaConsulta }
   if (ehNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { simplesNacional: api })
 })(globalThis)

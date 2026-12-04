@@ -113,7 +113,7 @@
   const { temAcessoProprio, anotarAcessoProprio } = globalThis.ExtensaoIFTO.impressao
   temAcessoProprio(navegador, pedidoCompras.origins, 'comprasIfto').then(mostrarCompras)
   botaoCompras.addEventListener('click', async () => {
-    const sim = await navegador.permissions.request(pedidoCompras).catch(() => false)
+    const sim = await navegador.permissions.request(pedidoCompras).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
     if (sim) await anotarAcessoProprio(navegador, 'comprasIfto', true)
     mostrarCompras(sim)
   })
@@ -129,7 +129,7 @@
     navegador.permissions.request(pedidoImpressao).then(mostrarImpressao)
   })
   removerImpressao.addEventListener('click', async () => {
-    await navegador.permissions.remove(pedidoImpressao).catch(() => {})
+    await navegador.permissions.remove(pedidoImpressao).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão de impressão:', erro.message))
     mostrarImpressao(await navegador.permissions.contains(pedidoImpressao))
   })
 
@@ -140,8 +140,8 @@
   caixaSerpro.checked = Boolean(configuracoes.entrarComSerproId) && await temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr')
   caixaSerpro.addEventListener('change', async () => {
     let ligar = caixaSerpro.checked
-    if (ligar) ligar = await navegador.permissions.request(pedidoGovBr).catch(() => false)
-    else await navegador.permissions.remove(pedidoGovBr).catch(() => {})
+    if (ligar) ligar = await navegador.permissions.request(pedidoGovBr).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    else await navegador.permissions.remove(pedidoGovBr).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão do Gov.br:', erro.message))
     await anotarAcessoProprio(navegador, 'govBr', ligar)
     caixaSerpro.checked = ligar
     configuracoes.entrarComSerproId = ligar
@@ -174,7 +174,7 @@
   }
   // Ligar ou desligar o Instrumento de Cobrança (pede o acesso ao Contratos.gov.br na hora do clique).
   async function ligarIc (ligar) {
-    if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(() => false)
+    if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
     caixaIc.checked = ligar
     configuracoes.instrumentoCobranca = ligar
     // D5: a função desligada desmarca o Instrumento de Cobrança do CNPJ selecionado.
@@ -273,9 +273,9 @@
     location.reload()
   })
   document.getElementById('apagarDados').addEventListener('click', async () => {
-    if (!confirm('Apagar todos os dados da extensão neste navegador? Serão apagadas as configurações, as versões dos documentos salvas automaticamente (o que não foi salvo no SEI será perdido), o conteúdo copiado, a lista de assinaturas, a lista para a direção, as listas enviadas e o restante. Feche antes as janelas do editor do SEI. Não dá para desfazer.')) return
+    if (!confirm('Apagar todos os dados da extensão neste navegador? Serão apagadas as configurações, as versões dos documentos salvas automaticamente (o que não foi salvo no SEI será perdido), o conteúdo copiado, a lista de assinaturas, a lista para a direção, as listas enviadas e o restante. Feche antes as janelas do editor do SEI. Não é possível desfazer.')) return
     await navegador.storage.local.clear()
-    if (navegador.storage.session) await navegador.storage.session.clear().catch(() => {})
+    if (navegador.storage.session) await navegador.storage.session.clear().catch(erro => console.warn('Extensão IFTO: configurações: não consegui apagar os dados da sessão:', erro.message))
     location.reload()
   })
 
@@ -305,6 +305,8 @@
       if (arquivo.size > 1024 * 1024) throw new Error('Este arquivo é grande demais para ser uma cópia das configurações.')
       lido = doArquivo(await arquivo.text())
     } catch (erro) {
+      // v0.43.0 (spec quadro-unico-e-cores, etapa 6): erros também no console.
+      console.warn('Extensão IFTO: configurações: não consegui carregar a cópia:', erro.message)
       copiaErro.textContent = erro.message
       copiaErro.hidden = false
       return

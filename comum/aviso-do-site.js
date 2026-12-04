@@ -1,0 +1,33 @@
+// v0.43.0 (revisão visual): aviso de andamento que a extensão mostra em sites de fora do SEI (SICAF, Simples Nacional,
+// Contratos.gov.br). Um só desenho para todos: à direita, com a marca IFTO, movível (regra das janelas) e com × e Esc que
+// PARAM a busca (regra "fechar para o fluxo"). Devolve o elemento do texto: quem usa troca o textContent dele.
+// v0.43.0 (spec quadro-unico-e-cores, etapa 5): o quadro vem de comum/quadro.js (igual às janelas do SEI); o
+// destaque é a faixa amarela dentro dele (antes: fundo amarelo e borda laranja).
+(function () {
+  const ExtensaoIFTO = globalThis.ExtensaoIFTO = globalThis.ExtensaoIFTO || {}
+  const ESTILO = `
+    .janela { top: 70px; right: 16px; width: min(380px, calc(100vw - 32px)); }
+  `
+  // nome: data-extensao-ifto; tipoParar: recado ao fundo que cancela a busca ('sicafCancelar' ou 'icCancelar').
+  function criar ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão' }) {
+    const existente = document.querySelector(`[data-extensao-ifto="${nome}"]`)
+    if (existente) {
+      const texto = existente.shadowRoot.querySelector('.texto')
+      texto.className = 'texto' + (destaque ? ' aviso amarelo' : '')
+      return texto
+    }
+    const parar = () => {
+      try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: tipoParar }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca foi fechada:', erro.message) }
+      console.log('Extensão IFTO: aviso', nome, 'fechado pela pessoa; busca parada.')
+    }
+    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: ESTILO, pai: null })
+    quadro.hospedeiro.dataset.extensaoIfto = nome
+    const texto = Object.assign(document.createElement('div'), { className: 'texto' + (destaque ? ' aviso amarelo' : '') })
+    quadro.corpo.append(texto)
+    document.documentElement.append(quadro.hospedeiro)
+    quadro.focar()
+    return texto
+  }
+  ExtensaoIFTO.avisoDoSite = { criar }
+  if (typeof module !== 'undefined') module.exports = { criar }
+})()

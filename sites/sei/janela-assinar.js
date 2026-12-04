@@ -2,53 +2,37 @@
 // um documento com o número do processo errado. Usada pela árvore do processo, pelo editor e pela lista de
 // assinaturas. Devolve 'assinar' ou 'nao'. Nunca assina: quem assina é o próprio SEI.
 (function (raiz) {
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4, D11): quadro de comum/quadro.js com a pergunta numa faixa amarela
+  // dentro (antes: título laranja sem borda). v0.43.0: sem fundo escuro, à direita e movível.
   const ESTILO = `
-    :host { all: initial; }
-    .fundo { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.35); display: flex;
-      align-items: center; justify-content: center; font: 14px/1.45 system-ui, sans-serif; color: #1B2420; }
-    .janela { background: #fff; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.3); padding: 16px 18px;
-      width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
-    .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
-    h2 { font-size: 16px; margin: 8px 0; color: #8A5A00; }
-    p, ul { margin: 0 0 10px; } ul { padding-left: 18px; }
-    .botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-    button { font: inherit; padding: 7px 14px; border-radius: 4px; cursor: pointer; border: 1px solid #C9D1CC; background: #fff; }
-    .nao { background: #1E5E33; border-color: #1E5E33; color: #fff; font-weight: 600; }
+    .janela { top: 70px; right: 16px; width: min(480px, calc(100vw - 32px)); }
+    .corpo { display: grid; gap: 10px; }
+    .aviso { font-size: 14px; font-weight: 600; }
+    ul { margin: 0; padding-left: 18px; }
   `
   const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
 
   // titulo: frase do alto; linhas: lista (pode ser vazia); rotuloNao: texto do botão que não assina.
+  // × e Esc = não assinar.
   function perguntar (titulo, linhas, rotuloNao) {
     return new Promise(resolve => {
-      const hospedeiro = criar('div')
-      hospedeiro.dataset.extensaoIfto = 'janela-assinar'
-      const sombra = hospedeiro.attachShadow({ mode: 'open' })
-      const janela = criar('div', { className: 'janela' })
-      janela.setAttribute('role', 'alertdialog')
-      const assinar = criar('button', { type: 'button', textContent: 'Assinar mesmo assim' })
-      const nao = criar('button', { type: 'button', className: 'nao', textContent: rotuloNao })
-      const botoes = criar('div', { className: 'botoes' })
-      botoes.append(assinar, nao)
-      janela.append(criar('span', { className: 'marca', textContent: 'IFTO' }), criar('h2', { textContent: titulo }))
+      let respondida = false
+      const responder = resposta => { if (respondida) return; respondida = true; resolve(resposta) }
+      const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo: 'Conferir antes de assinar', estilo: ESTILO, pai: null, aoFechar: () => responder('nao') })
+      quadro.hospedeiro.dataset.extensaoIfto = 'janela-assinar'
+      quadro.janela.setAttribute('role', 'alertdialog')
+      quadro.corpo.append(criar('p', { className: 'aviso amarelo', textContent: titulo }))
       if (linhas.length) {
         const lista = criar('ul')
         for (const linha of linhas) lista.append(criar('li', { textContent: linha }))
-        janela.append(lista)
+        quadro.corpo.append(lista)
       }
-      janela.append(botoes)
-      const fundo = criar('div', { className: 'fundo' })
-      fundo.append(janela)
-      sombra.append(criar('style', { textContent: ESTILO }), fundo)
-      const fechar = resposta => {
-        hospedeiro.remove()
-        document.removeEventListener('keydown', tecla, true)
-        resolve(resposta)
-      }
-      const tecla = evento => { if (evento.key === 'Escape') { evento.stopPropagation(); fechar('nao') } }
-      document.addEventListener('keydown', tecla, true)
-      assinar.addEventListener('click', () => fechar('assinar'))
-      nao.addEventListener('click', () => fechar('nao'))
-      ;(document.body || document.documentElement).append(hospedeiro)
+      const assinar = criar('button', { type: 'button', className: 'acao', textContent: 'Assinar mesmo assim' })
+      const nao = criar('button', { type: 'button', className: 'acao principal', textContent: rotuloNao })
+      quadro.barra.append(assinar, nao)
+      assinar.addEventListener('click', () => { responder('assinar'); quadro.fechar() })
+      nao.addEventListener('click', () => quadro.fechar())
+      ;(document.body || document.documentElement).append(quadro.hospedeiro)
       nao.focus()
     })
   }

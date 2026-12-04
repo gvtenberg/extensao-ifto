@@ -650,11 +650,41 @@ test('lista de contratos: o mesmo empenho de vários fornecedores vale só com o
   assert.deepEqual(ic.contratosDoEmpenhoNaLista(linhas, '2026NE105', '00000000000000'), [])
 })
 
+test('lista de contratos: contrato do tipo Empenho separado pela UG de origem (v0.43.0)', () => {
+  const href = id => 'https://contratos.comprasnet.gov.br/gescon/contrato/' + id
+  const linhas = [
+    { numero: '2026NE000174', ug: '158336 - IFTO/CAMPUS PALMAS', fornecedor: '14.159.957/0006-02 - HM COMERCIO', href: href('1086787') },
+    { numero: '2026NE000174', ug: '158131 - IFTO/REITORIA', fornecedor: '14.159.957/0006-02 - HM COMERCIO', href: href('1086790') },
+    { numero: '2026NE000174', fornecedor: '14.159.957/0006-02 - HM COMERCIO', href: href('1086791') }
+  ]
+  const grupos = ic.separarPelaUg(ic.contratosDoEmpenhoNaLista(linhas, '2026NE174', '14159957000602'))
+  assert.deepEqual(grupos.doCampus.map(item => item.id), ['1086787'])
+  assert.deepEqual(grupos.outros.map(item => item.id), ['1086790'])
+  assert.deepEqual(grupos.semUg.map(item => item.id), ['1086791'])
+})
+
+test('empenho da lista no CNPJ de outra empresa (incorporada)', () => {
+  const linhas = [
+    { numero: '2026NE000103', ug: '158336 - IFTO/CAMPUS PALMAS', fornecedor: '34.386.298/0001-31 - PLUS SPORT COMERCIO', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/500/show' },
+    { numero: '2026NE000103', ug: '158633 - IFTO-C. COLINAS TO', fornecedor: '09.664.031/0001-11 - A A COSTA', href: 'https://contratos.comprasnet.gov.br/gescon/contrato/501/show' }
+  ]
+  assert.deepEqual(ic.contratosDoEmpenhoNaLista(linhas, '2026NE103', '19444651000100'), [])
+  const outros = ic.separarPelaUg(ic.contratosDoEmpenhoOutroCnpj(linhas, '2026NE103', '19444651000100')).doCampus
+  assert.deepEqual(outros.map(item => item.id), ['500'])
+  assert.equal(outros[0].cnpj, '34.386.298/0001-31')
+  assert.deepEqual(ic.contratosDoEmpenhoOutroCnpj(linhas, '2026NE103', '34386298000131').map(item => item.id), ['501'])
+  assert.equal(ic.contratosDoCnpjNaLista(linhas, '34386298000131')[0].id, '500')
+  assert.deepEqual(ic.contratosDoCnpjNaLista(linhas, ''), [])
+})
+
 test('janela de minutas substitutivas: empenho e CNPJ', () => {
   const linhas = [{ numero: '2026NE000053', cnpj: '60.310.783/0001-31', minuta: '7179946' }, { numero: '2026NE000632', cnpj: '06.343.763/0001-11', minuta: '7806078' }]
   assert.equal(ic.minutaNoModal(linhas, '2026NE632', '06343763000111').minuta, '7806078')
   assert.equal(ic.minutaNoModal(linhas, '2026NE632', '60310783000131'), null)
   assert.equal(ic.minutaNoModal(linhas, '2026NE632', ''), null)
+  // v0.43.0: nota de outra filial da mesma empresa (mesmos 8 primeiros dígitos)
+  assert.equal(ic.minutaNoModal(linhas, '2026NE632', '06343763000202').minuta, '7806078')
+  assert.equal(ic.minutaNoModal(linhas, '2026NE53', '06343763000202'), null)
 })
 
 test('minutas de empenho: só a do campus e a situação pelo menu Ações', () => {
@@ -735,4 +765,67 @@ test('pacote e plano: produtos só na nota de material de contrato comum (etapa 
   assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, tipoEmpenho: true, produtos })).produtos, null)
   assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, produtos })).produtos, null)
   assert.deepEqual(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, produtos: [] })).produtos, [])
+})
+
+// v0.42.1: DANFE 3.626 da HM (2026NE174.pdf): o pdf.js separa os grupos da chave com 3 espaços.
+test('lerNotaParaIc: chave da NF-e com grupos separados por vários espaços', () => {
+  const texto = 'N.   3.626\nSÉRIE 1\nNF-e\nCHAVE   DE   ACESSO \n4226   0914   1599   5700   0602   5500   1000   0036 2614   4481   7420 \nDANFE\n'
+  assert.equal(ic.lerNotaParaIc(texto).chave, '42260914159957000602550010000036261444817420')
+})
+
+// v0.43.0 (spec unidade-descentralizada-ic, etapa 1): trechos das páginas salvas do Contratos.gov.br (contrato 1086787).
+test('unidade descentralizada: endereços do site', () => {
+  assert.equal(ic.enderecoUnidades('1086787'), 'https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada')
+  assert.equal(ic.enderecoNovaUnidade('1086787'), 'https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada/create')
+  assert.equal(ic.enderecoBuscaUnidade(), 'https://contratos.comprasnet.gov.br/api/unidade?q=158336')
+  assert.equal(ic.enderecoBuscaUnidade('158336', 'https://contratos.sistema.gov.br'), 'https://contratos.sistema.gov.br/api/unidade?q=158336')
+  assert.equal(ic.enderecoNovaUnidade('1086787', 'https://contratos.sistema.gov.br'), 'https://contratos.sistema.gov.br/gescon/contrato/1086787/contratounidadedescentralizada/create')
+  assert.equal(ic.enderecoCadastroDireto('1086787', 'https://contratos.sistema.gov.br'), 'https://contratos.sistema.gov.br/meus-contratos/1086787/instrumento-cobranca/create')
+})
+
+test('unidade descentralizada: código do site vem da busca, só com a UASG 158336 (D3)', () => {
+  const resposta = { current_page: 1, last_page: 1, data: [{ id: 9299, codigo: '158337', nomeresumido: 'IFTO/CAMPUS ARAGUAT' }, { id: 9298, codigo: '158336', nomeresumido: 'IFTO/CAMPUS PALMAS' }] }
+  assert.equal(ic.codigoDaUnidade(resposta), '9298')
+  assert.equal(ic.codigoDaUnidade({ data: [{ id: 9299, codigo: '158337' }] }), '')
+  assert.equal(ic.codigoDaUnidade({ data: [{ id: 'x', codigo: '158336' }] }), '')
+  assert.equal(ic.codigoDaUnidade(null), '')
+  assert.equal(ic.codigoDaUnidade({ erro: 'x' }), '')
+})
+
+test('unidade descentralizada: _token do formulário e corpo do envio (D4)', () => {
+  const html = '<form method="post" action="https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada">\n<input type="hidden" name="_token" value="OnREWFtxHAxjVV27syQ6n8qbCDh6EWZIxK8NkIwP">'
+  assert.equal(ic.tokenDoFormulario(html), 'OnREWFtxHAxjVV27syQ6n8qbCDh6EWZIxK8NkIwP')
+  assert.equal(ic.tokenDoFormulario('<input value="abc" name="_token">'), 'abc')
+  assert.equal(ic.tokenDoFormulario('<p>sem formulário</p>'), '')
+  const corpo = new URLSearchParams(ic.corpoNovaUnidade({ token: 'abc', contratoId: '1086787', codigo: '9298' }))
+  assert.equal(new URLSearchParams(ic.corpoNovaUnidade({ token: 'abc', contratoId: '1', codigo: '9298', origem: 'https://contratos.sistema.gov.br' })).get('http_referrer'), 'https://contratos.sistema.gov.br/gescon/contrato/1/contratounidadedescentralizada')
+  assert.deepEqual([...corpo.entries()], [['_token', 'abc'], ['http_referrer', 'https://contratos.comprasnet.gov.br/gescon/contrato/1086787/contratounidadedescentralizada'], ['contrato_id', '1086787'], ['unidades[]', '9298'], ['save_action', 'save_and_back']])
+})
+
+test('unidade descentralizada: 158336 nas opções da Unidade do cadastro (D1, D5)', () => {
+  const sem = '<select name="unidade_id" style="width: 100%" class="form-control select2_from_array">\n<option value="">-</option>\n<option value="9105">158131 - IF DO TOCANTINS</option>\n<option value="9299" data-select2-id="39">158337 - IFTO/CAMPUS ARAGUAT</option>\n</select>'
+  const com = sem.replace('</select>', '<option value="9298" data-select2-id="40">158336 - IFTO/CAMPUS PALMAS</option>\n</select>')
+  assert.equal(ic.unidadeNasOpcoes(sem), false)
+  assert.equal(ic.unidadeNasOpcoes(com), true)
+  assert.equal(ic.unidadeNasOpcoes('<form>login</form>'), null)
+  // Outro campo com a 158336 não conta.
+  assert.equal(ic.unidadeNasOpcoes('<select name="outro"><option>158336 - X</option></select>' + sem), false)
+  assert.equal(ic.unidadeNosTextos(['-', '158131 - IF DO TOCANTINS', '158336 - IFTO/CAMPUS PALMAS']), true)
+  assert.equal(ic.unidadeNosTextos(['-', '158131 - IF DO TOCANTINS', '1583361 - X']), false)
+})
+
+test('unidade descentralizada: erros que o site mostra no formulário', () => {
+  const html = '<div class="callout callout-danger">\n<h4>Por favor, corrija os seguintes erros:</h4>\n<ul>\n<li>O campo unidades é obrigatório.</li>\n</ul>\n</div>'
+  assert.deepEqual(ic.errosDoFormulario(html), ['O campo unidades é obrigatório.'])
+  assert.deepEqual(ic.errosDoFormulario('<p>ok</p>'), [])
+})
+
+test('v0.43.0: nota de material sem texto vira NF-e; plano diz que é material', () => {
+  assert.equal(ic.notaPeloSei({ rotulo: 'Nota fiscal nº 002.195 ARNOU ARAUJO ROCHA (3387366)', numeroIc: '2195', ateste: { material: true } }).modelo, 'nfe')
+  const nota = { ...ic.notaPeloSei({ rotulo: 'Nota fiscal nº 2195 (3387366)', numeroIc: '2195', ateste: { material: true } }), valor: '273,70' }
+  const pacote = ic.montarPacote({ processo: '23236.023830/2025-11', contratoId: '1086789', nota, material: true, tipoEmpenho: true, produtos: [] })
+  const plano = ic.planoDoCadastro(pacote)
+  assert.equal(plano.material, true)
+  assert.deepEqual(plano.produtosDaNota, [])
+  assert.equal(plano.produtos, null)
 })

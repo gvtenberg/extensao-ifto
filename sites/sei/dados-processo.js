@@ -67,7 +67,7 @@
     }
     if (erro) {
       const aviso = documento.createElement('p')
-      aviso.style.cssText = 'margin:0;color:#666;font-size:.875rem;'
+      aviso.style.cssText = 'margin:0;color:#5B6660;font-size:.875rem;'
       aviso.textContent = 'Não consegui ler os dados do processo agora (o SEI pode estar lento ou fora do ar). Clique de novo no número do processo para tentar outra vez.'
       caixa.append(aviso)
     } else {

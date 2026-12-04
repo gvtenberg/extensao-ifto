@@ -73,6 +73,7 @@ function tratarRecado (recado, remetente) {
     case 'icAbrirLista': return abrirListaContratos(aba)
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
+    case 'contratosMostrarColuna': return mostrarColunaContratos(remetente, recado)
     // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
     // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
     case 'manterAcordado': return Promise.resolve({ ok: true })
@@ -82,6 +83,7 @@ function tratarRecado (recado, remetente) {
     case 'icCancelar': return cancelarFluxoIc()
     case 'icContratoEmpenho': return levarContratoDoEmpenho(recado, aba)
     case 'icAndamento': return andamentoIc()
+    case 'contratosLer': return lerContratos(recado)
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     case 'tcuCancelar': return cancelarTcu()
@@ -123,7 +125,10 @@ function tratarRecado (recado, remetente) {
     // v0.26.2 (spec conferir-documento): conferir o documento no editor (número do processo).
     case 'conferirVerificar': return conferirNoEditor(remetente, { sigla: recado.sigla })
     case 'conferirCorrigir': return conferirNoEditor(remetente, recado)
-    // v0.26.5 (D3): linhas do setor do timbre aberto no editor, para "Usar este timbre como padrão da unidade".
+    // v0.43.0: tira sozinho as linhas em branco do cabeçalho ao abrir o editor; "desfazer" as põe de volta.
+    case 'cabecalhoTirarVazias': return vaziasDoCabecalhoNoEditor(remetente)
+    case 'cabecalhoDesfazerVazias': return desfazerVaziasDoCabecalho(remetente, recado)
+    // v0.26.5 (D3): linhas do setor do cabeçalho aberto no editor, para "Usar este cabeçalho como padrão da unidade".
     case 'conferirLinhasDoSetor': return rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer).then(lido => lido.ok ? { ok: true, linhas: globalThis.ExtensaoIFTO.conferirDocumento.linhasDoSetor(lido.secoes) } : lido)
     // v0.17.5: texto de um PDF pedido pela página do SEI (no Firefox o pdf.js só funciona aqui).
     case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.lerPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })

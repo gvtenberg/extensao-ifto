@@ -20,6 +20,7 @@ Continuation of `ideias.md` (one line each; **[spec]** = already has a spec).
      - **[spec]** Empenho substitutivo de contrato (find or create, add Campus Palmas): `specs/empenho-substitutivo.md`, after the Instrumento de Cobrança.
      - Later (24/11/2026, user): **issue an empenho** (laborious today) and **top up an empenho** (simpler): first the credit breakdown (detalhamento de crédito) in SIAFI, then issue/top up in Contratos.gov.br; help with all of it. When issuing, remind the person to tick the "substitutivo de contrato" option.
      - Later (24/11/2026, user): **Finance**: help the financeiro module of Contratos.gov.br (invoice and empenho data in the appropriation, sent to SIAFI). Details to learn from Finance, who will also use the extension.
+     - **[spec]** (04/12/2026, user) **Finance (CEF): Ordens Bancárias into SEI processes** (several SIAFI OB PDFs in one window, each opened in its process and confirmed or automatic, blank document of the same unit reused, processes concluded): `specs/ordens-bancarias.md`.
      - Later (24/11/2026, user): **links to the main systems** (SIAFI, Contratos.gov, SCDP…; several departments use them): each person chooses in the settings which links to see (and may add others) and where: extension bar in the SEI or icon window.
      - Later (23/11/2026, user): **late invoice warning** for continuing contracts. Most are billed monthly, each around its own day; sometimes the inspector is on vacation, the substitute is not told and nobody certifies the invoice. Warn the CGOC when a contract's invoice/bill of the month has not arrived or been certified by the expected date. To plan: expected day per contract (typed, or learned from earlier ICs), where the extension looks and where the warning appears.
      - Later: show the three-document button only for some process types (the user will say which).
@@ -49,7 +50,7 @@ Continuation of `ideias.md` (one line each; **[spec]** = already has a spec).
   - Yellow warnings: new colour palette (T258).
   - Notices that close by themselves: a bar on top that starts full and shrinks until the notice closes; pauses with the mouse over it; "×" closes now; only for success notices (errors and questions stay) (T259, T267).
   - Simpler GitHub test cards: only version, commit and where (T262).
-  - Screen in the settings to see and edit the unit data the extension saved (timbre, footer, signature) (T267).
+  - Screen in the settings to see and edit the unit data the extension saved (cabeçalho, footer, signature) (T267).
 - **[spec]** `specs/feitas/folha-encaminhamento.md`. Fatura and Nota fiscal: also add the "Folha de Encaminhamento" (and a real Instrumento de Cobrança, see `specs/instrumento-cobranca.md`), not only the blank Anexo (26/11/2026, user: later).
 - SEI background colour option (26/11/2026, user).
 - Make the project follow the LGPD (Brazil's data protection law) (#355, 26/11/2026).

@@ -117,15 +117,25 @@
         if (completa.documentos.length > lida.documentos.length) {
           const docCompleto = doc ? completa.documentos.find(outro => outro.id === doc.id) || doc : regras.documentoDoEndereco(completa.documentos, contexto.endereco)
           selecao = regras.notasDaSelecao(completa.documentos, docCompleto, cnpj, itens)
-          return { ...selecao, jaTem: regras.jaTemNoTrecho(completa.documentos, selecao) }
+          return comJaTem(selecao, completa.documentos, 'com as pastas anteriores')
         }
       }
       // Etapa 3 (D13): Sicaf e Consultas já no trecho do ateste (ou da nota), pelo nome.
-      return { ...selecao, jaTem: regras.jaTemNoTrecho(lida.documentos, selecao) }
+      return comJaTem(selecao, lida.documentos, 'só a árvore aberta')
     } catch (erro) {
       console.warn('[extensão IFTO] Não consegui ler o documento do CNPJ selecionado:', erro && erro.message)
       return { tipo: 'outro', notas: [], nome: '' }
     }
+  }
+
+  // v0.43.0: console com o que a extensão usou para achar o Sicaf e a Consulta já no processo (nome, documento, achados).
+  function comJaTem (selecao, documentos, leitura) {
+    const jaTem = regras.jaTemNoTrecho(documentos, selecao)
+    const rotulo = doc => doc ? doc.rotulo : 'não encontrei'
+    for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) console.warn(`Extensão IFTO: a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
+    for (const nota of selecao.notas || []) if (!nota.link) console.warn(`Extensão IFTO: a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
+    console.log('Extensão IFTO: CNPJ selecionado: documento', selecao.doc ? selecao.doc.rotulo : '(não está na árvore lida)', '· tipo', selecao.tipo, '· empresa', selecao.nome || '(sem nome)', '· árvore lida:', leitura, documentos.length, 'documentos · Sicaf:', rotulo(jaTem.sicaf), '· Consulta do Simples:', rotulo(jaTem.simples))
+    return { ...selecao, jaTem }
   }
 
   // v0.18.0: textos de cada pedido. v0.40.0: "tudo" = mais de um documento.
@@ -469,9 +479,25 @@
         // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
         if (!contratos.length) {
           // v0.45.0 (F15): nota de material = procura no site o contrato do tipo Empenho pelo empenho do ateste.
-          const empenho = nota.ateste && nota.ateste.material ? (nota.ateste.empenhos || [])[0] || '' : ''
-          nota.icErro = empenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
-          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empenho }
+          // v0.43.0 (usuário, 03/12/2026): ateste de material sem empenho: procura na nota; nota de material (DANFE) também
+          // sem empenho = a janela pede para a pessoa digitar (só nesse caso; nas outras segue pelo CNPJ, como antes).
+          // v0.43.0 (usuário, 04/12/2026): com empenho no ateste, a nota fiscal também é lida, para conferir.
+          const material = Boolean(nota.ateste && nota.ateste.material)
+          const doAteste = material ? regras.empenhoDaNota(nota.ateste, nota) : ''
+          let conferencia = { empenho: '', origem: '', conferido: false, naNota: [] }
+          let pedirEmpenho = false
+          if (material) {
+            const texto = nota.link ? await textoDoDocumento(nota).catch(() => '') : ''
+            const modelo = regrasIc.modeloDaNota(texto)
+            conferencia = regras.conferirEmpenho(doAteste, modelo === 'nfe' ? regras.empenhosDoTexto(texto) : [])
+            pedirEmpenho = !conferencia.empenho && modelo === 'nfe'
+            console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc || nota.numero, '· empenho no ateste:', doAteste || 'nenhum', '· modelo da nota:', modelo || (nota.link ? 'não reconhecido' : 'nota fora da árvore lida'), '· empenhos na nota:', conferencia.naNota.join(', ') || 'nenhum', '· conferido:', conferencia.conferido ? 'sim' : conferencia.outro ? 'NÃO, a nota traz outro' : 'não', pedirEmpenho ? '· vou pedir o empenho na janela' : '')
+          }
+          const empenho = conferencia.empenho
+          nota.icErro = empenho || pedirEmpenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
+          // v0.43.0 (usuário, 04/12/2026): nome da empresa da nota, para o aviso "empenho de outra empresa" na lista do site.
+          const empresa = fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome || nota.fornecedor || ''
+          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empresa, empenho, conferencia, pedirEmpenho }
           continue
         }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
@@ -665,9 +691,21 @@
   const esperandoEmpenho = new Map()
   const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
   function avisoSemContrato (nota) {
-    const { processo, cnpj, empenho } = nota.icSemContrato
+    const { processo, cnpj, empresa, conferencia = {}, pedirEmpenho } = nota.icSemContrato
+    let { empenho } = nota.icSemContrato
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
+    // v0.43.0: campo do empenho, só quando o ateste e a nota (de material) não trazem nenhum.
+    const campoEmpenho = pedirEmpenho ? criar('input', { type: 'text', placeholder: 'Empenho (ex.: 2026NE167)', size: 22 }) : null
+    const erroEmpenho = criar('span', { textContent: '' })
+    erroEmpenho.style.color = '#9B1C1C'
     botao.addEventListener('click', async () => {
+      if (campoEmpenho) {
+        empenho = regrasIc.normalizarEmpenho(campoEmpenho.value)
+        erroEmpenho.textContent = empenho ? '' : ' Digite o empenho no formato 2026NE167.'
+        console.log('Extensão IFTO: Instrumento de Cobrança: empenho digitado para a nota', nota.numeroIc || nota.numero, '→', empenho || 'formato não reconhecido')
+        if (!empenho) return
+        nota.icSemContrato.empenho = empenho
+      }
       // v0.41.1 (usuário, 02/12/2026): a janela não se redesenha; se o contrato foi salvo depois que ela abriu, o
       // clique faz o mesmo que "Cadastrar": procura a nota no contrato e abre o cadastro preenchido (antes procurava
       // o CNPJ de novo).
@@ -684,16 +722,31 @@
         return
       }
       if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
-      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empenho: empenho || '', quando: Date.now() } })
+      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empresa: empresa || '', empenho: empenho || '', quando: Date.now() } })
       console.log('Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
       // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
       const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
       if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
     })
-    const texto = document.createTextNode(empenho
-      ? `Nota ${nota.numeroIc || nota.numero || '?'} (material): clique para abrir o Contratos.gov.br. A extensão procura o contrato do tipo Empenho ${empenho} desta empresa e você confirma. `
-      : `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
-    const paragrafo = criar('p', { className: 'aviso amarelo' }, [texto, botao])
+    // v0.43.0 (usuário, 04/12/2026): uma informação por linha, com o que importa em negrito.
+    const negrito = valor => criar('strong', { textContent: valor })
+    const numeroNota = String(nota.numeroIc || nota.numero || '?')
+    const linhas = [['Nota fiscal ', negrito(numeroNota), pedirEmpenho || empenho ? ' (material)' : '']]
+    if (pedirEmpenho) {
+      linhas.push([negrito('Nem o ateste nem a nota fiscal trazem o empenho.')])
+      linhas.push(['Digite o empenho (confira o número: a extensão não tem como conferir) e clique para abrir o Contratos.gov.br; a extensão procura o contrato do tipo Empenho e você confirma. '])
+    } else if (empenho) {
+      linhas.push(['Empenho ', negrito(empenho), ', tirado ', negrito(conferencia.origem === 'nota' ? 'da nota fiscal' : 'do ateste')])
+      if (conferencia.conferido) linhas.push([negrito('Conferido'), ': a nota fiscal traz o mesmo empenho.'])
+      else if (conferencia.outro) linhas.push([negrito('Atenção'), ': a nota fiscal traz outro empenho: ', negrito(conferencia.naNota.join(', ')), '. Confira qual é o certo antes de seguir.'])
+      else linhas.push([negrito('Não conferido'), conferencia.origem === 'nota' ? ': o ateste não traz o empenho.' : ': a nota fiscal não traz o empenho.'])
+      linhas.push(['A extensão procura este empenho no Contratos.gov.br e você confirma. '])
+    } else {
+      linhas.push(['Este processo ainda não tem contrato ligado.'])
+      linhas.push(['A extensão procura a empresa no Contratos.gov.br e você escolhe o contrato. '])
+    }
+    const texto = linhas.flatMap((linha, posicao) => posicao ? [criar('br'), ...linha] : linha)
+    const paragrafo = criar('p', { className: 'aviso amarelo' }, [...texto, ...(campoEmpenho ? [campoEmpenho, ' '] : []), botao, erroEmpenho])
     // v0.41.1 (correção, usuário 02/12/2026): contrato salvo no site com esta janela aberta = o aviso muda na hora
     // (antes continuava pedindo para abrir o Contratos.gov.br).
     const aoMudar = (mudancas, area) => {
@@ -741,7 +794,7 @@
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Buscar a matriz ' + regras.formatarCnpj(matriz) })
     botao.addEventListener('click', () => {
       if (janelaDoResultado) janelaDoResultado.fechar()
-      const aberta = janela.abrir({ titulo: 'Buscar a matriz', conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] })
+      const aberta = janela.abrir({ titulo: 'Buscar a matriz', conteudo: [criar('p', { textContent: 'Conferindo a matriz da empresa…' })], botoes: [] })
       const grupo = { cnpj: matriz, nome: fornecedor.nomeNoSicaf || fornecedor.nome || '', notas: [], precisaSicaf: true, precisaSimples: false }
       const voltar = () => mostrarResultadoDoSicaf(fornecedores, { ...(pedido || {}), jaBuscado: true })
       buscarNoSicaf([grupo], null, aberta, 'sicaf', voltar, null, { matrizDe: { fornecedor, fornecedores, pedido } })
@@ -1087,7 +1140,7 @@
   // indo para o financeiro). Só avisa; o PDF é anexado à mão no SEI.
   const ID_SEM_PDF = 'sicaf-sem-pdf'
   const botaoSemPdf = barra.botao(ID_SEM_PDF, { texto: '', ordem: 14, aoClicar: () => window.alert(botaoSemPdf.title) })
-  botaoSemPdf.style.color = '#B3261E'
+  botaoSemPdf.style.color = '#9B1C1C'
   botaoSemPdf.style.fontWeight = 'bold'
   function avisarSemPdf (achados) {
     if (!achados.length) { barra.mostrar(ID_SEM_PDF, false); return }
@@ -1143,8 +1196,16 @@
 
   // v0.41.0 (etapa 4a, spec instrumento-cobranca-preencher): dados da nota para o cadastro do Instrumento de Cobrança
   // e se a empresa é optante (Consulta Simples Nacional do processo; sem ela, o texto da nota). Só leitura.
+  // v0.43.0 (usuário, 04/12/2026): com várias notas no ateste, só o valor desta (antes iam todos e nenhum servia).
+  function valoresDoAteste (nota) {
+    if (!nota.ateste) return []
+    const desta = regras.valorDaNota(nota.ateste, nota)
+    return desta ? [desta] : nota.ateste.valores
+  }
   async function lerDadosDaNota (nota, lida) {
     const { texto, itens } = await leituraDoDocumento(nota)
+    // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
+    if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
     const dados = regrasIc.lerNotaParaIc(texto, itens)
     // v0.47.2: qual valor foi lido (o bruto, sem os impostos, vale antes do total da fatura).
     console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- número', dados.numero || '?', ', valor', dados.valor || '?', dados.origemDoValor === 'bruto' ? '(Bruto s/imp., antes dos impostos)' : '(total da nota)')
@@ -1152,7 +1213,7 @@
     // v0.41.2 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
     let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''
     if (regrasIc.optanteDaConsulta(textoConsulta)) {
-      return { motivoConsulta: '', ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }
+      return { motivoConsulta: '', ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) }) }
     }
     textoConsulta = ''
     // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
@@ -1161,6 +1222,15 @@
     // Correção (02/12/2026): nota sem id na árvore ou Consulta fora do trecho: tenta as outras Consultas (regras.consultasDaNota).
     let achadas = regras.consultasDaNota(lida.documentos, nota)
     if (!achadas.depois.length) achadas = regras.consultasDaNota(await arvoreDoSei(lida).catch(() => lida.documentos), nota)
+    // v0.42.1 (correção, usuário 03/12/2026, processo 23236.023830/2025-11): nota e Consulta numa pasta fechada (a
+    // aberta só tinha a Consulta de outra empresa): abre as pastas de antes (até 2), como o CNPJ selecionado já faz.
+    if (!achadas.depois.length) {
+      const completa = await comPastasAnteriores(lida)
+      if (completa.documentos.length > lida.documentos.length) {
+        console.info('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '- a nota não está na pasta aberta: procurando nas pastas de antes')
+        achadas = regras.consultasDaNota(completa.documentos, nota)
+      }
+    }
     const consultas = [...achadas.depois, ...achadas.outras].slice(0, 6)
     let motivoConsulta = consultas.length ? '' : 'não há documento "Consulta" com PDF na árvore'
     if (!raiz) motivoConsulta = 'não li o CNPJ da nota para achar a Consulta dela'
@@ -1176,7 +1246,7 @@
           : `o CNPJ de "${doc.rotulo}" é diferente do da nota`
     }
     if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta, { nota: nota.id, sei: nota.sei, depoisDaNota: achadas.depois.map(doc => doc.rotulo), outras: achadas.outras.map(doc => doc.rotulo) })
-    return { motivoConsulta, ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] }) }
+    return { motivoConsulta, ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) }) }
   }
 
   // Documentos da árvore lidos agora no SEI (a da tela pode ser de antes da inclusão de documentos). Só a árvore
@@ -1202,14 +1272,18 @@
         return null
       }
     }
+    // v0.43.0 (correção, 04/12/2026): nota achada logo antes do ateste porque o nome dela no SEI tem outro número.
+    if (nota.nomeComOutroNumero) avisos.push(`achar a nota pelo número do ateste (${nota.numeroIc}): usei "${nota.nomeComOutroNumero}", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste`)
     let lido = await passo('ler o texto da nota', () => lerDadosDaNota(nota, lida))
     if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
     if (!lido || !lido.nota.modelo) {
-      if (lido) avisos.push('ler o texto da nota: não reconheci o modelo (NFS-e, NF-e/DANFE ou Fatura)')
-      lido = regrasIc.resumoDaNota(regrasIc.notaPeloSei(nota), { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: nota.ateste ? nota.ateste.valores : [] })
+      // v0.43.0 (usuário, 04/12/2026): PDF só com imagem tem aviso próprio; o optante lido na Consulta não se perde.
+      const semTexto = lido && !String(await textoDoDocumento(nota).catch(() => '') || '').trim()
+      if (lido) avisos.push(semTexto ? 'ler o texto da nota: o PDF da nota é só imagem (sem texto); data de emissão, mês e produtos vão à mão' : 'ler o texto da nota: não reconheci o modelo (NFS-e, NF-e/DANFE ou Fatura)')
+      lido = regrasIc.resumoDaNota(regrasIc.notaPeloSei(nota), lido && lido.optante ? lido.optante : { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) })
     }
     const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
-    const empenho = (nota.ateste && nota.ateste.empenhos[0]) || regras.empenhosDoTexto(texto)[0] || ''
+    const empenho = regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
     const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
     // v0.47.0 (spec ic-produtos-da-nota, etapa 2, D1–D2): nota de material: produtos do DANFE (mesma leitura do PDF,
     // já guardada) para uma linha do item por produto; contrato do tipo Empenho fica como antes.

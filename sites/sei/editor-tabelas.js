@@ -165,8 +165,8 @@
           '<span style="display:block;margin-bottom:2px">' + NOMES[lado] + '</span>' +
           '<input type="text" inputmode="decimal" data-lado="' + lado + '" class="ck ck-input ck-input-text" style="display:block;width:100%;min-width:0;box-sizing:border-box" spellcheck="false" title="' + NOMES[lado] + ', em pixels. Padrão: ' + PADRAO[lado] + '"></label>').join('') +
         '</div>' +
-        '<div style="margin-top:4px;color:#555;white-space:normal;font-size:.9em">Padrão: acima 10, direita 0, abaixo 10 e esquerda 28 (o último botão de Alinhamento preenche assim). Vale ao clicar em OK.</div>' +
-        '<div data-erro style="display:none;margin-top:4px;color:#B3261E;white-space:normal"></div>'
+        '<div style="margin-top:4px;color:#5B6660;white-space:normal;font-size:.9em">Padrão: acima 10, direita 0, abaixo 10 e esquerda 28 (o último botão de Alinhamento preenche assim). Vale ao clicar em OK.</div>' +
+        '<div data-erro style="display:none;margin-top:4px;color:#9B1C1C;white-space:normal"></div>'
       const linhaDosBotoes = elemento.querySelector('.ck-table-form__action-row')
       elemento.insertBefore(linha, linhaDosBotoes)
       const campos = [...linha.querySelectorAll('input[data-lado]')]

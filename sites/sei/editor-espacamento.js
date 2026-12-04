@@ -130,7 +130,7 @@
     }
   }
 
-  // Onde fica o bloco: no parágrafo do brasão (sem texto; a pessoa quase nunca mexe nele, e "Corrigir timbre"
+  // Onde fica o bloco: no parágrafo do brasão (sem texto; a pessoa quase nunca mexe nele, e "Corrigir cabeçalho"
   // o mantém); se não der, no primeiro parágrafo do corpo; se não, no primeiro de uma seção que dá para editar.
   function lugarDoBloco (editor) {
     const modelo = editor.model
@@ -161,7 +161,7 @@
       }
       if (jaTem(editor)) return { ok: true, jaTinha: true }
       const alvo = lugarDoBloco(editor)
-      if (!alvo) return { ok: false, erro: 'Não encontrei uma parte do documento que dê para editar.' }
+      if (!alvo) return { ok: false, erro: 'Não encontrei uma parte do documento que possa ser editada.' }
       ajuda().porBloco(editor, alvo, bloco)
       if (!jaTem(editor)) return { ok: false, erro: 'O editor não aceitou o espaço.' }
       return { ok: true }
