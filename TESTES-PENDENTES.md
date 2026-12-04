@@ -1189,3 +1189,7 @@ E: Os botões dos avisos têm fundo verde-claro com contorno verde e se destacam
 ### T453 – Botões comuns em verde-claro em toda a extensão (v0.43.0)
 F: Abra uma janela da extensão no SEI (ex.: "N notas sem SICAF ou Simples"), a janela do ícone e as Configurações.
 E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão principal é verde escuro; "Apagar todos os dados da extensão" continua branco com contorno vermelho; na janela do ícone, "Procurar atualização" aparece como link sublinhado.
+
+### T454 – Janela do ícone e Configurações com moldura menor (v0.43.0)
+F: Clique no ícone da extensão e depois abra as Configurações.
+E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.

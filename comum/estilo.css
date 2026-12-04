@@ -34,8 +34,8 @@ h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
 .cartao {
   background: var(--cartao);
   border: 1px solid var(--linha);
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: 8px; /* v0.43.0 (usuário, 04/12/2026): cantos e espaço interno menores, iguais aos das janelas */
+  padding: 14px 16px;
 }
 
 .botao {

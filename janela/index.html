@@ -5,8 +5,11 @@
   <title>Extensão IFTO Palmas</title>
   <link rel="stylesheet" href="../comum/estilo.css">
   <style>
-    body { width: 320px; padding: 16px; }
-    .cartao { display: grid; gap: 12px; }
+    /* v0.43.0 (usuário, 04/12/2026): uma moldura só (antes: margem cinza de 16 px + cartão com 20 px por dentro). */
+    /* Sem borda (usuário, 04/12/2026): o navegador já desenha a moldura e os cantos desta janela; uma borda
+       verde aqui ficava cortada ou duplicada. */
+    body { width: 320px; padding: 0; background: var(--cartao); }
+    .cartao { display: grid; gap: 10px; border: 0; border-radius: 0; padding: 14px 16px; }
   </style>
 </head>
 <body>
