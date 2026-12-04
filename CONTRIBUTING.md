@@ -24,7 +24,7 @@ A colleague works in the fork `dcarvalho89/extensao-ifto` and sends pull request
 - **General rules:** your personal rules stay in your `~/.claude/`; where they differ, `AGENTS.md` wins in this project. A rule useful for everyone: write it as a suggestion in the pull request text.
 - **Before opening or updating a pull request** (and again if GitHub says "This branch has conflicts" or "out-of-date"):
   1. `git fetch https://github.com/gvtenberg/extensao-ifto.git master` and `git merge FETCH_HEAD`.
-  2. Own new tests renumbered to after the highest `T`/`P` number ever used in master (see the cards too) and moved to the end of `TESTES-PENDENTES.md`; version: one number for the pull request, the next after master's (rule in `AGENTS.md`, "Version and git").
+  2. Own new tests renumbered to after the highest `T`/`P` number ever used in master (see the cards too) and moved to the end of `TESTES-PENDENTES.md`; version: one number for the pull request, greater than master's (usually the next one) (rule in `AGENTS.md`, "Version and git").
   3. Conflicts: keep both sides' text, then delete every `<<<<<<<`, `=======` and `>>>>>>>` line (`npm test` fails if one is left).
   4. `npm test` and `npm run conferir` must pass; commit and push to the fork.
 - **After pushing:** `gh pr checks <number> --repo gvtenberg/extensao-ifto --watch`. If "assinar" fails: `gh run view <run id> --repo gvtenberg/extensao-ifto --log-failed`, find the "Pull request recusado" lines and explain them to the user in plain words, with the fix (the check `.github/scripts/conferir-pull-request.js` refuses: outdated fork, version out of sequence, reused test number).
