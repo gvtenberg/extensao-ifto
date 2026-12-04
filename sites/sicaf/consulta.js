@@ -171,13 +171,6 @@
   }
 
   function mostrarAviso (mensagem) {
-    const hospedeiro = document.createElement('div')
-    hospedeiro.dataset.extensaoIfto = 'aviso-sicaf'
-    const raiz = hospedeiro.attachShadow({ mode: 'open' })
-    const caixa = document.createElement('div')
-    caixa.textContent = mensagem
-    caixa.setAttribute('style', 'position:fixed;z-index:2147483000;top:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:12px 14px;border-radius:10px;background:#fff;color:#1B2420;border:2px solid #1E5E33;box-shadow:0 6px 20px rgba(0,0,0,.2);font:14px/1.5 system-ui,sans-serif;')
-    raiz.append(caixa)
-    document.documentElement.append(hospedeiro)
+    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-sicaf', tipoParar: 'sicafCancelar' }).textContent = mensagem
   }
 })()

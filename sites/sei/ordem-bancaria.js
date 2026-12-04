@@ -1,4 +1,4 @@
-// v0.44.0 (spec ordens-bancarias, etapas 2 a 4): Ordens Bancárias (OB) do SIAFI nos processos do SEI. Botão
+// v0.43.0 (spec ordens-bancarias, etapas 2 a 4): Ordens Bancárias (OB) do SIAFI nos processos do SEI. Botão
 // "Ordens Bancárias" na barra da extensão (só na CEF, D2): a pessoa põe os PDFs na janela, a extensão lê cada um,
 // abre o processo de cada OB pela pesquisa rápida, confere a árvore (D7 a D11) e, com o clique em "Incluir", põe o
 // PDF no documento em branco da mesma NF ou num documento novo (D12). O estado (com os PDFs) fica no navegador

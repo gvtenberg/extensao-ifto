@@ -32,6 +32,9 @@
     sombra.append(criar('style', { textContent: ESTILO }), quadro)
     document.body.append(hospedeiro)
     raiz.ExtensaoIFTO.janelaMovel.tornarMovel(quadro, alvo => Boolean(alvo.closest('.topo')))
+    // v0.43.0: o Esc também para o fluxo, como o ×.
+    const aoTeclar = evento => { if (evento.key === 'Escape' && !evento.defaultPrevented) { document.removeEventListener('keydown', aoTeclar); if (hospedeiro.isConnected) api.parar() } }
+    document.addEventListener('keydown', aoTeclar)
     const api = {
       parado: false,
       async parar () {

@@ -42,17 +42,31 @@
   const fechar = document.createElement('button')
   fechar.textContent = '×'
   fechar.title = 'Fechar'
-  fechar.addEventListener('click', () => hospedeiro.remove())
+  // v0.43.0 (regra "fechar para o fluxo"): ×, Esc: a extensão para de clicar na página e apaga a busca guardada.
+  let parado = false
+  const parar = () => {
+    if (parado) return
+    parado = true
+    hospedeiro.remove()
+    document.removeEventListener('keydown', aoTeclar)
+    try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: 'sicafCancelar' }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca do SICAF foi fechada:', erro.message) }
+    console.log('Extensão IFTO: aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.')
+  }
+  const aoTeclar = evento => { if (evento.key === 'Escape' && !evento.defaultPrevented) parar() }
+  document.addEventListener('keydown', aoTeclar)
+  fechar.addEventListener('click', parar)
   caixa.append(marca, texto, fechar)
   raiz.append(estilo, caixa)
   document.documentElement.append(hospedeiro)
 
-  const esperar = ms => new Promise(pronto => setTimeout(pronto, ms))
+  // Depois de fechado, nenhuma espera termina: o fluxo para onde estava e não clica mais.
+  const esperar = ms => new Promise(pronto => setTimeout(() => { if (!parado) pronto() }, ms))
   // Passos no console (F12), para saber onde parou se o SICAF não abrir.
   const registrar = passo => console.info('[extensão IFTO] Área de Trabalho:', passo)
   // Tenta várias vezes (as páginas montam os botões aos poucos).
   async function tentar (achar, vezes = 20) {
     for (let vez = 0; vez < vezes; vez++) {
+      if (parado) return null
       const achado = achar()
       if (achado) return achado
       await esperar(500)

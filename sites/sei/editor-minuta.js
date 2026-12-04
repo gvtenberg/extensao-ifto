@@ -54,7 +54,8 @@ async function extensaoIftoGravarEditor (mudancas, esperado) {
     }
     return { ok: true, erro: '' }
   } catch (erro) {
-    return { ok: false, erro: 'O editor não aceitou o texto: ' + erro.message }
+    console.warn('Extensão IFTO: editor não aceitou o texto da minuta:', erro.message)
+    return { ok: false, erro: 'O editor não aceitou o texto. Nada foi salvo. Atualize a página (F5) e tente de novo.' }
   }
 }
 globalThis.ExtensaoIFTO = Object.assign(globalThis.ExtensaoIFTO || {}, { editorLer: extensaoIftoLerEditor, editorGravar: extensaoIftoGravarEditor })

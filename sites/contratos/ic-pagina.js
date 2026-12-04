@@ -5,7 +5,11 @@
 // Devolve { itens: [{ campo, nome, ok, nivel, motivo }], escolhidos: { item } }.
 (function (raiz) {
   const regras = raiz.ExtensaoIFTO.instrumentoCobranca
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  // v0.43.0 (revisão): fechar a janela da extensão para o preenchimento. O script da extensão (outro "mundo") avisa por
+  // um evento do documento; toda espera confere o aviso e interrompe o preenchimento.
+  let parado = false
+  document.addEventListener('extensao-ifto-ic-parar', () => { parado = true })
+  const esperar = ms => new Promise((resolver, rejeitar) => setTimeout(() => parado ? rejeitar(new Error('preenchimento parado pela pessoa')) : resolver(), ms))
   async function ate (teste, limite = 8000, passo = 150) {
     const fim = Date.now() + limite
     while (Date.now() < fim) {
@@ -222,6 +226,7 @@
   }
 
   async function preencher (plano, arquivo) {
+    parado = false
     const itens = []
     const escolhidos = { item: '' }
     const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => {

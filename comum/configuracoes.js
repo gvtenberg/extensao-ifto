@@ -110,7 +110,7 @@
     uasgsContratos: '',
     // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
     caixasPorProcesso: Object.freeze([]),
-    // v0.44.0 (spec ordens-bancarias): Ordens Bancárias nos processos: "automatica" (só na CEF), "sempre" ou "desligada";
+    // v0.43.0 (spec ordens-bancarias): Ordens Bancárias nos processos: "automatica" (só na CEF), "sempre" ou "desligada";
     // incluir sem pedir confirmação (D14) e concluir os processos depois de incluir (D15), as duas desligadas.
     ordensBancarias: 'automatica',
     ordensBancariasSemConfirmar: false,

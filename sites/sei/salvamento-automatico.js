@@ -177,7 +177,10 @@
       button { border: 1px solid #1E5E33; background: #fff; color: #1E5E33; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
       .lista { overflow-y: auto; padding: 10px 14px; }
       .legenda { margin: 0 0 10px; color: #555; }
-      .item { border: 1px solid #E3E8E5; border-radius: 4px; margin-bottom: 8px; padding: 6px 8px; }
+      .item { border: 0; border-top: 1px solid #E3E8E5; padding: 8px 0 6px; }
+      .topo { cursor: move; user-select: none; }
+      .recolher { border: 0; background: none; font-size: 16px; padding: 2px 8px; color: #555; }
+      .painel.recolhida .lista { display: none; }
       .rotulo { font-weight: 600; margin-bottom: 4px; }
       .sai { background: #FBE9E7; color: #8C1D18; text-decoration: line-through; padding: 2px 4px; margin: 2px 0; }
       .entra { background: #E6F4EA; color: #14532D; padding: 2px 4px; margin: 2px 0; }
@@ -185,9 +188,10 @@
     ` }))
     const fundo = criar('div', { className: 'fundo' })
     const painel = criar('div', { className: 'painel' })
-    const fechar = criar('button', { type: 'button', textContent: 'Fechar' })
+    const fechar = criar('button', { type: 'button', title: 'Fechar', textContent: '×', style: 'border:0;font-size:18px;padding:0 8px' })
     const topo = criar('div', { className: 'topo' })
-    topo.append(criar('h2', { textContent: 'Diferenças entre o documento no SEI e a versão salva neste computador' }), fechar)
+    topo.append(criar('h2', { textContent: 'Diferenças entre o documento no SEI e a versão salva neste computador' }), globalThis.ExtensaoIFTO.janelaMovel.botaoRecolher(painel), fechar)
+    globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(fundo, alvo => Boolean(alvo.closest('.topo')))
     const lista = criar('div', { className: 'lista' })
     lista.append(criar('p', { className: 'legenda', textContent: 'Carregando…' }))
     painel.append(topo, lista)

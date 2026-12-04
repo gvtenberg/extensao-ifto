@@ -31,3 +31,6 @@ Search by file name (`grep`). Index: `../arquitetura.md`.
 | `sites/sei/duplicar-documento.js` | (v0.36.0) "Duplicar documento": reads the original's registration, opens the form in the document frame and fills it from the main page (nothing stored); marks the form so `documento-externo.js` leaves the level alone |
 | `sites/sei/menu-copiar.js` | (v0.30.0) Every SEI frame: copy menu of the document icon in the tree (catches the click before the SEI, copies, closes 1 s later; Esc and click outside close); setting `menuCopiar` |
 | `sites/sei/campo-senha.js` | Password field recognized by the browser (`login.php` and `acao=documento_assinar`, also inside the signing window) |
+| `sites/sei/arvore-nomes.js` | (v0.38.0) Full document name on mouse over in the process tree (the tree is narrow); looks again when the tree changes |
+| `sites/sei/folha-encaminhamento.js` | (v0.43.0, spec `folha-encaminhamento`) "Folha de Encaminhamento" button and window of the CGOC: reads note, ateste, Sicaf, Consulta and empenho, shows what will be filled and creates the Folha (duplicate of the last one) only on click |
+| `sites/sei/ordem-bancaria.js` | (v0.43.0, spec `ordens-bancarias`) "Ordens Bancárias" button and window (Execução Financeira, CEF): chooses or drags the OB PDFs, opens each process, checks and includes the PDF only after confirmation |

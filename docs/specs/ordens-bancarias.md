@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–4 coded (v0.44.0, round `rodada/v0.43.0`, 04/12/2026); next: the user runs the critical test T439, then stage 5 (first save the process page with "Concluir Processo" as evidence)
+- **Status:** stages 1–4 coded (v0.43.0, round `rodada/v0.43.0`, 04/12/2026); next: the user runs the critical test T439, then stage 5 (first save the process page with "Concluir Processo" as evidence)
 - **Requested on:** 04/12/2026 · **Deadline or priority:** first feature for Finance (CEF)
 - **Planned version:** next free middle number at stage 1 (master is 0.42.0; local rounds already use up to v0.47.x: check `git branch --list 'rodada/*'`)
 

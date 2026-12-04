@@ -124,7 +124,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (simples.ehSiteDoSimples(aba.url)) {
     const tarefa = await lerTarefa()
     if (tarefa && tarefa.fase === 'simples' && idDaAba === tarefa.idAbaSicaf) {
-      await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/simples-nacional.js', 'comum/pdf-texto.js', 'sites/simples-nacional/consulta.js'])
+      await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/simples-nacional.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/aviso-do-site.js', 'sites/simples-nacional/consulta.js'])
     }
     return
   }
@@ -148,7 +148,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   // v0.37.0 (T299): até 60 segundos depois do clique no menu da Área de Trabalho, uma página pública do SICAF
   // pode ser a de entrada (ainda preparando a sessão): espera nela em vez de voltar ao login.
   if (pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000) {
-    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/aviso-do-site.js', 'sites/sicaf/consulta.js'])
     return
   }
   if (pagina === 'acessoNegado' || pagina === 'sicafPublico') {
@@ -186,7 +186,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     // Página ainda carregando e o navegador recusou: tenta de novo quando ela terminar de abrir.
     if (!(await injetar(idDaAba, ['sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
   } else {
-    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ['comum/sei.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/aviso-do-site.js', 'sites/sicaf/consulta.js'])
   }
 })
 

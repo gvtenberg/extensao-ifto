@@ -101,7 +101,8 @@
         await infra.montar({ initialData: antes, infra: { comentario: { itens: itensAntes } } })
         estado.editor = null
         vigiar(infra.editor)
-        return { ok: false, erro: 'O editor não aceitou a cópia (o texto anterior continua no editor): ' + erro.message }
+        console.warn('Extensão IFTO: editor não aceitou a cópia:', erro.message)
+        return { ok: false, erro: 'O editor não aceitou a cópia (o texto anterior continua no editor).' }
       }
       const novo = infra.editor
       try {
@@ -124,7 +125,8 @@
       vigiar(novo)
       return { ok: true, erro: '', secoes: Object.keys(usar).length, total: nomes.length }
     } catch (erro) {
-      return { ok: false, erro: 'O editor não aceitou a cópia: ' + erro.message }
+      console.warn('Extensão IFTO: editor não aceitou a cópia:', erro.message)
+      return { ok: false, erro: 'O editor não aceitou a cópia. Atualize a página (F5) e tente de novo.' }
     }
   }
 

@@ -56,7 +56,8 @@
         { texto: 'Cancelar', aoClicar: j => j.fechar() }
       ])
     } catch (erro) {
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler as notas do processo: ' + erro.message })])
+      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler as notas do processo. Atualize a página (F5) e tente de novo.' })])
+      console.warn('Extensão IFTO: Instrumento de Cobrança: não consegui ler as notas do processo:', erro.message)
     } finally {
       ocupado = false
     }

@@ -35,6 +35,7 @@
     label { display: block; margin: 8px 0 2px; font-weight: 600; }
     input, select { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #9AA6A0; border-radius: 6px; font: inherit; }
     .erro { color: #A61B1B; font-size: 13px; min-height: 1em; margin: 6px 0 0; }
+    .x { float: right; border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; }
     .botoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
     button { padding: 6px 14px; border-radius: 6px; border: 1px solid #9AA6A0; background: #fff; font: inherit; cursor: pointer; }
     button.principal { background: #1E5E33; border-color: #1E5E33; color: #fff; }
@@ -46,6 +47,7 @@
   const agoraNao = criar('button', { type: 'button', textContent: 'Agora não' })
   const quadro = criar('div', { className: 'quadro' }, [
     criar('span', { className: 'marca', textContent: 'Extensão IFTO' }),
+    criar('button', { type: 'button', className: 'x', title: 'Fechar (igual a "Agora não")', textContent: '×', onclick: () => agoraNao.click() }),
     criar('h2', { textContent: 'Salvar este contrato?' }),
     criar('p', { textContent: `Contrato ${cabecalho.contrato} – ${cabecalho.fornecedor}` }),
     criar('p', { textContent: 'Salvo, o botão "Instrumento de Cobrança" do SEI abre direto esta tela, e o Tipo Lista fica guardado para as próximas notas.' }),
@@ -58,7 +60,11 @@
   document.body.append(hospedeiro)
 
   // v0.41.2 (usuário, 03/12/2026): "Agora não" também apaga o processo guardado pelo SEI (não pergunta de novo em outro contrato).
-  agoraNao.addEventListener('click', () => { hospedeiro.remove(); navegador.storage.local.remove('icProcessoPendente') })
+  // v0.43.0: movível (regra das janelas); ×, Esc e "Agora não" fazem o mesmo.
+  globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(quadro)
+  const aoTeclar = evento => { if (evento.key === 'Escape' && !evento.defaultPrevented && hospedeiro.isConnected) agoraNao.click() }
+  document.addEventListener('keydown', aoTeclar)
+  agoraNao.addEventListener('click', () => { hospedeiro.remove(); document.removeEventListener('keydown', aoTeclar); navegador.storage.local.remove('icProcessoPendente') })
   salvar.addEventListener('click', async () => {
     if (!regras.processoValido(processo.value)) { erro.textContent = 'Digite o número completo do processo (17 números).'; processo.focus(); return }
     if (!tipo.value) { erro.textContent = 'Escolha o Tipo Lista.'; tipo.focus(); return }

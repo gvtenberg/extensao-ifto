@@ -92,7 +92,7 @@
         }
         if (alvo) break
       }
-      if (!alvo) return { ok: false, erro: 'Não encontrei um item de edital que dê para editar.' }
+      if (!alvo) return { ok: false, erro: 'Não encontrei um item de edital que possa ser editado.' }
       porBloco(editor, alvo, regras().BLOCO)
       const dados = editor.getData({ rootName: alvo.root.rootName })
       if (!regras().temCorrecao(dados)) return { ok: false, erro: 'O editor não aceitou a correção.' }

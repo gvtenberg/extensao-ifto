@@ -794,7 +794,7 @@
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Buscar a matriz ' + regras.formatarCnpj(matriz) })
     botao.addEventListener('click', () => {
       if (janelaDoResultado) janelaDoResultado.fechar()
-      const aberta = janela.abrir({ titulo: 'Buscar a matriz', conteudo: [criar('p', { textContent: 'Conferindo…' })], botoes: [] })
+      const aberta = janela.abrir({ titulo: 'Buscar a matriz', conteudo: [criar('p', { textContent: 'Conferindo a matriz da empresa…' })], botoes: [] })
       const grupo = { cnpj: matriz, nome: fornecedor.nomeNoSicaf || fornecedor.nome || '', notas: [], precisaSicaf: true, precisaSimples: false }
       const voltar = () => mostrarResultadoDoSicaf(fornecedores, { ...(pedido || {}), jaBuscado: true })
       buscarNoSicaf([grupo], null, aberta, 'sicaf', voltar, null, { matrizDe: { fornecedor, fornecedores, pedido } })

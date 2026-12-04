@@ -75,7 +75,13 @@
   // o site responde abrindo a lista de contratos, onde a extensão segue sozinha.
   async function criarContrato (id, token, botao) {
     botao.disabled = true
-    await renovarPendente({ semModal: false })
+    try {
+      await renovarPendente({ semModal: false })
+    } catch (erro) {
+      botao.disabled = false
+      console.warn('Extensão IFTO: contrato do tipo Empenho: não consegui renovar o recado antes de criar o contrato:', erro.message)
+      throw erro
+    }
     log('criando o contrato do tipo Empenho pela minuta', id)
     const form = criar('form', { method: 'post', action: new URL('/gescon/contrato/contrato-tipo-empenho', location.origin).href, enctype: 'multipart/form-data', style: 'display:none' }, [
       criar('input', { type: 'hidden', name: '_token', value: token }),

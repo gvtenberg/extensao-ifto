@@ -143,7 +143,7 @@
         criar('p', { textContent: 'Vai para: ' + alvo.rotulo }),
         ...lista
       ]
-      const enviar = { texto: 'Enviar', tipo: 'principal', aoClicar: () => { const escolhida = marcas.findIndex(marca => marca.checked); confirmarAnexo([arquivos[escolhida < 0 ? 0 : escolhida]]) } }
+      const enviar = { texto: 'Anexar', tipo: 'principal', aoClicar: () => { const escolhida = marcas.findIndex(marca => marca.checked); confirmarAnexo([arquivos[escolhida < 0 ? 0 : escolhida]]) } }
       aberta = janela.abrir({ titulo, conteudo, botoes: [enviar, { texto: 'Cancelar', aoClicar: j => j.fechar() }], aoFechar: () => { aberta = null } })
       return
     }

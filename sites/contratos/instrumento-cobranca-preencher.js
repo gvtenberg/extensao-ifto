@@ -50,7 +50,8 @@
   globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(quadro, alvo => Boolean(alvo.closest('.topo')))
   // v0.43.0 (D8): aoFechar = o que parar quando a janela fecha (Fechar ou Esc).
   let fecharJanela = () => hospedeiro.remove()
-  document.addEventListener('keydown', evento => { if (evento.key === 'Escape' && hospedeiro.isConnected) fecharJanela() })
+  // v0.43.0 (revisão): o Esc que o site já usou (lista aberta, janela do site) não fecha a janela da extensão.
+  document.addEventListener('keydown', evento => { if (evento.key === 'Escape' && !evento.defaultPrevented && hospedeiro.isConnected) fecharJanela() })
   const mostrar = (titulo, filhos, aoFechar) => {
     fecharJanela = () => { hospedeiro.remove(); if (aoFechar) aoFechar() }
     quadro.replaceChildren(criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('h2', { textContent: titulo }), globalThis.ExtensaoIFTO.janelaMovel.botaoRecolher(quadro)]), ...filhos, criar('div', { className: 'botoes' }, [criar('button', { type: 'button', textContent: 'Fechar', onclick: () => fecharJanela() })]))
@@ -71,7 +72,13 @@
     return
   }
 
-  mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' })])
+  // v0.43.0 (revisão): fechar (×, Esc, Fechar) para o preenchimento e apaga os recados guardados.
+  const pararPreenchimento = () => {
+    document.dispatchEvent(new CustomEvent('extensao-ifto-ic-parar'))
+    navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+    console.log('Extensão IFTO: Instrumento de Cobrança: janela fechada pela pessoa; preenchimento parado e recados apagados.')
+  }
+  mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' })], pararPreenchimento)
   const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
   // O site carrega a tela por uns 2 segundos depois de abrir e costuma ser lento (usuário, 02/12/2026): espera a página
   // terminar, as listas do site ficarem prontas (select2) e mais 3 segundos; até 90 segundos no total.

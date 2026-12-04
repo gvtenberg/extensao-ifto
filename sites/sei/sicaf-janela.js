@@ -170,6 +170,9 @@
     arrastar(janela, topo)
     noLugar(janela)
     api.trocarBotoes(botoes)
+    // v0.43.0: o foco vai para a janela ao abrir; sem isso o Esc quase nunca chegava a parar o fluxo.
+    janela.tabIndex = -1
+    janela.focus({ preventScroll: true })
     return api
   }
 

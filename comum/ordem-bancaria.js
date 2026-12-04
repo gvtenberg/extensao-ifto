@@ -1,4 +1,4 @@
-// v0.44.0: Ordens Bancárias (OB) do SIAFI nos processos do SEI (Execução Financeira, CEF). Regras puras: ler o PDF
+// v0.43.0: Ordens Bancárias (OB) do SIAFI nos processos do SEI (Execução Financeira, CEF). Regras puras: ler o PDF
 // da OB (texto como o pdf.js entrega), nome na árvore, OB repetida, documento em branco de mesma NF e quando
 // concluir o processo. Spec: docs/specs/ordens-bancarias.md (D3 a D15).
 (function (raiz) {

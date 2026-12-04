@@ -63,6 +63,8 @@
       raiz.querySelector('.botoes').replaceChildren()
       setTimeout(() => hospedeiro.remove(), 12000)
     })
+    // v0.43.0: movível, como toda janela da extensão (cobria o conteúdo do SEI).
+    globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(raiz.querySelector('.caixa'))
     document.body.append(hospedeiro)
   }
 })()

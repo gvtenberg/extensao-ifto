@@ -305,7 +305,16 @@
   // Palavras iguais no começo (uma começa com a outra) ou, com erro de digitação, as 6 primeiras letras iguais.
   function palavraParecida (a, b) {
     if (a.startsWith(b) || b.startsWith(a)) return true
-    return a.length >= 6 && b.length >= 6 && a.slice(0, 6) === b.slice(0, 6)
+    // v0.43.0 (revisão): só com letras esquecidas na digitação ("COMERCIAL" e "COMERCIO" são empresas diferentes).
+    return a.length >= 6 && b.length >= 6 && a.slice(0, 6) === b.slice(0, 6) && umaLetraDeDiferenca(a, b)
+  }
+  // A palavra mais curta tem de ser a mais longa com até 2 letras esquecidas ("ASSOCIAO" em "ASSOCIACAO"); letra trocada não vale.
+  function umaLetraDeDiferenca (a, b) {
+    const [curta, longa] = a.length <= b.length ? [a, b] : [b, a]
+    if (longa.length - curta.length > 2) return false
+    let i = 0
+    for (const letra of longa) if (letra === curta[i]) i++
+    return i === curta.length
   }
   function parecidosPalavraAPalavra (a, b) {
     let curto = palavras(a)
@@ -500,7 +509,10 @@
         // ateste tem uma nota só: vale a única nota logo antes do ateste (depois do ateste ou da Folha anterior), com o
         // número do ateste e o aviso para corrigir o nome no SEI.
         const antes = notaLogoAntes(documentos, posicaoDoAteste)
-        if (daEmpresa.length === 1 && item.notas.length === 1 && antes && !notas.some(outra => outra.id === antes.id)) {
+        // v0.43.0 (revisão): se a nota logo antes traz o nome de outra empresa no SEI, não vale (misturaria os dados).
+        const nomeAntes = antes ? lerRotuloDaNota(antes.rotulo).fornecedor : ''
+        const outraEmpresa = Boolean(nomeAntes && !/\d/.test(nomeAntes) && item.empresa && !nomesParecidos(nomeAntes, item.empresa))
+        if (daEmpresa.length === 1 && item.notas.length === 1 && antes && !outraEmpresa && !notas.some(outra => outra.id === antes.id)) {
           const numeroIc = semZerosIc(numero)
           notas.push({ ...notaDaArvore(documentos, antes, item), numero: numeroIc, numeroIc, nomeComOutroNumero: antes.rotulo, ...anexosDaNota(documentos, numeroIc, item.empresa) })
           return

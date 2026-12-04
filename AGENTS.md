@@ -15,7 +15,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Language (12/11/2026)
 
 - **Chat replies and all `.md` docs in English** (saves tokens; plain, simple English: the user is not from IT). Choice-window questions too.
-- **Stay in Portuguese:** everything the extension shows (texts for its users), `TESTES-PENDENTES.md` (source of the GitHub test cards for the user and colleagues), `README.md`, code comments and identifiers.
+- **Stay in Portuguese:** everything the extension shows (texts for its users), `TESTES-PENDENTES.md` (source of the GitHub test cards for the user and colleagues), `README.md` and `docs/manual/`, code comments and identifiers.
 
 ## Economical reading
 
@@ -40,7 +40,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - Head of CGOC, **not from IT**: plain language, exact commands and click paths. Ask when in doubt, with suggestions; often sends several requests in one message.
 - Big, hard-to-undo change or writing to an official system (SEI, spreadsheet): proposal + confirmation first.
-- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md`; new rules: `docs/regras/`. `README.md` = user manual (Portuguese), updated when a feature, setting or install step changes.
+- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md` (general SEI ideas: `ideias-gerais.md`); new rules: `docs/regras/`. `README.md` + `docs/manual/` = user manual (Portuguese: short README, details by subject in `docs/manual/`), updated when a feature, setting or install step changes.
 - When the user leaves: do what is decided, plan the rest, questions in blocks at the end.
 
 ## Reply after changing code
@@ -64,7 +64,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Commands
 
-- `npm test` · `npm run conferir` · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
+- `npm test` · `npm run conferir` · `npm run conferir-md` (size and index of the `.md` files) · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
 - `ferramentas-de-teste/` (local test and reference files) and keys/passwords (`.env.local`, GitHub secrets) **never go into git**. Never remove lines from `.gitignore` without permission.
 
 ## How it works (decided)

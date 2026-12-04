@@ -29,6 +29,10 @@
     .principal:disabled { opacity: .6; cursor: default; }
     .erro { color: #B3261E; }
     .ok { color: #1E5E33; font-weight: 600; }
+    .recolher { border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 8px; cursor: pointer; color: #555; }
+    .topo { cursor: move; user-select: none; }
+    .painel.recolhida { bottom: auto; }
+    .painel.recolhida > :not(.topo) { display: none; }
     @media print { :host { display: none !important; } }
   `
   const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
@@ -46,7 +50,7 @@
     painel.setAttribute('aria-label', titulo)
     const fechar = criar('button', { type: 'button', className: 'fechar', title: 'Fechar sem mudar nada', textContent: '×' })
     const topo = criar('div', { className: 'topo' })
-    topo.append(criar('span', { className: 'marca', textContent: 'IFTO' }), criar('span', { className: 'titulo', textContent: titulo }), fechar)
+    topo.append(criar('span', { className: 'marca', textContent: 'IFTO' }), criar('span', { className: 'titulo', textContent: titulo }), raiz.ExtensaoIFTO.janelaMovel.botaoRecolher(painel), fechar)
     const marcarTodos = criar('button', { type: 'button', textContent: 'Marcar todos' })
     const desmarcarTodos = criar('button', { type: 'button', textContent: 'Desmarcar todos' })
     const todos = criar('div', { className: 'todos' })
@@ -89,7 +93,11 @@
       mensagem.textContent = frase
       mensagem.hidden = false
     }
-    const api = { fechar: () => { hospedeiro.remove(); if (aberto === api) aberto = null }, mostrar }
+    // v0.43.0: movível (regra das janelas) e o Esc fecha sem mudar nada.
+    raiz.ExtensaoIFTO.janelaMovel.tornarMovel(painel, alvo => Boolean(alvo.closest('.topo')))
+    const aoTeclar = evento => { if (evento.key === 'Escape' && !evento.defaultPrevented) api.fechar() }
+    document.addEventListener('keydown', aoTeclar)
+    const api = { fechar: () => { hospedeiro.remove(); document.removeEventListener('keydown', aoTeclar); if (aberto === api) aberto = null }, mostrar }
     fechar.addEventListener('click', api.fechar)
     botao.addEventListener('click', async () => {
       botao.disabled = true
@@ -97,7 +105,7 @@
       try {
         await aoConfirmar(ids)
       } catch (erro) {
-        mostrar('erro', 'Não consegui mudar o texto: ' + erro.message + ' Nada foi salvo.')
+        console.warn('Extensão IFTO: painel de revisão: não consegui mudar o texto:', erro.message); mostrar('erro', 'Não consegui mudar o texto. Nada foi salvo. Atualize a página (F5) e tente de novo.')
         botao.disabled = false
       }
     })

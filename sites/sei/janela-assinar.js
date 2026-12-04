@@ -4,9 +4,9 @@
 (function (raiz) {
   const ESTILO = `
     :host { all: initial; }
-    .fundo { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.35); display: flex;
-      align-items: center; justify-content: center; font: 14px/1.45 system-ui, sans-serif; color: #1B2420; }
-    .janela { background: #fff; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.3); padding: 16px 18px;
+    /* v0.43.0: sem fundo escuro, à direita e movível: a pessoa lê o documento que está sendo assinado. */
+    .fundo { font: 14px/1.45 system-ui, sans-serif; color: #1B2420; }
+    .janela { position: fixed; top: 70px; right: 16px; z-index: 2147483000; cursor: move; background: #fff; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.3); padding: 16px 18px;
       width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
     .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
     h2 { font-size: 16px; margin: 8px 0; color: #8A5A00; }
@@ -38,6 +38,7 @@
       janela.append(botoes)
       const fundo = criar('div', { className: 'fundo' })
       fundo.append(janela)
+      if (raiz.ExtensaoIFTO.janelaMovel) raiz.ExtensaoIFTO.janelaMovel.tornarMovel(janela)
       sombra.append(criar('style', { textContent: ESTILO }), fundo)
       const fechar = resposta => {
         hospedeiro.remove()

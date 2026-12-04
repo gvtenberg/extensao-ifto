@@ -75,7 +75,7 @@
       else partes.push('Compacte o arquivo (.zip) ou salve a planilha ou a imagem como PDF e diminua o PDF no ', PDF24, '.')
       avisos.push({ nivel: 'erro', partes })
     } else if (ehPdf(nome) && tamanho > DICA_PDF_ACIMA) {
-      avisos.push({ nivel: 'dica', partes: [`Dica: o PDF "${nome}" tem ${quanto}. Para ocupar menos espaço no SEI, dá para diminuí-lo no `, PDF24, ' ou no ', ILOVEPDF, ' antes de anexar.'] })
+      avisos.push({ nivel: 'dica', partes: [`Dica: o PDF "${nome}" tem ${quanto}. Para ocupar menos espaço no SEI, é possível diminuí-lo no `, PDF24, ' ou no ', ILOVEPDF, ' antes de anexar.'] })
     }
     return avisos
   }

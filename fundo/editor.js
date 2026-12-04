@@ -135,7 +135,7 @@ async function minutaNoEditor (remetente, remover) {
     mudancas[secao.nome] = limpo.html
     removidas += limpo.removidas
   }
-  if (!removidas) return { ok: false, erro: 'A marca está numa parte do documento que não dá para editar.', marcas }
+  if (!removidas) return { ok: false, erro: 'A marca está numa parte do documento que não é possível editar.', marcas }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [mudancas])
   if (!gravado.ok) return { ok: false, erro: gravado.erro, marcas }
   const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
@@ -205,7 +205,7 @@ async function conferirNoEditor (remetente, recado) {
   let mudancas = {}
   if (qual === 'italico') mudancas = regras.corrigirItalico(lido.secoes)
   else if (secao && secao.editavel && novo) mudancas = { [secao.nome]: novo }
-  if (!Object.keys(mudancas).length) return { ok: false, erro: 'Essa parte do documento não dá para mudar no editor.' }
+  if (!Object.keys(mudancas).length) return { ok: false, erro: 'Essa parte do documento não é possível mudar no editor.' }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [mudancas])
   if (!gravado.ok) return { ok: false, erro: gravado.erro }
   const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)

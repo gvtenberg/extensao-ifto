@@ -810,3 +810,9 @@ test('jaTemNoTrecho acha Sicaf e TCU com o nome do ateste digitado errado', () =
   // Empresas diferentes continuam diferentes.
   assert.equal(sicaf.jaTemNoTrecho(docs, { nome: 'ASSOCIACAO DOS MORADORES DO JARDIM AURENY', doc: docs[0], tipo: 'ateste' }).sicaf, null)
 })
+
+// v0.43.0 (revisão): nomes de empresas diferentes que começam igual não são o mesmo.
+test('nomesParecidos não confunde COMERCIAL com COMERCIO', () => {
+  assert.equal(sicaf.nomesParecidos('COMERCIAL ALFA NORTE', 'COMERCIO ALFA NORTE'), false)
+  assert.equal(sicaf.nomesParecidos('ASSOCIAO DOS AGRICULTORES', 'ASSOCIACAO DOS AGRICULTORES'), true)
+})

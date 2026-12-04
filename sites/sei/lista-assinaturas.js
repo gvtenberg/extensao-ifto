@@ -361,7 +361,7 @@
         ? 'Não encontrei o botão "Ciência" do SEI. Espere o documento abrir ou clique nele na árvore do processo.'
         // v0.9.3: documento de outro setor fora de bloco de assinatura (ou externo): o SEI não mostra o botão
         // e a extensão não tenta assinar.
-        : 'O SEI não mostra "Assinar Documento" para este documento. Se ele ainda está abrindo, espere e tente de novo. Se for de outro setor (sem bloco de assinatura) ou um arquivo incluído, não dá para assinar aqui: clique em "Próximo".'
+        : 'O SEI não mostra "Assinar Documento" para este documento. Se ele ainda está abrindo, espere e tente de novo. Se for de outro setor (sem bloco de assinatura) ou um arquivo incluído, não é possível assinar aqui: clique em "Próximo".'
       desenhar()
       return
     }

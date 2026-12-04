@@ -144,7 +144,7 @@
       numero: processo ? processo.rotulo : null,
       documentos,
       // v0.35.0: "Atribuir Processo" (só com o processo aberto na unidade) e "Abrir todas as Pastas".
-      // v0.44.0: processo aberto nesta unidade = o nó do processo tem "Incluir Documento" (fechado: só "Consultar Processo").
+      // v0.43.0: processo aberto nesta unidade = o nó do processo tem "Incluir Documento" (fechado: só "Consultar Processo").
       processoAberto: /title="Incluir Documento"/.test(acoesDoProcesso),
       linkAtribuir: ((/href="(controlador\.php\?acao=procedimento_atribuicao_cadastrar[^"]*)"/.exec(acoesDoProcesso) || [])[1] || '').replace(/&amp;/g, '&'),
       linkAbrirPastas: link(/infraArvoreAcao\("ABRIR_PASTAS",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)"/)
@@ -214,7 +214,7 @@
     return achado ? achado[1] : ''
   }
 
-  // v0.44.0 (saiu de sites/sei/lista-assinaturas.js para servir às Ordens Bancárias): abre um processo ou documento
+  // v0.43.0 (saiu de sites/sei/lista-assinaturas.js para servir às Ordens Bancárias): abre um processo ou documento
   // pela pesquisa rápida do SEI (a página recarrega). false se a página não tem a caixa de pesquisa.
   function pesquisaRapida (texto) {
     const formulario = document.getElementById('frmProtocoloPesquisaRapida')
@@ -225,7 +225,7 @@
     return true
   }
 
-  // v0.44.0 (spec ordens-bancarias, D2): Coordenação de Execução Financeira.
+  // v0.43.0 (spec ordens-bancarias, D2): Coordenação de Execução Financeira.
   const UNIDADE_CEF = 'CEF/DAP/PAL/REI/IFTO'
 
   // v0.22.0: Direção-geral (Gabinete) em um lugar só: lista de assinaturas e marca MINUTA dos editais.

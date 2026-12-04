@@ -161,7 +161,7 @@
       }
       if (jaTem(editor)) return { ok: true, jaTinha: true }
       const alvo = lugarDoBloco(editor)
-      if (!alvo) return { ok: false, erro: 'Não encontrei uma parte do documento que dê para editar.' }
+      if (!alvo) return { ok: false, erro: 'Não encontrei uma parte do documento que possa ser editada.' }
       ajuda().porBloco(editor, alvo, bloco)
       if (!jaTem(editor)) return { ok: false, erro: 'O editor não aceitou o espaço.' }
       return { ok: true }

@@ -135,15 +135,6 @@
   }
 
   function aviso (mensagem, destaque) {
-    let hospedeiro = document.querySelector('[data-extensao-ifto="aviso-simples"]')
-    if (!hospedeiro) {
-      hospedeiro = document.createElement('div')
-      hospedeiro.dataset.extensaoIfto = 'aviso-simples'
-      hospedeiro.attachShadow({ mode: 'open' }).append(document.createElement('div'))
-      document.documentElement.append(hospedeiro)
-    }
-    const caixa = hospedeiro.shadowRoot.firstChild
-    caixa.textContent = mensagem
-    caixa.setAttribute('style', `position:fixed;z-index:2147483000;bottom:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:12px 14px;border-radius:10px;background:${destaque ? '#FFF6D6' : '#fff'};color:#1B2420;border:2px solid ${destaque ? '#B7791F' : '#1E5E33'};box-shadow:0 6px 20px rgba(0,0,0,.2);font:14px/1.5 system-ui,sans-serif;`)
+    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-simples', tipoParar: 'sicafCancelar', destaque: Boolean(destaque) }).textContent = mensagem
   }
 })()
