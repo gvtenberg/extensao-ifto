@@ -1,15 +1,22 @@
-/* Páginas da própria extensão (janela do ícone e configurações): cores do padrão do sistema. */
+/* Páginas da própria extensão (janela do ícone e configurações): cores do padrão do sistema.
+   v0.44.0 (spec quadro-unico-e-cores): a mesma lista de cores de comum/quadro.js (um teste confere). */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; src: url("../fontes/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; src: url("../fontes/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+
 :root {
-  --fundo: #F5F6F4;
-  --cartao: #FFFFFF;
-  --borda: #E2E6E3;
-  --borda-forte: #D5DBD7;
+  --marca: #1E5E33;
   --texto: #1B2420;
   --texto-2: #5B6660;
-  --marca: #1E5E33;
-  --marca-fundo: #E7F2EA;
-  --pendencia: #7A4B00;
-  --pendencia-fundo: #FFF1D6;
+  --linha: #E2E6E3;
+  --borda-forte: #D5DBD7;
+  --fundo: #F5F6F4;
+  --cartao: #FFFFFF;
+  --erro: #9B1C1C;
+  --erro-fundo: #FDE7E4;
+  --pendente: #7A4B00;
+  --pendente-fundo: #FFF1D6;
+  --ok: #1E5E33;
+  --ok-fundo: #E7F2EA;
 }
 
 * { box-sizing: border-box; }
@@ -26,7 +33,7 @@ h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
 
 .cartao {
   background: var(--cartao);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--linha);
   border-radius: 12px;
   padding: 20px;
 }
@@ -41,7 +48,10 @@ h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
   font: inherit;
   cursor: pointer;
 }
-.botao.principal { background: var(--marca); border-color: var(--marca); color: #fff; }
+.botao.principal { background: var(--marca); border-color: var(--marca); color: var(--cartao); }
+.botao.perigo { border-color: var(--erro); color: var(--erro); }
+.botao:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
 /* v0.9.1: link com cara de botão (instalar a atualização) e link pequeno de apoio. */
 a.botao:not([hidden]) { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .link-discreto { font-size: 0.85em; color: var(--texto); text-align: center; }
@@ -51,5 +61,6 @@ a.botao:not([hidden]) { display: flex; align-items: center; justify-content: cen
 .opcao input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--marca); }
 
 .aviso { border-radius: 8px; padding: 10px 12px; font-size: 13px; }
-.aviso.sucesso { background: var(--marca-fundo); color: var(--marca); }
-.aviso.pendencia { background: var(--pendencia-fundo); color: var(--pendencia); }
+.aviso.sucesso { background: var(--ok-fundo); color: var(--ok); }
+.aviso.erro { background: var(--erro-fundo); color: var(--erro); }
+.aviso.pendencia { background: var(--pendente-fundo); color: var(--pendente); }

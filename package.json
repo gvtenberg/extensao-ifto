@@ -11,7 +11,8 @@
     "conferir-mapa": "node scripts/conferir-mapa.js",
     "conferir-md": "node scripts/conferir-md.js",
     "empacotar-chrome": "node scripts/empacotar-chrome.js",
-    "empacotar": "web-ext build --overwrite-dest --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md"
+    "empacotar": "web-ext build --overwrite-dest --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md",
+    "conferir-cores": "node scripts/conferir-cores.js"
   },
   "devDependencies": {
     "web-ext": "^10.8.0"

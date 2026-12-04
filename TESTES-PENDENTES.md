@@ -1135,3 +1135,9 @@ E: OB 670: a janela usa o vazio que você criou (avisa do 3400572 da CEF); o PDF
 ### T440 – Ordens Bancárias: OB que já tem arquivo no processo (v0.43.0)
 F: Na CGOC, ponha o PDF da OB 627 (a NF 1299 já tem Ordem Bancária com arquivo no 23236.019425/2022-48), clique em "Começar" e em "Incluir"; na pergunta, clique em "Cancelar".
 E: A janela avisa que já existe a Ordem Bancária da NF 1299 com arquivo; o "Incluir" pergunta "Já existe a Ordem Bancária da NF 1299 com arquivo neste processo. Incluir mesmo assim?" e "Cancelar" não inclui nada.
+
+## Quadro único e cores (v0.44.0)
+
+### T441 – Configurações e janela do ícone: fonte e contorno do teclado (v0.44.0)
+F: Abra a janela do ícone da extensão e as Configurações; aperte Tab algumas vezes.
+E: Os textos aparecem na fonte IBM Plex Sans (letras iguais às do sistema de orçamento); cada botão ou caixa que recebe o Tab ganha um contorno verde; nada mudou de lugar.

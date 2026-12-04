@@ -1,9 +1,10 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.44.0 (04/12/2026), round `rodada/v0.44.0` (spec `quadro-unico-e-cores`): one window frame and one colour list for every extension window (`comum/quadro.js`); stage 1: base, font and `npm run conferir-cores`. T441.
 - v0.43.0 (04/12/2026), same round, review fixes (Opus critique, normalize, code and security review): closing a window now stops the IC fill, the Compras notice and the other site notices (new `comum/aviso-do-site.js`, movable, × and Esc); more windows movable; Sicaf company-name matching stricter; user texts without "dá para"; README updated. Not yet done: one shared window frame, colour tokens, focus styles.
 - v0.43.0 (04/12/2026), same round (renumbered from 0.44.0 so the pull request check accepts it) (spec `ordens-bancarias`, stages 1–4 of 7): button "Ordens Bancárias" (only in CEF): the person adds SIAFI OB PDFs, the extension reads them, opens each process, checks the tree (open in the unit, blank of the same NF created by the unit, already with file) and, on "Incluir", attaches the PDF to the blank or creates an "Ordem Bancária"; summary at the end. T435–T440 (T439 critical).
 - v0.43.0 (03/12/2026), same round: SEI editor notices short (button + (?) with the hidden explanation, narrower window, clear labels and texts); date with or without the leading zero (SEI writes "03"); "timbre" renamed "cabeçalho"; blank lines of the cabeçalho removed automatically with "Desfazer". T408–T412.

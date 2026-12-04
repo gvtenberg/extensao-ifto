@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** stage 1 done (v0.44.0)
 - **Requested on:** 04/12/2026 · **Deadline or priority:** after the round v0.43.0 is merged; user: "keep the system as standardized as possible"
 - **Planned version:** the next middle number after master's when stage 1 is coded (0.44.0 if v0.43.0 is merged first)
 - **Origin:** Opus review of 04/12/2026 (critique + normalize), findings 1–9 and 14–20; line "Pending from the review of 04/12/2026" in `melhorias-futuras.md`.
@@ -66,7 +66,7 @@ None open: all answered on 04/12/2026 (below).
 
 Each stage fits in a short conversation (`/etapa quadro-unico-e-cores <n>`) and ends with tests, version and commit. Windows migrate one group per stage, so a problem shows up in one place only (`nao-quebrar-o-que-funciona`).
 
-- [ ] Stage 1 – **Base:** `comum/quadro.js` (colour list, frame CSS, `criarQuadro({ titulo, recolher, aoCancelar })` with tag, –, ×, Esc, focus on open, `janelaMovel`); `comum/estilo.css` with the same variables, `--erro`, `:disabled`, `:focus-visible`; IBM Plex Sans in `fontes/` with `@font-face` only in `estilo.css`; `scripts/conferir-cores.js` listing colours written outside the list (report only, no failure yet). Tests: same values in both files, frame pieces present. No window changes yet.
+- [x] Stage 1 – **Base:** `comum/quadro.js` (colour list, frame CSS, `criarQuadro({ titulo, recolher, aoCancelar })` with tag, –, ×, Esc, focus on open, `janelaMovel`); `comum/estilo.css` with the same variables, `--erro`, `:disabled`, `:focus-visible`; IBM Plex Sans in `fontes/` with `@font-face` only in `estilo.css`; `scripts/conferir-cores.js` listing colours written outside the list (report only, no failure yet). Tests: same values in both files, frame pieces present. No window changes yet.
 - [ ] Stage 2 – **SEI windows of `janela.abrir`** (`sites/sei/sicaf-janela.js`: SICAF, Simples, IC, CNPJ selected, Compras IFTO, drag files, Ordens Bancárias, Folha): use the frame; drop the copy of `arrastar`; one main button per window. Manual test on the SICAF and IC windows.
 - [ ] Stage 3 – **Lists instead of cards** inside those windows (`sicaf.js`, `compras-ifto.js`, `arrastar-arquivos.js`) and in `lista-direcao.js`; the click on the line still marks/unmarks.
 - [ ] Stage 4 – **Other SEI windows:** editor notice box (`caixa-editor.js`, buttons outlined), review panel, "Diferenças", "Assinar mesmo assim?" and SEI version warning (yellow band inside), signature list panel (keeps position memory; its `permitirArrastar` gives way to `janelaMovel`), extension bar and document-menu items (tag and colours); notices of the SEI document form (`avisarNoFormulario`, level `feito`) in yellow (D12).
