@@ -132,6 +132,8 @@
   function comJaTem (selecao, documentos, leitura) {
     const jaTem = regras.jaTemNoTrecho(documentos, selecao)
     const rotulo = doc => doc ? doc.rotulo : 'não encontrei'
+    for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) console.warn(`Extensão IFTO: a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
+    for (const nota of selecao.notas || []) if (!nota.link) console.warn(`Extensão IFTO: a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
     console.log('Extensão IFTO: CNPJ selecionado: documento', selecao.doc ? selecao.doc.rotulo : '(não está na árvore lida)', '· tipo', selecao.tipo, '· empresa', selecao.nome || '(sem nome)', '· árvore lida:', leitura, documentos.length, 'documentos · Sicaf:', rotulo(jaTem.sicaf), '· Consulta do Simples:', rotulo(jaTem.simples))
     return { ...selecao, jaTem }
   }
@@ -1270,6 +1272,8 @@
         return null
       }
     }
+    // v0.43.0 (correção, 04/12/2026): nota achada logo antes do ateste porque o nome dela no SEI tem outro número.
+    if (nota.nomeComOutroNumero) avisos.push(`achar a nota pelo número do ateste (${nota.numeroIc}): usei "${nota.nomeComOutroNumero}", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste`)
     let lido = await passo('ler o texto da nota', () => lerDadosDaNota(nota, lida))
     if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
     if (!lido || !lido.nota.modelo) {

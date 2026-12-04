@@ -765,3 +765,30 @@ test('conferirEmpenho: de onde veio o empenho e se a nota fiscal confirma o do a
   assert.deepEqual(sicaf.conferirEmpenho('', ['2026NE104']), { empenho: '2026NE104', origem: 'nota', conferido: false, naNota: ['2026NE104'] })
   assert.equal(sicaf.conferirEmpenho('', []).origem, '')
 })
+
+// v0.43.0 (correção, 04/12/2026): processo 23236.021491/2026-10, nome da nota no SEI com um dígito a menos.
+test('notasDaSelecao: nota com outro número no nome do SEI = a única nota logo antes do ateste, com o número do ateste', () => {
+  const arvore = [
+    { id: '1', rotulo: 'Ateste Fatura Materiais 3397249', link: 'a' },
+    { id: '2', rotulo: 'Nota fiscal Nº: 007.921.42 ASSOCIAÇÃO UNIAO (3400582)', temArquivo: true, link: 'nota' },
+    { id: '3', rotulo: 'Ateste Fatura Materiais 3400587', link: 'b' },
+    { id: '4', rotulo: 'Anexo Instrumento de Cobrança NF nº 7.921.421 (3400820)', temArquivo: false, link: 'c' }
+  ]
+  const itens = sicaf.lerAteste('Empresa: ASSOCIACAO UNIAO\nCNPJ: 49.169.482/0001-05\nNúmero da nota fiscal: 7.921.421\nNota de Empenho: 2026NE183')
+  const nota = sicaf.notasDaSelecao(arvore, arvore[2], '49169482000105', itens).notas[0]
+  assert.equal(nota.id, '2')
+  assert.equal(nota.link, 'nota')
+  assert.equal(nota.numeroIc, '7921421')
+  assert.equal(nota.nomeComOutroNumero, arvore[1].rotulo)
+  assert.equal(nota.anexoSemPdf.id, '4')
+  // Duas notas no trecho, ou nenhuma: não escolhe (fica como antes, sem o arquivo).
+  const duas = [arvore[0], arvore[1], { id: '5', rotulo: 'Nota fiscal nº 55 OUTRA (3400583)', link: 'n2' }, arvore[2]]
+  assert.equal(sicaf.notasDaSelecao(duas, duas[3], '49169482000105', itens).notas[0].link, '')
+  const nenhuma = [arvore[0], arvore[2]]
+  assert.equal(sicaf.notasDaSelecao(nenhuma, nenhuma[1], '49169482000105', itens).notas[0].link, '')
+})
+
+test('lerRotuloDaNota: "Nº:" com dois-pontos', () => {
+  assert.equal(sicaf.lerRotuloDaNota('Nota fiscal Nº: 007.921.42 ASSOCIAÇÃO UNIAO (3400582)').numero, '792142')
+  assert.equal(sicaf.lerRotuloDaNota('Nota fiscal nº 063 CHC SOLUÇOES (3375105)').numero, '63')
+})

@@ -93,8 +93,11 @@
 
   function textoDoErro () {
     const textos = [...document.querySelectorAll('.text-danger, .validation-summary-errors, .alert-danger, .alert, [style*="color:red"], [style*="color: red"]')]
-      .map(item => item.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)
-    return [...new Set(textos)].join(' ')
+      .map(item => item.textContent.replace(/\s+/g, ' ').replace(/^[×✕]\s*/, '').trim()).filter(Boolean)
+    // v0.43.0 (correção, 04/12/2026): o aviso do site vinha com o "×" do botão de fechar e repetido (o mesmo texto em
+    // .alert e .alert-danger); fica só uma vez, sem o "×".
+    const unicos = [...new Set(textos)]
+    return unicos.filter(texto => !unicos.some(outro => outro !== texto && outro.includes(texto))).join(' ')
   }
 
   // "Mais informações" (o site busca os dados à parte), leitura, PDF e entrega.

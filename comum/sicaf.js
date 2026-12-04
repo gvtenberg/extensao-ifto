@@ -172,7 +172,7 @@
   // "Nota fiscal nº 063 CHC SOLUÇOES… (3375105)" → { numero: '63', fornecedor: 'CHC SOLUÇOES…' }
   function lerRotuloDaNota (rotulo) {
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
-    const achado = /^\S+(?:\s+fiscal)?(?:\s+eletr[oô]nica)?(?:\s+de\s+servi[cç]os?)?\s*(?:n\.?\s*[º°o]?\.?|n[uú]mero)?\s*([\d.]+)\s*(.*)$/i.exec(semSei)
+    const achado = /^\S+(?:\s+fiscal)?(?:\s+eletr[oô]nica)?(?:\s+de\s+servi[cç]os?)?\s*(?:n\.?\s*[º°o]?\.?:?|n[uú]mero:?)?\s*([\d.]+)\s*(.*)$/i.exec(semSei)
     if (!achado) return { numero: null, fornecedor: '' }
     const numero = soDigitos(achado[1]).replace(/^0+(?=\d)/, '') || null
     return { numero, fornecedor: achado[2].replace(/^[-–\s]+/, '').trim() }
@@ -446,6 +446,17 @@
   // D8, D12: onde o CNPJ foi selecionado. Ateste: as notas dessa empresa no ateste ("Número da nota fiscal:
   // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro
   // documento (ou sem documento) = { tipo: 'outro', notas: [] }. itensDoAteste: lerAteste do documento.
+  // A única nota entre o ateste (posição) e o ateste ou a Folha anterior; nenhuma ou mais de uma = null.
+  function notaLogoAntes (documentos, posicao) {
+    const lista = documentos || []
+    const doTrecho = []
+    for (let i = posicao - 1; i >= 0; i--) {
+      const tipo = tipoNaArvore(lista[i].rotulo)
+      if (tipo === 'ateste' || tipo === 'folha') break
+      if (tipo === 'nota') doTrecho.push(lista[i])
+    }
+    return doTrecho.length === 1 ? doTrecho[0] : null
+  }
   function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
     // v0.41.1: sem o documento na árvore lida (ateste numa pasta fechada), vale o texto do ateste selecionado.
     const tipo = doc ? tipoNaArvore(doc.rotulo) : (itensDoAteste || []).length ? 'ateste' : null
@@ -475,6 +486,16 @@
         }
         if (naArvore) {
           if (!notas.some(outra => outra.id === naArvore.id)) notas.push(notaDaArvore(documentos, naArvore, item))
+          return
+        }
+        // v0.43.0 (correção, usuário 04/12/2026, processo 23236.021491/2026-10): nome da nota no SEI com o número errado
+        // ("Nota fiscal Nº: 007.921.42", o ateste e o PDF dizem 7.921.421) e o ateste sem o número SEI dela. Só quando o
+        // ateste tem uma nota só: vale a única nota logo antes do ateste (depois do ateste ou da Folha anterior), com o
+        // número do ateste e o aviso para corrigir o nome no SEI.
+        const antes = notaLogoAntes(documentos, posicaoDoAteste)
+        if (daEmpresa.length === 1 && item.notas.length === 1 && antes && !notas.some(outra => outra.id === antes.id)) {
+          const numeroIc = semZerosIc(numero)
+          notas.push({ ...notaDaArvore(documentos, antes, item), numero: numeroIc, numeroIc, nomeComOutroNumero: antes.rotulo, ...anexosDaNota(documentos, numeroIc, item.empresa) })
           return
         }
         // Nota que não está na árvore: o Anexo novo usa o número e o nome da empresa do ateste.
