@@ -81,12 +81,13 @@
       for (const tipo of ['input', 'keyup']) pesquisa.dispatchEvent(new Event(tipo, { bubbles: true }))
       await esperar(1000)
     }
-    const pronto = await ate(() => {
-      const todos = [...document.querySelectorAll('.select2-results__option')]
-      if (todos.some(el => el.classList.contains('loading-results'))) return null
-      return todos.length ? todos : null
-    }, 30000)
-    return (pronto || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
+    return (await ate(opcoesProntas, 30000) || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
+  }
+  // Opções da lista aberta, ou null enquanto o site ainda pesquisa.
+  function opcoesProntas () {
+    const todos = [...document.querySelectorAll('.select2-results__option')]
+    if (todos.some(el => el.classList.contains('loading-results'))) return null
+    return todos.length ? todos : null
   }
   async function fecharBusca (seletor) { try { jq()(seletor).select2('close') } catch (erro) { /* já fechou */ } }
   // aceita(texto, quantos, textos). "Todos" não conta como opção. Pesquisa sem resultado: abre de novo sem o termo.
@@ -98,8 +99,21 @@
       await fecharBusca(seletor)
       elementos = (await abrirBusca(seletor)).filter(el => !regras.ehOpcaoTodos(el.textContent))
     }
-    const textos = elementos.map(el => el.textContent.trim())
-    const alvo = elementos.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null
+    let textos = elementos.map(el => el.textContent.trim())
+    let alvo = elementos.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null
+    // v0.43.0 (usuário, 04/12/2026: "o empenho 2026NE104 não está na lista do site", mas estava): a resposta da
+    // pesquisa pode chegar depois da leitura; antes de desistir, olha a lista aberta de novo por até 6 s.
+    if (!alvo) {
+      const fim = Date.now() + 6000
+      while (!alvo && Date.now() < fim) {
+        await esperar(500)
+        const agora = (opcoesProntas() || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message') && !regras.ehOpcaoTodos(el.textContent))
+        if (!agora.length) continue
+        textos = agora.map(el => el.textContent.trim())
+        alvo = agora.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null
+      }
+      console.log('Extensão IFTO: lista com pesquisa:', JSON.stringify({ campo: nome, termo, achouDepoisDeEsperar: Boolean(alvo), opcoes: textos.slice(0, 10) }))
+    }
     if (!alvo) { await fecharBusca(seletor); return { achou: false, textos } }
     jq()(alvo).trigger('mouseup')
     await esperar(400)
