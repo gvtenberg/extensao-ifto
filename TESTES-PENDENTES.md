@@ -1080,7 +1080,7 @@ E: A janela mostra "O empenho é de outra empresa", com o aviso amarelo "O contr
 
 ### T427 – Documento incluído pela extensão abre à direita, também o documento em branco que já estava na árvore (v0.43.0)
 F: Num processo de pagamento com um Anexo em branco da nota, use "Pôr o PDF no Anexo" do Instrumento de Cobrança, com o Anexo em branco aberto à direita. Abra o console (F12 > Console). Repita incluindo dois arquivos de uma vez (arrastar arquivos) e criando uma peça pelo Compras IFTO.
-E: Depois de incluir, a árvore recarrega e o SEI mostra à direita o Anexo que recebeu o PDF (não o último documento da árvore), mesmo numa pasta fechada. Com dois arquivos, abre o primeiro incluído. No Compras IFTO, abre o documento criado. O console mostra "Extensão IFTO: abrir o documento incluído: …" com o número do documento aberto.
+E: Depois de incluir, a árvore recarrega e o SEI mostra à direita o Anexo que recebeu o PDF (não o último documento da árvore), mesmo numa pasta fechada. Com dois arquivos, abre o primeiro incluído. No Compras IFTO, abre o documento criado. O console mostra "Extensão IFTO: abrir o documento incluído: …" com o número do documento aberto. Repita com o Anexo em branco numa pasta (volume) fechada do processo: a extensão abre a pasta sozinha, mostra o Anexo à direita e o console diz "está na pasta N, que vou abrir".
 
 ### T429 – Aviso de empenho de outra empresa mostra também o nome da empresa da nota (v0.43.0)
 F: Repita o T426 (nota da K.S. ARTIGOS ESPORTIVOS, empenho 2026NE104): no SEI, clique em "Abrir Contratos.gov.br" no aviso do Instrumento de Cobrança. Abra o console (F12 > Console). Não salve o cadastro.
