@@ -697,7 +697,7 @@
     // v0.43.0: campo do empenho, só quando o ateste e a nota (de material) não trazem nenhum.
     const campoEmpenho = pedirEmpenho ? criar('input', { type: 'text', placeholder: 'Empenho (ex.: 2026NE167)', size: 22 }) : null
     const erroEmpenho = criar('span', { textContent: '' })
-    erroEmpenho.style.color = '#8A1F14'
+    erroEmpenho.style.color = '#9B1C1C'
     botao.addEventListener('click', async () => {
       if (campoEmpenho) {
         empenho = regrasIc.normalizarEmpenho(campoEmpenho.value)
@@ -1140,7 +1140,7 @@
   // indo para o financeiro). Só avisa; o PDF é anexado à mão no SEI.
   const ID_SEM_PDF = 'sicaf-sem-pdf'
   const botaoSemPdf = barra.botao(ID_SEM_PDF, { texto: '', ordem: 14, aoClicar: () => window.alert(botaoSemPdf.title) })
-  botaoSemPdf.style.color = '#B3261E'
+  botaoSemPdf.style.color = '#9B1C1C'
   botaoSemPdf.style.fontWeight = 'bold'
   function avisarSemPdf (achados) {
     if (!achados.length) { barra.mostrar(ID_SEM_PDF, false); return }

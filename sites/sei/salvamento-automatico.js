@@ -38,7 +38,7 @@
     if (barra.isConnected) return
     const salvar = document.querySelector('button.salvar__buttonview')
     if (salvar) { salvar.after(barra); barra.style.position = '' } else {
-      barra.style.cssText += 'position:fixed;left:8px;bottom:8px;z-index:100000;background:#fff;padding:2px 6px;border:1px solid #C9D1CC;border-radius:4px;'
+      barra.style.cssText += 'position:fixed;left:8px;bottom:8px;z-index:100000;background:#FFFFFF;padding:2px 6px;border:1px solid #D5DBD7;border-radius:4px;'
       document.body.append(barra)
     }
   }
@@ -46,8 +46,10 @@
     porBarra()
     texto.textContent = curta || frase
     texto.title = frase
-    const cores = { erro: '#B3261E', aviso: '#8A5A00' }
-    texto.style.color = cores[tipo] || '#5F6B64'
+    // v0.44.0: cores da lista única (comum/quadro.js)
+    const { CORES } = globalThis.ExtensaoIFTO.quadro
+    const cores = { erro: CORES['--erro'], aviso: CORES['--pendente'] }
+    texto.style.color = cores[tipo] || CORES['--texto-2']
     // Erro com frase curta: o clique mostra a frase inteira.
     if (!clique && curta && tipo === 'erro') clique = () => window.alert(frase)
     texto.style.cursor = clique ? 'pointer' : ''
@@ -164,44 +166,24 @@
 
   // --- Janela "Ver diferenças" ---
   function mostrarDiferencas (copia) {
-    const hospedeiro = criar('div')
-    hospedeiro.dataset.extensaoIfto = 'diferencas'
-    const sombra = hospedeiro.attachShadow({ mode: 'open' })
-    sombra.append(criar('style', { textContent: `
-      :host { all: initial; }
-      /* v0.31.3 (T195): painel à esquerda, abaixo dos botões do editor e longe da caixa da extensão (direita), sem fundo escuro: a página continua rolando. */
-      .fundo { position: fixed; top: 100px; left: 16px; bottom: 16px; z-index: 100001; display: flex; align-items: flex-start; pointer-events: none; }
-      .painel { pointer-events: auto; width: min(440px, calc(100vw - 32px)); max-height: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 6px; font: 13px/1.45 system-ui, sans-serif; color: #1B2420; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
-      .topo { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #C9D1CC; background: #F1F4F2; border-radius: 6px 6px 0 0; }
-      h2 { margin: 0; font-size: 15px; }
-      button { border: 1px solid #1E5E33; background: #fff; color: #1E5E33; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
-      .lista { overflow-y: auto; padding: 10px 14px; }
-      .legenda { margin: 0 0 10px; color: #555; }
-      .item { border: 0; border-top: 1px solid #E3E8E5; padding: 8px 0 6px; }
-      .topo { cursor: move; user-select: none; }
-      .recolher { border: 0; background: none; font-size: 16px; padding: 2px 8px; color: #555; }
-      .painel.recolhida .lista { display: none; }
-      .rotulo { font-weight: 600; margin-bottom: 4px; }
-      .sai { background: #FBE9E7; color: #8C1D18; text-decoration: line-through; padding: 2px 4px; margin: 2px 0; }
-      .entra { background: #E6F4EA; color: #14532D; padding: 2px 4px; margin: 2px 0; }
-      .nota { color: #8A5A00; }
-    ` }))
-    const fundo = criar('div', { className: 'fundo' })
-    const painel = criar('div', { className: 'painel' })
-    const fechar = criar('button', { type: 'button', title: 'Fechar', textContent: '×', style: 'border:0;font-size:18px;padding:0 8px' })
-    const topo = criar('div', { className: 'topo' })
-    topo.append(criar('h2', { textContent: 'Diferenças entre o documento no SEI e a versão salva neste computador' }), globalThis.ExtensaoIFTO.janelaMovel.botaoRecolher(painel), fechar)
-    globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(fundo, alvo => Boolean(alvo.closest('.topo')))
-    const lista = criar('div', { className: 'lista' })
+    // v0.44.0 (spec quadro-unico-e-cores, etapa 4): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores).
+    // v0.31.3 (T195): painel à esquerda, abaixo dos botões do editor e longe da caixa da extensão (direita), sem fundo escuro.
+    const quadro = globalThis.ExtensaoIFTO.quadro.criarQuadro({
+      titulo: 'Diferenças entre o documento no SEI e a versão salva neste computador',
+      recolher: true,
+      estilo: `
+        .janela { z-index: 100001; top: 100px; left: 16px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 116px); font-size: 13px; line-height: 1.45; }
+        .legenda { margin: 0 0 10px; color: var(--texto-2); }
+        .item { border-top: 1px solid var(--linha); padding: 8px 0 6px; }
+        .rotulo { font-weight: 600; margin-bottom: 4px; }
+        .sai { background: var(--erro-fundo); color: var(--erro); text-decoration: line-through; padding: 2px 4px; margin: 2px 0; }
+        .entra { background: var(--ok-fundo); color: var(--ok); padding: 2px 4px; margin: 2px 0; }
+        .nota { color: var(--pendente); }
+      `
+    })
+    quadro.hospedeiro.dataset.extensaoIfto = 'diferencas'
+    const lista = quadro.corpo
     lista.append(criar('p', { className: 'legenda', textContent: 'Carregando…' }))
-    painel.append(topo, lista)
-    fundo.append(painel)
-    sombra.append(fundo)
-    document.body.append(hospedeiro)
-    const sair = () => { hospedeiro.remove(); document.removeEventListener('keydown', tecla, true) }
-    const tecla = evento => { if (evento.key === 'Escape') sair() }
-    document.addEventListener('keydown', tecla, true)
-    fechar.addEventListener('click', sair)
 
     pedirAoFundo('salvamentoLer', { desde: false }).then(atual => {
       lista.replaceChildren()

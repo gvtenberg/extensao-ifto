@@ -1149,3 +1149,15 @@ E: As duas janelas têm borda verde fina, cantos arredondados, etiqueta "IFTO", 
 ### T443 – Notas, peças e arquivos em lista simples (v0.44.0)
 F: Abra "N notas sem SICAF ou Simples", a lista de peças do Compras IFTO e a janela de arrastar arquivos; clique numa linha de nota.
 E: Os itens aparecem um embaixo do outro, separados só por uma linha fina, sem moldura em volta de cada um; o clique na linha da nota ainda marca e desmarca.
+
+### T444 – Caixa de avisos do editor e painel de revisão com o quadro novo (v0.44.0)
+F: Abra no editor do SEI um documento com aviso da extensão (ex.: data antiga) e, num documento com números digitados, abra o painel de revisão; aperte Tab e Esc no painel.
+E: A caixa de avisos e o painel têm borda verde fina, etiqueta "IFTO" e "×"; na caixa de avisos todos os botões têm só contorno verde (nenhum verde cheio); o painel arrasta pelo título, o "–" recolhe e o Esc fecha sem mudar o texto.
+
+### T445 – "Assinar mesmo assim?" e lista de assinaturas (v0.44.0)
+F: Na Direção-geral, cole uma lista de assinaturas, arraste o painel para outro lugar e recarregue a página; depois tente assinar um documento com o número do processo errado.
+E: O painel tem borda verde fina e topo branco com "IFTO", volta no lugar onde foi deixado; a pergunta abre num quadro igual às outras janelas, com a frase numa faixa amarela, e o Esc ou o × não assinam.
+
+### T446 – Avisos do formulário "Incluir Documento" em amarelo (v0.44.0)
+F: Inclua um documento externo no SEI (ou duplique um documento) e veja os avisos no alto do formulário.
+E: Os avisos do que a extensão fez ("data de hoje marcada", "nível de acesso Público"…) aparecem em faixa amarela; os de erro continuam vermelhos; a barra da extensão e o item "IFTO" do menu do documento têm a mesma etiqueta das janelas.

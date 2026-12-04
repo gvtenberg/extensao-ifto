@@ -33,10 +33,13 @@ function conferir () {
       if (DEFINICOES.has(relativo)) continue
       fs.readFileSync(arquivo, 'utf8').split('\n').forEach((linha, i) => {
         if (linha.includes('conferir-cores: ignorar')) return
-        for (const [cor] of linha.matchAll(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) {
+        for (const { 0: cor, index: ondeEsta } of linha.matchAll(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) {
           // "#abc" dentro de seletores (ids) também casa; só conta o que parece cor (antes: ":" "(" "," espaço ou aspas).
-          const antes = linha.slice(0, linha.indexOf(cor)).trimEnd().slice(-1)
-          if (!/[:(,'"`\s]/.test(antes) && antes !== '') continue
+          // Dentro de comentário "//" (ex.: número de pedido "#355"): não é cor.
+          const comentario = linha.search(/(^|[^:])\/\//)
+          if (comentario >= 0 && comentario < ondeEsta) continue
+          const antes = ondeEsta ? linha[ondeEsta - 1] : ''
+          if (antes && !/[:(,'"`\s]/.test(antes)) continue
           if (!permitidas.has(completa(cor))) achados.push(`${relativo}:${i + 1}  ${cor}`)
         }
       })

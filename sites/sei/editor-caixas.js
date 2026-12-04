@@ -193,7 +193,7 @@
     const lugar = caixa.lugar()
     const marca = document.createElement('div')
     marca.style.cssText = `position:fixed;left:${lugar.left - 4}px;top:${lugar.top - 3}px;width:${lugar.width + 8}px;height:${lugar.height + 6}px;` +
-      'border:3px solid #E8A33D;border-radius:4px;background:rgba(232,163,61,.12);pointer-events:none;z-index:99999;'
+      'border:3px solid #7A4B00;border-radius:4px;background:rgba(122,75,0,.10);pointer-events:none;z-index:99999;'
     document.body.append(marca)
     setTimeout(() => marca.remove(), 2500)
     return { ok: true, erro: '' }

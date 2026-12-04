@@ -74,31 +74,21 @@
       else Object.assign(painel.style, { top: top + 'px', right: right + 'px', left: 'auto' })
     }
   }
-  function permitirArrastar (alca) {
-    alca.addEventListener('pointerdown', inicio => {
-      if (inicio.button !== 0 || inicio.target.closest('button')) return
-      const caixa = painel.getBoundingClientRect()
-      const dx = inicio.clientX - caixa.left
-      const dy = inicio.clientY - caixa.top
-      alca.setPointerCapture(inicio.pointerId)
-      const mover = evento => {
-        Object.assign(painel.style, {
-          left: Math.max(evento.clientX - dx, 0) + 'px', top: Math.max(evento.clientY - dy, 0) + 'px', right: 'auto'
-        })
-      }
-      const soltar = () => {
-        alca.removeEventListener('pointermove', mover)
-        alca.removeEventListener('pointerup', soltar)
-        const nova = painel.getBoundingClientRect()
-        if (estado && (Math.abs(nova.left - caixa.left) > 2 || Math.abs(nova.top - caixa.top) > 2)) {
-          estado.painel = { left: Math.round(nova.left), top: Math.round(nova.top) }
-          gravarEstado()
-        }
-      }
-      alca.addEventListener('pointermove', mover)
-      alca.addEventListener('pointerup', soltar)
-    })
-  }
+  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): arrasta pelo topo com comum/janela-movel.js (como toda janela da
+  // extensão), no lugar do arrastar próprio; o lugar escolhido continua guardado (v0.2.0).
+  let antesDeArrastar = null
+  painel.addEventListener('pointerdown', () => { antesDeArrastar = painel.getBoundingClientRect() }, true)
+  globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(painel, alvo => Boolean(alvo.closest('.cabecalho')))
+  painel.addEventListener('pointerup', () => {
+    const caixa = antesDeArrastar
+    antesDeArrastar = null
+    if (!caixa || !estado) return
+    const nova = painel.getBoundingClientRect()
+    if (Math.abs(nova.left - caixa.left) > 2 || Math.abs(nova.top - caixa.top) > 2) {
+      estado.painel = { left: Math.round(nova.left), top: Math.round(nova.top) }
+      gravarEstado()
+    }
+  })
   window.addEventListener('resize', () => posicionar())
 
   // ---------- Abrir o item pela pesquisa rápida do SEI ----------
@@ -197,7 +187,6 @@
       el('strong', {}, titulo),
       el('span', { class: 'espaco' }),
       ...botoes)
-    permitirArrastar(topo)
     return topo
   }
 
@@ -506,59 +495,63 @@
   desenhar()
   setTimeout(() => conferirIntervalo(false), 300)
 
+  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
+  // borda verde fina, topo branco com a etiqueta IFTO, botões do topo de 28 px, foco visível, um só botão verde cheio.
   function CSS () {
     return `
-      :host { all: initial; }
+      :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
       .painel { position: fixed; z-index: 1000; width: 300px; max-width: calc(100vw - 16px);
-        background: #fff; color: #1B2420; border: 1px solid #C9D1CC; border-radius: 8px;
-        box-shadow: 0 4px 16px rgba(0,0,0,.18); font: 13px/1.4 system-ui, sans-serif; }
+        background: var(--cartao); color: var(--texto); border: 1px solid var(--marca); border-radius: 8px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.2); font: 13px/1.4 system-ui, sans-serif; }
       .painel.fechado { display: none; }
-      .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
-      .cabecalho { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #F5F6F4;
-        border-bottom: 1px solid #E2E6E3; border-radius: 8px 8px 0 0; cursor: move; user-select: none; }
+      .marca { flex: none; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
+      .cabecalho { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--cartao);
+        border-bottom: 1px solid var(--linha); border-radius: 8px 8px 0 0; cursor: move; user-select: none; }
+      .cabecalho strong { font-size: 14px; font-weight: 600; }
       .espaco { flex: 1; }
       .contador { font-weight: 700; font-size: 14px; }
       .corpo { padding: 8px 10px 10px; display: grid; gap: 8px; }
-      .apoio { color: #5B6660; font-size: 12px; margin: 0; }
-      .rotulo { color: #5B6660; }
+      .apoio { color: var(--texto-2); font-size: 12px; margin: 0; }
+      .rotulo { color: var(--texto-2); }
       .item { display: grid; gap: 2px; }
       .etiquetas { display: flex; gap: 6px; margin-bottom: 2px; }
-      .etiqueta { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: #E7F2EA; color: #1E5E33; }
-      .etiqueta.ciencia { background: #E4E9FB; color: #2A3F9B; }
-      .etiqueta.feito { background: #1E5E33; color: #fff; }
-      .item.ciencia .comentario { background: #E4E9FB; color: #2A3F9B; }
+      .etiqueta { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: var(--ok-fundo); color: var(--ok); }
+      .etiqueta.ciencia { background: var(--fundo); color: var(--texto); border: 1px solid var(--borda-forte); }
+      .etiqueta.feito { background: var(--marca); color: var(--cartao); }
       .painel.minimizado { width: auto; }
       .painel.minimizado .cabecalho { border-bottom: 0; border-radius: 8px; }
-      .icone { min-width: 26px; height: 24px; border: 1px solid #C9D1CC; border-radius: 4px; background: #fff;
-        color: #1B2420; font: inherit; cursor: pointer; padding: 0 4px; }
-      .icone:disabled { opacity: .45; cursor: default; }
-      .lista { margin: 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; border-top: 1px solid #E2E6E3; }
+      .icone { flex: none; min-width: 28px; height: 28px; border: 0; border-radius: 6px; background: none;
+        color: var(--texto-2); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; }
+      .icone:hover:not(:disabled) { background: var(--fundo); color: var(--texto); }
+      .icone:disabled { opacity: .55; cursor: default; }
+      .lista { margin: 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; border-top: 1px solid var(--linha); }
       .lista button { display: flex; gap: 6px; width: 100%; text-align: left; border: 0; background: none;
         padding: 4px 2px; font: inherit; font-size: 12px; color: inherit; cursor: pointer; }
-      .lista button:hover { background: #F5F6F4; }
-      .lista li.atual button { background: #E7F2EA; font-weight: 600; }
-      .lista li.feito { color: #5B6660; }
-      .lista li.feito .situacao { color: #1E5E33; font-weight: 700; }
-      .lista li.ciencia .situacao { color: #2A3F9B; }
-      .comentario { margin-top: 4px; padding: 4px 6px; background: #FFF1D6; color: #7A4B00; border-radius: 4px; font-weight: 600; }
+      .lista button:hover { background: var(--fundo); }
+      .lista li.atual button { background: var(--ok-fundo); font-weight: 600; }
+      .lista li.feito { color: var(--texto-2); }
+      .lista li.feito .situacao { color: var(--ok); font-weight: 700; }
+      .lista li.ciencia .situacao { color: var(--texto); font-weight: 600; }
+      .comentario { margin-top: 4px; padding: 4px 6px; background: var(--pendente-fundo); color: var(--pendente); border-radius: 4px; font-weight: 600; }
       textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, monospace; padding: 6px;
-        border: 1px solid #C9D1CC; border-radius: 6px; resize: vertical; }
-      .erros { background: #FDECEC; color: #9B1C1C; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+        border: 1px solid var(--borda-forte); border-radius: 6px; resize: vertical; }
+      .erros { background: var(--erro-fundo); color: var(--erro); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
       .erros ul { margin: 4px 0; padding-left: 18px; max-height: 120px; overflow: auto; }
       .acoes { display: flex; gap: 6px; }
       .acoes .botao { flex: 1; }
-      .botao { min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #C9D1CC;
-        background: #fff; color: #1B2420; font: inherit; cursor: pointer; }
-      .botao:hover:not(:disabled) { background: #F5F6F4; }
-      .botao.principal { background: #1E5E33; border-color: #1E5E33; color: #fff; font-weight: 600; }
-      .botao.principal:hover:not(:disabled) { background: #174A28; }
-      .aguardando { background: #FFF1D6; color: #7A4B00; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
-      .botao.sei { border-color: #1E5E33; color: #1E5E33; font-weight: 600; }
-      .botao:disabled { opacity: .45; cursor: default; }
+      .botao { min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--marca);
+        background: var(--cartao); color: var(--marca); font: inherit; cursor: pointer; }
+      .botao:hover:not(:disabled) { background: var(--ok-fundo); }
+      .botao.principal { background: var(--marca); border-color: var(--marca); color: var(--cartao); font-weight: 600; }
+      .botao.principal:hover:not(:disabled) { background: var(--marca); filter: brightness(.9); }
+      .aguardando { background: var(--pendente-fundo); color: var(--pendente); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+      .botao.sei { font-weight: 600; }
+      .botao:disabled { opacity: .55; cursor: default; }
+      button:focus-visible, textarea:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
       .links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-      .link { border: 0; background: none; padding: 0; color: #1E5E33; font: inherit; font-size: 12px;
+      .link { border: 0; background: none; padding: 0; color: var(--marca); font: inherit; font-size: 12px;
         text-decoration: underline; cursor: pointer; }
-      .link.perigo { color: #9B1C1C; }
+      .link.perigo { color: var(--erro); }
     `
   }
 })()

@@ -4,53 +4,59 @@
   const navegador = globalThis.browser || globalThis.chrome
   // v0.26.8 (T112, T117, T122, T133, T140, T142): todos os avisos numa janela só, no canto inferior direito,
   // fixa na tela e que a pessoa pode arrastar pela barra de cima (o lugar não fica salvo).
+  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
+  // borda verde fina, etiqueta IFTO, título em negrito, × de 28 px, foco visível. Aqui todos os botões têm
+  // contorno (D5: nenhum verde cheio nesta caixa); o do aviso continua em negrito.
   const ESTILO = `
-    :host { all: initial; }
+    :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
     .caixa { position: fixed; z-index: 100000; right: 16px; bottom: 16px; width: min(310px, calc(100vw - 32px));
       max-height: calc(100vh - 32px); display: flex; flex-direction: column;
-      font: 13px/1.4 system-ui, sans-serif; color: #1B2420; background: #fff; border: 1px solid #C9D1CC;
-      border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); overflow: hidden; }
-    .topo { touch-action: none; display: flex; align-items: center; justify-content: space-between; cursor: move; user-select: none;
-      background: #F1F4F2; border-bottom: 1px solid #C9D1CC; }
-    .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-bottom-right-radius: 4px; }
-    .titulo { flex: 1; padding: 0 8px; font-size: 12px; color: #555; }
-    .fechar { border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 8px; cursor: pointer; color: #555; }
-    .reabrir { border: 0; background: none; padding: 2px 4px; font-size: 12px; color: #1E5E33; text-decoration: underline; cursor: pointer; }
+      font: 13px/1.4 system-ui, sans-serif; color: var(--texto); background: var(--cartao); border: 1px solid var(--marca);
+      border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); overflow: hidden; }
+    .topo { touch-action: none; display: flex; align-items: center; gap: 6px; padding: 2px 2px 2px 10px; cursor: move; user-select: none;
+      border-bottom: 1px solid var(--linha); }
+    .marca { flex: none; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
+    .titulo { flex: 1; font-size: 13px; font-weight: 600; color: var(--texto); }
+    .fechar { flex: none; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; font-size: 18px; line-height: 1; padding: 0; cursor: pointer; color: var(--texto-2); }
+    .fechar:hover { background: var(--fundo); color: var(--texto); }
+    .reabrir { border: 0; background: none; padding: 2px 4px; font-size: 12px; color: var(--marca); text-decoration: underline; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
     /* v0.36.2: a janela fechada vira este ícone, no mesmo lugar. */
     .icone { position: fixed; z-index: 100000; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 5px;
-      padding: 5px 7px; border: 1px solid #fff; border-radius: 6px; background: #1E5E33; color: #fff; cursor: pointer;
+      padding: 5px 7px; border: 1px solid var(--cartao); border-radius: 6px; background: var(--marca); color: var(--cartao); cursor: pointer;
       font: 700 11px/1.4 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.3); user-select: none; touch-action: none; }
-    .icone button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .icone button:focus-visible { outline: 2px solid var(--cartao); outline-offset: 2px; }
     .icone .abrir { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-    .icone .fechar { padding: 0 2px; font-size: 13px; color: #fff; }
-    .numero { min-width: 16px; padding: 0 4px; border-radius: 8px; background: #fff; color: #1E5E33; text-align: center; box-sizing: border-box; }
+    .icone .fechar { width: auto; height: auto; padding: 0 2px; font-size: 13px; color: var(--cartao); }
+    .icone .fechar:hover { background: none; }
+    .numero { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--cartao); color: var(--marca); text-align: center; box-sizing: border-box; }
     [hidden] { display: none !important; }
     @media print { :host { display: none !important; } }
     .lista { overflow-y: auto; }
     /* v0.43.0 (pedido de um colega, 03/12/2026): avisos curtos. Cada aviso mostra só o botão (o título do que
        faz); a explicação fica escondida atrás do (?). Sem botão (só aviso), o primeiro parágrafo é o título. */
-    .aviso-item { display: flex; align-items: flex-start; gap: 2px; padding: 6px 2px 6px 8px; border-top: 1px solid #E3E8E5; }
+    .aviso-item { display: flex; align-items: flex-start; gap: 2px; padding: 6px 2px 6px 10px; border-top: 1px solid var(--linha); }
     .aviso-item:first-child { border-top: 0; }
     .corpo { flex: 1; min-width: 0; }
     .corpo > :last-child { margin-bottom: 0; }
     .corpo.resumido > :not(.principal):not(.secundario):not(.ok):not(.erro:not(:empty)) { display: none; }
     .corpo.resumido:not(:has(> .principal, > .secundario)) > p:first-child { display: block; }
     .botoes-item { display: flex; align-items: center; }
-    .ajuda { width: 20px; height: 20px; padding: 0; border: 1px solid #C9D1CC; border-radius: 50%; background: #fff;
-      color: #555; font: 700 11px/1 system-ui, sans-serif; cursor: pointer; }
-    .ajuda[aria-expanded="true"] { border-color: #1E5E33; background: #1E5E33; color: #fff; }
+    .ajuda { width: 20px; height: 20px; padding: 0; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--cartao);
+      color: var(--texto-2); font: 700 11px/1 system-ui, sans-serif; cursor: pointer; }
+    .ajuda[aria-expanded="true"] { border-color: var(--marca); background: var(--marca); color: var(--cartao); }
+    .botoes-item .fechar { width: 24px; height: 24px; font-size: 16px; }
     p { margin: 0 0 6px; }
-    .aviso { color: #8A5A00; }
-    .erro { color: #B3261E; }
-    .ok { color: #1E5E33; font-weight: 600; }
+    .aviso { color: var(--pendente); }
+    .erro { color: var(--erro); }
+    .ok { color: var(--ok); font-weight: 600; }
     ul { margin: 0 0 6px; padding-left: 18px; }
-    .principal { display: block; width: 100%; margin-bottom: 4px; padding: 5px 8px; border: 0; border-radius: 4px; background: #1E5E33; color: #fff;
-      font: 600 12px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
-    .principal:disabled { opacity: .6; cursor: default; }
-    /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso. */
-    .secundario { display: block; width: 100%; margin-bottom: 4px; padding: 4px 8px; border: 1px solid #1E5E33; border-radius: 4px;
-      background: #fff; color: #1E5E33; font: 12px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
-    .secundario:disabled { opacity: .6; cursor: default; }
+    .principal, .secundario { display: block; width: 100%; min-height: 28px; margin-bottom: 4px; padding: 4px 8px; border: 1px solid var(--marca); border-radius: 6px;
+      background: var(--cartao); color: var(--marca); font: 12px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+    .principal { font-weight: 600; }
+    .principal:hover, .secundario:hover { background: var(--ok-fundo); }
+    /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso (.secundario). */
+    .principal:disabled, .secundario:disabled { opacity: .55; cursor: default; }
   `
   const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
 

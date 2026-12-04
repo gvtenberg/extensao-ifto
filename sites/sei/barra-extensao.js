@@ -10,21 +10,23 @@
   const raiz = hospedeiro.attachShadow({ mode: 'open' })
   const estilo = document.createElement('style')
   estilo.textContent = `
-    :host { all: initial; }
-    /* v0.17.4: botões juntos numa só caixa pequena (um embaixo do outro), para não cobrir os links do SEI */
+    :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
+    /* v0.17.4: botões juntos numa só caixa pequena (um embaixo do outro), para não cobrir os links do SEI.
+       v0.44.0 (spec quadro-unico-e-cores, D10): etiqueta IFTO, borda e cores iguais às das janelas (comum/quadro.js). */
     .barra { position: fixed; z-index: 1000; display: flex; flex-direction: column; align-items: stretch;
       max-width: min(260px, calc(100vw - 24px)); font: 12px/1.3 system-ui, sans-serif;
-      background: #fff; border: 1px solid #C9D1CC; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.12); overflow: hidden; }
+      background: var(--cartao); border: 1px solid var(--marca); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.12); overflow: hidden; }
     .barra.vazia { display: none; }
-    .marca { align-self: flex-start; background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700;
-      padding: 1px 6px; border-bottom-right-radius: 4px; }
+    .marca { align-self: flex-start; margin: 4px 0 2px 8px; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700;
+      line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
     .botoes { display: flex; flex-direction: column; }
-    button { display: block; width: 100%; text-align: left; padding: 4px 8px; border: 0; border-top: 1px solid #E3E8E5;
-      background: #fff; color: #1B2420; font: inherit; cursor: pointer; }
+    button { display: block; width: 100%; text-align: left; padding: 4px 8px; border: 0; border-top: 1px solid var(--linha);
+      background: var(--cartao); color: var(--texto); font: inherit; cursor: pointer; }
     .botoes > button:first-child { border-top: 0; }
     .botoes > button[hidden] + button:not([hidden]) { border-top: 0; }
-    button:hover:not(:disabled) { background: #E7F2EA; }
-    button:disabled { opacity: .6; cursor: default; }
+    button:hover:not(:disabled) { background: var(--ok-fundo); }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible { outline: 2px solid var(--marca); outline-offset: -2px; }
     button[hidden] { display: none; }
   `
   const barra = document.createElement('div')

@@ -87,7 +87,7 @@
           nota = document.createElement('li')
           nota.dataset.extensaoIfto = 'nota-estilos'
           nota.textContent = r.NOTA
-          Object.assign(nota.style, { padding: '6px 10px', fontSize: '11px', color: '#555', maxWidth: '260px', whiteSpace: 'normal', borderTop: '1px solid #ddd', listStyle: 'none' })
+          Object.assign(nota.style, { padding: '6px 10px', fontSize: '11px', color: '#5B6660', maxWidth: '260px', whiteSpace: 'normal', borderTop: '1px solid #E2E6E3', listStyle: 'none' })
         }
         if (lista.lastElementChild !== nota) lista.append(nota)
       }
