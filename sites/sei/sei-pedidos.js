@@ -274,9 +274,13 @@
     // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
     // abriu): documento que já existia e recebeu o arquivo também abre, quando não há documento novo.
     const alterado = salvos.find(salvo => salvo && !salvo.link && antes.includes(salvo.id))
-    if (primeiro && primeiro.link) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
+    // v0.43.0 (usuário, 04/12/2026: o IC posto num documento em branco que já estava na árvore não abria): sem o
+    // link do SEI, clica sempre; a direita ainda mostrava o documento em branco e a extensão achava que já estava aberto.
+    const peloLink = Boolean(primeiro && primeiro.link)
+    console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
+    if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id), sempreClicar: true } : null))
+    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null), !peloLink)
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.

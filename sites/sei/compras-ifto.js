@@ -270,11 +270,18 @@
     await navegador.storage.local.set({ comprasCriados: regras.lembrarCriado(comprasCriados, { idProcesso: lida.idProcesso, idTipo: tipo.id, data: hoje }) })
     const nome = criado.rotulo || `${tipo.nome} (novo)`
     const terminar = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
+    // v0.43.0 (usuário, 04/12/2026: todo documento que a extensão inclui no SEI abre à direita): abre o criado.
+    const abrirCriado = () => {
+      console.log('Extensão IFTO: Compras: abrir o documento criado:', criado.idDocumento || '(sem número; só recarrego a árvore)')
+      if (criado.idDocumento) seiPedidos.abrirDepoisDeAnexar(criado.idDocumento).catch(erro => console.warn('Extensão IFTO: Compras: não abri o documento criado:', erro && erro.message))
+      else seiPedidos.recarregarArvore()
+    }
     const aMao = 'Abra o documento na árvore, clique em "Editar Conteúdo", cole o texto (use "Copiar para o SEI" no Compras IFTO) e salve. A peça continua na lista.'
 
     // v0.21.0 (etapa 3): texto no corpo e Salvar, numa janela do editor aberta pela extensão (nunca assina).
     if (!criado.urlEditor) {
       terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
+      abrirCriado()
       return
     }
     andamento.trocarConteudo([criar('p', { className: 'aviso verde', textContent: `Documento criado: ${nome}.` }), criar('p', { textContent: 'Abrindo o editor do SEI para colocar o texto e salvar… (a janela do editor fecha sozinha)' })])
@@ -292,6 +299,7 @@
         criar('p', { className: 'apoio', textContent: 'Se a janela do editor ficou aberta, confira o texto nela e clique em Salvar. Senão: ' + aMao }),
         sobreOEditor
       ])
+      abrirCriado()
       return
     }
     // Confere no SEI se o texto ficou salvo (começo do texto na página do documento).
@@ -305,10 +313,11 @@
     }
     if (conferido === false) {
       terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o texto da peça nele depois de salvar. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
+      abrirCriado()
       return
     }
     await gravarPecas(regras.tirarPeca(await lerPecas(), peca.id))
-    seiPedidos.recarregarArvore()
+    abrirCriado()
     terminar([
       criar('p', { className: 'aviso verde', textContent: `Pronto: ${nome} criado com o texto da peça e salvo. Ele não foi assinado.` }),
       criar('p', { className: 'apoio', textContent: conferido ? 'O texto foi conferido no SEI. Abra o documento na árvore para revisar e assinar.' : 'Abra o documento na árvore para revisar o texto e assinar.' }),
