@@ -26,13 +26,15 @@
     const raiz = hospedeiro.attachShadow({ mode: 'open' })
     const estilo = document.createElement('style')
     estilo.textContent = `
-      :host { all: initial; }
+      :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
       .botoes { position: fixed; z-index: 2147483000; display: flex; gap: 6px; }
       button { display: flex; align-items: center; gap: 6px; padding: 4px 8px;
-        border-radius: 6px; border: 1px solid #C9D1CC; background: #fff; color: #1B2420; font: 13px/1.4 system-ui, sans-serif;
+        border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: 13px/1.4 system-ui, sans-serif;
         cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
-      button:hover { background: #E7F2EA; }
-      .marca { background: #1E5E33; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
+      button:hover { background: var(--ok-fundo); }
+      button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+      /* v0.44.0: cores da lista única (comum/quadro.js) */
+      .marca { background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
     `
     // v0.40.0 (spec documentos-do-cnpj, D1): um botão só. Um documento ligado nas configurações = vai direto
     // ("Incluir SICAF"); mais de um = "Incluir documentos", que abre a janela com as caixas.

@@ -1141,3 +1141,7 @@ E: A janela avisa que já existe a Ordem Bancária da NF 1299 com arquivo; o "In
 ### T441 – Configurações e janela do ícone: fonte e contorno do teclado (v0.44.0)
 F: Abra a janela do ícone da extensão e as Configurações; aperte Tab algumas vezes.
 E: Os textos aparecem na fonte IBM Plex Sans (letras iguais às do sistema de orçamento); cada botão ou caixa que recebe o Tab ganha um contorno verde; nada mudou de lugar.
+
+### T442 – Janelas do SICAF e do Instrumento de Cobrança com o quadro novo (v0.44.0)
+F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e depois o Instrumento de Cobrança; em cada janela arraste pelo título, clique no "–", aperte Tab e depois Esc.
+E: As duas janelas têm borda verde fina, cantos arredondados, etiqueta "IFTO", "–" e "×" à direita e só um botão verde cheio; arrastam pelo título; o "–" deixa só o título; o Tab mostra contorno verde; o Esc fecha e para a busca.

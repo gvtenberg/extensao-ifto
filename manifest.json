@@ -59,6 +59,7 @@
         "comum/sei.js",
         "comum/configuracoes.js",
         "comum/janela-movel.js",
+        "comum/quadro.js",
         "comum/lista-assinaturas.js",
         "comum/lista-direcao.js",
         "comum/documento-externo.js",
@@ -110,7 +111,7 @@
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/sei.js", "comum/configuracoes.js", "comum/sicaf.js", "sites/sei/cnpj-selecionado.js"]
+      "js": ["comum/sei.js", "comum/configuracoes.js", "comum/sicaf.js", "comum/quadro.js", "sites/sei/cnpj-selecionado.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
