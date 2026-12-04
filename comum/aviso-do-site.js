@@ -1,7 +1,7 @@
 // v0.43.0 (revisão visual): aviso de andamento que a extensão mostra em sites de fora do SEI (SICAF, Simples Nacional,
 // Contratos.gov.br). Um só desenho para todos: à direita, com a marca IFTO, movível (regra das janelas) e com × e Esc que
 // PARAM a busca (regra "fechar para o fluxo"). Devolve o elemento do texto: quem usa troca o textContent dele.
-// v0.44.0 (spec quadro-unico-e-cores, etapa 5): o quadro vem de comum/quadro.js (igual às janelas do SEI); o
+// v0.43.0 (spec quadro-unico-e-cores, etapa 5): o quadro vem de comum/quadro.js (igual às janelas do SEI); o
 // destaque é a faixa amarela dentro dele (antes: fundo amarelo e borda laranja).
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO = globalThis.ExtensaoIFTO || {}

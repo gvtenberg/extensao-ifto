@@ -61,7 +61,7 @@
     opcao.dataset.extensaoIfto = nome
     const marca = documentoDaArvore.createElement('span')
     marca.textContent = 'IFTO'
-    // v0.44.0 (D10): etiqueta IFTO igual à das janelas (comum/quadro.js): 10 px, cantos de 4 px.
+    // v0.43.0 (D10): etiqueta IFTO igual à das janelas (comum/quadro.js): 10 px, cantos de 4 px.
     marca.style.cssText = 'background:#1E5E33;color:#FFFFFF;font-size:10px;font-weight:700;line-height:1.4;padding:1px 4px;border-radius:4px;margin-right:4px;align-self:center'
     const rotulo = documentoDaArvore.createElement('span')
     rotulo.className = 'align-self-center'

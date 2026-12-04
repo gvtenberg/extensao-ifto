@@ -1,4 +1,4 @@
-// v0.44.0 (spec quadro-unico-e-cores): lista as cores escritas no código que não estão na lista única
+// v0.43.0 (spec quadro-unico-e-cores): lista as cores escritas no código que não estão na lista única
 // (comum/quadro.js, CORES). Uso: npm run conferir-cores  (só mostra)  ·  node scripts/conferir-cores.js --rigoroso (falha).
 // Linha com "conferir-cores: ignorar" fica de fora (cores que a extensão escreve dentro dos documentos do SEI, não nas janelas).
 const fs = require('fs')

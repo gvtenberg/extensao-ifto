@@ -4,7 +4,7 @@
 (function (raiz) {
   const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos.filter(Boolean)); return el }
   const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 5): o quadro (IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js;
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 5): o quadro (IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js;
   // aqui só o lugar e as peças de dentro. Os botões das escolhas ficam em coluna no corpo (.opcoes).
   const ESTILO = `
     .janela { right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; }
@@ -73,7 +73,7 @@
   // Destaque no botão ou opção do site que a pessoa deve clicar (F22: a extensão prepara, a pessoa clica).
   function destacar (el) {
     if (!el) return false
-    el.style.outline = '3px solid #7A4B00' // v0.44.0: cor de alerta da lista única (comum/quadro.js)
+    el.style.outline = '3px solid #7A4B00' // v0.43.0: cor de alerta da lista única (comum/quadro.js)
     el.style.outlineOffset = '2px'
     el.scrollIntoView({ block: 'center' })
     return true

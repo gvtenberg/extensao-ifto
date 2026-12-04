@@ -3,7 +3,7 @@
 // mudança já marcada; o clique numa linha leva o editor até ela; quem desmarca mantém aquela parte. Abre só pelo
 // clique da pessoa (janela da extensão nunca abre sozinha, 26/11/2026). Sem fundo escuro: a página continua rolando.
 (function (raiz) {
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): o quadro (topo, IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js.
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4): o quadro (topo, IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js.
   const ESTILO = `
     .janela { z-index: 100001; top: 100px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); max-height: none; font-size: 13px; line-height: 1.4; }
     .janela.recolhida { bottom: auto; }

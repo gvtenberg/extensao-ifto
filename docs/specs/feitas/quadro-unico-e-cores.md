@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–5 done (v0.44.0)
+- **Status:** done (all 6 stages, 04/12/2026)
 - **Requested on:** 04/12/2026 · **Deadline or priority:** after the round v0.43.0 is merged; user: "keep the system as standardized as possible"
-- **Planned version:** the next middle number after master's when stage 1 is coded (0.44.0 if v0.43.0 is merged first)
+- **Version:** v0.43.0 (coded as 0.44.0 on 04/12/2026 and renumbered into the open round v0.43.0, so the pull request check accepts it)
 - **Origin:** Opus review of 04/12/2026 (critique + normalize), findings 1–9 and 14–20; line "Pending from the review of 04/12/2026" in `melhorias-futuras.md`.
 
 ## 1. Goal (what for)
@@ -71,7 +71,7 @@ Each stage fits in a short conversation (`/etapa quadro-unico-e-cores <n>`) and 
 - [x] Stage 3 – **Lists instead of cards** inside those windows (`sicaf.js`, `compras-ifto.js`, `arrastar-arquivos.js`) and in `lista-direcao.js`; the click on the line still marks/unmarks.
 - [x] Stage 4 – **Other SEI windows:** editor notice box (`caixa-editor.js`, buttons outlined), review panel, "Diferenças", "Assinar mesmo assim?" and SEI version warning (yellow band inside), signature list panel (keeps position memory; its `permitirArrastar` gives way to `janelaMovel`), extension bar and document-menu items (tag and colours); notices of the SEI document form (`avisarNoFormulario`, level `feito`) in yellow (D12).
 - [x] Stage 5 – **Other sites:** `comum/aviso-do-site.js`, `sites/compras/aviso.js`, `quadro-contratos.js`, "Salvar este contrato?", "Preenchendo o cadastro…" use the frame (injected with `comum/quadro.js`).
-- [ ] Stage 6 – **Extension pages and closing:** icon window (one green button), settings (danger button, "Cópia" above "Dados", `h3` card titles, console lines), `conferir-cores` now fails on any stray colour (added to `npm test`), `docs/padrao-visual.md` and `docs/regras/` updated, this spec to `feitas/`.
+- [x] Stage 6 – **Extension pages and closing:** icon window (one green button), settings (danger button, "Cópia" above "Dados", `h3` card titles, console lines), `conferir-cores` now fails on any stray colour (added to `npm test`), `docs/padrao-visual.md` and `docs/regras/` updated, this spec to `feitas/`.
 
 ## 7. Manual tests
 

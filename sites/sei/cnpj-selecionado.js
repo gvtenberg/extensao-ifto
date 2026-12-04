@@ -33,7 +33,7 @@
         cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
       button:hover { background: var(--ok-fundo); }
       button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
-      /* v0.44.0: cores da lista única (comum/quadro.js) */
+      /* v0.43.0: cores da lista única (comum/quadro.js) */
       .marca { background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
     `
     // v0.40.0 (spec documentos-do-cnpj, D1): um botão só. Um documento ligado nas configurações = vai direto

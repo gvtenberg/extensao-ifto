@@ -27,7 +27,7 @@
   if (sei.estadoNoSei(versao, null) !== 'perguntar') return
   sei.estadoAtualNoSei().then(({ estado }) => { if (estado === 'perguntar') mostrarAviso() })
 
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 4, D11): quadro de comum/quadro.js com o aviso numa faixa amarela
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4, D11): quadro de comum/quadro.js com o aviso numa faixa amarela
   // dentro (antes: borda laranja). Sem ×: fica até a pessoa escolher. Abre sozinha, então não tira o foco do SEI.
   function mostrarAviso () {
     const quadro = globalThis.ExtensaoIFTO.quadro.criarQuadro({

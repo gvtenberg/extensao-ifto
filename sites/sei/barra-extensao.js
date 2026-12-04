@@ -12,7 +12,7 @@
   estilo.textContent = `
     :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
     /* v0.17.4: botões juntos numa só caixa pequena (um embaixo do outro), para não cobrir os links do SEI.
-       v0.44.0 (spec quadro-unico-e-cores, D10): etiqueta IFTO, borda e cores iguais às das janelas (comum/quadro.js). */
+       v0.43.0 (spec quadro-unico-e-cores, D10): etiqueta IFTO, borda e cores iguais às das janelas (comum/quadro.js). */
     .barra { position: fixed; z-index: 1000; display: flex; flex-direction: column; align-items: stretch;
       max-width: min(260px, calc(100vw - 24px)); font: 12px/1.3 system-ui, sans-serif;
       background: var(--cartao); border: 1px solid var(--marca); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.12); overflow: hidden; }

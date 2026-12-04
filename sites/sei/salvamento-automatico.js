@@ -46,7 +46,7 @@
     porBarra()
     texto.textContent = curta || frase
     texto.title = frase
-    // v0.44.0: cores da lista única (comum/quadro.js)
+    // v0.43.0: cores da lista única (comum/quadro.js)
     const { CORES } = globalThis.ExtensaoIFTO.quadro
     const cores = { erro: CORES['--erro'], aviso: CORES['--pendente'] }
     texto.style.color = cores[tipo] || CORES['--texto-2']
@@ -166,7 +166,7 @@
 
   // --- Janela "Ver diferenças" ---
   function mostrarDiferencas (copia) {
-    // v0.44.0 (spec quadro-unico-e-cores, etapa 4): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores).
+    // v0.43.0 (spec quadro-unico-e-cores, etapa 4): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores).
     // v0.31.3 (T195): painel à esquerda, abaixo dos botões do editor e longe da caixa da extensão (direita), sem fundo escuro.
     const quadro = globalThis.ExtensaoIFTO.quadro.criarQuadro({
       titulo: 'Diferenças entre o documento no SEI e a versão salva neste computador',

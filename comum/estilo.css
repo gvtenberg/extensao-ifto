@@ -1,5 +1,5 @@
 /* Páginas da própria extensão (janela do ícone e configurações): cores do padrão do sistema.
-   v0.44.0 (spec quadro-unico-e-cores): a mesma lista de cores de comum/quadro.js (um teste confere). */
+   v0.43.0 (spec quadro-unico-e-cores): a mesma lista de cores de comum/quadro.js (um teste confere). */
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; src: url("../fontes/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; src: url("../fontes/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
 

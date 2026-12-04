@@ -20,7 +20,7 @@
   // sempre há um só IC por empenho. Antes, a pergunta voltava após 10 minutos do clique no SEI ou com a tela aberta à mão.
   if (regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) { console.log('Extensão IFTO: contrato', cabecalho.contrato, 'é do tipo Empenho: não pergunto se deve ser salvo.'); return }
 
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores).
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores).
   // v0.41.2 (usuário, 03/12/2026): "Agora não" também apaga o processo guardado pelo SEI (não pergunta de novo em outro contrato).
   // v0.43.0: movível (regra das janelas); ×, Esc e "Agora não" fazem o mesmo.
   const janela = globalThis.ExtensaoIFTO.quadro.criarQuadro({

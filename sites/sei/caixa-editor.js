@@ -4,7 +4,7 @@
   const navegador = globalThis.browser || globalThis.chrome
   // v0.26.8 (T112, T117, T122, T133, T140, T142): todos os avisos numa janela só, no canto inferior direito,
   // fixa na tela e que a pessoa pode arrastar pela barra de cima (o lugar não fica salvo).
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
   // borda verde fina, etiqueta IFTO, título em negrito, × de 28 px, foco visível. Aqui todos os botões têm
   // contorno (D5: nenhum verde cheio nesta caixa); o do aviso continua em negrito.
   const ESTILO = `

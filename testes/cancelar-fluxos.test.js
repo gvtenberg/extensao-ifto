@@ -20,7 +20,7 @@ test('todo recado de cancelamento enviado pelas páginas tem tratamento no fundo
 })
 
 test('a janela comum oferece aoCancelar e cancelada, e × e Esc passam por cancelar()', () => {
-  // v0.44.0: × e Esc ficam no quadro único (comum/quadro.js), que a janela do SEI usa.
+  // v0.43.0: × e Esc ficam no quadro único (comum/quadro.js), que a janela do SEI usa.
   const janela = ler('sites/sei/sicaf-janela.js')
   assert.match(janela, /criarQuadro\(\{[^}]*aoCancelar/)
   assert.match(janela, /get cancelada \(\)/)

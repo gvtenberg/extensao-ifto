@@ -19,7 +19,7 @@
     menuManual: 'Clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.',
     naoAbriu: 'O SICAF não abriu. Entre no Compras.gov.br com Gov.br, clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.'
   }
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores), agora
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores), agora
   // também movível (regra das janelas). No alto, no meio da página, como antes.
   // v0.43.0 (regra "fechar para o fluxo"): ×, Esc: a extensão para de clicar na página e apaga a busca guardada.
   let parado = false

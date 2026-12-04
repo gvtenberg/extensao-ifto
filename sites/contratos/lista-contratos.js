@@ -132,7 +132,7 @@
       logEmpenho('a pessoa confirmou o contrato', contrato.id, 'de outro CNPJ')
       usarContrato(contrato)
     })
-    botao.style.cssText = 'background:#FFF1D6;border:1px solid #7A4B00;color:#7A4B00' // v0.44.0: amarelo da lista única
+    botao.style.cssText = 'background:#FFF1D6;border:1px solid #7A4B00;color:#7A4B00' // v0.43.0: amarelo da lista única
     return botao
   }
   async function mostrarEmpenho () {

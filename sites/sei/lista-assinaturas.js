@@ -74,7 +74,7 @@
       else Object.assign(painel.style, { top: top + 'px', right: right + 'px', left: 'auto' })
     }
   }
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): arrasta pelo topo com comum/janela-movel.js (como toda janela da
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4): arrasta pelo topo com comum/janela-movel.js (como toda janela da
   // extensão), no lugar do arrastar próprio; o lugar escolhido continua guardado (v0.2.0).
   let antesDeArrastar = null
   painel.addEventListener('pointerdown', () => { antesDeArrastar = painel.getBoundingClientRect() }, true)
@@ -495,7 +495,7 @@
   desenhar()
   setTimeout(() => conferirIntervalo(false), 300)
 
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
   // borda verde fina, topo branco com a etiqueta IFTO, botões do topo de 28 px, foco visível, um só botão verde cheio.
   function CSS () {
     return `

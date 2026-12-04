@@ -1,4 +1,4 @@
-// v0.44.0 (spec quadro-unico-e-cores, usuário 04/12/2026: "o sistema o mais padronizado possível"): um só quadro
+// v0.43.0 (spec quadro-unico-e-cores, usuário 04/12/2026: "o sistema o mais padronizado possível"): um só quadro
 // para toda janela da extensão, no SEI e nos outros sites, e uma só lista de cores. Nenhuma janela nova escreve o
 // próprio CSS de quadro: usa criarQuadro (ou o ESTILO daqui, quando monta a janela por conta própria).
 // A lista de cores é copiada em comum/estilo.css (páginas da própria extensão); um teste falha se as duas diferirem.

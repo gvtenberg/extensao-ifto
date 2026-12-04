@@ -1,13 +1,13 @@
 // v0.11.0: janela da extensão no meio da página do SEI (SICAF automático): título, conteúdo e botões.
 // Fica numa "shadow root" para o estilo do SEI não mudar a janela (e vice-versa).
 // v0.17.3: a janela não bloqueia mais o SEI (sem fundo escuro): dá para clicar na árvore e ver a nota com ela
-// aberta. Fica à direita, arrasta pelo título e o "–" a recolhe até só o título (v0.44.0: quadro de comum/quadro.js).
+// aberta. Fica à direita, arrasta pelo título e o "–" a recolhe até só o título (v0.43.0: quadro de comum/quadro.js).
 (function () {
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { CORES } = ExtensaoIFTO.quadro
 
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 2): o quadro (topo, etiqueta, –, ×, botões, cores, foco) vem de
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 2): o quadro (topo, etiqueta, –, ×, botões, cores, foco) vem de
   // comum/quadro.js; aqui só o lugar, a largura e as peças de dentro das janelas do SEI.
   const ESTILO = `
     .janela { top: 70px; right: 16px; width: min(420px, calc(100vw - 32px)); /* v0.31.1 (T186): mais estreita, para não tampar a nota */ max-height: calc(100vh - 90px); }
@@ -15,7 +15,7 @@
     button.pequeno { flex: none; min-height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: inherit; font-size: 13px; cursor: pointer; }
     /* v0.17.5: texto comprido quebra a linha; nunca barra de rolagem para o lado */
     .corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    /* v0.44.0 (D7): notas e itens em lista simples, com linha fina entre eles, sem moldura (antes: cartões com borda). */
+    /* v0.43.0 (D7): notas e itens em lista simples, com linha fina entre eles, sem moldura (antes: cartões com borda). */
     .cartao { padding: 8px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
     .cartao + .cartao { border-top: 1px solid var(--linha); }
     /* v0.18.5: nota desmarcada (não será consultada) fica apagada */
@@ -93,7 +93,7 @@
 
   function abrir ({ titulo, conteudo = [], botoes = [], aoFechar, aoCancelar }) {
     fecharRepetidas(titulo)
-    // v0.44.0: quadro de comum/quadro.js (móvel pelo topo, –, ×, Esc, foco ao abrir); antes cada janela tinha o seu.
+    // v0.43.0: quadro de comum/quadro.js (móvel pelo topo, –, ×, Esc, foco ao abrir); antes cada janela tinha o seu.
     const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, recolher: true, aoCancelar: aoCancelar || null, aoFechar, estilo: ESTILO, pai: null })
     const { hospedeiro, janela, corpo, barra: barraDeBotoes } = quadro
     hospedeiro.dataset.extensaoIfto = 'janela'
@@ -115,7 +115,7 @@
       fechar () { quadro.fechar() },
       trocarBotoes (lista) {
         barraDeBotoes.replaceChildren()
-        // v0.44.0 (D5): um só botão verde cheio por janela; um segundo "principal" vira botão comum (contorno verde).
+        // v0.43.0 (D5): um só botão verde cheio por janela; um segundo "principal" vira botão comum (contorno verde).
         let jaTemPrincipal = false
         api.botoes = lista.map(({ texto, aoClicar, tipo }) => {
           if (tipo === 'principal') {
@@ -160,7 +160,7 @@
     const caixa = criar('div', { textContent: texto })
     Object.assign(caixa.style, {
       position: 'fixed', zIndex: '2147483000', right: '16px', top: '70px', maxWidth: 'min(420px, calc(100vw - 32px))', boxSizing: 'border-box',
-      // v0.44.0: cores da lista única (comum/quadro.js)
+      // v0.43.0: cores da lista única (comum/quadro.js)
       padding: '10px 14px', borderRadius: '8px', border: '1px solid ' + CORES['--marca'], background: CORES['--ok-fundo'], color: CORES['--ok'],
       font: '600 14px/1.4 system-ui, sans-serif', boxShadow: '0 4px 16px rgba(0,0,0,.2)', overflowWrap: 'anywhere', pointerEvents: 'none'
     })

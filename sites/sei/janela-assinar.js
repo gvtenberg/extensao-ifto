@@ -2,7 +2,7 @@
 // um documento com o número do processo errado. Usada pela árvore do processo, pelo editor e pela lista de
 // assinaturas. Devolve 'assinar' ou 'nao'. Nunca assina: quem assina é o próprio SEI.
 (function (raiz) {
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 4, D11): quadro de comum/quadro.js com a pergunta numa faixa amarela
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 4, D11): quadro de comum/quadro.js com a pergunta numa faixa amarela
   // dentro (antes: título laranja sem borda). v0.43.0: sem fundo escuro, à direita e movível.
   const ESTILO = `
     .janela { top: 70px; right: 16px; width: min(480px, calc(100vw - 32px)); }

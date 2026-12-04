@@ -20,7 +20,7 @@
   if (abertaAgora) await navegador.storage.local.remove('icAbrindo')
 
   const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos); return el }
-  // v0.44.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores); o título
+  // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores); o título
   // do quadro muda a cada fase. v0.43.0 (D8): fechar (×, Esc ou "Fechar") faz o que a fase pede (aoFechar).
   let aoFecharAtual = null
   const janela = globalThis.ExtensaoIFTO.quadro.criarQuadro({
@@ -141,7 +141,7 @@
     const el = document.querySelector(`[name="${item.nome}"]`)
     const alvo = el && (el.closest('[bp-field-wrapper]') || el)
     if (!alvo) continue
-    alvo.style.outline = '2px solid #9B1C1C' // v0.44.0: vermelho da lista única
+    alvo.style.outline = '2px solid #9B1C1C' // v0.43.0: vermelho da lista única
     ;(el || alvo).addEventListener('change', () => { alvo.style.outline = '' }, { once: true })
   }
   const lista = (nivel, classe, titulo) => {

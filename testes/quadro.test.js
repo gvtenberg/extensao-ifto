@@ -1,4 +1,4 @@
-// v0.44.0 (spec quadro-unico-e-cores): uma só lista de cores e um só quadro de janela.
+// v0.43.0 (spec quadro-unico-e-cores): uma só lista de cores e um só quadro de janela.
 const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
@@ -36,7 +36,8 @@ test('a fonte IBM Plex Sans fica só nas páginas da extensão (nenhum site a v�
   assert.ok(!ESTILO.includes('IBM Plex'), 'janelas sobre os sites usam a fonte do sistema')
 })
 
-test('conferir-cores aceita só as cores da lista', () => {
+// v0.43.0 (etapa 6): o npm test falha com qualquer cor escrita fora da lista (npm run conferir-cores mostra onde).
+test('nenhuma cor fora da lista única (npm run conferir-cores)', () => {
   const { conferir } = require('../scripts/conferir-cores.js')
-  assert.ok(Array.isArray(conferir()))
+  assert.deepStrictEqual(conferir(), [])
 })

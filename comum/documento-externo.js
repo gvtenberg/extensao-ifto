@@ -231,7 +231,7 @@
 
   // Aviso no alto do formulário. nivel: "feito", "dica" (amarelos) ou "erro" (vermelho). v0.36.0: saiu de
   // sites/sei/documento-externo.js, para servir também a duplicar documento.
-  // v0.44.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
+  // v0.43.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
   // o amarelo de alerta, igual à "dica"; cores da lista única (comum/quadro.js: --pendente, --erro e as faixas).
   function avisarNoFormulario (documento, texto, nivel, marca) {
     const destino = documento.getElementById('frmDocumentoCadastro')

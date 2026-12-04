@@ -1136,36 +1136,40 @@ E: OB 670: a janela usa o vazio que você criou (avisa do 3400572 da CEF); o PDF
 F: Na CGOC, ponha o PDF da OB 627 (a NF 1299 já tem Ordem Bancária com arquivo no 23236.019425/2022-48), clique em "Começar" e em "Incluir"; na pergunta, clique em "Cancelar".
 E: A janela avisa que já existe a Ordem Bancária da NF 1299 com arquivo; o "Incluir" pergunta "Já existe a Ordem Bancária da NF 1299 com arquivo neste processo. Incluir mesmo assim?" e "Cancelar" não inclui nada.
 
-## Quadro único e cores (v0.44.0)
+## Quadro único e cores (v0.43.0)
 
-### T441 – Configurações e janela do ícone: fonte e contorno do teclado (v0.44.0)
+### T441 – Configurações e janela do ícone: fonte e contorno do teclado (v0.43.0)
 F: Abra a janela do ícone da extensão e as Configurações; aperte Tab algumas vezes.
 E: Os textos aparecem na fonte IBM Plex Sans (letras iguais às do sistema de orçamento); cada botão ou caixa que recebe o Tab ganha um contorno verde; nada mudou de lugar.
 
-### T442 – Janelas do SICAF e do Instrumento de Cobrança com o quadro novo (v0.44.0)
+### T442 – Janelas do SICAF e do Instrumento de Cobrança com o quadro novo (v0.43.0)
 F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e depois o Instrumento de Cobrança; em cada janela arraste pelo título, clique no "–", aperte Tab e depois Esc.
 E: As duas janelas têm borda verde fina, cantos arredondados, etiqueta "IFTO", "–" e "×" à direita e só um botão verde cheio; arrastam pelo título; o "–" deixa só o título; o Tab mostra contorno verde; o Esc fecha e para a busca.
 
-### T443 – Notas, peças e arquivos em lista simples (v0.44.0)
+### T443 – Notas, peças e arquivos em lista simples (v0.43.0)
 F: Abra "N notas sem SICAF ou Simples", a lista de peças do Compras IFTO e a janela de arrastar arquivos; clique numa linha de nota.
 E: Os itens aparecem um embaixo do outro, separados só por uma linha fina, sem moldura em volta de cada um; o clique na linha da nota ainda marca e desmarca.
 
-### T444 – Caixa de avisos do editor e painel de revisão com o quadro novo (v0.44.0)
+### T444 – Caixa de avisos do editor e painel de revisão com o quadro novo (v0.43.0)
 F: Abra no editor do SEI um documento com aviso da extensão (ex.: data antiga) e, num documento com números digitados, abra o painel de revisão; aperte Tab e Esc no painel.
 E: A caixa de avisos e o painel têm borda verde fina, etiqueta "IFTO" e "×"; na caixa de avisos todos os botões têm só contorno verde (nenhum verde cheio); o painel arrasta pelo título, o "–" recolhe e o Esc fecha sem mudar o texto.
 
-### T445 – "Assinar mesmo assim?" e lista de assinaturas (v0.44.0)
+### T445 – "Assinar mesmo assim?" e lista de assinaturas (v0.43.0)
 F: Na Direção-geral, cole uma lista de assinaturas, arraste o painel para outro lugar e recarregue a página; depois tente assinar um documento com o número do processo errado.
 E: O painel tem borda verde fina e topo branco com "IFTO", volta no lugar onde foi deixado; a pergunta abre num quadro igual às outras janelas, com a frase numa faixa amarela, e o Esc ou o × não assinam.
 
-### T446 – Avisos do formulário "Incluir Documento" em amarelo (v0.44.0)
+### T446 – Avisos do formulário "Incluir Documento" em amarelo (v0.43.0)
 F: Inclua um documento externo no SEI (ou duplique um documento) e veja os avisos no alto do formulário.
 E: Os avisos do que a extensão fez ("data de hoje marcada", "nível de acesso Público"…) aparecem em faixa amarela; os de erro continuam vermelhos; a barra da extensão e o item "IFTO" do menu do documento têm a mesma etiqueta das janelas.
 
-### T447 – Avisos no SICAF, Simples Nacional e Compras.gov.br com o quadro novo (v0.44.0)
+### T447 – Avisos no SICAF, Simples Nacional e Compras.gov.br com o quadro novo (v0.43.0)
 F: Num processo da CGOC, busque o SICAF e o Simples de uma nota; nas abas que a extensão abrir, arraste o aviso pelo título e depois aperte o ×.
 E: Os avisos ("Busca do SICAF", "Consulta do SICAF", "Consulta do Simples Nacional") têm o mesmo quadro das janelas do SEI, arrastam pelo título, e o × para a busca (a extensão não clica mais na página).
 
-### T448 – Janelas do Contratos.gov.br com o quadro novo (v0.44.0)
+### T448 – Janelas do Contratos.gov.br com o quadro novo (v0.43.0)
 F: Abra o Instrumento de Cobrança de uma nota até a lista de contratos e até a tela de cadastro; em cada janela da extensão, arraste pelo título e use o "–".
 E: "Procurando no Contratos.gov.br", "Salvar este contrato?" e "Preenchendo o cadastro…" têm o mesmo quadro das outras janelas, com "IFTO", "–" e "×"; o × e o Esc param o fluxo como antes; só um botão verde cheio em cada janela.
+
+### T449 – Janela do ícone e Configurações: um botão verde e "Apagar" em vermelho (v0.43.0)
+F: Abra a janela do ícone da extensão; depois, nas Configurações > Geral, desça até o fim.
+E: Na janela do ícone, "Configurações" é botão branco com contorno (sem verde cheio); nas Configurações, "Cópia das configurações" vem antes de "Dados da extensão" e o botão "Apagar todos os dados da extensão" tem contorno vermelho.
