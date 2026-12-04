@@ -489,7 +489,9 @@
             console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc || nota.numero, '- o ateste de material não traz o empenho; modelo da nota:', modelo || (nota.link ? 'não reconhecido' : 'nota fora da árvore lida'), '· empenho na nota:', empenho || 'nenhum', pedirEmpenho ? '· vou pedir o empenho na janela' : '')
           }
           nota.icErro = empenho || pedirEmpenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
-          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empenho, pedirEmpenho }
+          // v0.43.0 (usuário, 04/12/2026): nome da empresa da nota, para o aviso "empenho de outra empresa" na lista do site.
+          const empresa = fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome || nota.fornecedor || ''
+          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empresa, empenho, pedirEmpenho }
           continue
         }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
@@ -683,7 +685,7 @@
   const esperandoEmpenho = new Map()
   const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
   function avisoSemContrato (nota) {
-    const { processo, cnpj, pedirEmpenho } = nota.icSemContrato
+    const { processo, cnpj, empresa, pedirEmpenho } = nota.icSemContrato
     let { empenho } = nota.icSemContrato
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
     // v0.43.0: campo do empenho, só quando o ateste e a nota (de material) não trazem nenhum.
@@ -714,7 +716,7 @@
         return
       }
       if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
-      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empenho: empenho || '', quando: Date.now() } })
+      await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empresa: empresa || '', empenho: empenho || '', quando: Date.now() } })
       console.log('Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
       // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
       const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })

@@ -14,6 +14,8 @@
   const cnpj = regras.cnpjPendente(icProcessoPendente)
   if (!cnpj) return
   const cnpjFormatado = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+  // v0.43.0 (usuário, 04/12/2026): nome da empresa da nota, guardado pelo SEI, no aviso de empenho de outra empresa.
+  const empresaDaNota = String((icProcessoPendente && icProcessoPendente.empresa) || '').trim()
 
   // v0.45.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
   const { criar, abrirQuadro, pesquisar, destacar, esperar, esperarTabela } = globalThis.ExtensaoIFTO.quadroContratos
@@ -161,10 +163,10 @@
     // v0.43.0 (usuário, 04/12/2026): o empenho da UG 158336 já é contrato, mas de outro CNPJ: a pessoa decide.
     const outroCnpj = regras.separarPelaUg(regras.contratosDoEmpenhoOutroCnpj(daLista, empenho, cnpj)).doCampus
     if (outroCnpj.length) {
-      logEmpenho('o empenho', empenho, 'da UG', regras.UG_CAMPUS, 'é contrato de outro CNPJ:', outroCnpj.map(c => `${c.id} (${c.cnpj.slice(0, 10)}…)`).join(', '), '· CNPJ da nota:', cnpjFormatado.slice(0, 10) + '…')
+      logEmpenho('o empenho', empenho, 'da UG', regras.UG_CAMPUS, 'é contrato de outro CNPJ:', outroCnpj.map(c => `${c.id} (${c.cnpj.slice(0, 10)}…)`).join(', '), '· CNPJ da nota:', cnpjFormatado.slice(0, 10) + '…', '· nome da empresa da nota:', empresaDaNota ? 'recebido do SEI' : 'não veio do SEI')
       mostrar(
         criar('h2', { textContent: 'O empenho é de outra empresa' }),
-        ...outroCnpj.map(contrato => aviso(`O contrato do tipo Empenho ${contrato.contrato} da UG ${regras.UG_CAMPUS} existe, mas é de outra empresa: ${contrato.cnpj} – ${contrato.fornecedor}. A nota é do CNPJ ${cnpjFormatado}.`)),
+        ...outroCnpj.map(contrato => aviso(`O contrato do tipo Empenho ${contrato.contrato} da UG ${regras.UG_CAMPUS} existe, mas é de outra empresa: ${contrato.cnpj} – ${contrato.fornecedor}. A nota é do CNPJ ${cnpjFormatado}${empresaDaNota ? ' – ' + empresaDaNota : ''}.`)),
         criar('p', { textContent: 'Isso acontece quando a empresa foi comprada (incorporada) por outra ou mudou de CNPJ, ou quando o empenho informado no ateste está errado. Confira os documentos do processo antes de seguir.' }),
         q.botoes([...outroCnpj.map(contrato => botaoOutroCnpj(contrato)), botaoDeNovo()])
       )
