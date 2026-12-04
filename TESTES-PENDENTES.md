@@ -1103,3 +1103,7 @@ E: Não aparece o aviso "Confira antes de criar … (a nota é R$ 391,80)": o va
 ### T433 – Simples Nacional fora do ar: mensagem clara na janela da extensão (v0.43.0)
 F: Quando o site do Simples Nacional mostrar "Ocorreu um erro ao tentar consultar o CNPJ.", peça no SEI a busca do SICAF e do Simples Nacional de uma empresa (ou peça o Instrumento de Cobrança, que também consulta o Simples).
 E: Na janela da extensão aparece "Simples Nacional: o site está com problema e não fez a consulta (ele respondeu: "Ocorreu um erro ao tentar consultar o CNPJ."). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde." O console da aba do Simples Nacional mostra "Extensão IFTO: Simples Nacional recusou a consulta do CNPJ … - mensagem do site: …".
+
+### T434 – Sicaf e Consulta do TCU reconhecidos com o nome da empresa escrito errado no ateste (v0.43.0)
+F: No processo 23236.021489/2026-32, abra a pasta I, selecione o CNPJ no "Ateste Fatura Materiais 3400591" (empresa escrita "ASSOCIAO DOS AGRICULTORES…") e clique para inserir os documentos.
+E: A extensão reconhece que o processo já tem o "Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E (3400868)" e a "Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES (3400869)" e não pede para inseri-los de novo.

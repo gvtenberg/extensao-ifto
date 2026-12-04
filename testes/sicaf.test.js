@@ -800,3 +800,13 @@ test('lerAteste lê o valor sem ponto de milhar inteiro ("4391,80", não "391,80
   const com = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3679389 (3400582)\nValor da nota fiscal: R$ 4.391,80')
   assert.deepEqual(com[0].valores, ['4.391,80'])
 })
+
+// v0.43.0 (usuário, 04/12/2026, processo 23236.021489/2026-32): nome do ateste com erro de digitação ("ASSOCIAO").
+test('jaTemNoTrecho acha Sicaf e TCU com o nome do ateste digitado errado', () => {
+  const docs = ['Ateste Fatura Materiais 3400591', 'Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E (3400868)', 'Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES (3400869)', 'Anexo Instrumento de Cobrança NF nº ? (3400870)', 'Folha de Encaminhamento 292 (3400876)'].map(rotulo => ({ rotulo }))
+  const jaTem = sicaf.jaTemNoTrecho(docs, { nome: 'ASSOCIAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS DE PA', doc: docs[0], tipo: 'ateste' })
+  assert.equal(jaTem.sicaf, docs[1])
+  assert.equal(jaTem.tcu, docs[2])
+  // Empresas diferentes continuam diferentes.
+  assert.equal(sicaf.jaTemNoTrecho(docs, { nome: 'ASSOCIACAO DOS MORADORES DO JARDIM AURENY', doc: docs[0], tipo: 'ateste' }).sicaf, null)
+})

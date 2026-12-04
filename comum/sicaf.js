@@ -301,16 +301,22 @@
   function nomesParecidos (a, b) {
     return parecidosPalavraAPalavra(a, b) || comIniciais(a, b) || comIniciais(b, a)
   }
+  // v0.43.0 (usuário, 04/12/2026, processo 23236.021489/2026-32): o ateste escreveu "ASSOCIAO" e o Sicaf "ASSOCIACAO".
+  // Palavras iguais no começo (uma começa com a outra) ou, com erro de digitação, as 6 primeiras letras iguais.
+  function palavraParecida (a, b) {
+    if (a.startsWith(b) || b.startsWith(a)) return true
+    return a.length >= 6 && b.length >= 6 && a.slice(0, 6) === b.slice(0, 6)
+  }
   function parecidosPalavraAPalavra (a, b) {
     let curto = palavras(a)
     let longo = palavras(b)
     if (!curto.length || !longo.length) return false
     if (curto.length > longo.length) [curto, longo] = [longo, curto]
-    if (!longo[0].startsWith(curto[0]) && !curto[0].startsWith(longo[0])) return false
+    if (!palavraParecida(longo[0], curto[0])) return false
     let posicao = 0
     let iguais = 0
     for (const palavra of curto) {
-      const achou = longo.findIndex((outra, i) => i >= posicao && (outra.startsWith(palavra) || palavra.startsWith(outra)))
+      const achou = longo.findIndex((outra, i) => i >= posicao && palavraParecida(outra, palavra))
       if (achou >= 0) { iguais++; posicao = achou + 1 }
     }
     return iguais / curto.length >= 0.6
