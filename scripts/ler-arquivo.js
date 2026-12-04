@@ -4,6 +4,7 @@
 // Uso:
 //   node scripts/ler-arquivo.js texto  <arquivo> [termo]   texto da página ou do PDF; com termo, só os trechos em volta
 //   node scripts/ler-arquivo.js arvore <arquivo> [termo]   nós da árvore do SEI: posição, tipo, id, pasta, nome
+//   node scripts/ler-arquivo.js acoes  <arquivo>           ações de incluir, reabrir ou concluir, sem parâmetros
 //   node scripts/ler-arquivo.js tabela <arquivo> [id]      tabelas: títulos das colunas e células de cada linha
 //   node scripts/ler-arquivo.js campos <arquivo>           campos de formulário: nome, tipo, valor, opção escolhida
 //   node scripts/ler-arquivo.js pdf-info <arquivo.pdf> [...] por PDF, 1 linha: tem texto ou é só imagem, páginas, programa
@@ -41,6 +42,19 @@ function trechos (texto, termo) {
 if (modo === 'texto') {
   const texto = /\.pdf$/i.test(arquivo) ? execFileSync('pdftotext', ['-layout', arquivo, '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).replace(/ {3,}/g, '  ').replace(/\n\s*\n+/g, '\n') : soTexto(lerTexto(arquivo))
   sair(trechos(texto, extra))
+} else if (modo === 'acoes') {
+  const html = lerTexto(arquivo)
+  const linhas = [...html.matchAll(/<a\b[^>]*>(?:\s*<img\b[^>]*>)?/gi)]
+    .map(([tag]) => {
+      const acao = /\bacao=(documento_escolher_tipo|[\w]*(?:reabri|conclu)\w*)\b/.exec(tag)
+      if (!acao) return ''
+      const atributo = nome => (new RegExp(`\\b${nome}="([^"]*)"`).exec(tag) || [])[1] || ''
+      const chamadas = [...atributo('onclick').matchAll(/\b([\w.]+)\s*\(/g)].map(m => m[1]).join(', ')
+      const parametros = [...atributo('href').matchAll(/(?:&amp;|&)([\w]+)=/g)].map(m => m[1]).join(', ')
+      return [acao[1], atributo('title') || atributo('alt'), atributo('target'), parametros, chamadas].filter(Boolean).join('\t')
+    }).filter(Boolean)
+  const origem = /<!-- saved from url=[^\n]*?[?&]acao=([\w]+)/i.exec(html)?.[1]
+  sair(linhas.length ? [origem, ...new Set(linhas)].filter(Boolean).join('\n') : 'Nenhuma ação de incluir, reabrir ou concluir encontrada.')
 } else if (modo === 'arvore') {
   // Nos[n] = new infraArvoreNo("TIPO","id","idPai","link","alvo","nome",…)
   const html = lerTexto(arquivo)

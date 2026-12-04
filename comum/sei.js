@@ -139,13 +139,18 @@
     }))
     const link = padrao => ((padrao.exec(texto) || [])[1] || '').replace(/&amp;/g, '&')
     const acoesDoProcesso = (processo && processo.acoes) || ''
+    const acaoDoProcesso = acao => ((new RegExp(`href="(controlador\\.php\\?acao=${acao}(?:&[^"]*)?)"`).exec(acoesDoProcesso) || [])[1] || '').replace(/&amp;/g, '&')
+    const linkIncluir = acaoDoProcesso('documento_escolher_tipo')
     return {
       idProcesso: processo ? processo.id : null,
       numero: processo ? processo.rotulo : null,
       documentos,
       // v0.35.0: "Atribuir Processo" (só com o processo aberto na unidade) e "Abrir todas as Pastas".
       // v0.43.0: processo aberto nesta unidade = o nó do processo tem "Incluir Documento" (fechado: só "Consultar Processo").
-      processoAberto: /title="Incluir Documento"/.test(acoesDoProcesso),
+      processoAberto: Boolean(linkIncluir) || /title="Incluir Documento"/.test(acoesDoProcesso),
+      linkIncluir,
+      linkReabrir: acaoDoProcesso('procedimento_reabrir'),
+      linkConcluir: acaoDoProcesso('procedimento_concluir'),
       linkAtribuir: ((/href="(controlador\.php\?acao=procedimento_atribuicao_cadastrar[^"]*)"/.exec(acoesDoProcesso) || [])[1] || '').replace(/&amp;/g, '&'),
       linkAbrirPastas: link(/infraArvoreAcao\("ABRIR_PASTAS",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)"/)
     }

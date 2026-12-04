@@ -162,16 +162,15 @@
   const primeiraParada = itens => outraParada(itens, -1, 1)
 
   // D16: uma linha por PDF no resumo.
-  function linhaDoResumo (item) {
+  function detalheDoResumo (item) {
     const quem = item.dados && item.dados.ob ? `OB ${obCurta(item.dados.ob)}` : item.arquivo
-    if (item.erro) return `${quem}: não enviada: ${item.erro}`
-    if (item.fora) return `${quem}: não enviada: desmarcada na lista`
-    const textos = { incluida: item.resultado || 'incluída', erro: `não enviada: ${item.resultado || 'erro no SEI'}`, naoEnviada: `não enviada: ${item.resultado || ''}`, pulada: 'pulada', pendente: 'não enviada: ainda não conferida' }
-    const nota = item.nota ? ` (${item.nota})` : ''
-    return `${quem}: ${textos[item.estado] || textos.pendente}${nota}`
+    if (item.erro) return { quem, situacao: 'Não enviada', nota: item.erro }
+    if (item.fora) return { quem, situacao: 'Não enviada', nota: 'Desmarcada na lista' }
+    const textos = { incluida: item.resultado || 'Incluída', erro: 'Não enviada', naoEnviada: 'Não enviada', pulada: 'Pulada', pendente: 'Ainda não conferida' }
+    const motivo = ['erro', 'naoEnviada'].includes(item.estado) ? item.resultado : ''
+    return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-
-  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, linhaDoResumo, ehOrdemBancaria, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, soNumeros, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoFalta }
+  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, ehOrdemBancaria, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, soNumeros, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoFalta }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

@@ -48,6 +48,7 @@
     if (quadro && quadro.getBoundingClientRect().height > 0) topo = quadro.getBoundingClientRect().top + 4
     else if (barraDoAlto) topo = barraDoAlto.getBoundingClientRect().bottom + 8
     Object.assign(barra.style, { top: Math.max(topo, 4) + 'px', right: '12px' })
+    ExtensaoIFTO.quadro.arrumar()
   }
 
   const botoes = new Map()

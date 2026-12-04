@@ -24,9 +24,10 @@
   }
 
   // O SEI responde em ISO-8859-1: lê os bytes e decodifica (o .text() leria como UTF-8).
-  async function pedir (endereco, corpo) {
+  async function pedir (endereco, corpo, cache = 'default') {
     const resposta = await responder(endereco, {
       method: corpo ? 'POST' : 'GET',
+      cache,
       headers: corpo ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
       body: corpo || undefined
     })
@@ -246,11 +247,20 @@
   function arvoreAberta () {
     let documentoDaArvore
     try { documentoDaArvore = document.getElementById('ifrArvore').contentDocument } catch (erro) { return null }
+    return lerDocumentoDaArvore(documentoDaArvore, documentoDaArvore?.URL)
+  }
+  function lerDocumentoDaArvore (documentoDaArvore, enderecoArvore) {
     if (!documentoDaArvore) return null
     const texto = [...documentoDaArvore.scripts].map(script => script.textContent).join('\n')
     const lida = ExtensaoIFTO.sei.lerArvore(texto)
-    lida.linkIncluir = (/<a href="(controlador\.php\?acao=documento_escolher_tipo[^"]*)"/.exec(texto) || [])[1] || null
+    lida.linkIncluir ||= (/<a href="(controlador\.php\?acao=documento_escolher_tipo[^"]*)"/.exec(texto) || [])[1] || null
+    lida.enderecoArvore = enderecoArvore
     return lida.idProcesso ? lida : null
+  }
+  async function lerArvoreAtual (lida) {
+    const { html } = await pedir(lida.enderecoArvore, null, 'no-store')
+    const atual = lerDocumentoDaArvore(lerHtml(html), lida.enderecoArvore)
+    return atual?.idProcesso === lida.idProcesso ? atual : null
   }
   function recarregarArvore () {
     const quadro = document.getElementById('ifrArvore')
@@ -472,5 +482,5 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

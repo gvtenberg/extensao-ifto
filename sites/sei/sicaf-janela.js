@@ -92,10 +92,10 @@
     }
   }
 
-  function abrir ({ titulo, conteudo = [], botoes = [], aoFechar, aoCancelar }) {
+  function abrir ({ titulo, conteudo = [], botoes = [], aoFechar, aoCancelar, estilo = '' }) {
     fecharRepetidas(titulo)
     // v0.43.0: quadro de comum/quadro.js (móvel pelo topo, –, ×, Esc, foco ao abrir); antes cada janela tinha o seu.
-    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, recolher: true, aoCancelar: aoCancelar || null, aoFechar, estilo: ESTILO, pai: null })
+    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, recolher: true, aoCancelar: aoCancelar || null, aoFechar, estilo: ESTILO + estilo, pai: null })
     const { hospedeiro, janela, corpo, barra: barraDeBotoes } = quadro
     hospedeiro.dataset.extensaoIfto = 'janela'
     hospedeiro.dataset.titulo = String(titulo)

@@ -1113,14 +1113,14 @@ E: A extensão reconhece que o processo já tem o "Sicaf ASSOCIACAO DOS AGRICULT
 
 ### T435 – Ordens Bancárias: botão, janela e leitura dos PDFs (v0.43.0)
 F: Na CGOC, em Configurações › Execução Financeira, marque "Sempre ligada". No SEI, clique em "Ordens Bancárias" na caixa IFTO, depois em "Escolher arquivos" e escolha os 11 PDFs de exemplo (ou arraste-os para a janela). Abra o console (F12 > Console).
-E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). Cada OB tem uma caixa marcada. As cópias "(2)" das OBs 638 e 671 também aparecem, desmarcadas, com "Mesma OB do arquivo …"; botão "Começar (9)". Marcar uma cópia muda para "Começar (10)"; desmarcar qualquer OB diminui o número. A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
+E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). Cada OB tem uma caixa à esquerda do seu número, na mesma linha, marcada por padrão. As cópias "(2)" das OBs 638 e 671 também aparecem, desmarcadas, com "Mesma OB do arquivo …"; botão "Começar (9)". Marcar uma cópia muda para "Começar (10)"; desmarcar qualquer OB diminui o número. A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
 
 ### T436 – Ordens Bancárias: ligada só onde escolhido, e o × apaga a lista (v0.43.0)
 F: Em Configurações › Execução Financeira, marque "Automática (só na CEF)" e recarregue o SEI (F5) na CGOC. Depois marque "Sempre ligada", recarregue, escolha 2 PDFs, feche a janela no × e clique de novo em "Ordens Bancárias".
 E: Com "Automática", a CGOC não mostra o botão. Com "Sempre ligada", mostra. Depois do ×, a janela abre vazia.
 
 ### T437 – Ordens Bancárias: conferir cada processo sem incluir (v0.43.0)
-F: Na CGOC, ponha os 11 PDFs, clique em "Começar" e passe pelas OBs com "Pular" e "Anterior", sem clicar em "Incluir". Console aberto.
+F: Na CGOC, ponha os 11 PDFs, clique em "Começar" e passe pelas OBs com "Próximo" e "Anterior", sem clicar em "Incluir". Console aberto.
 E: O processo de cada OB abre sozinho e a janela volta depois de a página recarregar. Processos que não estão abertos na CGOC: em vermelho "O processo não está aberto nesta unidade." No 23236.019425/2022-48, a OB 627 avisa que já existe a Ordem Bancária da NF 1299 com arquivo. Console: "Extensão IFTO: Ordens Bancárias: conferência: …".
 
 ### T438 – Ordens Bancárias: documento vazio criado por outra unidade (v0.43.0)
@@ -1176,7 +1176,7 @@ E: Na janela do ícone, "Configurações" é botão branco com contorno (sem ver
 
 ### T450 – Janelas da extensão nunca uma sobre a outra, todas à direita (v0.43.0)
 F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois arraste uma janela por cima da outra e solte.
-E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; a janela solta sobre outra vai sozinha para o lugar livre mais perto.
+E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; o arrasto mantém a janela fora do espaço da outra.
 
 ### T451 – Lista de assinaturas com × e texto mais legível (v0.43.0)
 F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; abra de novo, cole uma lista e comece; aperte o × do alto.
@@ -1193,3 +1193,33 @@ E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão pri
 ### T454 – Janela do ícone e Configurações com moldura menor (v0.43.0)
 F: Clique no ícone da extensão e depois abra as Configurações.
 E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.
+
+
+### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
+F: Abra Ordens Bancárias, escolha os 11 PDFs de exemplo como no T435, reduza a altura do Firefox e arraste a janela pelo título. Repita com outra janela da extensão que tenha uma lista longa.
+E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, “Cancelar” e “Começar” já aparecem na abertura, mesmo abaixo da caixa IFTO.
+
+### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
+F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
+E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.
+
+### T457 – Ordem Bancária: reabrir pelo botão e concluir após a última OB (v0.43.2) (Crítico)
+> antes: use um processo que possa reabrir e concluir na unidade, com duas OBs ainda por incluir. Em Configurações › Execução Financeira, marque “Concluir os processos depois de incluir” e recarregue o SEI.
+F: Comece a lista com as duas OBs. Se o processo estiver fechado, clique em “Reabrir processo” e confirme. Clique em “Incluir” na primeira OB e em “Incluir e concluir processo” na segunda. Abra o resumo.
+E: O primeiro PDF entra e o processo continua aberto. O segundo PDF entra antes de o processo ser concluído na unidade. O resumo mostra as duas inclusões e “Processo concluído nesta unidade”.
+
+### T458 – Ordens Bancárias: Anterior e Próximo ficam nas pontas (v0.43.2)
+F: Passe por uma OB com processo fechado na unidade e outra com processo aberto. Confira também a última OB.
+E: À esquerda fica “Anterior”, no meio fica a ação verde “Reabrir processo” ou “Incluir” e à direita fica “Próximo”. Na última OB, “Ver o resumo” ocupa o lugar de “Próximo”.
+
+### T459 – Configurações: textos maiores (v0.43.2)
+F: Abra as Configurações da extensão e confira o menu, as opções de Execução Financeira e os campos da Direção-geral.
+E: Os textos das opções e do menu estão maiores. Os rótulos e textos de ajuda também estão maiores e continuam legíveis numa janela estreita.
+
+### T460 – Ordens Bancárias: resumo com lista compacta (v0.43.2)
+F: Comece uma lista com OBs de pelo menos dois processos e avance sem incluir até “Ver o resumo”.
+E: Abaixo do link de cada processo, cada linha mostra o número da OB junto do resultado, com pouco espaço entre as linhas. Quando houver um motivo ou aviso, ele aparece logo abaixo da OB correspondente. Quando a janela recebe o foco, o contorno fica junto à borda, sem uma linha branca entre os dois.
+
+### T461 – Janelas se ajustam quando a barra IFTO cresce (v0.43.2)
+F: Comece uma lista de Ordens Bancárias e recarregue o SEI com uma OB aberta. Observe a janela enquanto a caixa IFTO termina de carregar os botões, sem clicar na janela. Depois reduza a altura do Firefox.
+E: A janela se ajusta assim que a caixa IFTO cresce, sem cobri-la. O título e os botões continuam na tela. Ao abrir duas janelas em um espaço apertado, elas dividem o espaço ou uma aguarda até a outra fechar.

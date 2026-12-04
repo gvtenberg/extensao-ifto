@@ -60,6 +60,7 @@
     Object.assign(caixa.style, { top: Math.max(topo, 4) + 'px', left: Math.max(esquerda, 4) + 'px' })
     raiz.append(estilo, caixa)
     document.documentElement.append(hospedeiro)
+    ExtensaoIFTO.quadro.evitarSobreposicao(caixa)
   }
 
   // v0.40.0 (spec documentos-do-cnpj, D8, D12, D13): o documento onde o CNPJ foi selecionado (ateste ou nota),

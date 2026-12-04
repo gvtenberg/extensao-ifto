@@ -8,6 +8,8 @@
   <style>
     /* v0.26.0: menu ao lado; um grupo de opções por vez (spec conferir-documento, D8). */
     .pagina { max-width: 1040px; margin: 0 auto; padding: 24px 16px; display: grid; grid-template-columns: 210px 1fr; gap: 24px; align-items: start; }
+    body { font-size: 16px; }
+    .apoio, .aviso, .botao.discreto { font-size: 14px; }
     .titulo-pagina { font-size: 24px; font-weight: 700; margin: 0 0 12px; }
     nav { position: sticky; top: 16px; display: grid; gap: 2px; }
     nav a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--texto); text-decoration: none; }
@@ -18,21 +20,21 @@
     .grupo > h2 { font-size: 20px; margin: 0; }
     .cartao { padding: 14px 16px; }
     .opcao { padding: 6px 0; min-height: 36px; }
-    .opcao .dica { display: block; color: var(--texto-2); font-size: 12.5px; }
+    .opcao .dica { display: block; color: var(--texto-2); font-size: 14px; }
     .unidade { border: 1px solid var(--linha); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
     .unidade .linha { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .unidade label { display: grid; gap: 2px; font-size: 13px; color: var(--texto-2); }
+    .unidade label { display: grid; gap: 2px; font-size: 14px; color: var(--texto-2); }
     .unidade input, .unidade textarea { font: inherit; color: var(--texto); padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; width: 100%; }
     .unidade textarea { min-height: 60px; resize: vertical; }
     .unidade .acoes { display: flex; justify-content: flex-end; }
     .botao.pequeno { min-height: 32px; padding: 0 12px; }
-    .campo { display: grid; gap: 2px; font-size: 13px; color: var(--texto-2); margin: 4px 0 8px; }
+    .campo { display: grid; gap: 2px; font-size: 14px; color: var(--texto-2); margin: 4px 0 8px; }
     .campo input, .campo textarea, .campo select { font: inherit; color: var(--texto); padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; width: 100%; background: var(--cartao); }
     .linha-direcao { display: grid; grid-template-columns: 1fr 2fr; gap: 0 8px; }
     .campo textarea { min-height: 60px; resize: vertical; }
     /* v0.43.0 (spec quadro-unico-e-cores, etapa 6): título do cartão em h3 (página h1, grupo h2); subtítulo h4. */
     .cartao h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
-    .cartao h4 { font-size: 14px; font-weight: 600; margin: 14px 0 2px; }
+    .cartao h4 { font-size: 16px; font-weight: 600; margin: 14px 0 2px; }
     #gravado { position: fixed; right: 16px; bottom: 16px; }
     @media (max-width: 720px) {
       .pagina { grid-template-columns: 1fr; }
@@ -425,11 +427,10 @@
             <span>Incluir sem pedir confirmação
               <span class="dica">A janela mostra todas as Ordens Bancárias e o botão "Incluir todas" inclui uma por uma, sem abrir cada processo. Desligada: a extensão abre cada processo e espera o seu clique em "Incluir".</span></span>
           </label>
-          <!-- Revisão: escondida até a etapa 5 da spec, que a faz funcionar. -->
-          <label class="opcao" hidden>
+          <label class="opcao">
             <input type="checkbox" id="ordensBancariasConcluir">
             <span>Concluir os processos depois de incluir
-              <span class="dica">O processo só é concluído nesta unidade depois da última Ordem Bancária dele, e só se todas entraram sem erro. Depois de concluir, o arquivo anexado não pode mais ser trocado.</span></span>
+              <span class="dica">O processo só é concluído nesta unidade depois da última Ordem Bancária dele, e só se todas entraram sem erro. A janela oferece “Incluir e concluir processo” na última ordem. Depois de concluir, para trocar o arquivo será preciso reabrir o processo.</span></span>
           </label>
         </div>
       </section>

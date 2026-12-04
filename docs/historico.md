@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.43.2 (04/12/2026): Ordens Bancárias follow-up: window titles and buttons stay visible, better reopening, optional conclusion and a compact summary; the bank-order buttons keep their positions, the focus outline meets the frame, settings text is larger; windows reposition as the IFTO bar grows during reload. T455–T461.
 - v0.43.1 (04/12/2026): Ordens Bancárias: Firefox now reads the chosen PDFs (bytes copied out of the SEI page; all OBs failed with "Permission denied"); every OB has a checkbox and a repeated file stays listed, unchecked, so the person decides. New top rule "the person always decides". T435.
 - v0.43.0 (04/12/2026), same round (user): extension windows never over one another, all on the right; × on the signature list; ordinary buttons light green in the whole extension; smaller card frames. T450–T454.
 - v0.43.0 (04/12/2026), same round (spec `quadro-unico-e-cores`, all 6 stages; coded as 0.44.0 and renumbered so the pull request check accepts it): one window frame (`comum/quadro.js`) and one colour list for every extension window, on the SEI and other sites; plain lists instead of cards; alerts with a yellow band; form notices of what the extension did in yellow; IBM Plex Sans in the extension's own pages; `npm test` fails on a stray colour. T441–T449.

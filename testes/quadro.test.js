@@ -7,6 +7,46 @@ const { CORES, ESTILO, criarQuadro } = require('../comum/quadro.js')
 
 const raiz = path.join(__dirname, '..')
 
+test('janela alta usa a faixa livre abaixo da barra sem passar da tela', () => {
+  const { lugarLivre } = require('../comum/quadro.js')
+  const barra = { left: 210, right: 312, top: 8, bottom: 48 }
+  const janela = { left: 12, top: 72, width: 300, height: 600 }
+  assert.deepEqual(lugarLivre(janela, [barra], 320, 400, 100), { x: 12, y: 56, altura: 336 })
+})
+
+test('janela curta mantém sua posição quando cabe', () => {
+  const { lugarLivre } = require('../comum/quadro.js')
+  const janela = { left: 150, top: 80, width: 230, height: 110 }
+  assert.deepEqual(lugarLivre(janela, [], 400, 250, 70), { x: 150, y: 80, altura: 110 })
+  assert.deepEqual(lugarLivre(janela, [], 400, 160, 70), { x: 150, y: 42, altura: 110 })
+})
+
+test('duas janelas altas dividem a faixa livre sem se sobrepor', () => {
+  const { distribuirJanelas } = require('../comum/quadro.js')
+  const barra = { left: 200, right: 312, top: 8, bottom: 48 }
+  const caixa = { left: 12, top: 72, width: 300, height: 330, minimo: 90 }
+  const lados = distribuirJanelas([caixa, caixa], [barra], 320, 400)
+  assert.ok(lados.every(Boolean))
+  assert.ok(lados[0].y >= barra.bottom + 8)
+  assert.ok(lados[1].y >= lados[0].y + lados[0].altura + 8)
+})
+
+test('janela grande se ajusta quando a barra de botões aumenta', () => {
+  const { distribuirJanelas } = require('../comum/quadro.js')
+  const caixa = { left: 12, top: 60, width: 300, height: 280, minimo: 90 }
+  const barra = { left: 200, right: 312, top: 8, bottom: 44 }
+  assert.deepEqual(distribuirJanelas([caixa], [barra], 320, 360), [{ x: 12, y: 60, altura: 280 }])
+  barra.bottom = 108
+  assert.deepEqual(distribuirJanelas([caixa], [barra], 320, 360), [{ x: 12, y: 116, altura: 236 }])
+})
+
+test('sem espaço para os dois conjuntos de botões, só uma janela é posicionada', () => {
+  const { distribuirJanelas } = require('../comum/quadro.js')
+  const caixa = { left: 12, top: 8, width: 300, height: 130, minimo: 100 }
+  const lados = distribuirJanelas([caixa, caixa], [], 320, 160)
+  assert.deepEqual(lados, [{ x: 12, y: 8, altura: 130 }, null])
+})
+
 test('comum/estilo.css tem a mesma lista de cores de comum/quadro.js', () => {
   const css = fs.readFileSync(path.join(raiz, 'comum/estilo.css'), 'utf8')
   const bloco = css.slice(css.indexOf(':root'), css.indexOf('}', css.indexOf(':root')))
