@@ -152,7 +152,7 @@
     const previa = criar('iframe', { title: 'Prévia da peça' })
     previa.setAttribute('sandbox', '')
     previa.style.cssText = 'width:100%;height:240px;border:1px solid #E2E6E3;border-radius:8px;background:#fff'
-    previa.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font:13px/1.5 Calibri,Arial,sans-serif;margin:12px;color:#1B2420}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}</style>${html}`
+    previa.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font:13px/1.5 Calibri,Arial,sans-serif;margin:12px;color:#1B2420}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}</style>${html}` // conferir-cores: ignorar (prévia do documento, não a janela)
 
     const nup = regras.compararNup(peca.nup, lida.numero)
     const conteudo = [

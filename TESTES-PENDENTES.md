@@ -1145,3 +1145,7 @@ E: Os textos aparecem na fonte IBM Plex Sans (letras iguais às do sistema de or
 ### T442 – Janelas do SICAF e do Instrumento de Cobrança com o quadro novo (v0.44.0)
 F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e depois o Instrumento de Cobrança; em cada janela arraste pelo título, clique no "–", aperte Tab e depois Esc.
 E: As duas janelas têm borda verde fina, cantos arredondados, etiqueta "IFTO", "–" e "×" à direita e só um botão verde cheio; arrastam pelo título; o "–" deixa só o título; o Tab mostra contorno verde; o Esc fecha e para a busca.
+
+### T443 – Notas, peças e arquivos em lista simples (v0.44.0)
+F: Abra "N notas sem SICAF ou Simples", a lista de peças do Compras IFTO e a janela de arrastar arquivos; clique numa linha de nota.
+E: Os itens aparecem um embaixo do outro, separados só por uma linha fina, sem moldura em volta de cada um; o clique na linha da nota ainda marca e desmarca.

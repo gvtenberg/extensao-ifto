@@ -15,13 +15,15 @@
     button.pequeno { flex: none; min-height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: inherit; font-size: 13px; cursor: pointer; }
     /* v0.17.5: texto comprido quebra a linha; nunca barra de rolagem para o lado */
     .corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .cartao { border: 1px solid var(--linha); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    /* v0.44.0 (D7): notas e itens em lista simples, com linha fina entre eles, sem moldura (antes: cartões com borda). */
+    .cartao { padding: 8px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .cartao + .cartao { border-top: 1px solid var(--linha); }
     /* v0.18.5: nota desmarcada (não será consultada) fica apagada */
     .cartao.desmarcada { opacity: .55; }
     /* v0.31.1 (T186): e o nome da nota riscado */
     .cartao.desmarcada h2 { text-decoration: line-through; }
     /* v0.26.10 (T76): cartão das notas compacto; o clique no cartão marca ou desmarca. */
-    .cartao.compacto { padding: 5px 10px; gap: 3px; }
+    .cartao.compacto { padding: 5px 0; gap: 3px; }
     .cartao.compacto h2 { font-size: 13px; flex: 1; }
     .cartao.compacto .linha { justify-content: flex-start; }
     .cartao.compacto .detalhe { font-size: 12px; color: var(--texto-2); }
@@ -44,9 +46,8 @@
     /* v0.41.1: janela das notas com caixas e lista simples, como a janela do CNPJ selecionado */
     .caixas { display: grid; gap: 6px; margin-bottom: 4px; }
     .caixas p { margin: 0; }
-    .cartao.lista { border: none; border-radius: 0; padding: 4px 0; }
+    .cartao.lista { padding: 4px 0; }
     .cartao.lista h2 { font-size: 14px; font-weight: 400; }
-    .cartao.lista + .cartao.lista { border-top: 1px solid var(--linha); }
     .cartao.lista input.marcar, label.escolha input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--marca); }
     .guardado { margin: 0 0 12px; font-size: 12px; color: var(--texto-2); }
     input[type="text"], select { font: inherit; padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--cartao); color: var(--texto); }
