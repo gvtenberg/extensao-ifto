@@ -477,21 +477,25 @@
         // v0.40.0 (D45): sem contrato salvo, o aviso ganha o botão "Abrir Contratos.gov.br" (linhasDoIc), que procura o CNPJ lá.
         if (!contratos.length) {
           // v0.45.0 (F15): nota de material = procura no site o contrato do tipo Empenho pelo empenho do ateste.
-          let empenho = nota.ateste && nota.ateste.material ? regras.empenhoDaNota(nota.ateste, nota) : ''
           // v0.43.0 (usuário, 03/12/2026): ateste de material sem empenho: procura na nota; nota de material (DANFE) também
           // sem empenho = a janela pede para a pessoa digitar (só nesse caso; nas outras segue pelo CNPJ, como antes).
+          // v0.43.0 (usuário, 04/12/2026): com empenho no ateste, a nota fiscal também é lida, para conferir.
+          const material = Boolean(nota.ateste && nota.ateste.material)
+          const doAteste = material ? regras.empenhoDaNota(nota.ateste, nota) : ''
+          let conferencia = { empenho: '', origem: '', conferido: false, naNota: [] }
           let pedirEmpenho = false
-          if (nota.ateste && nota.ateste.material && !empenho) {
+          if (material) {
             const texto = nota.link ? await textoDoDocumento(nota).catch(() => '') : ''
             const modelo = regrasIc.modeloDaNota(texto)
-            empenho = modelo === 'nfe' ? regras.empenhosDoTexto(texto)[0] || '' : ''
-            pedirEmpenho = !empenho && modelo === 'nfe'
-            console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc || nota.numero, '- o ateste de material não traz o empenho; modelo da nota:', modelo || (nota.link ? 'não reconhecido' : 'nota fora da árvore lida'), '· empenho na nota:', empenho || 'nenhum', pedirEmpenho ? '· vou pedir o empenho na janela' : '')
+            conferencia = regras.conferirEmpenho(doAteste, modelo === 'nfe' ? regras.empenhosDoTexto(texto) : [])
+            pedirEmpenho = !conferencia.empenho && modelo === 'nfe'
+            console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc || nota.numero, '· empenho no ateste:', doAteste || 'nenhum', '· modelo da nota:', modelo || (nota.link ? 'não reconhecido' : 'nota fora da árvore lida'), '· empenhos na nota:', conferencia.naNota.join(', ') || 'nenhum', '· conferido:', conferencia.conferido ? 'sim' : conferencia.outro ? 'NÃO, a nota traz outro' : 'não', pedirEmpenho ? '· vou pedir o empenho na janela' : '')
           }
+          const empenho = conferencia.empenho
           nota.icErro = empenho || pedirEmpenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
           // v0.43.0 (usuário, 04/12/2026): nome da empresa da nota, para o aviso "empenho de outra empresa" na lista do site.
           const empresa = fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome || nota.fornecedor || ''
-          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empresa, empenho, pedirEmpenho }
+          nota.icSemContrato = { processo, cnpj: fornecedor.cnpj, empresa, empenho, conferencia, pedirEmpenho }
           continue
         }
         if (!nota.numeroIc) { nota.icErro = 'Não consegui ler o número da nota no nome dela na árvore.'; continue }
@@ -685,7 +689,7 @@
   const esperandoEmpenho = new Map()
   const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
   function avisoSemContrato (nota) {
-    const { processo, cnpj, empresa, pedirEmpenho } = nota.icSemContrato
+    const { processo, cnpj, empresa, conferencia = {}, pedirEmpenho } = nota.icSemContrato
     let { empenho } = nota.icSemContrato
     const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir Contratos.gov.br' })
     // v0.43.0: campo do empenho, só quando o ateste e a nota (de material) não trazem nenhum.
@@ -722,12 +726,25 @@
       const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
       if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')
     })
-    const texto = document.createTextNode(pedirEmpenho
-      ? `Nota ${nota.numeroIc || nota.numero || '?'} (material): nem o ateste nem a nota trazem o empenho. Digite o empenho desta nota e clique para abrir o Contratos.gov.br: a extensão procura o contrato do tipo Empenho desta empresa e você confirma. `
-      : empenho
-      ? `Nota ${nota.numeroIc || nota.numero || '?'} (material): clique para abrir o Contratos.gov.br. A extensão procura o contrato do tipo Empenho ${empenho} desta empresa e você confirma. `
-      : `Nota ${nota.numeroIc || nota.numero || '?'}: este processo ainda não tem contrato ligado. Clique para abrir o Contratos.gov.br: a extensão procura a empresa e você escolhe o contrato. `)
-    const paragrafo = criar('p', { className: 'aviso amarelo' }, [texto, ...(campoEmpenho ? [campoEmpenho, ' '] : []), botao, erroEmpenho])
+    // v0.43.0 (usuário, 04/12/2026): uma informação por linha, com o que importa em negrito.
+    const negrito = valor => criar('strong', { textContent: valor })
+    const numeroNota = String(nota.numeroIc || nota.numero || '?')
+    const linhas = [['Nota fiscal ', negrito(numeroNota), pedirEmpenho || empenho ? ' (material)' : '']]
+    if (pedirEmpenho) {
+      linhas.push([negrito('Nem o ateste nem a nota fiscal trazem o empenho.')])
+      linhas.push(['Digite o empenho (confira o número: a extensão não tem como conferir) e clique para abrir o Contratos.gov.br; a extensão procura o contrato do tipo Empenho e você confirma. '])
+    } else if (empenho) {
+      linhas.push(['Empenho ', negrito(empenho), ', tirado ', negrito(conferencia.origem === 'nota' ? 'da nota fiscal' : 'do ateste')])
+      if (conferencia.conferido) linhas.push([negrito('Conferido'), ': a nota fiscal traz o mesmo empenho.'])
+      else if (conferencia.outro) linhas.push([negrito('Atenção'), ': a nota fiscal traz outro empenho: ', negrito(conferencia.naNota.join(', ')), '. Confira qual é o certo antes de seguir.'])
+      else linhas.push([negrito('Não conferido'), conferencia.origem === 'nota' ? ': o ateste não traz o empenho.' : ': a nota fiscal não traz o empenho.'])
+      linhas.push(['A extensão procura este empenho no Contratos.gov.br e você confirma. '])
+    } else {
+      linhas.push(['Este processo ainda não tem contrato ligado.'])
+      linhas.push(['A extensão procura a empresa no Contratos.gov.br e você escolhe o contrato. '])
+    }
+    const texto = linhas.flatMap((linha, posicao) => posicao ? [criar('br'), ...linha] : linha)
+    const paragrafo = criar('p', { className: 'aviso amarelo' }, [...texto, ...(campoEmpenho ? [campoEmpenho, ' '] : []), botao, erroEmpenho])
     // v0.41.1 (correção, usuário 02/12/2026): contrato salvo no site com esta janela aberta = o aviso muda na hora
     // (antes continuava pedindo para abrir o Contratos.gov.br).
     const aoMudar = (mudancas, area) => {

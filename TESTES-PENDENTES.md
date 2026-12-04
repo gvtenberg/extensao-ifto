@@ -1085,3 +1085,7 @@ E: Depois de incluir, a árvore recarrega e o SEI mostra à direita o Anexo que 
 ### T429 – Aviso de empenho de outra empresa mostra também o nome da empresa da nota (v0.43.0)
 F: Repita o T426 (nota da K.S. ARTIGOS ESPORTIVOS, empenho 2026NE104): no SEI, clique em "Abrir Contratos.gov.br" no aviso do Instrumento de Cobrança. Abra o console (F12 > Console). Não salve o cadastro.
 E: O aviso amarelo termina com "A nota é do CNPJ 19.444.651/0001-07 – K.S. ARTIGOS ESPORTIVOS LTDA." (o nome como aparece no Sicaf). O console mostra "nome da empresa da nota: recebido do SEI".
+
+### T430 – Aviso do Instrumento de Cobrança: empenho em negrito, de onde veio e se foi conferido na nota fiscal (v0.43.0)
+F: Selecione o CNPJ 19.444.651/0001-07 e peça o Instrumento de Cobrança da nota 9853 (o ateste não traz o empenho; a nota traz o 2026NE104). Abra o console (F12 > Console). Depois, uma nota de material cujo ateste traz o empenho (e, se houver, uma em que o ateste e a nota fiscal trazem empenhos diferentes).
+E: Aviso em linhas curtas, com negrito: "Nota fiscal **9853** (material)" / "Empenho **2026NE104**, tirado **da nota fiscal**" / "**Não conferido**: o ateste não traz o empenho." / "A extensão procura este empenho no Contratos.gov.br e você confirma." e o botão. Ateste e nota iguais: "tirado **do ateste**" e "**Conferido**: a nota fiscal traz o mesmo empenho." Diferentes: "**Atenção**: a nota fiscal traz outro empenho: **…**. Confira qual é o certo antes de seguir." O console mostra "empenho no ateste: … · empenhos na nota: … · conferido: …".

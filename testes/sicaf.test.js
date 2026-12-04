@@ -755,3 +755,13 @@ test('v0.43.0: valor de cada nota do ateste com duas notas (3388446)', () => {
   assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '10,00')
   assert.equal(sicaf.valorDaNota(null, {}), '')
 })
+
+test('conferirEmpenho: de onde veio o empenho e se a nota fiscal confirma o do ateste (v0.43.0)', () => {
+  assert.deepEqual(sicaf.conferirEmpenho('2026NE104', ['2026NE104']), { empenho: '2026NE104', origem: 'ateste', conferido: true, outro: false, naNota: ['2026NE104'] })
+  assert.equal(sicaf.conferirEmpenho('2026NE000104', ['2026NE104']).conferido, true)
+  const outro = sicaf.conferirEmpenho('2026NE104', ['2026NE105'])
+  assert.equal(outro.conferido, false); assert.equal(outro.outro, true)
+  assert.deepEqual(sicaf.conferirEmpenho('2026NE104', []), { empenho: '2026NE104', origem: 'ateste', conferido: false, outro: false, naNota: [] })
+  assert.deepEqual(sicaf.conferirEmpenho('', ['2026NE104']), { empenho: '2026NE104', origem: 'nota', conferido: false, naNota: ['2026NE104'] })
+  assert.equal(sicaf.conferirEmpenho('', []).origem, '')
+})

@@ -267,6 +267,15 @@
     if (posicao < 0 && numero) posicao = (ateste.notas || []).indexOf(numero)
     return (posicao >= 0 && (ateste.empenhoDasNotas || [])[posicao]) || (ateste.empenhos || [])[0] || ''
   }
+  // v0.43.0 (usuário, 04/12/2026: um ateste anterior trazia o empenho digitado errado): empenho da nota de material,
+  // de onde veio e se a nota fiscal confirma o do ateste. doAteste: '2026NE104'; daNota: empenhos lidos na nota fiscal.
+  function conferirEmpenho (doAteste, daNota = []) {
+    const curto = empenho => String(empenho || '').toUpperCase().replace(/\s/g, '').replace(/NE0*(?=\d)/, 'NE')
+    const naNota = [...new Set((daNota || []).map(curto).filter(Boolean))]
+    if (!doAteste) return { empenho: naNota[0] || '', origem: naNota.length ? 'nota' : '', conferido: false, naNota }
+    const empenho = curto(doAteste)
+    return { empenho, origem: 'ateste', conferido: naNota.includes(empenho), outro: naNota.length > 0 && !naNota.includes(empenho), naNota }
+  }
   // v0.43.0 (usuário, 04/12/2026, ateste 3388446 com 2 notas): o valor de uma nota do ateste, como o empenho; com mais
   // de um valor e sem ligação com a nota, '' (antes a nota sem texto ficava sem valor no Instrumento de Cobrança).
   function valorDaNota (ateste, nota = {}) {
@@ -998,7 +1007,7 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
     nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
