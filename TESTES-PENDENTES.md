@@ -1095,3 +1095,11 @@ F: No processo 23236.021491/2026-10, selecione o CNPJ no "Ateste Fatura Materiai
 E: O cadastro vem com Dt. Emissão, Referência, o PDF da nota e o optante preenchidos (o Empenho continua para escolher: há dois de 2026). Em "Confira" aparece: "não consegui achar a nota pelo número do ateste (7921421): usei "Nota fiscal Nº: 007.921.42 …", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste". O console do SEI mostra "a nota 7921421 do ateste não está na árvore com esse número; usei a nota logo antes do ateste".
 F: Se a consulta do Simples Nacional der erro no site da Receita, olhe o aviso na janela da extensão no SEI.
 E: A mensagem do site aparece uma vez só, sem o "×" na frente.
+
+### T432 – Instrumento de Cobrança: valor do ateste sem ponto de milhar (v0.43.0)
+F: No processo 23236.021491/2026-10, selecione o CNPJ no "Ateste Fatura Materiais 3400587", peça o Instrumento de Cobrança da nota 7.921.421, escolha o item e o empenho e clique em criar.
+E: Não aparece o aviso "Confira antes de criar … (a nota é R$ 391,80)": o valor da nota é R$ 4.391,80, igual ao do item e do empenho.
+
+### T433 – Simples Nacional fora do ar: mensagem clara na janela da extensão (v0.43.0)
+F: Quando o site do Simples Nacional mostrar "Ocorreu um erro ao tentar consultar o CNPJ.", peça no SEI a busca do SICAF e do Simples Nacional de uma empresa (ou peça o Instrumento de Cobrança, que também consulta o Simples).
+E: Na janela da extensão aparece "Simples Nacional: o site está com problema e não fez a consulta (ele respondeu: "Ocorreu um erro ao tentar consultar o CNPJ."). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde." O console da aba do Simples Nacional mostra "Extensão IFTO: Simples Nacional recusou a consulta do CNPJ … - mensagem do site: …".

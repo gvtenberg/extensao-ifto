@@ -792,3 +792,11 @@ test('lerRotuloDaNota: "Nº:" com dois-pontos', () => {
   assert.equal(sicaf.lerRotuloDaNota('Nota fiscal Nº: 007.921.42 ASSOCIAÇÃO UNIAO (3400582)').numero, '792142')
   assert.equal(sicaf.lerRotuloDaNota('Nota fiscal nº 063 CHC SOLUÇOES (3375105)').numero, '63')
 })
+
+// v0.43.0 (correção, 04/12/2026, processo 23236.021491/2026-10): valor sem ponto de milhar no ateste.
+test('lerAteste lê o valor sem ponto de milhar inteiro ("4391,80", não "391,80")', () => {
+  const sem = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3679389 (3400582)\nValor da nota fiscal: R$ 4391,80')
+  assert.deepEqual(sem[0].valores, ['4391,80'])
+  const com = sicaf.lerAteste('Empresa: EMPRESA BETA LTDA\nNúmero da nota fiscal: 3679389 (3400582)\nValor da nota fiscal: R$ 4.391,80')
+  assert.deepEqual(com[0].valores, ['4.391,80'])
+})

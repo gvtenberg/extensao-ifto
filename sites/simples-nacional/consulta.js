@@ -36,7 +36,9 @@
       if (!campo) { voltarAoFormulario(); return }
       if (pedido.pesquisado) {
         // O site voltou ao formulário depois de "Consultar": recusou o CNPJ (com mensagem ou não).
-        const resposta = await enviar({ tipo: 'simplesResultado', fornecedor: pedido.fornecedor, cnpj: pedido.cnpj, recusado: true, erro: textoDoErro() || 'O Simples Nacional não aceitou este CNPJ.' })
+        const doSite = textoDoErro()
+        console.warn('Extensão IFTO: Simples Nacional recusou a consulta do CNPJ', sicaf.formatarCnpj(pedido.cnpj), '- mensagem do site:', doSite || '(nenhuma)')
+        const resposta = await enviar({ tipo: 'simplesResultado', fornecedor: pedido.fornecedor, cnpj: pedido.cnpj, recusado: true, erro: simples.explicarErro(doSite) })
         if (resposta && resposta.repetir) { pedido = await enviar({ tipo: 'simplesQualCnpj' }); continue }
         if (resposta && resposta.proximo) { voltarAoFormulario(); return }
         return
@@ -93,9 +95,9 @@
 
   function textoDoErro () {
     const textos = [...document.querySelectorAll('.text-danger, .validation-summary-errors, .alert-danger, .alert, [style*="color:red"], [style*="color: red"]')]
-      .map(item => item.textContent.replace(/\s+/g, ' ').replace(/^[×✕]\s*/, '').trim()).filter(Boolean)
+      .map(item => item.textContent.replace(/\s+/g, ' ').trim().replace(/^[×✕]\s*/, '')).filter(Boolean)
     // v0.43.0 (correção, 04/12/2026): o aviso do site vinha com o "×" do botão de fechar e repetido (o mesmo texto em
-    // .alert e .alert-danger); fica só uma vez, sem o "×".
+    // .alert e .alert-danger); fica só uma vez, sem o "×" (o trim vem antes: o texto começava com espaço e o "×" ficava).
     const unicos = [...new Set(textos)]
     return unicos.filter(texto => !unicos.some(outro => outro !== texto && outro.includes(texto))).join(' ')
   }

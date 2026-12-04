@@ -143,3 +143,10 @@ test('ehSiteDoSimples: só o site da consulta', () => {
   assert.equal(simples.ehSiteDoSimples('https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21'), false)
   assert.equal(simples.ehSiteDoSimples('não é endereço'), false)
 })
+
+// v0.43.0 (usuário, 04/12/2026): erro do próprio site explicado à pessoa.
+test('explicarErro: falha do site da Receita fica clara; outras mensagens seguem como vieram', () => {
+  assert.match(simples.explicarErro('Ocorreu um erro ao tentar consultar o CNPJ.'), /^o site está com problema e não fez a consulta \(ele respondeu: "Ocorreu um erro ao tentar consultar o CNPJ\."\)\. O problema é do site da Receita/)
+  assert.equal(simples.explicarErro('CNPJ inválido.'), 'CNPJ inválido.')
+  assert.equal(simples.explicarErro(''), 'O Simples Nacional não aceitou este CNPJ.')
+})
