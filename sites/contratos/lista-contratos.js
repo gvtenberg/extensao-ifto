@@ -25,7 +25,7 @@
     await navegador.storage.local.remove(['icProcessoPendente', 'trocaUasgPendente'])
     navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
     console.log('Extensão IFTO: contratos: procura parada pela pessoa; recados apagados.')
-  })
+  }, 'Procurando no Contratos.gov.br')
   const { mostrar, aviso } = q
   const parado = () => q.parado
   const log = (...partes) => console.log('Extensão IFTO: contratos, trocar UASG:', ...partes)
@@ -132,7 +132,7 @@
       logEmpenho('a pessoa confirmou o contrato', contrato.id, 'de outro CNPJ')
       usarContrato(contrato)
     })
-    botao.style.cssText = 'background:#FFF6D6;border:1px solid #B7791F;color:#5F370E'
+    botao.style.cssText = 'background:#FFF1D6;border:1px solid #7A4B00;color:#7A4B00' // v0.44.0: amarelo da lista única
     return botao
   }
   async function mostrarEmpenho () {

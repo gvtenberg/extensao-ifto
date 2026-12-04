@@ -135,6 +135,6 @@
   }
 
   function aviso (mensagem, destaque) {
-    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-simples', tipoParar: 'sicafCancelar', destaque: Boolean(destaque) }).textContent = mensagem
+    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-simples', tipoParar: 'sicafCancelar', titulo: 'Consulta do Simples Nacional', destaque: Boolean(destaque) }).textContent = mensagem
   }
 })()

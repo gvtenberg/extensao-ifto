@@ -1161,3 +1161,11 @@ E: O painel tem borda verde fina e topo branco com "IFTO", volta no lugar onde f
 ### T446 – Avisos do formulário "Incluir Documento" em amarelo (v0.44.0)
 F: Inclua um documento externo no SEI (ou duplique um documento) e veja os avisos no alto do formulário.
 E: Os avisos do que a extensão fez ("data de hoje marcada", "nível de acesso Público"…) aparecem em faixa amarela; os de erro continuam vermelhos; a barra da extensão e o item "IFTO" do menu do documento têm a mesma etiqueta das janelas.
+
+### T447 – Avisos no SICAF, Simples Nacional e Compras.gov.br com o quadro novo (v0.44.0)
+F: Num processo da CGOC, busque o SICAF e o Simples de uma nota; nas abas que a extensão abrir, arraste o aviso pelo título e depois aperte o ×.
+E: Os avisos ("Busca do SICAF", "Consulta do SICAF", "Consulta do Simples Nacional") têm o mesmo quadro das janelas do SEI, arrastam pelo título, e o × para a busca (a extensão não clica mais na página).
+
+### T448 – Janelas do Contratos.gov.br com o quadro novo (v0.44.0)
+F: Abra o Instrumento de Cobrança de uma nota até a lista de contratos e até a tela de cadastro; em cada janela da extensão, arraste pelo título e use o "–".
+E: "Procurando no Contratos.gov.br", "Salvar este contrato?" e "Preenchendo o cadastro…" têm o mesmo quadro das outras janelas, com "IFTO", "–" e "×"; o × e o Esc param o fluxo como antes; só um botão verde cheio em cada janela.

@@ -19,7 +19,7 @@
     await navegador.storage.local.remove(['icProcessoPendente'])
     navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
     console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.')
-  })
+  }, 'Minutas de empenho')
   const { mostrar, aviso } = q
   const parado = () => q.parado
   const log = (...partes) => console.log('Extensão IFTO: minutas de empenho:', ...partes)

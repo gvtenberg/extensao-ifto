@@ -30,17 +30,17 @@
     {
       "matches": ["*://contratos.sistema.gov.br/meus-contratos/*/instrumento-cobranca/create*"],
       "run_at": "document_idle",
-      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca-preencher.js"]
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca-preencher.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/gescon/contrato", "*://contratos.comprasnet.gov.br/gescon/contrato?*", "*://contratos.sistema.gov.br/gescon/contrato", "*://contratos.sistema.gov.br/gescon/contrato?*"],
       "run_at": "document_idle",
-      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "sites/contratos/quadro-contratos.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/lista-contratos.js"]
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/lista-contratos.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/empenho/minuta", "*://contratos.comprasnet.gov.br/empenho/minuta?*", "*://contratos.sistema.gov.br/empenho/minuta", "*://contratos.sistema.gov.br/empenho/minuta?*"],
       "run_at": "document_idle",
-      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "sites/contratos/quadro-contratos.js", "sites/contratos/minutas-empenho.js"]
+      "js": ["comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/minutas-empenho.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/*", "*://contratos.sistema.gov.br/*"],

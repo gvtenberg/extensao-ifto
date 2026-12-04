@@ -4,52 +4,37 @@
 (function (raiz) {
   const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos.filter(Boolean)); return el }
   const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  // v0.44.0 (spec quadro-unico-e-cores, etapa 5): o quadro (IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js;
+  // aqui só o lugar e as peças de dentro. Os botões das escolhas ficam em coluna no corpo (.opcoes).
   const ESTILO = `
-    :host { all: initial; }
-    .quadro { position: fixed; z-index: 2147483000; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; overflow: auto;
-      background: #fff; color: #1B2420; border: 1px solid #C9D1CC; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
-      font: 14px/1.45 system-ui, sans-serif; padding: 14px 16px; }
-    .topo { cursor: move; user-select: none; display: flex; align-items: center; justify-content: space-between; }
-    .quadro.recolhida > :not(.topo) { display: none; }
-    .topo .acoes { display: flex; gap: 2px; }
-    .topo .parar, .topo .recolher { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: #5B6660; text-align: center; }
-    .marca { display: inline-block; background: #1E5E33; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
-    h2 { font-size: 15px; margin: 6px 0; }
+    .janela { right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; }
+    h2 { font-size: 15px; margin: 0 0 6px; }
     p { margin: 0 0 8px; }
-    .aviso { background: #FFF6D6; border: 1px solid #B7791F; border-radius: 6px; padding: 6px 8px; }
-    .botoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    button { padding: 6px 12px; border-radius: 6px; border: 1px solid #9AA6A0; background: #fff; font: inherit; cursor: pointer; text-align: left; }
-    button.principal { background: #1E5E33; border-color: #1E5E33; color: #fff; }
-    select { padding: 6px 8px; border-radius: 6px; border: 1px solid #9AA6A0; font: inherit; width: 100%; }
+    .opcoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .opcoes button.acao { text-align: left; padding: 4px 12px; }
+    select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda-forte); font: inherit; width: 100%; }
   `
 
-  // Janela móvel (regra do usuário) com × que para o fluxo (regra de topo). nome: data-extensao-ifto; aoParar: o que apagar.
-  function abrirQuadro (nome, aoParar) {
-    const hospedeiro = criar('div')
-    hospedeiro.dataset.extensaoIfto = nome
-    const sombra = hospedeiro.attachShadow({ mode: 'open' })
-    const quadro = criar('div', { className: 'quadro' })
-    sombra.append(criar('style', { textContent: ESTILO }), quadro)
-    document.body.append(hospedeiro)
-    raiz.ExtensaoIFTO.janelaMovel.tornarMovel(quadro, alvo => Boolean(alvo.closest('.topo')))
-    // v0.43.0: o Esc também para o fluxo, como o ×.
-    const aoTeclar = evento => { if (evento.key === 'Escape' && !evento.defaultPrevented) { document.removeEventListener('keydown', aoTeclar); if (hospedeiro.isConnected) api.parar() } }
-    document.addEventListener('keydown', aoTeclar)
+  // Janela móvel (regra do usuário) com × e Esc que param o fluxo (regra de topo). nome: data-extensao-ifto; aoParar: o que apagar.
+  // titulo: o que a janela faz (topo do quadro).
+  function abrirQuadro (nome, aoParar, titulo = 'Contratos.gov.br') {
+    const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo, recolher: true, estilo: ESTILO, pai: null, aoCancelar: () => api.parar() })
+    quadro.hospedeiro.dataset.extensaoIfto = nome
+    document.body.append(quadro.hospedeiro)
+    quadro.focar()
     const api = {
       parado: false,
       async parar () {
+        if (api.parado) return
         api.parado = true
-        hospedeiro.remove()
+        quadro.fechar()
         if (aoParar) await aoParar()
       },
-      mostrar (...filhos) {
-        const topo = criar('div', { className: 'topo', title: 'Arraste para mover' }, [criar('span', { className: 'marca', textContent: 'Extensão IFTO' }), criar('span', { className: 'acoes' }, [raiz.ExtensaoIFTO.janelaMovel.botaoRecolher(quadro), criar('button', { type: 'button', className: 'parar', textContent: '×', title: 'Parar e fechar', onclick: () => api.parar() })])])
-        quadro.replaceChildren(topo, ...filhos.filter(Boolean))
-      },
-      aviso: texto => criar('p', { className: 'aviso', textContent: texto }),
-      botoes: lista => criar('div', { className: 'botoes' }, lista),
+      mostrar (...filhos) { quadro.corpo.replaceChildren(...filhos.filter(Boolean)) },
+      aviso: texto => criar('p', { className: 'aviso amarelo', textContent: texto }),
+      botoes: lista => criar('div', { className: 'opcoes' }, lista),
       botao (texto, aoClicar, principal = false) {
-        const botao = criar('button', { type: 'button', className: principal ? 'principal' : '', textContent: texto })
+        const botao = criar('button', { type: 'button', className: 'acao' + (principal ? ' principal' : ''), textContent: texto })
         botao.addEventListener('click', aoClicar)
         return botao
       }
@@ -88,7 +73,7 @@
   // Destaque no botão ou opção do site que a pessoa deve clicar (F22: a extensão prepara, a pessoa clica).
   function destacar (el) {
     if (!el) return false
-    el.style.outline = '3px solid #E0A800'
+    el.style.outline = '3px solid #7A4B00' // v0.44.0: cor de alerta da lista única (comum/quadro.js)
     el.style.outlineOffset = '2px'
     el.scrollIntoView({ block: 'center' })
     return true

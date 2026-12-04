@@ -171,6 +171,6 @@
   }
 
   function mostrarAviso (mensagem) {
-    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-sicaf', tipoParar: 'sicafCancelar' }).textContent = mensagem
+    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-sicaf', tipoParar: 'sicafCancelar', titulo: 'Consulta do SICAF' }).textContent = mensagem
   }
 })()
