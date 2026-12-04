@@ -42,14 +42,17 @@ h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
   min-height: 44px;
   padding: 0 16px;
   border-radius: 8px;
-  border: 1px solid var(--borda-forte);
-  background: var(--cartao);
-  color: var(--texto);
+  border: 1px solid var(--marca);
+  background: var(--ok-fundo); /* v0.43.0 (usuário, 04/12/2026): botão comum verde-claro em toda a extensão */
+  color: var(--marca);
   font: inherit;
   cursor: pointer;
 }
+.botao:hover:not(:disabled) { filter: brightness(.95); }
 .botao.principal { background: var(--marca); border-color: var(--marca); color: var(--cartao); }
-.botao.perigo { border-color: var(--erro); color: var(--erro); }
+.botao.discreto { min-height: 32px; border: 0; background: none; color: var(--marca); text-decoration: underline; font-size: 13px; } /* v0.43.0: ação de apoio (Procurar atualização) */
+.botao.discreto:hover:not(:disabled) { filter: none; color: var(--texto); }
+.botao.perigo { background: var(--cartao); border-color: var(--erro); color: var(--erro); }
 .botao:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
 /* v0.9.1: link com cara de botão (instalar a atualização) e link pequeno de apoio. */

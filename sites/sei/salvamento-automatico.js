@@ -296,7 +296,7 @@
 
   // --- Botões "Copiar conteúdo" e "Colar conteúdo" (etapa 4) ---
   function iniciarManual () {
-    const estilo = 'font:12px system-ui,sans-serif;padding:2px 8px;border:1px solid #1E5E33;border-radius:4px;background:#fff;color:#1E5E33;cursor:pointer;'
+    const estilo = 'font:12px system-ui,sans-serif;padding:2px 8px;border:1px solid #1E5E33;border-radius:4px;background:#E7F2EA;color:#1E5E33;cursor:pointer;'
     const copiar = criar('button', { type: 'button', textContent: 'Copiar conteúdo', title: 'Guarda neste computador o documento inteiro (texto, formatação, tabelas, imagens e comentários), para colar em outra janela deste mesmo documento.' })
     const colar = criar('button', { type: 'button', textContent: 'Colar conteúdo', title: 'Põe nesta janela o conteúdo copiado deste mesmo documento. Você confere e clica em Salvar.' })
     copiar.style.cssText = estilo

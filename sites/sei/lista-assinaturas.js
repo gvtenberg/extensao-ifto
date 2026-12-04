@@ -553,8 +553,8 @@
       .acoes { display: flex; gap: 6px; }
       .acoes .botao { flex: 1; }
       .botao { min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--marca);
-        background: var(--cartao); color: var(--marca); font: inherit; cursor: pointer; }
-      .botao:hover:not(:disabled) { background: var(--ok-fundo); }
+        background: var(--ok-fundo); color: var(--marca); font: inherit; cursor: pointer; }
+      .botao:hover:not(:disabled) { filter: brightness(.95); }
       .botao.principal { background: var(--marca); border-color: var(--marca); color: var(--cartao); font-weight: 600; }
       .botao.principal:hover:not(:disabled) { background: var(--marca); filter: brightness(.9); }
       .aguardando { background: var(--pendente-fundo); color: var(--pendente); border-radius: 6px; padding: 6px 8px; font-size: 12px; }

@@ -12,7 +12,7 @@
   const ESTILO = `
     .janela { top: 70px; right: 16px; width: min(420px, calc(100vw - 32px)); /* v0.31.1 (T186): mais estreita, para não tampar a nota */ max-height: calc(100vh - 90px); }
     .linha { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-    button.pequeno { flex: none; min-height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: inherit; font-size: 13px; cursor: pointer; }
+    button.pequeno { flex: none; min-height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo); color: var(--marca); font: inherit; font-size: 13px; cursor: pointer; }
     /* v0.17.5: texto comprido quebra a linha; nunca barra de rolagem para o lado */
     .corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     /* v0.43.0 (D7): notas e itens em lista simples, com linha fina entre eles, sem moldura (antes: cartões com borda). */

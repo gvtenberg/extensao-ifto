@@ -29,9 +29,9 @@
       :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
       .botoes { position: fixed; z-index: 2147483000; display: flex; gap: 6px; }
       button { display: flex; align-items: center; gap: 6px; padding: 4px 8px;
-        border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: 13px/1.4 system-ui, sans-serif;
+        border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo); color: var(--marca); font: 13px/1.4 system-ui, sans-serif;
         cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
-      button:hover { background: var(--ok-fundo); }
+      button:hover { filter: brightness(.95); }
       button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
       /* v0.43.0: cores da lista única (comum/quadro.js) */
       .marca { background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }

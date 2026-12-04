@@ -42,10 +42,13 @@
     .corpo { padding: 4px 16px 12px; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
     .botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 16px 12px; border-top: 1px solid var(--linha); }
     .botoes:empty { display: none; }
-    button.acao { min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao);
+    /* v0.43.0 (usuário, 04/12/2026): botão comum com fundo verde-claro (destaca no quadro branco); principal verde
+       escuro cheio; perigo branco com contorno vermelho. */
+    button.acao { min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo);
       color: var(--marca); font: inherit; font-size: 13px; cursor: pointer; }
+    button.acao:hover:not(:disabled) { filter: brightness(.95); }
     button.acao.principal { background: var(--marca); color: var(--cartao); }
-    button.acao.perigo { border-color: var(--erro); color: var(--erro); }
+    button.acao.perigo { background: var(--cartao); border-color: var(--erro); color: var(--erro); }
     button:disabled, input:disabled, select:disabled { opacity: .55; cursor: default; }
     :focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
     p { margin: 0; }

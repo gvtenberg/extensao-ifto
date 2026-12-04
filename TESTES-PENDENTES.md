@@ -1185,3 +1185,7 @@ E: O texto de ajuda aparece escuro e legível; no "Colar lista" o × faz o mesmo
 ### T452 – Avisos do editor com botões em verde-claro (v0.43.0)
 F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho).
 E: Os botões dos avisos têm fundo verde-claro com contorno verde e se destacam no quadro branco; nenhum botão verde escuro cheio na caixa de avisos.
+
+### T453 – Botões comuns em verde-claro em toda a extensão (v0.43.0)
+F: Abra uma janela da extensão no SEI (ex.: "N notas sem SICAF ou Simples"), a janela do ícone e as Configurações.
+E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão principal é verde escuro; "Apagar todos os dados da extensão" continua branco com contorno vermelho; na janela do ícone, "Procurar atualização" aparece como link sublinhado.

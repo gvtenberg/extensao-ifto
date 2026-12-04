@@ -33,7 +33,7 @@
       p { margin: 0 0 8px; }
       ul { margin: 0 0 8px; padding-left: 18px; }
       .falta { color: var(--erro); } .confira { color: var(--pendente); } .feito { color: var(--ok); }
-      .corpo button { min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: inherit; cursor: pointer; }
+      .corpo button { min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo); color: var(--marca); font: inherit; cursor: pointer; }
       .corpo button.principal { background: var(--marca); color: var(--cartao); }
     `
   })
