@@ -1113,7 +1113,7 @@ E: A extensão reconhece que o processo já tem o "Sicaf ASSOCIACAO DOS AGRICULT
 
 ### T435 – Ordens Bancárias: botão, janela e leitura dos PDFs (v0.43.0)
 F: Na CGOC, em Configurações › Execução Financeira, marque "Sempre ligada". No SEI, clique em "Ordens Bancárias" na caixa IFTO, depois em "Escolher arquivos" e escolha os 11 PDFs de exemplo (ou arraste-os para a janela). Abra o console (F12 > Console).
-E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). As OBs 638 e 671 aparecem uma vez só, com "arquivo repetido, enviado só uma vez"; botão "Começar (9)". A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
+E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). Cada OB tem uma caixa marcada. As cópias "(2)" das OBs 638 e 671 também aparecem, desmarcadas, com "Mesma OB do arquivo …"; botão "Começar (9)". Marcar uma cópia muda para "Começar (10)"; desmarcar qualquer OB diminui o número. A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
 
 ### T436 – Ordens Bancárias: ligada só onde escolhido, e o × apaga a lista (v0.43.0)
 F: Em Configurações › Execução Financeira, marque "Automática (só na CEF)" e recarregue o SEI (F5) na CGOC. Depois marque "Sempre ligada", recarregue, escolha 2 PDFs, feche a janela no × e clique de novo em "Ordens Bancárias".

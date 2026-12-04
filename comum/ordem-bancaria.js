@@ -60,20 +60,18 @@
     return comFim(` - OB ${(dados && dados.ob) || ''}`)
   }
 
-  // D6: mesma OB em dois arquivos ("… LTDA.pdf" e "… LTDA (2).pdf"): fica a primeira, com a nota.
+  // D6: mesma OB em dois arquivos ("… LTDA.pdf" e "… LTDA (2).pdf").
+  // v0.43.1: a cópia não some mais: fica na lista desmarcada (fora: true), com a nota; a pessoa pode marcar e
+  // enviar mesmo assim (a leitura pode errar). Quem já foi avaliada (repetida) não é desmarcada de novo.
   function semRepetidas (lidas) {
     const vistas = new Map()
-    const resultado = []
-    for (const lida of lidas || []) {
+    return (lidas || []).map(lida => {
       const chave = lida && lida.dados && lida.dados.ob
-      if (chave && vistas.has(chave)) {
-        vistas.get(chave).repetida = true
-        continue
-      }
-      if (chave) vistas.set(chave, lida)
-      resultado.push(lida)
-    }
-    return resultado.map(lida => lida.repetida ? Object.assign({}, lida, { nota: 'arquivo repetido, enviado só uma vez' }) : lida)
+      if (!chave) return lida
+      if (!vistas.has(chave)) { vistas.set(chave, lida); return lida }
+      if (lida.repetida) return lida
+      return Object.assign({}, lida, { repetida: true, fora: true, nota: `Mesma OB do arquivo "${vistas.get(chave).arquivo}". Marque se quiser enviar mesmo assim.` })
+    })
   }
 
   // D8: NF comparada só pelos números, sem zeros à esquerda ("008.724.752" = "8724752").
@@ -155,7 +153,8 @@
   }
 
   // D13: paradas = OBs lidas com processo. Próxima (passo 1) ou anterior (-1) a partir de posicao; -1 se não houver.
-  const ehParada = item => Boolean(item && item.dados && item.dados.processo && !item.erro)
+  // v0.43.1: OB desmarcada na lista (fora) não é parada.
+  const ehParada = item => Boolean(item && item.dados && item.dados.processo && !item.erro && !item.fora)
   function outraParada (itens, posicao, passo) {
     for (let i = posicao + passo; i >= 0 && i < (itens || []).length; i += passo) if (ehParada(itens[i])) return i
     return -1
@@ -166,6 +165,7 @@
   function linhaDoResumo (item) {
     const quem = item.dados && item.dados.ob ? `OB ${obCurta(item.dados.ob)}` : item.arquivo
     if (item.erro) return `${quem}: não enviada: ${item.erro}`
+    if (item.fora) return `${quem}: não enviada: desmarcada na lista`
     const textos = { incluida: item.resultado || 'incluída', erro: `não enviada: ${item.resultado || 'erro no SEI'}`, naoEnviada: `não enviada: ${item.resultado || ''}`, pulada: 'pulada', pendente: 'não enviada: ainda não conferida' }
     const nota = item.nota ? ` (${item.nota})` : ''
     return `${quem}: ${textos[item.estado] || textos.pendente}${nota}`

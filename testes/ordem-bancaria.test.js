@@ -59,15 +59,23 @@ test('nome na árvore: NF, parcela ou OB, até 50 letras (D5)', () => {
   assert.ok(ob.nomeNaArvore({ favorecido: 'EMPRESA DE NOME MUITO GRANDE MESMO PARA A ARVORE DO SEI LTDA', nf: '123456' }).length <= 50)
 })
 
-test('mesma OB em dois arquivos: uma parada só, com a nota (D6)', () => {
-  const a = { arquivo: 'OB 638.pdf', dados: { ob: '2026OB000638' } }
-  const b = { arquivo: 'OB 638 (2).pdf', dados: { ob: '2026OB000638' } }
-  const c = { arquivo: 'OB 640.pdf', dados: { ob: '2026OB000640' } }
+test('mesma OB em dois arquivos: a cópia fica na lista, desmarcada e com a nota (D6, v0.43.1)', () => {
+  const a = { arquivo: 'OB 638.pdf', dados: { ob: '2026OB000638', processo: 'P1' } }
+  const b = { arquivo: 'OB 638 (2).pdf', dados: { ob: '2026OB000638', processo: 'P1' } }
+  const c = { arquivo: 'OB 640.pdf', dados: { ob: '2026OB000640', processo: 'P1' } }
   const sem = { arquivo: 'escaneado.pdf', dados: null }
   const lista = ob.semRepetidas([a, b, c, sem])
-  assert.deepEqual(lista.map(item => item.arquivo), ['OB 638.pdf', 'OB 640.pdf', 'escaneado.pdf'])
-  assert.equal(lista[0].nota, 'arquivo repetido, enviado só uma vez')
-  assert.equal(lista[1].nota, undefined)
+  assert.deepEqual(lista.map(item => item.arquivo), ['OB 638.pdf', 'OB 638 (2).pdf', 'OB 640.pdf', 'escaneado.pdf'])
+  assert.equal(lista[0].fora, undefined)
+  assert.equal(lista[1].fora, true)
+  assert.equal(lista[1].nota, 'Mesma OB do arquivo "OB 638.pdf". Marque se quiser enviar mesmo assim.')
+  assert.deepEqual(lista.filter(ob.ehParada).map(item => item.arquivo), ['OB 638.pdf', 'OB 640.pdf'])
+  assert.equal(ob.linhaDoResumo(lista[1]), 'OB 638: não enviada: desmarcada na lista')
+  // A pessoa marcou a cópia: juntar mais arquivos depois não a desmarca de novo.
+  lista[1].fora = false
+  const depois = ob.semRepetidas([...lista, { arquivo: 'OB 641.pdf', dados: { ob: '2026OB000641', processo: 'P1' } }])
+  assert.equal(depois[1].fora, false)
+  assert.equal(depois.filter(ob.ehParada).length, 4)
 })
 
 // Árvore do SEI (nós como no SEI 5.0.4): processo aberto (com "Incluir Documento") ou fechado.
