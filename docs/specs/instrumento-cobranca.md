@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal (what for) · 2. Out of scope · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–5 done (stage 5 = F16/F17 in v0.41.1; substitutivo empenhos = `feitas/instrumento-cobranca-preencher.md` 4d1–4d3, v0.45.0); stage 6 discarded (05/12/2026); manual tests T353–T389 open. Left: code D36 (Tipo Lista "Fornecimento de bens" for materials empenho), then move this spec to `feitas/`. D11 and D19 postponed.
+- **Status:** stages 1–5 done (stage 5 = F16/F17 in v0.41.1; substitutivo empenhos = `feitas/instrumento-cobranca-preencher.md` 4d1–4d3, v0.45.0); stage 6 discarded (05/12/2026); manual tests T353–T389 open. Left: code D36 (Tipo Lista "Fornecimento de bens" for materials empenho), then move this spec to `feitas/`. D11 postponed; D19 reviewed 05/12/2026 (no new code, the person fills 2+ empenho rows; F24 discarded).
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
