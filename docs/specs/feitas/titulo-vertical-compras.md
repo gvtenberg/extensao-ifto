@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. What the tests of 26/11/2026 showed
 
-- **Status:** ready to code (D1 decided 05/12/2026)
+- **Status:** coded in v0.45.0 (all 3 stages, 05/12/2026); waiting for the manual tests T490–T493
 - **Requested on:** 26/11/2026 · **Deadline or priority:** not given
 - **Planned version:** next free middle number at stage 1 (`git fetch origin` + master's `manifest.json`, and the versions other specs reserve); planned 26/11/2026 as 0.37.0, brought back from the local branch `docs/acumulado` on 05/12/2026
 
@@ -60,9 +60,9 @@ All decided with the user on 26/11/2026 (section 4), except D1 (05/12/2026: R13 
 
 Each stage fits in a short conversation (`/etapa titulo-vertical-compras <n>`) and ends with tests, version and commit.
 
-- [ ] Stage 1 – Convert: pure rules in `comum/` with tests (pieces and lines, hidden text in the PNG, convert/skip per cell); page part that draws the images (R3–R7, R10) and the toolbar button (R1, R2) on the artefatos pages, loaded with the Compras permission and on by default (R11, R12). Test: `npm test`, then on a draft TR in the Compras, select table titles, click, generate the PDF (critical: writes to the Compras document).
-- [ ] Stage 2 – Undo and mixed selection (R8, R9): the same click brings back the exact content from the image; Ctrl+Z still works. Test: convert, reload the page, select the images, click, compare with the original.
-- [ ] Stage 3 – Settings switch, short README line + `docs/manual/` page (Portuguese, for colleagues), rules to `docs/regras/compras-editor.md`, spec to `specs/feitas/`.
+- [x] Stage 1 – Convert: pure rules in `comum/` with tests (pieces and lines, hidden text in the PNG, convert/skip per cell); page part that draws the images (R3–R7, R10) and the toolbar button (R1, R2) on the artefatos pages, loaded with the Compras permission and on by default (R11, R12). Test: `npm test`, then on a draft TR in the Compras, select table titles, click, generate the PDF (critical: writes to the Compras document).
+- [x] Stage 2 – Undo and mixed selection (R8, R9): the same click brings back the exact content from the image; Ctrl+Z still works. Test: convert, reload the page, select the images, click, compare with the original.
+- [x] Stage 3 – Settings switch, short README line + `docs/manual/` page (Portuguese, for colleagues), rules to `docs/regras/compras-editor.md`, spec to `specs/feitas/`.
 
 ## 7. Manual tests
 

@@ -9,7 +9,7 @@ One line each (recent ideas, payments and Instrumento de Cobrança). General and
 One line per idea. When an idea is planned, it gets a spec in `docs/specs/` and the line points to it. When finished, the line leaves here and goes to `docs/historico.md`.
 
 - **Code review by "2 judges" with free AIs** (26/11/2026, user; suggested by Claude for a colleague's project): two free AIs (Groq, Gemini, OpenRouter, etc.) review the same code; their findings go to the user (agreed ones first) and a fix is applied only on the user's yes (today's rules, 05/12/2026). Test here first; if it works, propose it as a general rule (`~/regras-claude`, `programacao.md`); sending code to an outside service needs the user's OK first. Keys only in `.env.local`, never in git.
-- **"Título vertical" button in the Compras document editor** (26/11/2026, user): table titles as vertical-text images so wide tables fit a portrait page in the Compras PDF; same button undoes. **[spec]** `specs/titulo-vertical-compras.md`
+- **"Título vertical" button in the Compras document editor** (26/11/2026, user): table titles as vertical-text images so wide tables fit a portrait page in the Compras PDF; same button undoes. **[spec]** `specs/feitas/titulo-vertical-compras.md`
 
 
 - (03/12/2026, F24) Instrumento de Cobrança of an invoice paid by several contracts of type Empenho of the same supplier: the site's "Inserir Instrumento de Cobrança" for several checked contracts (`/gescon/contrato/<id>/criar-ic-multiplos-contratos`; evidence in `specs/feitas/instrumento-cobranca-empenho-site.md`, left out of stage 4d); goes with D19/D20. Not done yet.

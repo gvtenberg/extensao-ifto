@@ -7,6 +7,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 **Geral (todas as unidades)**
 
 - **Preencher documento novo** (ligada de início): data de hoje, formato e nível de acesso ao incluir um documento externo (os valores ficam em Documentos do SEI).
+- **Título vertical no editor do Compras** (ligado de início): mostra o botão "Título vertical" no editor de documentos do Compras.gov.br. Funciona depois de permitir o acesso ao Compras.gov.br (grupo SICAF e Simples). Recarregue a página depois de mudar.
 - **Imprimir em paisagem** (ligada de início): libera Retrato/Paisagem ao imprimir nos sites do sistema.gov.br (contratos, atas e compras). O botão **Liberar em todos os sites** pede ao navegador a permissão para fazer o mesmo em qualquer site (a extensão só muda o tamanho do papel da impressão; não lê nem guarda nada das páginas).
 - **Navegador reconhece o campo de senha** (ligada de início): faz o navegador voltar a oferecer a senha guardada no SEI.
 - **Desativar a extensão no SEI** / **Ativar de novo:** desliga (ou liga de novo) todas as funções da extensão no SEI, por exemplo depois do aviso de versão nova do SEI.
