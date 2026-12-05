@@ -55,8 +55,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
       if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
       const dados = regrasIc.lerNotaParaIc(texto, itens)
-      // v0.47.2: qual valor foi lido (o bruto, sem os impostos, vale antes do total da fatura).
-      console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- número', dados.numero || '?', ', valor', dados.valor || '?', dados.origemDoValor === 'bruto' ? '(Bruto s/imp., antes dos impostos)' : '(total da nota)')
+      // v0.47.0 (spec ic-valor-bruto): qual valor foi lido, por qual rótulo, o maior valor do texto e o líquido (sem dados pessoais).
+      console.info('Extensão IFTO: Instrumento de Cobrança: valor da nota', nota.numeroIc || nota.numero || '?', '- rótulo:', dados.rotuloDoValor || '?', ', valor lido:', dados.valor || '?', ', maior valor do texto:', dados.maiorValor || '?', ', valor líquido:', (dados.valoresLiquidos || []).join(' / ') || '?', ', número:', dados.numero || '?')
       const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
       // v0.41.2 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
       let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''

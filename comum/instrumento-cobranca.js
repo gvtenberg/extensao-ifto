@@ -339,6 +339,8 @@
     if (/\bDANFE\b/.test(t)) return 'nfe'
     if (/NFS-?E\b|NOTA FISCAL (?:DE|ELETRONICA DE) SERVICO/.test(t)) return 'nfse'
     if (/\bFATURA\b/.test(t)) return 'fatura'
+    // v0.47.0 (usuário, 05/12/2026): boleto (CIEE) lido como fatura; o valor vem de "Valor do Documento".
+    if (/VALOR DO DOCUMENTO/.test(t)) return 'fatura'
     return null
   }
   // Chave de acesso: NF-e = 44 números (impressos em grupos de 4); NFS-e nacional = 50 números seguidos.
@@ -406,10 +408,61 @@
     }
     return ''
   }
-  // v0.47.2: valor bruto, antes dos impostos ("Bruto s/imp. 4.455,65="), nas faturas de passagens aéreas.
-  function valorBruto (texto) {
-    const achado = /BRUTO\s*S\s*\/\s*IMP\.?\s*:?\s*(?:R\$\s*)?((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})/i.exec(String(texto || '').replace(/\s+/g, ' '))
-    return achado ? achado[1] : ''
+  // v0.47.0 (usuário, 05/12/2026, spec ic-valor-bruto): o Instrumento de Cobrança leva o valor BRUTO (antes de impostos,
+  // retenções e descontos). Lista ordenada: bruto pelo texto → bruto pela posição → rótulos de hoje (valorDaNota).
+  const VALOR_BR = '((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})'
+  const ROTULOS_BRUTO_TEXTO = Object.freeze([
+    ['Bruto s/imp.', /BRUTO\s*S\s*\/\s*IMP\.?\s*:?\s*(?:R\$\s*)?/],
+    ['VL BRUTO', /\bVL\.?\s*BRUTO(?:\s+FATURA)?[\s.:]*(?:R\$\s*)?/],
+    // Sem "NFS-e" (faturas de telefone): o fim da frase não pode ser "S" nem "-".
+    ['VALOR TOTAL NF', /VALOR TOTAL NF(?![S-])[^0-9]{0,160}?/]
+  ])
+  const ROTULOS_BRUTO_POSICAO = Object.freeze([['Vl. Total Serviços', [/^VL\.?\s*TOTAL SERVI[ÇC]OS$/i, /^VL\.?\s*TOTAL PAGAR$/i]]])
+  const REGUA_TOTAL_DA_TABELA = [/^TOTAL$/i]
+  const lerBrutoNoTexto = (texto, boleto) => {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const rotulos = boleto ? [...ROTULOS_BRUTO_TEXTO, ['Valor do Documento', /VALOR DO DOCUMENTO[^0-9]{0,40}?/]] : ROTULOS_BRUTO_TEXTO
+    for (const [nome, rotulo] of rotulos) {
+      const achado = new RegExp(rotulo.source + VALOR_BR, 'i').exec(t)
+      if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: nome }
+    }
+    return null
+  }
+  // modelo, itens: a posição vale onde o texto vem fora de ordem (5971) ou onde o rótulo se repete (energia: "Total" da
+  // tabela de custos, só em fatura e depois dos outros rótulos de bruto).
+  function valorBruto (texto, itens = null, modelo = '') {
+    const boleto = modelo === 'fatura' && !/\bFATURA\b/.test(simples(texto))
+    const doTexto = lerBrutoNoTexto(texto, boleto)
+    if (doTexto) return doTexto
+    for (const [nome, rotulos] of ROTULOS_BRUTO_POSICAO) {
+      const achado = valorPerto(itens, rotulos, FORMATOS.valor)
+      if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: nome + ' (posição)' }
+    }
+    if (modelo === 'fatura' && !boleto) {
+      const achado = valorPerto(itens, REGUA_TOTAL_DA_TABELA, FORMATOS.valor, { soAoLado: true })
+      if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: 'Total da tabela (posição)' }
+    }
+    return null
+  }
+  // Maior valor em dinheiro do texto ("11.261,99"): só para o aviso; ignora "3,371930", "13078.95", datas e CNPJ.
+  function maiorValorDoTexto (texto) {
+    const todos = [...String(texto || '').matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?![\d,])/g)].map(achado => centavos(achado[0]) || 0)
+    const maior = Math.max(0, ...todos)
+    return maior > 0 ? valorDeCentavos(maior) : ''
+  }
+  // Valor líquido (depois de desconto e retenção), para não avisar quando o ateste traz esse valor.
+  function valoresLiquidosDaNota (texto, itens, outros = []) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const lista = [...outros]
+    for (const rotulo of [/VL\.?\s*L[IÍ]QUIDO[\s.:]*(?:R\$\s*)?/, /VALOR L[IÍ]QUIDO[^0-9]{0,40}?/, /TOTAL A PAGAR[\s.:]*(?:R\$\s*)?/, /VALOR DO DOCUMENTO[^0-9]{0,40}?/]) {
+      const achado = new RegExp(rotulo.source + VALOR_BR, 'i').exec(t)
+      if (achado) lista.push(achado[1])
+    }
+    const daPosicao = valorPerto(itens, [/^(?:\(=\)\s*)?VALOR DO DOCUMENTO$/i, /^TOTAL A PAGAR$/i, /^VALOR L[IÍ]QUIDO$/i], FORMATOS.valor)
+    if (daPosicao) lista.push(daPosicao[1])
+    const unicos = new Map()
+    for (const valor of lista) if ((centavos(valor) || 0) > 0 && !unicos.has(centavos(valor))) unicos.set(centavos(valor), valor)
+    return [...unicos.values()]
   }
   // v0.41.0 (correção): leitura pela posição na página. O pdf.js entrega os pedaços de texto fora de ordem em muitas
   // faturas; com as coordenadas de cada pedaço ({ t, x, y, w, h, p }), o valor de um campo é o que está logo abaixo
@@ -420,7 +473,7 @@
     valor: /((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})(?!\d)/,
     mesAno: /^\s*(\d{2})\/(\d{4})\s*$/
   })
-  function valorPerto (itens, rotulos, formato) {
+  function valorPerto (itens, rotulos, formato, { soAoLado = false } = {}) {
     const lista = (itens || []).filter(item => item && String(item.t || '').trim())
     for (const rotulo of rotulos) {
       for (const marca of lista.filter(item => rotulo.test(String(item.t).trim()))) {
@@ -429,7 +482,7 @@
         const noMesmo = formato.exec(resto)
         if (noMesmo && resto.trim()) return noMesmo
         const altura = Math.max(marca.h || 0, 6)
-        const abaixo = lista.filter(item => item.p === marca.p && item !== marca && item.y < marca.y - altura * 0.3 && marca.y - item.y <= altura * 4 &&
+        const abaixo = soAoLado ? [] : lista.filter(item => item.p === marca.p && item !== marca && item.y < marca.y - altura * 0.3 && marca.y - item.y <= altura * 4 &&
           Math.min(item.x + item.w, marca.x + marca.w) - Math.max(item.x, marca.x) > 0 && formato.test(String(item.t).trim()))
           .sort((a, b) => b.y - a.y)
         if (abaixo.length) return formato.exec(String(abaixo[0].t).trim())
@@ -488,11 +541,11 @@
     const referencia = doTexto && doTexto.origem === 'periodo' ? doTexto : posicao.referencia || doTexto
     // Fatura: a posição vale primeiro (cada empresa tem seu modelo); NFS-e e NF-e: as regras do texto, que já conhecem os modelos.
     const naoZero = valor => (centavos(valor) || 0) > 0 ? valor : ''
-    // v0.47.2 (usuário, 03/12/2026): fatura de passagens aéreas (Corp Travel): o "TOTAL DA FATURA" é o líquido, sem os
-    // impostos ("KANDIR"); vale o bruto, "Bruto s/imp. 4.455,65=".
-    const bruto = modelo === 'fatura' ? naoZero(valorBruto(texto)) : ''
-    const valor = bruto || (modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor))
-    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total' }
+    // v0.47.0 (spec ic-valor-bruto): vale o bruto (valorBruto) antes dos rótulos de hoje; o líquido fica para conferir o ateste.
+    const legado = modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor)
+    const bruto = valorBruto(texto, itens, modelo)
+    const valor = bruto ? bruto.valor : legado
+    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total', rotuloDoValor: bruto ? bruto.rotulo : 'rótulo da nota', maiorValor: maiorValorDoTexto(texto), valoresLiquidos: valoresLiquidosDaNota(texto, itens, [legado]) }
     nota.faltando = [!emissao && 'data de emissão', !numero && 'número', !referencia && 'mês de referência', !valor && 'valor'].filter(Boolean)
     if (modelo === 'nfe' && !nota.chave) nota.faltando.push('chave de acesso')
     return nota
@@ -545,7 +598,13 @@
     else if (nota.numero && numeroDaArvore && nota.numero !== numeroDaArvore) amarelo(`O número lido da nota (${nota.numero}) é diferente do nome dela no SEI (${numeroDaArvore}). Confira.`)
     const doAteste = [...new Set(valoresDoAteste || [])]
     if (!nota.valor && doAteste.length === 1) { nota.valor = doAteste[0]; nota.faltando = (nota.faltando || []).filter(item => item !== 'valor') }
-    else if (nota.valor && doAteste.length && !doAteste.some(valor => centavos(valor) === centavos(nota.valor))) amarelo(`O valor lido da nota (R$ ${nota.valor}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
+    else if (nota.valor && doAteste.length && !doAteste.some(valor => centavos(valor) === centavos(nota.valor))) {
+      // v0.47.0 (spec ic-valor-bruto): o ateste pode trazer o valor líquido (depois de desconto ou retenção): não é diferença.
+      const liquidos = (nota.valoresLiquidos || []).map(centavos)
+      if (!doAteste.some(valor => liquidos.includes(centavos(valor)))) amarelo(`O valor lido da nota (R$ ${valorNoSite(nota.valor)}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
+    }
+    // v0.47.0 (usuário, 05/12/2026, "o aviso de valor maior é sério"): a nota tem um valor maior que o lido? Só avisa; a pessoa decide.
+    if (nota.valor && nota.maiorValor && (centavos(nota.maiorValor) || 0) > (centavos(nota.valor) || 0)) amarelo(`Confira o valor: a nota tem R$ ${nota.maiorValor}.`)
     const referencia = nota.referencia
     if (referencia && referencia.origem === 'competencia') amarelo('A nota não diz o período: usei a competência dela como mês de referência. Confira.')
     if (referencia && referencia.origem === 'emissao') amarelo('A nota não diz o período nem a competência: usei o mês da emissão como mês de referência. Confira.')
@@ -554,7 +613,7 @@
     for (const item of nota.faltando || []) amarelo(`Não consegui ler ${item === 'valor' || item === 'número' ? 'o' : item === 'mês de referência' ? 'o' : 'a'} ${item}: vai ficar em branco no cadastro.`)
     const linhas = [
       ['Tipo', nota.tipoInstrumento], ['Emissão', nota.emissao], ['Número', nota.numero], ['Série', nota.serie], ['Chave', nota.chave],
-      ['Mês de referência', referenciaEmTexto(referencia)], ['Valor', nota.valor && 'R$ ' + nota.valor],
+      ['Mês de referência', referenciaEmTexto(referencia)], ['Valor', nota.valor && 'R$ ' + valorNoSite(nota.valor)],
       ['Optante pelo Simples', optante && optante.valor + (optante.origem === 'consulta' ? ' (Consulta do processo)' : optante.origem === 'nota' ? ' (texto da nota)' : '')]
     ].filter(([, valor]) => valor)
     return { linhas, avisos, nota, optante }

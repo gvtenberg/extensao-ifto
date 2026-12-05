@@ -1377,3 +1377,26 @@ E: As três OBs vêm desmarcadas com "Já existe a Ordem Bancária da NF … com
 > antes: um documento externo em branco aberto à direita, de uma NF diferente da OB.
 F: Solte o PDF da OB na página desse documento (à direita) e leia a janela.
 E: A janela de confirmação mostra um aviso amarelo: "Esta OB é da NF …, que não combina com o nome do documento em branco." (ou "Esta OB é do processo …, não deste."). Você ainda pode anexar; o nome do documento fica como está.
+### T510 – IC de fatura de telefone pega o valor total (v0.47.0)
+F: No processo de uma fatura de telefone (nota-965 ou CAMPUS_PALMAS), clique em preparar o Instrumento de Cobrança.
+E: O resumo mostra "Valor R$ 344,12" (ou 330,78), não 0,16.
+
+### T511 – IC de abastecimento pega o valor bruto, sem aviso do ateste (v0.47.0)
+F: No processo de abastecimento (NF 547022), prepare o Instrumento de Cobrança; o ateste tem o valor 9.996,02.
+E: O resumo mostra "Valor R$ 10.369,32" e não aparece o aviso "diferente do ateste".
+
+### T512 – IC de energia pega o valor bruto (v0.47.0)
+F: No processo da fatura de energia (008.979.801), prepare o Instrumento de Cobrança.
+E: O resumo mostra "Valor R$ 158.468,19".
+
+### T513 – IC de boleto do CIEE (v0.47.0)
+F: No processo do boleto do CIEE, prepare o Instrumento de Cobrança.
+E: O tipo é "Fatura" e o valor é "R$ 782,10".
+
+### T514 – IC da nota 5971 (telecomunicação) lê o valor (v0.47.0)
+F: No processo da nota 5971 (IF Palmas TO), prepare o Instrumento de Cobrança.
+E: O resumo mostra "Valor R$ 1.708,00".
+
+### T515 – Aviso amarelo quando a nota tem valor maior (v0.47.0)
+F: No processo das notas Volus (Serviços), prepare o Instrumento de Cobrança.
+E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas outras notas o aviso não aparece.

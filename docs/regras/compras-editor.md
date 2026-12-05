@@ -1,5 +1,7 @@
 # Compras.gov.br document editor: "Título vertical" button
 
+**Sections**: What it does · Write exception (AGENTS.md) · Settings and permission · Code
+
 Spec done: `docs/specs/feitas/titulo-vertical-compras.md` (v0.45.0, decided 26/11/2026 and 05/12/2026).
 
 ## What it does
