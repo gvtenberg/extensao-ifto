@@ -21,6 +21,9 @@ Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open 
 - `node scripts/inventario-testes.js`: totals (reads the cards with `gh`, read only).
 - `node scripts/inventario-testes.js lista <situação|etapa>`: one line per test.
 - `node scripts/inventario-testes.js md`: rewrites the totals below.
+- `node scripts/inventario-testes.js texto T12 T30 …`: the F/E lines of several tests at once (file or card).
+- `node scripts/sondar-pagina.js <page> [acao] [settings JSON] [wait ms]`: opens a saved SEI page with the extension and prints the bar buttons, extension items, console lines and SEI requests (grouped). Use it instead of writing a one-off probe (saves tokens, 05/12/2026).
+- `npm run testar-navegador` prints only failures, todo, skipped and the totals (`testes/navegador/relatorio.js`); for one file with every test: `node --test --test-reporter=spec testes/navegador/<file>`.
 - Text of one test: `grep -A3 "### T123 " TESTES-PENDENTES.md`; if it is no longer there: `gh issue list --state all --search "T123 in:title" --json number` and `gh issue view <n>`.
 
 ## Totals
