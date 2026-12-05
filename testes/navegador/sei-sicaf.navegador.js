@@ -1,8 +1,9 @@
 // Spec testes-no-navegador (etapa 3): SICAF, Simples e Instrumento de Cobrança no processo do SEI (páginas salvas).
 // Os sites de fora (SICAF, Simples, TCU) ficam bloqueados: aqui só o lado do SEI (botão, janela, o que seria guardado).
+/* global chrome, ExtensaoIFTO */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, itensDaExtensao, faltam } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 // O usuário salvou o processo com o ateste aberto: o documento em si é o quadro interno.
@@ -112,11 +113,6 @@ async function esperarEmTexto (pagina, padrao, tempo = 8000) {
   return null
 }
 
-// O navegador do teste não tem a permissão opcional dos sites (o Chromium só dá com clique da pessoa): o fundo
-// passa a dizer que tem. Os sites continuam bloqueados (ajudantes.js).
-async function fingirPermissao (r) {
-  await r.fundo.evaluate(() => { chrome.permissions.contains = async () => true })
-}
 const tarefaDoSicaf = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('sicafTarefa')).sicafTarefa || null)
 
 // Abre o processo das duas faturas, espera o botão das notas e abre a janela das notas.
@@ -236,7 +232,6 @@ test('T345 – Mesma janela no botão "Incluir SICAF" da barra e no menu do CNPJ
     assert.ok(so && so.campos.length === 1 && so.caixas.length === 0, 'um documento só: ' + JSON.stringify(so))
   } finally { await r.fechar() }
 })
-
 
 const CAPA_ERRADA = 'paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm'
 // O documento salvo abre sozinho, sem a barra do SEI em volta: o link "Editar Conteúdo" é posto na própria página

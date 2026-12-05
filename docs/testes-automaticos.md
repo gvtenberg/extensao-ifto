@@ -12,7 +12,8 @@ Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open 
 
 - Helpers (`testes/navegador/ajudantes.js`): `abrirNavegador()` (waits for the default settings the extension writes at install, then `configurar(r, {…})` changes options), `abrirSei(r, file, { acao, arquivos: { 'name in tree': 'notas-fiscais/x.pdf' } })` (the PDF the SEI would return for that document), `botoesDaBarra(page)` (only visible buttons), `itensDaExtensao(page)` (every `data-extensao-ifto` element, text read through the shadow DOM). Saved pages keep the old extension's elements: they are removed before the extension runs.
 - Speed: 4 files run at once (`--test-concurrency=4` in `package.json`; 12-core, 16 GB computer: 79 s; 6 at once is no faster, the longest file sets the time). Each process uses its own copy of the extension.
-- Test files (stage 3): `sei-processo` (bar, T30/T225/T462), `sei-geral` (password, process data, Público), `sei-documento-externo` (external document, dragging files), `sei-documento-incluido` (included document opens on the right, notice colours), `sei-sicaf` (notes window, SICAF search, signature-list items), `sei-arvore` (copy menu, Direção-Geral list, duplicate). Helpers that several files copy (`seiFalso`, `soltar`, window readers) are candidates for `ajudantes.js` in stage 4.
+- Test files (stage 3): `sei-processo` (bar, T30/T225/T462), `sei-geral` (password, process data, Público), `sei-documento-externo` (external document, dragging files), `sei-documento-incluido` (included document opens on the right, notice colours), `sei-sicaf` (notes window, SICAF search, signature-list items), `sei-arvore` (copy menu, Direção-Geral list, duplicate).
+- Shared pieces in `ajudantes.js` (05/12/2026; use them, never copy): `seiFalso(r, { processo })` (fake SEI for Incluir Documento, upload and Salvar: `r.salvos`, `r.enviados`, `r.demora`), `soltar` (drop files), `lerJanela` / `esperarJanela` / `naJanela` (last extension window), `documentoAberto`, `responderAcao` (answer one SEI `acao`), `abrirEndereco` (any SEI address, e.g. login.php), `fingirPermissao` (optional site permission), `copiado` (clipboard), `esperar` / `ate`, `lerSalvo` / `textoSalvo` / `respostaHtml`, `hoje`, `comConsola`.
 - Saved processes: `SEI - 23236.005567_2026-51` is open in GAC/DAP/PAL/REI/IFTO (no feature on in "Automática"); `SEI - 23236.019425_2022-48` is closed in the unit.
 
 ## Commands
@@ -40,15 +41,8 @@ Manual only: T01 (outra extensão (SEI++)) · T02 (outra extensão (SEI++)) · T
 
 Pages the automated tests need and that are not in `ferramentas-de-teste/` (the tests are skipped until they exist). Each stage adds its lines: site, click path, file name.
 
-Save with Ctrl+S, "Página web completa", into `ferramentas-de-teste/paginas-sei/` (PDFs into `notas-fiscais/`). Stage 3 (05/12/2026):
+Save with Ctrl+S, "Página web completa", into `ferramentas-de-teste/paginas-sei/` (PDFs into `notas-fiscais/`). Stage 3 pages saved by the user on 05/12/2026 (all checked, usable): `documento-assinado-sem-extensao.html` (T132), `ateste-3403068.html` + `notas-fiscais/nota-965.pdf` (T369, process `SEI - 23236.010366_2024-12.html`), `incluir-documento-restrito.html` (T255), `processo-documento-outra-unidade.html` (T256), `depois-de-salvar-documento-externo.html` (T259, T316, T374, T375; the tree after saving; the SEI's POST reply is built by the test), `processo-folha-pendente.html` + `empenho-2026NE195.pdf` (T390, T393), `processo-sem-folha.html` (T395), `consultar-alterar-processo.html` (T218, T219, T224).
 
-- T132: any signed document opened in the tree, saved **with the extension switched off** (Firefox ☰ > Extensões e temas > switch "Extensão IFTO" off; on again after saving): `documento-assinado-sem-extensao.html`.
-- T369: process 23236.010366/2024-12, open "Ateste Fatura Serviços 3403068" in the tree: `ateste-3403068.html`; the PDF of nota fiscal 965: `notas-fiscais/nota-965.pdf`.
-- T255: "Incluir Documento" of an internal document after clicking "Restrito" (the "Hipótese Legal" list filled): `incluir-documento-restrito.html`.
-- T256: a process open in the CGOC with an internal document (Despacho, Ofício) made by another unit: the process page `processo-documento-outra-unidade.html`.
-- T259, T316, T374, T375: the page the SEI shows right after "Salvar" of a new external document (only when really including one): `depois-de-salvar-documento-externo.html`.
-- T390, T393: a CGOC payment process with nota, ateste, Sicaf and Consulta but **no Folha de Encaminhamento yet** for that invoice: `processo-folha-pendente.html`, plus its empenho PDF `notas-fiscais/empenho-<número>.pdf`.
-- T395: a CGOC process with no Folha de Encaminhamento at all: `processo-sem-folha.html`.
-- Optional (real page instead of a made-up one in T218, T219, T224): process > "Consultar/Alterar Processo": `consultar-alterar-processo.html`.
+Also saved (05/12/2026): `enviar-processo-sei.html`, `janela-atribuir-processo.html`, `concluir-processo.html`, `pesquisar-dentro-do-processo.html` (search inside the current process), `pesquisa-sei.html`, `painel-de-controle.html`, `acessibilidade-sei.html`, `SEI - Lixeira.html`, `SEI - Marcadores.html`, `SEI - Textos Padrão da Unidade CGOC_GAC_DAP_PAL_REI_IFTO.html`.
 
 Pages that do not work as saved (the form is swallowed by a pasted iframe at the top): `SEI-Novo-doc-externo.html`, `SEI-pagina-assinar-documento.html`.

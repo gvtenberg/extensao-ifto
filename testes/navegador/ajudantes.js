@@ -1,9 +1,11 @@
 // Spec testes-no-navegador: abre as páginas salvas de ferramentas-de-teste/ num Chromium escondido, com a
 // extensão (pasta do Chrome, scripts/empacotar-chrome.js), como se fossem os sites reais. Nenhum pedido sai do
 // navegador: endereços sem página salva são bloqueados e anotados; o que a extensão gravaria é pego e anotado.
+/* global DataTransfer, File, DragEvent, KeyboardEvent, Event, chrome, navigator */
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
 const { montarPasta } = require('../../scripts/empacotar-chrome.js')
 
@@ -88,8 +90,8 @@ async function abrirNavegador () {
   r.fundo = fundo
   r.extensaoId = new URL(fundo.url()).host
   // Ao instalar, o fundo grava as configurações padrão; esperar isso, senão ele apaga o que o teste mudou.
-  for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(res => setTimeout(res, 100))
-  await new Promise(res => setTimeout(res, 300))
+  for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(resolve => setTimeout(resolve, 100))
+  await new Promise(resolve => setTimeout(resolve, 300))
   r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
@@ -204,4 +206,171 @@ async function configurar (r, valores) {
   }, valores)
 }
 
-module.exports = { botoesDaBarra, configurar, abrirNavegador, abrirSei, esperarEmQuadro, itensDaExtensao, existe, faltam, SALVOS }
+// ---------- Peças comuns dos arquivos de teste (etapa 3: estavam copiadas em vários arquivos) ----------
+
+const hoje = () => { const d = new Date(); const dois = n => String(n).padStart(2, '0'); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}` }
+// Mensagem de erro com as linhas "Extensão IFTO:" do console.
+const comConsola = (r, x) => JSON.stringify(x) + ' Console: ' + r.consola.join(' | ')
+// Espera uma condição (até vezes × 150 ms).
+const esperar = async (pagina, condicao, vezes = 60) => { for (let i = 0; i < vezes && !(await condicao()); i++) await pagina.waitForTimeout(150) }
+// Espera uma condição por até "tempo" ms, sem página (ex.: o SEI anima o fechamento do menu).
+async function ate (condicao, tempo = 1500) {
+  const fim = Date.now() + tempo
+  while (Date.now() < fim) { if (await condicao()) return true; await new Promise(resolve => setTimeout(resolve, 100)) }
+  return false
+}
+// Página salva como texto latin1 (só trechos ASCII mudam); textoSalvo lê UTF-8 quando a página é UTF-8 ("±", "¥" das listas).
+const lerSalvo = rel => fs.readFileSync(path.join(SALVOS, rel), 'latin1')
+const textoSalvo = rel => { const b = fs.readFileSync(path.join(SALVOS, rel)); const u = b.toString('utf8'); return u.includes('�') ? b.toString('latin1') : u }
+// Resposta HTML do SEI falso. Páginas salvas pelo Firefox vêm em UTF-8 (o meta diz ISO-8859-1): o charset segue os bytes.
+const respostaHtml = texto => { const body = Buffer.from(texto, 'latin1'); return { status: 200, contentType: 'text/html; charset=' + (isUtf8(body) ? 'utf-8' : 'iso-8859-1'), body } }
+
+// Abre uma página salva num endereço qualquer do SEI (a tela de entrada é login.php, não controlador.php).
+async function abrirEndereco (r, rel, endereco) {
+  const pagina = await r.contexto.newPage()
+  pagina.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
+  await pagina.goto(`${SEI}${endereco}&salvo=${encodeURIComponent(rel)}`, { waitUntil: 'load' })
+  return pagina
+}
+
+// Responde no lugar do SEI os pedidos de uma "acao" (rotas novas valem antes das deste arquivo); anota em r.pedidos.
+async function responderAcao (r, acao, responder) {
+  await r.contexto.route(url => new URL(url).searchParams.get('acao') === acao, async rota => {
+    const pedido = rota.request()
+    r.pedidos.push({ metodo: pedido.method(), acao, url: pedido.url(), dados: pedido.postData() })
+    await rota.fulfill({ status: 200, contentType: 'text/html; charset=iso-8859-1', body: Buffer.from(await responder(pedido), 'latin1') })
+  })
+}
+
+// SEI falso para incluir documentos (Incluir Documento, enviar o arquivo, Salvar): cada resposta é uma página salva.
+// Grava cada Salvar em r.salvos e cada arquivo enviado em r.enviados; r.demora deixa o Salvar lento (dá tempo de "Parar").
+const ESCOLHER = 'paginas-sei/SEI-gerar-documento.html' // Incluir Documento (lista de tipos)
+const NOVO_EXTERNO = 'paginas-sei/SEI-registrar-documento-externo.html' // Incluir Documento › Externo (formulário novo)
+const ALTERAR_EXTERNO = 'paginas-sei/pagina-consultar-alterar-documento-externo.html' // Alterar Documento Externo (Fatura com PDF)
+async function seiFalso (r, { processo = 1 } = {}) {
+  r.salvos = []
+  r.enviados = []
+  await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_receber|documento_alterar_recebido|documento_upload_anexo)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
+    const pedido = rota.request()
+    const acao = new URL(pedido.url()).searchParams.get('acao')
+    if (acao === 'documento_escolher_tipo') return rota.fulfill(respostaHtml(lerSalvo(pedido.method() === 'GET' ? ESCOLHER : NOVO_EXTERNO)))
+    // Alterar Documento Externo do documento em branco: o formulário salvo da Fatura, sem a linha do PDF que ela tinha.
+    if (acao === 'documento_alterar_recebido' && pedido.method() === 'GET') return rota.fulfill(respostaHtml(lerSalvo(ALTERAR_EXTERNO).replace(/(id="hdnAnexos"[^>]*value=")[^"]*/, '$1')))
+    if (acao === 'documento_upload_anexo') {
+      const nome = Buffer.from((pedido.postDataBuffer().toString('latin1').match(/filename="([^"]*)"/) || [])[1] || '', 'latin1').toString('utf8')
+      r.enviados.push(nome)
+      return rota.fulfill(respostaHtml(`up${r.enviados.length}.pdf#${nome}#application/pdf#2000#${hoje()} 10:00:00`))
+    }
+    const campos = new URLSearchParams(pedido.postData() || '')
+    if (campos.get('hdnFlagDocumentoCadastro') === '2') {
+      if (r.demora) await new Promise(resolve => setTimeout(resolve, r.demora))
+      r.salvos.push(Object.fromEntries(campos))
+      return rota.fulfill(respostaHtml(`<a href="controlador.php?acao=procedimento_visualizar&id_procedimento=${processo}&id_documento=${900000 + r.salvos.length}">ok</a>`))
+    }
+    // Troca de tipo: o SEI devolve o formulário com o tipo escolhido.
+    return rota.fulfill(respostaHtml(lerSalvo(NOVO_EXTERNO).replace(/(id="hdnIdSerie"[^>]*value=")[^"]*/, '$1' + campos.get('selSerie'))))
+  })
+}
+
+// Solta arquivos num quadro como se viessem do computador. arquivos: nomes ou { nome, tamanho }.
+// Devolve o texto da área de soltar e se a extensão tomou o arquivo (dragover com preventDefault).
+async function soltar (quadro, arquivos, { soltar = true } = {}) {
+  const lista = arquivos.map(a => typeof a === 'string' ? { nome: a } : a)
+  await quadro.evaluate(({ lista, soltar }) => {
+    const dados = new DataTransfer()
+    for (const a of lista) dados.items.add(new File([new Uint8Array(a.tamanho || 2000)], a.nome, { type: 'application/pdf' }))
+    const alvo = document.body
+    const passou = new DragEvent('dragover', { dataTransfer: dados, bubbles: true, cancelable: true })
+    alvo.dispatchEvent(passou)
+    window.soltura = { area: (document.querySelector('[data-extensao-ifto="soltar"]') || {}).textContent || '', tomou: passou.defaultPrevented }
+    if (soltar) alvo.dispatchEvent(new DragEvent('drop', { dataTransfer: dados, bubbles: true, cancelable: true }))
+  }, { lista, soltar })
+  return quadro.evaluate(() => window.soltura)
+}
+
+// Documento aberto à direita (id_documento). Pelo texto do endereço: o nó de pasta aberta traz "&amp;" no link.
+const documentoAberto = pagina => { try { return (/[?&;]id_documento=(\d+)/.exec(pagina.frame('ifrConteudoVisualizacao').url()) || [])[1] || null } catch (e) { return null } }
+
+// Última janela da extensão (data-extensao-ifto="janela", shadow DOM): título, texto, botões visíveis e cartões
+// (lista de arquivos arrastados: nome, tipo escolhido, grupos da lista de tipos, Nome na Árvore, aviso vermelho).
+const lerJanela = pagina => pagina.evaluate(() => {
+  const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop()
+  if (!h) return null
+  const raiz = h.shadowRoot
+  return {
+    titulo: h.dataset.titulo,
+    texto: raiz.textContent,
+    botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => ({ texto: b.textContent.trim(), apagado: b.disabled })),
+    cartoes: [...raiz.querySelectorAll('.cartao')].map(c => {
+      const lista = c.querySelector('select')
+      return {
+        nome: c.querySelector('h2').textContent,
+        texto: c.textContent,
+        tipo: lista ? lista.value : null,
+        grupos: lista ? [...lista.querySelectorAll('optgroup')].map(g => g.label + ': ' + [...g.children].slice(0, 6).map(o => o.value).join(', ')) : [],
+        nomeArvore: (c.querySelector('input[type="text"]') || {}).value,
+        vermelho: !!c.querySelector('.aviso.vermelho')
+      }
+    })
+  }
+})
+// Espera a janela: pelo título (texto) ou por uma condição (função que recebe a janela lida).
+const esperarJanela = async (pagina, quer, vezes = 40) => {
+  const serve = typeof quer === 'function' ? quer : j => j.titulo === quer
+  let j = null
+  for (let i = 0; i < vezes && !(j && serve(j)); i++) { await pagina.waitForTimeout(150); j = await lerJanela(pagina) }
+  return j
+}
+// Age na última janela: clicar (botão que começa com o texto), ou no cartão n: escolher o tipo / Enter no Nome na Árvore.
+const naJanela = (pagina, acao) => pagina.evaluate(({ clicar, cartao, tipo, enter }) => {
+  const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
+  if (clicar) return [...raiz.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(clicar)).click()
+  const c = raiz.querySelectorAll('.cartao')[cartao]
+  if (tipo) { const l = c.querySelector('select'); l.value = tipo; l.dispatchEvent(new Event('change')) }
+  if (enter) c.querySelector('input[type="text"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+}, acao)
+
+// O navegador do teste não tem a permissão opcional dos sites (o Chromium só dá com clique da pessoa): o fundo
+// passa a dizer que tem. Os sites continuam bloqueados.
+async function fingirPermissao (r) {
+  await r.fundo.evaluate(() => { chrome.permissions.contains = async () => true })
+}
+
+// Área de transferência do navegador de teste (ex.: a lista copiada para colar no WhatsApp).
+async function copiado (r, pagina) {
+  await r.contexto.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SEI })
+  return pagina.evaluate(() => navigator.clipboard.readText())
+}
+
+module.exports = {
+  botoesDaBarra,
+  configurar,
+  abrirNavegador,
+  abrirSei,
+  esperarEmQuadro,
+  itensDaExtensao,
+  existe,
+  faltam,
+  SALVOS,
+  SEI,
+  hoje,
+  comConsola,
+  esperar,
+  ate,
+  lerSalvo,
+  textoSalvo,
+  respostaHtml,
+  abrirEndereco,
+  responderAcao,
+  seiFalso,
+  ESCOLHER,
+  NOVO_EXTERNO,
+  ALTERAR_EXTERNO,
+  soltar,
+  documentoAberto,
+  lerJanela,
+  esperarJanela,
+  naJanela,
+  fingirPermissao,
+  copiado
+}

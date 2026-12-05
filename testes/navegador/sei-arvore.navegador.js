@@ -1,10 +1,11 @@
 // Spec testes-no-navegador (etapa 3): árvore do processo no SEI (menu de cópia, nomes inteiros, lista para a direção,
 // duplicar documento, Folha de Encaminhamento), com as páginas salvas abertas com a extensão no Chromium.
+/* global chrome, getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, itensDaExtensao, faltam, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, itensDaExtensao, faltam, SALVOS, ate, responderAcao, copiado, lerSalvo, textoSalvo } = require('./ajudantes.js')
 
 const GAC = 'paginas-sei/SEI - 23236.005567_2026-51.html'
 
@@ -28,12 +29,6 @@ async function abrirComRede (r, rel, { config, unidade, acao } = {}) {
   return { r, pagina, arvore: pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url())) }
 }
 
-// Espera uma condição por até "tempo" ms (o SEI anima o fechamento do menu).
-async function ate (condicao, tempo = 1500) {
-  const fim = Date.now() + tempo
-  while (Date.now() < fim) { if (await condicao()) return true; await new Promise(res => setTimeout(res, 100)) }
-  return false
-}
 const console_ = r => ' Console: ' + r.consola.join(' | ')
 
 test('T191 – Menu de cópia: fecha com Esc, com clique fora e com clique no documento à direita', { skip: faltam(GAC) }, async () => {
@@ -90,15 +85,6 @@ const ARVORE_PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_
 const DIRECAO = 'PAL/REI/IFTO'
 const janelaCom = (pagina, texto) => pagina.locator('[data-extensao-ifto="janela"]', { hasText: texto })
 const botaoDaJanela = (pagina, janela, texto) => janelaCom(pagina, janela).locator('button', { hasText: texto })
-
-// Responde no lugar do SEI os pedidos de uma "acao" (rotas novas valem antes das de ajudantes.js).
-async function responderAcao (r, acao, responder) {
-  await r.contexto.route(url => new URL(url).searchParams.get('acao') === acao, async rota => {
-    const pedido = rota.request()
-    r.pedidos.push({ metodo: pedido.method(), acao, url: pedido.url(), dados: pedido.postData() })
-    await rota.fulfill({ status: 200, contentType: 'text/html; charset=iso-8859-1', body: Buffer.from(await responder(pedido), 'latin1') })
-  })
-}
 
 // Pasta fechada aberta pela extensão (procedimento_paginar): o SEI devolve os nós dela. Aqui, um documento que pode
 // ser assinado, feito a partir do nó da Folha 281 da árvore salva, com outro número e outra pasta.
@@ -174,12 +160,6 @@ test('T235 – Documento repetido não entra de novo; já enviado ou já assinad
   } finally { await r.fechar() }
 })
 
-// Área de transferência do navegador de teste (a lista é copiada para colar no WhatsApp).
-async function copiado (r, pagina) {
-  await r.contexto.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://sei.ifto.edu.br' })
-  return pagina.evaluate(() => navigator.clipboard.readText())
-}
-
 test('T237 – Já enviei, começar outra; Listas enviadas > Copiar de novo copia o mesmo texto', { skip: faltam(PASTAS) }, async () => {
   const r = await abrirNavegador()
   try {
@@ -210,7 +190,6 @@ test('T237 – Já enviei, começar outra; Listas enviadas > Copiar de novo copi
 const ATRIBUIR = 'paginas-sei/SEI - Atribuir Processo.html'
 const ID_PASTAS = '3237278'
 const PROCESSO_PASTAS = '23236.023830/2025-11'
-const lerSalvo = rel => fs.readFileSync(path.join(SALVOS, rel), 'latin1')
 // Pessoas da lista "Atribuir para" da página salva ({ valor, matricula, nome }) e a matrícula de quem está no SEI,
 // lidas na hora (sem nomes no código).
 const pessoasSalvas = () => [...lerSalvo(ATRIBUIR).matchAll(/<option value="(\d+)"[^>]*>(\S+) - ([^<]+)<\/option>/g)].map(m => ({ valor: m[1], matricula: m[2], nome: m[3].trim() }))
@@ -368,8 +347,6 @@ const quadroGerar = pagina => pagina.frames().find(q => /acao=documento_gerar/.t
 // Lista do cadastro original: "id±nome¥id±nome" (sem repetidos).
 // Valor de um campo (input) da página salva, pelo id.
 const campoSalvo = (html, id) => ((new RegExp(`<input[^>]*id="${id}"[^>]*>`).exec(html) || [''])[0].match(/value="([^"]*)"/) || [])[1] || ''
-// Página salva lida no charset dela (as listas do SEI usam "±" e "¥", que mudam entre latin1 e UTF-8).
-const textoSalvo = rel => { const b = fs.readFileSync(path.join(SALVOS, rel)); const u = b.toString('utf8'); return u.includes('\uFFFD') ? b.toString('latin1') : u }
 const listaDoCadastro = nome => [...new Set(campoSalvo(textoSalvo(CADASTRO), 'hdn' + nome).split('¥').filter(Boolean).map(i => i.split('±')[0]))]
 
 test('T254 – Duplicar documento: dados do cadastro copiados, sem Número e sem Nome na Árvore', { skip: faltam(DESPACHO, ESCOLHER_TIPO, CADASTRO, GERAR) }, async () => {

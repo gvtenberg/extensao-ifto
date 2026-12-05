@@ -2,9 +2,10 @@
 // documento novos com Público. Páginas do SEI salvas, abertas com a extensão no Chromium.
 const fs = require('fs')
 const path = require('path')
+/* global getComputedStyle, HTMLFormElement, location */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, esperarEmQuadro, itensDaExtensao, faltam, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, esperarEmQuadro, itensDaExtensao, faltam, SALVOS, abrirEndereco } = require('./ajudantes.js')
 
 const ENTRADA = 'paginas-sei/Pagina Inicial SEI.html'
 // Quadro da assinatura (a página SEI-pagina-assinar-documento.html foi salva quebrada: começa com um <iframe> aberto).
@@ -19,14 +20,6 @@ const PROCESSO_NOVO = 'paginas-sei/Novo-processo-sei.html'
 const SEI = 'https://sei.ifto.edu.br'
 
 const detalhes = r => ' Console: ' + r.consola.join(' | ')
-
-// Abre uma página salva num endereço qualquer do SEI (a tela de entrada é login.php, não controlador.php).
-async function abrirEndereco (r, rel, endereco) {
-  const pagina = await r.contexto.newPage()
-  pagina.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
-  await pagina.goto(`${SEI}${endereco}&salvo=${encodeURIComponent(rel)}`, { waitUntil: 'load' })
-  return pagina
-}
 
 // Campo de senha depois da extensão: o visível (id pwdSenha) e quantos campos se chamam pwdSenha.
 async function campoSenha (pagina) {

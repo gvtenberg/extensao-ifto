@@ -1,14 +1,13 @@
 // Spec testes-no-navegador (etapa 3): formulário do documento externo, nome e tamanho do arquivo, arquivos
 // arrastados para a árvore e soltos num documento em branco. Páginas do SEI salvas, abertas com a extensão no Chromium.
-/* global getComputedStyle, DataTransfer, DragEvent, KeyboardEvent */
+/* global getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, faltam } = require('./ajudantes.js')
+const {
+  abrirNavegador, abrirSei, configurar, faltam, hoje, comConsola, esperar, seiFalso, ESCOLHER, NOVO_EXTERNO: NOVO, ALTERAR_EXTERNO: EXISTENTE,
+  soltar, documentoAberto, lerJanela, esperarJanela, naJanela
+} = require('./ajudantes.js')
 
-const NOVO = 'paginas-sei/SEI-registrar-documento-externo.html' // Incluir Documento › Externo (formulário novo)
-const EXISTENTE = 'paginas-sei/pagina-consultar-alterar-documento-externo.html' // Alterar Documento Externo (Fatura com PDF)
-
-const hoje = () => { const d = new Date(); const dois = n => String(n).padStart(2, '0'); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}` }
 const MB = 1024 * 1024
 const pdf = (nome, tamanho = 2000) => ({ name: nome, mimeType: 'application/pdf', buffer: Buffer.alloc(tamanho, 37) })
 
@@ -125,87 +124,6 @@ test('T263 – Nome que serve a vários tipos: aviso com as portarias, nada esco
 
 // ---------- Arquivos arrastados para a árvore do processo ----------
 const PROCESSO = 'paginas-sei/SEI - 23236.005567_2026-51.html' // aberto na unidade
-const ESCOLHER = 'paginas-sei/SEI-gerar-documento.html' // Incluir Documento (lista de tipos)
-const fs = require('fs')
-const path = require('path')
-const { isUtf8 } = require('buffer')
-const { SALVOS } = require('./ajudantes.js')
-
-// SEI de mentira para a inclusão (nada sai do navegador): "Incluir Documento", formulário do externo, envio do
-// arquivo e Salvar. r.salvos recebe os campos de cada Salvar; r.enviados, o nome de cada arquivo enviado.
-async function seiFalso (r) {
-  r.salvos = []
-  r.enviados = []
-  const pagina = rel => fs.readFileSync(path.join(SALVOS, rel), 'latin1')
-  // Páginas salvas pelo Firefox vêm em UTF-8 (o meta diz ISO-8859-1): o charset da resposta segue os bytes.
-  const html = texto => { const body = Buffer.from(texto, 'latin1'); return { status: 200, contentType: 'text/html; charset=' + (isUtf8(body) ? 'utf-8' : 'iso-8859-1'), body } }
-  await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_receber|documento_alterar_recebido|documento_upload_anexo)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
-    const pedido = rota.request()
-    const acao = new URL(pedido.url()).searchParams.get('acao')
-    if (acao === 'documento_escolher_tipo') return rota.fulfill(html(pagina(pedido.method() === 'GET' ? ESCOLHER : NOVO)))
-    // Alterar Documento Externo do documento em branco: o formulário salvo da Fatura, sem a linha do PDF que ela tinha.
-    if (acao === 'documento_alterar_recebido' && pedido.method() === 'GET') return rota.fulfill(html(pagina(EXISTENTE).replace(/(id="hdnAnexos"[^>]*value=")[^"]*/, '$1')))
-    if (acao === 'documento_upload_anexo') {
-      const nome = Buffer.from((pedido.postDataBuffer().toString('latin1').match(/filename="([^"]*)"/) || [])[1] || '', 'latin1').toString('utf8')
-      r.enviados.push(nome)
-      return rota.fulfill(html(`up${r.enviados.length}.pdf#${nome}#application/pdf#2000#${hoje()} 10:00:00`))
-    }
-    const campos = new URLSearchParams(pedido.postData() || '')
-    if (campos.get('hdnFlagDocumentoCadastro') === '2') {
-      if (r.demora) await new Promise(resolve => setTimeout(resolve, r.demora)) // SEI lento: dá tempo de clicar em "Parar"
-      r.salvos.push(Object.fromEntries(campos))
-      return rota.fulfill(html(`<a href="controlador.php?acao=procedimento_visualizar&id_procedimento=1&id_documento=${900000 + r.salvos.length}">ok</a>`))
-    }
-    // Troca de tipo: o SEI devolve o formulário com o tipo escolhido.
-    return rota.fulfill(html(pagina(NOVO).replace(/(id="hdnIdSerie"[^>]*value=")[^"]*/, '$1' + campos.get('selSerie'))))
-  })
-}
-
-// Solta arquivos ({ nome, tamanho }) no documento de um quadro, como o navegador faz ao arrastar do computador.
-// soltar: false = só passa por cima. Devolve o texto da área de soltar e se a extensão tomou o arquivo do navegador.
-async function soltar (quadro, arquivos, { soltar = true } = {}) {
-  await quadro.evaluate(({ lista, soltar }) => {
-    const dados = new DataTransfer()
-    for (const a of lista) dados.items.add(new File([new Uint8Array(a.tamanho || 2000)], a.nome, { type: 'application/pdf' }))
-    const alvo = document.body
-    const passou = new DragEvent('dragover', { dataTransfer: dados, bubbles: true, cancelable: true })
-    alvo.dispatchEvent(passou)
-    window.soltura = { area: (document.querySelector('[data-extensao-ifto="soltar"]') || {}).textContent || '', tomou: passou.defaultPrevented }
-    if (soltar) alvo.dispatchEvent(new DragEvent('drop', { dataTransfer: dados, bubbles: true, cancelable: true }))
-  }, { lista: arquivos, soltar })
-  return quadro.evaluate(() => window.soltura)
-}
-
-// Janela da extensão aberta (shadow DOM): texto, botões, e um item por arquivo (tipo, grupos da lista, Nome na Árvore).
-const lerJanela = pagina => pagina.evaluate(() => {
-  const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop()
-  if (!h) return null
-  const raiz = h.shadowRoot
-  return {
-    titulo: h.dataset.titulo,
-    texto: raiz.textContent,
-    botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => ({ texto: b.textContent.trim(), apagado: b.disabled })),
-    cartoes: [...raiz.querySelectorAll('.cartao')].map(c => {
-      const lista = c.querySelector('select')
-      return {
-        nome: c.querySelector('h2').textContent,
-        texto: c.textContent,
-        tipo: lista ? lista.value : null,
-        grupos: lista ? [...lista.querySelectorAll('optgroup')].map(g => g.label + ': ' + [...g.children].slice(0, 6).map(o => o.value).join(', ')) : [],
-        nomeArvore: (c.querySelector('input[type="text"]') || {}).value,
-        vermelho: !!c.querySelector('.aviso.vermelho')
-      }
-    })
-  }
-})
-// Ação na janela: clicar num botão pelo texto, escolher o tipo do cartão n, ou Enter no Nome na Árvore do cartão n.
-const naJanela = (pagina, acao) => pagina.evaluate(({ clicar, cartao, tipo, enter }) => {
-  const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
-  if (clicar) return [...raiz.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(clicar)).click()
-  const c = raiz.querySelectorAll('.cartao')[cartao]
-  if (tipo) { const l = c.querySelector('select'); l.value = tipo; l.dispatchEvent(new Event('change')) }
-  if (enter) c.querySelector('input[type="text"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
-}, acao)
 
 // Abre o processo, solta os arquivos na árvore e espera a lista de conferência.
 async function arrastarParaArvore (r, arquivos) {
@@ -218,8 +136,6 @@ async function arrastarParaArvore (r, arquivos) {
   for (let i = 0; i < 40 && !(janela && janela.cartoes.length); i++) { await pagina.waitForTimeout(150); janela = await lerJanela(pagina) }
   return { pagina, soltura, janela }
 }
-const comConsola = (r, x) => JSON.stringify(x) + ' Console: ' + r.consola.join(' | ')
-const esperar = async (pagina, condicao) => { for (let i = 0; i < 40 && !(await condicao()); i++) await pagina.waitForTimeout(150) }
 const ARVORE = [PROCESSO, ESCOLHER, NOVO]
 
 test('T171 – Arrastar arquivos para o processo: lista conferida, o grande fica de fora, inclusão Nato-digital e Público', { skip: faltam(...ARVORE) }, async () => {
@@ -324,8 +240,6 @@ async function abrirDocumento (r, id) {
   await pagina.waitForTimeout(1500)
   return { pagina, arvore, direita: () => pagina.frame('ifrConteudoVisualizacao') }
 }
-const aberto = pagina => new URL(pagina.frame('ifrConteudoVisualizacao').url()).searchParams.get('id_documento')
-const esperarJanela = async (pagina, titulo) => { let j = null; for (let i = 0; i < 30 && !(j && j.titulo === titulo); i++) { await pagina.waitForTimeout(150); j = await lerJanela(pagina) } return j }
 
 test('T213 T261 T303 – Soltar arquivo num documento externo em branco: confere, anexa só o arquivo, a mensagem some e abre esse documento', { skip: faltam(...DOC_BRANCO) }, async () => {
   const r = await abrirNavegador()
@@ -345,7 +259,7 @@ test('T213 T261 T303 – Soltar arquivo num documento externo em branco: confere
     // T303: abre à direita o documento que recebeu o arquivo (o SEI abriria o último da árvore).
     await esperar(pagina, () => r.consola.some(l => /abrir o documento incluído: \d+ aberto/.test(l)))
     assert.ok(r.consola.some(l => l.includes('abrir o documento incluído: ' + EM_BRANCO + ' aberto pelo link da árvore')), 'Console: ' + r.consola.join(' | '))
-    assert.equal(aberto(pagina), EM_BRANCO, 'outro documento aberto à direita')
+    assert.equal(documentoAberto(pagina), EM_BRANCO, 'outro documento aberto à direita')
     // T261: a mensagem "Pronto" some sozinha.
     const temMensagem = () => pagina.evaluate(() => !!document.querySelector('[data-extensao-ifto="mensagem"]'))
     for (let i = 0; i < 40 && await temMensagem(); i++) await pagina.waitForTimeout(200)
