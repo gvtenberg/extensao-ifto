@@ -234,7 +234,8 @@
   // v0.43.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
   // o amarelo de alerta, igual à "dica"; cores da lista única (comum/quadro.js: --pendente, --erro e as faixas).
   function avisarNoFormulario (documento, texto, nivel, marca) {
-    const destino = documento.getElementById('frmDocumentoCadastro')
+    // v0.43.2 (teste no navegador T217): o processo novo usa frmProcedimentoCadastro; sem ele o aviso do Público não aparecia.
+    const destino = documento.getElementById('frmDocumentoCadastro') || documento.getElementById('frmProcedimentoCadastro')
     if (!destino) return
     const amarelo = ['#FFF1D6', '#7A4B00']
     const cores = { feito: amarelo, dica: amarelo, erro: ['#FDE7E4', '#9B1C1C'] }[nivel] || amarelo

@@ -31,7 +31,7 @@ async function clicarNaBarra (pagina, padrao) {
   const ok = await pagina.evaluate(fonte => {
     const re = new RegExp(fonte)
     const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
+    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
     if (b) b.click()
     return Boolean(b)
   }, padrao.source)

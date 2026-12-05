@@ -2,6 +2,7 @@
 // faria. Saiu de documentos-pagamento.js na v0.10.0 para servir também ao SICAF automático.
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  const navegador = globalThis.browser || globalThis.chrome
   const { montarCorpo, trocarCampos } = ExtensaoIFTO.documentosPagamento
 
   // v0.27.1 (spec base-e-sei, etapa 3): o SEI pode estar lento ou fora do ar: tempo limite em cada pedido
@@ -333,7 +334,13 @@
     const pasta = numero && arvore.getElementById('anchorPASTA' + numero)
     console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na árvore aberta;', numero ? 'está na pasta ' + numero + (pasta ? ', que vou abrir' : ', mas não encontrei o link dela') : 'não encontrei a pasta dele', JSON.stringify({ pastas: Object.keys(pastas).length }))
     if (!pasta) return null
-    pasta.click()
+    // v0.43.2 (teste no navegador T427): no Chrome o clique no link "javascript:" da pasta é bloqueado; o fundo chama
+    // a função do SEI na página. No Firefox o clique funciona.
+    if (navegador.runtime.getURL('').startsWith('moz-extension:')) pasta.click()
+    else {
+      const resposta = await navegador.runtime.sendMessage({ tipo: 'abrirPastaSei', pasta: 'PASTA' + numero }).catch(erro => ({ erro: erro.message }))
+      console.log('Extensão IFTO: abrir o documento incluído: pedi ao SEI para abrir a pasta', numero, JSON.stringify(resposta))
+    }
     const fim = Date.now() + 15000
     while (Date.now() < fim) {
       await esperar(300)

@@ -1257,3 +1257,23 @@ E: A janela não pede o empenho: diz que o processo ainda não tem contrato liga
 ### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
 F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
 E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
+
+### T470 – Aviso do Público no processo novo (v0.43.2)
+F: Clique em "Iniciar Processo" e escolha um tipo de processo.
+E: "Público" já vem marcado e aparece o aviso amarelo para conferir antes de salvar.
+
+### T471 – Intervalo na lista de assinaturas pega documento feito no SEI (v0.43.2)
+F: Na lista de assinaturas, cole um intervalo "<número> a <número>" de um processo que tenha um ateste feito no SEI dentro desse intervalo (ex.: Ateste 3388648).
+E: O ateste entra na lista como um item.
+
+### T472 – Nota fiscal lida no Chrome (v0.43.2)
+F: No Chrome, num processo da CGOC com nota fiscal em PDF, clique no botão do SICAF na barra.
+E: A janela mostra as notas sem "Não consegui ler a nota" (o CNPJ e o valor são conferidos).
+
+### T473 – Documento numa pasta fechada abre no Chrome (v0.43.2)
+F: No Chrome, num processo com pastas, arraste um PDF para um documento em branco que fica numa pasta fechada da árvore.
+E: A pasta abre sozinha e o documento aparece à direita.
+
+### T474 – Barra IFTO móvel, com minimizar e fechar (v0.43.2)
+F: Num processo do SEI, arraste a caixinha IFTO do alto à direita pelo topo (onde está "IFTO") para outro lugar; depois clique em "–" e em "×".
+E: A caixinha vai para onde você soltar e fica lá; "–" deixa só o topo (clique de novo para abrir); "×" a fecha até recarregar a página.

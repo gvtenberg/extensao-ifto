@@ -91,7 +91,7 @@ async function barraNaCgoc (rel, config) {
       const alto = document.getElementById('navInfraBarraNavegacao')
       return {
         marca: (raiz.querySelector('.marca') || {}).textContent,
-        botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(ret),
+        botoes: [...raiz.querySelectorAll('.botoes button')].filter(b => b.checkVisibility()).map(ret),
         caixa: ret(raiz.querySelector('.barra')),
         fimDoAlto: alto ? alto.getBoundingClientRect().bottom : 0
       }

@@ -192,7 +192,7 @@ async function botoesDaBarra (pagina) {
   return pagina.evaluate(() => {
     const barra = document.querySelector('[data-extensao-ifto="barra"]')
     if (!barra || !barra.shadowRoot) return []
-    return [...barra.shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.replace(/\s+/g, ' ').trim())
+    return [...barra.shadowRoot.querySelectorAll('.botoes button')].filter(b => b.checkVisibility()).map(b => b.textContent.replace(/\s+/g, ' ').trim())
   })
 }
 
