@@ -48,7 +48,7 @@ None open.
 ## 6. Stages
 
 - [x] Stage 1 – Create `comum/recado-fundo.js` and its tests (fake `runtime`: answer, slow answer, no connection then answer, error thrown at once); switch `caixa-editor.js` and the other SEI editor-page files (`tabelas`, `digitacao`, `numeracao-edital`, `todos-os-estilos`, `documento-visualizar`); list in the chat the long-task messages (D4). Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and T212 tests).
-- [ ] Stage 2 – Other SEI pages: the pieces of the split `sicaf.js`, `compras-ifto`, `cnpj-selecionado`, `instrumento-cobranca`, `sei-pedidos`, `pdf-texto`. Test: same commands.
+- [x] Stage 2 – Other SEI pages: the pieces of the split `sicaf.js`, `compras-ifto`, `cnpj-selecionado`, `instrumento-cobranca`, `sei-pedidos`, `pdf-texto`. Test: same commands.
 - [ ] Stage 3 – Other sites: `sites/contratos/`, `sites/sicaf/consulta.js`, `sites/simples-nacional/consulta.js`, `sites/compras-ifto/ponte.js`, `sites/compras/aviso.js`, `comum/aviso-do-site.js`, with their injection lists. Test: same commands; `grep -rn "runtime.sendMessage" sites comum` finds only `comum/recado-fundo.js` and `comum/registro.js` (its own sending, `specs/mensagens-console.md`).
 
 ## 7. Manual tests

@@ -77,7 +77,8 @@ const SEM_USO_AQUI = new Set([
   'fundo/editor.js|sites/sei/editor-numeracao.js|numeracaoEdital', // regras() só em procurar/corrigir, depois de numeracaoPreparar (que injeta comum/numeracao-edital.js)
   'fundo/editor.js|comum/espacamento-documento.js|dataDocumento', // o editor só usa temEspacamento
   'fundo/editor.js|comum/espacamento-documento.js|conferirDocumento', // idem
-  'fundo/fundo.js|fundo/fundo.js|pdfTexto' // Chrome (importScripts): "lerPdf" é opcional; lá a página lê o PDF sozinha
+  'fundo/fundo.js|fundo/fundo.js|pdfTexto', // Chrome (importScripts): "lerPdf" é opcional; lá a página lê o PDF sozinha
+  'manifest.json|sites/sei/pdf-texto.js|recadoFundo' // v0.44.0: só a página do Firefox pede ao fundo; no fundo o PDF é lido ali mesmo
 ])
 // Nomes que cada arquivo cria (comum/ ou não, ex.: sites/sei/pdf-texto.js também cria pdfTexto).
 const criados = rel => new Set([

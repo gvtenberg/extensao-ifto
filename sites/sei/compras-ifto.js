@@ -256,7 +256,7 @@
   // Janela de andamento e resultado.
   async function criarESalvar ({ peca, html, tipo, lida, restrito, hipotese, hoje }) {
     // v0.42.1 (usuário, 03/12/2026): × para o fluxo: o fundo fecha a janela do editor e apaga a tarefa; depois de cada espera, confere andamento.cancelada.
-    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [], aoCancelar: () => navegador.runtime.sendMessage({ tipo: 'comprasCancelar' }).catch(() => null) })
+    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [], aoCancelar: () => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'comprasCancelar' }) })
     let criado
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
@@ -339,7 +339,8 @@
       const chave = String(idDocumento || '')
       const relogio = setTimeout(() => { esperandoEditor.delete(chave); resolver({ ok: false, erro: 'O editor do SEI demorou demais para responder.' }) }, 150000)
       esperandoEditor.set(chave, resultado => { clearTimeout(relogio); esperandoEditor.delete(chave); resolver(resultado) })
-      navegador.runtime.sendMessage({ tipo: 'comprasPreencher', urlEditor, idDocumento: chave, html }).then(resposta => {
+      // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha chega como { erro }.
+      globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'comprasPreencher', urlEditor, idDocumento: chave, html }).then(resposta => {
         if (!resposta || resposta.erro) { clearTimeout(relogio); esperandoEditor.delete(chave); rejeitar(new Error((resposta && resposta.erro) || 'A extensão não abriu o editor.')) }
       }, erro => { clearTimeout(relogio); esperandoEditor.delete(chave); rejeitar(erro) })
     })

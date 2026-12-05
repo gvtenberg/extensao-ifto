@@ -140,7 +140,7 @@
 
   // v0.41.0: mesma abertura da janela das notas (sites/sei/sicaf.js): aba aberta no clique, dados da nota guardados.
   // v0.41.2 (usuário, 03/12/2026): fechar uma janela daqui (×, Esc, Fechar ou Cancelar) para o fluxo do Instrumento de Cobrança.
-  const cancelarIc = () => navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+  const cancelarIc = () => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
   const abrirCadastro = (contrato, nota = null, lida = null) => ExtensaoIFTO.notasDoProcesso
     ? ExtensaoIFTO.notasDoProcesso.abrirCadastroIc(contrato, nota, lida)
     : window.open(regras.enderecoCadastro(contrato.id), '_blank')

@@ -35,7 +35,7 @@
     if (paginaDoFirefox) {
       // v0.37.0: vai como texto (base64): os bytes chegavam à parte de fundo presos à página e o pdf.js parava
       // em "Permission denied to access property constructor" (nenhum PDF do processo abria).
-      const resposta = await navegador.runtime.sendMessage({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) })
+      const resposta = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) }) // v0.44.0: comum/recado-fundo.js
       if (!resposta || typeof resposta.texto !== 'string') throw new Error((resposta && resposta.erro) || 'Sem resposta da extensão.')
       return { texto: resposta.texto, itens: resposta.itens || [] }
     }

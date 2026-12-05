@@ -107,7 +107,8 @@
   // processo (lerAteste, textoDoDocumento, comPastasAnteriores) é criada mais abaixo: vai embrulhada.
   partes.cnpj = ExtensaoIFTO.sicafCnpj.criar({ regras, janela, unidade, criar, opcoes: () => opcoes, partes, oQueDos, lerAteste: doc => lerAteste(doc), textoDoDocumento: doc => textoDoDocumento(doc), comPastasAnteriores: lida => comPastasAnteriores(lida), arvoreDoTrecho, jaNoProcesso })
 
-  const pedirAoFundo = recado => navegador.runtime.sendMessage(recado).catch(() => null)
+  // v0.44.0 (spec juntar-pedir-ao-fundo): envio de comum/recado-fundo.js; a falha continua chegando como null.
+  const pedirAoFundo = ExtensaoIFTO.recadoFundo.pedirOuNada
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 4): busca no SICAF, Simples e TCU em sicaf-busca.js.
   partes.busca = ExtensaoIFTO.sicafBusca.criar({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo })

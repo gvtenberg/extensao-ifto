@@ -52,7 +52,7 @@
     botao.addEventListener('mousedown', evento => evento.preventDefault())
     botao.addEventListener('click', () => {
       esconder()
-      navegador.runtime.sendMessage({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() })
+      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() }) // v0.44.0: comum/recado-fundo.js
     })
     caixa.append(botao)
     const topo = Math.min(retangulo.bottom + 6, window.innerHeight - 34)

@@ -338,7 +338,7 @@
     // a função do SEI na página. No Firefox o clique funciona.
     if (navegador.runtime.getURL('').startsWith('moz-extension:')) pasta.click()
     else {
-      const resposta = await navegador.runtime.sendMessage({ tipo: 'abrirPastaSei', pasta: 'PASTA' + numero }).catch(erro => ({ erro: erro.message }))
+      const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'abrirPastaSei', pasta: 'PASTA' + numero }) // v0.44.0: comum/recado-fundo.js
       console.log('Extensão IFTO: abrir o documento incluído: pedi ao SEI para abrir a pasta', numero, JSON.stringify(resposta))
     }
     const fim = Date.now() + 15000
