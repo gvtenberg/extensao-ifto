@@ -274,7 +274,10 @@
     // v0.31.3 (T195): "Could not establish connection" = a parte de fundo da extensão não estava pronta (ou a
     // extensão foi atualizada com o editor aberto): tenta de novo uma vez e, se falhar, explica em palavras simples.
     const semConexao = erro => /establish connection|Receiving end|context invalidated/i.test(erro.message || '')
-    const enviar = () => navegador.runtime.sendMessage({ ...extras, tipo })
+    // v0.43.2 (T212): no Chrome, com a extensão recarregada, sendMessage dá erro na hora (não devolve promessa).
+    const enviar = () => {
+      try { return Promise.resolve(navegador.runtime.sendMessage({ ...extras, tipo })) } catch (erro) { return Promise.reject(erro) }
+    }
     const pedido = enviar().catch(erro => {
       if (!semConexao(erro)) return { ok: false, erro: erro.message }
       return new Promise(resolve => setTimeout(resolve, 1500)).then(enviar).catch(e => ({

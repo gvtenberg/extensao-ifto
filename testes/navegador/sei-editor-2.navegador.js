@@ -369,9 +369,9 @@ test('T203 – "Apagar todos os dados" com o editor aberto para o salvamento aut
 })
 
 // Por último: recarrega a extensão (o fundo deste navegador deixa de existir).
-// No Chromium, depois de recarregar, runtime.sendMessage dá erro na hora (não devolve promessa rejeitada): o .catch
-// de pedirAoFundo não pega e nada aparece ao lado do Salvar.
-test('T212 – extensão recarregada com o editor aberto: erro explicado, sem inglês', { skip: faltam(DESPACHO), todo: 'bug: sites/sei/caixa-editor.js pedirAoFundo: sendMessage com a extensão recarregada lança erro síncrono (Extension context invalidated); o aviso de erro não aparece' }, async () => {
+// No Chromium, depois de recarregar, runtime.sendMessage dá erro na hora (não devolve promessa rejeitada): v0.43.2,
+// pedirAoFundo pega esse erro também.
+test('T212 – extensão recarregada com o editor aberto: erro explicado, sem inglês', { skip: faltam(DESPACHO) }, async () => {
   await configurar(r, { salvamentoAutomatico: true })
   const p = await abrirEditor(DESPACHO, ID_DESPACHO)
   try {
@@ -479,7 +479,8 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
   await seiSalvaEditor()
   r.seiGuarda = true
   let p = await abrirEditor(DESPACHO, ID_DESPACHO)
-  const comEstilo = async () => (await conteudo(p)).txaEditor_839?.match(/<p[^>]*>[^<]*/g)?.some(x => x.includes(trecho) && /class="Item_nivel_2_Edital"/.test(x))
+  // O bloco <style> do CSS ★ pode estar dentro do parágrafo, antes do texto: sai antes de procurar o texto.
+  const comEstilo = async () => (await conteudo(p)).txaEditor_839?.replace(/<style[\s\S]*?<\/style>/g, '').match(/<p[^>]*>[^<]*/g)?.some(x => x.includes(trecho) && /class="Item_nivel_2_Edital"/.test(x))
   try {
     if (escreverAntes) await escrever(p, trecho, 'txaEditor_839')
     await p.keyboard.press('Escape')
@@ -516,9 +517,9 @@ test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e a
   } finally { await p.close(); r.seiGuarda = false; guardadoNoSei.clear() }
 })
 
-// O SEI entrega o texto com entidades (&aacute;, &#x2013;); textoSimples (comum/todos-os-estilos.js) só decodifica
-// &#NNN; decimal: o parágrafo com acento ou travessão não é achado e perde o estilo ★ ao abrir de novo.
-test('T181 T188 – estilo ★ num parágrafo com acentos continua ao abrir de novo', { skip: faltam(DESPACHO), todo: 'bug: comum/todos-os-estilos.js textoSimples não decodifica &aacute; nem &#x2013; (initialData do SEI); o estilo ★ some ao abrir de novo' }, async () => {
+// O SEI entrega o texto com entidades (&aacute;, &#x2013;) e o bloco <style> do CSS ★ dentro do parágrafo: v0.43.2,
+// textoSimples (comum/todos-os-estilos.js) decodifica as entidades e tira o bloco, e o parágrafo é achado.
+test('T181 T188 – estilo ★ num parágrafo com acentos continua ao abrir de novo', { skip: faltam(DESPACHO) }, async () => {
   const { p, voltou } = await estiloDepoisDeAbrir('Encaminhamos o processo epigrafado')
   try { assert.ok(voltou, 'estilo perdido ao abrir de novo') } finally { await p.close(); r.seiGuarda = false; guardadoNoSei.clear() }
 })

@@ -306,7 +306,7 @@ E: O aviso da data aparece do mesmo jeito, na página do documento e no editor.
 
 ### T154 – Parar antes de assinar com a data errada (v0.26.9) (Crítico)
 F: Com a data de mês errado, clique em "Assinar Documento" na barra do SEI; depois abra o editor e clique em "Assinar".
-E: Antes de assinar aparece "Este documento tem um erro. Assinar mesmo assim?" com a data errada; "Não, corrigir antes" abre o editor. Só o zero na frente do dia não para a assinatura.
+E: Antes de assinar aparece "Este documento tem uma possível divergência. Assinar mesmo assim?" com a data errada; "Não, corrigir antes" abre o editor. A data de hoje com o mês em maiúscula não para a assinatura.
 
 ### T155 – Documento assinado não tem aviso de data (v0.26.9)
 F: Abra um documento já assinado que tenha a data de outro mês.
@@ -1233,7 +1233,7 @@ F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão d
 E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…" aparece no topo, no centro da página. A janela "Cadastro preenchido" continua embaixo, à esquerda.
 
 ### T477 – "Assinar mesmo assim?": × e Esc só fecham (v0.43.2)
-F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc).
+F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc). Repita no Bloco de assinatura e na lista de assinaturas.
 E: A pergunta fecha, o documento não é assinado e o editor não abre. Só "Não, corrigir antes" abre o editor.
 
 ## Testes que passaram

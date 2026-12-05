@@ -194,7 +194,7 @@ test('T411 – "Desfazer remoção de linhas em branco no cabeçalho" devolve as
   } finally { await r.fechar() }
 })
 
-test('T411 – "Desfazer" com o espaçamento automático ligado (documento com espaçamento antigo)', { skip: faltam(MINUTA_EDITAL), todo: 'bug: o espaçamento automático regrava o <style> no cabeçalho depois da remoção; desfazerVaziasDoCabecalho (fundo/editor.js) acha o cabeçalho "alterado depois" e não desfaz' }, async () => {
+test('T411 – "Desfazer" com o espaçamento automático ligado (documento com espaçamento antigo)', { skip: faltam(MINUTA_EDITAL) }, async () => {
   const r = await abrirNavegador()
   try {
     const { pagina, tiradas } = await abrirComVazias(r)

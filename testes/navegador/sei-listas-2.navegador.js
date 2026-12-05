@@ -594,7 +594,7 @@ async function blocoCom (r, doc) {
 // O "assinar" do SEI (acaoAssinar, acaoAssinaturaMultipla) só anota, no mundo da página.
 const anotarAssinar = pagina => pagina.evaluate(() => { window.cliques = []; window.acaoAssinar = id => window.cliques.push(id); window.acaoAssinaturaMultipla = () => window.cliques.push('varios') })
 
-test('T145 T146 – Bloco de assinatura: ícone e botão "Assinar" perguntam com a lista dos documentos com divergência; "Não" não assina; bloco sem divergência assina direto', { skip: faltam(BLOCOS, DOCS_BLOCO, CAPA_ERRADA, ASSINADO) }, async () => {
+test('T145 T146 T477 – Bloco de assinatura: ícone e botão "Assinar" perguntam com a lista dos documentos com divergência; "Não", Esc e × não assinam; bloco sem divergência assina direto', { skip: faltam(BLOCOS, DOCS_BLOCO, CAPA_ERRADA, ASSINADO) }, async () => {
   const r = await abrirNavegador()
   try {
     await blocoCom(r, CAPA_ERRADA)
@@ -608,6 +608,23 @@ test('T145 T146 – Bloco de assinatura: ícone e botão "Assinar" perguntam com
     assert.ok(p, 'sem a pergunta no ícone do documento. Console: ' + r.consola.join(' | '))
     assert.match(p.texto, /Este documento do bloco tem possíveis divergências\. Assinar mesmo assim\?/)
     assert.match(p.texto, /Documento \d+: Número do processo: o documento está no processo 23236\.023326\/2026-94, mas o texto diz 23236\.016968\/2026-37\./)
+    // T477: o Esc e o × só fecham a pergunta, sem assinar.
+    await dentro.keyboard.press('Escape')
+    await dentro.waitForTimeout(300)
+    assert.equal(await pergunta(dentro), null, 'o Esc não fechou a pergunta')
+    assert.deepEqual(await dentro.evaluate(() => window.cliques), [], 'o Esc assinou')
+    await dentro.locator('a[onclick*="acaoAssinar(\'3533633-173213\')"]').first().click()
+    p = null
+    for (let i = 0; i < 30 && !p; i++) { await dentro.waitForTimeout(200); p = await pergunta(dentro) }
+    assert.ok(p, 'a pergunta não voltou depois do Esc')
+    await clicarNaPergunta(dentro, '×')
+    await dentro.waitForTimeout(300)
+    assert.equal(await pergunta(dentro), null, 'o × não fechou a pergunta')
+    assert.deepEqual(await dentro.evaluate(() => window.cliques), [], 'o × assinou')
+    await dentro.locator('a[onclick*="acaoAssinar(\'3533633-173213\')"]').first().click()
+    p = null
+    for (let i = 0; i < 30 && !p; i++) { await dentro.waitForTimeout(200); p = await pergunta(dentro) }
+    assert.ok(p, 'a pergunta não voltou depois do ×')
     await clicarNaPergunta(dentro, 'Não, corrigir antes')
     await dentro.waitForTimeout(300)
     assert.deepEqual(await dentro.evaluate(() => window.cliques), [], '"Não" assinou')
