@@ -85,6 +85,7 @@
         "sites/sei/sicaf-inclusao.js",
         "sites/sei/sicaf-busca.js",
         "sites/sei/sicaf-cnpj.js",
+        "sites/sei/conferir-incluidos.js",
         "sites/sei/menu-documento.js",
         "sites/sei/duplicar-documento.js",
         "sites/sei/lista-assinaturas.js",

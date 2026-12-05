@@ -139,3 +139,22 @@ test('ehCgoc usa a unidade da CGOC de comum/sei.js', () => {
   assert.equal(ehCgoc('GLIC/GAC/DAP/PAL/REI/IFTO'), false)
   assert.equal(ehCgoc(''), false)
 })
+
+test('v0.46.0: documentosIncluidos dá os documentos da inclusão na ordem da árvore', () => {
+  const { documentosIncluidos } = require('../comum/sei.js')
+  // só novos (salvos nulos ou sem link): ordem da árvore
+  assert.deepEqual(documentosIncluidos([null, { id: '' }], ['5'], ['5', '9', '7']), ['9', '7'])
+  // ordem da árvore diferente da ordem do número interno
+  assert.deepEqual(documentosIncluidos([{ id: '7', link: 'x' }, { id: '9', link: 'y' }], ['5'], ['5', '9', '7']), ['9', '7'])
+  // novo mais existente que recebeu arquivo
+  assert.deepEqual(documentosIncluidos([{ id: '5', alterado: true, link: 'x' }, { id: '8', link: 'y' }], ['5'], ['5', '8']), ['5', '8'])
+  assert.deepEqual(documentosIncluidos([{ id: '5' }, null], ['5'], ['5', '8']), ['5', '8'])
+  // link de documento antigo, sem ter sido alterado: fora
+  assert.deepEqual(documentosIncluidos([{ id: '5', link: 'x' }, { id: '8', link: 'y' }], ['5'], ['5', '8', '9']), ['8', '9'])
+  // salvo que a árvore ainda não mostra (pasta fechada) vai no fim
+  assert.deepEqual(documentosIncluidos([{ id: '20', link: 'x' }, { id: '8', link: 'y' }], ['5'], ['5', '8']), ['8', '20'])
+  // um só = a chamadora não abre janela; nada incluído = vazio
+  assert.deepEqual(documentosIncluidos([{ id: '8', link: 'y' }], ['5'], ['5', '8']), ['8'])
+  assert.deepEqual(documentosIncluidos([], ['5'], ['5']), [])
+  assert.deepEqual(documentosIncluidos(undefined, undefined, undefined), [])
+})

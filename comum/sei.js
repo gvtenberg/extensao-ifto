@@ -94,6 +94,25 @@
     return novo ? { id: novo } : null
   }
 
+  // v0.46.0 (spec conferir-incluidos): documentos que entraram numa inclusão, na ordem da árvore nova, para a janela de
+  // conferência. salvos: resultados guardados (podem ser null ou sem link); antes: ids da árvore antes; depois: ids da
+  // árvore nova, na ordem dela. Entram: os novos da árvore, os salvos com id que são novos e os existentes que receberam
+  // arquivo (alterado ou sem link). Fora: link de documento antigo que não foi alterado (o SEI devolve o que estava aberto).
+  function documentosIncluidos (salvos, antes, depois) {
+    const jaTinha = new Set((antes || []).map(String))
+    const noSei = (depois || []).map(String)
+    const entram = new Set(noSei.filter(id => !jaTinha.has(id)))
+    const guardados = []
+    for (const salvo of salvos || []) {
+      if (!salvo || !Number(salvo.id)) continue
+      const id = String(salvo.id)
+      if (!jaTinha.has(id) || salvo.alterado || !salvo.link) { entram.add(id); guardados.push(id) }
+    }
+    const naArvore = noSei.filter(id => entram.has(id))
+    // O que o SEI não mostra ainda (pasta fechada) vai no fim, na ordem em que foi salvo.
+    return [...naArvore, ...guardados.filter(id => !naArvore.includes(id)).filter((id, i, todos) => todos.indexOf(id) === i)]
+  }
+
   function lerArvore (textoDoScript) {
     const texto = textoDoScript || ''
     const nos = {}
@@ -287,7 +306,7 @@
   // v0.43.3 (spec juntar-ajudas, D1): agora em comum/ajudas.js; sei.esperar, sei.escapar e sei.doisDigitos continuam.
   const { esperar, doisDigitos, escapar } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
-  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
+  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

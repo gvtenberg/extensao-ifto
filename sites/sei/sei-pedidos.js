@@ -269,7 +269,9 @@
   // sem procurar na árvore. O link do SEI já abre a pasta e escolhe o documento; se a página dele não abrir à
   // direita, clica no nome na árvore (espera o SEI terminar a escolha que ele mesmo faz, 300 ms depois).
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
-  async function abrirIncluido (lida, salvos) {
+  // v0.46.0 (spec conferir-incluidos): com 2 ou mais documentos e a opção ligada, abre também a janela de conferência
+  // (comum a todo caminho que inclui vários). naoConferir(): o fluxo que chamou desistiu (ex.: Folha de Encaminhamento).
+  async function abrirIncluido (lida, salvos, { naoConferir } = {}) {
     const quadro = document.getElementById('ifrArvore')
     let velha = null
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
@@ -288,7 +290,31 @@
     console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
     if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null), !peloLink)
+    let arvoreNova = null
+    let aberto = null
+    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => {
+      arvoreNova = nova
+      aberto = primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null)
+      return aberto
+    }, !peloLink)
+    if (arvoreNova) await conferirIncluidos(lida, salvos, antes, arvoreNova, aberto, naoConferir)
+  }
+
+  // v0.46.0: janela "Conferir os documentos incluídos" (sites/sei/conferir-incluidos.js).
+  async function conferirIncluidos (lida, salvos, antes, arvoreNova, aberto, naoConferir) {
+    const ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, arvoreNova.documentos.map(doc => doc.id))
+    if (ids.length < 2 || !ExtensaoIFTO.conferirIncluidos) return
+    const opcoes = await ExtensaoIFTO.configuracoes.lerConfiguracoes()
+    if (!opcoes.conferirIncluidos) { console.log('Extensão IFTO: conferir incluídos: desligado nas configurações.'); return }
+    if (naoConferir && naoConferir()) { console.log('Extensão IFTO: conferir incluídos: não abri a janela (o fluxo já seguiu para outro passo).'); return }
+    const quadro = document.getElementById('ifrArvore')
+    const nomeDe = id => { const doc = arvoreAberta()?.documentos.find(item => String(item.id) === String(id)); return doc ? doc.rotulo : '' }
+    ExtensaoIFTO.conferirIncluidos.abrir({
+      ids,
+      nomeDe,
+      jaAberto: aberto && aberto.id,
+      abrirDocumento: id => abrirNaArvoreNova(quadro, null, lida.idProcesso, () => ({ id: String(id) }), true)
+    })
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.
@@ -451,7 +477,7 @@
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
-    const andamento = { parar: false }
+    const andamento = { parar: false, semConferir: false }
     const incluidos = []
     const salvos = []
     const progresso = criar('p', { textContent: 'Incluindo…' })
@@ -468,7 +494,7 @@
     } catch (falha) {
       erro = falha
     }
-    if (incluidos.length) abrirIncluido(lida, salvos).catch(() => {})
+    if (incluidos.length) abrirIncluido(lida, salvos, { naoConferir: () => andamento.semConferir }).catch(() => {})
     const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.documentosPagamento.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
@@ -478,7 +504,7 @@
       aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
-        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { j.fechar(); passoFolha.abrir() } }
+        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() } }
       ])
       return
     }

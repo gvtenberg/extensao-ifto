@@ -95,3 +95,7 @@ test('comPadroes mantém ligada a opção gravada com o nome antigo (copiaAutoma
   assert.equal(comPadroes({ copiaAutomatica: true, salvamentoAutomatico: false }).salvamentoAutomatico, false)
   assert.equal('copiaAutomatica' in comPadroes({ copiaAutomatica: true }), false)
 })
+
+test('v0.46.0: conferir os documentos incluídos vem ligado', () => {
+  assert.equal(PADROES.conferirIncluidos, true)
+})

@@ -1472,6 +1472,30 @@
 },
 "T468": {
 "etapa": 5
+},
+"T500": {
+"etapa": 3
+},
+"T501": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "inclusão do Sicaf com PDFs buscados em sites externos e a Folha no editor"
+},
+"T502": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "clique em Parar no meio de uma inclusão real"
+},
+"T503": {
+"etapa": 3
+},
+"T504": {
+"etapa": 3
+},
+"T505": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "sair do processo no SEI real"
 }
 }
 }
