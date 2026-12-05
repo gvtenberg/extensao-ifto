@@ -7,7 +7,7 @@ F: No SEI, clique em "Lista de assinaturas" (canto superior direito), cole a sua
 E: O painel fica à direita da barra de botões do processo, mostra "1/28", o processo, o documento e o comentário; cada clique abre o documento certo (ou o processo, quando a linha não tem documento). Comente se a busca do SEI não abrir o documento.
 ### T14 – Linhas não reconhecidas (v0.2.0)
 F: Clique em "Limpar lista", cole a lista com uma linha errada (ex.: "23236.0214/2026-95") e clique em "Conferir e começar".
-E: A linha errada aparece em vermelho; dá para corrigir ou "Começar só com as reconhecidas".
+E: A linha errada aparece em vermelho; dá para corrigir ou "Começar só com as N reconhecidas".
 ### T15 – Mover o painel e guardar a lista (v0.2.0)
 F: Arraste o painel pela barra de cima, vá até o item 3, feche o Firefox, abra de novo e entre no SEI. Depois clique em "Lugar padrão".
 E: O painel volta no lugar em que você o deixou e no item 3; "Lugar padrão" o devolve ao canto direito.
@@ -405,7 +405,7 @@ E: O aviso mostra a hora em que foi salvo; depois de restaurar aparece "Conferid
 F: Depois de restaurar uma versão salva, clique em "Desfazer (voltar ao texto de antes)".
 E: O texto que o SEI tinha volta ao editor e o aviso com "Restaurar esta versão" aparece de novo.
 ### T196 – Cópia apagada ao salvar e ao descartar (v0.31.0)
-F: Escreva, espere 30 segundos, clique em Salvar; em outro documento com versão salva, abra de novo e clique em "Descartar esta versão".
+F: Escreva, espere 30 segundos, clique em Salvar; em outro documento com versão salva, abra de novo e clique em "Descartar versão salva".
 E: Depois de salvar aparece "Salvo no SEI hoje às… A versão deste computador foi apagada."; ao descartar, a extensão pede confirmação e, ao abrir o documento de novo, não há aviso.
 ### T197 – Documento salvo depois da cópia (v0.31.0)
 F: Abra o documento em duas janelas do editor; na segunda, escreva algo, espere 30 s e feche sem salvar; na primeira, mude outra coisa e salve; abra de novo.
@@ -584,7 +584,7 @@ E: Nos dois casos não aparece "Remover Formatação da AGU".
 ## Correções da rodada de testes de 26/11 (v0.37.0)
 > Entre no SEI com a extensão na versão 0.37.0 e use documentos de teste não assinados da sua unidade.
 ### T295 – Linha depois da última pessoa que assina e sem espaço duplo (v0.37.0)
-F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar as linhas em branco", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
+F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar linhas em branco perto de quem assina", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
 E: Fica uma linha em branco antes do primeiro nome e outra depois de "Ordenador de despesa" (antes do rodapé). Nenhum lugar fica com dois espaços, e ao abrir de novo a extensão não muda nada.
 ### T296 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
 F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir cabeçalho".
@@ -707,7 +707,7 @@ E: Ligada: a barra mostra "1 nota sem Instrumento de Cobrança – Buscar". Desl
 F: No mesmo processo, clique no aviso da barra.
 E: Na janela das notas, só a caixa "Instrumento de Cobrança" vem marcada; SICAF, Simples e TCU vêm desmarcadas. O botão diz "Buscar Instrumento de Cobrança de 1 empresa (1 nota)".
 ### T334 – PDF do Instrumento de Cobrança no Anexo (v0.40.0) (Crítico)
-F: Com o contrato salvo para o processo (T330), clique em "Buscar Instrumento de Cobrança". Se o Contratos.gov.br pedir, entre com o gov.br. Na janela final, clique em "Ver o PDF" e depois em "Incluir no processo".
+F: Com o contrato salvo para o processo (T330), clique em "Instrumento de Cobrança" na barra e, na janela, no botão verde de buscar ("… Instrumento de Cobrança de 1 empresa (1 nota)"). Se o Contratos.gov.br pedir, entre com o gov.br. Na janela final, clique em "Ver o PDF" e depois em "Incluir no processo".
 E: A aba do Contratos.gov.br abre, mostra o aviso da extensão e fecha sozinha. A janela mostra o número, a situação e o valor do Instrumento; o PDF tem os dados da página "Visualizar". Depois de incluir, o Anexo que já estava no processo ganha o PDF e continua com o mesmo nome (nenhum Anexo novo).
 ### T335 – Buscar de novo um SICAF que já está no processo (v0.40.0)
 F: Num processo com nota que já tem Sicaf e Consulta, mas sem Instrumento de Cobrança, abra a janela das notas, marque também "SICAF" e clique no botão.
