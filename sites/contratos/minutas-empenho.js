@@ -22,7 +22,7 @@
   }, 'Minutas de empenho')
   const { mostrar, aviso } = q
   const parado = () => q.parado
-  const log = (...partes) => console.log('Extensão IFTO: minutas de empenho:', ...partes)
+  const log = globalThis.ExtensaoIFTO.registro.criar('minutas de empenho') // v0.44.0 (spec mensagens-console)
 
   function renovarPendente (mudanca) { return regras.renovarPendente(navegador, mudanca) } // v0.43.2: versão comum
   async function voltarALista (mudanca = {}) {

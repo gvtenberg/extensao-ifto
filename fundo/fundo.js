@@ -51,6 +51,8 @@ function tratarRecado (recado, remetente) {
   const aba = remetente.tab
   switch (recado.tipo) {
     case 'sicafCnpj': return levarParaOSei({ ...recado, valido: regras.cnpjValido(recado.cnpj) }, aba)
+    // v0.44.0 (spec mensagens-console, etapa 1): linha de uma página para o diagnóstico (comum/registro.js).
+    case 'registroLinha': globalThis.ExtensaoIFTO.registro.guardar(recado.linha); return
     case 'sicafPermissao': return temPermissao().then(sim => ({ permitido: sim }))
     // v0.43.2 (teste no navegador T427): o Chrome bloqueia o clique da extensão no link "javascript:" da pasta da
     // árvore; a função do próprio SEI (abrirFecharPasta) é chamada na página, no quadro da árvore.

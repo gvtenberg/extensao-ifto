@@ -6,8 +6,8 @@
   const regras = raiz.ExtensaoIFTO.instrumentoCobranca
   const navegador = raiz.browser || raiz.chrome
   const UG = regras.UG_CAMPUS
-  const log = (...partes) => console.log('Extensão IFTO: unidade descentralizada:', ...partes)
-  const avisar = (...partes) => console.warn('Extensão IFTO: unidade descentralizada:', ...partes)
+  const log = raiz.ExtensaoIFTO.registro.criar('unidade descentralizada') // v0.44.0 (spec mensagens-console)
+  const avisar = log.erro
   const pediuEntrada = url => /\/login\b/.test(String(url || ''))
   async function ler (endereco, opcoes = {}) {
     // v0.43.0 (usuário, 03/12/2026): "Unidades Descentralizadas" e a busca de unidades só existem em

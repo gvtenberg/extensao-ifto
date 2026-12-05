@@ -33,7 +33,7 @@
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!sei.funcaoLigada(opcoes, 'ordensBancarias', unidade)) return
 
-  const log = (...partes) => console.log('Extensão IFTO: Ordens Bancárias:', ...partes)
+  const log = ExtensaoIFTO.registro.criar('Ordens Bancárias') // v0.44.0 (spec mensagens-console): também guarda a linha
   const avisoLog = (...partes) => console.warn('Extensão IFTO: Ordens Bancárias:', ...partes)
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
 

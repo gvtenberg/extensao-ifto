@@ -8,7 +8,7 @@
   const navegador = globalThis.browser || globalThis.chrome
   const { trocaUasgPendente: nota } = await navegador.storage.local.get('trocaUasgPendente')
   if (!nota || nota.modo !== 'formulario' || nota.etapa === 'concluida') return
-  const log = (...partes) => console.log('Extensão IFTO: Mudar UG:', ...partes)
+  const log = globalThis.ExtensaoIFTO.registro.criar('Mudar UG') // v0.44.0 (spec mensagens-console)
   if (!uasgs.notaValida(nota)) { await navegador.storage.local.remove('trocaUasgPendente'); log('nota antiga, apagada'); return }
 
   const noMudarUg = location.pathname.startsWith('/mudar-ug')

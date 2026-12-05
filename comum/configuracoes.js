@@ -117,6 +117,8 @@
     ordensBancarias: 'automatica',
     ordensBancariasSemConfirmar: false,
     ordensBancariasConcluir: false,
+    // v0.44.0 (spec mensagens-console, R6): botões "Copiar diagnóstico" e "Apagar diagnóstico" na janela do ícone.
+    diagnostico: false,
     unidades: Object.freeze([])
   })
 

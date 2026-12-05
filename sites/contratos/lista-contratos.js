@@ -28,10 +28,10 @@
   }, 'Procurando no Contratos.gov.br')
   const { mostrar, aviso } = q
   const parado = () => q.parado
-  const log = (...partes) => console.log('Extensão IFTO: contratos, trocar UASG:', ...partes)
+  const log = globalThis.ExtensaoIFTO.registro.criar('contratos, trocar UASG') // v0.44.0 (spec mensagens-console)
   // v0.45.0 (F15): nota de material = procura o empenho do ateste (contrato do tipo Empenho), não o CNPJ.
   const empenho = regras.empenhoPendente(icProcessoPendente)
-  const logEmpenho = (...partes) => console.log('Extensão IFTO: contrato do tipo Empenho:', ...partes)
+  const logEmpenho = globalThis.ExtensaoIFTO.registro.criar('contrato do tipo Empenho')
 
   // v0.43.0: colunas achadas pelo título (a coluna "Unidade Gestora Origem do Contrato", quando aparece, fica antes
   // de "Fornecedor" e empurra as outras); sem o título, as posições de antes (1 = número, 2 = fornecedor).

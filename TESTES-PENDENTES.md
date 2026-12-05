@@ -1303,3 +1303,7 @@ E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.
 ### T484 – Pagamento rápido continua igual depois da divisão do SICAF (v0.44.0)
 F: Na CGOC, num processo de pagamento, selecione o CNPJ de uma nota, busque SICAF e Simples, abra "Notas sem SICAF", inclua os documentos no SEI e veja o Instrumento de Cobrança (já cadastrado ou para cadastrar).
 E: Tudo funciona como antes, sem erro no console (F12).
+
+### T485 – Copiar diagnóstico (v0.44.0)
+F: Nas configurações, em "Avançado", ligue "Mostrar botão Copiar diagnóstico". Use Ordens Bancárias ou "Mudar UG" no Contratos.gov.br. Clique no ícone da extensão, em "Copiar diagnóstico", e cole num bloco de notas. Depois clique em "Apagar diagnóstico" e copie de novo.
+E: O texto colado começa com a versão e o navegador e tem linhas com hora e site do que a extensão fez. Depois de apagar, só a primeira linha. Com a opção desligada, os dois botões não aparecem.
