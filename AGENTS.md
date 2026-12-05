@@ -68,7 +68,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Commands
 
-- `npm test` · `npm run conferir` · `npm run conferir-md` (size and index of the `.md` files) · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
+- `npm test` · `npm run conferir` · `npm run conferir-md` (size and index of the `.md` files) · `npm run rodar-sei` (the user's way to test before the merge) · `npm run testar-navegador` (saved pages in Chromium, every stage) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
 - `ferramentas-de-teste/` (local test and reference files) and keys/passwords (`.env.local`, GitHub secrets) **never go into git**. Never remove lines from `.gitignore` without permission.
 
 ## How it works (decided)

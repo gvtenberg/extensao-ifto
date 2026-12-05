@@ -12,9 +12,11 @@
     "conferir-md": "node scripts/conferir-md.js",
     "empacotar-chrome": "node scripts/empacotar-chrome.js",
     "empacotar": "web-ext build --overwrite-dest --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md",
-    "conferir-cores": "node scripts/conferir-cores.js --rigoroso"
+    "conferir-cores": "node scripts/conferir-cores.js --rigoroso",
+    "testar-navegador": "node --test --test-concurrency=2 --test-reporter=spec \"testes/navegador/**/*.navegador.js\""
   },
   "devDependencies": {
+    "playwright": "^1.65.2",
     "web-ext": "^10.8.0"
   }
 }

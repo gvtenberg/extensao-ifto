@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** in progress
 - **Requested on:** 05/12/2026 · **Deadline or priority:** after the current round (user suspects new bugs slip in)
 - **Planned version:** none (only `testes/`, `scripts/`, `package*.json` and docs: no version, see `AGENTS.md` "Version and git")
 
@@ -47,7 +47,7 @@ None open. Answered on 05/12/2026:
 
 ## 6. Stages
 
-- [ ] Stage 1 – Base: install Playwright + Chromium (devDependency), `npm run testar-navegador`, helpers (extension loaded, `page.route` serving saved files for `sei.ifto.edu.br/...`, everything else blocked, writes caught and recorded), short output, skip when `ferramentas-de-teste/` is missing. One first test: the extension's buttons appear on a saved SEI process page. Test: the command passes, and fails when the button code is broken on purpose.
+- [x] Stage 1 – Base: install Playwright + Chromium (devDependency), `npm run testar-navegador`, helpers (extension loaded, `page.route` serving saved files for `sei.ifto.edu.br/...`, everything else blocked, writes caught and recorded), short output, skip when `ferramentas-de-teste/` is missing. One first test: the extension's buttons appear on a saved SEI process page. Test: the command passes, and fails when the button code is broken on purpose.
 - [ ] Stage 2 – Inventory: script reads `TESTES-PENDENTES.md` and the GitHub cards (read only, `gh`) and writes `docs/testes-automaticos.md`: each test → automatable (subject, saved page) / missing page / not coded yet (no test) / manual only (why: only what truly cannot be automated). Ends with the list of pages for the user to save. Stages 3+ are refined from this list.
 - [ ] Stage 3 – SEI tree and process (base-e-sei, include buttons, drag onto tree, external document).
 - [ ] Stage 4 – SEI editor (auto-save, spacing, formatting, printing, duplicate document).
