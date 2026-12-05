@@ -6,6 +6,7 @@
 //   node scripts/inventario-testes.js            totais por situação e por etapa
 //   node scripts/inventario-testes.js lista [situação|etapa]   uma linha por teste: número, situação, etapa, título
 //   node scripts/inventario-testes.js md         reescreve as tabelas de docs/testes-automaticos.md
+//   node scripts/inventario-testes.js texto T12 T30 …   o que fazer (F) e o que deve acontecer (E) de cada teste
 'use strict'
 const fs = require('fs')
 const path = require('path')
@@ -14,9 +15,9 @@ const { execFileSync } = require('child_process')
 const raiz = path.join(__dirname, '..')
 const [modo = 'totais', filtro] = process.argv.slice(2)
 
-function cartoes () {
+function cartoes (campos = 'title,state') {
   try {
-    const json = execFileSync('gh', ['issue', 'list', '--state', 'all', '--label', 'teste', '--limit', '2000', '--json', 'title,state'], { cwd: raiz, encoding: 'utf8', timeout: 30000 })
+    const json = execFileSync('gh', ['issue', 'list', '--state', 'all', '--label', 'teste', '--limit', '2000', '--json', campos], { cwd: raiz, encoding: 'utf8', timeout: 30000 })
     return JSON.parse(json)
   } catch (e) { console.error('Não consegui ler os cartões do GitHub (gh): ' + e.message.split('\n')[0]); return [] }
 }
@@ -49,6 +50,29 @@ function automatizados () {
     }
   }
   return nums
+}
+
+// Texto de cada teste pedido: do TESTES-PENDENTES.md ou, se já saiu de lá, do cartão (uma leitura só do GitHub).
+if (modo === 'texto') {
+  const pedidos = process.argv.slice(3)
+  const linhas = fs.readFileSync(path.join(raiz, 'TESTES-PENDENTES.md'), 'utf8').split('\n')
+  const faltam = []
+  for (const n of pedidos) {
+    const i = linhas.findIndex(l => new RegExp(`^### ${n}\\s*[–-]`).test(l))
+    if (i < 0) { faltam.push(n); continue }
+    let fim = i + 1
+    while (fim < linhas.length && !/^#/.test(linhas[fim])) fim++
+    console.log(linhas.slice(i, fim).filter(l => l.trim()).join('\n'))
+  }
+  if (faltam.length) {
+    for (const c of cartoes('title,body')) {
+      const n = (c.title.match(/^([TP]\d+)/) || [])[1]
+      if (!faltam.includes(n)) continue
+      const campo = r => ((c.body || '').match(r) || [])[1] || ''
+      console.log('### ' + c.title + ' [cartão]\nF: ' + campo(/\*\*O que fazer:\*\*\s*([^\n]*)/) + '\nE: ' + campo(/\*\*O que deve acontecer:\*\*\s*([^\n]*)/))
+    }
+  }
+  process.exit(0)
 }
 
 const mapa = JSON.parse(fs.readFileSync(path.join(raiz, 'testes', 'navegador', 'mapa-testes.json'), 'utf8'))

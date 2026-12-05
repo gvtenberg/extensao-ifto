@@ -67,6 +67,9 @@ const LIMPAR_SOBRAS = `document.addEventListener('DOMContentLoaded', () => {
 }, { capture: true, once: true })`
 
 async function abrirNavegador () {
+  // Pedidos do fundo da extensão (service worker) também passam pela rota do teste; e, se algo escapar,
+  // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
+  process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
   const pastaExtensao = path.join(raiz, 'web-ext-artifacts', 'teste-navegador', 'extensao')
   montarPasta(pastaExtensao)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'extensao-ifto-perfil-'))
@@ -74,15 +77,18 @@ async function abrirNavegador () {
     channel: 'chromium',
     headless: true,
     viewport: { width: 1400, height: 900 },
-    args: [`--disable-extensions-except=${pastaExtensao}`, `--load-extension=${pastaExtensao}`]
+    args: [`--disable-extensions-except=${pastaExtensao}`, `--load-extension=${pastaExtensao}`, '--host-resolver-rules=MAP * ~NOTFOUND']
   })
-  const r = { contexto, pedidos: [], bloqueados: [], consola: [], soltos: new Map() }
+  const r = { contexto, pedidos: [], bloqueados: [], consola: [], soltos: new Map(), arquivos: new Map() }
   await contexto.addInitScript(LIMPAR_SOBRAS)
   await contexto.route('**/*', rota => responder(rota, r))
   let [fundo] = contexto.serviceWorkers()
   if (!fundo) fundo = await contexto.waitForEvent('serviceworker')
   r.fundo = fundo
   r.extensaoId = new URL(fundo.url()).host
+  // Ao instalar, o fundo grava as configurações padrão; esperar isso, senão ele apaga o que o teste mudou.
+  for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(res => setTimeout(res, 100))
+  await new Promise(res => setTimeout(res, 300))
   r.fechar = async () => { await contexto.close(); fs.rmSync(perfil, { recursive: true, force: true }) }
   return r
 }
@@ -97,6 +103,12 @@ async function responder (rota, r) {
     const arq = path.join(SALVOS, rel)
     if (!fs.existsSync(arq)) return rota.fulfill({ status: 404, body: '' })
     return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(arq) })
+  }
+  // Arquivo de um documento da árvore (PDF da nota etc.), pelo id do documento ou do anexo.
+  const arquivo = r.arquivos.get(url.searchParams.get('id_anexo')) || r.arquivos.get(url.searchParams.get('id_documento'))
+  if (arquivo && /download_anexo|documento_visualizar/.test(url.searchParams.get('acao') || '')) {
+    r.pedidos.push({ metodo: pedido.method(), acao: url.searchParams.get('acao'), url: pedido.url(), arquivo })
+    return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(path.join(SALVOS, arquivo)) })
   }
   let rel = url.searchParams.get('salvo')
   const acao = url.searchParams.get('acao')
@@ -113,8 +125,25 @@ async function responder (rota, r) {
 
 // Abre uma página salva do SEI como se fosse o endereço "acao" do SEI. Quadros com nome são trocados;
 // os soltos são guardados para quando a página os pedir pelo endereço original.
-async function abrirSei (r, rel, { acao = 'procedimento_trabalhar' } = {}) {
+// arquivos: { 'nome na árvore': 'notas-fiscais/x.pdf' }: o PDF que o SEI devolveria para esse documento.
+function idsNaArvore (rel, nome) {
+  for (const q of [rel, ...quadrosSoltos(rel)]) {
+    const html = fs.readFileSync(path.join(SALVOS, q), 'latin1')
+    for (const m of html.matchAll(/Nos\[(\d+)\]\s*=\s*new infraArvoreNo\(([^;]*)\);/g)) {
+      if (!m[2].includes(nome)) continue
+      const ids = [(m[2].match(/"DOCUMENTO"\s*,\s*"(\d+)"/) || [])[1]]
+      const src = html.match(new RegExp(`Nos\\[${m[1]}\\]\\.src\\s*=\\s*'[^']*id_anexo=(\\d+)`))
+      if (src) ids.push(src[1])
+      return ids.filter(Boolean)
+    }
+  }
+  throw new Error('documento não encontrado na árvore salva: ' + nome)
+}
+
+async function abrirSei (r, rel, { acao = 'procedimento_trabalhar', arquivos = {} } = {}) {
   r.soltos.clear()
+  r.arquivos.clear()
+  for (const [nome, arq] of Object.entries(arquivos)) for (const id of idsNaArvore(rel, nome)) r.arquivos.set(id, arq)
   const html = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
   const citados = new Set()
   reescrever(html, rel, citados)
@@ -153,4 +182,21 @@ async function itensDaExtensao (pagina) {
   return lista
 }
 
-module.exports = { abrirNavegador, abrirSei, esperarEmQuadro, itensDaExtensao, existe, faltam, SALVOS }
+// Botões visíveis da barra da extensão (no alto à direita da página principal).
+async function botoesDaBarra (pagina) {
+  return pagina.evaluate(() => {
+    const barra = document.querySelector('[data-extensao-ifto="barra"]')
+    if (!barra || !barra.shadowRoot) return []
+    return [...barra.shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.replace(/\s+/g, ' ').trim())
+  })
+}
+
+// Muda configurações da extensão (storage.local "configuracoes") antes de abrir a página.
+async function configurar (r, valores) {
+  await r.fundo.evaluate(async v => {
+    const { configuracoes = {} } = await chrome.storage.local.get('configuracoes')
+    await chrome.storage.local.set({ configuracoes: { ...configuracoes, ...v } })
+  }, valores)
+}
+
+module.exports = { botoesDaBarra, configurar, abrirNavegador, abrirSei, esperarEmQuadro, itensDaExtensao, existe, faltam, SALVOS }

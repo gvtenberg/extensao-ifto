@@ -14,7 +14,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Browser tests (`specs/testes-no-navegador.md`, 05/12/2026):** ready to code, no open decisions. Playwright + Chromium with the extension on the saved pages; `npm run testar-navegador`; as many cards as possible (only what truly needs the real world stays manual); SEI first. Next: `/etapa testes-no-navegador 1` (Sonnet).
+- **Browser tests (`specs/testes-no-navegador.md`, 05/12/2026):** stages 1–2 done (05/12/2026, `npm run testar-navegador`, map in `testes-automaticos.md`); stage 3 started (T30, T225, T462 automated). Playwright + Chromium with the extension on the saved pages; `npm run testar-navegador`; as many cards as possible (only what truly needs the real world stays manual); SEI first. Next: go on with stage 3 (`node scripts/inventario-testes.js lista 3`).
 - **Review leftovers (04/12/2026, Opus review):** `valorDaNota` gives the single ateste value to every note when the ateste has several notes and one value (a test requires it; ask the user); `*://*/*` in `optional_host_permissions` (landscape printing) could be limited.
 - **Instrumento de Cobrança (`specs/instrumento-cobranca.md` + `instrumento-cobranca-site.md`):** stages done and published up to v0.42.0. Open decisions: D34 (splitting the value among a contract's items), D35 (Tipo Lista), D19–D20 (substitutivos), D29 to test, D11 postponed. Chat on this subject in Portuguese.
 - **`specs/empenho-substitutivo.md`** (after the IC; draft); **remind the user of the pages listed in its section 5**.
