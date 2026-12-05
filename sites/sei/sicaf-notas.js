@@ -1,0 +1,351 @@
+// v0.44.0 (spec dividir-sicaf-sei, etapa 1): parte de sites/sei/sicaf.js, só movida (mesmo comportamento).
+// Notas sem SICAF: clique no botão, leitura e conferência das notas com o ateste, janela das notas e preparo
+// do cadastro do Instrumento de Cobrança (pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura).
+// sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
+globalThis.ExtensaoIFTO.sicafNotas = {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, opcoes, comIc, guardarPacote, escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
+    // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
+    let ocupado = false
+    async function clicou () {
+      if (ocupado) return
+      ocupado = true
+      try {
+        const resultado = await analisar()
+        const pendentes = resultado ? resultado.situacao.pendentes : []
+        if (!pendentes.length) { window.alert(`Este processo não tem notas sem SICAF ou Simples${comIc() ? ' (ou sem Instrumento de Cobrança)' : ''} depois da última Folha de Encaminhamento.`); return }
+        const conferidas = []
+        for (let posicao = 0; posicao < pendentes.length; posicao++) {
+          escreverNoBotao(`Lendo notas (${posicao + 1}/${pendentes.length})…`)
+          conferidas.push(await conferir(pendentes[posicao]))
+        }
+        janelaDasNotas(conferidas, resultado)
+      } catch (erro) {
+        window.alert('Não consegui ler as notas do processo: ' + erro.message)
+      } finally {
+        ocupado = false
+        atualizarDepois()
+      }
+    }
+
+    // Texto do PDF da nota (vazio se for imagem) conferido com o ateste.
+    // v0.17.3: nota que não abriu tem aviso próprio (antes aparecia como "imagem"); o motivo vai para o console.
+    async function conferir (nota) {
+      let texto = ''
+      let naoLeu = false
+      try {
+        texto = await textoDoDocumento(nota)
+      } catch (erro) {
+        naoLeu = true
+        console.warn('Extensão IFTO: não consegui ler a nota', nota.sei || nota.id, '-', erro && erro.message)
+      }
+      const resultado = regras.conferirNota(texto, nota.ateste, { naoLeu })
+      return { ...nota, ...resultado, cnpjEscolhido: resultado.cnpj }
+    }
+
+    // v0.41.0 (etapa 4a, spec instrumento-cobranca-preencher): dados da nota para o cadastro do Instrumento de Cobrança
+    // e se a empresa é optante (Consulta Simples Nacional do processo; sem ela, o texto da nota). Só leitura.
+    // v0.43.0 (usuário, 04/12/2026): com várias notas no ateste, só o valor desta (antes iam todos e nenhum servia).
+    function valoresDoAteste (nota) {
+      if (!nota.ateste) return []
+      const desta = regras.valorDaNota(nota.ateste, nota)
+      return desta ? [desta] : nota.ateste.valores
+    }
+    async function lerDadosDaNota (nota, lida) {
+      const { texto, itens } = await leituraDoDocumento(nota)
+      // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
+      if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
+      const dados = regrasIc.lerNotaParaIc(texto, itens)
+      // v0.47.2: qual valor foi lido (o bruto, sem os impostos, vale antes do total da fatura).
+      console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- número', dados.numero || '?', ', valor', dados.valor || '?', dados.origemDoValor === 'bruto' ? '(Bruto s/imp., antes dos impostos)' : '(total da nota)')
+      const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || '')
+      // v0.41.2 (usuário, 03/12/2026): primeiro a Consulta do Simples Nacional desta busca (ainda não incluída no SEI).
+      let textoConsulta = nota.consultaDaBusca ? await pdfTexto.textoDoPdf(nota.consultaDaBusca).catch(() => '') : ''
+      if (regrasIc.optanteDaConsulta(textoConsulta)) {
+        return { motivoConsulta: '', ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) }) }
+      }
+      textoConsulta = ''
+      // v0.41.0 (correção, 02/12/2026): a Consulta que a extensão inclui fica logo depois da nota e do ateste; procura
+      // depois da própria nota (o CNPJ confirma a empresa). A árvore lida antes da inclusão não a tem: sem nenhuma,
+      // lê a árvore de novo no SEI. Diz por que a Consulta não serviu (antes só "não encontrei na Consulta").
+      // Correção (02/12/2026): nota sem id na árvore ou Consulta fora do trecho: tenta as outras Consultas (regras.consultasDaNota).
+      let achadas = regras.consultasDaNota(lida.documentos, nota)
+      if (!achadas.depois.length) achadas = regras.consultasDaNota(await arvoreDoSei(lida).catch(() => lida.documentos), nota)
+      // v0.42.1 (correção, usuário 03/12/2026, processo 23236.023830/2025-11): nota e Consulta numa pasta fechada (a
+      // aberta só tinha a Consulta de outra empresa): abre as pastas de antes (até 2), como o CNPJ selecionado já faz.
+      if (!achadas.depois.length) {
+        const completa = await comPastasAnteriores(lida)
+        if (completa.documentos.length > lida.documentos.length) {
+          console.info('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '- a nota não está na pasta aberta: procurando nas pastas de antes')
+          achadas = regras.consultasDaNota(completa.documentos, nota)
+        }
+      }
+      const consultas = [...achadas.depois, ...achadas.outras].slice(0, 6)
+      let motivoConsulta = consultas.length ? '' : 'não há documento "Consulta" com PDF na árvore'
+      if (!raiz) motivoConsulta = 'não li o CNPJ da nota para achar a Consulta dela'
+      for (const doc of raiz ? consultas : []) {
+        const cnpjs = await cnpjsDoDocumento(doc)
+        if (cnpjs && cnpjs.some(cnpj => regras.raizDoCnpj(cnpj) === raiz)) {
+          textoConsulta = await textoDoDocumento(doc).catch(() => '')
+          motivoConsulta = regrasIc.optanteDaConsulta(textoConsulta) ? '' : `não encontrei "Situação no Simples Nacional" no texto de "${doc.rotulo}"`
+          break
+        }
+        motivoConsulta = cnpjs === null ? `não consegui ler o PDF de "${doc.rotulo}"`
+          : !cnpjs.length ? `não encontrei CNPJ no texto de "${doc.rotulo}" (PDF só com imagem?)`
+            : `o CNPJ de "${doc.rotulo}" é diferente do da nota`
+      }
+      if (motivoConsulta) console.warn('Extensão IFTO: Consulta do Simples Nacional da nota', nota.numeroIc || nota.numero || '?', '-', motivoConsulta, { nota: nota.id, sei: nota.sei, depoisDaNota: achadas.depois.map(doc => doc.rotulo), outras: achadas.outras.map(doc => doc.rotulo) })
+      return { motivoConsulta, ...regrasIc.resumoDaNota(dados, regrasIc.optanteDoPagamento(textoConsulta, texto), { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) }) }
+    }
+
+    // Documentos da árvore lidos agora no SEI (a da tela pode ser de antes da inclusão de documentos). Só a árvore
+    // como o SEI a abre (a última pasta), nunca todas as pastas: há processos com quase 100 volumes (usuário, 02/12/2026).
+    async function arvoreDoSei (lida) {
+      const quadro = document.getElementById('ifrArvore')
+      const endereco = quadro && quadro.getAttribute('src')
+      if (!endereco) return lida.documentos
+      const nova = ExtensaoIFTO.sei.lerArvore((await seiPedidos.pedir(endereco)).html)
+      return nova.idProcesso === lida.idProcesso ? nova.documentos : lida.documentos
+    }
+
+    // v0.41.0 (etapas 4b e 4c): tudo o que o cadastro do Instrumento de Cobrança precisa, com o PDF da nota (F1, F5–F8).
+    // Dt. Recebimento = dia em que o ateste foi assinado (decidido em 02/12/2026). null = nota de modelo desconhecido.
+    // Cada passo tem o seu motivo de erro (aparece na tela do site e no console); o que não der para ler fica de fora
+    // e a tela marca o campo para a pessoa preencher. Sem o texto da nota, usa o nome dela no SEI e o ateste.
+    async function pacoteDoCadastro (nota, lida, contrato) {
+      const avisos = []
+      const passo = async (nome, fazer) => {
+        try { return await fazer() } catch (erro) {
+          console.warn(`Extensão IFTO: Instrumento de Cobrança, passo "${nome}" da nota ${nota.numeroIc || nota.numero || '?'}:`, erro)
+          avisos.push(`${nome}: ${(erro && erro.message) || erro}`)
+          return null
+        }
+      }
+      // v0.43.0 (correção, 04/12/2026): nota achada logo antes do ateste porque o nome dela no SEI tem outro número.
+      if (nota.nomeComOutroNumero) avisos.push(`achar a nota pelo número do ateste (${nota.numeroIc}): usei "${nota.nomeComOutroNumero}", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste`)
+      let lido = await passo('ler o texto da nota', () => lerDadosDaNota(nota, lida))
+      if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
+      if (!lido || !lido.nota.modelo) {
+        // v0.43.0 (usuário, 04/12/2026): PDF só com imagem tem aviso próprio; o optante lido na Consulta não se perde.
+        const semTexto = lido && !String(await textoDoDocumento(nota).catch(() => '') || '').trim()
+        if (lido) avisos.push(semTexto ? 'ler o texto da nota: o PDF da nota é só imagem (sem texto); data de emissão, mês e produtos vão à mão' : 'ler o texto da nota: não reconheci o modelo (NFS-e, NF-e/DANFE ou Fatura)')
+        lido = regrasIc.resumoDaNota(regrasIc.notaPeloSei(nota), lido && lido.optante ? lido.optante : { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) })
+      }
+      const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
+      const empenho = regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
+      const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
+      // v0.47.0 (spec ic-produtos-da-nota, etapa 2, D1–D2): nota de material: produtos do DANFE (mesma leitura do PDF,
+      // já guardada) para uma linha do item por produto; contrato do tipo Empenho fica como antes.
+      const material = Boolean(nota.ateste && nota.ateste.material)
+      const tipoEmpenho = material && regrasIc.contratoTipoEmpenho(contrato)
+      let produtos = null
+      if (material) {
+        const leitura = await passo('ler os produtos da nota', () => leituraDoDocumento(nota))
+        produtos = leitura ? regrasIc.produtosDaNota(leitura.itens) : []
+        console.log(`Extensão IFTO: Instrumento de Cobrança, nota de material ${nota.numeroIc || nota.numero || '?'}: ${produtos.length} produto(s) lido(s) do DANFE${produtos.length ? ' – ' + produtos.map(produto => `${produto.quantidade} × ${produto.unitario} = ${produto.total}${produto.desconto && produto.desconto !== '0,00' ? ' (desconto ' + produto.desconto + ')' : ''}`).join('; ') : ''}; contrato ${tipoEmpenho ? 'do tipo Empenho (uma linha, como antes)' : 'comum (uma linha por produto)'}`)
+      }
+      const pacote = regrasIc.montarPacote({
+        material,
+        tipoEmpenho,
+        produtos,
+        processo: lida.numero,
+        contratoId: contrato.id,
+        nota: lido.nota,
+        optante: lido.optante,
+        empenho,
+        recebimento: nota.ateste ? nota.ateste.data : '',
+        tipoLista: contrato.tipoLista,
+        arquivo: base64 ? { base64, nome: `Nota_${lido.nota.numero || 'fiscal'}.pdf` } : null
+      })
+      if (!pacote) throw new Error(`faltou o número do processo (${lida.numero || 'vazio'}) ou o ID do contrato`)
+      pacote.avisos = avisos
+      return pacote
+    }
+    // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela
+    // mostra o motivo em vez de ficar em branco sem dizer nada.
+    async function cadastrarNoEmpenho (nota, contrato, aba) {
+      console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc, 'no contrato do tipo Empenho', contrato.contrato, '(ID', contrato.id + ')')
+      let pacote = null
+      let motivo = ''
+      try {
+        const lida = await arvoreDoTrecho()
+        if (!lida) throw new Error('não consegui ler a árvore do processo')
+        pacote = await pacoteDoCadastro(nota, lida, { ...contrato, viaEmpenho: true })
+      } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
+      if (pacote) await guardarPacote(pacote)
+      await avisarAbertura(contrato.id, motivo)
+      const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, aba })
+      console.log('Extensão IFTO: Instrumento de Cobrança: cadastro do contrato do tipo Empenho', resposta && resposta.ok ? 'aberto' : 'não abriu', resposta || '')
+    }
+    async function avisarAbertura (contratoId, motivo) {
+      await navegador.storage.local.set({ icAbrindo: { id: String(contratoId), quando: Date.now(), motivo: motivo || '' } })
+    }
+
+    // Janela com cada nota: CNPJ (ou escolha), avisos vermelhos e amarelos. Vermelho pede um segundo clique.
+    // v0.18.5 (pedido de 18/11/2026): com mais de uma nota, cada uma tem "Consultar esta nota", todas marcadas;
+    // a nota desmarcada (ex.: cancelada) não ganha Sicaf, Consulta nem Anexo. A escolha não fica guardada.
+    function janelaDasNotas (notas, resultado) {
+      // v0.29.3 (T160, T173): a caixa de marcar aparece sempre, até com uma nota só, para ficar claro que dá
+      // para tirar uma nota da busca.
+      for (const nota of notas) if (nota.marcada === undefined) nota.marcada = true
+      const marcadas = () => notas.filter(nota => nota.marcada)
+      const alerta = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.' })
+      // v0.40.0 (D15): CNPJ ou valor diferente pede duas confirmações; os outros vermelhos, uma.
+      let confirmouVermelho = 0
+      let aberta = null
+      // v0.38.0 (usuário, 27/11/2026): o que incluir. SICAF, Simples e Instrumento de Cobrança vêm marcados
+      // (servem a quase todo processo); a escolha fica ao voltar para esta janela.
+      // v0.40.0 (D44): cada caixa começa marcada só quando falta o documento em alguma nota; marcar uma que começou
+      // desmarcada busca e inclui de novo (forcarSicaf, forcarSimples).
+      // D43: caixas guardadas para o processo (as outras começam desmarcadas).
+      const processo = resultado.lida ? resultado.lida.numero : ''
+      const salvas = regras.caixasDoProcesso(opcoes().caixasPorProcesso, processo)
+      if (!notas.escolhas) {
+        const temTcu = Boolean(resultado.lida) && regras.trechoPendente(resultado.lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu')
+        notas.escolhas = regras.caixasIniciais(notas, { salvas, temTcu, comIc: comIc() })
+        notas.inicio = { ...notas.escolhas }
+        notas.tocadas = []
+      }
+      const escolhas = notas.escolhas
+      const oQueMarcado = () => ({ ...escolhas, icNoSite: comIc(), forcarSicaf: escolhas.sicaf && !notas.inicio.sicaf, forcarSimples: escolhas.simples && !notas.inicio.simples, forcarTcu: escolhas.tcu && !notas.inicio.tcu })
+      // v0.40.0 (usuário, 01/12/2026): guarda sozinho a escolha deste processo no clique de buscar (sem caixa).
+      const guardarAsCaixas = async () => {
+        const guardar = regras.caixasParaGuardar(escolhas, notas.tocadas, salvas)
+        if (!processo || (!guardar && !salvas)) return
+        const atuais = await configuracoes.lerConfiguracoes()
+        atuais.caixasPorProcesso = regras.guardarCaixas(atuais.caixasPorProcesso, processo, guardar)
+        await configuracoes.gravarConfiguracoes(atuais)
+      }
+      const algumaEscolha = () => Object.values(escolhas).some(Boolean)
+      const textoDoBotao = () => marcadas().length ? regras.textoDaBusca(marcadas(), oQueMarcado()) : BUSCAR.tudo
+      const aoMarcar = () => {
+        confirmouVermelho = 0
+        alerta.hidden = true
+        const botao = aberta && aberta.botoes[1]
+        // v0.40.0 (usuário, 01/12/2026): as 4 caixas desmarcadas = botão de buscar cinza, com o que fazer.
+        if (botao) { botao.textContent = algumaEscolha() ? textoDoBotao() : 'Ligue pelo menos um documento'; botao.className = algumaEscolha() ? 'acao principal' : 'acao'; botao.disabled = !marcadas().length || !algumaEscolha() }
+      }
+      // v0.41.1 (usuário, 02/12/2026): caixas de marcar iguais às da janela do CNPJ selecionado (antes, botões de ligar e
+      // desligar, de 01/12/2026): as janelas da extensão ficam parecidas (docs/padrao-visual.md).
+      const OPCOES = ['sicaf', 'simples', 'tcu', 'anexo'].map(chave => [chave, regras.NOMES_DOCUMENTOS_CNPJ[chave === 'anexo' ? 'ic' : chave]])
+      // v0.40.0 (usuário, 01/12/2026): avisa quando os botões vieram da escolha guardada (some ao mudar um botão).
+      const guardado = criar('p', { className: 'guardado', textContent: 'Guardado para este processo', hidden: !salvas || notas.tocadas.length > 0 })
+      const caixas = criar('div', { className: 'caixas' }, [criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }), ...OPCOES.map(([chave, nome]) => {
+        const caixa = criar('input', { type: 'checkbox', checked: Boolean(escolhas[chave]) })
+        caixa.addEventListener('change', () => {
+          escolhas[chave] = caixa.checked
+          if (!notas.tocadas.includes(chave)) notas.tocadas.push(chave)
+          guardado.hidden = true
+          aoMarcar()
+        })
+        return criar('label', { className: 'escolha' }, [caixa, ' ' + nome])
+      })])
+      const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
+      aberta = janela.abrir({
+        titulo: regras.textoDoAviso(notas, { comIc: comIc() }),
+        conteudo: [
+          caixas,
+          guardado,
+          criar('p', { className: 'apoio', textContent: 'Notas depois da última Folha de Encaminhamento, conferidas com o ateste. Desmarque a nota que não deve entrar na busca (por exemplo, uma nota cancelada).' }),
+          ...cartoes,
+          alerta
+        ],
+        botoes: [
+          { texto: 'Cancelar', aoClicar: j => j.fechar() },
+          {
+            texto: textoDoBotao(),
+            tipo: 'principal',
+            aoClicar: j => {
+              const escolhidas = marcadas()
+              if (!escolhidas.length || !algumaEscolha()) return
+              const semCnpj = escolhidas.filter(nota => !regras.cnpjValido(nota.cnpjEscolhido))
+              if (semCnpj.length) {
+                alerta.hidden = false
+                alerta.textContent = 'Escolha ou digite o CNPJ do fornecedor da nota ' + semCnpj.map(nota => nota.numero || '?').join(', ') + '.'
+                return
+              }
+              const vermelhos = escolhidas.flatMap(nota => nota.avisos.filter(aviso => aviso.nivel === 'vermelho').map(aviso => `Nota ${nota.numero || '?'}: ${aviso.texto}`))
+              if (confirmouVermelho < regras.confirmacoesNecessarias(escolhidas.flatMap(nota => nota.avisos))) {
+                confirmouVermelho++
+                alerta.hidden = false
+                alerta.textContent = confirmouVermelho === 1
+                  ? 'Há diferenças em vermelho. Confira a nota e o ateste antes de continuar.'
+                  : 'Confirme de novo: CNPJ ou valor diferente pode registrar o pagamento errado. ' + vermelhos.join(' ')
+                j.botoes[1].textContent = confirmouVermelho === 1 ? 'Continuar mesmo assim' : 'Sim, continuar mesmo assim'
+                j.botoes[1].className = 'acao perigo'
+                return
+              }
+              const grupos = regras.agruparPorFornecedor(escolhidas.map(nota => ({ ...nota, cnpj: nota.cnpjEscolhido })))
+              guardarAsCaixas().catch(erro => console.warn('[extensão IFTO] Não consegui guardar as caixas:', erro.message))
+              buscarFornecedores(grupos, resultado, j, () => janelaDasNotas(notas, resultado), oQueMarcado())
+            }
+          }
+        ]
+      })
+      aoMarcar()
+    }
+
+    function cartaoDaNota (nota, { cnpjsComSicaf, raizesComConsulta }, aoMarcar) {
+      // v0.29.3 (T160): título sem o número SEI (fica na dica do "Ver a nota") e o CNPJ numa linha só.
+      const titulo = `Nota ${nota.numero || '?'} – ${nota.fornecedor || 'fornecedor'}`
+      // v0.26.10 (pedido de 19/11/2026, T76): cartão compacto (caixa de marcar na linha do título) para caberem
+      // umas 10 notas sem rolar; um clique em qualquer parte livre do cartão marca ou desmarca a nota.
+      const cabeca = [criar('h2', { textContent: titulo }), botaoVerNota(nota)]
+      const partes = [criar('div', { className: 'linha' }, cabeca)]
+      // v0.41.1 (usuário, 02/12/2026): nota em lista simples, sem moldura, como as notas da janela do CNPJ selecionado.
+      const cartao = criar('div', { className: 'cartao compacto lista' })
+      if (aoMarcar) {
+        const marca = criar('input', { type: 'checkbox', className: 'marcar', checked: nota.marcada, title: 'Marcada: entra na busca. Desmarcada: fica de fora.' })
+        const mudar = () => { nota.marcada = marca.checked; cartao.classList.toggle('desmarcada', !marca.checked); aoMarcar() }
+        marca.addEventListener('change', mudar)
+        cartao.classList.toggle('desmarcada', !nota.marcada)
+        cartao.classList.add('clicavel')
+        cartao.addEventListener('click', evento => {
+          if (evento.target.closest('input, button, label, a, select, textarea')) return
+          marca.checked = !marca.checked
+          mudar()
+        })
+        // v0.31.1 (T186): a linha do título já foi montada; a caixa entra nela (antes ia só para a lista e não aparecia).
+        partes[0].prepend(marca)
+      }
+      if (nota.escolher) {
+        const nome = 'cnpj-' + nota.id
+        // v0.18.5: ao voltar à janela, o CNPJ digitado antes continua no campo.
+        const digitado = nota.cnpjEscolhido && !nota.opcoes.includes(nota.cnpjEscolhido)
+        const outro = criar('input', { type: 'text', placeholder: nota.opcoes.length ? 'outro CNPJ' : 'digite ou cole o CNPJ', value: digitado ? regras.formatarCnpj(nota.cnpjEscolhido) : '' })
+        const opcoes = nota.opcoes.map(cnpj => {
+          const marca = criar('input', { type: 'radio', name: nome, value: cnpj, checked: cnpj === nota.cnpjEscolhido })
+          marca.addEventListener('change', () => { if (marca.checked) { nota.cnpjEscolhido = cnpj; outro.value = '' } })
+          const origem = cnpj === (nota.ateste && nota.ateste.cnpj) && cnpj !== nota.cnpj ? 'do ateste' : 'da nota'
+          return criar('label', { className: 'escolha' }, [marca, `${regras.formatarCnpj(cnpj)} (${origem})`])
+        })
+        outro.addEventListener('input', () => {
+          outro.value = regras.mascaraCnpj(outro.value)
+          const achado = regras.cnpjDaSelecao(outro.value)
+          nota.cnpjEscolhido = achado && achado.valido ? achado.cnpj : null
+          for (const marca of opcoes.map(rotulo => rotulo.firstChild)) marca.checked = false
+        })
+        partes.push(criar('div', { className: 'linha cnpj' }, ['CNPJ:', ...opcoes, outro]))
+      } else {
+        partes.push(criar('p', { className: 'detalhe', textContent: 'CNPJ: ' + regras.formatarCnpj(nota.cnpj) }))
+      }
+      for (const aviso of nota.avisos) partes.push(criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
+      if (nota.cnpj && cnpjsComSicaf.has(nota.cnpj)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
+      if (nota.cnpj && raizesComConsulta.has(regras.raizDoCnpj(nota.cnpj))) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem a Consulta do Simples Nacional neste trecho do processo.' }))
+      cartao.append(...partes)
+      return cartao
+    }
+
+    // v0.17.3: "Ver a nota" abre a nota ao lado da árvore, como o clique na árvore (a janela não tampa mais o SEI).
+    function botaoVerNota (nota) {
+      const botao = criar('button', { type: 'button', className: 'pequeno', textContent: 'Ver a nota', title: nota.sei ? `Abrir a nota (SEI ${nota.sei})` : 'Abrir a nota' })
+      botao.addEventListener('click', () => {
+        let ancora = null
+        try { ancora = quadroArvore.contentDocument.getElementById('anchor' + nota.id) } catch (erro) { /* árvore fechada */ }
+        if (ancora) ancora.click()
+        else window.open(nota.link, '_blank', 'noopener')
+      })
+      return botao
+    }
+    return { clicou, conferir, lerDadosDaNota, pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura }
+  }
+}
