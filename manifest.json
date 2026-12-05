@@ -79,6 +79,7 @@
         "sites/sei/sicaf-janela.js",
         "sites/sei/sicaf-notas.js",
         "sites/sei/sicaf-ic.js",
+        "sites/sei/sicaf-inclusao.js",
         "sites/sei/menu-documento.js",
         "sites/sei/duplicar-documento.js",
         "sites/sei/lista-assinaturas.js",

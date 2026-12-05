@@ -49,7 +49,7 @@ Each stage: move one piece, `npm test`, `npm run conferir`, `npm run testar-nave
 
 - [x] Stage 1 – `sicaf-notas.js` (notes + IC filling) and the `partes` pattern (D2). Version 0.44.0 (whole round: one version, one signing).
 - [x] Stage 2 – `sicaf-ic.js` (IC already registered, contracts, empenho wait).
-- [ ] Stage 3 – `sicaf-inclusao.js` (result window, branch matrix, inclusion in the SEI).
+- [x] Stage 3 – `sicaf-inclusao.js` (result window, branch matrix, inclusion in the SEI).
 - [ ] Stage 4 – `sicaf-busca.js` (SICAF, Simples, TCU search and suppliers).
 - [ ] Stage 5 – `sicaf-cnpj.js` (CNPJ window and selection); check `sicaf.js` ≈ 250 lines and no name left unused; manual test in `TESTES-PENDENTES.md`; docs.
 
