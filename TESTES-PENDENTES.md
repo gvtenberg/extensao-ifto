@@ -1228,6 +1228,10 @@ E: A árvore abre já no documento, sem mostrar antes os dados do processo, e n�
 F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637 e clique no botão da extensão.
 E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empresa do ateste não aparece igual na nota. A caixa do Instrumento de Cobrança mostra "(documento vazio 3400884)". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
 
+### T469 – Aviso do Instrumento de Cobrança no topo, centralizado (v0.43.2)
+F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão da extensão para buscar o IC no Contratos.gov.br.
+E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…" aparece no topo, no centro da página. A janela "Cadastro preenchido" continua embaixo, à esquerda.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

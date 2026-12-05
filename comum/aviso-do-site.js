@@ -8,8 +8,12 @@
   const ESTILO = `
     .janela { top: 70px; right: 16px; width: min(380px, calc(100vw - 32px)); }
   `
+  // v0.43.2 (usuário, 05/12/2026): no Contratos.gov.br o aviso do IC fica no topo, centralizado (como era no SICAF).
+  const ESTILO_TOPO = `
+    .janela { top: 8px; left: max(16px, calc(50vw - 190px)); width: min(380px, calc(100vw - 32px)); }
+  `
   // nome: data-extensao-ifto; tipoParar: recado ao fundo que cancela a busca ('sicafCancelar' ou 'icCancelar').
-  function criar ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão' }) {
+  function criar ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false }) {
     const existente = document.querySelector(`[data-extensao-ifto="${nome}"]`)
     if (existente) {
       const texto = existente.shadowRoot.querySelector('.texto')
@@ -20,7 +24,7 @@
       try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: tipoParar }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca foi fechada:', erro.message) }
       console.log('Extensão IFTO: aviso', nome, 'fechado pela pessoa; busca parada.')
     }
-    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: ESTILO, pai: null })
+    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: topo ? ESTILO_TOPO : ESTILO, pai: null })
     quadro.hospedeiro.dataset.extensaoIfto = nome
     const texto = Object.assign(document.createElement('div'), { className: 'texto' + (destaque ? ' aviso amarelo' : '') })
     quadro.corpo.append(texto)

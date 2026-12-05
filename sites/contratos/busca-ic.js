@@ -192,7 +192,7 @@
   }
 
   function aviso (mensagem) {
-    const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança' })
+    const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança', topo: true })
     caixa.textContent = mensagem
     return caixa
   }
