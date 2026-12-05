@@ -1195,14 +1195,6 @@ F: Clique no ícone da extensão e depois abra as Configurações.
 E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.
 
 
-### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
-F: Abra Ordens Bancárias, escolha os 11 PDFs de exemplo como no T435, reduza a altura do Firefox e arraste a janela pelo título. Repita com outra janela da extensão que tenha uma lista longa.
-E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, “Cancelar” e “Começar” já aparecem na abertura, mesmo abaixo da caixa IFTO.
-
-### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
-F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
-E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.
-
 ### T457 – Ordem Bancária: reabrir pelo botão e concluir após a última OB (v0.43.2) (Crítico)
 > antes: use um processo que possa reabrir e concluir na unidade, com duas OBs ainda por incluir. Em Configurações › Execução Financeira, marque “Concluir os processos depois de incluir” e recarregue o SEI.
 F: Comece a lista com as duas OBs. Se o processo estiver fechado, clique em “Reabrir processo” e confirme. Clique em “Incluir” na primeira OB e em “Incluir e concluir processo” na segunda. Abra o resumo.
@@ -1235,3 +1227,13 @@ E: A janela da extensão aparece desde o início no canto esquerdo de baixo. O c
 ### T467 – Documento incluído abre direto, sem a árvore rolar para o lado (v0.43.2)
 F: Num processo com pastas, inclua um PDF pela extensão num documento vazio (por exemplo, o IC no Anexo vazio).
 E: A árvore abre já no documento, sem mostrar antes os dados do processo, e não rola para o lado: as pastas continuam visíveis.
+
+## Testes que passaram
+
+### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
+F: Abra Ordens Bancárias, escolha os 11 PDFs de exemplo como no T435, reduza a altura do Firefox e arraste a janela pelo título. Repita com outra janela da extensão que tenha uma lista longa.
+E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, “Cancelar” e “Começar” já aparecem na abertura, mesmo abaixo da caixa IFTO.
+
+### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
+F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
+E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.

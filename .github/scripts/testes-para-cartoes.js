@@ -39,8 +39,13 @@ async function todosOsCartoes () {
   for (const { item, numeroRepetido } of criar) {
     const labels = item.numero.startsWith('P') ? ['teste', 'pergunta'] : ['teste']
     const aviso = numeroRepetido ? '> ⚠️ Este número já foi usado por outro teste: o Claude vai trocar o número no próximo /testes.\n\n' : ''
-    await chamar('POST', '/issues', { title: `${item.numero} – ${item.titulo}`, body: aviso + corpoDoCartao(item), labels })
+    const novo = await chamar('POST', '/issues', { title: `${item.numero} – ${item.titulo}`, body: aviso + corpoDoCartao(item), labels })
     console.log(`Cartão criado: ${item.numero} – ${item.titulo}`)
+    // Teste que já passou antes do merge: o cartão fica como concluído.
+    if (item.passou && novo && novo.number) {
+      await chamar('PATCH', `/issues/${novo.number}`, { state: 'closed', state_reason: 'completed' })
+      console.log(`Cartão fechado (já tinha passado): ${item.numero}`)
+    }
     if (numeroRepetido) repetidos.push(item.numero)
     // O GitHub ordena os cartões pela hora de criação, só até o segundo: cartões do mesmo segundo
     // aparecem fora de ordem. Esperar 1,1 s entre um e outro mantém a ordem dos números.

@@ -3,6 +3,9 @@
 // "F:" (o que fazer), "E:" (o que deve acontecer), "?:" (pergunta).
 // Usado pelo GitHub (testes-para-cartoes.js) e pelo /testes (ler-resultados.js). Sem dependências.
 const MARCA = /<!-- teste:([TP]\d+) -->/
+// 05/12/2026 (usuário): teste que passou antes do merge vai para esta seção; o cartão já nasce com
+// "Passou" marcado e fechado, e o /testes tira o teste do arquivo depois.
+const SECAO_PASSARAM = 'Testes que passaram'
 
 function lerTestes (texto) {
   const itens = []
@@ -23,7 +26,7 @@ function lerTestes (texto) {
     else if (secao && !s) introducao.push(linha.replace(/^>\s?/, ''))
   }
   if (atual) itens.push(atual)
-  return itens.map(({ linhas, ...item }) => ({ ...item, texto: linhas.join('\n').trim() }))
+  return itens.map(({ linhas, ...item }) => ({ ...item, passou: item.secao === SECAO_PASSARAM, texto: linhas.join('\n').trim() }))
 }
 
 const ROTULOS = { 'F:': '**O que fazer:**', 'E:': '**O que deve acontecer:**', '?:': '**Pergunta:**' }
@@ -46,7 +49,7 @@ function corpoDoCartao (item) {
       : [
           '**Como responder:** faça o teste e clique numa caixinha. Se falhou ou tiver sugestão, escreva num comentário abaixo o que fez e o que apareceu.',
           '',
-          '- [ ] ✅ Passou',
+          item.passou ? '- [x] ✅ Passou' : '- [ ] ✅ Passou',
           '- [ ] ❌ Falhou',
           '',
           '_Sem permissão para clicar? Escreva "passou" ou "falhou" no comentário._'
@@ -86,7 +89,7 @@ function apagarTestes (texto, numeros) {
     if (!pulando) saida.push(linha)
   }
   return saida.join('\n')
-    .replace(/^## [^\n]*\n(?:>[^\n]*\n)?\n*(?=## |$)/gm, '') // seção vazia
+    .replace(/^## [^\n]*\n(?:>[^\n]*\n)?\n*(?=## |(?![\s\S]))/gm, '') // seção vazia (05/12/2026: fim do texto, não fim da linha)
     .replace(/\n{3,}/g, '\n\n')
 }
 
@@ -106,4 +109,4 @@ function planoDosCartoes (itens, cartoes) {
   return { criar, fechar }
 }
 
-module.exports = { apagarTestes, lerTestes, corpoDoCartao, resultadoDoCartao, numeroDoCartao, planoDosCartoes }
+module.exports = { SECAO_PASSARAM, apagarTestes, lerTestes, corpoDoCartao, resultadoDoCartao, numeroDoCartao, planoDosCartoes }

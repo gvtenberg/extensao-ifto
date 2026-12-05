@@ -59,6 +59,21 @@ test('apagarTestes tira o bloco e a seção que ficou vazia', () => {
   assert.ok(depois.includes('## Perguntas'))
 })
 
+test('apagarTestes mantém as seções que ainda têm testes (com e sem "antes")', () => {
+  const texto = '## A\n> antes\n\n### T01 – um\nF: a.\n\n## B\n\n### T02 – dois\nF: b.\n\n### T03 – três\nF: c.\n'
+  const depois = apagarTestes(texto, ['T03'])
+  assert.ok(depois.includes('## A\n> antes'))
+  assert.ok(depois.includes('## B'))
+  assert.deepEqual(lerTestes(depois).map(i => i.numero), ['T01', 'T02'])
+})
+
+test('teste na seção "Testes que passaram" ganha o cartão com Passou marcado', () => {
+  const [item] = lerTestes('## Testes que passaram\n\n### T09 – Feito\nF: a.\nE: b.\n')
+  assert.equal(item.passou, true)
+  assert.equal(resultadoDoCartao(corpoDoCartao(item)), 'passou')
+  assert.equal(lerTestes(exemplo)[0].passou, false)
+})
+
 test('planoDosCartoes: número igual com outro título também ganha cartão; fecha só o teste que saiu', () => {
   const { planoDosCartoes } = require('../.github/scripts/testes-pendentes.js')
   const itens = [{ numero: 'T10', titulo: 'Teste do dono (v1)' }, { numero: 'T11', titulo: 'Teste do colega (v1)' }, { numero: 'T12', titulo: 'Novo (v1)' }]
