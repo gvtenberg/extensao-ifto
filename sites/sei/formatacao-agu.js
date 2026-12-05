@@ -15,7 +15,7 @@
   let ocupado = false
   let painel = null
 
-  const plural = (n, um, varios) => n === 1 ? um : varios
+  const { plural } = caixaEditor // v0.43.2 (refactor): versão comum
   const emLista = partes => partes.length > 1 ? partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1] : partes[0]
 
   function resumo (c) {

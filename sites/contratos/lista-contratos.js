@@ -108,10 +108,7 @@
 
   // ---- v0.45.0 (spec instrumento-cobranca-preencher, etapas 4d1 e 4d2, F15, F22, F25) ----
   // O recado do SEI vale 10 minutos; enquanto a pessoa segue os passos no site, cada passo o renova.
-  async function renovarPendente (mudanca = {}) {
-    const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')
-    if (atual) await navegador.storage.local.set({ icProcessoPendente: { ...atual, ...mudanca, quando: Date.now() } })
-  }
+  function renovarPendente (mudanca) { return regras.renovarPendente(navegador, mudanca) } // v0.43.2: versão comum
   // v0.43.0 (usuário, 03/12/2026): só os contratos da UG 158336 viram botão; os de outra unidade do IFTO (mesmo número
   // e mesma empresa, raro) ficam atrás de "Mostrar contratos de outras unidades".
   const rotuloUg = contrato => (/^\s*(\d{6})\b/.exec(contrato.ug || '') || [])[1]

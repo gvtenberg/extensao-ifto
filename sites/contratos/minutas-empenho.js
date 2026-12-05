@@ -24,10 +24,7 @@
   const parado = () => q.parado
   const log = (...partes) => console.log('Extensão IFTO: minutas de empenho:', ...partes)
 
-  async function renovarPendente (mudanca = {}) {
-    const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')
-    if (atual) await navegador.storage.local.set({ icProcessoPendente: { ...atual, ...mudanca, quando: Date.now() } })
-  }
+  function renovarPendente (mudanca) { return regras.renovarPendente(navegador, mudanca) } // v0.43.2: versão comum
   async function voltarALista (mudanca = {}) {
     await renovarPendente({ semModal: false, ...mudanca })
     location.href = new URL('/gescon/contrato', location.origin).href

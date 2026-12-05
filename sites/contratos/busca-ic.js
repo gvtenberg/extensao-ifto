@@ -6,7 +6,7 @@
   globalThis.extensaoIftoBuscaIc = true
   const { instrumentoCobranca: regras, pdfTexto, sicaf } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 

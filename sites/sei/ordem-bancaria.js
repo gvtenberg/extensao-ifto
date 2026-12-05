@@ -35,7 +35,7 @@
 
   const log = (...partes) => console.log('Extensão IFTO: Ordens Bancárias:', ...partes)
   const avisoLog = (...partes) => console.warn('Extensão IFTO: Ordens Bancárias:', ...partes)
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
 
   // ---------- Estado guardado (D13: a janela continua depois de a página recarregar) ----------
   // { fase: 'lista' | 'conferir' | 'resumo', itens: [{ arquivo, base64, dados, nome, nota, erro, estado, resultado, idDocumento }], posicao, abrindo }

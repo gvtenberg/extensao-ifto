@@ -1,7 +1,7 @@
 // v0.10.0: SICAF automático (spec sicaf-automatico): regras sem depender da página (testáveis no computador).
 (function (raiz) {
   // v0.17.0: nomeNaArvore passou para comum/sei.js (vale para todo documento externo do SEI).
-  const { ligadaNaUnidade, nomeNaArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { ligadaNaUnidade, nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
 
   // "automatica": notas sem SICAF só na CGOC; "sempre": botão "Incluir SICAF" em qualquer unidade; "desligada".
@@ -805,7 +805,6 @@
 
   // Nome do PDF como o SICAF dá (decisão D5): consultarSituacaoFornecedor_<CNPJ>_<aaaa-mm-dd>.pdf
   function nomeDoArquivo (cnpj, agora = new Date()) {
-    const dois = n => String(n).padStart(2, '0')
     return `consultarSituacaoFornecedor_${soDigitos(cnpj)}_${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.pdf`
   }
 
@@ -1025,7 +1024,6 @@
   }
   // Linha do campo escondido hdnAnexos (infraTabelaDinamica: colunas separadas por "±").
   function linhaDoAnexo (upload, { idUsuario, sigla }) {
-    const escapar = valor => String(valor).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     return [upload.nomeUpload, upload.nome, upload.dataHora, upload.tamanho, formatarTamanho(upload.tamanho), idUsuario, sigla].map(escapar).join('±')
   }
 

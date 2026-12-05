@@ -15,7 +15,7 @@
   let ocupado = false
   let painel = null
 
-  const plural = (n, um, varios) => n === 1 ? um : varios
+  const { plural } = caixaEditor // v0.43.2 (refactor): versão comum
   const textoCaixas = n => `Parte do texto está dentro de ${plural(n, 'uma caixa escondida', n + ' caixas escondidas')} do modelo antigo do SEI. Por isso a numeração automática pode sair errada (por exemplo, "3.3" logo depois do título 3, em vez de "3.1").`
   const textoDigitados = n => `${plural(n, 'Um parágrafo tem', n + ' parágrafos têm')} o número digitado à mão (como "3.1."). É possível trocá-lo pela numeração automática, que se ajusta sozinha quando um item entra ou sai.`
 

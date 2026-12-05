@@ -28,7 +28,7 @@
     return doDocumento < hoje.getFullYear() * 10000 + (hoje.getMonth() + 1) * 100 + hoje.getDate()
   }
 
-  const doisDigitos = numero => String(numero).padStart(2, '0')
+  const { doisDigitos } = regrasSei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   const dataCurta = data => doisDigitos(data.dia) + '/' + doisDigitos(data.mes) + '/' + data.ano
   const dataPorExtenso = hoje => hoje.getDate() + ' de ' + MESES[hoje.getMonth()] + ' de ' + hoje.getFullYear()
 
@@ -104,7 +104,7 @@
   // Data no padrão: "1º de dezembro de 2026", "03 de dezembro de 2026". v0.43.0 (pedido do usuário, 03/12/2026):
   // dias 2 a 9 com zero na frente, como o SEI escreve; antes, sem o zero.
   const dataEscrita = (dia, mes, ano) => (dia === 1 ? '1º' : doisDigitos(dia)) + ' de ' + MESES[mes - 1] + ' de ' + ano
-  const dataDeHoje = hoje => ({ dia: hoje.getDate(), mes: hoje.getMonth() + 1, ano: hoje.getFullYear() })
+  const partesDeHoje = hoje => ({ dia: hoje.getDate(), mes: hoje.getMonth() + 1, ano: hoje.getFullYear() })
   const valor = data => data.ano * 10000 + data.mes * 100 + data.dia
 
   // Confere as datas (só em documento ainda não assinado; a comparação é com hoje). Errada: mês ou ano
@@ -117,7 +117,7 @@
   function conferirData (secoes, hoje = new Date()) {
     const datas = datasDoDocumento(secoes)
     if (!datas.length) return null
-    const atual = dataDeHoje(hoje)
+    const atual = partesDeHoje(hoje)
     const hojeEscrito = dataEscrita(atual.dia, atual.mes, atual.ano)
     for (const data of datas) {
       const escrita = dataEscrita(data.dia, data.mes, data.ano)

@@ -268,7 +268,7 @@
   // v0.36.1: depois de incluir, mostra a árvore nova e abre o primeiro documento incluído, para a pessoa conferir
   // sem procurar na árvore. O link do SEI já abre a pasta e escolhe o documento; se a página dele não abrir à
   // direita, clica no nome na árvore (espera o SEI terminar a escolha que ele mesmo faz, 300 ms depois).
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   async function abrirIncluido (lida, salvos) {
     const quadro = document.getElementById('ifrArvore')
     let velha = null
