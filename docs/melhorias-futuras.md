@@ -13,6 +13,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
+- **Ready to code (26/11/2026):** "Título vertical" button in the Compras document editor, `specs/titulo-vertical-compras.md` (3 stages, no open decisions; version: next free number). Prototype and restore script in `ferramentas-de-teste/pagina-compras/`.
 - **Check the added documents (`specs/conferir-incluidos.md`, planned 05/12/2026):** after adding 2+ documents at once (drag, Sicaf/Consulta/Anexo, IC; not OB), a movable window "1 de N" with Anterior/Próximo opens each on the right; setting on by default; reviewed by Opus; no open decisions; 3 stages.
 - **IC gross value (`specs/ic-valor-bruto.md`, planned 05/12/2026):** gross labels first in every model ("VL BRUTO", "VALOR TOTAL NF"…), yellow warning when the invoice has a larger value; also fixes phone faturas (0,16), fatura 5971 (blank), energy bill (1.010,31) and reads the CIEE boleto; warning always (3 accepted false alarms); no ateste warning when the ateste has the net value; checked on 28 invoices, reviewed by Opus; no open decisions; 3 stages.
 - **Console messages in every feature (`specs/mensagens-console.md`, planned 05/12/2026, urgent):** shared helper `comum/registro.js`, last 200 lines kept, "Copiar diagnóstico"/"Apagar diagnóstico" behind a settings checkbox (off by default), 5 stages (external sites first, then SEI documents, editor, rest + `npm run conferir` guard). Ready to code: `/etapa mensagens-console 1`.
@@ -23,6 +24,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Pending
 
+- **Idea to test (always show when the user asks what is pending; user, 26/11/2026):** code review by "2 judges" with free AIs (`ideias.md`, first line of "Ideas").
 - **Pending (future improvement, user, 05/12/2026):** limit the `*://*/*` optional permission (landscape printing). It broke the SEI printing, so the user uses landscape printing only on the Compras page. Analyse later.
 - **Pending (future improvement, user, 04/12/2026):** add the **Planos Internos (PI)** to the extension, to use in the SIAFI when detailing the budget (detalhamento de orçamento). Sources: the PI spreadsheet https://docs.google.com/spreadsheets/d/14aLW-PIBUJsMniglOySvqgoBfAq55Dx-F0jK4xkgNgc/edit , the system made by the Reitoria https://planointerno.onrender.com/ and the MEC rule (Portaria nº 3, de 10/12/2021) https://www.in.gov.br/en/web/dou/-/portaria-n-3-de-10-de-dezembro-de-2021-367474980 . No spec yet; plan it with `/planejar`.
 - **Pending (future improvement, user, 03/12/2026):** review every text the extension shows against the wording rule (`padrao-visual.md`, "Clear and correct wording"): find what is informal (e.g. "dá para", "Não consegui", "de novo") or too technical, propose new wording to the user in a list and change only what is approved. No spec yet.
