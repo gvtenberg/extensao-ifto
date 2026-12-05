@@ -94,11 +94,14 @@ async function barraNaCgoc (rel, config) {
 }
 
 test('T78 – Na CGOC, só o botão das notas sem SICAF; sem notas pendentes, nenhum botão', { skip: faltam(NOTAS_CGOC, SEM_NOTAS_CGOC) }, async () => {
+  // v0.43.2: a Folha de Encaminhamento também aparece na CGOC com o processo aberto (regra da Folha); fica fora da conta.
+  const semFolha = l => l.filter(b => b !== 'Folha de Encaminhamento')
   const com = await barraNaCgoc(NOTAS_CGOC)
+  com.lista = semFolha(com.lista)
   assert.equal(com.lista.length, 1, 'botões na barra: ' + com.lista.join(', ') + detalhes(com.r))
   assert.match(com.lista[0], /sem SICAF ou Simples – Buscar$/, 'botão das notas: ' + com.lista[0])
   const sem = await barraNaCgoc(SEM_NOTAS_CGOC)
-  assert.deepEqual(sem.lista, [], 'processo sem notas pendentes com botões' + detalhes(sem.r))
+  assert.deepEqual(semFolha(sem.lista), [], 'processo sem notas pendentes com botões' + detalhes(sem.r))
 })
 
 test('T74 – Botões juntos numa caixa "IFTO", um embaixo do outro, abaixo dos links do SEI', { skip: faltam(NOTAS_CGOC) }, async () => {

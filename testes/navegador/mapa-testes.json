@@ -132,7 +132,9 @@
 "etapa": 5
 },
 "T33": {
-"etapa": 5
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
 },
 "T34": {
 "etapa": 3,
@@ -145,7 +147,9 @@
 "motivo": "fluxo antigo de incluir os três"
 },
 "T36": {
-"etapa": 5
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
 },
 "T37": {
 "etapa": 3,
@@ -192,7 +196,9 @@
 "etapa": 5
 },
 "T50": {
-"etapa": 5
+"etapa": 5,
+"situacao": "manual",
+"motivo": "menu do leitor de PDF do navegador"
 },
 "T51": {
 "etapa": 5
@@ -210,7 +216,9 @@
 "etapa": 7
 },
 "T56": {
-"etapa": 5
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "os PDFs são sempre buscados de novo (v0.18.2)"
 },
 "T57": {
 "etapa": 5
@@ -222,7 +230,9 @@
 "etapa": 5
 },
 "T60": {
-"etapa": 5
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
 },
 "T61": {
 "etapa": 5
@@ -247,7 +257,9 @@
 "etapa": 7
 },
 "T68": {
-"etapa": 5
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "os PDFs são sempre buscados de novo (v0.18.2)"
 },
 "T69": {
 "etapa": 5
@@ -307,7 +319,9 @@
 "etapa": 5
 },
 "T87": {
-"etapa": 4
+"etapa": 4,
+"situacao": "manual",
+"motivo": "senhas salvas do Firefox"
 },
 "T88": {
 "etapa": 5
@@ -507,7 +521,9 @@
 "etapa": 4
 },
 "T152": {
-"etapa": 4
+"etapa": 4,
+"situacao": "não programado",
+"motivo": "dia com zero à esquerda agora vale (v0.43.0)"
 },
 "T153": {
 "etapa": 5
@@ -543,7 +559,9 @@
 "etapa": 4
 },
 "T164": {
-"etapa": 5
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "coberto por T184 e T162"
 },
 "T165": {
 "etapa": 4
@@ -878,7 +896,9 @@
 "etapa": 7
 },
 "T275": {
-"etapa": 4
+"etapa": 4,
+"situacao": "manual",
+"motivo": "o SEI real recusar o salvamento"
 },
 "T281": {
 "etapa": 3
@@ -976,7 +996,9 @@
 "motivo": "leitor de PDF do Firefox"
 },
 "T312": {
-"etapa": 5
+"etapa": 5,
+"situacao": "manual",
+"motivo": "só se o T311 (Firefox) falhar"
 },
 "T313": {
 "etapa": 5
@@ -1141,7 +1163,7 @@
 "etapa": 6
 },
 "T366": {
-"etapa": 4
+"etapa": 6
 },
 "T367": {
 "etapa": 4
@@ -1183,7 +1205,9 @@
 "etapa": 6
 },
 "T381": {
-"etapa": 6
+"etapa": 6,
+"situacao": "manual",
+"motivo": "o site real oferece mais UASGs"
 },
 "T382": {
 "etapa": 6
@@ -1399,7 +1423,9 @@
 "etapa": 5
 },
 "T454": {
-"etapa": 5
+"etapa": 5,
+"situacao": "manual",
+"motivo": "julgamento visual (margens e cantos)"
 },
 "T455": {
 "etapa": 5
@@ -1414,7 +1440,9 @@
 "etapa": 5
 },
 "T459": {
-"etapa": 5
+"etapa": 5,
+"situacao": "manual",
+"motivo": "julgamento visual (textos maiores)"
 },
 "T460": {
 "etapa": 5

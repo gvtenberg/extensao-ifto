@@ -413,7 +413,7 @@ async function listaDeEstilos (pagina, secao) {
   })
 }
 
-test('T179 T180 T189 T205 – estilos de outros tipos com ★ só no texto principal; negrito e fundo cinza na lista', { skip: faltam(DESPACHO) || 'a terminar: o agente parou no meio deste teste' }, async () => {
+test('T179 T180 T189 T205 – estilos de outros tipos com ★ só no texto principal; negrito e fundo cinza na lista', { skip: faltam(DESPACHO) || 'a revisar: falha também sozinho (página ou navegador fechado no meio)' }, async () => {
   const p = await abrirEditor(DESPACHO, ID_DESPACHO)
   try {
     let lista = null
@@ -449,7 +449,7 @@ const clicarSalvar = async pagina => {
   assert.ok(r.salvosEditor.length > antes, 'o Salvar não chegou ao SEI')
 }
 
-test('T266 – linhas antes e depois de quem assina: salvas, e o aviso não volta', { skip: faltam(DESPACHO_T266) || 'a terminar: o agente parou no meio deste teste' }, async () => {
+test('T266 – linhas antes e depois de quem assina: salvas, e o aviso não volta', { skip: faltam(DESPACHO_T266) || 'a revisar: falha também sozinho (página ou navegador fechado no meio)' }, async () => {
   await configurar(r, { salvamentoAutomatico: false })
   await seiSalvaEditor()
   r.seiGuarda = true
@@ -498,7 +498,7 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
   return { p, voltou: await comEstilo() }
 }
 
-test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e abrir de novo, sem pedir para salvar', { skip: faltam(DESPACHO) || 'a terminar: o agente parou no meio deste teste' }, async () => {
+test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e abrir de novo, sem pedir para salvar', { skip: faltam(DESPACHO) || 'a revisar: falha também sozinho (página ou navegador fechado no meio)' }, async () => {
   const TRECHO = 'Paragrafo simples do teste de estilos'
   const { p, voltou } = await estiloDepoisDeAbrir(TRECHO, { escreverAntes: true })
   try {

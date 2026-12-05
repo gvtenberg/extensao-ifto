@@ -32,12 +32,12 @@ Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open 
 | Situation | Tests |
 |---|---|
 | pergunta | 4 |
-| manual | 27 |
-| a automatizar | 380 |
-| não programado | 6 |
-| automático | 53 |
+| manual | 34 |
+| automático | 303 |
+| não programado | 13 |
+| a automatizar | 119 |
 
-Manual only: T01 (outra extensão (SEI++)) · T02 (outra extensão (SEI++)) · T06 (pesquisa sobre o SEI real) · T07 (pesquisa sobre o SEI real) · T11 (instalar pelo GitHub) · T12 (atualização pelo GitHub) · T16 (troca real de unidade no SEI) · T22 (atualização pelo GitHub) · T26 (senhas salvas do Firefox) · T27 (instalar no Chrome) · T38 (atualização pelo GitHub) · T43 (ícone na barra do navegador) · T46 (atualização pelo GitHub) · T66 (atualização pelo GitHub) · T72 (login real no Gov.br) · T83 (instalar pela página do GitHub) · T104 (certificado SerproID real) · T105 (certificado SerproID real) · T106 (certificado SerproID real) · T107 (certificado SerproID real) · T108 (login real no Gov.br) · T300 (dois monitores) · T311 (leitor de PDF do Firefox) · T357 (PDF gerado pelo site real) · T360 (login real no Gov.br) · T361 (login real no Gov.br) · T467 (a rolagem para o lado não acontece no Chromium).
+Manual only: T01 (outra extensão (SEI++)) · T02 (outra extensão (SEI++)) · T06 (pesquisa sobre o SEI real) · T07 (pesquisa sobre o SEI real) · T11 (instalar pelo GitHub) · T12 (atualização pelo GitHub) · T16 (troca real de unidade no SEI) · T22 (atualização pelo GitHub) · T26 (senhas salvas do Firefox) · T27 (instalar no Chrome) · T38 (atualização pelo GitHub) · T43 (ícone na barra do navegador) · T46 (atualização pelo GitHub) · T50 (menu do leitor de PDF do navegador) · T66 (atualização pelo GitHub) · T72 (login real no Gov.br) · T83 (instalar pela página do GitHub) · T87 (senhas salvas do Firefox) · T104 (certificado SerproID real) · T105 (certificado SerproID real) · T106 (certificado SerproID real) · T107 (certificado SerproID real) · T108 (login real no Gov.br) · T275 (o SEI real recusar o salvamento) · T300 (dois monitores) · T311 (leitor de PDF do Firefox) · T312 (só se o T311 (Firefox) falhar) · T357 (PDF gerado pelo site real) · T360 (login real no Gov.br) · T361 (login real no Gov.br) · T381 (o site real oferece mais UASGs) · T454 (julgamento visual (margens e cantos)) · T459 (julgamento visual (textos maiores)) · T467 (a rolagem para o lado não acontece no Chromium).
 <!-- /inventario -->
 
 ## Pages to save
@@ -47,5 +47,16 @@ Pages the automated tests need and that are not in `ferramentas-de-teste/` (the 
 Save with Ctrl+S, "Página web completa", into `ferramentas-de-teste/paginas-sei/` (PDFs into `notas-fiscais/`). Stage 3 pages saved by the user on 05/12/2026 (all checked, usable): `documento-assinado-sem-extensao.html` (T132), `ateste-3403068.html` + `notas-fiscais/nota-965.pdf` (T369, process `SEI - 23236.010366_2024-12.html`), `incluir-documento-restrito.html` (T255), `processo-documento-outra-unidade.html` (T256), `depois-de-salvar-documento-externo.html` (T259, T316, T374, T375; the tree after saving; the SEI's POST reply is built by the test), `processo-folha-pendente.html` + `empenho-2026NE195.pdf` (T390, T393), `processo-sem-folha.html` (T395), `consultar-alterar-processo.html` (T218, T219, T224).
 
 Also saved (05/12/2026): `enviar-processo-sei.html`, `janela-atribuir-processo.html`, `concluir-processo.html`, `pesquisar-dentro-do-processo.html` (search inside the current process), `pesquisa-sei.html`, `painel-de-controle.html`, `acessibilidade-sei.html`, `SEI - Lixeira.html`, `SEI - Marcadores.html`, `SEI - Textos Padrão da Unidade CGOC_GAC_DAP_PAL_REI_IFTO.html`.
+
+Still to save (05/12/2026, from the stage 3–7 agents; whole page with Ctrl+S unless it says PDF):
+
+- SEI, CGOC payment processes: T63, T94 (Sicaf, Consulta and a blank Anexo after the last Folha) and T85 (Sicaf and Consulta with readable PDF), each with the Sicaf, Consulta and note **PDFs** in `notas-fiscais/`; T95 (a Sicaf without PDF before a Folha); T338 (note value or CNPJ different from the ateste, ateste open).
+- SEI, with **all tree folders open**: 23236.001586/2022-85 and 23236.017252/2025-76 (T313); 23236.023830/2025-11 with "Ateste Fatura Materiais 3388446" open on the right (T419; also T403, T420, T421, T430, T404); 23236.021489/2026-32 and 23236.021490/2026-67 (T463, T465, T468, T434); 23236.010366/2024-12 again with the tree loaded (T368).
+- SEI PDFs: Sicaf 3400098 and Consulta 3400099 of 23236.010039/2022-91 (T332); the HM invoice of 23236.023830/2025-11 (T71); the ateste of 23236.010039 (T352, T353); the process of fatura 5971 (T372, PDF already saved).
+- SEI editor ("Editar Conteúdo", then Ctrl+S): a new Despacho on its first open (T272); a document with SEI comments, yours and someone else's (T293); an unsigned Ofício (T163); Notificação 3394735 (T227); an Ateste with a wrong date (T153, T154); the editor the SEI opens after "Criar Folha de Encaminhamento" (T393).
+- SEI: an external document with an old date and its "Consultar/Alterar Documento Externo" page (T367).
+- Contratos.gov.br: contract 144270 › "Instrumentos de cobrança" list, and one list that already has nota 1238 plus its "Visualizar" page (T334, T336, T337, T346, T355, T356); a contract list searched by empenho **without** the "Unidade Gestora Origem do Contrato" column (T414).
+
+Manual tests whose E: line no longer matches the extension (texts or buttons changed; fix the card, never the test): T03, T04, T18, T20, T31, T32, T45, T47, T49, T51, T52, T53, T57, T61, T62, T64, T70, T78, T81, T88, T92, T94, T113, T114, T116, T140, T150, T164, T166, T171, T182, T199, T210, T214, T221, T223, T282, T283, T284, T285, T289, T303, T331, T340, T347, T351, T390, T402, T415, T449, T463.
 
 Pages that do not work as saved (the form is swallowed by a pasted iframe at the top): `SEI-Novo-doc-externo.html`, `SEI-pagina-assinar-documento.html`.
