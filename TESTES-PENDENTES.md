@@ -1277,3 +1277,11 @@ E: A pasta abre sozinha e o documento aparece à direita.
 ### T474 – Barra IFTO móvel, com minimizar e fechar (v0.43.2)
 F: Num processo do SEI, arraste a caixinha IFTO do alto à direita pelo topo (onde está "IFTO") para outro lugar; depois clique em "–" e em "×".
 E: A caixinha vai para onde você soltar e fica lá; "–" deixa só o topo (clique de novo para abrir); "×" a fecha até recarregar a página.
+
+### T475 – Botão da Folha de Encaminhamento aparece na barra (v0.43.2)
+F: Na CGOC, abra um processo de pagamento aberto na unidade.
+E: Na caixa "IFTO" aparece o botão "Folha de Encaminhamento"; num processo fechado na unidade ele não aparece.
+
+### T476 – Peças do Compras IFTO chegam ao SEI (v0.43.2)
+F: Com a permissão do Compras IFTO dada nas configurações, envie uma peça do Compras IFTO ao SEI.
+E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.

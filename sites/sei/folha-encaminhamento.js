@@ -17,6 +17,14 @@
   const LOG = 'Extensão IFTO: Folha de Encaminhamento:'
 
   barra.botao('folha-encaminhamento', { texto: TITULO, titulo: 'Preparar a próxima Folha de Encaminhamento com os dados da nota, do ateste, do Sicaf, da Consulta e do empenho', ordem: 17, aoClicar: () => abrir() })
+  // v0.43.2 (teste no navegador T390): o botão nasce escondido (barra-extensao.js) e nada o mostrava; aparece com o
+  // processo aberto nesta unidade, como o do Instrumento de Cobrança, e é revisto a cada recarga da árvore.
+  function mostrarBotao () {
+    const lida = seiPedidos.arvoreAberta()
+    barra.mostrar('folha-encaminhamento', Boolean(lida && lida.processoAberto))
+  }
+  document.getElementById('ifrArvore').addEventListener('load', () => setTimeout(mostrarBotao, 300))
+  mostrarBotao()
 
   // v0.44.0 (etapa 4): último passo do fluxo Sicaf + Consulta (+ Anexo): a janela de inclusão (sei-pedidos.js) oferece
   // "Criar Folha de Encaminhamento" quando incluiu o Sicaf e a Consulta (só aparece na CGOC, onde este código roda).
