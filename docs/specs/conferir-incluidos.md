@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** coded in v0.46.0 (stages 1–3 done); waiting for the manual tests T500–T505
 - **Requested on:** 04/12/2026 · **Planned on:** 05/12/2026 (reviewed by an Opus agent the same day) · **Deadline or priority:** none given
 - **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups)
 
@@ -49,9 +49,9 @@ None open: all were answered in the chat on 05/12/2026 (section 4).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rule plus the setting. The helper that gives the list of added or changed documents in tree order (from saved results, tree before and after). The setting in `PADROES` and on the settings page. Test: `npm test`: only new; new plus existing; a `null` result; a result without a link; one document = no window; failures left out; tree order different from number order; setting default on.
-- [ ] Stage 2 – The window. Opens after 2+ documents (also after Parar or an error) when the setting is on, with the 1st open; Anterior/Próximo/Fechar; buttons disabled while opening; closes on "Criar Folha de Encaminhamento"; top page only. Console lines. Test: `npm test`, `npm run conferir`, manual tests in `TESTES-PENDENTES.md`.
-- [ ] Stage 3 – Browser test (`npm run testar-navegador`) with a saved process page after an inclusion of several documents (to be saved by the user).
+- [x] Stage 1 – Pure rule plus the setting. The helper that gives the list of added or changed documents in tree order (from saved results, tree before and after). The setting in `PADROES` and on the settings page. Test: `npm test`: only new; new plus existing; a `null` result; a result without a link; one document = no window; failures left out; tree order different from number order; setting default on.
+- [x] Stage 2 – The window. Opens after 2+ documents (also after Parar or an error) when the setting is on, with the 1st open; Anterior/Próximo/Fechar; buttons disabled while opening; closes on "Criar Folha de Encaminhamento"; top page only. Console lines. Test: `npm test`, `npm run conferir`, manual tests in `TESTES-PENDENTES.md`.
+- [x] Stage 3 – Browser test (`npm run testar-navegador`) with a saved process page after an inclusion of several documents (to be saved by the user).
 
 ## 7. Manual tests
 

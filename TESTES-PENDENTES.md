@@ -1236,6 +1236,32 @@ E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…
 F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc). Repita no Bloco de assinatura e na lista de assinaturas.
 E: A pergunta fecha, o documento não é assinado e o editor não abre. Só "Não, corrigir antes" abre o editor.
 
+## Conferir os documentos incluídos (v0.46.0)
+
+### T500 – Arrastar 3 arquivos e conferir um a um (v0.46.0)
+F: Num processo aberto na sua unidade, arraste 3 PDFs para a árvore e clique em "Incluir no processo".
+E: O 1º documento abre à direita e aparece a janela "Conferir os documentos incluídos" com "1 de 3" e "Anterior" apagado; "Próximo" mostra o 2º e o 3º; no último vira "Fechar" e fecha a janela.
+
+### T501 – Sicaf, Consulta e Anexo e a Folha de Encaminhamento (v0.46.0)
+F: Na CGOC, numa nota sem Sicaf, inclua Sicaf, Consulta e Anexo; confira com "Próximo" e depois clique em "Criar Folha de Encaminhamento".
+E: A janela de conferência fecha antes de a Folha abrir no editor, e a Folha escrita não se perde.
+
+### T502 – Parar depois de 2 documentos (v0.46.0)
+F: Arraste 4 PDFs, clique em "Incluir no processo" e em "Parar" depois do 2º.
+E: A janela de conferência mostra só os 2 documentos incluídos ("1 de 2").
+
+### T503 – Um arquivo só: sem janela de conferência (v0.46.0)
+F: Arraste 1 PDF para a árvore e inclua.
+E: O documento abre à direita e não aparece a janela de conferência.
+
+### T504 – Opção desligada (v0.46.0)
+F: Em Configurações, desmarque "Conferir os documentos incluídos"; arraste 2 PDFs e inclua.
+E: Só o 1º documento abre à direita, sem a janela de conferência.
+
+### T505 – Fechar a janela e sair do processo (v0.46.0)
+F: Com a janela de conferência aberta, clique em "×" (e, em outra vez, aperte Esc ou abra outro processo).
+E: A janela fecha e nada é gravado no SEI; ao abrir outro processo ela não volta.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

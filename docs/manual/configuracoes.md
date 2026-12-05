@@ -25,6 +25,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 - **Editor do SEI:** tabelas inteiras ao recortar e colar, margens da tabela, números longos nos itens de edital, **Todos os estilos em todos os documentos** (ligada de início), **Salvamento automático** e os botões **Copiar conteúdo** / **Colar conteúdo** (desligados de início).
 - **Documento externo novo:** nível de acesso (Público, ou Restrito com a hipótese legal), formato (Nato-digital, ou Digitalizado com o tipo de conferência).
 - **Ao escolher o arquivo:** regras próprias para o tipo (uma por linha, como "SICAF = Sicaf"), tipo padrão, Nome na Árvore com o nome do arquivo e troca do "#" por "_" (as duas últimas ligadas de início). O tipo só é escolhido se você ainda não escolheu um.
+- **Conferir os documentos incluídos** (ligada de início): depois de incluir dois ou mais documentos de uma vez, abre uma janela com "Anterior" e "Próximo" para ver cada um. Desligada, só o primeiro é aberto.
 - **Arrastar arquivos para o processo** (ligada de início) e **Usar a data do arquivo** (desligada de início: o documento fica com a data de hoje).
 
 **Minhas unidades**

@@ -33,6 +33,7 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Documento externo já preenchido
 - Dados do processo
 - Arrastar arquivos para o processo
+- Conferir os documentos incluídos (Anterior/Próximo)
 - Senha reconhecida pelo navegador
 - Conferir o documento antes de assinar
 - Nome inteiro na árvore
