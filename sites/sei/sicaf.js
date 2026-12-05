@@ -170,17 +170,28 @@
       conferirComANota(achado.cnpj)
       return achado.cnpj
     }
-    // v0.43.2 (usuário, 05/12/2026): o CNPJ do ateste comparado com o do PDF da nota fiscal (cnpjsDaNota, o mesmo da
-    // conferência das notas). Nota sem texto ou fora da árvore lida: fica "CNPJ válido.".
+    // v0.43.2 (usuário, 05/12/2026): o CNPJ comparado com o do PDF da nota fiscal (cnpjsDaNota) e, com o ateste, a mesma
+    // conferência das notas (conferirNota: CNPJ, empresa, número, valor, empenho, tomador): o ateste é digitado por uma
+    // pessoa e pode ter erro; a nota vale mais. Nota sem texto ou fora da árvore lida: fica "CNPJ válido.".
     const notasComPdf = ((contexto.selecao && contexto.selecao.notas) || []).filter(nota => nota.link)
+    const avisosDaNota = criar('div', {})
     let vezDaNota = 0
     async function conferirComANota (cnpj) {
+      avisosDaNota.replaceChildren()
       if (!notasComPdf.length) return
       const minhaVez = ++vezDaNota
-      const lidos = await Promise.all(notasComPdf.map(nota => textoDoDocumento(nota).then(regras.cnpjsDaNota, () => [])))
+      const textos = await Promise.all(notasComPdf.map(nota => textoDoDocumento(nota).catch(() => '')))
       if (minhaVez !== vezDaNota) return
-      const daNota = [...new Set(lidos.flat())]
+      const daNota = [...new Set(textos.flatMap(texto => regras.notaSemTexto(texto) ? [] : regras.cnpjsDaNota(texto)))]
       console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
+      const avisos = notasComPdf.flatMap((nota, posicao) => {
+        if (!nota.ateste || regras.notaSemTexto(textos[posicao])) return []
+        const { avisos: daConferencia } = regras.conferirNota(textos[posicao], nota.ateste)
+        console.log('Extensão IFTO: janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
+        const prefixo = notasComPdf.length > 1 ? `Nota ${nota.numeroIc || nota.numero}: ` : ''
+        return daConferencia.map(item => criar('p', { className: 'aviso ' + item.nivel, textContent: prefixo + item.texto }))
+      })
+      avisosDaNota.replaceChildren(...avisos)
       if (!daNota.length) return
       if (daNota.includes(cnpj)) { aviso.className = 'aviso verde'; aviso.textContent = 'CNPJ conferido com a nota fiscal.'; return }
       aviso.className = 'aviso vermelho'
@@ -214,7 +225,7 @@
       if (!destinos) return ''
       return documento === 'ic' ? destinoDoIc() : textoDoDestino(destinos[documento])
     }
-    const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso]
+    const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso, avisosDaNota]
     // Etapa 3 (D12): nome da empresa, do ateste ou do nome da nota na árvore.
     if (contexto.selecao && contexto.selecao.nome) conteudo.push(criar('p', { className: 'apoio', textContent: 'Empresa: ' + contexto.selecao.nome }))
     if (caixas.length) {

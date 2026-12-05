@@ -447,9 +447,16 @@
       if (tipo === 'nota') { const nome = lerRotuloDaNota(doc.rotulo).fornecedor; return /\d/.test(nome) ? '' : nome }
       return ''
     }).filter(nome => nome && !(fornecedor && nomesParecidos(nome, fornecedor)))
+    // v0.43.2 (usuário, 05/12/2026, processo 23236.021490/2026-67): o Anexo pode trazer o nome que está na própria nota
+    // ("NF nº 4 AGRIC. FAMILIAR DO" e "Nota fiscal No. 4 AGRIC. FAMILIAR DO ENT.") e o ateste outro ("ASSOCIACAO DOS
+    // PRODUTORES RURAIS"): o nome da nota também vale.
+    const comONumero = numeroIc ? (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && numeroDoIc(doc.rotulo) === numeroIc) : []
+    const notaNaArvore = docDaNota || (comONumero.length === 1 ? comONumero[0] : null)
+    const nomeDaNota = notaNaArvore ? lerRotuloDaNota(notaNaArvore.rotulo).fornecedor : ''
     const mesmaEmpresa = doc => {
       const nome = lerRotuloDaNota(rotuloDoAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
       if (!nome || !fornecedor || nomesParecidos(nome, fornecedor)) return true
+      if (nomeDaNota && !/\d/.test(nomeDaNota) && nomesParecidos(nome, nomeDaNota)) return true
       const pareceEmpresa = !/[a-zà-ÿ]/.test(nome) || empresasDaArvore.some(outra => nomesParecidos(nome, outra))
       return !pareceEmpresa
     }
@@ -458,8 +465,7 @@
     const anexoFeito = anexos.some(doc => doc.temArquivo)
     let anexoSemPdf = anexoFeito ? null : anexos.find(vazioComNome) || null
     if (!anexoFeito && !anexoSemPdf && numeroIc) {
-      const comONumero = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && numeroDoIc(doc.rotulo) === numeroIc)
-      anexoSemPdf = anexoSemNumero(documentos, docDaNota || (comONumero.length === 1 ? comONumero[0] : null))
+      anexoSemPdf = anexoSemNumero(documentos, notaNaArvore)
     }
     return { anexoFeito, anexoSemPdf }
   }

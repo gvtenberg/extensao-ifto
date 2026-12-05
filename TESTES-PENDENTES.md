@@ -1216,10 +1216,6 @@ E: Abaixo do link de cada processo, cada linha mostra o número da OB junto do r
 F: Comece uma lista de Ordens Bancárias e recarregue o SEI com uma OB aberta. Observe a janela enquanto a caixa IFTO termina de carregar os botões, sem clicar na janela. Depois reduza a altura do Firefox.
 E: A janela se ajusta assim que a caixa IFTO cresce, sem cobri-la. O título e os botões continuam na tela. Ao abrir duas janelas em um espaço apertado, elas dividem o espaço ou uma aguarda até a outra fechar.
 
-### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
-F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
-E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
-
 ### T466 – Cadastro do IC com série, número e valor da NOTA_12 e janela à esquerda (v0.43.2)
 F: Faça o Instrumento de Cobrança da nota 7600 (NOTA_12.pdf) até abrir o cadastro no Contratos.gov.br.
 E: A janela da extensão aparece desde o início no canto esquerdo de baixo. O cadastro vem com número 7600, série 1 e valor 15.974,15.
@@ -1227,6 +1223,10 @@ E: A janela da extensão aparece desde o início no canto esquerdo de baixo. O c
 ### T467 – Documento incluído abre direto, sem a árvore rolar para o lado (v0.43.2)
 F: Num processo com pastas, inclua um PDF pela extensão num documento vazio (por exemplo, o IC no Anexo vazio).
 E: A árvore abre já no documento, sem mostrar antes os dados do processo, e não rola para o lado: as pastas continuam visíveis.
+
+### T468 – Janela do CNPJ avisa diferenças entre o ateste e a nota (v0.43.2)
+F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637 e clique no botão da extensão.
+E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empresa do ateste não aparece igual na nota. A caixa do Instrumento de Cobrança mostra "(documento vazio 3400884)". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
 
 ## Testes que passaram
 
@@ -1237,3 +1237,19 @@ E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, �
 ### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
 F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
 E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.
+
+### T462 – Botões da extensão só no processo aberto na unidade (v0.43.2)
+F: Com "Incluir SICAF" e "Ordens Bancárias" em "Sempre ligada", abra: a tela Controle de Processos; um processo aberto na sua unidade; um processo fechado na sua unidade; a Pesquisa do SEI. No processo fechado, selecione um CNPJ num documento e arraste um arquivo para a árvore.
+E: Controle de Processos: só "Ordens Bancárias". Processo aberto: os botões aparecem como antes. Processo fechado e Pesquisa: nenhum botão de incluir, nenhum botão ao lado do CNPJ selecionado e o arquivo arrastado não é recebido pela extensão. Com uma lista de Ordens Bancárias em andamento, a janela dela continua em qualquer página.
+
+### T463 – Janela do CNPJ diz onde o CNPJ foi conferido e para onde vai cada PDF (v0.43.2)
+F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão ao lado da seleção.
+E: A mensagem diz "Número do CNPJ … válido (a extensão conferiu os dígitos verificadores; a empresa ainda não foi consultada em nenhum site)". A caixa do Instrumento de Cobrança mostra "(documento vazio 3400870)" e a linha da nota 7600 mostra "– vai para o Anexo vazio 3400870". As caixas sem documento vazio mostram "(novo documento externo)"; SICAF e TCU continuam com "já tem: …".
+
+### T464 – Instrumento de Cobrança no Anexo vazio "NF nº ?" e busca pelo CNPJ em processo de contrato (v0.43.2) (Crítico)
+F: No mesmo processo, marque só o Instrumento de Cobrança e clique em "Incluir".
+E: A janela não pede o empenho: diz que o processo ainda não tem contrato ligado e o botão "Abrir Contratos.gov.br" procura a empresa pelo CNPJ. Em "Será incluído" aparece "Anexo Instrumento de Cobrança NF nº 7600 ASSOCIACAO… – no documento que já está no processo (3400870)". Depois de incluir, o 3400870 fica com o PDF e com esse nome, sem criar outro Anexo.
+
+### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
+F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
+E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
