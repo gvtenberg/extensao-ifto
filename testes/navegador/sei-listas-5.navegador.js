@@ -65,11 +65,10 @@ test('T199 – Cópia e colagem desligadas: nenhum botão "Copiar conteúdo" / "
   } finally { await r.fechar() }
 })
 
-// Quadro da árvore feito pelo teste (copiado de sei-listas-2): "Assinar Documento" anota o clique; com comEditar,
-// também "Editar Conteúdo" (o T445 fica sem ele: o Esc e o × da pergunta também abrem o editor).
-const quadroDaArvore = (doc, comEditar = false) => `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+// Quadro da árvore feito pelo teste (copiado de sei-listas-2): "Assinar Documento" e "Editar Conteúdo" anotam o clique.
+const quadroDaArvore = doc => `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
 <div id="divArvoreAcoes"><a href="#" onclick="window.cliques.push('assinar'); return false"><img title="Assinar Documento" alt="Assinar"></a>
-${comEditar ? '<a href="#" onclick="editarConteudo(); return false">Editar Conteúdo</a>' : ''}</div>
+<a href="#" onclick="editarConteudo(); return false">Editar Conteúdo</a></div>
 <script>window.cliques = []; function editarConteudo () { window.cliques.push('editar') }</script>
 <iframe id="ifrArvoreHtml" style="width:900px;height:500px" src="controlador.php?acao=documento_visualizar&amp;salvo=${encodeURIComponent(doc)}"></iframe></body></html>`
 const pergunta = pagina => pagina.evaluate(() => {
@@ -77,7 +76,7 @@ const pergunta = pagina => pagina.evaluate(() => {
   return h ? { texto: h.shadowRoot.textContent, botoes: [...h.shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()) } : null
 })
 
-test('T445 – "Assinar mesmo assim?": o Esc e o × não assinam; a pergunta traz "Assinar mesmo assim" e "Não, corrigir antes"', { skip: faltam(CAPA_ERRADA) }, async () => {
+test('T445 – "Assinar mesmo assim?": o Esc e o × só fecham (não assinam nem abrem o editor); a pergunta traz "Assinar mesmo assim" e "Não, corrigir antes"', { skip: faltam(CAPA_ERRADA) }, async () => {
   const r = await abrirNavegador()
   try {
     await r.contexto.route(u => u.searchParams.get('acao') === 'arvore_visualizar' && u.searchParams.get('teste') === CAPA_ERRADA, rota => rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: quadroDaArvore(CAPA_ERRADA) }))
@@ -92,7 +91,7 @@ test('T445 – "Assinar mesmo assim?": o Esc e o × não assinam; a pergunta tra
     assert.ok(p.botoes.includes('Assinar mesmo assim') && p.botoes.includes('Não, corrigir antes'), JSON.stringify(p))
     await pagina.keyboard.press('Escape')
     await pagina.waitForTimeout(500)
-    assert.deepEqual(await pagina.evaluate(() => window.cliques), [], 'o Esc assinou')
+    assert.deepEqual(await pagina.evaluate(() => window.cliques), [], 'o Esc assinou ou abriu o editor')
     assert.equal(await pergunta(pagina), null, 'o Esc não fechou a pergunta')
     await pagina.locator('img[title="Assinar Documento"]').click()
     await esperar(pagina, async () => Boolean(await pergunta(pagina)), 40)
@@ -100,7 +99,7 @@ test('T445 – "Assinar mesmo assim?": o Esc e o × não assinam; a pergunta tra
     assert.ok(p, 'a pergunta não voltou')
     await pagina.evaluate(() => { const s = document.querySelector('[data-extensao-ifto="janela-assinar"]').shadowRoot; const x = [...s.querySelectorAll('button')].find(b => b.textContent.trim() === '×'); if (x) x.click() })
     await pagina.waitForTimeout(500)
-    assert.deepEqual(await pagina.evaluate(() => window.cliques), [], 'o × assinou')
+    assert.deepEqual(await pagina.evaluate(() => window.cliques), [], 'o × assinou ou abriu o editor')
   } finally { await r.fechar() }
 })
 
@@ -114,7 +113,7 @@ test('T154 – "Assinar Documento" na barra com a data de mês errado: pergunta 
   const r = await abrirNavegador()
   try {
     await configurar(r, { conferirData: true, conferirProcesso: false, conferirCargo: false })
-    await r.contexto.route(u => u.searchParams.get('acao') === 'arvore_visualizar' && u.searchParams.get('teste') === ATESTE_DATA_PAGINA, rota => rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: quadroDaArvore(ATESTE_DATA_PAGINA, true) }))
+    await r.contexto.route(u => u.searchParams.get('acao') === 'arvore_visualizar' && u.searchParams.get('teste') === ATESTE_DATA_PAGINA, rota => rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: quadroDaArvore(ATESTE_DATA_PAGINA) }))
     const pagina = await r.contexto.newPage()
     pagina.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
     await pagina.goto(`${SEI}/sei/controlador.php?acao=arvore_visualizar&teste=${encodeURIComponent(ATESTE_DATA_PAGINA)}`)

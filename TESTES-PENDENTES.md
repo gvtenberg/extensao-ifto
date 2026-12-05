@@ -1232,6 +1232,10 @@ E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empr
 F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão da extensão para buscar o IC no Contratos.gov.br.
 E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…" aparece no topo, no centro da página. A janela "Cadastro preenchido" continua embaixo, à esquerda.
 
+### T477 – "Assinar mesmo assim?": × e Esc só fecham (v0.43.2)
+F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc).
+E: A pergunta fecha, o documento não é assinado e o editor não abre. Só "Não, corrigir antes" abre o editor.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

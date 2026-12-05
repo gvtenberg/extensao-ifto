@@ -20,7 +20,7 @@ More on this subject: `conferir-documento-espacamento.md` (Spacing between parts
 
 ## Before signing
 
-- All four places (D2): "Assinar Documento" in the tree, "Assinar" in the editor (and Ctrl+Shift+A), the signature list ("Assinar e próximo" and ranges) and SEI's Bloco de assinatura. One window: "Assinar mesmo assim?"; list and Bloco: one window listing every wrong document.
+- All four places (D2): "Assinar Documento" in the tree, "Assinar" in the editor (and Ctrl+Shift+A), the signature list ("Assinar e próximo" and ranges) and SEI's Bloco de assinatura. One window: "Assinar mesmo assim?"; list and Bloco: one window listing every wrong document. The × and Esc only close it (v0.43.2, user); in the tree only "Não, corrigir antes" opens the editor.
 - Only a wrong process number, a **wrong** date or a wrong director-general title (v0.35.2) stops signing (a date only out of pattern does not). v0.34.2: never for a document someone already signed (tree, list, Bloco); the window lists each divergence ("possíveis divergências", not "errado"). If the check fails or is slow, the SEI signs normally (never blocks).
 
 ## Cabeçalho and footer
