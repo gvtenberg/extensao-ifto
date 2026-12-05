@@ -115,7 +115,8 @@ test('T435, T455 – Ordens Bancárias: 11 PDFs lidos, uma linha por OB com caix
     assert.deepEqual(janela.caixas.filter(c => !c.marcada).map(c => c.texto), ['OB 638 · 23236.015833/2025-73', 'OB 671 · 23236.021969/2024-31'], 'só as cópias desmarcadas')
     assert.equal((janela.texto.match(/Mesma OB do arquivo/g) || []).length, 2, 'aviso das cópias')
     assert.equal(janela.botoes.at(-1).texto, 'Começar (9)')
-    await marcarOb(pagina, 3)
+    // v0.44.0 (D2): as OBs do mesmo processo ficam juntas; a cópia é achada pela caixa desmarcada.
+    await marcarOb(pagina, janela.caixas.findIndex(c => !c.marcada))
     ;({ janela } = await esperarJanela(pagina, /Começar \(10\)/))
     assert.ok(janela, 'marcar a cópia não deu "Começar (10)"')
     await marcarOb(pagina, 0)
@@ -180,7 +181,7 @@ async function pesquisaFalsa (r, mapa = PROCESSOS) {
   })
 }
 
-test('T437, T438, T440, T456, T458, T460 – Ordens Bancárias: cada processo abre e é conferido sem incluir; avisos; "Incluir" pergunta; resumo', { skip: SEM_OBS || faltam(...Object.values(PROCESSOS), VAZIO_CEF) }, async () => {
+test('T437, T438, T440, T456, T458, T460, T486 – Ordens Bancárias: cada processo abre e é conferido sem incluir; avisos; OB já no processo; resumo', { skip: SEM_OBS || faltam(...Object.values(PROCESSOS), VAZIO_CEF) }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { ordensBancarias: 'sempre' })
@@ -192,17 +193,17 @@ test('T437, T438, T440, T456, T458, T460 – Ordens Bancárias: cada processo ab
     await esperarJanela(pagina, /Começar \(3\)/, 30000)
     await clicarNaJanela(pagina, 'Começar (3)')
     // T437/T440: o processo abre pela pesquisa rápida; a NF 1299 já tem Ordem Bancária com arquivo.
-    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 3.*(Vou|Não há|não está)/, 30000)
+    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 3.*(Vou|Não há|não está|já está no processo)/, 30000)
     assert.ok(janela, comConsola(r, janelas))
     assert.deepEqual(r.pesquisas, ['23236.019425/2022-48'], 'pesquisa rápida do processo')
-    assert.match(janela.texto, /Já existe a Ordem Bancária da NF 1299 com arquivo neste processo\./)
+    // v0.44.0 (D6): a OB já está no processo: sem pergunta; "Incluir mesmo assim"; não é a última do processo (sem "Concluir").
+    assert.match(janela.texto, /Esta OB já está no processo \(\d+\)\./)
+    assert.deepEqual(janela.botoes.map(b => b.texto), ['Anterior', 'Próximo'])
+    await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Incluir mesmo assim').click())
+    ;({ janela, janelas } = await esperarJanela(pagina, /OB 1 de 3.*(Vou|Não há)/, 10000))
+    assert.ok(janela, comConsola(r, janelas))
     // T458: Anterior à esquerda, ação no meio, Próximo à direita.
     assert.deepEqual(janela.botoes.map(b => b.texto), ['Anterior', 'Incluir', 'Próximo'])
-    const perguntas = []
-    pagina.once('dialog', d => { perguntas.push(d.message()); d.dismiss() })
-    await clicarNaJanela(pagina, 'Incluir')
-    await pagina.waitForTimeout(500)
-    assert.deepEqual(perguntas, ['Já existe a Ordem Bancária da NF 1299 com arquivo neste processo. Incluir mesmo assim?'], 'pergunta do Incluir')
     // T438: o vazio 3400572 é da CEF: documento novo.
     await clicarNaJanela(pagina, 'Próximo')
     ;({ janela, janelas } = await esperarJanela(pagina, /OB 2 de 3.*(Vou|Não há|não está)/, 30000))
@@ -232,7 +233,7 @@ test('T437, T438, T440, T456, T458, T460 – Ordens Bancárias: cada processo ab
   } finally { await r.fechar() }
 })
 
-test('T437, T456, T458 – Ordens Bancárias: processo fechado na unidade mostra o aviso e só "Reabrir processo" no meio', { skip: SEM_OBS || faltam('paginas-sei/SEI - 23236.019425_2022-48.html') }, async () => {
+test('T437, T456, T458, T486 – Ordens Bancárias: processo fechado na unidade mostra o aviso e só "Reabrir e incluir" no meio', { skip: SEM_OBS || faltam('paginas-sei/SEI - 23236.019425_2022-48.html') }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { ordensBancarias: 'sempre' })
@@ -244,7 +245,7 @@ test('T437, T456, T458 – Ordens Bancárias: processo fechado na unidade mostra
     const { janela, janelas } = await esperarJanela(pagina, /OB 1 de 2.*(Vou|Não há|não está|Não encontrei)/, 30000)
     assert.ok(janela, comConsola(r, janelas))
     assert.match(janela.texto, /O processo não está aberto nesta unidade\./, comConsola(r, janela.texto))
-    assert.deepEqual(janela.botoes.map(b => b.texto), ['Anterior', 'Reabrir processo', 'Próximo'])
+    assert.deepEqual(janela.botoes.map(b => b.texto), ['Anterior', 'Reabrir e incluir', 'Próximo'])
   } finally { await r.fechar() }
 })
 

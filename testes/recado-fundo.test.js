@@ -29,7 +29,7 @@ test('recado ao fundo: erro na hora (Chrome) e extensão atualizada = semExtensa
   let vezes = 0
   comRuntime(() => { vezes++; throw new Error('Extension context invalidated.') })
   const resposta = await pedir({ tipo: 'x' }, { semExtensao: 'Feche e abra o editor.' })
-  assert.deepEqual(resposta, { ok: false, erro: 'Feche e abra o editor.', semResposta: true, semExtensao: true })
+  assert.deepEqual(resposta, { ok: false, erro: 'Feche e abra o editor.', recadoFalhou: true, semExtensao: true })
   assert.equal(vezes, 1)
   assert.equal((await pedir({ tipo: 'x' })).erro, 'A extensão foi atualizada. Aperte F5.')
 })

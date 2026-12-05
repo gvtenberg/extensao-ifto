@@ -1,8 +1,8 @@
 // v0.44.0 (spec juntar-pedir-ao-fundo): recados das páginas para o fundo da extensão, todos do mesmo jeito (antes,
 // cada arquivo com o seu sendMessage e só o editor tratava a extensão recarregada, T212).
 // pedir(recado): espera até 45 s (D4: icPreencher, tcuBuscar, lerPdf e comprasPreencher sem limite); "sem ligação"
-// tenta de novo uma vez depois de 1,5 s; falha = { ok: false, erro, semResposta: true } (+ semExtensao quando a
-// extensão foi atualizada com a página aberta). pedirOuNada: o mesmo, mas a falha vira null (quem já esperava null).
+// tenta de novo uma vez depois de 1,5 s; falha = { ok: false, erro, recadoFalhou: true } (+ semExtensao quando a
+// extensão foi atualizada com a página aberta; "recadoFalhou" e não "semResposta", que já é do andamento do SICAF). pedirOuNada: o mesmo, mas a falha vira null (quem já esperava null).
 // avisar(recado): manda sem esperar e nunca dá erro. Toda falha vai para o console (comum/registro.js).
 (function (raiz) {
   const registro = typeof module !== 'undefined' && module.exports ? require('./registro.js') : raiz.ExtensaoIFTO.registro
@@ -22,7 +22,7 @@
 
   async function pedir (recado, textos = {}) {
     const { semExtensao, demorou } = { ...TEXTOS, ...textos }
-    const falha = (motivo, extra = {}) => ({ ok: false, erro: motivo, semResposta: true, ...extra })
+    const falha = (motivo, extra = {}) => ({ ok: false, erro: motivo, recadoFalhou: true, ...extra })
     const tentar = () => enviar(recado).then(resposta => ({ resposta }), erro => ({ erro }))
     const tentativas = (async () => {
       let { resposta, erro } = await tentar()
@@ -47,13 +47,13 @@
     return Promise.race([tentativas, limite]).finally(() => clearTimeout(relogio))
   }
 
-  const pedirOuNada = recado => pedir(recado).then(resposta => resposta && resposta.semResposta ? null : resposta)
+  const pedirOuNada = recado => pedir(recado).then(resposta => resposta && resposta.recadoFalhou ? null : resposta)
 
   function avisar (recado) {
     enviar(recado).catch(erro => log.erro('não consegui avisar o fundo (' + recado.tipo + '):', erro && erro.message))
   }
 
-  const api = { pedir, pedirOuNada, avisar, LIMITE_MS }
+  const api = { pedir, pedirOuNada, avisar }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { recadoFundo: api })
 })(globalThis)
