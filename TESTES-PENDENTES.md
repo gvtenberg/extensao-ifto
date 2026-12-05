@@ -337,7 +337,7 @@ F: Abra o editor de um Ofício ainda não assinado com partes grudadas, confira 
 E: A caixa lista onde a linha foi posta; o Ofício salvo mostra o espaço só nesses lugares.
 ### T164 – Espaço antes e depois da data no fim do Ateste (v0.26.11)
 F: Abra o editor de um Ateste em que corpo, data e nome de quem assina estão grudados.
-E: A caixa lista a data e o nome; aparece uma linha antes da data e outra antes do nome.
+E: A caixa "As seções do documento estavam grudadas…" lista a data e o nome; aparece uma linha de espaço antes da data e outra antes do nome.
 ### T165 – Desfazer o espaço (v0.26.11)
 F: Na caixa do espaço, clique em "Desfazer", clique em Salvar, feche e abra o editor de novo.
 E: O espaço some do documento salvo; ao abrir o editor de novo, a extensão põe o espaço outra vez e mostra a caixa com "Desfazer".
@@ -439,7 +439,7 @@ F: Com o salvamento automático ligado, escreva no documento, espere 30 segundos
 E: Fica só uma linha de botões do editor, o botão Salvar está ligado logo após restaurar e o SEI salva o texto restaurado.
 ### T210 – Ver diferenças sem travar a página (v0.31.3)
 F: Com uma versão salva neste computador, clique em "Ver diferenças" e role o documento com a janela aberta.
-E: As diferenças aparecem num painel à esquerda, sem escurecer a página; o documento rola normalmente; Esc ou "Fechar" fecham.
+E: As diferenças aparecem num painel à direita, sem escurecer a página; o documento rola normalmente; Esc ou o × fecham.
 ### T211 – Aviso discreto ao lado do Salvar (v0.31.3)
 F: Com o salvamento automático ligado, escreva, espere 30 segundos e passe o mouse sobre o texto ao lado do botão Salvar.
 E: O texto é curto e pequeno (ex.: "Salvo neste computador hoje às…"); a frase completa aparece ao passar o mouse.
@@ -725,8 +725,8 @@ E: 1º clique: aviso vermelho e botão "Continuar mesmo assim". 2º clique: o av
 F: Configurações › SICAF e Simples › clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU" e aceite. Num processo com nota, abra a janela das notas, marque "Consulta consolidada do TCU" e clique no botão. Na janela final, clique em "Ver o PDF" do TCU e depois em "Incluir no processo".
 E: Nenhuma aba do TCU abre; a janela "Consultando o TCU" aparece por alguns segundos. O PDF é o mesmo do botão "Baixar PDF" do site. A Consulta Consolidada TCU entra no processo com o PDF e o nome da empresa. Se um cadastro (ex.: CNJ) estiver fora do ar, aparece um aviso amarelo com "Consultar à mão".
 ### T340 – Botões da janela das notas e escolha guardada no processo (v0.40.0)
-F: Abra a janela das notas (clique no aviso da barra). Clique em "SICAF" para desligar e em "Consulta TCU" para ligar, clique no botão de buscar e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
-E: Aparecem só 4 botões (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), verdes quando ligados, sem textos de explicação. Na segunda vez, voltam como você deixou (SICAF desligado, TCU ligado), mas só ligados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm ligados SICAF, Simples e Instrumento (só os que faltam). Na segunda vez aparece "Guardado para este processo" embaixo dos botões. Desligando os 4 botões, o botão de buscar fica cinza com "Ligue pelo menos um documento".
+F: Abra a janela das notas (clique no aviso da barra). Em "Incluir no processo:", desmarque "SICAF" e marque "Consulta TCU", clique no botão de buscar e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
+E: Aparecem só 4 caixas (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), marcadas quando ligadas. Na segunda vez, voltam como você deixou (SICAF desmarcado, TCU marcado), mas só marcados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm marcados SICAF, Simples e Instrumento (só os que faltam). Na segunda vez aparece "Guardado para este processo" embaixo das caixas. Desmarcando as 4 caixas, o botão de buscar fica cinza com "Ligue pelo menos um documento".
 
 ### T341 – Pausas de 1 segundo na busca do SICAF (v0.40.0)
 F: Faça uma busca do SICAF de uma nota, do login até o PDF.
