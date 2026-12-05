@@ -441,16 +441,21 @@ async function abrirComprasIfto (r) {
 }
 const recados = p => p.evaluate(() => window.recados)
 
-// Bug: fundo/compras-ifto.js usa "compras" (porPonte, onUpdated, receberPeca) sem definir; o service worker para com
-// "ReferenceError: compras is not defined" e a ponte nunca entra na página do Compras IFTO.
-test('T96, T97 – Compras IFTO: a ponte só com a permissão própria; as peças enviadas chegam à extensão sem duplicar', { todo: 'a revisar: depois da correção de v0.43.2 o teste para em "a ponte entrou sem a permissão" (o manifesto do teste talvez já dê a permissão)' }, async () => {
+test('T96, T97 – Compras IFTO: a ponte só com a permissão própria; as peças enviadas chegam à extensão sem duplicar', async () => {
   const r = await abrirNavegador()
   try {
     // Sem a permissão própria do Compras IFTO (anotada no clique do botão das configurações): a ponte não entra.
+    // A cópia da extensão deste arquivo já vem com todos os sites liberados: o fundo finge que o Compras IFTO não está.
+    await r.fundo.evaluate(() => {
+      const p = chrome.permissions
+      globalThis.permissoesOriginais = { getAll: p.getAll.bind(p), contains: p.contains.bind(p) }
+      p.getAll = async () => { const t = await globalThis.permissoesOriginais.getAll(); return { ...t, origins: t.origins.filter(o => !/compras-ifto/.test(o)) } }
+      p.contains = async () => false
+    })
     let compras = await abrirComprasIfto(r)
     await compras.waitForTimeout(1500)
     assert.deepEqual(await recados(compras), [], 'T96: a ponte entrou sem a permissão')
-    await r.fundo.evaluate(() => chrome.storage.local.set({ permissoesProprias: { comprasIfto: true } }))
+    await r.fundo.evaluate(() => { Object.assign(chrome.permissions, globalThis.permissoesOriginais); return chrome.storage.local.set({ permissoesProprias: { comprasIfto: true } }) })
     await compras.close()
     compras = await abrirComprasIfto(r)
     for (let i = 0; i < 20 && !(await recados(compras)).length; i++) await compras.waitForTimeout(200)

@@ -28,7 +28,8 @@ function comTextoGuardado (h, id) {
   if (!novo) return h
   return h.replace(/(window\.INFRA_EDITOR_CONFIG = )(\{[\s\S]*?\});<\/script>/, (tudo, ini, json) => {
     const cfg = JSON.parse(json)
-    Object.assign(cfg.initialData, novo)
+    // Seção somente leitura (separadores, identificador): o SEI manda vazia no Salvar, mas guarda a do modelo.
+    for (const [secao, html] of Object.entries(novo)) if (!cfg.rootsAttributes?.[secao]?.somenteLeitura) cfg.initialData[secao] = html
     // Página em windows-1252 dentro de <script>: só ASCII e sem "</".
     return ini + JSON.stringify(cfg).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/<\//g, '<\\/') + ';</script>'
   })

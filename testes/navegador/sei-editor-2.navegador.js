@@ -27,7 +27,8 @@ function comTextoGuardado (h, id) {
   if (!novo) return h
   return h.replace(/(window\.INFRA_EDITOR_CONFIG = )(\{[\s\S]*?\});<\/script>/, (tudo, ini, json) => {
     const cfg = JSON.parse(json)
-    Object.assign(cfg.initialData, novo)
+    // Seção somente leitura (separadores, identificador): o SEI manda vazia no Salvar, mas guarda a do modelo.
+    for (const [secao, html] of Object.entries(novo)) if (!cfg.rootsAttributes?.[secao]?.somenteLeitura) cfg.initialData[secao] = html
     // Página em windows-1252 dentro de <script>: só ASCII e sem "</".
     return ini + JSON.stringify(cfg).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/<\//g, '<\\/') + ';</script>'
   })
@@ -368,29 +369,6 @@ test('T203 – "Apagar todos os dados" com o editor aberto para o salvamento aut
   } finally { await p.close() }
 })
 
-// Por último: recarrega a extensão (o fundo deste navegador deixa de existir).
-// No Chromium, depois de recarregar, runtime.sendMessage dá erro na hora (não devolve promessa rejeitada): v0.43.2,
-// pedirAoFundo pega esse erro também.
-test('T212 – extensão recarregada com o editor aberto: erro explicado, sem inglês', { skip: faltam(DESPACHO) }, async () => {
-  await configurar(r, { salvamentoAutomatico: true })
-  const p = await abrirEditor(DESPACHO, ID_DESPACHO)
-  try {
-    await esperar(p, async () => /ligado/.test((await indicador(p))?.texto || ''), 60)
-    await r.fundo.evaluate(() => { setTimeout(() => chrome.runtime.reload(), 50) }).catch(() => {})
-    await p.waitForTimeout(1500)
-    await escrever(p, FRASE)
-    await guardarAgora(p)
-    await esperar(p, async () => /erro/.test((await indicador(p))?.texto || ''), 60)
-    const ind = await indicador(p)
-    assert.strictEqual(ind && ind.texto, '⚠ Salvamento automático com erro (clique para ver)', comConsola(r, ind))
-    let mensagem = ''
-    p.once('dialog', d => { mensagem = d.message(); d.dismiss() })
-    await p.evaluate(() => document.querySelector('[data-extensao-ifto="copia"] > span').click())
-    await esperar(p, async () => Boolean(mensagem), 20)
-    assert.ok(/Feche esta janela do editor e abra de novo/.test(mensagem) && !/Could not|connection|context|invalidated|Error/i.test(mensagem), mensagem)
-  } finally { await p.close() }
-})
-
 // ---------- Todos os estilos ----------
 
 // Clica num parágrafo da seção (aria-label) e abre a lista de estilos (primeiro menu da barra). Devolve os itens:
@@ -413,7 +391,7 @@ async function listaDeEstilos (pagina, secao) {
   })
 }
 
-test('T179 T180 T189 T205 – estilos de outros tipos com ★ só no texto principal; negrito e fundo cinza na lista', { skip: faltam(DESPACHO) || 'a revisar: falha também sozinho (página ou navegador fechado no meio)' }, async () => {
+test('T179 T180 T189 T205 – estilos de outros tipos com ★ só no texto principal; negrito e fundo cinza na lista', { skip: faltam(DESPACHO) }, async () => {
   const p = await abrirEditor(DESPACHO, ID_DESPACHO)
   try {
     let lista = null
@@ -449,7 +427,7 @@ const clicarSalvar = async pagina => {
   assert.ok(r.salvosEditor.length > antes, 'o Salvar não chegou ao SEI')
 }
 
-test('T266 – linhas antes e depois de quem assina: salvas, e o aviso não volta', { skip: faltam(DESPACHO_T266) || 'a revisar: falha também sozinho (página ou navegador fechado no meio)' }, async () => {
+test('T266 – linhas antes e depois de quem assina: salvas, e o aviso não volta', { skip: faltam(DESPACHO_T266) }, async () => {
   await configurar(r, { salvamentoAutomatico: false })
   await seiSalvaEditor()
   r.seiGuarda = true
@@ -490,8 +468,11 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
     await p.evaluate(() => [...document.querySelectorAll('.ck-dropdown__panel .ck-list__item button')].find(x => x.textContent.trim() === '★ Item_nivel_2_Edital').click())
     await esperar(p, comEstilo, 20)
     assert.ok(await comEstilo(), 'o estilo não foi aplicado')
-    // A extensão põe o CSS do estilo ★ no texto 1 s depois da mudança (como a pessoa, salva um pouco depois).
-    await p.waitForTimeout(1500)
+    // A extensão põe o CSS do estilo ★ no texto 1 s depois da mudança (como a pessoa, salva um pouco depois): espera ele
+    // aparecer (com tempo fixo, às vezes o Salvar ia antes e o CSS só entrava ao abrir de novo, ligando o Salvar).
+    const comCss = async () => Object.values(await conteudo(p)).some(h => /extensao-ifto: estilos extras: [^*]*Item_nivel_2_Edital/.test(h || ''))
+    await esperar(p, comCss, 40)
+    assert.ok(await comCss(), comConsola(r, 'o CSS do estilo ★ não entrou no texto'))
     await clicarSalvar(p)
   } finally { await p.close() }
   p = await abrirEditor(DESPACHO, ID_DESPACHO)
@@ -499,7 +480,7 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
   return { p, voltou: await comEstilo() }
 }
 
-test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e abrir de novo, sem pedir para salvar', { skip: faltam(DESPACHO) || 'a revisar: falha também sozinho (página ou navegador fechado no meio)' }, async () => {
+test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e abrir de novo, sem pedir para salvar', { skip: faltam(DESPACHO) }, async () => {
   const TRECHO = 'Paragrafo simples do teste de estilos'
   const { p, voltou } = await estiloDepoisDeAbrir(TRECHO, { escreverAntes: true })
   try {
@@ -522,4 +503,29 @@ test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e a
 test('T181 T188 – estilo ★ num parágrafo com acentos continua ao abrir de novo', { skip: faltam(DESPACHO) }, async () => {
   const { p, voltou } = await estiloDepoisDeAbrir('Encaminhamos o processo epigrafado')
   try { assert.ok(voltou, 'estilo perdido ao abrir de novo') } finally { await p.close(); r.seiGuarda = false; guardadoNoSei.clear() }
+})
+
+// ---------- Extensão recarregada (sempre o último teste deste arquivo) ----------
+
+// Por último: recarrega a extensão (o fundo deste navegador deixa de existir).
+// No Chromium, depois de recarregar, runtime.sendMessage dá erro na hora (não devolve promessa rejeitada): v0.43.2,
+// pedirAoFundo pega esse erro também.
+test('T212 – extensão recarregada com o editor aberto: erro explicado, sem inglês', { skip: faltam(DESPACHO) }, async () => {
+  await configurar(r, { salvamentoAutomatico: true })
+  const p = await abrirEditor(DESPACHO, ID_DESPACHO)
+  try {
+    await esperar(p, async () => /ligado/.test((await indicador(p))?.texto || ''), 60)
+    await r.fundo.evaluate(() => { setTimeout(() => chrome.runtime.reload(), 50) }).catch(() => {})
+    await p.waitForTimeout(1500)
+    await escrever(p, FRASE)
+    await guardarAgora(p)
+    await esperar(p, async () => /erro/.test((await indicador(p))?.texto || ''), 60)
+    const ind = await indicador(p)
+    assert.strictEqual(ind && ind.texto, '⚠ Salvamento automático com erro (clique para ver)', comConsola(r, ind))
+    let mensagem = ''
+    p.once('dialog', d => { mensagem = d.message(); d.dismiss() })
+    await p.evaluate(() => document.querySelector('[data-extensao-ifto="copia"] > span').click())
+    await esperar(p, async () => Boolean(mensagem), 20)
+    assert.ok(/Feche esta janela do editor e abra de novo/.test(mensagem) && !/Could not|connection|context|invalidated|Error/i.test(mensagem), mensagem)
+  } finally { await p.close() }
 })
