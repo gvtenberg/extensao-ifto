@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 03/12/2026 · **Planned on:** 05/12/2026 (checked against 28 readable invoices and reviewed by an Opus agent the same day) · **Deadline or priority:** none given
-- **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; other rounds already use up to 0.47.x, so check them too)
+- **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups)
 
 ## 1. Goal (what for)
 
@@ -51,6 +51,8 @@ Code references: `comum/instrumento-cobranca.js` (`modeloDaNota` :331, `ROTULOS_
 - **Also affected:** `sites/sei/folha-encaminhamento.js:119` calls `lerNotaParaIc`; it gets the better values too (no change needed, check its tests).
 - **Do not break what works:** the invoices right today keep their value (table test).
 - **Console:** `Extensão IFTO: Instrumento de Cobrança: valor da nota …` (label used, value taken, largest money value, net value).
+
+- Review 05/12/2026 (Opus): line numbers and `sites/sei/sicaf.js` places cited here move with rounds v0.43.3/v0.44.0: search by name, not by line.
 
 ## 5. What changes
 

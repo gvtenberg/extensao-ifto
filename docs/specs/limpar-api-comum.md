@@ -30,6 +30,8 @@ None open.
 - A name leaves the `api` only; its code stays when the file itself uses it. Deleted only when nothing uses it (D1's 3, plus any new one found by the new scan).
 - `scripts/conferir-api.js`: reads `const api = { … }` of each `comum/*.js`, prints `arquivo: nome` for each unused name and exits with an error; `"conferir": "node scripts/conferir-api.js && web-ext lint …"` in `package.json`. Base: the scan script of 05/12/2026 (planning session).
 
+- Review 05/12/2026 (Opus): keep the pass-through names promised by `specs/juntar-ajudas.md` D1 (`sei.esperar`, `sei.escapar`, `sei.doisDigitos`) while any file uses them; the scan counts the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`) and `configuracoes/index.js` as users.
+
 ## 5. What changes
 
 - Sites and pages: none for the user.

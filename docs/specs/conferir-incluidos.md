@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 04/12/2026 · **Planned on:** 05/12/2026 (reviewed by an Opus agent the same day) · **Deadline or priority:** none given
-- **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; other rounds already use up to 0.47.x, so check them too)
+- **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups)
 
 ## 1. Goal (what for)
 

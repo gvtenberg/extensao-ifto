@@ -26,11 +26,13 @@ None open.
 
 ## 4. Decided rules
 
-- Same pattern as `specs/dividir-instrumento-cobranca.md`: each piece has the usual `comum/` wrapper (`ExtensaoIFTO.sicafCnpj` / `sicafArvore` / `sicafAteste` / `sicafInclusao` in the browser, `module.exports` in Node).
+- Same pattern as `specs/dividir-instrumento-cobranca.md`: each piece has the usual `comum/` wrapper (`ExtensaoIFTO.regrasSicafCnpj` / `regrasSicafArvore` / `regrasSicafAteste` / `regrasSicafInclusao` in the browser; `sicafCnpj`/`sicafInclusao` are taken by `specs/dividir-sicaf-sei.md` on the same page, `module.exports` in Node).
 - Load order: `sicaf-cnpj` → `sicaf-arvore` → `sicaf-ateste` → `sicaf-inclusao` → `sicaf`. Shared basics (`normalizar`, `mesmoNumero`, constants) go in `sicaf-cnpj.js`. A piece uses only pieces before it, read at call time; a function needed earlier moves to the earlier piece (list it in the chat).
 - Facade: `Object.assign({}, …the 4…)` exported as today; a name in two pieces = test failure.
 - The 4 new files go before the facade in every list that loads `comum/sicaf.js` (`manifest.json` groups, `fundo/fundo.js`, `fundo/busca-sicaf.js`, `fundo/busca-ic.js`, browser tests); `testes/listas-carregamento.test.js` confirms it.
 - Comments and `// vX.Y.Z` notes move with their code; the top comment of each file says what it holds.
+
+- Review 05/12/2026 (Opus): load lists also: the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`) (they load this file today).
 
 ## 5. What changes
 

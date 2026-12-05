@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after `specs/dividir-sicaf-sei.md` and `specs/juntar-pedir-ao-fundo.md`, and after the stages of `specs/ordens-bancarias-conclusao.md` that change `sites/sei/ordem-bancaria.js` are committed
+- **Status:** ready to code, round v0.44.0 after `specs/ordens-bancarias-conclusao.md` (moved into the same round, review 05/12/2026); order in `specs/dividir-sicaf-sei.md`
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/dividir-sicaf-sei.md`); if that round was already merged, last +1
 
@@ -26,12 +26,14 @@ None open.
 
 ## 4. Decided rules
 
-- `seiPedidos.arvoreDoProcesso(processo, { esperar = 0, continua = () => true })`: the open tree (`arvoreAberta()`) if its number is `processo`; with `esperar` (ms) tries every 500 ms until then or until `continua()` is false; otherwise `null`.
+- `seiPedidos.arvoreDoProcesso(processo)`: **returns at once** (no Promise) the open tree if its number is `processo`, else `null` (the director's list calls it without `await`, `lista-direcao.js:161,166`). `seiPedidos.esperarArvore(processo, { esperar, continua })`: async, tries every 500 ms until `esperar` ms or `continua()` is false.
 - Director's list: keeps its question "Para isso, o processo … precisa estar aberto. Abrir agora? …" and opens with `sei.pesquisaRapida` (its own form code is removed).
-- Bank orders: `arvoreDoProcesso(processo, { esperar: 20000, continua })`.
+- Bank orders: `await esperarArvore(processo, { esperar: 20000, continua })`.
 - `seiPedidos.vigiarQuadros(aoCarregar, { signal })`: the bank-order version (WeakSet, `ifrArvore`, `ifrVisualizacao`, `ifrConteudoVisualizacao` and the `ifrVisualizacao` inside it); calls `aoCarregar({ id, visualizacao })` on each `load`.
 - Signature list: its callback keeps the 300 ms wait, `conferirPendente()` on every frame and `conferirIntervalo(false)` only for `ifrArvore`; now also on the inner frame (D2). The `dataset.extensaoIftoVigiado` mark goes away (WeakSet instead).
 - Console (through `comum/registro.js`): `Extensão IFTO: …` when a frame is watched and when a process did not open in time.
+
+- Review 05/12/2026 (Opus): director's list: ask "Abrir agora?" only when the page has the SEI search box (as today); check it before asking, then `sei.pesquisaRapida`.
 
 ## 5. What changes
 

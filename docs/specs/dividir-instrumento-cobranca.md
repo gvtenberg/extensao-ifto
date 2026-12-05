@@ -33,6 +33,8 @@ None open.
 - The 3 new files go into every list that loads `comum/instrumento-cobranca.js` (`manifest.json` groups, `fundo/fundo.js`, `fundo/busca-ic.js`, `fundo/preencher-ic.js`, browser tests), before the facade; `testes/listas-carregamento.test.js` confirms it.
 - Comments and `// vX.Y.Z` notes move with their code; the top comment of each file says what it holds.
 
+- Review 05/12/2026 (Opus): load lists also: the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`) (they load this file today).
+
 ## 5. What changes
 
 - Sites and pages: none for the user (SEI, Contratos.gov.br, background: same behaviour).

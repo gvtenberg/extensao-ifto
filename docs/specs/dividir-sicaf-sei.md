@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup, no deadline
-- **Planned version:** 0.44.0 (own round `rodada/v0.44.0`, started after v0.43.2 is merged). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `juntar-arvore-e-quadros`; 5) `mensagens-console` stages 2–5.
+- **Planned version:** 0.44.0 (own round `rodada/v0.44.0`, started after round v0.43.3 is merged). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; 6) `mensagens-console` stages 2–5. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
 
 ## 1. Goal (what for)
 
@@ -28,6 +28,9 @@ None open.
 - D4 (05/12/2026, user) The IC filling functions (`pacoteDoCadastro`, `cadastrarNoEmpenho`, `avisarAbertura`) go with the notes.
 - D5 (05/12/2026, user) `sicaf.js` keeps the centre: start (options, shared state), process reading (`lerUmaVez` … `analisar`), bar buttons and the `criar` calls (~250 lines).
 - D6 (05/12/2026, user) Own round v0.44.0; the user tests by hand only at the end.
+
+- Review 05/12/2026 (Opus): line ranges in this spec were measured before v0.43.3 (e.g. `lerSelecao` is now near line 111): measure again at stage 1.
+- Review 05/12/2026 (Opus): the `ExtensaoIFTO.sicafX` names here (e.g. `sicafCnpj`, `sicafInclusao`) are kept; `specs/dividir-sicaf-comum.md` uses `regrasSicaf…` names so the two never overwrite each other on the SEI page.
 
 ## 5. What changes
 

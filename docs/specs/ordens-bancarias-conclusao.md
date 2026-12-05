@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 05/12/2026 (re-plan after T457 failed: "not what was asked") · **Deadline or priority:** Finance (CEF) daily use
-- **Planned version:** next free number at stage 1 (`git fetch origin` + master's `manifest.json`; middle +1)
+- **Planned version:** 0.44.0, inside round v0.44.0 before `specs/juntar-arvore-e-quadros.md` (user, 05/12/2026 after the specs review; order in `specs/dividir-sicaf-sei.md`); all its stages keep 0.44.0
 - Replaces stages 5–6 of `ordens-bancarias.md` (its D15 and D14). Reading, blank choice and inclusion (its D1–D13, D16–D17) stay as they are; stage 7 (tree drag) stays there.
 
 ## 1. Goal (what for)

@@ -29,6 +29,8 @@ Fix the 4 bugs the browser tests marked as `todo` (`specs/testes-no-navegador.md
 - Extension reloaded/updated while the editor is open: any call to the background that fails at once (synchronous error, "Extension context invalidated") is treated like a failed answer; the indicator shows "⚠ Feche e abra o editor de novo." with no English text and nothing to click (D3); other autosave errors keep "(clique para ver)". Console line `Extensão IFTO: …` with the error.
 - ★ styles: paragraphs whose text has accents or dashes (SEI sends `&aacute;`, `&#x2013;`, named and hex entities) keep their ★ style when the editor opens again.
 
+- Review 05/12/2026 (Opus): stages 2–4 were written before commit c137dfa (v0.43.2) fixed T188, T411 and the T212 error; never rewrite that code, only check it (stages above). T124 has no browser test yet (stage 1 adds it).
+
 ## 5. What changes
 
 - Sites and pages: SEI editor only (`sei.ifto.edu.br`).
@@ -45,9 +47,9 @@ Fix the 4 bugs the browser tests marked as `todo` (`specs/testes-no-navegador.md
 Each stage: remove the `todo:` of its browser test, `npm test`, `npm run conferir`, `npm run testar-navegador`, update the manual test card, `docs/historico.md`, amend into the round commit.
 
 - [ ] Stage 1 – T124: warning comes back after "Corrigir". Browser test, two cases: (1) after Corrigir the "corrigidos" message stays; break an item again: the warning comes back with its button; (2) Ctrl+Z after Corrigir: the warning comes back with its button.
-- [ ] Stage 2 – T181/T188: ★ style kept on paragraphs with accents and dashes. Node test for `textoSimples` with `&aacute;`, `&#x2013;`, `&#225;`, `&ordm;`, `&ndash;`, `&amp;aacute;` (must stay literal); browser test "estilo ★ num parágrafo com acentos".
-- [ ] Stage 3 – T411: Desfazer works with the automatic spacing on. Node test for the pure step (spacing-only change accepted; numbering/MINUTA block or text change refused; result keeps the current spacing block); browser test "Desfazer com o espaçamento automático ligado"; the test with spacing off still passes.
-- [ ] Stage 4 – T212: reload with the editor open shows "⚠ Feche e abra o editor de novo.". Browser test T212 updated to the new text and checks the text cannot be clicked (no dialog); other autosave errors still show "(clique para ver)".
+- [ ] Stage 2 – T181/T188: **already fixed in v0.43.2 (commit c137dfa)**: only check that `textoSimples` decodes the entities (`comum/todos-os-estilos.js`) and the browser tests (sei-editor-2) pass; add the Node test only if missing.
+- [ ] Stage 3 – T411: **already fixed in v0.43.2 (c137dfa, `fundo/editor.js`)**: only check the browser tests (sei-editor-3) pass, spacing on and off; add the Node test only if missing.
+- [ ] Stage 4 – T212: the synchronous error is already handled (v0.43.2, `caixa-editor.js`); this stage only changes the indicator text to "⚠ Feche e abra o editor de novo." with nothing to click (D3), starting from today's code; browser test T212 updated; other autosave errors still show "(clique para ver)".
 
 ## 7. Manual tests
 

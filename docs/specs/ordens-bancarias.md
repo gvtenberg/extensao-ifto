@@ -4,7 +4,7 @@
 
 - **Status:** stages 1–4 and the per-process actions of stage 5 coded. T439 and T455–T457 are pending local checks. Bulk conclusion, automatic inclusion and tree drag remain pending.
 - **Requested on:** 04/12/2026 · **Deadline or priority:** first feature for Finance (CEF)
-- **Planned version:** next free middle number at stage 1 (master is 0.42.0; local rounds already use up to v0.47.x: check `git branch --list 'rodada/*'`)
+- **Planned version:** next free middle number at stage 1 (master is 0.42.0; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups: check `git branch --list 'rodada/*'`)
 
 ## 1. Goal (what for)
 

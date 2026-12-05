@@ -41,6 +41,13 @@ All decided with the user on 26/11/2026 (section 4), except D1 (05/12/2026: R13 
 - R13 – The Compras editor **saves automatically**: each click is a real change to the document; the extension changes nothing without the click. The click is the confirmation (D1, exception in `AGENTS.md`).
 - R14 (05/12/2026, today's rules) – Console lines `Extensão IFTO: …` at each step (cells found, converted, skipped and why, undo) and every failure with its reason. Any text the person sees: KISS, correct Portuguese (`docs/padrao-visual.md`).
 
+- Review 05/12/2026 (Opus): R7 changed (user, 05/12/2026): the old widths of every cell of the table are saved hidden with the images (PNG text, like R6) and **undo restores them** too; so the exception in `AGENTS.md` (undo with the same button or Ctrl+Z) is fully true.
+- Review 05/12/2026 (Opus): every stage runs `npm test`, `npm run conferir`, `npm run testar-navegador`; stage 2 gets an automated test (convert → undo gives back the same content and widths).
+- Review 05/12/2026 (Opus): nothing selected: short text "Selecione as células do título." in a `criarQuadro` window (movable, – and ×), never `alert`.
+- Review 05/12/2026 (Opus): the settings switch comes in stage 1 (the button is on by default from the start); stage 3 only the README line, `docs/manual/` and the rules file.
+- Review 05/12/2026 (Opus): stage 3 also points the exception in `AGENTS.md` and `docs/convencoes.md` to `docs/regras/compras-editor.md` (the spec goes to `feitas/`).
+- Review 05/12/2026 (Opus): (uncertain) `world: 'MAIN'` in `registerContentScripts` needs a recent Firefox: check at stage 1 and say so in the chat if not.
+
 ## 5. What changes
 
 - Sites and pages: `cnetmobile.estaleiro.serpro.gov.br/comprasnet-artefatos-web/...` (document editor pages, e.g. `/artefatos/edit/<number>`).

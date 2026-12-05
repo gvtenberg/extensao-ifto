@@ -36,6 +36,8 @@ None open (all answered 05/12/2026, see section 4).
 - **D10 – Invoice PDF without text:** use the empenho PDF's data (D2); only when there is no empenho PDF, the ateste's, with a red warning (short, KISS; `docs/ideias.md`). Today it is a yellow "A nota é uma imagem: confira o CNPJ.".
 - **D11 – Texts:** KISS (AGENTS.md); e.g. "Empresa diferente da nota de empenho.", "CNPJ conferido com a nota de empenho.". Every step writes `Extensão IFTO: …` console lines (PDF found or not, data read, each comparison).
 
+- Review 05/12/2026 (Opus): line numbers and `sites/sei/sicaf.js` places cited here move with rounds v0.43.3/v0.44.0: search by name, not by line.
+
 ## 5. What changes
 
 - Sites and pages: SEI only (`sei.ifto.edu.br`), the process tree and the existing payment and Folha windows. Nothing is written to any official system beyond what already exists.

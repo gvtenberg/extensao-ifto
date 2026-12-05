@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, first of round v0.43.3 (before `specs/juntar-texto-do-html.md` and `specs/juntar-ajudas.md`, which add `comum/ajudas.js` to many lists)
+- **Status:** ready to code, round v0.43.3 right after `specs/bugs-editor-v0-43-3.md` (before `specs/juntar-texto-do-html.md` and `specs/juntar-ajudas.md`, which add `comum/ajudas.js` to many lists)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** protects the v0.43.3 cleanups
 - **Planned version:** 0.43.3 (`rodada/v0.43.3`); test-only change (`testes/`), no version of its own
 
@@ -29,6 +29,9 @@ None open.
 - Lists read: the `js` lists of `content_scripts` and `background.scripts` in `manifest.json`, `importScripts(…)` in `fundo/fundo.js`, and the file lists of `executeScript`/`injetar` in `fundo/*.js` (including those built with `unshift`/`push`).
 - Rule: every used `comum/` file appears **earlier in the same list**. Exceptions (e.g. a file loaded in the same page by an earlier injection, or an optional `typeof` use) stay in a short list inside the test, one line each with the reason.
 - Failure message: `<lista>: <arquivo> usa ExtensaoIFTO.<nome>, mas comum/<arquivo>.js não vem antes.`
+
+- Review 05/12/2026 (Opus): also read the `<script src>` lists of the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`); they count as load lists.
+- Review 05/12/2026 (Opus): the files sent with `func:` (e.g. `sites/sei/editor-minuta.js`, `editor-preencher.js`) run alone and may use no other file: the test does not treat them as lists.
 
 ## 5. What changes
 

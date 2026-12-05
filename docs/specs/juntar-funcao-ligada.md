@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (start only after the other agent's refactor is committed: same `comum/` files)
+- **Status:** ready to code (v0.43.3, after `specs/conferir-listas-carregamento.md`)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.43.3, same round as `specs/bugs-editor-v0-43-3.md` (`rodada/v0.43.3`); if that round was already merged, last +1
 
@@ -31,6 +31,8 @@ None open.
 - Same results as today for every unit and option (old tests kept, moved to `testes/sei.test.js`).
 - `sicaf.funcaoLigada` and `documentosPagamento.funcaoLigada` are used only by tests: removed (their tests move to `ehCgoc`/`sei.js`).
 - `comum/compras-ifto.js` loses its full copy of the rule and its own `UNIDADE_CCL` (no other file uses them; the copy on the Compras IFTO site, without `sei.js`, never calls them).
+
+- Review 05/12/2026 (Opus): `configuracoes/index.js:167` uses `regrasSicaf.UNIDADE_CGOC`: switch it to `sei.UNIDADE_CGOC` in the same stage (the Settings page loads `comum/sei.js`, check the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`)).
 
 ## 5. What changes
 

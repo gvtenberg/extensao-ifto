@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 03/12/2026 (planned 05/12/2026) · **Deadline or priority:** urgent
-- **Planned version:** 0.44.0, one round with the v0.44.0 cleanups (`rodada/v0.44.0`). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `juntar-arvore-e-quadros`; 5) `mensagens-console` stages 2–5.
+- **Planned version:** 0.44.0, one round with the v0.44.0 cleanups (`rodada/v0.44.0`). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; 6) `mensagens-console` stages 2–5. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
 
 ## 1. Goal (what for)
 
@@ -31,6 +31,9 @@ None open (all answered in the chat on 05/12/2026).
 - R7 – The copied text starts with the extension version and the browser (Firefox/Chrome), then the lines with time (hh:mm:ss) and site.
 - R8 – Last stage: `npm run conferir` fails when a file in `sites/` or `fundo/` has no log line (list of exceptions for tiny files, if any, in the check itself).
 
+- Review 05/12/2026 (Opus): `comum/registro.js` sends its lines to the background with a plain `runtime.sendMessage` and never logs its own send failures (no loop); it loads before `comum/recado-fundo.js`, which uses it.
+- Review 05/12/2026 (Opus): world MAIN files (`editor-*`) and `func:` scripts cannot send messages: they only write `Extensão IFTO: …` to the console (not kept in the 200 lines).
+
 ## 5. What changes
 
 - Sites and pages: all where the extension acts (SEI, SICAF, Simples Nacional, TCU, Compras.gov.br, Contratos.gov.br, Compras IFTO bridge, printing).
@@ -40,7 +43,7 @@ None open (all answered in the chat on 05/12/2026).
 
 ## 6. Stages
 
-Each stage: `npm test`, `npm run conferir`, `npm run testar-navegador`; one version each (0.44.0, 0.44.1…).
+Each stage: `npm test`, `npm run conferir`, `npm run testar-navegador`; all stages keep 0.44.0 (one round = one version, `AGENTS.md`).
 
 - [ ] Stage 1 – Helper `comum/registro.js`, keeping the last 200 lines (R5), setting + "Copiar diagnóstico"/"Apagar diagnóstico" (R6, R7); the existing `const log` files move to the helper. Test: turn the checkbox on, use Ordens Bancárias or Mudar UG, copy and paste.
 - [ ] Stage 2 – External sites: `fundo/busca-sicaf.js`, `busca-simples.js`, `copia-downloads.js`, `fundo.js`, `sites/compras-ifto/ponte.js`, `sites/contratos/quadro-contratos.js`, `sites/impressao/paisagem.js`, and the results of the rules they call (SICAF, Simples, TCU, IC). Test: one SICAF and one Simples search, lines in the console and in the copy.

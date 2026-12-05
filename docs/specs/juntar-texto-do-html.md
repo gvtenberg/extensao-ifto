@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after `specs/conferir-listas-carregamento.md` (start only after the other agent's refactor is committed: `comum/sicaf.js` and the load lists are shared files)
+- **Status:** ready to code (v0.43.3, after `specs/juntar-funcao-ligada.md`)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.43.3, same round as `specs/bugs-editor-v0-43-3.md` and `specs/juntar-funcao-ligada.md` (`rodada/v0.43.3`); if that round was already merged, last +1
 
@@ -29,9 +29,9 @@ None open.
 - New small file `comum/ajudas.js` (shared with the small helpers of `specs/juntar-ajudas.md`, D2 there) (`ExtensaoIFTO.ajudas` in the browser, `module.exports` in Node), no dependencies, so it can run alone (editor page in world MAIN, Compras IFTO site):
   - `decodificar(texto)`: only the codes → letters (union of today's lists; `&amp;` last).
   - `textoDoHtml(html, { linhas })`: drops `<script>`/`<style>` blocks, tags and invisible characters, decodes, joins spaces; `linhas: true` = `<br>` and paragraph/cell ends become line breaks, empty lines dropped (today's `comum/sicaf.js` result).
-- Tag replaced by nothing or by a space: keep each caller's current behaviour where a test or saved page shows a difference ("Do not break what works"); otherwise the `conferir-documento` way.
+- Tag replaced by nothing or by a space: **always keep each copy's current way** (option of `textoDoHtml`), e.g. `textoSimples` joins `<b>Pal</b>avra` without a space (★ paragraph search); never switch a caller to another way (review 05/12/2026).
 - Callers use the new file directly; the old names leave the `api` of each file.
-- The new file is added **before** its users in every load list: `manifest.json` groups, `fundo/fundo.js` (`importScripts`), `fundo/editor.js`, `fundo/compras-ifto.js`, `fundo/busca-sicaf.js`, `fundo/busca-ic.js`, `fundo/preencher-ic.js`, `sites/contratos/ic-pagina.js` and the browser tests that inject these files. A missing list = a broken page: check each with `grep`.
+- The new file is added **before** its users in every load list: `manifest.json` groups, `fundo/fundo.js` (`importScripts`), `fundo/editor.js`, `fundo/compras-ifto.js`, `fundo/busca-sicaf.js`, `fundo/busca-ic.js`, `fundo/preencher-ic.js` (world MAIN list), the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`) and the browser tests that inject these files. A missing list = a broken page: check each with `grep`.
 
 ## 5. What changes
 
@@ -43,7 +43,7 @@ None open.
 ## 6. Stages
 
 - [ ] Stage 1 – Create `comum/ajudas.js` and `testes/ajudas.test.js` (every case of today's tests of the 5 copies, plus one test per difference found between them); switch `conferir-documento`, `sicaf` (`linhas: true`), `simples-nacional`, `dados-processo`, `data-documento` and their callers in `sites/sei/`; add the file to the content-script and background load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
-- [ ] Stage 2 – Switch the copies that run alone: `todos-os-estilos.textoSimples` (+ `salvamento-automatico`, `sites/sei/editor-estilos.js`, `fundo/editor.js` list) and `compras-ifto.decodificar` (+ `fundo/compras-ifto.js` list). Test: same commands; the ★ style browser test (T188) and the Compras IFTO tests pass; `grep -rn "fromCodePoint\|fromCharCode" comum` finds only `ajudas.js`.
+- [ ] Stage 2 – Switch the copies that run alone: `todos-os-estilos.textoSimples` (+ `salvamento-automatico`, `sites/sei/editor-estilos.js`, `fundo/editor.js` list) and `compras-ifto.decodificar` (+ `fundo/compras-ifto.js` list). Test: same commands; the ★ style browser test (T188) and the Compras IFTO tests pass; `grep -rn "fromCodePoint\|fromCharCode" comum` finds only `ajudas.js` and `pdf-texto.js` (another use).
 
 ## 7. Manual tests
 
