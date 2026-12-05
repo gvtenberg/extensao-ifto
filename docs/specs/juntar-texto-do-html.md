@@ -26,7 +26,7 @@ None open.
 
 ## 4. Decided rules
 
-- New small file `comum/texto-html.js` (`ExtensaoIFTO.textoHtml` in the browser, `module.exports` in Node), no dependencies, so it can run alone (editor page in world MAIN, Compras IFTO site):
+- New small file `comum/ajudas.js` (shared with the small helpers of `specs/juntar-ajudas.md`, D2 there) (`ExtensaoIFTO.ajudas` in the browser, `module.exports` in Node), no dependencies, so it can run alone (editor page in world MAIN, Compras IFTO site):
   - `decodificar(texto)`: only the codes → letters (union of today's lists; `&amp;` last).
   - `textoDoHtml(html, { linhas })`: drops `<script>`/`<style>` blocks, tags and invisible characters, decodes, joins spaces; `linhas: true` = `<br>` and paragraph/cell ends become line breaks, empty lines dropped (today's `comum/sicaf.js` result).
 - Tag replaced by nothing or by a space: keep each caller's current behaviour where a test or saved page shows a difference ("Do not break what works"); otherwise the `conferir-documento` way.
@@ -38,12 +38,12 @@ None open.
 - Sites and pages: none for the user (SEI, editor, Compras IFTO, Contratos.gov.br, SICAF, Simples: same behaviour).
 - Data read or written: none.
 - Extension screens: none.
-- Likely code files: new `comum/texto-html.js`; `comum/conferir-documento.js`, `comum/sicaf.js`, `comum/simples-nacional.js`, `comum/dados-processo.js`, `comum/todos-os-estilos.js`, `comum/salvamento-automatico.js`, `comum/compras-ifto.js`, `comum/data-documento.js`; `sites/sei/sicaf.js`, `sites/sei/folha-encaminhamento.js`, `sites/sei/editor-estilos.js`; the load lists above; tests in `testes/` (new `testes/texto-html.test.js` with every old case of the 5 copies).
+- Likely code files: new `comum/ajudas.js`; `comum/conferir-documento.js`, `comum/sicaf.js`, `comum/simples-nacional.js`, `comum/dados-processo.js`, `comum/todos-os-estilos.js`, `comum/salvamento-automatico.js`, `comum/compras-ifto.js`, `comum/data-documento.js`; `sites/sei/sicaf.js`, `sites/sei/folha-encaminhamento.js`, `sites/sei/editor-estilos.js`; the load lists above; tests in `testes/` (new `testes/ajudas.test.js` with every old case of the 5 copies).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Create `comum/texto-html.js` and `testes/texto-html.test.js` (every case of today's tests of the 5 copies, plus one test per difference found between them); switch `conferir-documento`, `sicaf` (`linhas: true`), `simples-nacional`, `dados-processo`, `data-documento` and their callers in `sites/sei/`; add the file to the content-script and background load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
-- [ ] Stage 2 – Switch the copies that run alone: `todos-os-estilos.textoSimples` (+ `salvamento-automatico`, `sites/sei/editor-estilos.js`, `fundo/editor.js` list) and `compras-ifto.decodificar` (+ `fundo/compras-ifto.js` list). Test: same commands; the ★ style browser test (T188) and the Compras IFTO tests pass; `grep -rn "fromCodePoint\|fromCharCode" comum` finds only `texto-html.js`.
+- [ ] Stage 1 – Create `comum/ajudas.js` and `testes/ajudas.test.js` (every case of today's tests of the 5 copies, plus one test per difference found between them); switch `conferir-documento`, `sicaf` (`linhas: true`), `simples-nacional`, `dados-processo`, `data-documento` and their callers in `sites/sei/`; add the file to the content-script and background load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
+- [ ] Stage 2 – Switch the copies that run alone: `todos-os-estilos.textoSimples` (+ `salvamento-automatico`, `sites/sei/editor-estilos.js`, `fundo/editor.js` list) and `compras-ifto.decodificar` (+ `fundo/compras-ifto.js` list). Test: same commands; the ★ style browser test (T188) and the Compras IFTO tests pass; `grep -rn "fromCodePoint\|fromCharCode" comum` finds only `ajudas.js`.
 
 ## 7. Manual tests
 

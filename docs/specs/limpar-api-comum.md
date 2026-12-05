@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, last of round v0.43.3 (after `specs/juntar-funcao-ligada.md` and `specs/juntar-texto-do-html.md`)
+- **Status:** ready to code, last of round v0.43.3 (after `specs/juntar-funcao-ligada.md`, `specs/juntar-texto-do-html.md` and `specs/juntar-ajudas.md`)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 3 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.43.3 (`rodada/v0.43.3`); if that round was already merged, last +1
 
