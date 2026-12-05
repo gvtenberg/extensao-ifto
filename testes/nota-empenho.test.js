@@ -1,0 +1,151 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const ne = require('../comum/nota-empenho.js')
+const { lerPdf, pastaDasNotas } = require('./ler-pdf-como-no-navegador.js')
+
+// Texto como o pdf.js entrega a "Impressão Completa" do SIAFI (versão 002, material 339030).
+function pdfNe (extra = {}) {
+  const d = { numero: '103', valor: '24.868,02', cnpj: '34.386.298/0001-31', nome: 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTD', natureza: '339030', versao: '002', hora: '25/05/2026 14:12:26', total: '24.868,02', ...extra }
+  return [
+    'Nota de Empenho', 'Impressão Completa', 'Ano   Tipo   Número', `2026   NE   ${d.numero} `,
+    `1   231558   1000000000   ${d.natureza}   150812   L20RLP0130N `,
+    'Data de Emissão   Tipo   Processo   Taxa de Câmbio   Valor', `22/05/2026   Ordinário   23236.017252/2025-76 0,0000   ${d.valor}`,
+    `${d.cnpj}   ${d.nome}`, 'ATENDER AQUISICAO CONFORME 2026NE000999 NO PROCESSO 23236.017252/2025-76',
+    'CNPJ', '10.742.006/0003-50 ', 'AE 310 SUL AVENIDA NS 10',
+    `1   de   4 ${d.versao} `, 'Versão   Data/Hora ', `${d.hora} `, 'Operação ', 'Alteração ',
+    'Lista de Itens', `${d.natureza} - MATERIAL DE CONSUMO   ${d.total} `, 'Total da Lista'
+  ].join('\n')
+}
+// Texto da nota fiscal (só o que a conferência usa).
+const notaFiscal = (cnpj, nome, total, empenho = '') => `NFS-e ${nome} CNPJ ${cnpj} Tomador 10.742.006/0003-50 INSTITUTO FEDERAL ${empenho} Descrição dos serviços prestados no mês de outubro para o campus Valor Total da Nota ${total} Outras informações`
+
+test('nota de empenho: lê número, CNPJ, empresa, valor, natureza, versão e data', () => {
+  const e = ne.lerNotaEmpenho(pdfNe())
+  assert.equal(e.numero, '2026NE103') // a descrição cita outro empenho (2026NE999): vale o cabeçalho
+  assert.equal(e.cnpj, '34386298000131') // o CNPJ do IFTO não vale
+  assert.equal(e.empresa, 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTD')
+  assert.equal(e.valor, '24.868,02')
+  assert.equal(e.valorCentavos, 2486802)
+  assert.equal(e.natureza, '339030')
+  assert.equal(e.tipo, 'material')
+  assert.equal(e.versao, '002')
+  assert.equal(e.dataHora, '25/05/2026 14:12:26')
+  assert.equal(e.processo, '23236.017252/2025-76')
+  assert.equal(e.valorConfere, true)
+})
+
+test('nota de empenho: o que não é nota de empenho dá null', () => {
+  assert.equal(ne.lerNotaEmpenho('NFS-e 2026 NE 5 Nota fiscal de serviços'), null)
+  assert.equal(ne.lerNotaEmpenho('Nota de Empenho sem o número'), null)
+  assert.equal(ne.lerNotaEmpenho(''), null)
+})
+
+test('nota de empenho (D8): 339030 e 449052 são material; o resto é serviço', () => {
+  assert.equal(ne.lerNotaEmpenho(pdfNe({ natureza: '449052' })).tipo, 'material')
+  assert.equal(ne.lerNotaEmpenho(pdfNe({ natureza: '339039' })).tipo, 'servico')
+  assert.equal(ne.lerNotaEmpenho(pdfNe({ natureza: '339040' })).tipo, 'servico')
+})
+
+test('nota de empenho (D5): valor do cabeçalho diferente do total da lista é avisado', () => {
+  assert.equal(ne.lerNotaEmpenho(pdfNe({ total: '20.000,00' })).valorConfere, false)
+})
+
+test('nota de empenho (D5): de várias versões vale a mais recente', () => {
+  const v1 = ne.lerNotaEmpenho(pdfNe({ versao: '001', valor: '1.000,00', total: '1.000,00', hora: '22/05/2026 10:00:00' }))
+  const v2 = ne.lerNotaEmpenho(pdfNe({ versao: '002', valor: '1.500,00', total: '1.500,00', hora: '25/05/2026 14:12:26' }))
+  assert.equal(ne.maisRecente([v1, v2]).valor, '1.500,00')
+  assert.equal(ne.maisRecente([v2, v1]).valor, '1.500,00')
+  // mesma versão: vale a data e a hora
+  const tarde = ne.lerNotaEmpenho(pdfNe({ versao: '002', hora: '25/05/2026 16:00:00' }))
+  assert.equal(ne.maisRecente([v2, tarde]).dataHora, '25/05/2026 16:00:00')
+  assert.equal(ne.maisRecente([null, v1]), v1)
+  assert.equal(ne.maisRecente([]), null)
+})
+
+const empenho = ne.lerNotaEmpenho(pdfNe())
+const CNPJ = '34.386.298/0001-31'
+const NOME = 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA'
+
+test('conferir (D6): tudo igual não avisa e o CNPJ fica conferido', () => {
+  const r = ne.conferirComEmpenho(empenho, { texto: notaFiscal(CNPJ, NOME, '10.000,00', '2026NE103'), ateste: { empresa: NOME, cnpj: '34386298000131', notas: ['5'], valores: ['10.000,00'], empenhos: ['2026NE103'] } })
+  assert.deepEqual(r.avisos, [])
+  assert.equal(r.cnpjConferido, true)
+})
+
+test('conferir (D6): CNPJ diferente na nota e no ateste é vermelho com duas confirmações', () => {
+  const r = ne.conferirComEmpenho(empenho, { texto: notaFiscal('14.159.957/0006-02', 'OUTRA EMPRESA LTDA', '10,00'), ateste: { empresa: NOME, cnpj: '14159957000602', notas: [], valores: [], empenhos: [] } })
+  assert.deepEqual(r.avisos.map(a => [a.nivel, a.duplo]), [['vermelho', true], ['vermelho', true]])
+  assert.match(r.avisos[0].texto, /nota 14\.159\.957\/0006-02, empenho 34\.386\.298\/0001-31/)
+  assert.match(r.avisos[1].texto, /ateste 14\.159\.957\/0006-02/)
+  assert.equal(r.cnpjConferido, false)
+})
+
+test('conferir (D6): nome cortado no PDF ("LTD") e com erro de digitação no ateste', () => {
+  const certa = ne.conferirComEmpenho(empenho, { texto: notaFiscal(CNPJ, NOME, '10,00'), ateste: { empresa: 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', cnpj: '34386298000131', notas: [], valores: [], empenhos: [] } })
+  assert.deepEqual(certa.avisos, [])
+  const outro = ne.lerNotaEmpenho(pdfNe({ cnpj: '14.159.957/0006-02', nome: 'ASSOCIACAO DOS PRODUTORES RURAIS' }))
+  // caso real 23236.021489/2026-32: "ASSOCIAO" no ateste, copiado da nota
+  const typo = ne.conferirComEmpenho(outro, { texto: notaFiscal('14.159.957/0006-02', 'ASSOCIAO DOS PRODUTORES RURAIS', '10,00'), ateste: { empresa: 'ASSOCIAO DOS PRODUTORES RURAIS', cnpj: '14159957000602', notas: [], valores: [], empenhos: [] } })
+  assert.deepEqual(typo.avisos, []) // a letra esquecida na nota e no ateste passa
+  const ateste = ne.conferirComEmpenho(outro, { texto: '', ateste: { empresa: 'ASSOCIAO DOS PRODUTORES RURAIS', cnpj: '14159957000602', notas: [], valores: [], empenhos: [] } })
+  assert.deepEqual(ateste.avisos, [])
+})
+
+test('conferir (D6): empresa de outro nome com o mesmo CNPJ é amarelo', () => {
+  const r = ne.conferirComEmpenho(empenho, { texto: notaFiscal(CNPJ, 'PADARIA DO ZE LTDA', '10,00'), ateste: { empresa: 'PADARIA DO ZE', cnpj: '34386298000131', notas: [], valores: [], empenhos: [] } })
+  assert.deepEqual(r.avisos.map(a => [a.nivel, a.texto]), [['amarelo', 'Empresa diferente da nota de empenho.'], ['amarelo', 'Empresa do ateste diferente da nota de empenho.']])
+})
+
+test('conferir (D6): empenhos trocados entre ateste e nota de empenho (ateste 3388446)', () => {
+  const r = ne.conferirComEmpenho(empenho, { texto: notaFiscal(CNPJ, NOME, '10,00', '2026NE171'), ateste: { empresa: NOME, cnpj: '34386298000131', notas: [], valores: [], empenhos: ['2026NE167'] } })
+  assert.deepEqual(r.avisos.map(a => a.texto), ['Empenho diferente: nota 2026NE171, nota de empenho 2026NE103.', 'Empenho diferente: ateste 2026NE167, nota de empenho 2026NE103.'])
+  assert.deepEqual(r.avisos.map(a => a.nivel), ['vermelho', 'vermelho'])
+})
+
+test('conferir (D7): valor da nota acima do empenho, material = vermelho; serviço = amarelo; abaixo ou igual = nada', () => {
+  const pequeno = ne.lerNotaEmpenho(pdfNe({ valor: '4.000,00', total: '4.000,00' }))
+  const material = ne.conferirComEmpenho(pequeno, { texto: notaFiscal(CNPJ, NOME, '5.000,00'), numeroNota: '2195' })
+  assert.deepEqual(material.avisos, [{ nivel: 'vermelho', texto: 'Nota 2195 (R$ 5.000,00) acima do empenho 2026NE103 (R$ 4.000,00).' }])
+  const servico = ne.lerNotaEmpenho(pdfNe({ valor: '4.000,00', total: '4.000,00', natureza: '339039' }))
+  const aviso = ne.conferirComEmpenho(servico, { texto: notaFiscal(CNPJ, NOME, '5.000,00') }).avisos
+  assert.deepEqual(aviso.map(a => a.nivel), ['amarelo'])
+  assert.match(aviso[0].texto, /precisa de reforço/)
+  assert.deepEqual(ne.conferirComEmpenho(pequeno, { texto: notaFiscal(CNPJ, NOME, '4.000,00') }).avisos, [])
+  assert.deepEqual(ne.conferirComEmpenho(pequeno, { texto: notaFiscal(CNPJ, NOME, '1.250,50') }).avisos, [])
+})
+
+test('conferir (D7): valor do ateste sem ponto de milhar ("4391,80") e nota sem texto', () => {
+  const pequeno = ne.lerNotaEmpenho(pdfNe({ valor: '4.000,00', total: '4.000,00' }))
+  const r = ne.conferirComEmpenho(pequeno, { texto: '', ateste: { empresa: '', cnpj: null, notas: [], valores: ['4391,80'], empenhos: [] } })
+  assert.deepEqual(r.avisos.map(a => a.nivel), ['vermelho'])
+  assert.match(r.avisos[0].texto, /R\$ 4391,80/)
+})
+
+test('conferir: sem empenho não há aviso', () => {
+  assert.deepEqual(ne.conferirComEmpenho(null, { texto: 'x' }), { avisos: [], cnpjConferido: false })
+})
+
+// Os PDFs de verdade (ferramentas-de-teste não vai para o git: sem eles, o teste é pulado).
+const PASTA_SEI = path.join(pastaDasNotas() || '', '../paginas-sei')
+const REAIS = [
+  { pasta: () => pastaDasNotas(), arquivo: 'NE_158336_2026NE000103_v002_34386298000131_20260525175954.pdf', numero: '2026NE103', cnpj: '34386298000131', valor: '24.868,02', hora: '25/05/2026 14:12:26' },
+  { pasta: () => PASTA_SEI, arquivo: 'NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf', numero: '2026NE196', cnpj: '47363565000105', valor: '3.182,65', hora: '29/10/2026 16:08:50' },
+  { pasta: () => pastaDasNotas(), arquivo: 'empenho-2026NE195.pdf', numero: '2026NE195', cnpj: '06003551000195', valor: '1.894,53', hora: '29/10/2026 16:08:36' }
+]
+for (const real of REAIS) {
+  test(`nota de empenho: PDF real ${real.numero}`, async t => {
+    const pasta = real.pasta()
+    if (!pasta || !fs.existsSync(path.join(pasta, real.arquivo))) return t.skip('PDF salvo não está neste computador')
+    const e = ne.lerNotaEmpenho((await lerPdf(real.arquivo, pasta)).texto)
+    assert.equal(e.numero, real.numero)
+    assert.equal(e.cnpj, real.cnpj)
+    assert.equal(e.valor, real.valor)
+    assert.equal(e.dataHora, real.hora)
+    assert.equal(e.versao, '002')
+    assert.equal(e.tipo, 'material')
+    assert.equal(e.valorConfere, true) // D5: o "Valor" do cabeçalho é o atual (igual ao Total da Lista)
+    assert.ok(e.empresa.length > 5)
+  })
+}

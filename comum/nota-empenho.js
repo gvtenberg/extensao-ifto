@@ -1,0 +1,132 @@
+// v0.49.0 (spec ateste-nao-confiavel, etapa 1): a nota de empenho (PDF do SIAFI, "Impressão Completa") é a verdade.
+// Regras puras: ler o texto do PDF (como o pdf.js entrega, ou pdftotext), escolher a versão mais recente e
+// comparar com a nota fiscal e com o ateste (D6, D7, D8), devolvendo avisos curtos. Nada aparece na tela aqui.
+(function (raiz) {
+  const noNode = typeof module !== 'undefined' && module.exports
+  const sicaf = noNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
+  const { cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, normalizar, empenhosDoTexto, valorTotalDoTexto } = sicaf
+
+  // D8: material = 339030 e 449052; qualquer outra natureza é serviço.
+  const NATUREZAS_DE_MATERIAL = ['339030', '449052']
+  const VALOR = '(?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2}'
+
+  // O nome da empresa aparece no texto da nota? Procura um trecho com o mesmo tanto de palavras (e até 2 a mais)
+  // que o nome, igual a ele pelas mesmas regras do Sicaf (nomesParecidos: erro de digitação, nome cortado).
+  function nomeNaNota (nome, texto) {
+    const palavras = normalizar(nome).split(/[^A-Z0-9]+/).filter(Boolean)
+    const doTexto = normalizar(texto).split(/[^A-Z0-9]+/).filter(Boolean)
+    for (let inicio = 0; inicio < doTexto.length; inicio++) {
+      for (let tamanho = palavras.length; tamanho <= palavras.length + 2; tamanho++) {
+        if (nomesParecidos(nome, doTexto.slice(inicio, inicio + tamanho).join(' '))) return true
+      }
+    }
+    return false
+  }
+
+  // "1.234,56" → 123456 (centavos).
+  const emCentavos = valor => Number(String(valor || '').replace(/\./g, '').replace(',', ''))
+
+  // Lê o texto de um PDF de nota de empenho. Sem ser uma nota de empenho (ou sem o número): null.
+  function lerNotaEmpenho (texto) {
+    const t = String(texto || '').replace(/[ \t ]+/g, ' ')
+    if (!/Nota de Empenho/i.test(t)) return null
+    // Cabeçalho "Ano Tipo Número": "2026 NE 103" (a descrição do empenho escreve "2026NE103" junto).
+    const numeroNoPdf = /\b(20\d{2}) NE (\d{1,6})\b/.exec(t)
+    if (!numeroNoPdf) return null
+    const numero = `${numeroNoPdf[1]}NE${Number(numeroNoPdf[2])}`
+
+    // "Data de Emissão / Tipo / Processo / Taxa de Câmbio / Valor": a primeira linha com o tipo do empenho.
+    const cabecalho = new RegExp(`(\\d{2}/\\d{2}/\\d{4}) (?:Ordin[áa]rio|Estimativo|Global) (?:(\\S+) )?\\d+,\\d{4} (${VALOR})(?!\\d)`).exec(t)
+    let cnpj = ''
+    let empresa = ''
+    for (const achado of t.matchAll(/(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}) ([A-ZÀ-Ú0-9][^\n]*)/g)) {
+      const digitos = achado[1].replace(/\D/g, '')
+      if (cnpjValido(digitos) && !ehDoIfto(digitos)) { cnpj = digitos; empresa = achado[2].trim(); break }
+    }
+    const natureza = (/\b\d \d{5,6} \d{10} (\d{6})\b/.exec(t) || /\b(\d{6}) - [A-ZÀ-Ú]/.exec(t) || [])[1] || ''
+
+    // Versão e data/hora da operação ("Versão Data/Hora Operação"): a única data com segundos.
+    const quando = /\b(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})\b/.exec(t)
+    const versao = (/\b(\d{3}) \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}\b/.exec(t) || /\bde \d+ (\d{3})\b/.exec(t) || [])[1] || ''
+
+    // Total da lista de itens de cada natureza (repetido em cada página: vale a primeira vez de cada uma).
+    const totais = new Map()
+    for (const achado of t.matchAll(new RegExp(`\\b(\\d{6}) - [^\\d\\n]*?(${VALOR})(?!\\d)`, 'g'))) if (!totais.has(achado[1])) totais.set(achado[1], emCentavos(achado[2]))
+    const totalDaLista = [...totais.values()].reduce((soma, valor) => soma + valor, 0)
+
+    const valor = cabecalho ? cabecalho[3] : ''
+    return {
+      numero,
+      cnpj,
+      empresa,
+      valor,
+      valorCentavos: valor ? emCentavos(valor) : 0,
+      natureza,
+      tipo: NATUREZAS_DE_MATERIAL.includes(natureza) ? 'material' : 'servico',
+      versao,
+      dataHora: quando ? `${quando[1]}/${quando[2]}/${quando[3]} ${quando[4]}:${quando[5]}:${quando[6]}` : '',
+      // Para ordenar: ano, mês, dia, hora, minuto, segundo.
+      quando: quando ? Number(quando[3] + quando[2] + quando[1] + quando[4] + quando[5] + quando[6]) : 0,
+      emissao: cabecalho ? cabecalho[1] : '',
+      processo: cabecalho && cabecalho[2] && /^\d{5}\./.test(cabecalho[2]) ? cabecalho[2] : '',
+      // D5: o "Valor" do cabeçalho deve ser o atual; confere com o "Total da Lista" (null = não deu para conferir).
+      valorConfere: totalDaLista && valor ? totalDaLista === emCentavos(valor) : null
+    }
+  }
+
+  // D5: de várias notas do mesmo empenho (versões, reforços), a mais recente (maior versão; empate: data/hora).
+  function maisRecente (notas) {
+    const lista = (notas || []).filter(Boolean)
+    return lista.reduce((melhor, nota) => {
+      if (!melhor) return nota
+      const a = Number(nota.versao) || 0
+      const b = Number(melhor.versao) || 0
+      return a > b || (a === b && nota.quando > melhor.quando) ? nota : melhor
+    }, null)
+  }
+
+  // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
+  // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
+  function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '' } = {}) {
+    const avisos = []
+    if (!empenho) return { avisos, cnpjConferido: false }
+    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
+    const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
+    const comTexto = !notaSemTexto(texto)
+    let cnpjConferido = false
+
+    // D6: CNPJ (igual) e empresa (parecida: o PDF pode cortar o nome, "…ESPORTIVOS LTD").
+    if (comTexto) {
+      const daNota = cnpjsDaNota(texto)[0] || ''
+      if (daNota && empenho.cnpj && daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
+      else if (daNota && empenho.cnpj) cnpjConferido = true
+      if ((!daNota || daNota === empenho.cnpj) && empenho.empresa && !nomeNaNota(empenho.empresa, texto)) amarelo('Empresa diferente da nota de empenho.')
+      const daNotaEmpenhos = empenhosDoTexto(texto)
+      if (daNotaEmpenhos.length && !daNotaEmpenhos.includes(empenho.numero)) vermelho(`Empenho diferente: nota ${daNotaEmpenhos[0]}, nota de empenho ${empenho.numero}.`)
+    }
+    if (ateste) {
+      if (ateste.cnpj && empenho.cnpj && ateste.cnpj !== empenho.cnpj) {
+        vermelho(`CNPJ diferente da nota de empenho: ateste ${formatarCnpj(ateste.cnpj)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
+        cnpjConferido = false
+      } else if (ateste.empresa && empenho.empresa && !nomesParecidos(ateste.empresa, empenho.empresa)) amarelo('Empresa do ateste diferente da nota de empenho.')
+      const doAteste = ateste.empenhos || []
+      if (doAteste.length && !doAteste.includes(empenho.numero)) vermelho(`Empenho diferente: ateste ${doAteste.join(', ')}, nota de empenho ${empenho.numero}.`)
+    }
+
+    // D7: o valor da nota maior que o do empenho. Menor está certo (entrega parcial, várias notas por empenho).
+    // Sem o total da nota (imagem, rótulo desconhecido), vale o valor do ateste.
+    const totalDaNota = comTexto ? valorTotalDoTexto(texto) : ''
+    const valores = totalDaNota ? [totalDaNota] : ((ateste && ateste.valores) || [])
+    const acima = empenho.valorCentavos ? valores.find(valor => emCentavos(valor) > empenho.valorCentavos) : ''
+    if (acima) {
+      const dela = numeroNota ? `Nota ${numeroNota}` : 'Nota'
+      if (empenho.tipo === 'material') vermelho(`${dela} (R$ ${acima}) acima do empenho ${empenho.numero} (R$ ${empenho.valor}).`)
+      else amarelo(`${dela} (R$ ${acima}) acima do empenho ${empenho.numero} (R$ ${empenho.valor}): precisa de reforço.`)
+    }
+    return { avisos, cnpjConferido }
+  }
+
+  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho }
+  if (noNode) module.exports = api
+  else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
+})(globalThis)
