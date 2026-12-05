@@ -35,7 +35,6 @@
 
   const log = ExtensaoIFTO.registro.criar('Ordens Bancárias') // v0.44.0 (spec mensagens-console): também guarda a linha
   const avisoLog = log.erro
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
 
   // ---------- Estado guardado (D13: a janela continua depois de a página recarregar) ----------
   // { fase: 'lista' | 'conferir' | 'resumo', itens: [{ arquivo, base64, dados, nome, nota, erro, estado, resultado, idDocumento }], posicao, abrindo }
@@ -269,16 +268,8 @@
       mostrarErro('Não encontrei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.')
     }
   }
-  // Espera a árvore do processo pedido (até 20 s, a página acabou de abrir).
-  async function arvoreDoProcesso (processo, continua) {
-    const fim = Date.now() + 20000
-    while (Date.now() < fim && continua()) {
-      const lida = seiPedidos.arvoreAberta()
-      if (lida && lida.numero === processo) return lida
-      await esperar(500)
-    }
-    return null
-  }
+  // Espera a árvore do processo pedido (até 20 s, a página acabou de abrir). v0.44.0: de sei-pedidos.js.
+  const arvoreDoProcesso = (processo, continua) => seiPedidos.esperarArvore(processo, { esperar: 20000, continua })
 
   // v0.44.0: documento da árvore aberto na área da direita (para a pessoa conferir), sem recarregar a árvore.
   const abrirNaArvore = id => document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + id)?.click()
@@ -345,25 +336,11 @@
     if (estado.automatico && !semPasso) return passoAutomatico()
   }
 
-  // v0.43.2: o SEI pode reabrir pela área da direita sem renovar o quadro da árvore.
+  // v0.43.2: o SEI pode reabrir pela área da direita sem renovar o quadro da árvore. v0.44.0: de sei-pedidos.js.
   function vigiarQuadros (signal) {
-    const vistos = new WeakSet()
-    function vigiar (quadro, visualizacao = false) {
-      if (!quadro || vistos.has(quadro)) return
-      vistos.add(quadro)
-      quadro.addEventListener('load', () => {
-        if (visualizacao) vigiarDentro(quadro)
-        acompanharProcesso(visualizacao).catch(erro => avisoLog('não consegui atualizar a situação do processo:', erro.message))
-      }, { signal })
-    }
-    function vigiarDentro (quadro) {
-      vigiar(quadro.contentDocument?.getElementById('ifrVisualizacao'), true)
-    }
-    const visualizacao = document.getElementById('ifrConteudoVisualizacao')
-    vigiar(document.getElementById('ifrArvore'))
-    vigiar(document.getElementById('ifrVisualizacao'), true)
-    vigiar(visualizacao, true)
-    if (visualizacao) vigiarDentro(visualizacao)
+    seiPedidos.vigiarQuadros(({ visualizacao }) => {
+      acompanharProcesso(visualizacao).catch(erro => avisoLog('não consegui atualizar a situação do processo:', erro.message))
+    }, { signal })
   }
 
   async function acompanharProcesso (visualizacao) {

@@ -4,7 +4,7 @@
 (async function () {
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { listaDirecao: regras, listaDirecaoAtribuir: atribuicao, configuracoes, barra, janela, seiPedidos, menuDocumento } = globalThis.ExtensaoIFTO
+  const { listaDirecao: regras, listaDirecaoAtribuir: atribuicao, configuracoes, barra, janela, seiPedidos, menuDocumento, sei } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   const CHAVE = 'listaDirecao'
@@ -146,15 +146,13 @@
     }
   }
   // O SEI só dá o link "Atribuir Processo" com o processo aberto.
+  // v0.44.0 (spec juntar-arvore-e-quadros): a árvore vem de sei-pedidos.js e a abertura, de sei.pesquisaRapida; a
+  // pergunta só aparece quando a página tem a caixa de pesquisa do SEI.
   function arvoreDoProcesso (processo) {
-    const lida = seiPedidos.arvoreAberta()
-    if (lida && lida.numero === processo) return lida
-    const formulario = document.getElementById('frmProtocoloPesquisaRapida')
-    const campo = document.getElementById('txtPesquisaRapida')
-    if (formulario && campo && window.confirm(`Para isso, o processo ${processo} precisa estar aberto. Abrir agora? Depois, clique no botão de novo.`)) {
-      campo.value = processo
-      formulario.submit()
-    }
+    const lida = seiPedidos.arvoreDoProcesso(processo)
+    if (lida) return lida
+    const temPesquisa = document.getElementById('frmProtocoloPesquisaRapida') && document.getElementById('txtPesquisaRapida')
+    if (temPesquisa && window.confirm(`Para isso, o processo ${processo} precisa estar aberto. Abrir agora? Depois, clique no botão de novo.`)) sei.pesquisaRapida(processo)
     return null
   }
   async function tentarDeNovo (processo) {

@@ -494,5 +494,49 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  // v0.44.0 (spec juntar-arvore-e-quadros): a árvore e os quadros do processo, num lugar só (antes, cópias em
+  // lista-direcao.js, lista-assinaturas.js e ordem-bancaria.js).
+  const log = ExtensaoIFTO.registro.criar('árvore do SEI')
+  // A árvore deste processo, se for a aberta; na hora, sem esperar (a lista da direção chama sem await).
+  function arvoreDoProcesso (processo) {
+    const lida = arvoreAberta()
+    return lida && lida.numero === processo ? lida : null
+  }
+  // A página acabou de abrir o processo: tenta a cada 0,5 s até "esperar" ms ou até continua() ficar falso.
+  async function esperarArvore (processo, { esperar = 20000, continua = () => true } = {}) {
+    const fim = Date.now() + esperar
+    while (Date.now() < fim && continua()) {
+      const lida = arvoreDoProcesso(processo)
+      if (lida) return lida
+      await ExtensaoIFTO.sei.esperar(500)
+    }
+    if (continua()) log.erro('o processo não abriu a tempo:', processo)
+    return null
+  }
+  // O SEI recarrega a árvore e a área da direita (que tem outro quadro dentro, v0.43.2) depois de assinar, reabrir…
+  // aoCarregar({ id, visualizacao }) a cada "load"; cada quadro é vigiado uma vez.
+  function vigiarQuadros (aoCarregar, { signal } = {}) {
+    const vistos = new WeakSet()
+    function vigiar (quadro, visualizacao = false) {
+      if (!quadro || vistos.has(quadro)) return
+      vistos.add(quadro)
+      log('vigiando o quadro', quadro.id)
+      quadro.addEventListener('load', () => {
+        if (visualizacao) vigiarDentro(quadro)
+        aoCarregar({ id: quadro.id, visualizacao })
+      }, { signal })
+    }
+    function vigiarDentro (quadro) {
+      let pagina = null
+      try { pagina = quadro.contentDocument } catch (erro) { /* outro endereço */ }
+      vigiar(pagina?.getElementById('ifrVisualizacao'), true)
+    }
+    const conteudo = document.getElementById('ifrConteudoVisualizacao')
+    vigiar(document.getElementById('ifrArvore'))
+    vigiar(document.getElementById('ifrVisualizacao'), true)
+    vigiar(conteudo, true)
+    if (conteudo) vigiarDentro(conteudo)
+  }
+
+  ExtensaoIFTO.seiPedidos = { arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

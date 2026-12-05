@@ -5,7 +5,7 @@
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { listaAssinaturas: regras, configuracoes, barra: barraExtensao, sei } = globalThis.ExtensaoIFTO
+  const { listaAssinaturas: regras, configuracoes, barra: barraExtensao, sei, seiPedidos } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const CHAVE = 'listaAssinaturas'
 
@@ -155,7 +155,7 @@
   // por eles hoje. "Não": a janela de cada documento aparece de novo ao assinar. Documento que não deu para
   // ler (SEI lento) fica de fora: nunca trava a lista.
   async function conferirProcessosDoIntervalo (novos, documentos) {
-    const { conferirDocumento: conferir, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
+    const { conferirDocumento: conferir, janelaAssinar } = globalThis.ExtensaoIFTO
     if (!conferir || !conferir.confereAoAssinar(opcoes) || !janelaAssinar || !seiPedidos) return
     const numeros = new Set(novos.map(novo => novo.documento))
     const errados = []
@@ -402,14 +402,10 @@
     await feitoEProximo()
   }
   // A árvore e o documento ficam em quadros da página principal; o SEI os recarrega depois de assinar.
+  // v0.44.0 (spec juntar-arvore-e-quadros, D2): seiPedidos.vigiarQuadros, que vigia também o quadro de dentro da
+  // área da direita.
   function vigiarQuadros () {
-    for (const id of ['ifrArvore', 'ifrConteudoVisualizacao', 'ifrVisualizacao']) {
-      const quadro = document.getElementById(id)
-      if (quadro && !quadro.dataset.extensaoIftoVigiado) {
-        quadro.dataset.extensaoIftoVigiado = '1'
-        quadro.addEventListener('load', () => { setTimeout(() => { conferirPendente(); if (id === 'ifrArvore') conferirIntervalo(false) }, 300) })
-      }
-    }
+    seiPedidos.vigiarQuadros(({ id }) => { setTimeout(() => { conferirPendente(); if (id === 'ifrArvore') conferirIntervalo(false) }, 300) })
   }
 
   async function feitoEProximo () {
