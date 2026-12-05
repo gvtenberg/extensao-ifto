@@ -148,6 +148,7 @@ Para agilizar a análise de um erro, informe:
 - a versão da extensão (aparece na janela aberta pelo ícone da extensão);
 - o navegador utilizado (Firefox, Chrome ou Edge);
 - a página do SEI em que o erro ocorreu e o que estava sendo feito;
+- se puder, o diagnóstico: em Configurações › Avançado, ligue "Mostrar botão Copiar diagnóstico", repita o que deu erro, clique no ícone da extensão e em "Copiar diagnóstico", e cole na mensagem;
 - a mensagem exibida, se houver.
 
 Não envie senhas nem informações sigilosas de processos.
