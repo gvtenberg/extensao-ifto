@@ -268,7 +268,8 @@
   // de um valor e sem ligação com a nota, '' (antes a nota sem texto ficava sem valor no Instrumento de Cobrança).
   function valorDaNota (ateste, nota = {}) {
     const valores = (ateste && ateste.valores) || []
-    if (valores.length === 1) return valores[0]
+    // v0.49.0 (spec ateste-valores, V1): duas notas e um valor só: não se sabe o valor de cada nota.
+    if (valores.length === 1) return ((ateste && ateste.notas) || []).length > 1 ? '' : valores[0]
     if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
     let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
     const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
@@ -686,6 +687,8 @@
     const faltaNumero = ateste.notas.filter(numero => !numeros.has(numero) && !(ateste.comAno || []).includes(numero))
     if (faltaNumero.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não aparece na nota.`)
     if (ateste.notas.length > 1 && faltaNumero.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) aparece na nota.`)
+    // v0.49.0 (spec ateste-valores, V1): aviso do ateste, não da nota; nunca bloqueia.
+    if (ateste.notas.length > 1 && ateste.valores.length === 1) vermelho(`O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.`)
     const valores = valoresDoTexto(texto)
     // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
     if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {

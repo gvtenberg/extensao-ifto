@@ -828,6 +828,35 @@
     return produtos
   }
 
+  // v0.49.0 (spec ateste-valores, V2–V4): conta de cada linha da tabela da nota (quantidade × unitário − desconto = total)
+  // e soma das linhas contra o valor da nota; diferença acima de 1 centavo por item é erro. Linha com número que não
+  // entendi não entra na conta. Devolve { avisos: [texto vermelho], resumo: [linha para o console] }; sem produtos, vazio.
+  function conferirContasDaNota (produtos, notaValor) {
+    const avisos = []
+    const resumo = []
+    const lidas = []
+    for (const [posicao, produto] of (produtos || []).entries()) {
+      const quantidade = decimal4(produto.quantidade)
+      const unitario = decimal4(produto.unitario)
+      const total = decimal4(produto.total)
+      const desconto = produto.desconto ? decimal4(produto.desconto) : 0
+      if ([quantidade, unitario, total, desconto].some(valor => valor == null)) { resumo.push(`item ${posicao + 1}: número que não entendi`); continue }
+      const totalCentavos = Math.round(total / 100)
+      const contaCentavos = Math.round(quantidade * unitario / 1e6 - desconto / 100)
+      lidas.push(totalCentavos)
+      const errado = Math.abs(contaCentavos - totalCentavos) > 1
+      resumo.push(`item ${posicao + 1}: ${produto.quantidade} × ${produto.unitario}${desconto ? ' − ' + produto.desconto : ''} = ${valorDeCentavos(contaCentavos)}; total ${produto.total}${errado ? ' (diferente)' : ''}`)
+      if (errado) avisos.push(`Item ${posicao + 1}: ${textoDecimal4(quantidade)} × R$ ${textoDecimal4(unitario, 2)}${desconto ? ' − R$ ' + textoDecimal4(desconto, 2) : ''} = R$ ${valorDeCentavos(contaCentavos)}, mas a nota diz R$ ${valorDeCentavos(totalCentavos)}. Peça à empresa outra nota fiscal.`)
+    }
+    const alvo = centavos(notaValor)
+    if (lidas.length && alvo != null) {
+      const soma = lidas.reduce((total, valor) => total + valor, 0)
+      resumo.push(`soma dos itens R$ ${valorDeCentavos(soma)}; valor da nota R$ ${valorDeCentavos(alvo)}`)
+      if (Math.abs(soma - alvo) > lidas.length) avisos.push(`Os itens somam R$ ${valorDeCentavos(soma)}, mas a nota é R$ ${valorDeCentavos(alvo)}. Peça à empresa outra nota fiscal.`)
+    }
+    return { avisos, resumo }
+  }
+
   // v0.47.0 (D3, D5–D7): linhas do item do cadastro, uma por produto da nota, ou o motivo de não preencher o item.
   // unitarioDoContrato: valor unitário do item no site ("20,05", "20,0500"); vazio = sem comparação (aviso amarelo).
   // Devolve { linhas: [{ quantidade, unitario, total }], avisos: [texto amarelo], erro: texto vermelho ('' = preenche),
@@ -923,7 +952,7 @@
     return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
   }
 
-  const api = { renovarPendente, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
+  const api = { renovarPendente, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

@@ -747,7 +747,9 @@ test('v0.43.0: valor de cada nota do ateste com duas notas (3388446)', () => {
   assert.equal(sicaf.valorDaNota(item, { sei: '3387376' }), '440,96')
   assert.equal(sicaf.valorDaNota(item, { numero: '2195' }), '273,70')
   assert.equal(sicaf.valorDaNota(item, { numero: '9999' }), '')
-  assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '10,00')
+  // v0.49.0 (spec ateste-valores, V1): duas notas e um valor só: sem valor para cada nota.
+  assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '')
+  assert.equal(sicaf.valorDaNota({ notas: ['1'], valores: ['10,00'] }, {}), '10,00')
   assert.equal(sicaf.valorDaNota(null, {}), '')
 })
 
