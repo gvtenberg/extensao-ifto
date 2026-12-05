@@ -12,7 +12,7 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela, instrumentoCobranca: regrasIc } = ExtensaoIFTO
+  const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela, instrumentoCobranca: regrasIc, ajudas } = ExtensaoIFTO
   const campoUnidade = document.getElementById('lnkInfraUnidade')
   const quadroArvore = document.getElementById('ifrArvore')
   if (!barra || !campoUnidade) return
@@ -1085,7 +1085,7 @@
     }
     return lidos.get(chave)
   }
-  const lerAteste = doc => lerUmaVez('ateste' + doc.id, () => seiPedidos.pedir(doc.link).then(pagina => regras.lerAteste(regras.textoDoHtml(pagina.html)))).catch(() => [])
+  const lerAteste = doc => lerUmaVez('ateste' + doc.id, () => seiPedidos.pedir(doc.link).then(pagina => regras.lerAteste(ajudas.textoDoHtml(pagina.html, { linhas: true })))).catch(() => [])
   // Texto do PDF (nota, Sicaf, Consulta); null quando não abriu.
   // v0.41.0: a leitura guarda também os pedaços com a posição (para as faturas do Instrumento de Cobrança).
   // v0.41.0 (correção, 02/12/2026): documento de pasta antiga pode estar na árvore sem o endereço do arquivo (nota 9583

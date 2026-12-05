@@ -7,7 +7,7 @@
   if (window.top !== window) return
   const { configuracoes, caixaEditor, painelRevisao, formatacaoAgu: regras } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!regras.funcaoLigada(opcoes.formatacaoAgu, await caixaEditor.unidadeAberta())) return
+  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'formatacaoAgu', await caixaEditor.unidadeAberta())) return
 
   const pedir = (acao, dado) => caixaEditor.pedirAoFundo('aguNoEditor', { acao, dado })
   const DESFAZER = 'Confira o texto e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'

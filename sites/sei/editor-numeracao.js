@@ -3,19 +3,11 @@
 // texto empurrado para a linha de baixo pelo número longo e avisa a caixa da extensão (window.postMessage);
 // procura de novo quando o texto muda. Só corrige com o clique da pessoa. Nunca salva.
 (function (raiz) {
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
+  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => Boolean(editor.editing))
   const regras = () => raiz.ExtensaoIFTO.numeracaoEdital
 
-  async function acharEditor () {
-    const limite = Date.now() + 30000
-    while (Date.now() < limite) {
-      const infra = raiz.infraEditor
-      const editor = infra && infra.editor
-      if (editor && editor.model && editor.editing) return editor
-      await esperar(300)
-    }
-    return null
-  }
 
   // Parágrafo quebrado: a primeira letra do texto fica abaixo da primeira linha do parágrafo.
   function quebrado (paragrafo) {

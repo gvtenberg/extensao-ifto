@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after `specs/juntar-texto-do-html.md` (which creates `comum/ajudas.js`) and before `specs/limpar-api-comum.md`
+- **Status:** done (v0.43.3, 05/12/2026)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 4 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.43.3 (`rodada/v0.43.3`); if that round was already merged, last +1
 
@@ -22,7 +22,7 @@ The small helpers copied in files that run where `comum/sei.js` is not loaded (S
 None open.
 
 - [x] D1 – Shape. Answer (05/12/2026): small file `comum/ajudas.js`, no dependencies, loaded before its users everywhere; `comum/sei.js` passes them on (`sei.esperar`, `sei.escapar`, `sei.doisDigitos` keep working).
-- [x] D2 – One file. Answer: the HTML-to-text functions of `specs/juntar-texto-do-html.md` go into the same `comum/ajudas.js` (that spec was updated).
+- [x] D2 – One file. Answer: the HTML-to-text functions of `specs/feitas/juntar-texto-do-html.md` go into the same `comum/ajudas.js` (that spec was updated).
 - [x] D3 – `semAcento`. Answer: only removes accents; each place keeps the rest (upper/lower case, spaces) on the same line; no result changes.
 - [x] D4 – When. Answer: v0.43.3, after the HTML-to-text stages.
 - [x] D5 – Manual test. Answer: none; automated only (`npm test`, `npm run conferir`, `npm run testar-navegador`).
@@ -49,8 +49,10 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Add the helpers to `comum/ajudas.js` with tests (one per helper; `semAcento` with the inputs of today's tests of each caller); `comum/sei.js` passes them on; switch the `comum/` copies. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
-- [ ] Stage 2 – Switch the editor (world MAIN) and Contratos.gov.br copies, including `acharEditor`, and their load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and IC tests); `grep -rn "const esperar =" sites comum` finds only `ajudas.js`, `editor-minuta.js`, `editor-preencher.js` and the stop-aware copies of Out of scope.
+- [x] Stage 1 – Add the helpers to `comum/ajudas.js` with tests (one per helper; `semAcento` with the inputs of today's tests of each caller); `comum/sei.js` passes them on; switch the `comum/` copies. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
+- [x] Stage 2 – Switch the editor (world MAIN) and Contratos.gov.br copies, including `acharEditor`, and their load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and IC tests); `grep -rn "const esperar =" sites comum` finds only `ajudas.js`, `editor-minuta.js`, `editor-preencher.js` and the stop-aware copies of Out of scope.
+
+- Done 05/12/2026: `comum/ajudas.js` is loaded first in every list that needs it; in `fundo/editor.js` it is also unshifted together with `editor-numeracao.js`. `semAcento` uses `String(texto || '')` like every old copy. `documento-externo.semAcento` (lower case, "_", spaces) stays as its own wrapper.
 
 ## 7. Manual tests
 

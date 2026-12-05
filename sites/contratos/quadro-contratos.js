@@ -3,7 +3,7 @@
 // duas janelas serem iguais (regra do usuário) sem copiar código. As duas listas são tabelas do mesmo tipo (#crudTable).
 (function (raiz) {
   const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos.filter(Boolean)); return el }
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  const { esperar } = raiz.ExtensaoIFTO.ajudas // v0.43.3 (spec juntar-ajudas)
   // v0.43.0 (spec quadro-unico-e-cores, etapa 5): o quadro (IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js;
   // aqui só o lugar e as peças de dentro. Os botões das escolhas ficam em coluna no corpo (.opcoes).
   const ESTILO = `

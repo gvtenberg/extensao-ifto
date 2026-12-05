@@ -71,15 +71,6 @@ test('pesquisa pelo documento; sem documento, pelo processo', () => {
   assert.equal(lista.textoDaPesquisa({ processo: '23236.011766/2026-07', documento: '' }), '23236.011766/2026-07')
 })
 
-test('função ligada: automática só na Direção-geral', () => {
-  assert.equal(lista.funcaoLigada('automatica', 'PAL/REI/IFTO'), true)
-  assert.equal(lista.funcaoLigada('automatica', ' pal/rei/ifto \n'), true)
-  assert.equal(lista.funcaoLigada('automatica', 'PAL/CGOC/IFTO'), false)
-  assert.equal(lista.funcaoLigada('automatica', ''), false)
-  assert.equal(lista.funcaoLigada('sempre', 'PAL/CGOC/IFTO'), true)
-  assert.equal(lista.funcaoLigada('desligada', 'PAL/REI/IFTO'), false)
-})
-
 test('contador "8/28 · 7 feitos"', () => {
   const itens = Array.from({ length: 28 }, (_, i) => ({ feito: i < 7 }))
   assert.equal(lista.textoDoContador({ itens, posicao: 7 }), '8/28 · 7 feitos')

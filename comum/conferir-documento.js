@@ -43,31 +43,11 @@
   }
 
   // ---- v0.26.2: número do processo (D6, D13, D17) ----
-  const ENTIDADES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', ordm: 'º', ordf: 'ª', deg: '°', ndash: '–', mdash: '—', ccedil: 'ç', Ccedil: 'Ç' }
-  for (const [letra, acentos] of Object.entries({ a: 'áàâãä', e: 'éèê-ë', i: 'íìî-ï', o: 'óòôõö', u: 'úùû-ü' })) {
-    ;['acute', 'grave', 'circ', 'tilde', 'uml'].forEach((nome, i) => {
-      if (!acentos[i] || acentos[i] === '-') return
-      ENTIDADES[letra + nome] = acentos[i]
-      ENTIDADES[letra.toUpperCase() + nome] = acentos[i].toUpperCase()
-    })
-  }
-  // Texto de um pedaço de HTML (sem tags, entidades trocadas, sem caracteres invisíveis, espaços juntados).
-  function textoDoHtml (html) {
-    return String(html || '')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<br\s*\/?>/gi, ' ')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
-      .replace(/&([a-z]+);/gi, (tudo, nome) => nome in ENTIDADES ? ENTIDADES[nome] : tudo)
-      .replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-  }
+  // v0.43.3 (spec juntar-texto-do-html): texto do HTML em comum/ajudas.js (antes, uma cópia aqui).
+  const { textoDoHtml, soDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // NUP: 23236.023147/2026-57 (pontos, barra e traço podem faltar).
   const NUMERO = /(\d{5})\s*\.?\s*(\d{6})\s*\/?\s*(\d{4})\s*-?\s*(\d{2})(?!\d)/
-  const soDigitos = texto => String(texto || '').replace(/\D/g, '')
   function formatarProcesso (numero) {
     const d = soDigitos(numero)
     return d.length === 17 ? `${d.slice(0, 5)}.${d.slice(5, 11)}/${d.slice(11, 15)}-${d.slice(15)}` : String(numero || '')
@@ -605,7 +585,7 @@
   // Documento já assinado: a página do documento mostra "Documento assinado eletronicamente por".
   const estaAssinado = html => /assinado\s+eletronicamente\s+por/i.test(textoDoHtml(html))
 
-  const api = { soDigitos, siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, textoDoHtml, formatarProcesso, mesmoProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, CARGO_DA_DIRETORA, CARGOS_PADRAO, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, CABECALHO_FIXO, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, linhasDoCabecalho, cabecalhoEsperado, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
+  const api = { soDigitos, siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, formatarProcesso, mesmoProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { conferirDocumento: api })
 })(globalThis)

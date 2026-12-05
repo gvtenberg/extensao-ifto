@@ -4,7 +4,8 @@
 // do documento (as regras em comum/ decidem onde falta espaço), "por" põe o bloco de estilo e "tirar" o tira
 // ("Desfazer"). Nunca salva: a pessoa confere e clica em Salvar.
 (function (raiz) {
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  // v0.43.3 (spec juntar-ajudas): esperar em comum/ajudas.js (injetado antes, no mesmo mundo).
+  const { esperar } = raiz.ExtensaoIFTO.ajudas
   const regras = () => raiz.ExtensaoIFTO.espacamentoDocumento
   const ajuda = () => raiz.ExtensaoIFTO.editorNumeracao
   const INVISIVEIS = /[\s ​-‍⁠﻿]/g

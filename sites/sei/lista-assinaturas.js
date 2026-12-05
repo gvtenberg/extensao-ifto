@@ -440,7 +440,7 @@
   // v0.3.0: atalhos Alt+→ (próximo) e Alt+← (anterior), também com o foco dentro do documento
   // (os quadros internos avisam por mensagem: sites/sei/lista-assinaturas-teclas.js).
   function atalho (acao) {
-    if (!estado || modo !== 'navegar' || !regras.funcaoLigada(opcoes.listaAssinaturas, unidade)) return false
+    if (!estado || modo !== 'navegar' || !sei.funcaoLigada(opcoes, 'listaAssinaturas', unidade)) return false
     if (acao === 'proximo' && estado.posicao < estado.itens.length - 1) irPara(estado.posicao + 1)
     else if (acao === 'anterior' && estado.posicao > 0) irPara(estado.posicao - 1)
     return true
@@ -479,7 +479,7 @@
   }
 
   function desenhar () {
-    const ligada = regras.funcaoLigada(opcoes.listaAssinaturas, unidade)
+    const ligada = sei.funcaoLigada(opcoes, 'listaAssinaturas', unidade)
     hospedeiro.style.display = ligada ? '' : 'none'
     if (modo === 'navegar' && !estado) modo = 'fechado'
     if (barraExtensao) barraExtensao.mostrar('lista-assinaturas', ligada && modo === 'fechado')

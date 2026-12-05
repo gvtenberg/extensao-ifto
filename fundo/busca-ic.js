@@ -155,7 +155,7 @@ async function abrirAbaAnotada (opcoes, url, anotar) {
   await navegador.tabs.update(aba.id, { url })
   return aba
 }
-const ARQUIVOS_BUSCA_IC = ['comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/busca-ic.js']
+const ARQUIVOS_BUSCA_IC = ['comum/ajudas.js', 'comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/busca-ic.js']
 
 // Cada página que termina de abrir na aba da busca (ou na aba do cadastro salvo): a lista do contrato procura as
 // notas; a entrada (login) é feita como no SICAF; depois da entrada o site vai para o início, e a aba volta à lista

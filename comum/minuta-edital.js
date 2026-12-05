@@ -79,12 +79,7 @@
     return /^edital\b/i.test(regrasSei.tipoDoDocumento(titulo))
   }
 
-  // Opção das configurações: "automatica" (só na Direção-geral), "sempre" ou "desligada".
-  function funcaoLigada (opcao, unidade) {
-    return regrasSei.ligadaNaUnidade(opcao, unidade, regrasSei.UNIDADE_DIRECAO_GERAL)
-  }
-
-  const api = { temMarcaMinuta, tirarMarcaMinuta, minutaNoTexto, ehEdital, funcaoLigada }
+  const api = { temMarcaMinuta, tirarMarcaMinuta, minutaNoTexto, ehEdital }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { minutaEdital: api })
 })(globalThis)

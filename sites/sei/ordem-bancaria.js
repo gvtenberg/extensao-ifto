@@ -31,7 +31,7 @@
   if (!campoUnidade || !barra || !regras) return
   const unidade = campoUnidade.textContent.trim()
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!sei.ligadaNaUnidade(opcoes.ordensBancarias, unidade, sei.UNIDADE_CEF)) return
+  if (!sei.funcaoLigada(opcoes, 'ordensBancarias', unidade)) return
 
   const log = (...partes) => console.log('Extensão IFTO: Ordens Bancárias:', ...partes)
   const avisoLog = (...partes) => console.warn('Extensão IFTO: Ordens Bancárias:', ...partes)

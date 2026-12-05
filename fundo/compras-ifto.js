@@ -8,7 +8,7 @@ async function porPonte (idDaAba) {
   // v0.39.0: só com a permissão do próprio Compras IFTO (não basta "todos os sites", da impressão).
   if (!(await globalThis.ExtensaoIFTO.impressao.temAcessoProprio(navegador, compras.ORIGENS_COMPRAS, 'comprasIfto'))) return
   try {
-    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/compras-ifto.js', 'sites/compras-ifto/ponte.js'] })
+    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/ajudas.js', 'comum/compras-ifto.js', 'sites/compras-ifto/ponte.js'] })
   } catch (erro) {
     // Sem permissão ou aba fechada: nada a fazer.
   }

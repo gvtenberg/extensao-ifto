@@ -55,7 +55,7 @@
     })
   }
 
-  const api = { NIVEIS, nivelDoEstilo, ehNumerado, caixaQueAtrapalha, lerNumeroDigitado, estiloPara, numerar }
+  const api = { nivelDoEstilo, ehNumerado, caixaQueAtrapalha, lerNumeroDigitado, estiloPara, numerar }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { numeracaoDigitada: api })
 })(globalThis)

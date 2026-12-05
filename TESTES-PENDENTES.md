@@ -108,7 +108,7 @@ E: Volta do SICAF com o PDF e a janela mostra só "Sicaf <empresa>"; depois de i
 ### T63 – Preencher Sicaf, Consulta e Anexo em branco (v0.16.0) (Crítico)
 F: Num processo com nota sem SICAF, clique antes em "Incluir Sicaf, Consulta e Anexo" (cria os três em branco); depois faça o T55 e, na janela, clique em "Incluir no processo".
 E: A janela diz "no Sicaf em branco …", "já existe em branco" e "no Anexo em branco …"; depois, a árvore mostra os mesmos três documentos (sem novos), o Sicaf com o nome da empresa e o PDF, o Anexo com o nome da nota.
-### T64 – CNPJ selecionado fora da CGOC com Automática (v0.16.0)
+### T478 – CNPJ selecionado fora da CGOC com Automática (v0.16.0)
 F: Com "SICAF da nota fiscal" em Automática e nenhum documento marcado em "Ao selecionar um CNPJ no SEI, mostrar", numa unidade que não é a CGOC, selecione um CNPJ num documento; depois clique com o botão direito > "Incluir documentos deste CNPJ".
 E: O botão "Incluir SICAF" não aparece; o menu abre a janela "Incluir documentos do CNPJ" dizendo que nenhum documento está marcado, com o botão "Abrir configurações".
 
@@ -260,11 +260,11 @@ E: A janela "Assinar mesmo assim?" aparece antes da assinatura; com "Não" o doc
 F: Cole na lista um intervalo ("3383754 a 3383903") de um processo em que um ou mais documentos têm o número do processo errado e abra o processo.
 E: Aparece uma janela só com a lista dos documentos errados (número e os dois processos); com "Assinar mesmo assim", "Assinar e próximo" assina esses documentos sem perguntar de novo; com "Não", a pergunta aparece em cada um.
 
-### T141 – Corrigir cabeçalho (timbre) no editor (v0.26.5)
+### T479 – Corrigir cabeçalho (timbre) no editor (v0.26.5)
 F: Abra no editor esse documento e clique em "Corrigir cabeçalho"; confira e clique em Salvar.
 E: O brasão fica; as linhas ficam "Ministério da Educação … Campus Palmas" e as linhas do setor cadastradas (a linha "Reitoria", se houver, fica); Ctrl+Z desfaz antes de salvar.
 
-### T143 – Guardar este cabeçalho como padrão da unidade (v0.26.5)
+### T480 – Guardar este cabeçalho como padrão da unidade (v0.26.5)
 F: Num documento com o timbre certo do seu setor, mas com a unidade sem as linhas cadastradas (ou com outras), clique em "Guardar este cabeçalho como padrão da unidade …" e confirme.
 E: A janela mostra as linhas do setor; depois de confirmar, elas aparecem em Configurações > Minhas unidades na sua unidade.
 
@@ -445,7 +445,7 @@ F: Com o salvamento automático ligado, escreva, espere 30 segundos e passe o mo
 E: O texto é curto e pequeno (ex.: "Salvo neste computador hoje às…"); a frase completa aparece ao passar o mouse.
 ### T212 – Erro de conexão explicado (v0.31.3)
 F: Com um documento aberto no editor e o salvamento automático ligado, recarregue a extensão (ou atualize-a) e espere 30 segundos.
-E: Ao lado do Salvar aparece "⚠ Salvamento automático com erro (clique para ver)"; ao clicar, a mensagem diz para fechar e abrir o editor de novo, sem texto em inglês.
+E: Ao lado do Salvar aparece "⚠ Feche e abra o editor de novo.", sem texto em inglês e sem nada para clicar (v0.43.3).
 ### T214 – Vários arquivos num documento em branco (v0.32.0)
 F: Abra um documento externo em branco e solte dois arquivos de uma vez na página dele.
 E: Aparece a lista para escolher um dos arquivos ("O documento em branco recebe um arquivo só…"), com "Anexar" e "Cancelar"; nada é enviado antes de "Anexar".
@@ -586,7 +586,7 @@ E: Nos dois casos não aparece "Remover Formatação da AGU".
 ### T295 – Linha depois da última pessoa que assina e sem espaço duplo (v0.37.0)
 F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar linhas em branco perto de quem assina", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
 E: Fica uma linha em branco antes do primeiro nome e outra depois de "Ordenador de despesa" (antes do rodapé). Nenhum lugar fica com dois espaços, e ao abrir de novo a extensão não muda nada.
-### T296 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
+### T481 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
 F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir cabeçalho".
 E: O botão "Guardar este cabeçalho como padrão da unidade …" some junto com o de corrigir. Num outro documento, mude o cabeçalho à mão para ficar igual ao guardado e clique em "Guardar este cabeçalho como padrão da unidade …": a extensão diz que ele já é o padrão e não guarda nada.
 ### T297 – CNPJ com máscara e conferido antes de buscar (v0.37.0)
@@ -1014,7 +1014,7 @@ E: A linha em branco já sumiu, sem clique; a janela de avisos mostra "Desfazer 
 
 ### T411 – Desfazer a remoção das linhas em branco do cabeçalho (v0.43.0)
 F: No mesmo documento do T410, clique em "Desfazer remoção de linhas em branco no cabeçalho" e feche o editor sem salvar.
-E: A linha em branco volta ao cabeçalho e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
+E: A linha em branco volta ao cabeçalho (também com o espaçamento automático ligado) e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
 
 ### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
 F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
@@ -1235,6 +1235,16 @@ E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…
 ### T477 – "Assinar mesmo assim?": × e Esc só fecham (v0.43.2)
 F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc). Repita no Bloco de assinatura e na lista de assinaturas.
 E: A pergunta fecha, o documento não é assinado e o editor não abre. Só "Não, corrigir antes" abre o editor.
+
+## Correções do editor (v0.43.3)
+
+### T482 – Aviso dos números longos volta depois de corrigir (v0.43.3)
+F: No editor da Minuta de Edital com itens "10.10.", clique em "Corrigir espaço dos números longos"; depois tecle Ctrl+Z até a correção sair.
+E: Fica "Números longos corrigidos…"; depois do Ctrl+Z o aviso volta com o botão.
+
+### T483 – Janelas móveis dentro do processo (v0.43.3)
+F: Num processo do SEI, selecione um CNPJ num documento (janela do CNPJ) e abra um documento externo novo ("Incluir Documento" › Externo); arraste a janela da extensão pelo título.
+E: A janela vai para onde você soltar.
 
 ## Testes que passaram
 

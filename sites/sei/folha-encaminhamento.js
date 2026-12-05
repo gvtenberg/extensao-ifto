@@ -7,7 +7,7 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { folhaEncaminhamento: regras, sicaf, instrumentoCobranca: regrasIc, seiPedidos, pdfTexto, janela, barra, menuDocumento } = ExtensaoIFTO
+  const { folhaEncaminhamento: regras, sicaf, instrumentoCobranca: regrasIc, seiPedidos, pdfTexto, janela, barra, menuDocumento, ajudas } = ExtensaoIFTO
   const campoUnidade = document.getElementById('lnkInfraUnidade')
   if (!regras || !sicaf || !barra || !janela || !seiPedidos || !campoUnidade || !document.getElementById('ifrArvore')) return
   if (!sicaf.ehCgoc(campoUnidade.textContent.trim())) return
@@ -77,7 +77,7 @@
     const ultima = folhas[folhas.length - 1] || null
     const atestes = {}
     for (const doc of sicaf.trechoPendente(documentos).filter(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')) {
-      atestes[doc.id] = await seiPedidos.pedir(doc.link).then(pagina => sicaf.lerAteste(sicaf.textoDoHtml(pagina.html))).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
+      atestes[doc.id] = await seiPedidos.pedir(doc.link).then(pagina => sicaf.lerAteste(ajudas.textoDoHtml(pagina.html, { linhas: true }))).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
     }
     if (aberta.cancelada) return null
     const situacao = sicaf.situacaoDoProcesso(documentos, { atestes })
@@ -154,7 +154,7 @@
     if (peloNome) return peloNome
     const candidatos = documentos.filter(doc => /empenho/i.test(doc.rotulo) && doc.feitoNoSei && doc.link).slice(-6).reverse()
     for (const doc of candidatos) {
-      const texto = await seiPedidos.pedir(doc.link).then(pagina => sicaf.textoDoHtml(pagina.html)).catch(() => '')
+      const texto = await seiPedidos.pedir(doc.link).then(pagina => ajudas.textoDoHtml(pagina.html, { linhas: true })).catch(() => '')
       if (regras.empenhoCurto(texto) === regras.empenhoCurto(empenho)) return doc
     }
     return null

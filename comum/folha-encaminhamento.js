@@ -2,11 +2,13 @@
 // (texto HTML do editor), monta a nova (linhas da tabela, competência, cabeçalho da consulta, data, empenho) sem
 // tocar em página nenhuma. Funciona no navegador e no Node (testes).
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
   const CLASSE = 'IFTO_Tabela_Texto_Centralizado'
 
-  const semAcento = texto => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-  const escapar = texto => String(texto || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const semAcento = texto => ajudas.semAcento(texto).toLowerCase()
+  const { escapar } = ajudas
   const { doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   const entidades = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
   const texto = html => String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, '')
@@ -252,7 +254,7 @@
     return primeira.nota === tarefa.modelo.nota && primeira.competencia === tarefa.modelo.competencia
   }
 
-  const api = { CHAVE_TAREFA, VALIDADE_TAREFA_MS, criarTarefa, tarefaValida, editorCombina, MESES, numeroNaFolha, numeroParaFolha, acharEmpenhoNaArvore, lerCompetencia, competenciaEmTexto, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
+  const api = { CHAVE_TAREFA, VALIDADE_TAREFA_MS, criarTarefa, tarefaValida, editorCombina, MESES, numeroNaFolha, numeroParaFolha, acharEmpenhoNaArvore, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { folhaEncaminhamento: api })
 })(globalThis)

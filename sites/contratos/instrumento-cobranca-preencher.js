@@ -71,7 +71,7 @@
     console.log('Extensão IFTO: Instrumento de Cobrança: janela fechada pela pessoa; preenchimento parado e recados apagados.')
   }
   mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' })], pararPreenchimento)
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas // v0.43.3 (spec juntar-ajudas)
   // O site carrega a tela por uns 2 segundos depois de abrir e costuma ser lento (usuário, 02/12/2026): espera a página
   // terminar, as listas do site ficarem prontas (select2) e mais 3 segundos; até 90 segundos no total.
   const pronta = () => document.readyState === 'complete' && document.querySelector('[name="emissao"]') &&

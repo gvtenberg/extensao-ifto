@@ -2,6 +2,8 @@
 // da OB (texto como o pdf.js entrega), nome na árvore, OB repetida, documento em branco de mesma NF e quando
 // concluir o processo. Spec: docs/specs/ordens-bancarias.md (D3 a D15).
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
@@ -81,7 +83,7 @@
     const achado = /(\d+)\s*[ªºa°]?\s*PARCELA|PARCELA\s*(\d+)/i.exec(rotulo || '')
     return achado ? String(Number(achado[1] || achado[2])) : ''
   }
-  const ehOrdem = doc => String((doc && doc.rotulo) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().startsWith('ORDEM BANCARIA')
+  const ehOrdem = doc => semAcento((doc && doc.rotulo)).toUpperCase().startsWith('ORDEM BANCARIA')
 
   // D8: o documento é da mesma OB? Pela NF; sem NF, pela parcela, senão pelo número da OB.
   function mesmaOrdem (doc, dados) {
@@ -170,7 +172,7 @@
     const motivo = ['erro', 'naoEnviada'].includes(item.estado) ? item.resultado : ''
     return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, ehOrdemBancaria, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, soNumeros, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoFalta }
+  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoFalta }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

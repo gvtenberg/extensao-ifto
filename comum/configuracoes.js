@@ -1,5 +1,7 @@
 // Configurações da extensão, guardadas no navegador (D5). Toda opção nova entra em PADROES.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const PADROES = Object.freeze({
     // v0.6.0: data de hoje, Nato-digital e Público em todo documento externo novo
     preencherDocumentoExterno: true,
@@ -154,7 +156,7 @@
   }
   // Nome do arquivo: configuracoes-extensao-ifto-2026-11-18.json
   function nomeDoArquivo (agora = new Date()) {
-    const dois = n => String(n).padStart(2, '0')
+    const dois = doisDigitos
     return `configuracoes-extensao-ifto-${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.json`
   }
   // Lê o arquivo: só aceita o arquivo da extensão; cada opção só entra se for do mesmo tipo do padrão (sim/não,

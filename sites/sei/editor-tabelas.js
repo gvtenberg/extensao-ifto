@@ -8,19 +8,11 @@
 // 3. Trocar o estilo do texto de uma célula não apaga mais a cor de fundo nem as bordas da célula (v0.25.3).
 (function (raiz) {
   const TIPO = 'application/x-extensao-ifto-trecho'
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
+  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => Boolean(editor.editing && editor.plugins))
   const regras = () => raiz.ExtensaoIFTO.tabelasEditor
 
-  async function acharEditor () {
-    const limite = Date.now() + 30000
-    while (Date.now() < limite) {
-      const infra = raiz.infraEditor
-      const editor = infra && infra.editor
-      if (editor && editor.model && editor.editing && editor.plugins) return editor
-      await esperar(300)
-    }
-    return null
-  }
 
   // Cópia de um pedaço do modelo do editor (o original pode ser colado de novo depois).
   function clonar (escritor, fragmento) {

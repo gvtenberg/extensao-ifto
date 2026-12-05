@@ -16,7 +16,7 @@
   const ID = 'compras-ifto'
 
   let opcoes = await configuracoes.lerConfiguracoes()
-  const ligada = () => regras.funcaoLigada(opcoes.comprasIfto, unidade)
+  const ligada = () => ExtensaoIFTO.sei.funcaoLigada(opcoes, 'comprasIfto', unidade)
   const lerPecas = async () => (await navegador.storage.local.get('pecasCompras')).pecasCompras || []
   const gravarPecas = pecasCompras => navegador.storage.local.set({ pecasCompras })
 

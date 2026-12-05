@@ -1,12 +1,14 @@
 // v0.35.0: lista de documentos para a direção assinar (spec lista-para-direcao). Regras puras: montar a lista,
 // itens repetidos, texto para o WhatsApp, quem assina hoje e a tela "Atribuir Processo" do SEI. Testadas no Node.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const listaAssinaturas = noNode ? require('./lista-assinaturas.js') : raiz.ExtensaoIFTO.listaAssinaturas
 
   const limpar = texto => String(texto || '').replace(/\s+/g, ' ').trim()
-  const semAcentos = texto => limpar(texto).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const semAcentos = texto => semAcento(limpar(texto)).toLowerCase()
 
   // ---------- Documentos da árvore ----------
   // Número SEI no fim do nome: "Despacho 163 (3229092)" ou, sem número próprio, "Ateste Fatura Materiais 3375110".

@@ -57,6 +57,13 @@
     aoClicarTexto = clique
   }
 
+  // v0.43.3 (T212, D3): extensão recarregada com o editor aberto: só fechar e abrir resolve; nada a clicar.
+  function indicarErro (lido) {
+    console.log('Extensão IFTO: salvamento automático com erro:', lido.erro)
+    if (lido.semExtensao) return indicar('⚠ Feche e abra o editor de novo.', 'erro')
+    indicar('O salvamento automático não funcionou: ' + lido.erro, 'erro', null, '⚠ Salvamento automático com erro (clique para ver)')
+  }
+
   // --- Guardar e apagar cópias ---
   const lerIndice = async () => (await armazem.get(regras.INDICE))[regras.INDICE] || {}
   const lerCopia = async () => (await armazem.get(regras.chave(id)))[regras.chave(id)] || null
@@ -99,7 +106,7 @@
     guardando = true
     try {
       const lido = await pedirAoFundo('salvamentoLer', { desde: true })
-      if (!lido.ok) return indicar('O salvamento automático não funcionou: ' + lido.erro, 'erro', null, '⚠ Salvamento automático com erro (clique para ver)')
+      if (!lido.ok) return indicarErro(lido)
       if (!lido.mudou) return
       if (regras.mesmoConteudo(lido, base)) {
         if (await lerCopia()) await apagar(id)
@@ -276,7 +283,7 @@
     // O editor e as outras ajudas da extensão terminam de abrir antes da primeira leitura.
     await esperar(5000)
     const lido = await pedirAoFundo('salvamentoLer', { desde: false })
-    if (!lido.ok) return indicar('O salvamento automático não funcionou: ' + lido.erro, 'erro', null, '⚠ Salvamento automático com erro (clique para ver)')
+    if (!lido.ok) return indicarErro(lido)
     base = lido
     const copia = await lerCopia()
     if (copia && regras.mesmoConteudo(copia, lido)) await apagar(id)

@@ -67,3 +67,8 @@ test('fundoNaLista também põe o negrito na lista (v0.31.1, T188)', () => {
   assert.match(css, /\.ck-button\.IFTO_Centralizado_Negrito_Maiusculo \.ck-button__label\{font-weight:bold\}/)
   assert.doesNotMatch(css, /Item_Nivel2 \.ck-button__label/)
 })
+
+test('parágrafos com estilo: acentos e travessões como o SEI envia (T181/T188, v0.43.3)', () => {
+  const html = '<p class="Item_Nivel2"><style>.x{}</style>Licita&ccedil;&atilde;o &ndash; Pre&#x00e7;o &#8212; &ordm; &sect; P&amp;D&nbsp;fim</p>'
+  assert.deepEqual(r.paragrafosComEstilo(html, ['Item_Nivel2']), [{ nome: 'Item_Nivel2', texto: 'Licitação – Preço — º § P&D fim' }])
+})

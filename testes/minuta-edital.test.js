@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { temMarcaMinuta, tirarMarcaMinuta, ehEdital, funcaoLigada } = require('../comum/minuta-edital.js')
+const { temMarcaMinuta, tirarMarcaMinuta, ehEdital } = require('../comum/minuta-edital.js')
 const { numeroDaUnidade } = require('../comum/sei.js')
 
 // Trechos do Edital 3390039 (18/11/2026): v1 veio da minuta; no v2 a etiqueta saiu, mas o estilo ficou.
@@ -65,13 +65,6 @@ test('número da unidade vem do endereço do editor ou do link da unidade', () =
   assert.equal(numeroDaUnidade('controlador.php?acao=editor_montar&id_documento=1&infra_unidade_atual=110000224&infra_hash=x'), '110000224')
   assert.equal(numeroDaUnidade("acao=infra_trocar_unidade&amp;infra_unidade_atual=110000225&amp;x"), '110000225')
   assert.equal(numeroDaUnidade('sem unidade'), '')
-})
-
-test('automática só na Direção-geral (PAL/REI/IFTO)', () => {
-  assert.equal(funcaoLigada('automatica', 'PAL/REI/IFTO'), true)
-  assert.equal(funcaoLigada('automatica', 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
-  assert.equal(funcaoLigada('sempre', 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
-  assert.equal(funcaoLigada('desligada', 'PAL/REI/IFTO'), false)
 })
 
 test('v0.22.1: etiqueta sem a classe (como o editor do SEI 5 entrega): o parágrafo sai inteiro', () => {

@@ -103,3 +103,39 @@ test('lerArvore guarda a pasta de cada documento', () => {
   const texto = 'Nos[100] = new infraArvoreNo("DOCUMENTO","3678632","PASTA50","l",null,"Nota","Nota","svg/documento_pdf.svg");\n'
   assert.equal(lerArvore(texto).documentos[0].pasta, 'PASTA50')
 })
+
+// v0.43.3 (spec juntar-funcao-ligada): os testes de cada cópia antiga, agora com a regra única.
+test('funcaoLigada: "Automática" só na unidade da função; "sempre" e "desligada" em qualquer unidade', () => {
+  const { funcaoLigada, UNIDADE_CGOC } = require('../comum/sei.js')
+  const ligada = (opcao, nome, unidade) => funcaoLigada({ [nome]: opcao }, nome, unidade)
+  // Direção-geral: lista de assinaturas e marca MINUTA.
+  for (const nome of ['listaAssinaturas', 'minutaEdital']) {
+    assert.equal(ligada('automatica', nome, 'PAL/REI/IFTO'), true)
+    assert.equal(ligada('automatica', nome, ' pal/rei/ifto \n'), true)
+    assert.equal(ligada('automatica', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+    assert.equal(ligada('automatica', nome, ''), false)
+    assert.equal(ligada('sempre', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
+    assert.equal(ligada('desligada', nome, 'PAL/REI/IFTO'), false)
+  }
+  // CCL: Compras IFTO (D7) e formatação da AGU.
+  for (const nome of ['comprasIfto', 'formatacaoAgu']) {
+    assert.equal(ligada('automatica', nome, ' ccl/gac/dap/pal/rei/ifto '), true)
+    assert.equal(ligada('automatica', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+    assert.equal(ligada('sempre', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
+    assert.equal(ligada('desligada', nome, 'CCL/GAC/DAP/PAL/REI/IFTO'), false)
+  }
+  // CEF: Ordens Bancárias.
+  assert.equal(ligada('automatica', 'ordensBancarias', 'CEF/DAP/PAL/REI/IFTO'), true)
+  assert.equal(ligada('automatica', 'ordensBancarias', 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+  // Sem opções: nada ligado fora da unidade.
+  assert.equal(funcaoLigada(undefined, 'comprasIfto', ''), false)
+  assert.equal(UNIDADE_CGOC, 'CGOC/GAC/DAP/PAL/REI/IFTO')
+})
+
+test('ehCgoc usa a unidade da CGOC de comum/sei.js', () => {
+  const { ehCgoc } = require('../comum/sicaf.js')
+  assert.equal(ehCgoc('CGOC/GAC/DAP/PAL/REI/IFTO'), true)
+  assert.equal(ehCgoc(' cgoc/gac/dap/pal/rei/ifto '), true)
+  assert.equal(ehCgoc('GLIC/GAC/DAP/PAL/REI/IFTO'), false)
+  assert.equal(ehCgoc(''), false)
+})

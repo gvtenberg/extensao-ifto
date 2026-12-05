@@ -278,12 +278,16 @@
     const enviar = () => {
       try { return Promise.resolve(navegador.runtime.sendMessage({ ...extras, tipo })) } catch (erro) { return Promise.reject(erro) }
     }
+    // v0.43.3 (T212): "semExtensao" avisa quem pediu que só fechar e abrir o editor resolve (o texto do erro é
+    // usado por outras janelas dentro de uma frase delas). "context invalidated" não melhora esperando.
+    const semExtensao = e => {
+      console.log('Extensão IFTO: sem ligação com a extensão (' + tipo + '):', e.message)
+      return { ok: false, semExtensao: true, erro: 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.' }
+    }
     const pedido = enviar().catch(erro => {
       if (!semConexao(erro)) return { ok: false, erro: erro.message }
-      return new Promise(resolve => setTimeout(resolve, 1500)).then(enviar).catch(e => ({
-        ok: false,
-        erro: semConexao(e) ? 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.' : e.message
-      }))
+      if (/context invalidated/i.test(erro.message || '')) return semExtensao(erro)
+      return new Promise(resolve => setTimeout(resolve, 1500)).then(enviar).catch(e => semConexao(e) ? semExtensao(e) : { ok: false, erro: e.message })
     })
     return Promise.race([pedido, limite])
   }

@@ -16,22 +16,30 @@
     ? 'Um item numerado do edital está com o texto na linha de baixo, porque o número (como "10.10.") não cabe no espaço.'
     : `${n} itens numerados do edital estão com o texto na linha de baixo, porque o número (como "10.10.") não cabe no espaço.`
 
+  // v0.43.3 (T124): depois do clique, a resposta ("corrigidos" ou o erro) fica; a correção dispara outra procura
+  // com 0 itens, que não pode tirá-la. A próxima procura com itens quebrados (novos "10.10." ou Ctrl+Z) cria
+  // uma caixa nova, com o botão (a caixa da resposta não tem mais botão).
   function mostrar (quebrados) {
     if (corrigindo) return
     if (!quebrados) { if (caixa) { caixa.remover(); caixa = null } return }
     if (caixa && caixa.item.isConnected) { caixa.corpo.querySelector('p').textContent = texto(quebrados); return }
-    caixa = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir espaço dos números longos')
-    caixa.botao.addEventListener('click', async () => {
+    console.log('Extensão IFTO: itens do edital com o número longo:', quebrados)
+    const esta = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir espaço dos números longos')
+    caixa = esta
+    esta.botao.addEventListener('click', async () => {
       corrigindo = true
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Corrigindo…'
+      esta.botao.disabled = true
+      esta.botao.textContent = 'Corrigindo…'
       const resultado = await caixaEditor.pedirAoFundo('numeracaoCorrigir')
+      caixa = null
+      corrigindo = false
       if (!resultado || !resultado.ok) {
-        caixa.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-        corrigindo = false
+        console.log('Extensão IFTO: numeração do edital não corrigida:', (resultado && resultado.erro) || 'sem resposta')
+        esta.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
         return
       }
-      caixa.mostrar('ok', 'Números longos corrigidos; os outros ficaram iguais. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.')
+      console.log('Extensão IFTO: numeração do edital corrigida; itens ainda quebrados:', resultado.quebrados)
+      esta.mostrar('ok', 'Números longos corrigidos; os outros ficaram iguais. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.')
     })
   }
 

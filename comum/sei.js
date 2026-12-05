@@ -262,6 +262,18 @@
   const UNIDADE_DIRECAO_GERAL = 'PAL/REI/IFTO'
   // v0.37.0: equipe de licitação (CCL): "Remover Formatação da AGU" (o Compras IFTO tem a mesma sigla em comum/compras-ifto.js).
   const UNIDADE_CCL = 'CCL/GAC/DAP/PAL/REI/IFTO'
+  // v0.43.3 (spec juntar-funcao-ligada): CGOC (SICAF, documentos do pagamento, Folha, IC) em um lugar só.
+  const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
+  // Unidade de cada função com "Automática" (nome = opção em comum/configuracoes.js).
+  const UNIDADE_DA_FUNCAO = Object.freeze({
+    listaAssinaturas: UNIDADE_DIRECAO_GERAL,
+    minutaEdital: UNIDADE_DIRECAO_GERAL,
+    formatacaoAgu: UNIDADE_CCL,
+    comprasIfto: UNIDADE_CCL,
+    ordensBancarias: UNIDADE_CEF
+  })
+  // "sempre", "desligada" ou "automatica" (só na unidade da função).
+  const funcaoLigada = (opcoes, nome, unidade) => ligadaNaUnidade((opcoes || {})[nome], unidade, UNIDADE_DA_FUNCAO[nome])
 
   // v0.23.0: tipo do documento pelo título da janela do editor ("SEI/IFTO - 3163788 - Ofício"): a parte
   // depois do número. Usado pela marca MINUTA (Edital) e pela data de hoje (Ofício, Portaria).
@@ -270,12 +282,10 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  // v0.43.2 (refactor): pequenas ajudas usadas por vários arquivos (antes, uma cópia em cada um).
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
-  const doisDigitos = numero => String(numero).padStart(2, '0')
-  const escapar = texto => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  // v0.43.3 (spec juntar-ajudas, D1): agora em comum/ajudas.js; sei.esperar, sei.escapar e sei.doisDigitos continuam.
+  const { esperar, doisDigitos, escapar } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
-  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CCL, UNIDADE_CEF, unidadeAberta, pesquisaRapida }
+  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

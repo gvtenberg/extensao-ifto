@@ -24,7 +24,7 @@
   // ficaram sem estilo. v0.29.3 (T181): o editor do SEI joga fora as classes que não conhece ao abrir, então a
   // extensão lê o texto original que o SEI entregou ao editor (configuração "initialData") e devolve o estilo
   // a cada parágrafo de mesmo texto, na ordem. Sem o original, tenta pelo texto atual (versão antiga).
-  const textoDoParagrafo = paragrafo => regras().textoSimples([...paragrafo.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : ' ').join(''))
+  const textoDoParagrafo = paragrafo => globalThis.ExtensaoIFTO.ajudas.textoDoHtml([...paragrafo.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : ' ').join(''), { colar: true })
   function lerDeNovo (editor, extras, raizes) {
     const nomes = extras.map(extra => extra.nome)
     let original = null

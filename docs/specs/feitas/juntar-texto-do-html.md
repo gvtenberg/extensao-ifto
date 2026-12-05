@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (v0.43.3, after `specs/juntar-funcao-ligada.md`)
+- **Status:** done (v0.43.3, 05/12/2026)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
-- **Planned version:** 0.43.3, same round as `specs/bugs-editor-v0-43-3.md` and `specs/juntar-funcao-ligada.md` (`rodada/v0.43.3`); if that round was already merged, last +1
+- **Planned version:** 0.43.3, same round as `specs/feitas/bugs-editor-v0-43-3.md` and `specs/feitas/juntar-funcao-ligada.md` (`rodada/v0.43.3`); if that round was already merged, last +1
 
 ## 1. Goal (what for)
 
@@ -12,7 +12,7 @@ One function turns HTML into text and HTML codes (`&aacute;`, `&ndash;`, `&#x201
 
 ## 2. Out of scope
 
-- `funcaoLigada` (`specs/juntar-funcao-ligada.md`), `pedirAoFundo`, `arvoreDoProcesso`/`vigiarQuadros`, `semAcento`.
+- `funcaoLigada` (`specs/feitas/juntar-funcao-ligada.md`), `pedirAoFundo`, `arvoreDoProcesso`/`vigiarQuadros`, `semAcento`.
 - Changing what each feature does with the text (only how the text is read).
 
 ## 3. Decisions to confirm
@@ -26,7 +26,7 @@ None open.
 
 ## 4. Decided rules
 
-- New small file `comum/ajudas.js` (shared with the small helpers of `specs/juntar-ajudas.md`, D2 there) (`ExtensaoIFTO.ajudas` in the browser, `module.exports` in Node), no dependencies, so it can run alone (editor page in world MAIN, Compras IFTO site):
+- New small file `comum/ajudas.js` (shared with the small helpers of `specs/feitas/juntar-ajudas.md`, D2 there) (`ExtensaoIFTO.ajudas` in the browser, `module.exports` in Node), no dependencies, so it can run alone (editor page in world MAIN, Compras IFTO site):
   - `decodificar(texto)`: only the codes → letters (union of today's lists; `&amp;` last).
   - `textoDoHtml(html, { linhas })`: drops `<script>`/`<style>` blocks, tags and invisible characters, decodes, joins spaces; `linhas: true` = `<br>` and paragraph/cell ends become line breaks, empty lines dropped (today's `comum/sicaf.js` result).
 - Tag replaced by nothing or by a space: **always keep each copy's current way** (option of `textoDoHtml`), e.g. `textoSimples` joins `<b>Pal</b>avra` without a space (★ paragraph search); never switch a caller to another way (review 05/12/2026).
@@ -42,8 +42,10 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Create `comum/ajudas.js` and `testes/ajudas.test.js` (every case of today's tests of the 5 copies, plus one test per difference found between them); switch `conferir-documento`, `sicaf` (`linhas: true`), `simples-nacional`, `dados-processo`, `data-documento` and their callers in `sites/sei/`; add the file to the content-script and background load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
-- [ ] Stage 2 – Switch the copies that run alone: `todos-os-estilos.textoSimples` (+ `salvamento-automatico`, `sites/sei/editor-estilos.js`, `fundo/editor.js` list) and `compras-ifto.decodificar` (+ `fundo/compras-ifto.js` list). Test: same commands; the ★ style browser test (T188) and the Compras IFTO tests pass; `grep -rn "fromCodePoint\|fromCharCode" comum` finds only `ajudas.js` and `pdf-texto.js` (another use).
+- [x] Stage 1 – Create `comum/ajudas.js` and `testes/ajudas.test.js` (every case of today's tests of the 5 copies, plus one test per difference found between them); switch `conferir-documento`, `sicaf` (`linhas: true`), `simples-nacional`, `dados-processo`, `data-documento` and their callers in `sites/sei/`; add the file to the content-script and background load lists. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`.
+- [x] Stage 2 – Switch the copies that run alone: `todos-os-estilos.textoSimples` (+ `salvamento-automatico`, `sites/sei/editor-estilos.js`, `fundo/editor.js` list) and `compras-ifto.decodificar` (+ `fundo/compras-ifto.js` list). Test: same commands; the ★ style browser test (T188) and the Compras IFTO tests pass; `grep -rn "fromCodePoint\|fromCharCode" comum` finds only `ajudas.js` and `pdf-texto.js` (another use).
+
+- Done 05/12/2026: `textoDoHtml(html, { linhas, colar })`: default = conferir/data way, `linhas` = SICAF way, `colar` = ★ way (block, `<br>` and tags dropped without a space). `grep fromCharCode` also finds `comum/sicaf.js` base64 (another use).
 
 ## 7. Manual tests
 

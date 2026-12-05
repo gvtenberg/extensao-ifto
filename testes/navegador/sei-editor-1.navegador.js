@@ -275,6 +275,30 @@ test('T122 – T123 – Edital com "10.10.": aviso "Corrigir espaço dos número
   await pagina.close()
 })
 
+test('T482 – Edital: depois de "Corrigir", a resposta fica; itens quebrados de novo (outro "10.10." ou Ctrl+Z) trazem o aviso com o botão', { skip: faltam(MINUTA, PASTA_EDITOR) }, async () => {
+  const pagina = await abrirEditor(r, MINUTA)
+  assert.ok(await esperarAviso(pagina, 'numeracao-edital'), comConsola(r, await avisos(pagina)))
+  await clicarAviso(pagina, 'numeracao-edital')
+  assert.ok(await esperarAviso(pagina, 'numeracao-edital', a => a.resolvido), comConsola(r, await avisos(pagina)))
+  // A correção muda o texto: a procura de 1,5 s depois acha 0 itens e não pode tirar a resposta.
+  await pagina.waitForTimeout(2500)
+  const resposta = (await avisos(pagina)).find(a => a.nome === 'numeracao-edital')
+  assert.ok(resposta && /corrigidos/.test(resposta.texto), 'a resposta sumiu: ' + JSON.stringify(await avisos(pagina)))
+  // (1) Outra procura acha itens quebrados (novos "10.10." digitados): aviso novo, com o botão.
+  await pagina.evaluate(() => window.postMessage({ extensaoIftoNumeracao: true, quebrados: 2 }, location.origin))
+  let aviso = await esperarAviso(pagina, 'numeracao-edital', a => !a.resolvido && a.botoes.includes('Corrigir espaço dos números longos'))
+  assert.ok(aviso && /^2 itens numerados/.test(aviso.texto), comConsola(r, await avisos(pagina)))
+  // (2) Corrige de novo e desfaz com Ctrl+Z: o aviso volta, com o botão.
+  await clicarAviso(pagina, 'numeracao-edital')
+  assert.ok(await esperarAviso(pagina, 'numeracao-edital', a => a.resolvido), comConsola(r, await avisos(pagina)))
+  await pagina.waitForTimeout(2000)
+  // O primeiro Ctrl+Z pode desfazer uma mudança automática do cabeçalho feita antes; desfaz até voltar a correção.
+  for (let i = 0; i < 4 && !(await pagina.evaluate(() => window.ExtensaoIFTO.editorNumeracao.procurar().quebrados)); i++) await desfazer(pagina)
+  aviso = await esperarAviso(pagina, 'numeracao-edital', a => !a.resolvido && a.botoes.includes('Corrigir espaço dos números longos'))
+  assert.ok(aviso, comConsola(r, await avisos(pagina)))
+  await pagina.close()
+})
+
 test('T135 – Edital copiado de outro processo: aviso com os dois números, sem botão de correção, pedindo para apagar o número e pôr o link do processo certo', { skip: faltam(MINUTA, PASTA_EDITOR) }, async () => {
   const pagina = await abrirEditor(r, MINUTA)
   const aviso = await esperarAviso(pagina, 'conferir-processo')
@@ -307,7 +331,7 @@ test('T134 – T144 – Capa fora do Campus Palmas: sem aviso de timbre nem roda
 
 // ---------- Timbre e rodapé ----------
 
-test('T141 – T142 – Corrigir timbre e rodapé: brasão fica, "Campus Palmas" e a linha do setor; rodapé com CEP 77021-090, "Palmas/TO —", telefone e e-mail como links; Ctrl+Z desfaz', { skip: faltam(DESPACHO, PASTA_EDITOR) }, async () => {
+test('T479 – T142 – Corrigir timbre e rodapé: brasão fica, "Campus Palmas" e a linha do setor; rodapé com CEP 77021-090, "Palmas/TO —", telefone e e-mail como links; Ctrl+Z desfaz', { skip: faltam(DESPACHO, PASTA_EDITOR) }, async () => {
   const pagina = await abrirEditor(r, DESPACHO)
   const aviso = await esperarAviso(pagina, 'conferir-cabecalho')
   assert.ok(aviso && aviso.botoes.includes('Corrigir cabeçalho') && aviso.botoes.includes('Corrigir rodapé'), comConsola(r, await avisos(pagina)))
@@ -336,7 +360,7 @@ test('T141 – T142 – Corrigir timbre e rodapé: brasão fica, "Campus Palmas"
   await pagina.close()
 })
 
-test('T143 – "Guardar como padrão da unidade": depois de confirmar, as linhas do setor ficam em Minhas unidades da unidade aberta', { skip: faltam(DESPACHO_COM_ESPACO, PASTA_EDITOR) }, async () => {
+test('T480 – "Guardar como padrão da unidade": depois de confirmar, as linhas do setor ficam em Minhas unidades da unidade aberta', { skip: faltam(DESPACHO_COM_ESPACO, PASTA_EDITOR) }, async () => {
   const pagina = await abrirEditor(r, DESPACHO_COM_ESPACO)
   const aviso = await esperarAviso(pagina, 'guardar-unidade')
   assert.ok(aviso && /Cabeçalho: Diretoria de Administração e Planejamento/.test(aviso.texto), comConsola(r, await avisos(pagina)))

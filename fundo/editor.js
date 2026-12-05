@@ -16,7 +16,7 @@ function rodarNoEditor (remetente) {
 // (world MAIN) e liga o que a pessoa deixou ligado nas configurações.
 async function tabelasNoEditor (remetente, recado) {
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/tabelas-editor.js', 'sites/sei/editor-tabelas.js'] })
+  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/tabelas-editor.js', 'sites/sei/editor-tabelas.js'] })
   return rodarNoEditor(remetente)(opcoes => globalThis.ExtensaoIFTO.editorTabelas.preparar(opcoes), [{ mover: Boolean(recado.mover), margens: Boolean(recado.margens) }])
 }
 
@@ -24,7 +24,7 @@ async function tabelasNoEditor (remetente, recado) {
 // MAIN); "preparar" procura os itens quebrados e fica de olho nas mudanças, "corrigir" põe o bloco de estilo.
 async function numeracaoNoEditor (remetente, corrigir) {
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
-  if (!corrigir) await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/numeracao-edital.js', 'sites/sei/editor-numeracao.js'] })
+  if (!corrigir) await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/numeracao-edital.js', 'sites/sei/editor-numeracao.js'] })
   return rodarNoEditor(remetente)(fazer => fazer ? globalThis.ExtensaoIFTO.editorNumeracao.corrigir() : globalThis.ExtensaoIFTO.editorNumeracao.preparar(), [corrigir])
 }
 
@@ -36,7 +36,7 @@ async function caixasNoEditor (remetente, acao, dado) {
   if (acao === 'preparar') {
     const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
     const arquivos = ['comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js']
-    if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('sites/sei/editor-numeracao.js')
+    if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
     await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
   }
   const acoes = ['preparar', 'tirar', 'listar', 'ir', 'converter']
@@ -58,9 +58,9 @@ async function aguNoEditor (remetente, acao, dado) {
   if (acao === 'preparar') {
     const [ja] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => { const e = globalThis.ExtensaoIFTO || {}; return { numeracao: Boolean(e.editorNumeracao), caixas: Boolean(e.editorCaixas && e.editorCaixas.destacar) } } })
     const tem = (ja && ja.result) || {}
-    const arquivos = ['comum/formatacao-agu.js', 'sites/sei/editor-agu.js']
+    const arquivos = ['comum/ajudas.js', 'comum/formatacao-agu.js', 'sites/sei/editor-agu.js']
     if (!tem.caixas) arquivos.unshift('comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js')
-    if (!tem.numeracao) arquivos.unshift('sites/sei/editor-numeracao.js')
+    if (!tem.numeracao) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
     await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
   }
   const acoes = ['preparar', 'listar', 'ir', 'remover']
@@ -78,7 +78,7 @@ async function digitacaoNoEditor (remetente) {
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
   const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
   const arquivos = ['sites/sei/editor-digitacao.js']
-  if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('sites/sei/editor-numeracao.js')
+  if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
   return rodarNoEditor(remetente)(() => globalThis.ExtensaoIFTO.editorDigitacao.preparar(), [])
 }
@@ -88,8 +88,8 @@ async function digitacaoNoEditor (remetente) {
 async function estilosNoEditor (remetente, aprendidos) {
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
   const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
-  const arquivos = ['comum/todos-os-estilos.js', 'sites/sei/editor-estilos.js']
-  if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('sites/sei/editor-numeracao.js')
+  const arquivos = ['comum/ajudas.js', 'comum/todos-os-estilos.js', 'sites/sei/editor-estilos.js']
+  if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
   return rodarNoEditor(remetente)(lista => globalThis.ExtensaoIFTO.editorEstilos.preparar(lista), [aprendidos || {}])
 }
@@ -100,7 +100,7 @@ async function salvamentoNoEditor (remetente, acao, dado) {
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
   // v0.31.2: põe o código antes de toda leitura (nenhuma tela pedia "preparar", e o editor "não respondia";
   // o arquivo não se carrega duas vezes).
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['sites/sei/editor-salvamento.js'] })
+  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'sites/sei/editor-salvamento.js'] })
   const rodar = rodarNoEditor(remetente)
   if (acao === 'montar') return rodar((secoes, comentarios) => globalThis.ExtensaoIFTO.editorSalvamento.montar(secoes, comentarios), [dado.secoes || {}, dado.comentarios || []])
   return rodar(desde => globalThis.ExtensaoIFTO.editorSalvamento.ler(desde), [Boolean(dado)])
@@ -113,7 +113,7 @@ async function espacamentoNoEditor (remetente, acao, bloco = '', substituir = fa
   if (acao === 'medir') {
     const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
     const arquivos = ['comum/espacamento-documento.js', 'sites/sei/editor-espacamento.js']
-    if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('sites/sei/editor-numeracao.js')
+    if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
     await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
   }
   return rodarNoEditor(remetente)((qual, texto, trocar) => globalThis.ExtensaoIFTO.editorEspacamento[qual](texto, trocar), [acao, bloco, Boolean(substituir)])

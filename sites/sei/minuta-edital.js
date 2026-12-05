@@ -10,7 +10,7 @@
   if (!regras.ehEdital(document.title)) return
 
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!regras.funcaoLigada(opcoes.minutaEdital, await globalThis.ExtensaoIFTO.caixaEditor.unidadeAberta())) return
+  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'minutaEdital', await globalThis.ExtensaoIFTO.caixaEditor.unidadeAberta())) return
 
 
   const { criarCaixa, pedirAoFundo: pedir, criar } = globalThis.ExtensaoIFTO.caixaEditor

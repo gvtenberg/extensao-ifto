@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done (v0.43.3, 05/12/2026)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** high (bugs)
 - **Planned version:** 0.43.3 (new round `rodada/v0.43.3`, made from `rodada/v0.43.2`; last +1 at each later stage only if the round was already merged)
 
@@ -46,11 +46,11 @@ Fix the 4 bugs the browser tests marked as `todo` (`specs/testes-no-navegador.md
 
 Each stage: remove the `todo:` of its browser test, `npm test`, `npm run conferir`, `npm run testar-navegador`, update the manual test card, `docs/historico.md`, amend into the round commit.
 
-- [ ] Stage 1 – T124: warning comes back after "Corrigir". Browser test, two cases: (1) after Corrigir the "corrigidos" message stays; break an item again: the warning comes back with its button; (2) Ctrl+Z after Corrigir: the warning comes back with its button.
-- [ ] Stage 2 – T181/T188: **already fixed in v0.43.2 (commit c137dfa)**: only check that `textoSimples` decodes the entities (`comum/todos-os-estilos.js`) and the browser tests (sei-editor-2) pass; add the Node test only if missing.
-- [ ] Stage 3 – T411: **already fixed in v0.43.2 (c137dfa, `fundo/editor.js`)**: only check the browser tests (sei-editor-3) pass, spacing on and off; add the Node test only if missing.
-- [ ] Stage 4 – T212: the synchronous error is already handled (v0.43.2, `caixa-editor.js`); this stage only changes the indicator text to "⚠ Feche e abra o editor de novo." with nothing to click (D3), starting from today's code; browser test T212 updated; other autosave errors still show "(clique para ver)".
+- [x] Stage 1 – T124: warning comes back after "Corrigir". Browser test, two cases: (1) after Corrigir the "corrigidos" message stays; break an item again: the warning comes back with its button; (2) Ctrl+Z after Corrigir: the warning comes back with its button.
+- [x] Stage 2 – T181/T188: **already fixed in v0.43.2 (commit c137dfa)**: only check that `textoSimples` decodes the entities (`comum/todos-os-estilos.js`) and the browser tests (sei-editor-2) pass; add the Node test only if missing.
+- [x] Stage 3 – T411: **already fixed in v0.43.2 (c137dfa, `fundo/editor.js`)**: only check the browser tests (sei-editor-3) pass, spacing on and off; add the Node test only if missing.
+- [x] Stage 4 – T212: the synchronous error is already handled (v0.43.2, `caixa-editor.js`); this stage only changes the indicator text to "⚠ Feche e abra o editor de novo." with nothing to click (D3), starting from today's code; browser test T212 updated; other autosave errors still show "(clique para ver)".
 
 ## 7. Manual tests
 
-Update the E: lines of T124, T212 and T411 in `TESTES-PENDENTES.md` (T124 and T181/T188 may need a new number if their cards were closed; new numbers at the end).
+Update the E: lines of T124, T212 and T411 in `TESTES-PENDENTES.md` (T124 and T181/T188 may need a new number if their cards were closed; new numbers at the end). T124 → T482 (stage 1).

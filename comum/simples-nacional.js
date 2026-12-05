@@ -3,7 +3,10 @@
   const ehNode = typeof module !== 'undefined' && module.exports
   const sicaf = ehNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
   const { nomeNaArvore, doisDigitos: dois } = ehNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
-  const { soDigitos, textoDoHtml } = sicaf
+  // v0.43.3: texto do HTML em comum/ajudas.js (uma linha por parágrafo, como no SICAF).
+  const ajudas = ehNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { soDigitos } = ajudas
+  const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
 
   // Formulário da consulta (a extensão abre direto, sem o quadro do Portal do Simples Nacional).
   const URL_CONSULTA_SIMPLES = 'https://consopt.www8.receita.fazenda.gov.br/consultaoptantes'

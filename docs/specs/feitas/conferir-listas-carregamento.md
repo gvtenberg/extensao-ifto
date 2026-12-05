@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, round v0.43.3 right after `specs/bugs-editor-v0-43-3.md` (before `specs/juntar-texto-do-html.md` and `specs/juntar-ajudas.md`, which add `comum/ajudas.js` to many lists)
+- **Status:** done (v0.43.3, 05/12/2026); was planned right after `specs/feitas/bugs-editor-v0-43-3.md` (before `specs/feitas/juntar-texto-do-html.md` and `specs/feitas/juntar-ajudas.md`, which add `comum/ajudas.js` to many lists)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** protects the v0.43.3 cleanups
 - **Planned version:** 0.43.3 (`rodada/v0.43.3`); test-only change (`testes/`), no version of its own
 
@@ -42,7 +42,9 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Write the test; run it and list in the chat what it finds (real gaps vs exceptions) before fixing or adding exceptions; then fix and commit. Test: `npm test` passes; removing `comum/sei.js` from one list by hand makes it fail with the message above.
+- [x] Stage 1 – Write the test; run it and list in the chat what it finds (real gaps vs exceptions) before fixing or adding exceptions; then fix and commit. Test: `npm test` passes; removing `comum/sei.js` from one list by hand makes it fail with the message above.
+
+- Found 05/12/2026 (stage 1): `comum/janela-movel.js` missing in 4 SEI lists with `all_frames` (cnpj-selecionado, dados-processo, documento-visualizar, documento-externo): windows in frames were not movable; added (T483). The rest are exceptions listed in the test: quadro ↔ janela-movel (optional use, same list is enough) and 5 uses by functions the page never calls.
 
 ## 7. Manual tests
 

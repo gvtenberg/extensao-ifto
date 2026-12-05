@@ -97,20 +97,10 @@
     return regras.join('\n')
   }
 
-  // v0.29.3 (T181): texto puro de um trecho de HTML, para achar o mesmo parágrafo no editor.
-  // v0.43.2 (T188): o SEI entrega o texto com entidades (&aacute;, &ndash;, &#x2013;): viram letras, como no editor.
-  // Mesmo jeito de comum/compras-ifto.js (decodificar); este arquivo roda sozinho na página do editor.
-  const ACENTOS = { acute: '́', grave: '̀', circ: '̂', tilde: '̃', uml: '̈', cedil: '̧' }
-  const NOMES = { nbsp: ' ', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—', ordm: 'º', ordf: 'ª', deg: '°', laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', sect: '§' }
-  // v0.43.2 (T188): o bloco <style> do CSS ★ fica dentro de um parágrafo do texto salvo: sai inteiro, não só a tag.
-  function textoSimples (html) {
-    return String(html || '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, '')
-      .replace(/&([a-zA-Z])(acute|grave|circ|tilde|uml|cedil);/g, (_, letra, acento) => (letra + ACENTOS[acento]).normalize('NFC'))
-      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-      .replace(/&([a-z]+);/gi, (tudo, nome) => nome in NOMES ? NOMES[nome] : tudo).replace(/&amp;/g, '&')
-      .replace(/ /g, ' ').replace(/\s+/g, ' ').trim()
-  }
+  // v0.29.3 (T181): texto puro de um trecho de HTML, para achar o mesmo parágrafo no editor. v0.43.2 (T188):
+  // entidades viram letras e o bloco <style> do CSS ★ sai inteiro. v0.43.3: comum/ajudas.js, modo "colar"
+  // (etiquetas somem sem espaço, como no texto do editor); este arquivo roda também na página do editor.
+  const textoSimples = html => (typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html, { colar: true })
   // Parágrafos do texto original (o que o SEI entregou ao editor) com classe de um dos estilos extras, em ordem.
   // O editor do SEI descarta classes que não conhece ao abrir; com esta lista a extensão as devolve.
   function paragrafosComEstilo (html, nomes) {
@@ -169,7 +159,7 @@
     ["Texto_Justificado_Recuo_Primeira_Linha_Esp_Simples", [".Texto_Justificado_Recuo_Primeira_Linha_Esp_Simples{max-width:604px; text-align:justify; font-size:1em; font-family:Calibri; text-indent:25mm;word-wrap:normal;margin:0 0 0 .75cm;;}"]]
   ]
 
-  const api = { MARCA, ESTRELA, NOTA, ESTILOS_DE_TEXTO, FIXOS, nomeDaRegra, estilosDoEditor, listaCompleta, raizesDoTexto, estilosExtras, blocoDeEstilo, nomesNoBloco, temBloco, tirarBloco, extrasEmUso, mesmosNomes, fundoNaLista, textoSimples, paragrafosComEstilo }
+  const api = { MARCA, ESTRELA, NOTA, FIXOS, nomeDaRegra, estilosDoEditor, listaCompleta, raizesDoTexto, estilosExtras, blocoDeEstilo, nomesNoBloco, temBloco, tirarBloco, extrasEmUso, mesmosNomes, fundoNaLista, paragrafosComEstilo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { todosOsEstilos: api })
 })(globalThis)
