@@ -116,6 +116,7 @@
     // incluir sem pedir confirmação (D14) e concluir os processos depois de incluir (D15), as duas desligadas.
     ordensBancarias: 'automatica',
     ordensBancariasSemConfirmar: false,
+    // v0.44.0 (spec ordens-bancarias-conclusao, D8): fora da página de configurações; o valor guardado é ignorado.
     ordensBancariasConcluir: false,
     // v0.44.0 (spec mensagens-console, R6): botões "Copiar diagnóstico" e "Apagar diagnóstico" na janela do ícone.
     diagnostico: false,
