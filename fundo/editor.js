@@ -230,7 +230,7 @@ async function vaziasDoCabecalhoNoEditor (remetente) {
     const { html, tiradas } = regras.tirarLinhasVaziasDoCabecalho(secao.html)
     if (!tiradas) return { ok: true, tiradas: 0 }
     const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: html }, { [secao.nome]: secao.html }])
-    if (gravado.mudou) { console.log('Extensão IFTO: cabeçalho mudou enquanto as linhas em branco eram tiradas; tentativa', tentativa); continue }
+    if (gravado.mudou) { logFundo('cabeçalho mudou enquanto as linhas em branco eram tiradas; tentativa', tentativa); continue }
     if (!gravado.ok) return { ok: false, erro: gravado.erro }
     const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
     const agora = depois.ok && depois.secoes.find(outra => outra.nome === secao.nome)
@@ -254,7 +254,7 @@ async function desfazerVaziasDoCabecalho (remetente, recado) {
       const bloco = onde < 0 ? '' : atual.html.slice(onde, onde + atual.html.length - tirarEspacamento(atual.html).length)
       const antesDoBloco = onde < 0 ? '' : atual.html.slice(0, onde)
       const novo = !bloco ? semBloco : semBloco.startsWith(antesDoBloco) ? antesDoBloco + bloco + semBloco.slice(antesDoBloco.length) : bloco + semBloco
-      console.log('Extensão IFTO: desfazer as linhas do cabeçalho: só o espaçamento automático mudou o cabeçalho; desfaço mantendo o espaçamento.')
+      logFundo('desfazer as linhas do cabeçalho: só o espaçamento automático mudou o cabeçalho; desfaço mantendo o espaçamento.')
       gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: novo }, { [recado.secao]: atual.html }])
     }
   }

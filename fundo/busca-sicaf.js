@@ -2,6 +2,7 @@
 // pesquisa cada CNPJ e devolve os PDFs para a aba do SEI. Nada fica guardado: os PDFs ficam só durante a busca.
 // ---------- Busca no SICAF (v0.13.0) ----------
 const CHAVE_TAREFA = 'sicafTarefa'
+const logSicaf = globalThis.ExtensaoIFTO.registro.criar('busca no SICAF') // v0.49.0 (spec mensagens-console, etapa 2)
 // v0.18.2: memória antiga dos PDFs do dia (até v0.18.1): apagada sempre que a extensão começa.
 navegador.storage.local.remove(['sicafPdfs', 'simplesPdfs'])
 // Busca que ficou pela metade (navegador fechado): os PDFs dela também saem.
@@ -22,7 +23,7 @@ async function gravarTarefa (tarefa) {
 // sem cnpjsSimples, os mesmos do SICAF). Botões de um só ("Incluir SICAF", "Incluir Simples Nacional").
 // v0.36.2: "pular" = sites que não responderam e a pessoa mandou pular.
 async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular) {
-  if (!await temPermissao()) return { semPermissao: true }
+  if (!await temPermissao()) { logSicaf.erro('sem a permissão dos sites do SICAF, Simples e downloads; busca não iniciada'); return { semPermissao: true } }
   const doSicaf = [...new Set(cnpjs.filter(regras.cnpjValido))]
   const doSimples = cnpjsSimples ? [...new Set(cnpjsSimples.filter(regras.cnpjValido))] : doSicaf
   const pedidos = [...new Set([...doSicaf, ...doSimples])]
@@ -34,8 +35,10 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular) {
     // v0.17.2: Simples Nacional depois do SICAF ("fase"), com a matriz quando o site recusa a filial (D7).
     fase: faltam.length ? 'sicaf' : 'simples', simplesFaltam, simplesPosicao: 0, simplesPesquisado: false, simplesMatriz: false, simplesErros: {}
   }
+  logSicaf('busca iniciada: SICAF', faltam.length, 'CNPJ(s); Simples Nacional', simplesFaltam.length, 'CNPJ(s); fase', tarefa.fase)
   if (!faltam.length && !simplesFaltam.length) return { ok: true, faltam: 0 }
   if (pular && pular.length) {
+    logSicaf('sites pulados a pedido da pessoa:', pular)
     regras.pularAntes(tarefa, pular)
     if (!tarefa.faltam.length && !tarefa.simplesFaltam.length) {
       await terminar(tarefa)
@@ -58,8 +61,11 @@ async function sitesRespondem (sites) {
     const relogio = setTimeout(() => controle.abort(), regras.LIMITE_DA_RESPOSTA_MS)
     try {
       const resposta = await fetch(enderecos[site], { credentials: 'omit', cache: 'no-store', redirect: 'manual', signal: controle.signal })
-      return [site, regras.siteRespondeu(resposta)]
+      const respondeu = regras.siteRespondeu(resposta)
+      logSicaf('o site', site, respondeu ? 'respondeu' : 'não respondeu bem', '- código', resposta.status)
+      return [site, respondeu]
     } catch (erro) {
+      logSicaf.erro('o site', site, 'não respondeu:', erro && erro.message)
       return [site, false]
     } finally {
       clearTimeout(relogio)
@@ -82,6 +88,7 @@ async function pularBusca () {
   if (!tarefa) return { ok: false }
   const site = tarefa.fase === 'sicaf' ? 'o SICAF' : 'o Simples Nacional'
   const fase = tarefa.fase
+  logSicaf('a pessoa pulou', site)
   regras.pularFase(tarefa, `Não consultado: você pulou ${site}.`)
   if (fase === 'sicaf') await irParaOSimples(tarefa, tarefa.idAbaSicaf)
   else await terminar(tarefa)
@@ -90,6 +97,7 @@ async function pularBusca () {
 // Cancelar: esquece a busca, fecha a aba que a extensão abriu e volta ao SEI.
 async function cancelarBusca () {
   const tarefa = await lerTarefa()
+  logSicaf('busca cancelada pela pessoa', tarefa ? '(fase ' + tarefa.fase + ')' : '(nenhuma em andamento)')
   await gravarTarefa(null)
   if (tarefa) await fecharAbaDaBusca(tarefa)
   return { ok: true }
@@ -103,8 +111,9 @@ async function fecharAbaDaBusca (tarefa) {
 navegador.tabs.onRemoved.addListener(async idDaAba => {
   const tarefa = await lerTarefa()
   if (!tarefa) return
-  if (idDaAba === tarefa.idAbaSei) return gravarTarefa(null)
+  if (idDaAba === tarefa.idAbaSei) { logSicaf.erro('a aba do SEI foi fechada; busca esquecida'); return gravarTarefa(null) }
   if (idDaAba !== tarefa.idAbaSicaf) return
+  logSicaf.erro('a aba da busca foi fechada antes do fim (fase', tarefa.fase + ')')
   tarefa.idAbaSicaf = null
   const motivo = 'Não consultado: a aba do site foi fechada antes do fim.'
   if (regras.pularFase(tarefa, motivo) === 'simples') { tarefa.fase = 'simples'; regras.pularFase(tarefa, motivo) }
@@ -132,6 +141,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (!pagina) return
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase === 'simples') return
+  logSicaf('página do Compras/SICAF:', pagina, '(aba', idDaAba + ')')
   if (idDaAba !== tarefa.idAbaSicaf) {
     // v0.29.3 (T173, usuário 19/11/2026): durante a busca, a Área de Trabalho em qualquer aba também vai ao SICAF.
     if (pagina !== 'consulta' && pagina !== 'sicaf' && pagina !== 'areaDeTrabalho') return
@@ -153,18 +163,22 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   }
   if (pagina === 'acessoNegado' || pagina === 'sicafPublico') {
     if (!tarefa.foiAoLogin) {
+      logSicaf('sem login: indo à entrada do Compras')
       tarefa.foiAoLogin = true
       await gravarTarefa(tarefa)
       await navegador.tabs.update(idDaAba, { url: regras.URL_LOGIN_COMPRAS })
     } else if ((tarefa.idasAreaDeTrabalho || 0) < 2) {
       tarefa.idasAreaDeTrabalho = (tarefa.idasAreaDeTrabalho || 0) + 1
+      logSicaf('voltando à Área de Trabalho, tentativa', tarefa.idasAreaDeTrabalho)
       await gravarTarefa(tarefa)
       await navegador.tabs.update(idDaAba, { url: regras.URL_AREA_DE_TRABALHO })
     } else {
+      logSicaf.erro('o SICAF não abriu depois de', tarefa.idasAreaDeTrabalho, 'tentativas pela Área de Trabalho; peço o passo à pessoa')
       await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'naoAbriu' })
     }
   } else if (pagina === 'login') {
     const clicar = !tarefa.cliqueiEntrar
+    logSicaf('página de login do Compras;', clicar ? 'clico em "Entrar com Gov.br"' : 'já cliquei antes, espero a pessoa')
     if (clicar) { tarefa.cliqueiEntrar = true; await gravarTarefa(tarefa) }
     await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'login', clicar })
   } else if (pagina === 'loginGovBr') {
@@ -210,6 +224,7 @@ async function marcarPesquisa (cnpj) {
 async function receberPdf (recado, aba) {
   const tarefa = await lerTarefa()
   if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.faltam[tarefa.posicao] !== recado.cnpj) return { fim: true }
+  logSicaf(recado.arquivo ? 'PDF do SICAF recebido' : 'SICAF sem PDF', 'do CNPJ', recado.cnpj, recado.arquivo ? '' : '- ' + (recado.erro || 'sem motivo'))
   if (recado.arquivo) {
     const nomeDoArquivo = regras.nomeDoArquivo(recado.cnpj)
     const salvo = await salvarSeConfigurado('copiaSicaf', recado.arquivo, nomeDoArquivo)
@@ -229,6 +244,7 @@ async function receberPdf (recado, aba) {
 
 // Entrega os PDFs (os de hoje + erros) à aba do SEI e volta para ela.
 async function terminar (tarefa) {
+  logSicaf('busca terminada: PDFs do SICAF', Object.keys(tarefa.pdfs || {}).length, '; consultas do Simples', Object.keys(tarefa.consultas || {}).length, '; erros', Object.keys(tarefa.erros || {}).length + Object.keys(tarefa.simplesErros || {}).length)
   await gravarTarefa(null)
   // v0.18.5: com algum CNPJ sem PDF (site fora do ar, pulado), a aba aberta pela extensão é fechada.
   // v0.21.6 (pedido do usuário em 18/11/2026): fechada também quando deu tudo certo (SICAF e Simples).
@@ -253,6 +269,6 @@ async function terminar (tarefa) {
     return { nome: consulta.nome, situacao: consulta.situacao, arquivo: consulta.arquivo, nomeDoArquivo: consulta.nomeDoArquivo, salvo: consulta.salvo }
   }
   const resultados = tarefa.pedidos.map(cnpj => ({ cnpj, ...resultadoDoSicaf(cnpj), simples: resultadoDoSimples(cnpj) }))
-  if (!await entregar(tarefa.idAbaSei, { tipo: 'sicafPronto', resultados })) return
+  if (!await entregar(tarefa.idAbaSei, { tipo: 'sicafPronto', resultados })) { logSicaf.erro('não consegui entregar os resultados à aba do SEI'); return }
   await trazerAbaParaFrente(tarefa.idAbaSei)
 }

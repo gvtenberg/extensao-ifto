@@ -249,7 +249,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
 async function cancelarFluxoIc () {
   await pularIc()
   await navegador.storage.local.remove(icRegras.CHAVES_PENDENTES_IC)
-  console.log('Extensão IFTO: Instrumento de Cobrança: fluxo cancelado pela pessoa; recados apagados.')
+  logFundo('Instrumento de Cobrança: fluxo cancelado pela pessoa; recados apagados.')
   return { ok: true }
 }
 
@@ -263,11 +263,11 @@ async function levarContratoDoEmpenho (recado, aba) {
     let resposta = null
     try { resposta = await navegador.tabs.sendMessage(abaSei.id, { tipo: 'icContratoEmpenho', processo: recado.processo, empenho: recado.empenho, contrato: recado.contrato, aba: aba.id }, { frameId: 0 }) } catch (erro) { /* aba sem a extensão */ }
     if (resposta && resposta.recebido) {
-      console.log('Extensão IFTO: contrato do tipo Empenho', recado.empenho, 'levado ao SEI (processo', recado.processo + ')')
+      logFundo('contrato do tipo Empenho', recado.empenho, 'levado ao SEI (processo', recado.processo + ')')
       return { ok: true }
     }
   }
-  console.warn('Extensão IFTO: contrato do tipo Empenho: nenhuma aba do SEI tem a nota à espera (processo', recado.processo + ')')
+  logFundo.erro('contrato do tipo Empenho: nenhuma aba do SEI tem a nota à espera (processo', recado.processo + ')')
   return { ok: false, semSei: true }
 }
 
@@ -286,9 +286,9 @@ async function lerContratos (recado) {
     resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: metodo, headers: opcoes.headers || {}, body: opcoes.body })
     texto = await resposta.text()
   } catch (erro) {
-    console.warn('Extensão IFTO: unidade descentralizada: o pedido pelo fundo falhou:', metodo, endereco.split('?')[0], erro.message)
+    logFundo.erro('unidade descentralizada: o pedido pelo fundo falhou:', metodo, endereco.split('?')[0], erro.message)
     return { erro: 'não consegui falar com o Contratos.gov.br' }
   }
-  console.log('Extensão IFTO: unidade descentralizada: pedido pelo fundo', opcoes.method || 'GET', endereco.split('?')[0], '- resposta', resposta.status, '- o site foi para', resposta.url.split('?')[0])
+  logFundo('unidade descentralizada: pedido pelo fundo', opcoes.method || 'GET', endereco.split('?')[0], '- resposta', resposta.status, '- o site foi para', resposta.url.split('?')[0])
   return { status: resposta.status, url: resposta.url, texto }
 }

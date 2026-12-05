@@ -12,7 +12,7 @@ async function preencherIc (remetente, recado) {
   if (!resultado) {
     const erro = execucao && execucao.error
     const detalhe = erro ? String((erro && erro.message) || erro) : 'a página não devolveu resultado (recarregou ou fechou?)'
-    console.error('Extensão IFTO: preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
+    logFundo.erro('preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
     return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.', detalhe }
   }
   // v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a

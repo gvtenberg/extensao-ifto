@@ -1400,3 +1400,10 @@ E: O resumo mostra "Valor R$ 1.708,00".
 ### T515 – Aviso amarelo quando a nota tem valor maior (v0.47.0)
 F: No processo das notas Volus (Serviços), prepare o Instrumento de Cobrança.
 E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas outras notas o aviso não aparece.
+
+## Diagnóstico em todos os recursos (v0.49.0)
+> antes: em "Avançado" das configurações, ligue "Mostrar botão Copiar diagnóstico".
+
+### T523 – Diagnóstico da busca no SICAF e no Simples Nacional (v0.49.0)
+F: No SEI, faça uma busca de SICAF e Simples Nacional de um CNPJ. Depois clique no ícone da extensão e em "Copiar diagnóstico", e cole num bloco de notas.
+E: O texto traz linhas "busca no SICAF", "consulta do Simples Nacional" e "cópia em Downloads" com a hora; sem senhas, CPF ou nomes de pessoas.

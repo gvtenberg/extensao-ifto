@@ -3,6 +3,8 @@
 const navegador = globalThis.browser || globalThis.chrome
 const regras = globalThis.ExtensaoIFTO.sicaf
 const simples = globalThis.ExtensaoIFTO.simplesNacional
+// v0.49.0 (spec mensagens-console, etapa 2): linhas do fundo (guardadas para "Copiar diagnóstico").
+const logFundo = globalThis.ExtensaoIFTO.registro.criar('segundo plano')
 const MENU = 'buscar-sicaf'
 const SEI = '*://sei.ifto.edu.br/*'
 // Páginas do SEI onde a extensão entra (as outras não respondem).
@@ -13,6 +15,7 @@ async function entregar (idDaAba, recado) {
     const resposta = await navegador.tabs.sendMessage(idDaAba, recado, { frameId: 0 })
     return Boolean(resposta && resposta.recebido)
   } catch (erro) {
+    logFundo.erro('não consegui entregar o recado', recado.tipo, 'à aba', idDaAba, '-', erro && erro.message)
     return false
   }
 }
@@ -37,7 +40,7 @@ async function injetar (idDaAba, arquivos, dados) {
     return true
   } catch (erro) {
     // Página fechada ou sem permissão: a busca continua quando a aba voltar ao SICAF.
-    console.warn('Extensão IFTO: não consegui pôr o aviso na página', erro && erro.message)
+    logFundo.erro('não consegui pôr o aviso na página', idDaAba, '-', erro && erro.message)
     return false
   }
 }

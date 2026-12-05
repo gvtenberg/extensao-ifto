@@ -22,7 +22,7 @@ if (navegador.permissions && navegador.permissions.onAdded) {
       const abas = await navegador.tabs.query({ url: compras.ORIGENS_COMPRAS })
       for (const aba of abas) porPonte(aba.id)
     } catch (erro) {
-      console.warn('[extensão IFTO] Não consegui preparar as abas do Compras IFTO:', erro.message)
+      logFundo.erro('Compras IFTO: não consegui preparar as abas:', erro.message)
     }
   })
 }
@@ -100,6 +100,6 @@ async function cancelarEditor () {
     await navegador.storage.local.remove(CHAVE_EDITOR)
     try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ }
   }
-  console.log('Extensão IFTO: Compras: preenchimento do editor cancelado pela pessoa.')
+  logFundo('Compras: preenchimento do editor cancelado pela pessoa.')
   return { ok: true }
 }

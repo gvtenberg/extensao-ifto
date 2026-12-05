@@ -14,7 +14,7 @@ async function folhaNoEditor (remetente) {
   if (!lido.ok) return { ok: false, erro: lido.erro }
   const secao = lido.secoes.find(outra => outra.editavel && regras.editorCombina(guardada, outra.html))
   if (!secao) return { ok: true, nada: true }
-  console.log('Extensão IFTO: Folha de Encaminhamento: cópia achada no editor; escrevendo', guardada.dados.notas.length, 'nota(s) sem salvar.')
+  logFundo('Folha de Encaminhamento: cópia achada no editor; escrevendo', guardada.dados.notas.length, 'nota(s) sem salvar.')
   const montada = regras.montarFolha(secao.html, { ...guardada.dados, hoje: new Date(guardada.dados.hoje) })
   if (montada.erro) return { ok: false, erro: montada.erro }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: montada.html }])
