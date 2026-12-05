@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (start only after the other agent's refactor is committed: `comum/sicaf.js` and the load lists are shared files)
+- **Status:** ready to code, after `specs/conferir-listas-carregamento.md` (start only after the other agent's refactor is committed: `comum/sicaf.js` and the load lists are shared files)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.43.3, same round as `specs/bugs-editor-v0-43-3.md` and `specs/juntar-funcao-ligada.md` (`rodada/v0.43.3`); if that round was already merged, last +1
 
