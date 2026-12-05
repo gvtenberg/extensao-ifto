@@ -7,7 +7,7 @@ F: No SEI, clique em "Lista de assinaturas" (canto superior direito), cole a sua
 E: O painel fica à direita da barra de botões do processo, mostra "1/28", o processo, o documento e o comentário; cada clique abre o documento certo (ou o processo, quando a linha não tem documento). Comente se a busca do SEI não abrir o documento.
 ### T14 – Linhas não reconhecidas (v0.2.0)
 F: Clique em "Limpar lista", cole a lista com uma linha errada (ex.: "23236.0214/2026-95") e clique em "Conferir e começar".
-E: A linha errada aparece em vermelho; dá para corrigir ou "Começar só com as reconhecidas".
+E: A linha errada aparece em vermelho; dá para corrigir ou "Começar só com as N reconhecidas".
 ### T15 – Mover o painel e guardar a lista (v0.2.0)
 F: Arraste o painel pela barra de cima, vá até o item 3, feche o Firefox, abra de novo e entre no SEI. Depois clique em "Lugar padrão".
 E: O painel volta no lugar em que você o deixou e no item 3; "Lugar padrão" o devolve ao canto direito.
@@ -66,18 +66,18 @@ E: O aviso não aparece em nenhum dos dois; em outra unidade (não CGOC) ele tam
 
 ## SICAF automático: CNPJ selecionado (v0.11.0)
 ### T49 – Botão ao selecionar um CNPJ (v0.11.0)
-F: Num documento do SEI (ex.: um ateste), selecione com o mouse só o CNPJ da empresa e clique no botão "Buscar SICAF" que aparece logo abaixo.
-E: Abre a janela "Buscar SICAF" com o CNPJ e a mensagem "conferido"; selecionando um texto que não é CNPJ, o botão não aparece.
+F: Num documento do SEI (ex.: um ateste), selecione com o mouse só o CNPJ da empresa e clique no botão "Incluir SICAF" (ou "Incluir documentos", se houver mais de um documento marcado nas configurações) que aparece logo abaixo.
+E: Com um documento só, a busca começa direto; com vários, abre a janela "Incluir documentos do CNPJ" com o CNPJ e a mensagem "CNPJ válido." (ou "CNPJ conferido com a nota fiscal."). Selecionando um texto que não é CNPJ, o botão não aparece.
 ### T50 – Botão direito no PDF da nota (v0.11.0)
-F: Abra no SEI o PDF de uma nota fiscal, selecione o CNPJ do emitente, clique com o botão direito > "Buscar SICAF deste CNPJ". Faça no Firefox e, se usar, no Chrome.
-E: A janela "Buscar SICAF" abre na página do SEI com esse CNPJ. Comente se o item não aparecer no menu do leitor de PDF.
+F: Abra no SEI o PDF de uma nota fiscal, selecione o CNPJ do emitente, clique com o botão direito > "Incluir documentos deste CNPJ". Faça no Firefox e, se usar, no Chrome.
+E: A janela "Incluir documentos do CNPJ" (ou a busca direto, com um documento só) abre na página do SEI com esse CNPJ. Comente se o item não aparecer no menu do leitor de PDF.
 ### T51 – Colar ou digitar o CNPJ (v0.11.0)
-F: Abra a janela (T49), apague o CNPJ e digite um errado (mude o último número); depois cole um certo e clique em "Buscar no SICAF".
-E: Com o errado aparece em vermelho "CNPJ com número errado"; com o certo, "conferido" e, por enquanto, "CNPJ encontrado".
+F: Abra a janela do CNPJ (T49, ou o botão "Incluir SICAF" da barra), apague o CNPJ e digite um errado (mude o último número); depois cole um certo e clique em "Incluir".
+E: Com o errado aparece em vermelho "CNPJ com número errado: confira os dois últimos dígitos."; com o certo, "CNPJ válido." e a busca começa.
 
 ## SICAF automático: conferência da nota com o ateste (v0.12.0)
 ### T53 – Diferença entre nota e ateste (v0.12.0)
-F: Num processo em que o ateste tem um número, valor, empenho ou CNPJ diferente da nota (ou nota para outra unidade do IFTO), clique no aviso e depois em "Buscar no SICAF".
+F: Num processo em que o ateste tem um número, valor, empenho ou CNPJ diferente da nota (ou nota para outra unidade do IFTO), clique no aviso da barra ("… sem SICAF ou Simples – Buscar") e depois em "Buscar SICAF e Simples de …".
 E: A diferença aparece em vermelho; o primeiro clique troca o botão para "Continuar mesmo assim" e só o segundo continua. Nome da empresa escrito diferente aparece só em amarelo.
 ### T54 – Nota escaneada (v0.12.0)
 F: Num processo com uma nota fiscal que é só imagem (escaneada), clique no aviso.
@@ -88,7 +88,7 @@ E: Aparece em amarelo que a nota é uma imagem e a opção de escolher o CNPJ do
 F: Depois do T55, clique de novo em "Buscar" e "Buscar no SICAF" no mesmo processo.
 E: Não abre o SICAF de novo: a janela "SICAF" aparece logo, com o mesmo PDF.
 ### T57 – CNPJ selecionado vai ao SICAF (v0.13.0)
-F: Selecione um CNPJ num documento do SEI > "Buscar SICAF" > "Buscar no SICAF".
+F: Selecione um CNPJ num documento do SEI e clique em "Incluir SICAF".
 E: O SICAF desse CNPJ é buscado como no T55 e volta para o SEI com o PDF.
 
 ## SICAF automático: incluir no SEI (v0.14.0)
@@ -96,21 +96,21 @@ E: O SICAF desse CNPJ é buscado como no T55 e volta para o SEI com o PDF.
 F: Num processo com duas notas da mesma empresa sem SICAF, faça o T55 e o T58.
 E: Aparecem um Sicaf e uma Consulta e dois Anexos, um com o número de cada nota.
 ### T60 – "Incluir Sicaf, Consulta e Anexo" continua igual (v0.14.0)
-F: Na CGOC, com um processo aberto, clique no botão "Incluir Sicaf, Consulta e Anexo" > OK.
-E: Os três documentos em branco aparecem na árvore, como antes.
+F: Na CGOC, abra um processo com nota sem SICAF, clique no aviso da barra ("… sem SICAF ou Simples – Buscar"), faça a busca e clique em "Incluir no processo".
+E: O Sicaf e a Consulta aparecem na árvore, como antes.
 
 ## SICAF automático: botão "Incluir SICAF" em qualquer unidade (v0.15.0)
 > Nas configurações, "SICAF da nota fiscal" em "Sempre ligada".
 ### T61 – Incluir SICAF em outra unidade (v0.15.0)
-F: Numa unidade que não é a CGOC, abra um processo, clique em "Incluir SICAF" no alto à direita, cole um CNPJ e clique em "Buscar no SICAF"; depois, "Incluir no processo".
+F: Numa unidade que não é a CGOC, abra um processo, clique em "Incluir SICAF" no alto à direita, cole um CNPJ e clique em "Incluir"; depois, "Incluir no processo".
 E: Volta do SICAF com o PDF e a janela mostra só "Sicaf <empresa>"; depois de incluir, a árvore mostra só esse Sicaf com o PDF (sem Consulta nem Anexo).
 ## SICAF automático: só na CGOC e documentos em branco (v0.16.0)
 ### T63 – Preencher Sicaf, Consulta e Anexo em branco (v0.16.0) (Crítico)
 F: Num processo com nota sem SICAF, clique antes em "Incluir Sicaf, Consulta e Anexo" (cria os três em branco); depois faça o T55 e, na janela, clique em "Incluir no processo".
 E: A janela diz "no Sicaf em branco …", "já existe em branco" e "no Anexo em branco …"; depois, a árvore mostra os mesmos três documentos (sem novos), o Sicaf com o nome da empresa e o PDF, o Anexo com o nome da nota.
-### T64 – Buscar SICAF fora da CGOC com Automática (v0.16.0)
-F: Com "SICAF da nota fiscal" em Automática, numa unidade que não é a CGOC, selecione um CNPJ num documento; depois clique com o botão direito > "Buscar SICAF deste CNPJ".
-E: O botão "Buscar SICAF" não aparece; o menu abre uma janela dizendo para escolher "Sempre ligada" nas configurações.
+### T64 – CNPJ selecionado fora da CGOC com Automática (v0.16.0)
+F: Com "SICAF da nota fiscal" em Automática e nenhum documento marcado em "Ao selecionar um CNPJ no SEI, mostrar", numa unidade que não é a CGOC, selecione um CNPJ num documento; depois clique com o botão direito > "Incluir documentos deste CNPJ".
+E: O botão "Incluir SICAF" não aparece; o menu abre a janela "Incluir documentos do CNPJ" dizendo que nenhum documento está marcado, com o botão "Abrir configurações".
 
 ## Consulta do Simples Nacional: PDF em texto (v0.17.0)
 > O PDF de exemplo está no computador de desenvolvimento, na pasta ferramentas-de-teste/simples-nacional.
@@ -126,7 +126,7 @@ E: Não abre o SICAF nem o Simples Nacional de novo (os PDFs de hoje já servem)
 ## SICAF: correções depois do primeiro teste (v0.17.3)
 > Na CGOC, num processo com nota sem SICAF (ex.: 23236.023830/2025-11). Antes, saia do Compras.gov.br (ou use outro navegador) para testar o login.
 ### T71 – Nota da HM lida pelo texto (v0.17.3)
-F: No processo 23236.023830/2025-11, clique em "1 nota sem SICAF – Buscar".
+F: No processo 23236.023830/2025-11, clique em "1 empresa sem SICAF ou Simples – Buscar".
 E: A nota 3626 mostra o CNPJ 14.159.957/0006-02 tirado da nota, sem o aviso de "imagem". Se aparecer "Não consegui ler a nota", comente.
 ### T73 – Incluir no processo com o PDF (v0.17.3) (Crítico)
 F: Depois do T72, na janela "Incluir no processo…", clique em "Incluir no processo".
@@ -137,12 +137,12 @@ F: no SEI da CGOC, abra um processo com nota sem SICAF.
 E: no alto à direita aparece uma caixa pequena com "IFTO" e os botões um embaixo do outro ("1 nota sem SICAF – Buscar" e "Incluir Sicaf, Consulta e Anexo"), sem cobrir os links do SEI; cada botão funciona como antes.
 
 ### T75 – Nota e PDF do SICAF lidos (v0.17.5)
-F: no SEI da CGOC, abra um processo com nota sem SICAF, clique em "1 nota sem SICAF – Buscar" e faça a busca até voltar ao SEI.
+F: no SEI da CGOC, abra um processo com nota sem SICAF, clique em "1 empresa sem SICAF ou Simples – Buscar" e faça a busca até voltar ao SEI.
 E: o cartão da nota mostra o CNPJ lido da nota (sem "não consegui ler"); depois da busca, não aparece "Não consegui ler o PDF do SICAF para conferir o CNPJ".
 
 ### T78 – Botão único na CGOC (v0.18.0)
 F: abra um processo de pagamento com nota fiscal depois da última Folha de Encaminhamento, sem Sicaf nem Consulta.
-E: a barra mostra só "1 nota sem SICAF ou Simples – Buscar"; o botão "Incluir Sicaf, Consulta e Anexo" não aparece mais. Num processo sem notas pendentes, nenhum botão.
+E: a barra mostra só "1 empresa sem SICAF ou Simples – Buscar"; o botão "Incluir Sicaf, Consulta e Anexo" não existe mais. Num processo sem notas pendentes, nenhum botão.
 
 ### T80 – Incluir os três no processo (v0.18.0) (Crítico)
 F: na janela do T79, clique em "Incluir no processo".
@@ -150,19 +150,19 @@ E: aparecem na árvore o Sicaf com o PDF, a "Consulta Simples Nacional NOME DA E
 
 ### T81 – CNPJ selecionado (v0.18.0)
 F: na CGOC, selecione um CNPJ num documento do SEI. Depois, em outra unidade com "Sempre ligada", faça o mesmo.
-E: na CGOC aparece "Incluir SICAF, Simples e Anexo"; na outra unidade aparecem "Incluir SICAF" e "Incluir Simples Nacional", e cada um inclui só o seu documento.
+E: na CGOC aparece "Incluir documentos" (janela com as caixas dos documentos marcados nas configurações); na outra unidade aparece "Incluir SICAF" e a busca começa direto.
 
 ### T84 – PDFs buscados na hora e cópia opcional (v0.18.2)
-F: Em Configurações, desmarque "Guardar uma cópia do PDF do SICAF na pasta Downloads"; num processo da CGOC, clique em "Incluir SICAF, Simples e Anexo" duas vezes seguidas (cancelando a primeira inclusão).
+F: Em Configurações, desmarque "Guardar uma cópia do PDF do SICAF na pasta Downloads"; num processo da CGOC, selecione o CNPJ do fornecedor, clique em "Incluir documentos" e depois em "Incluir" duas vezes seguidas (cancelando a primeira inclusão).
 E: Nas duas vezes o SICAF e o Simples Nacional abrem e buscam de novo; o nome do fornecedor aparece limpo (só o nome da empresa); só o PDF do Simples vai para Downloads.
 
 ### T85 – Não incluir de novo o Sicaf e a Consulta que já estão no processo (v0.18.2)
-F: Num processo onde a extensão já incluiu o Sicaf e a Consulta da nota, recarregue a página (F5); depois selecione o CNPJ do fornecedor e clique em "Incluir SICAF, Simples e Anexo".
-E: Depois do F5, o botão "notas sem SICAF ou Simples" não aparece para essa nota; com o CNPJ selecionado, os sites não abrem e a janela diz que o Sicaf e a Consulta já estão no processo e não serão incluídos de novo.
+F: Num processo onde a extensão já incluiu o Sicaf e a Consulta da nota, recarregue a página (F5); depois selecione o CNPJ do fornecedor, clique em "Incluir documentos" e em "Incluir".
+E: Depois do F5, o aviso "… sem SICAF ou Simples" não aparece para essa nota; com o CNPJ selecionado, os sites não abrem e a janela diz que o Sicaf e a Consulta já estão no processo e não serão incluídos de novo.
 ## SICAF: escolher as notas e site fora do ar (v0.18.5)
 > antes de testar: um processo da CGOC com duas ou mais notas fiscais depois da última Folha de Encaminhamento.
 ### T88 – Escolher as notas que serão consultadas (v0.18.5)
-F: Clique em "N notas sem SICAF ou Simples – Buscar", desmarque "Consultar esta nota" em uma nota e clique em "Buscar SICAF e Simples (1 de 2)".
+F: Clique no aviso da barra ("… sem SICAF ou Simples – Buscar"), desmarque a caixa no começo da linha de uma nota e clique em "Buscar SICAF e Simples de …".
 E: Todas vêm marcadas; a desmarcada fica apagada e não é buscada; no fim, ela não ganha Sicaf, Consulta nem Anexo.
 ### T89 – Site sem responder: aviso e "Pular o SICAF" (v0.18.5)
 F: Comece a busca e, na aba do SICAF, não entre com o Gov.br; volte ao SEI e espere uns 45 segundos; clique em "Pular o SICAF".
@@ -174,7 +174,7 @@ E: A aba do SICAF fecha, você volta ao SEI e a janela das notas reabre com a me
 F: Comece a busca e feche a aba do SICAF (ou do Simples Nacional) antes do fim.
 E: A janela do SEI não fica parada: mostra o que já veio e o que faltou como "Não consultado: a aba do site foi fechada antes do fim", com o botão "Voltar".
 ### T92 – SICAF pulado: Sicaf sem PDF antes da Consulta (v0.18.6) (Crítico)
-F: Num processo de teste com uma nota sem SICAF, clique em "N notas sem SICAF ou Simples – Buscar", clique em "Pular o SICAF", deixe o Simples terminar e clique em "Incluir no processo".
+F: Num processo de teste com uma nota sem SICAF, clique no aviso da barra ("… sem SICAF ou Simples – Buscar"), depois em "Buscar SICAF e Simples de …", clique em "Pular o SICAF", deixe o Simples terminar e clique em "Incluir no processo".
 E: A janela lista "Sicaf <empresa> – sem PDF (complete depois…)", a Consulta e o Anexo; na árvore ficam nessa ordem, o Sicaf com o nome da empresa e sem PDF.
 ### T93 – SICAF e Simples pulados: nada incluído (v0.18.6)
 F: Comece a busca e clique em "Pular o SICAF" e depois em "Pular o Simples Nacional".
@@ -225,16 +225,16 @@ E: Quando os PDFs chegam ao SEI, a aba da busca (SICAF e depois Simples Nacional
 > antes de testar: SEI na unidade PAL/REI/IFTO (Direção-geral), com a extensão atualizada.
 
 ### T114 – Mudar a data de um Ofício para hoje e salvar (v0.23.0) (Crítico)
-F: Abra no editor um Ofício com data antiga, clique em "Mudar a data para hoje", confira e clique em Salvar; feche e abra o documento de novo.
+F: Abra no editor um Ofício com data antiga, clique em "Corrigir data para …" (a data de hoje), confira e clique em Salvar; feche e abra o documento de novo.
 E: A data passa a ser a de hoje e continua a de hoje depois de salvar e abrir de novo; o resto do texto fica igual.
 
 ### T115 – Mudar a data de uma Portaria para hoje (v0.23.0)
-F: Abra no editor uma Portaria com data antiga, clique em "Mudar a data para hoje" e depois em Salvar.
+F: Abra no editor uma Portaria com data antiga, clique em "Corrigir data para …" (a data de hoje) e depois em Salvar.
 E: Só a data da linha "PORTARIA … nº …, de …" muda para hoje; as datas citadas no texto (decretos, leis) ficam iguais.
 
 ### T116 – Aviso só quando a data já passou (v0.23.0)
 F: Abra no editor um Ofício criado hoje e depois um Despacho antigo.
-E: Nos dois não aparece o aviso "Mudar a data para hoje".
+E: Nos dois não aparece o aviso "A data do documento precisa de correção".
 
 ### T126 – Mudar uma margem em pixels (v0.25.1)
 F: Na mesma janela, troque só o campo Esquerda para 28 e clique em OK; abra a janela de novo.
@@ -260,12 +260,12 @@ E: A janela "Assinar mesmo assim?" aparece antes da assinatura; com "Não" o doc
 F: Cole na lista um intervalo ("3383754 a 3383903") de um processo em que um ou mais documentos têm o número do processo errado e abra o processo.
 E: Aparece uma janela só com a lista dos documentos errados (número e os dois processos); com "Assinar mesmo assim", "Assinar e próximo" assina esses documentos sem perguntar de novo; com "Não", a pergunta aparece em cada um.
 
-### T141 – Corrigir timbre no editor (v0.26.5)
-F: Abra no editor esse documento e clique em "Corrigir timbre"; confira e clique em Salvar.
+### T141 – Corrigir cabeçalho (timbre) no editor (v0.26.5)
+F: Abra no editor esse documento e clique em "Corrigir cabeçalho"; confira e clique em Salvar.
 E: O brasão fica; as linhas ficam "Ministério da Educação … Campus Palmas" e as linhas do setor cadastradas (a linha "Reitoria", se houver, fica); Ctrl+Z desfaz antes de salvar.
 
-### T143 – Usar este timbre como padrão da unidade (v0.26.5)
-F: Num documento com o timbre certo do seu setor, mas com a unidade sem as linhas cadastradas (ou com outras), clique em "Usar este timbre como padrão da unidade" e confirme.
+### T143 – Guardar este cabeçalho como padrão da unidade (v0.26.5)
+F: Num documento com o timbre certo do seu setor, mas com a unidade sem as linhas cadastradas (ou com outras), clique em "Guardar este cabeçalho como padrão da unidade …" e confirme.
 E: A janela mostra as linhas do setor; depois de confirmar, elas aparecem em Configurações > Minhas unidades na sua unidade.
 
 ### T145 – Assinar o bloco inteiro na lista de blocos (v0.26.6) (Crítico)
@@ -290,7 +290,7 @@ E: Os avisos aparecem juntos numa janela no canto inferior direito, cada um com 
 
 ### T150 – Aviso de data com mês errado na página do documento (v0.26.9)
 F: Num documento não assinado, ponha a data com o mês passado (ex.: "Palmas, 18 de outubro de 2026."), salve e clique no documento na árvore do processo.
-E: Na janela de avisos aparece "Confira a data do documento", dizendo que o mês ou o ano está errado, com o botão "Abrir o editor para corrigir".
+E: Aparece o aviso "A data do documento precisa de correção:", dizendo que o mês ou o ano está errado, com o botão "Corrigir data no editor".
 
 ### T151 – Corrigir a data no editor (v0.26.9)
 F: Abra no editor o mesmo documento, clique no botão "Corrigir para …" do aviso da data e depois em Salvar.
@@ -306,7 +306,7 @@ E: O aviso da data aparece do mesmo jeito, na página do documento e no editor.
 
 ### T154 – Parar antes de assinar com a data errada (v0.26.9) (Crítico)
 F: Com a data de mês errado, clique em "Assinar Documento" na barra do SEI; depois abra o editor e clique em "Assinar".
-E: Antes de assinar aparece "Este documento tem um erro. Assinar mesmo assim?" com a data errada; "Não, corrigir antes" abre o editor. Só o zero na frente do dia não para a assinatura.
+E: Antes de assinar aparece "Este documento tem uma possível divergência. Assinar mesmo assim?" com a data errada; "Não, corrigir antes" abre o editor. A data de hoje com o mês em maiúscula não para a assinatura.
 
 ### T155 – Documento assinado não tem aviso de data (v0.26.9)
 F: Abra um documento já assinado que tenha a data de outro mês.
@@ -337,7 +337,7 @@ F: Abra o editor de um Ofício ainda não assinado com partes grudadas, confira 
 E: A caixa lista onde a linha foi posta; o Ofício salvo mostra o espaço só nesses lugares.
 ### T164 – Espaço antes e depois da data no fim do Ateste (v0.26.11)
 F: Abra o editor de um Ateste em que corpo, data e nome de quem assina estão grudados.
-E: A caixa lista a data e o nome; aparece uma linha antes da data e outra antes do nome.
+E: A caixa "As seções do documento estavam grudadas…" lista a data e o nome; aparece uma linha de espaço antes da data e outra antes do nome.
 ### T165 – Desfazer o espaço (v0.26.11)
 F: Na caixa do espaço, clique em "Desfazer", clique em Salvar, feche e abra o editor de novo.
 E: O espaço some do documento salvo; ao abrir o editor de novo, a extensão põe o espaço outra vez e mostra a caixa com "Desfazer".
@@ -394,7 +394,7 @@ E: Há uma linha de espaço depois da última linha do timbre, depois da linha "
 F: Em Incluir Documento › Externo, anexe um arquivo chamado "ConsultaOptantes_51866043000195_2026-11-19.pdf".
 E: O Tipo do Documento fica "Consulta" sozinho.
 ### T187 – SICAF abre sozinho depois da Área de Trabalho (v0.29.3)
-F: Saia do Compras.gov.br, clique em "notas sem SICAF – Buscar" e "Buscar SICAF e Simples" e faça o login com Gov.br.
+F: Saia do Compras.gov.br, clique em "… sem SICAF ou Simples – Buscar" e em "Buscar SICAF e Simples de …" e faça o login com Gov.br.
 E: Ao chegar à Área de Trabalho, aparece "Abrindo o SICAF…" e, assim que o seu nome aparece no alto, a aba vai sozinha para o SICAF e a busca continua.
 ## Salvamento automático no editor do SEI
 > antes de testar: em Configurações > Editor do SEI, ligue "Salvamento automático (neste computador)" e "Botões Copiar conteúdo e Colar conteúdo"; use um documento de teste, ainda não assinado.
@@ -405,7 +405,7 @@ E: O aviso mostra a hora em que foi salvo; depois de restaurar aparece "Conferid
 F: Depois de restaurar uma versão salva, clique em "Desfazer (voltar ao texto de antes)".
 E: O texto que o SEI tinha volta ao editor e o aviso com "Restaurar esta versão" aparece de novo.
 ### T196 – Cópia apagada ao salvar e ao descartar (v0.31.0)
-F: Escreva, espere 30 segundos, clique em Salvar; em outro documento com versão salva, abra de novo e clique em "Descartar esta versão".
+F: Escreva, espere 30 segundos, clique em Salvar; em outro documento com versão salva, abra de novo e clique em "Descartar versão salva".
 E: Depois de salvar aparece "Salvo no SEI hoje às… A versão deste computador foi apagada."; ao descartar, a extensão pede confirmação e, ao abrir o documento de novo, não há aviso.
 ### T197 – Documento salvo depois da cópia (v0.31.0)
 F: Abra o documento em duas janelas do editor; na segunda, escreva algo, espere 30 s e feche sem salvar; na primeira, mude outra coisa e salve; abra de novo.
@@ -439,7 +439,7 @@ F: Com o salvamento automático ligado, escreva no documento, espere 30 segundos
 E: Fica só uma linha de botões do editor, o botão Salvar está ligado logo após restaurar e o SEI salva o texto restaurado.
 ### T210 – Ver diferenças sem travar a página (v0.31.3)
 F: Com uma versão salva neste computador, clique em "Ver diferenças" e role o documento com a janela aberta.
-E: As diferenças aparecem num painel à esquerda, sem escurecer a página; o documento rola normalmente; Esc ou "Fechar" fecham.
+E: As diferenças aparecem num painel à direita, sem escurecer a página; o documento rola normalmente; Esc ou o × fecham.
 ### T211 – Aviso discreto ao lado do Salvar (v0.31.3)
 F: Com o salvamento automático ligado, escreva, espere 30 segundos e passe o mouse sobre o texto ao lado do botão Salvar.
 E: O texto é curto e pequeno (ex.: "Salvo neste computador hoje às…"); a frase completa aparece ao passar o mouse.
@@ -448,7 +448,7 @@ F: Com um documento aberto no editor e o salvamento automático ligado, recarreg
 E: Ao lado do Salvar aparece "⚠ Salvamento automático com erro (clique para ver)"; ao clicar, a mensagem diz para fechar e abrir o editor de novo, sem texto em inglês.
 ### T214 – Vários arquivos num documento em branco (v0.32.0)
 F: Abra um documento externo em branco e solte dois arquivos de uma vez na página dele.
-E: Aparece a mensagem "Arraste um arquivo só…" e nada é enviado ao SEI.
+E: Aparece a lista para escolher um dos arquivos ("O documento em branco recebe um arquivo só…"), com "Anexar" e "Cancelar"; nada é enviado antes de "Anexar".
 ## Processo e Capa de Processo (v0.33.0)
 > Recarregue a extensão (versão 0.33.0) e entre no SEI.
 ### T224 – SEI lento na tela do processo (v0.33.0)
@@ -541,15 +541,15 @@ E: Com o tipo escolhido, o Enter faz o mesmo que "Incluir no processo"; sem tipo
 > Use uma cópia da Minuta de Ata 3399532 (ou outro documento de modelo antigo) e só clique em Salvar quando o teste pedir.
 ### T282 – Aviso das caixas escondidas (v0.37.0)
 F: Abra o editor da cópia da Minuta de Ata e espere a janela de avisos da extensão.
-E: Aparece "Parte do texto está dentro de … caixas escondidas…" com o botão "Tirar o texto das caixas". Num documento novo, feito com o modelo atual, esse aviso não aparece.
+E: Aparece "Parte do texto está dentro de … caixas escondidas…" com o botão "Tirar texto das caixas escondidas". Num documento novo, feito com o modelo atual, esse aviso não aparece.
 ### T283 – Tirar o texto das caixas (v0.37.0)
-F: Clique em "Tirar o texto das caixas". Depois mude o parágrafo "3.1. O órgão gerenciador…" para o estilo "Item_Nivel2" (apague o "3.1." digitado).
-E: O aviso diz "Pronto…". O parágrafo mostra 3.1 (não 3.3) e o texto não mudou de lugar nem de formatação. Ctrl+Z desfaz.
+F: Clique em "Tirar texto das caixas escondidas". Depois mude o parágrafo "3.1. O órgão gerenciador…" para o estilo "Item_Nivel2" (apague o "3.1." digitado).
+E: O aviso diz "Texto retirado das caixas escondidas…". O parágrafo mostra 3.1 (não 3.3) e o texto não mudou de lugar nem de formatação. Ctrl+Z desfaz.
 ### T284 – Converter os números digitados e salvar (v0.37.0) (Crítico)
-F: Clique em "Revisar e converter". Na lista à esquerda, clique numa linha laranja, desmarque um item, clique em "Converter os marcados" e depois em Salvar. Veja o documento e gere o PDF.
+F: Clique em "Revisar números digitados à mão". Na lista à esquerda, clique numa linha laranja, desmarque um item, clique em "Converter os marcados" e depois em Salvar. Veja o documento e gere o PDF.
 E: A linha clicada leva o texto até o parágrafo, com um contorno laranja. Os marcados perderam o número digitado e mostram a numeração automática (4.2 digitado passa a 4.1); o desmarcado ficou igual. No documento salvo e no PDF os números são os mesmos do editor.
 ### T285 – A lista não abre sozinha e fecha sem mudar nada (v0.37.0)
-F: Abra o editor e não clique em nada. Depois clique em "Revisar e converter" e feche a lista no ×.
+F: Abra o editor e não clique em nada. Depois clique em "Revisar números digitados à mão" e feche a lista no ×.
 E: A lista só aparece depois do clique. Fechada no ×, nada muda no texto.
 ### T286 – Documento sem caixas nem números digitados (v0.37.0)
 F: Abra o editor de um Edital ou Despacho comum.
@@ -564,7 +564,7 @@ E: Os dois primeiros vêm com o tipo Nota Fiscal e Nome na Árvore "123" e "45";
 F: Abra as Configurações da extensão e vá até "Licitação (CCL)".
 E: Há o cartão "Remover Formatação da AGU" com Automática (só na CCL), Sempre ligada e Desligada; a Automática vem marcada.
 ### T289 – Aviso e lista só com o clique (v0.37.0)
-F: Abra o editor do Edital 3399512 e não clique em nada; depois clique em "Remover Formatação da AGU" na janela de avisos.
+F: Abra o editor do Edital 3399512 e não clique em nada; depois clique em "Remover formatação da AGU" na janela de avisos.
 E: O aviso conta os trechos riscados, as "Justificativa Modificação Item(ns)" e os trechos coloridos. A lista à esquerda só abre com o clique, com tudo marcado; clicar numa linha leva o texto até o trecho, com um contorno laranja.
 ### T290 – Remover, conferir e salvar (v0.37.0) (Crítico)
 F: Na lista do Edital 3399512, desmarque um trecho riscado e clique em "Remover os marcados". Confira o texto e clique em Salvar; depois gere o PDF.
@@ -584,11 +584,11 @@ E: Nos dois casos não aparece "Remover Formatação da AGU".
 ## Correções da rodada de testes de 26/11 (v0.37.0)
 > Entre no SEI com a extensão na versão 0.37.0 e use documentos de teste não assinados da sua unidade.
 ### T295 – Linha depois da última pessoa que assina e sem espaço duplo (v0.37.0)
-F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar as linhas em branco", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
+F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar linhas em branco perto de quem assina", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
 E: Fica uma linha em branco antes do primeiro nome e outra depois de "Ordenador de despesa" (antes do rodapé). Nenhum lugar fica com dois espaços, e ao abrir de novo a extensão não muda nada.
-### T296 – Timbre corrigido não pede para guardar de novo (v0.37.0)
-F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir timbre".
-E: O botão "Usar este timbre como padrão da unidade" some junto com o de corrigir. Num outro documento, mude o timbre à mão para ficar igual ao guardado e clique em "Usar este timbre como padrão": a extensão diz que ele já é o padrão e não guarda nada.
+### T296 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
+F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir cabeçalho".
+E: O botão "Guardar este cabeçalho como padrão da unidade …" some junto com o de corrigir. Num outro documento, mude o cabeçalho à mão para ficar igual ao guardado e clique em "Guardar este cabeçalho como padrão da unidade …": a extensão diz que ele já é o padrão e não guarda nada.
 ### T297 – CNPJ com máscara e conferido antes de buscar (v0.37.0)
 F: No SEI, abra a busca do SICAF por CNPJ e digite 07783734000133; depois apague e digite um CNPJ com o último número trocado.
 E: Enquanto digita, aparecem os pontos, a barra e o hífen (07.783.734/0001-33). Com o número trocado, a janela avisa que o CNPJ está errado e não busca. Com o certo, o campo CNPJ da página do SICAF fica preenchido e a busca termina.
@@ -609,7 +609,7 @@ F: Arraste para a árvore o arquivo consultarSituacaoFornecedor_07783734000133_2
 E: O tipo vem como Sicaf e o Nome na Árvore como 07.783.734/0001-33.
 ### T303 – Anexar em documento em branco abre o documento certo (v0.37.0)
 F: Crie 3 documentos externos em branco, anexe um arquivo no do meio (arrastando o arquivo para a página dele) e depois solte 2 arquivos de uma vez em outro.
-E: Depois de anexar, abre à direita o documento que recebeu o arquivo (não o último da árvore). Com 2 arquivos, aparece a lista para escolher um, com "Enviar" e "Cancelar".
+E: Depois de anexar, abre à direita o documento que recebeu o arquivo (não o último da árvore). Com 2 arquivos, aparece a lista para escolher um, com "Anexar" e "Cancelar".
 ### T304 – Arrastar 4 arquivos: todos entram (v0.37.0)
 F: Arraste para a árvore os 4 PDFs do T275 (NF 10.2026 - IFTO Palmas 03.pdf, RANFS 10.2026 - IFTO – Palmas 03.pdf, NF … 04.pdf, RANFS … 04.pdf) e clique em "Incluir no processo".
 E: Os tipos vêm sozinhos (NF = Nota fiscal, RANFS = Documento) e os 4 documentos entram no processo.
@@ -707,7 +707,7 @@ E: Ligada: a barra mostra "1 nota sem Instrumento de Cobrança – Buscar". Desl
 F: No mesmo processo, clique no aviso da barra.
 E: Na janela das notas, só a caixa "Instrumento de Cobrança" vem marcada; SICAF, Simples e TCU vêm desmarcadas. O botão diz "Buscar Instrumento de Cobrança de 1 empresa (1 nota)".
 ### T334 – PDF do Instrumento de Cobrança no Anexo (v0.40.0) (Crítico)
-F: Com o contrato salvo para o processo (T330), clique em "Buscar Instrumento de Cobrança". Se o Contratos.gov.br pedir, entre com o gov.br. Na janela final, clique em "Ver o PDF" e depois em "Incluir no processo".
+F: Com o contrato salvo para o processo (T330), clique em "Instrumento de Cobrança" na barra e, na janela, no botão verde de buscar ("… Instrumento de Cobrança de 1 empresa (1 nota)"). Se o Contratos.gov.br pedir, entre com o gov.br. Na janela final, clique em "Ver o PDF" e depois em "Incluir no processo".
 E: A aba do Contratos.gov.br abre, mostra o aviso da extensão e fecha sozinha. A janela mostra o número, a situação e o valor do Instrumento; o PDF tem os dados da página "Visualizar". Depois de incluir, o Anexo que já estava no processo ganha o PDF e continua com o mesmo nome (nenhum Anexo novo).
 ### T335 – Buscar de novo um SICAF que já está no processo (v0.40.0)
 F: Num processo com nota que já tem Sicaf e Consulta, mas sem Instrumento de Cobrança, abra a janela das notas, marque também "SICAF" e clique no botão.
@@ -725,8 +725,8 @@ E: 1º clique: aviso vermelho e botão "Continuar mesmo assim". 2º clique: o av
 F: Configurações › SICAF e Simples › clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU" e aceite. Num processo com nota, abra a janela das notas, marque "Consulta consolidada do TCU" e clique no botão. Na janela final, clique em "Ver o PDF" do TCU e depois em "Incluir no processo".
 E: Nenhuma aba do TCU abre; a janela "Consultando o TCU" aparece por alguns segundos. O PDF é o mesmo do botão "Baixar PDF" do site. A Consulta Consolidada TCU entra no processo com o PDF e o nome da empresa. Se um cadastro (ex.: CNJ) estiver fora do ar, aparece um aviso amarelo com "Consultar à mão".
 ### T340 – Botões da janela das notas e escolha guardada no processo (v0.40.0)
-F: Abra a janela das notas (clique no aviso da barra). Clique em "SICAF" para desligar e em "Consulta TCU" para ligar, clique no botão de buscar e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
-E: Aparecem só 4 botões (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), verdes quando ligados, sem textos de explicação. Na segunda vez, voltam como você deixou (SICAF desligado, TCU ligado), mas só ligados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm ligados SICAF, Simples e Instrumento (só os que faltam). Na segunda vez aparece "Guardado para este processo" embaixo dos botões. Desligando os 4 botões, o botão de buscar fica cinza com "Ligue pelo menos um documento".
+F: Abra a janela das notas (clique no aviso da barra). Em "Incluir no processo:", desmarque "SICAF" e marque "Consulta TCU", clique no botão de buscar e depois em "Cancelar". Abra a janela das notas de novo (F5 e clique no aviso).
+E: Aparecem só 4 caixas (SICAF, Simples Nacional, Consulta TCU, Instrumento de Cobrança), marcadas quando ligadas. Na segunda vez, voltam como você deixou (SICAF desmarcado, TCU marcado), mas só marcados os que ainda faltam no processo. Em outro processo sem escolha guardada, vêm marcados SICAF, Simples e Instrumento (só os que faltam). Na segunda vez aparece "Guardado para este processo" embaixo das caixas. Desmarcando as 4 caixas, o botão de buscar fica cinza com "Ligue pelo menos um documento".
 
 ### T341 – Pausas de 1 segundo na busca do SICAF (v0.40.0)
 F: Faça uma busca do SICAF de uma nota, do login até o PDF.
@@ -750,7 +750,7 @@ F: Com "Instrumento de Cobrança" marcado em "Ao selecionar um CNPJ no SEI, most
 E: A janela lista a nota do ateste ("Nota 3626 (3384844) – vai para o Anexo vazio …"), marcada. A extensão busca o Instrumento no Contratos.gov.br; a janela final pergunta "Colocar o PDF no Anexo Instrumento de Cobrança … (nº SEI)?" e só depois do "Sim, incluir" o PDF entra nesse Anexo vazio (mesmo antes da Folha), sem criar outro.
 ### T347 – Instrumento de Cobrança pelo número SEI da nota (v0.40.0)
 F: Clique em "Incluir SICAF" na barra (ou selecione um CNPJ num documento que não é ateste nem nota), deixe marcado "Instrumento de Cobrança" e digite o número SEI de uma nota do processo; tente também um número que não é de nota.
-E: Com o número da nota, a busca segue para essa nota. Com outro documento aparece "O documento … não é uma nota fiscal nem uma fatura."; com número que não existe, "Não achei neste processo…". Sem Anexo vazio da nota, um Anexo novo entra no fim do processo.
+E: Com o número da nota, a busca segue para essa nota. Com outro documento aparece "O documento … não é uma nota fiscal nem uma fatura."; com número que não existe, "Não encontrei neste processo um documento com o número SEI …". Sem Anexo vazio da nota, um Anexo novo entra no fim do processo.
 ### T348 – Nome da empresa e "já tem" no ateste (v0.40.0)
 F: No processo 23236.012601/2024-82, com SICAF, Simples e TCU marcados nas configurações, abra o ateste da Fatura, selecione o CNPJ e clique em "Incluir documentos".
 E: A janela mostra "Empresa: <nome do ateste>". SICAF e Simples vêm desmarcados com "já tem: Sicaf … (nº SEI)" e "já tem: Consulta …" (os que estão depois desse ateste, antes da próxima Folha); TCU vem marcado. Marcando o SICAF de novo, ele é buscado e incluído outra vez.
@@ -767,7 +767,7 @@ E: Abre a lista de contratos do site, os filtros saem, o CNPJ é pesquisado e ap
 F: Faça o teste com a sessão do Contratos.gov.br fechada (sem login).
 E: O site cai na entrada, a extensão clica em "Entrar com gov.br" e, na página do gov.br, em SerproID (só com a opção ligada nas configurações; QR code e código são seus). Depois do login a aba volta sozinha à lista e o CNPJ é pesquisado.
 F: Repita com o site na UASG errada (ou com um CNPJ sem contrato).
-E: O quadro diz que o contrato pode ser de outra UASG e que é preciso trocar a unidade no site; depois de trocar, "Procurar de novo" acha o contrato.
+E: O quadro diz que o contrato pode ser de outra UASG e que é preciso trocar a unidade no site; depois de trocar, "Procurar novamente" acha o contrato.
 ### T352 – Instrumento de Cobrança: o que a extensão leu da nota (v0.41.0)
 > Antes: "Instrumento de Cobrança" ligado nas configurações; processo com contrato salvo, nota e ateste. Nada é preenchido no site nesta etapa.
 F: No processo, clique em "Instrumento de Cobrança" e escolha a nota (teste com uma NFS-e, uma NF-e/DANFE e uma Fatura, em processos diferentes).
@@ -975,7 +975,7 @@ E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (a
 
 ### T402 – Cópia das configurações dentro de Geral (v0.47.3)
 F: Clique no ícone da extensão > Configurações. Veja o menu da esquerda e o grupo Geral. Em "Cópia das configurações", clique em "Baixar cópia das configurações" e depois em "Escolher o arquivo…" e carregue o arquivo baixado.
-E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo depois de "Dados da extensão", aparece o quadro "Cópia das configurações" com as partes "Baixar cópia" e "Carregar cópia". Baixar e carregar funcionam como antes.
+E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo antes de "Dados da extensão", aparece o quadro "Cópia das configurações" com as partes "Baixar cópia" e "Carregar cópia". Baixar e carregar funcionam como antes.
 
 ### T403 – CNPJ selecionado no ateste de materiais procura o empenho no Contratos (v0.42.1)
 F: No SEI, abra o processo 23236.023830/2025-11 e o documento "Ateste Fatura Materiais 3384848". Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no texto do ateste e, na janela da extensão, clique no botão para abrir o Contratos.gov.br.
@@ -1113,14 +1113,14 @@ E: A extensão reconhece que o processo já tem o "Sicaf ASSOCIACAO DOS AGRICULT
 
 ### T435 – Ordens Bancárias: botão, janela e leitura dos PDFs (v0.43.0)
 F: Na CGOC, em Configurações › Execução Financeira, marque "Sempre ligada". No SEI, clique em "Ordens Bancárias" na caixa IFTO, depois em "Escolher arquivos" e escolha os 11 PDFs de exemplo (ou arraste-os para a janela). Abra o console (F12 > Console).
-E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). Cada OB tem uma caixa marcada. As cópias "(2)" das OBs 638 e 671 também aparecem, desmarcadas, com "Mesma OB do arquivo …"; botão "Começar (9)". Marcar uma cópia muda para "Começar (10)"; desmarcar qualquer OB diminui o número. A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
+E: Uma linha por OB ("OB 627 · 23236.019425/2022-48", empresa, NF e valor) com o nome na árvore: "C M S MATOS - NF 1299", "BANCO DO BRASIL - NF 008.724.752", "REF PAGAMENTO 11ª PARCELA" (OB 673). Cada OB tem uma caixa à esquerda do seu número, na mesma linha, marcada por padrão. As cópias "(2)" das OBs 638 e 671 também aparecem, desmarcadas, com "Mesma OB do arquivo …"; botão "Começar (9)". Marcar uma cópia muda para "Começar (10)"; desmarcar qualquer OB diminui o número. A janela arrasta pelo título. Console: "Extensão IFTO: Ordens Bancárias: arquivo lido: …".
 
 ### T436 – Ordens Bancárias: ligada só onde escolhido, e o × apaga a lista (v0.43.0)
 F: Em Configurações › Execução Financeira, marque "Automática (só na CEF)" e recarregue o SEI (F5) na CGOC. Depois marque "Sempre ligada", recarregue, escolha 2 PDFs, feche a janela no × e clique de novo em "Ordens Bancárias".
 E: Com "Automática", a CGOC não mostra o botão. Com "Sempre ligada", mostra. Depois do ×, a janela abre vazia.
 
 ### T437 – Ordens Bancárias: conferir cada processo sem incluir (v0.43.0)
-F: Na CGOC, ponha os 11 PDFs, clique em "Começar" e passe pelas OBs com "Pular" e "Anterior", sem clicar em "Incluir". Console aberto.
+F: Na CGOC, ponha os 11 PDFs, clique em "Começar" e passe pelas OBs com "Próximo" e "Anterior", sem clicar em "Incluir". Console aberto.
 E: O processo de cada OB abre sozinho e a janela volta depois de a página recarregar. Processos que não estão abertos na CGOC: em vermelho "O processo não está aberto nesta unidade." No 23236.019425/2022-48, a OB 627 avisa que já existe a Ordem Bancária da NF 1299 com arquivo. Console: "Extensão IFTO: Ordens Bancárias: conferência: …".
 
 ### T438 – Ordens Bancárias: documento vazio criado por outra unidade (v0.43.0)
@@ -1176,7 +1176,7 @@ E: Na janela do ícone, "Configurações" é botão branco com contorno (sem ver
 
 ### T450 – Janelas da extensão nunca uma sobre a outra, todas à direita (v0.43.0)
 F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois arraste uma janela por cima da outra e solte.
-E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; a janela solta sobre outra vai sozinha para o lugar livre mais perto.
+E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; o arrasto mantém a janela fora do espaço da outra.
 
 ### T451 – Lista de assinaturas com × e texto mais legível (v0.43.0)
 F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; abra de novo, cole uma lista e comece; aperte o × do alto.
@@ -1193,3 +1193,99 @@ E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão pri
 ### T454 – Janela do ícone e Configurações com moldura menor (v0.43.0)
 F: Clique no ícone da extensão e depois abra as Configurações.
 E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.
+
+
+### T457 – Ordem Bancária: reabrir pelo botão e concluir após a última OB (v0.43.2) (Crítico)
+> antes: use um processo que possa reabrir e concluir na unidade, com duas OBs ainda por incluir. Em Configurações › Execução Financeira, marque “Concluir os processos depois de incluir” e recarregue o SEI.
+F: Comece a lista com as duas OBs. Se o processo estiver fechado, clique em “Reabrir processo” e confirme. Clique em “Incluir” na primeira OB e em “Incluir e concluir processo” na segunda. Abra o resumo.
+E: O primeiro PDF entra e o processo continua aberto. O segundo PDF entra antes de o processo ser concluído na unidade. O resumo mostra as duas inclusões e “Processo concluído nesta unidade”.
+
+### T458 – Ordens Bancárias: Anterior e Próximo ficam nas pontas (v0.43.2)
+F: Passe por uma OB com processo fechado na unidade e outra com processo aberto. Confira também a última OB.
+E: À esquerda fica “Anterior”, no meio fica a ação verde “Reabrir processo” ou “Incluir” e à direita fica “Próximo”. Na última OB, “Ver o resumo” ocupa o lugar de “Próximo”.
+
+### T459 – Configurações: textos maiores (v0.43.2)
+F: Abra as Configurações da extensão e confira o menu, as opções de Execução Financeira e os campos da Direção-geral.
+E: Os textos das opções e do menu estão maiores. Os rótulos e textos de ajuda também estão maiores e continuam legíveis numa janela estreita.
+
+### T460 – Ordens Bancárias: resumo com lista compacta (v0.43.2)
+F: Comece uma lista com OBs de pelo menos dois processos e avance sem incluir até “Ver o resumo”.
+E: Abaixo do link de cada processo, cada linha mostra o número da OB junto do resultado, com pouco espaço entre as linhas. Quando houver um motivo ou aviso, ele aparece logo abaixo da OB correspondente. Quando a janela recebe o foco, o contorno fica junto à borda, sem uma linha branca entre os dois.
+
+### T461 – Janelas se ajustam quando a barra IFTO cresce (v0.43.2)
+F: Comece uma lista de Ordens Bancárias e recarregue o SEI com uma OB aberta. Observe a janela enquanto a caixa IFTO termina de carregar os botões, sem clicar na janela. Depois reduza a altura do Firefox.
+E: A janela se ajusta assim que a caixa IFTO cresce, sem cobri-la. O título e os botões continuam na tela. Ao abrir duas janelas em um espaço apertado, elas dividem o espaço ou uma aguarda até a outra fechar.
+
+### T466 – Cadastro do IC com série, número e valor da NOTA_12 e janela à esquerda (v0.43.2)
+F: Faça o Instrumento de Cobrança da nota 7600 (NOTA_12.pdf) até abrir o cadastro no Contratos.gov.br.
+E: A janela da extensão aparece desde o início no canto esquerdo de baixo. O cadastro vem com número 7600, série 1 e valor 15.974,15.
+
+### T467 – Documento incluído abre direto, sem a árvore rolar para o lado (v0.43.2)
+F: Num processo com pastas, inclua um PDF pela extensão num documento vazio (por exemplo, o IC no Anexo vazio).
+E: A árvore abre já no documento, sem mostrar antes os dados do processo, e não rola para o lado: as pastas continuam visíveis.
+
+### T468 – Janela do CNPJ avisa diferenças entre o ateste e a nota (v0.43.2)
+F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637 e clique no botão da extensão.
+E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empresa do ateste não aparece igual na nota. A caixa do Instrumento de Cobrança mostra "(documento vazio 3400884)". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
+
+### T469 – Aviso do Instrumento de Cobrança no topo, centralizado (v0.43.2)
+F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão da extensão para buscar o IC no Contratos.gov.br.
+E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…" aparece no topo, no centro da página. A janela "Cadastro preenchido" continua embaixo, à esquerda.
+
+### T477 – "Assinar mesmo assim?": × e Esc só fecham (v0.43.2)
+F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc). Repita no Bloco de assinatura e na lista de assinaturas.
+E: A pergunta fecha, o documento não é assinado e o editor não abre. Só "Não, corrigir antes" abre o editor.
+
+## Testes que passaram
+
+### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
+F: Abra Ordens Bancárias, escolha os 11 PDFs de exemplo como no T435, reduza a altura do Firefox e arraste a janela pelo título. Repita com outra janela da extensão que tenha uma lista longa.
+E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, “Cancelar” e “Começar” já aparecem na abertura, mesmo abaixo da caixa IFTO.
+
+### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
+F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
+E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.
+
+### T462 – Botões da extensão só no processo aberto na unidade (v0.43.2)
+F: Com "Incluir SICAF" e "Ordens Bancárias" em "Sempre ligada", abra: a tela Controle de Processos; um processo aberto na sua unidade; um processo fechado na sua unidade; a Pesquisa do SEI. No processo fechado, selecione um CNPJ num documento e arraste um arquivo para a árvore.
+E: Controle de Processos: só "Ordens Bancárias". Processo aberto: os botões aparecem como antes. Processo fechado e Pesquisa: nenhum botão de incluir, nenhum botão ao lado do CNPJ selecionado e o arquivo arrastado não é recebido pela extensão. Com uma lista de Ordens Bancárias em andamento, a janela dela continua em qualquer página.
+
+### T463 – Janela do CNPJ diz onde o CNPJ foi conferido e para onde vai cada PDF (v0.43.2)
+F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão ao lado da seleção.
+E: A mensagem diz "Número do CNPJ … válido (a extensão conferiu os dígitos verificadores; a empresa ainda não foi consultada em nenhum site)". A caixa do Instrumento de Cobrança mostra "(documento vazio 3400870)" e a linha da nota 7600 mostra "– vai para o Anexo vazio 3400870". As caixas sem documento vazio mostram "(novo documento externo)"; SICAF e TCU continuam com "já tem: …".
+
+### T464 – Instrumento de Cobrança no Anexo vazio "NF nº ?" e busca pelo CNPJ em processo de contrato (v0.43.2) (Crítico)
+F: No mesmo processo, marque só o Instrumento de Cobrança e clique em "Incluir".
+E: A janela não pede o empenho: diz que o processo ainda não tem contrato ligado e o botão "Abrir Contratos.gov.br" procura a empresa pelo CNPJ. Em "Será incluído" aparece "Anexo Instrumento de Cobrança NF nº 7600 ASSOCIACAO… – no documento que já está no processo (3400870)". Depois de incluir, o 3400870 fica com o PDF e com esse nome, sem criar outro Anexo.
+
+### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
+F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
+E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
+
+### T470 – Aviso do Público no processo novo (v0.43.2)
+F: Clique em "Iniciar Processo" e escolha um tipo de processo.
+E: "Público" já vem marcado e aparece o aviso amarelo para conferir antes de salvar.
+
+### T471 – Intervalo na lista de assinaturas pega documento feito no SEI (v0.43.2)
+F: Na lista de assinaturas, cole um intervalo "<número> a <número>" de um processo que tenha um ateste feito no SEI dentro desse intervalo (ex.: Ateste 3388648).
+E: O ateste entra na lista como um item.
+
+### T472 – Nota fiscal lida no Chrome (v0.43.2)
+F: No Chrome, num processo da CGOC com nota fiscal em PDF, clique no botão do SICAF na barra.
+E: A janela mostra as notas sem "Não consegui ler a nota" (o CNPJ e o valor são conferidos).
+
+### T473 – Documento numa pasta fechada abre no Chrome (v0.43.2)
+F: No Chrome, num processo com pastas, arraste um PDF para um documento em branco que fica numa pasta fechada da árvore.
+E: A pasta abre sozinha e o documento aparece à direita.
+
+### T474 – Barra IFTO móvel, com minimizar e fechar (v0.43.2)
+F: Num processo do SEI, arraste a caixinha IFTO do alto à direita pelo topo (onde está "IFTO") para outro lugar; depois clique em "–" e em "×".
+E: A caixinha vai para onde você soltar e fica lá; "–" deixa só o topo (clique de novo para abrir); "×" a fecha até recarregar a página.
+
+### T475 – Botão da Folha de Encaminhamento aparece na barra (v0.43.2)
+F: Na CGOC, abra um processo de pagamento aberto na unidade.
+E: Na caixa "IFTO" aparece o botão "Folha de Encaminhamento"; num processo fechado na unidade ele não aparece.
+
+### T476 – Peças do Compras IFTO chegam ao SEI (v0.43.2)
+F: Com a permissão do Compras IFTO dada nas configurações, envie uma peça do Compras IFTO ao SEI.
+E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.

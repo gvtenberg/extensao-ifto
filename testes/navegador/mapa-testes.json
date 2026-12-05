@@ -1,0 +1,1477 @@
+{
+"_leia": "Spec testes-no-navegador. Por teste: etapa (3 árvore e processo, 4 editor, 5 listas e janelas, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU); situacao: manual (motivo), \"não programado\" ou pergunta. Sem situacao = a automatizar; com teste em testes/navegador/ = automático.",
+"testes": {
+"P1": {
+"situacao": "pergunta",
+"motivo": "pergunta, não é teste"
+},
+"P2": {
+"situacao": "pergunta",
+"motivo": "pergunta, não é teste"
+},
+"P3": {
+"situacao": "pergunta",
+"motivo": "pergunta, não é teste"
+},
+"P4": {
+"situacao": "pergunta",
+"motivo": "pergunta, não é teste"
+},
+"T01": {
+"situacao": "manual",
+"motivo": "outra extensão (SEI++)"
+},
+"T02": {
+"situacao": "manual",
+"motivo": "outra extensão (SEI++)"
+},
+"T03": {
+"etapa": 5
+},
+"T04": {
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "aviso do popup mudou"
+},
+"T05": {
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "botão \"Novo documento\" não existe mais"
+},
+"T06": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "pesquisa sobre o SEI real"
+},
+"T07": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "pesquisa sobre o SEI real"
+},
+"T08": {
+"etapa": 3
+},
+"T09": {
+"etapa": 3
+},
+"T10": {
+"etapa": 3
+},
+"T11": {
+"situacao": "manual",
+"motivo": "instalar pelo GitHub"
+},
+"T12": {
+"situacao": "manual",
+"motivo": "atualização pelo GitHub"
+},
+"T13": {
+"etapa": 5
+},
+"T14": {
+"etapa": 4
+},
+"T15": {
+"etapa": 5
+},
+"T16": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "troca real de unidade no SEI"
+},
+"T17": {
+"etapa": 5
+},
+"T18": {
+"etapa": 5
+},
+"T19": {
+"etapa": 5
+},
+"T20": {
+"etapa": 5
+},
+"T21": {
+"etapa": 5
+},
+"T22": {
+"situacao": "manual",
+"motivo": "atualização pelo GitHub"
+},
+"T23": {
+"etapa": 5
+},
+"T24": {
+"etapa": 5
+},
+"T25": {
+"etapa": 5
+},
+"T26": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "senhas salvas do Firefox"
+},
+"T27": {
+"situacao": "manual",
+"motivo": "instalar no Chrome"
+},
+"T28": {
+"etapa": 3
+},
+"T29": {
+"etapa": 3
+},
+"T30": {
+"etapa": 3
+},
+"T31": {
+"etapa": 5
+},
+"T32": {
+"etapa": 5
+},
+"T33": {
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
+},
+"T34": {
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "fluxo antigo de incluir os três"
+},
+"T35": {
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "fluxo antigo de incluir os três"
+},
+"T36": {
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
+},
+"T37": {
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "fluxo antigo de incluir os três"
+},
+"T38": {
+"situacao": "manual",
+"motivo": "atualização pelo GitHub"
+},
+"T39": {
+"etapa": 5
+},
+"T40": {
+"etapa": 5
+},
+"T41": {
+"etapa": 5
+},
+"T42": {
+"etapa": 5
+},
+"T43": {
+"situacao": "manual",
+"motivo": "ícone na barra do navegador"
+},
+"T44": {
+"etapa": 3
+},
+"T45": {
+"etapa": 5
+},
+"T46": {
+"situacao": "manual",
+"motivo": "atualização pelo GitHub"
+},
+"T47": {
+"etapa": 5
+},
+"T48": {
+"etapa": 5
+},
+"T49": {
+"etapa": 5
+},
+"T50": {
+"etapa": 5,
+"situacao": "manual",
+"motivo": "menu do leitor de PDF do navegador"
+},
+"T51": {
+"etapa": 5
+},
+"T52": {
+"etapa": 5
+},
+"T53": {
+"etapa": 5
+},
+"T54": {
+"etapa": 5
+},
+"T55": {
+"etapa": 7
+},
+"T56": {
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "os PDFs são sempre buscados de novo (v0.18.2)"
+},
+"T57": {
+"etapa": 5
+},
+"T58": {
+"etapa": 5
+},
+"T59": {
+"etapa": 5
+},
+"T60": {
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
+},
+"T61": {
+"etapa": 5
+},
+"T62": {
+"etapa": 5
+},
+"T63": {
+"etapa": 5
+},
+"T64": {
+"etapa": 5
+},
+"T65": {
+"etapa": 7
+},
+"T66": {
+"situacao": "manual",
+"motivo": "atualização pelo GitHub"
+},
+"T67": {
+"etapa": 7
+},
+"T68": {
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "os PDFs são sempre buscados de novo (v0.18.2)"
+},
+"T69": {
+"etapa": 5
+},
+"T70": {
+"etapa": 5
+},
+"T71": {
+"etapa": 5
+},
+"T72": {
+"situacao": "manual",
+"motivo": "login real no Gov.br"
+},
+"T73": {
+"etapa": 7
+},
+"T74": {
+"etapa": 3
+},
+"T75": {
+"etapa": 7
+},
+"T76": {
+"etapa": 7
+},
+"T77": {
+"etapa": 5
+},
+"T78": {
+"etapa": 3
+},
+"T79": {
+"etapa": 7
+},
+"T80": {
+"etapa": 7
+},
+"T81": {
+"etapa": 5
+},
+"T82": {
+"etapa": 7
+},
+"T83": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "instalar pela página do GitHub"
+},
+"T84": {
+"etapa": 7
+},
+"T85": {
+"etapa": 5
+},
+"T86": {
+"etapa": 5
+},
+"T87": {
+"etapa": 4,
+"situacao": "manual",
+"motivo": "senhas salvas do Firefox"
+},
+"T88": {
+"etapa": 5
+},
+"T89": {
+"etapa": 7
+},
+"T90": {
+"etapa": 3
+},
+"T91": {
+"etapa": 7
+},
+"T92": {
+"etapa": 5
+},
+"T93": {
+"etapa": 7
+},
+"T94": {
+"etapa": 5
+},
+"T95": {
+"etapa": 5
+},
+"T96": {
+"etapa": 7
+},
+"T97": {
+"etapa": 7
+},
+"T98": {
+"etapa": 5
+},
+"T99": {
+"etapa": 5
+},
+"T100": {
+"etapa": 5
+},
+"T101": {
+"etapa": 5
+},
+"T102": {
+"etapa": 5
+},
+"T103": {
+"etapa": 7
+},
+"T104": {
+"situacao": "manual",
+"motivo": "certificado SerproID real"
+},
+"T105": {
+"situacao": "manual",
+"motivo": "certificado SerproID real"
+},
+"T106": {
+"situacao": "manual",
+"motivo": "certificado SerproID real"
+},
+"T107": {
+"situacao": "manual",
+"motivo": "certificado SerproID real"
+},
+"T108": {
+"situacao": "manual",
+"motivo": "login real no Gov.br"
+},
+"T109": {
+"etapa": 7
+},
+"T110": {
+"etapa": 4
+},
+"T111": {
+"etapa": 4
+},
+"T112": {
+"etapa": 4
+},
+"T113": {
+"etapa": 3
+},
+"T114": {
+"etapa": 4
+},
+"T115": {
+"etapa": 4
+},
+"T116": {
+"etapa": 4
+},
+"T117": {
+"etapa": 4
+},
+"T118": {
+"etapa": 4
+},
+"T119": {
+"etapa": 4
+},
+"T120": {
+"etapa": 4
+},
+"T121": {
+"etapa": 4
+},
+"T122": {
+"etapa": 4
+},
+"T123": {
+"etapa": 4
+},
+"T124": {
+"etapa": 4
+},
+"T125": {
+"etapa": 4
+},
+"T126": {
+"etapa": 4
+},
+"T127": {
+"etapa": 4
+},
+"T128": {
+"etapa": 4
+},
+"T129": {
+"etapa": 4
+},
+"T130": {
+"etapa": 5
+},
+"T131": {
+"etapa": 5
+},
+"T132": {
+"etapa": 3
+},
+"T133": {
+"etapa": 3
+},
+"T134": {
+"etapa": 4
+},
+"T135": {
+"etapa": 4
+},
+"T136": {
+"etapa": 5
+},
+"T137": {
+"etapa": 5
+},
+"T138": {
+"etapa": 5
+},
+"T139": {
+"etapa": 5
+},
+"T140": {
+"etapa": 4
+},
+"T141": {
+"etapa": 4
+},
+"T142": {
+"etapa": 4
+},
+"T143": {
+"etapa": 4
+},
+"T144": {
+"etapa": 4
+},
+"T145": {
+"etapa": 5
+},
+"T146": {
+"etapa": 5
+},
+"T147": {
+"etapa": 5
+},
+"T148": {
+"etapa": 4
+},
+"T149": {
+"etapa": 4
+},
+"T150": {
+"etapa": 4
+},
+"T151": {
+"etapa": 4
+},
+"T152": {
+"etapa": 4,
+"situacao": "não programado",
+"motivo": "dia com zero à esquerda agora vale (v0.43.0)"
+},
+"T153": {
+"etapa": 5
+},
+"T154": {
+"etapa": 5
+},
+"T155": {
+"etapa": 4
+},
+"T156": {
+"etapa": 5
+},
+"T157": {
+"etapa": 4
+},
+"T158": {
+"etapa": 5
+},
+"T159": {
+"etapa": 5
+},
+"T160": {
+"etapa": 5
+},
+"T161": {
+"etapa": 7
+},
+"T162": {
+"etapa": 4
+},
+"T163": {
+"etapa": 4
+},
+"T164": {
+"etapa": 5,
+"situacao": "não programado",
+"motivo": "coberto por T184 e T162"
+},
+"T165": {
+"etapa": 4
+},
+"T166": {
+"etapa": 5
+},
+"T167": {
+"etapa": 4
+},
+"T168": {
+"etapa": 5
+},
+"T169": {
+"etapa": 3
+},
+"T170": {
+"etapa": 3
+},
+"T171": {
+"etapa": 3
+},
+"T172": {
+"etapa": 3
+},
+"T173": {
+"etapa": 5
+},
+"T174": {
+"etapa": 5
+},
+"T175": {
+"etapa": 5
+},
+"T176": {
+"etapa": 3
+},
+"T177": {
+"etapa": 5
+},
+"T178": {
+"etapa": 5
+},
+"T179": {
+"etapa": 4
+},
+"T180": {
+"etapa": 4
+},
+"T181": {
+"etapa": 4
+},
+"T182": {
+"etapa": 4
+},
+"T183": {
+"etapa": 5
+},
+"T184": {
+"etapa": 4
+},
+"T185": {
+"etapa": 3
+},
+"T186": {
+"etapa": 5
+},
+"T187": {
+"etapa": 7
+},
+"T188": {
+"etapa": 4
+},
+"T189": {
+"etapa": 4
+},
+"T190": {
+"etapa": 4
+},
+"T191": {
+"etapa": 3
+},
+"T192": {
+"etapa": 4
+},
+"T193": {
+"etapa": 4
+},
+"T194": {
+"etapa": 4
+},
+"T195": {
+"etapa": 4
+},
+"T196": {
+"etapa": 4
+},
+"T197": {
+"etapa": 4
+},
+"T198": {
+"etapa": 5
+},
+"T199": {
+"etapa": 5
+},
+"T200": {
+"etapa": 4
+},
+"T201": {
+"etapa": 5
+},
+"T202": {
+"etapa": 5
+},
+"T203": {
+"etapa": 4
+},
+"T204": {
+"etapa": 5
+},
+"T205": {
+"etapa": 4
+},
+"T206": {
+"etapa": 5
+},
+"T207": {
+"etapa": 4
+},
+"T208": {
+"etapa": 4
+},
+"T209": {
+"etapa": 4
+},
+"T210": {
+"etapa": 4
+},
+"T211": {
+"etapa": 4
+},
+"T212": {
+"etapa": 4
+},
+"T213": {
+"etapa": 3
+},
+"T214": {
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "trocado pela lista de escolha (T303)"
+},
+"T215": {
+"etapa": 3
+},
+"T216": {
+"etapa": 5
+},
+"T217": {
+"etapa": 3
+},
+"T218": {
+"etapa": 3
+},
+"T219": {
+"etapa": 3
+},
+"T220": {
+"etapa": 4
+},
+"T221": {
+"etapa": 4
+},
+"T222": {
+"etapa": 4
+},
+"T223": {
+"etapa": 4
+},
+"T224": {
+"etapa": 3
+},
+"T225": {
+"etapa": 3
+},
+"T226": {
+"etapa": 3
+},
+"T227": {
+"etapa": 4
+},
+"T228": {
+"etapa": 4
+},
+"T229": {
+"etapa": 5
+},
+"T230": {
+"etapa": 5
+},
+"T231": {
+"etapa": 4
+},
+"T232": {
+"etapa": 5
+},
+"T233": {
+"etapa": 5
+},
+"T234": {
+"etapa": 3
+},
+"T235": {
+"etapa": 3
+},
+"T236": {
+"etapa": 5
+},
+"T237": {
+"etapa": 3
+},
+"T238": {
+"etapa": 3
+},
+"T239": {
+"etapa": 3
+},
+"T240": {
+"etapa": 3
+},
+"T241": {
+"etapa": 3
+},
+"T242": {
+"etapa": 3
+},
+"T243": {
+"etapa": 5
+},
+"T244": {
+"etapa": 4
+},
+"T245": {
+"etapa": 4
+},
+"T246": {
+"etapa": 5
+},
+"T247": {
+"etapa": 4
+},
+"T248": {
+"etapa": 4
+},
+"T249": {
+"etapa": 6
+},
+"T250": {
+"etapa": 4
+},
+"T251": {
+"etapa": 4
+},
+"T252": {
+"etapa": 4
+},
+"T253": {
+"etapa": 4
+},
+"T254": {
+"etapa": 3
+},
+"T255": {
+"etapa": 3
+},
+"T256": {
+"etapa": 3
+},
+"T257": {
+"etapa": 5
+},
+"T258": {
+"etapa": 3
+},
+"T259": {
+"etapa": 3
+},
+"T260": {
+"etapa": 5
+},
+"T261": {
+"etapa": 3
+},
+"T262": {
+"etapa": 3
+},
+"T263": {
+"etapa": 3
+},
+"T264": {
+"etapa": 3
+},
+"T265": {
+"etapa": 3
+},
+"T266": {
+"etapa": 4
+},
+"T267": {
+"etapa": 4
+},
+"T268": {
+"etapa": 4
+},
+"T269": {
+"etapa": 4
+},
+"T270": {
+"etapa": 4
+},
+"T271": {
+"etapa": 7
+},
+"T272": {
+"etapa": 4
+},
+"T273": {
+"etapa": 5
+},
+"T274": {
+"etapa": 7
+},
+"T275": {
+"etapa": 4,
+"situacao": "manual",
+"motivo": "o SEI real recusar o salvamento"
+},
+"T281": {
+"etapa": 3
+},
+"T282": {
+"etapa": 4
+},
+"T283": {
+"etapa": 4
+},
+"T284": {
+"etapa": 4
+},
+"T285": {
+"etapa": 4
+},
+"T286": {
+"etapa": 4
+},
+"T287": {
+"etapa": 3
+},
+"T288": {
+"etapa": 5
+},
+"T289": {
+"etapa": 4
+},
+"T290": {
+"etapa": 4
+},
+"T291": {
+"etapa": 4
+},
+"T292": {
+"etapa": 4
+},
+"T293": {
+"etapa": 4
+},
+"T294": {
+"etapa": 7
+},
+"T295": {
+"etapa": 4
+},
+"T296": {
+"etapa": 4
+},
+"T297": {
+"etapa": 5
+},
+"T298": {
+"etapa": 7
+},
+"T299": {
+"etapa": 7
+},
+"T300": {
+"situacao": "manual",
+"motivo": "dois monitores"
+},
+"T301": {
+"etapa": 5
+},
+"T302": {
+"etapa": 5
+},
+"T303": {
+"etapa": 3
+},
+"T304": {
+"etapa": 3
+},
+"T305": {
+"etapa": 7
+},
+"T306": {
+"etapa": 3
+},
+"T307": {
+"etapa": 7
+},
+"T308": {
+"etapa": 5
+},
+"T309": {
+"etapa": 3
+},
+"T310": {
+"etapa": 5
+},
+"T311": {
+"situacao": "manual",
+"motivo": "leitor de PDF do Firefox"
+},
+"T312": {
+"etapa": 5,
+"situacao": "manual",
+"motivo": "só se o T311 (Firefox) falhar"
+},
+"T313": {
+"etapa": 5
+},
+"T314": {
+"etapa": 3
+},
+"T315": {
+"etapa": 4
+},
+"T316": {
+"etapa": 3
+},
+"T317": {
+"etapa": 4
+},
+"T318": {
+"etapa": 4
+},
+"T319": {
+"etapa": 4
+},
+"T320": {
+"etapa": 5
+},
+"T321": {
+"etapa": 5
+},
+"T322": {
+"etapa": 7
+},
+"T323": {
+"etapa": 7
+},
+"T324": {
+"etapa": 6
+},
+"T325": {
+"etapa": 6
+},
+"T326": {
+"etapa": 7
+},
+"T327": {
+"etapa": 7
+},
+"T328": {
+"etapa": 6
+},
+"T329": {
+"etapa": 6
+},
+"T330": {
+"etapa": 6
+},
+"T331": {
+"etapa": 6
+},
+"T332": {
+"etapa": 6
+},
+"T333": {
+"etapa": 4
+},
+"T334": {
+"etapa": 6
+},
+"T335": {
+"etapa": 5
+},
+"T336": {
+"etapa": 6
+},
+"T337": {
+"etapa": 6
+},
+"T338": {
+"etapa": 5
+},
+"T339": {
+"etapa": 7
+},
+"T340": {
+"etapa": 5
+},
+"T341": {
+"etapa": 7
+},
+"T342": {
+"etapa": 5
+},
+"T343": {
+"etapa": 6
+},
+"T344": {
+"etapa": 7
+},
+"T345": {
+"etapa": 3
+},
+"T346": {
+"etapa": 6
+},
+"T347": {
+"etapa": 6
+},
+"T348": {
+"etapa": 5
+},
+"T349": {
+"etapa": 5
+},
+"T350": {
+"etapa": 5
+},
+"T351": {
+"etapa": 6
+},
+"T352": {
+"etapa": 6
+},
+"T353": {
+"etapa": 6
+},
+"T354": {
+"etapa": 6
+},
+"T355": {
+"etapa": 6
+},
+"T356": {
+"etapa": 6
+},
+"T357": {
+"situacao": "manual",
+"motivo": "PDF gerado pelo site real"
+},
+"T358": {
+"etapa": 6
+},
+"T359": {
+"etapa": 7
+},
+"T360": {
+"situacao": "manual",
+"motivo": "login real no Gov.br"
+},
+"T361": {
+"situacao": "manual",
+"motivo": "login real no Gov.br"
+},
+"T362": {
+"etapa": 6
+},
+"T363": {
+"etapa": 6
+},
+"T364": {
+"etapa": 5
+},
+"T365": {
+"etapa": 6
+},
+"T366": {
+"etapa": 6
+},
+"T367": {
+"etapa": 4
+},
+"T368": {
+"etapa": 5
+},
+"T369": {
+"etapa": 3
+},
+"T370": {
+"etapa": 5
+},
+"T371": {
+"etapa": 6
+},
+"T372": {
+"etapa": 5
+},
+"T373": {
+"etapa": 6
+},
+"T374": {
+"etapa": 3
+},
+"T375": {
+"etapa": 3
+},
+"T376": {
+"etapa": 6
+},
+"T377": {
+"etapa": 6
+},
+"T378": {
+"etapa": 6
+},
+"T380": {
+"etapa": 6
+},
+"T381": {
+"etapa": 6,
+"situacao": "manual",
+"motivo": "o site real oferece mais UASGs"
+},
+"T382": {
+"etapa": 6
+},
+"T383": {
+"etapa": 6
+},
+"T384": {
+"etapa": 6
+},
+"T385": {
+"etapa": 7
+},
+"T386": {
+"etapa": 7
+},
+"T387": {
+"etapa": 6
+},
+"T388": {
+"etapa": 6
+},
+"T389": {
+"etapa": 6
+},
+"T390": {
+"etapa": 3
+},
+"T391": {
+"etapa": 4
+},
+"T392": {
+"etapa": 6
+},
+"T393": {
+"etapa": 3
+},
+"T394": {
+"etapa": 5
+},
+"T395": {
+"etapa": 3
+},
+"T396": {
+"etapa": 6
+},
+"T397": {
+"etapa": 5
+},
+"T398": {
+"etapa": 6
+},
+"T399": {
+"etapa": 5
+},
+"T400": {
+"etapa": 5
+},
+"T401": {
+"etapa": 5
+},
+"T402": {
+"etapa": 5
+},
+"T403": {
+"etapa": 6
+},
+"T404": {
+"etapa": 7
+},
+"T405": {
+"etapa": 6
+},
+"T406": {
+"etapa": 6
+},
+"T407": {
+"etapa": 6
+},
+"T408": {
+"etapa": 4
+},
+"T409": {
+"etapa": 4
+},
+"T410": {
+"etapa": 4
+},
+"T411": {
+"etapa": 4
+},
+"T412": {
+"etapa": 5
+},
+"T413": {
+"etapa": 6
+},
+"T414": {
+"etapa": 6
+},
+"T415": {
+"etapa": 6
+},
+"T416": {
+"etapa": 6
+},
+"T417": {
+"etapa": 6
+},
+"T418": {
+"etapa": 6
+},
+"T419": {
+"etapa": 5
+},
+"T420": {
+"etapa": 6
+},
+"T421": {
+"etapa": 6
+},
+"T422": {
+"etapa": 6
+},
+"T423": {
+"etapa": 5
+},
+"T424": {
+"etapa": 6
+},
+"T425": {
+"etapa": 6
+},
+"T426": {
+"etapa": 6
+},
+"T427": {
+"etapa": 3
+},
+"T429": {
+"etapa": 6
+},
+"T430": {
+"etapa": 6
+},
+"T431": {
+"etapa": 6
+},
+"T432": {
+"etapa": 6
+},
+"T433": {
+"etapa": 7
+},
+"T434": {
+"etapa": 7
+},
+"T435": {
+"etapa": 5
+},
+"T436": {
+"etapa": 5
+},
+"T437": {
+"etapa": 5
+},
+"T438": {
+"etapa": 5
+},
+"T439": {
+"etapa": 5
+},
+"T440": {
+"etapa": 5
+},
+"T441": {
+"etapa": 5
+},
+"T442": {
+"etapa": 6
+},
+"T443": {
+"etapa": 7
+},
+"T444": {
+"etapa": 5
+},
+"T445": {
+"etapa": 5
+},
+"T446": {
+"etapa": 3
+},
+"T447": {
+"etapa": 7
+},
+"T448": {
+"etapa": 6
+},
+"T449": {
+"etapa": 5
+},
+"T450": {
+"etapa": 5
+},
+"T451": {
+"etapa": 5
+},
+"T452": {
+"etapa": 4
+},
+"T453": {
+"etapa": 5
+},
+"T454": {
+"etapa": 5,
+"situacao": "manual",
+"motivo": "julgamento visual (margens e cantos)"
+},
+"T455": {
+"etapa": 5
+},
+"T456": {
+"etapa": 5
+},
+"T457": {
+"etapa": 5
+},
+"T458": {
+"etapa": 5
+},
+"T459": {
+"etapa": 5,
+"situacao": "manual",
+"motivo": "julgamento visual (textos maiores)"
+},
+"T460": {
+"etapa": 5
+},
+"T461": {
+"etapa": 5
+},
+"T462": {
+"etapa": 3
+},
+"T463": {
+"etapa": 5
+},
+"T464": {
+"etapa": 6
+},
+"T465": {
+"etapa": 5
+},
+"T466": {
+"etapa": 6
+},
+"T467": {
+"etapa": 3,
+"situacao": "manual",
+"motivo": "a rolagem para o lado não acontece no Chromium"
+},
+"T468": {
+"etapa": 5
+}
+}
+}

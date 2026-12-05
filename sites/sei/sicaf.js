@@ -64,6 +64,12 @@
     }
     if (recado.tipo !== 'sicafCnpj') return
     responder({ recebido: true })
+    // v0.43.2 (usuário, 04/12/2026): sem processo aberto nesta unidade, nada a incluir (menu do botão direito).
+    if (!ExtensaoIFTO.sei.processoAbertoNaPagina(document)) {
+      console.log('Extensão IFTO: CNPJ escolhido, mas não há processo aberto nesta unidade nesta página; a janela não abre.')
+      janela.mensagemRapida('Abra um processo aberto na sua unidade.')
+      return
+    }
     // v0.40.0 (spec documentos-do-cnpj, D2, D3): os documentos escolhidos nas configurações, em qualquer unidade
     // (antes: "Automática" só na CGOC). Nada marcado = nada a fazer.
     const documentos = regras.documentosDoCnpj(opcoes, unidade)
@@ -135,7 +141,8 @@
     for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) console.warn(`Extensão IFTO: a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
     for (const nota of selecao.notas || []) if (!nota.link) console.warn(`Extensão IFTO: a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
     console.log('Extensão IFTO: CNPJ selecionado: documento', selecao.doc ? selecao.doc.rotulo : '(não está na árvore lida)', '· tipo', selecao.tipo, '· empresa', selecao.nome || '(sem nome)', '· árvore lida:', leitura, documentos.length, 'documentos · Sicaf:', rotulo(jaTem.sicaf), '· Consulta do Simples:', rotulo(jaTem.simples))
-    return { ...selecao, jaTem }
+    // v0.43.2: a árvore lida vai junto, para a janela dizer para onde vai cada PDF (destinosNoProcesso).
+    return { ...selecao, jaTem, documentosLidos: documentos }
   }
 
   // v0.18.0: textos de cada pedido. v0.40.0: "tudo" = mais de um documento.
@@ -158,8 +165,37 @@
       if (!achado) { aviso.className = 'aviso vermelho'; aviso.textContent = 'Isso não é um CNPJ (14 números, com ou sem pontos).'; return null }
       if (!achado.valido) { aviso.className = 'aviso vermelho'; aviso.textContent = 'CNPJ com número errado: confira os dois últimos dígitos.'; return null }
       aviso.className = 'aviso verde'
-      aviso.textContent = 'CNPJ ' + regras.formatarCnpj(achado.cnpj) + ' conferido.'
+      // v0.43.2 (usuário, 05/12/2026): texto curto; "conferido" só depois de comparar com o CNPJ da nota fiscal.
+      aviso.textContent = 'CNPJ válido.'
+      conferirComANota(achado.cnpj)
       return achado.cnpj
+    }
+    // v0.43.2 (usuário, 05/12/2026): o CNPJ comparado com o do PDF da nota fiscal (cnpjsDaNota) e, com o ateste, a mesma
+    // conferência das notas (conferirNota: CNPJ, empresa, número, valor, empenho, tomador): o ateste é digitado por uma
+    // pessoa e pode ter erro; a nota vale mais. Nota sem texto ou fora da árvore lida: fica "CNPJ válido.".
+    const notasComPdf = ((contexto.selecao && contexto.selecao.notas) || []).filter(nota => nota.link)
+    const avisosDaNota = criar('div', {})
+    let vezDaNota = 0
+    async function conferirComANota (cnpj) {
+      avisosDaNota.replaceChildren()
+      if (!notasComPdf.length) return
+      const minhaVez = ++vezDaNota
+      const textos = await Promise.all(notasComPdf.map(nota => textoDoDocumento(nota).catch(() => '')))
+      if (minhaVez !== vezDaNota) return
+      const daNota = [...new Set(textos.flatMap(texto => regras.notaSemTexto(texto) ? [] : regras.cnpjsDaNota(texto)))]
+      console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
+      const avisos = notasComPdf.flatMap((nota, posicao) => {
+        if (!nota.ateste || regras.notaSemTexto(textos[posicao])) return []
+        const { avisos: daConferencia } = regras.conferirNota(textos[posicao], nota.ateste)
+        console.log('Extensão IFTO: janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
+        const prefixo = notasComPdf.length > 1 ? `Nota ${nota.numeroIc || nota.numero}: ` : ''
+        return daConferencia.map(item => criar('p', { className: 'aviso ' + item.nivel, textContent: prefixo + item.texto }))
+      })
+      avisosDaNota.replaceChildren(...avisos)
+      if (!daNota.length) return
+      if (daNota.includes(cnpj)) { aviso.className = 'aviso verde'; aviso.textContent = 'CNPJ conferido com a nota fiscal.'; return }
+      aviso.className = 'aviso vermelho'
+      aviso.textContent = 'CNPJ diferente do da nota fiscal (' + regras.formatarCnpj(daNota[0]) + ').'
     }
     // v0.37.0 (T271): a extensão põe pontos, barra e hífen enquanto a pessoa digita.
     campo.addEventListener('input', () => { campo.value = regras.mascaraCnpj(campo.value); conferirCampo() })
@@ -169,13 +205,33 @@
     const caixas = documentos.length > 1 || algumJaTem ? documentos.map(documento => [documento, criar('input', { type: 'checkbox', checked: !jaTem[documento] })]) : []
     const avisoCaixas = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Marque pelo menos um documento.' })
     const escolhidos = () => caixas.length ? caixas.filter(([, caixa]) => caixa.checked).map(([documento]) => documento) : documentos
-    const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso]
+    // v0.43.2 (usuário, 04/12/2026): cada caixa diz se o PDF vai para um documento vazio do processo ou para um novo.
+    let destinos = null
+    if (contexto.selecao && contexto.selecao.documentosLidos) {
+      try {
+        destinos = regras.destinosNoProcesso(contexto.selecao.documentosLidos, { cnpj: regras.soDigitos(textoInicial), nome: contexto.selecao.nome, notas: contexto.selecao.notas || [] }, documentos.filter(documento => !jaTem[documento]))
+        console.log('Extensão IFTO: janela do CNPJ: para onde vai cada PDF:', JSON.stringify(destinos))
+      } catch (erro) { console.warn('Extensão IFTO: janela do CNPJ: não consegui ver os documentos vazios do processo:', erro && erro.message) }
+    }
+    const textoDoDestino = destino => !destino ? '' : destino.vazio ? ` (documento vazio ${destino.vazio})` : destino.novo ? ' (novo documento externo)' : ''
+    const destinoDoIc = () => {
+      const lista = Object.values((destinos && destinos.ic) || {}).filter(destino => !destino.jaTem)
+      if (!lista.length) return ''
+      if (lista.every(destino => destino.vazio)) return ` (documento vazio ${lista.map(destino => destino.vazio).join(', ')})`
+      return lista.every(destino => destino.novo) ? ' (novo documento externo)' : ' (veja cada nota abaixo)'
+    }
+    const rotuloDaCaixa = documento => {
+      if (jaTem[documento]) return ' – já tem: ' + jaTem[documento].rotulo
+      if (!destinos) return ''
+      return documento === 'ic' ? destinoDoIc() : textoDoDestino(destinos[documento])
+    }
+    const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso, avisosDaNota]
     // Etapa 3 (D12): nome da empresa, do ateste ou do nome da nota na árvore.
     if (contexto.selecao && contexto.selecao.nome) conteudo.push(criar('p', { className: 'apoio', textContent: 'Empresa: ' + contexto.selecao.nome }))
     if (caixas.length) {
       conteudo.push(
         criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }),
-        ...caixas.map(([documento, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento] + (jaTem[documento] ? ' – já tem: ' + jaTem[documento].rotulo : '')])),
+        ...caixas.map(([documento, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento] + rotuloDaCaixa(documento)])),
         avisoCaixas
       )
     }
@@ -185,8 +241,14 @@
     const caixasNotas = selecao.notas.map(nota => [nota, criar('input', { type: 'checkbox', checked: true })])
     const campoSei = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
     const avisoNotas = criar('p', { className: 'aviso vermelho', hidden: true })
-    const textoDaNota = nota => `Nota ${nota.numeroIc || nota.numero || '?'}` + (nota.sei ? ` (${nota.sei})` : '') +
-      (nota.anexoFeito ? ' – o Instrumento de Cobrança já está no processo' : nota.anexoSemPdf ? ` – vai para o Anexo vazio ${regras.numeroSei(nota.anexoSemPdf.rotulo) || ''}` : '')
+    const destinoDaNota = nota => {
+      if (nota.anexoFeito) return ' – o Instrumento de Cobrança já está no processo'
+      const destino = destinos && destinos.ic[nota.id]
+      if (destino && destino.vazio) return ` – vai para o Anexo vazio ${destino.vazio}`
+      if (nota.anexoSemPdf) return ` – vai para o Anexo vazio ${regras.numeroSei(nota.anexoSemPdf.rotulo) || ''}`
+      return destino && destino.novo ? ' – novo documento externo' : ''
+    }
+    const textoDaNota = nota => `Nota ${nota.numeroIc || nota.numero || '?'}` + (nota.sei ? ` (${nota.sei})` : '') + destinoDaNota(nota)
     const blocoIc = criar('div', {}, caixasNotas.length
       ? [criar('p', { className: 'apoio', textContent: 'Instrumento de Cobrança destas notas:' }), ...caixasNotas.map(([nota, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + textoDaNota(nota)])), avisoNotas]
       : [criar('label', {}, ['Número SEI da nota ou fatura (para o Instrumento de Cobrança)', campoSei]), avisoNotas])
@@ -482,7 +544,12 @@
           // v0.43.0 (usuário, 03/12/2026): ateste de material sem empenho: procura na nota; nota de material (DANFE) também
           // sem empenho = a janela pede para a pessoa digitar (só nesse caso; nas outras segue pelo CNPJ, como antes).
           // v0.43.0 (usuário, 04/12/2026): com empenho no ateste, a nota fiscal também é lida, para conferir.
-          const material = Boolean(nota.ateste && nota.ateste.material)
+          // v0.43.2 (usuário, 04/12/2026): no processo "Gestão de Contrato: Processo de Pagamento" a nota de material é de
+          // um contrato: procura pelo CNPJ (escolher o contrato), como as de serviço.
+          const tipoProcesso = (seiPedidos.arvoreAberta() || {}).tipoProcesso || ''
+          const deContrato = regras.processoDeContrato(tipoProcesso)
+          if (nota.ateste && nota.ateste.material) console.log('Extensão IFTO: Instrumento de Cobrança: nota de material', nota.numeroIc || nota.numero, '· tipo do processo:', tipoProcesso || '(não li)', deContrato ? '→ é de contrato: procuro pelo CNPJ, não pelo empenho' : '→ procuro pelo empenho')
+          const material = Boolean(nota.ateste && nota.ateste.material) && !deContrato
           const doAteste = material ? regras.empenhoDaNota(nota.ateste, nota) : ''
           let conferencia = { empenho: '', origem: '', conferido: false, naNota: [] }
           let pedirEmpenho = false
@@ -878,7 +945,7 @@
       const nota = item.tipo === 'Anexo' ? (fornecedor.notas || []).find(outra => outra.id === item.notaId) : null
       if (nota && nota.ic) item.arquivo = { bytes: nota.ic.bytes, nome: nota.ic.nomeDoArquivo }
     }
-    const nomeDoItem = item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+    const { nomeDoItem } = regras
     const linhaDaBusca = (site, erro, salvo, bytes) => {
       if (erro) return criar('p', { className: 'aviso vermelho', textContent: `${site}: ${erro}` })
       return criar('p', {}, [`PDF do ${site} obtido agora` + (salvo ? ' (cópia na pasta Downloads). ' : '. '), linkDoPdf(bytes)])
@@ -993,7 +1060,9 @@
   barra.botao(ID_INCLUIR, { texto: 'Incluir SICAF', titulo: 'Buscar o SICAF de um CNPJ e incluir o PDF neste processo', ordem: 16, aoClicar: () => janelaDoCnpj('', documentosDaBarra()) })
   // v0.40.0 (D7): a mesma janela da seleção; nada marcado nas configurações = só o SICAF, como antes.
   const documentosDaBarra = () => { const lista = regras.documentosDoCnpj(opcoes, unidade); return lista.length ? lista : ['sicaf'] }
-  const desenharIncluir = () => barra.mostrar(ID_INCLUIR, opcoes.incluirSicaf === 'sempre')
+  // v0.43.2 (usuário, 04/12/2026): só com o processo aberto nesta unidade (antes aparecia em qualquer página, até na
+  // Pesquisa; com o processo fechado o SEI não deixa incluir).
+  const desenharIncluir = () => barra.mostrar(ID_INCLUIR, opcoes.incluirSicaf === 'sempre' && ExtensaoIFTO.sei.processoAbertoNaPagina(document))
 
   const ID = 'sicaf'
   const botao = barra.botao(ID, { texto: 'Notas sem SICAF', titulo: '', ordem: 15, aoClicar: () => clicou() })
@@ -1122,7 +1191,7 @@
   // ---------- Aviso na barra ----------
   let vez = 0
   async function atualizar () {
-    if (!avisoLigado()) { barra.mostrar(ID, false); return }
+    if (!avisoLigado() || !ExtensaoIFTO.sei.processoAbertoNaPagina(document)) { barra.mostrar(ID, false); avisarSemPdf([]); return }
     const minhaVez = ++vez
     let resultado = null
     try { resultado = await analisar() } catch (erro) { resultado = null }
@@ -1153,7 +1222,7 @@
 
   // A árvore recarrega sozinha (documento incluído, processo trocado): lê de novo.
   let espera = null
-  const atualizarDepois = () => { clearTimeout(espera); espera = setTimeout(atualizar, 400) }
+  const atualizarDepois = () => { clearTimeout(espera); espera = setTimeout(() => { desenharIncluir(); atualizar() }, 400) }
   quadroArvore.addEventListener('load', atualizarDepois)
 
   // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------

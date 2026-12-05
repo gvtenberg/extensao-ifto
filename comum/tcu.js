@@ -6,7 +6,8 @@
   const SITE_TCU = 'https://certidoes-apf.apps.tcu.gov.br'
   // Acesso opcional, pedido no mesmo botão do Compras.gov.br e do Simples Nacional nas configurações.
   const ORIGENS_TCU = Object.freeze([SITE_TCU + '/*'])
-  const soDigitos = texto => String(texto || '').replace(/\D/g, '')
+  // v0.43.2 (refactor): soDigitos vem do conferir-documento.js (carregado antes no fundo).
+  const { soDigitos } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
   // Resultado (JSON) e PDF vêm do mesmo endereço; o PDF pede "application/pdf" e "X-Slow-Request" (como a página).
   const enderecoCertidao = cnpj => `${SITE_TCU}/api/rest/publico/certidoes/${soDigitos(cnpj)}`
   const CABECALHOS_PDF = Object.freeze({ accept: 'application/pdf,application/json', 'X-Slow-Request': 'true' })

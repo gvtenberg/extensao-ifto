@@ -15,7 +15,7 @@
   const id = regras.idDoEndereco(location.href)
   if (!id) return
   const armazem = navegador.storage.local
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   const titulo = document.title.replace(/^SEI\S*\s*-\s*/, '').trim() || 'documento ' + id
   const minhaJanela = Math.random().toString(36).slice(2)
 

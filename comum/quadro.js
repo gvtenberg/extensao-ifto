@@ -33,14 +33,14 @@
       display: flex; flex-direction: column; max-height: calc(100vh - 32px); text-align: left; }
     .janela * { box-sizing: border-box; }
     .janela.recolhida > :not(.topo) { display: none; }
-    .topo { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; cursor: move; user-select: none; }
+    .topo { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; cursor: move; user-select: none; }
     .marca { flex: none; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
     .titulo { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; }
     .topo button.icone { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none;
       color: var(--texto-2); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
     .topo button.icone:hover { background: var(--fundo); color: var(--texto); }
-    .corpo { padding: 4px 16px 12px; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
-    .botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 16px 12px; border-top: 1px solid var(--linha); }
+    .corpo { min-height: 0; padding: 4px 16px 12px; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
+    .botoes { flex: none; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 16px 12px; border-top: 1px solid var(--linha); }
     .botoes:empty { display: none; }
     /* v0.43.0 (usuário, 04/12/2026): botão comum com fundo verde-claro (destaca no quadro branco); principal verde
        escuro cheio; perigo branco com contorno vermelho. */
@@ -126,55 +126,165 @@
     else console.warn('Extensão IFTO: comum/janela-movel.js não carregado; a janela "' + titulo + '" não pode ser arrastada.')
     if (pai) {
       pai.append(hospedeiro)
+      arrumar()
       if (focar) api.focar()
     }
     return api
   }
 
-  // v0.43.0 (usuário, 04/12/2026): uma janela da extensão NUNCA fica sobre outra. Janelas = os elementos fixos de
-  // primeiro nível dentro das "shadow roots" marcadas com data-extensao-ifto (janelas, caixa do editor, painel da
-  // lista de assinaturas, barra da extensão, mensagens). arrumar(el): se el bate em outra, vai para o lugar livre
-  // mais perto de onde estava (a tela é varrida a cada 16 px); sem lugar livre, fica onde está (linha no console).
+  // v0.43.2: o espaço livre da tela limita a altura. Só o conteúdo rola.
   const MARGEM = 8
-  function janelasAbertas (exceto) {
-    const lista = []
-    for (const hospedeiro of document.querySelectorAll('[data-extensao-ifto]')) {
-      const sombra = hospedeiro.shadowRoot
-      if (!sombra || (exceto && exceto.getRootNode() === sombra)) continue
-      for (const filho of sombra.children) {
-        if (filho.tagName === 'STYLE') continue
-        const caixa = filho.getBoundingClientRect()
-        if (!caixa.width || !caixa.height || getComputedStyle(filho).position !== 'fixed') continue
-        lista.push(caixa)
-      }
-    }
-    return lista
+  const registrados = new WeakMap()
+  const limitar = (valor, maximo) => Math.max(MARGEM, Math.min(valor, maximo))
+  function janelasDaExtensao () {
+    return [...document.querySelectorAll('[data-extensao-ifto]')]
+      .flatMap(hospedeiro => [...(hospedeiro.shadowRoot?.children || [])])
+      .filter(filho => filho.tagName !== 'STYLE' && getComputedStyle(filho).position === 'fixed')
   }
-  function arrumar (el) {
-    if (!el || !el.isConnected) return
+  function podeMover (el, x, y) {
     const caixa = el.getBoundingClientRect()
-    if (!caixa.width || !caixa.height) return
-    const outras = janelasAbertas(el)
-    const bate = (x, y) => outras.some(o => x < o.right + MARGEM && x + caixa.width > o.left - MARGEM && y < o.bottom + MARGEM && y + caixa.height > o.top - MARGEM)
-    if (!bate(caixa.left, caixa.top)) return
-    const maxX = window.innerWidth - caixa.width - MARGEM
-    const maxY = Math.max(MARGEM, window.innerHeight - Math.min(caixa.height, window.innerHeight - 2 * MARGEM) - MARGEM)
+    return !janelasDaExtensao().some(outra => {
+      if (outra === el || getComputedStyle(outra).visibility === 'hidden') return false
+      const o = outra.getBoundingClientRect()
+      return o.width && o.height && x < o.right + MARGEM && x + caixa.width > o.left - MARGEM &&
+        y < o.bottom + MARGEM && y + caixa.height > o.top - MARGEM
+    })
+  }
+  function lugarLivre (caixa, outras, largura, altura, minimo) {
+    const maxX = largura - caixa.width - MARGEM
+    if (maxX < MARGEM) return null
+    const xs = new Set([limitar(caixa.left, maxX), Math.max(MARGEM, maxX)])
+    for (const outra of outras) {
+      xs.add(limitar(outra.left - MARGEM - caixa.width, maxX))
+      xs.add(limitar(outra.right + MARGEM, maxX))
+    }
     let melhor = null
-    for (let y = MARGEM; y <= maxY; y += 16) {
-      for (let x = maxX; x >= MARGEM; x -= 16) {
-        const custo = Math.abs(x - caixa.left) + Math.abs(y - caixa.top)
-        if ((!melhor || custo < melhor.custo) && !bate(x, y)) melhor = { x, y, custo }
+    let menorCusto = Infinity
+    for (const x of xs) {
+      const bloqueios = outras.filter(o => x < o.right + MARGEM && x + caixa.width > o.left - MARGEM)
+        .sort((a, b) => a.top - b.top)
+      let inicio = MARGEM
+      for (const bloqueio of [...bloqueios, { top: altura }]) {
+        const fim = Math.min(altura, bloqueio.top) - MARGEM
+        const cabe = Math.min(caixa.height, fim - inicio)
+        if (cabe >= Math.min(minimo, caixa.height)) {
+          const y = Math.max(inicio, Math.min(caixa.top, fim - cabe))
+          const custo = Math.abs(x - caixa.left) + Math.abs(y - caixa.top)
+          if (!melhor || cabe > melhor.altura || (cabe === melhor.altura && custo < menorCusto)) {
+            melhor = { x, y, altura: cabe }
+            menorCusto = custo
+          }
+        }
+        if (bloqueio.bottom != null) inicio = Math.max(inicio, bloqueio.bottom + MARGEM)
       }
     }
-    if (!melhor) { console.warn('Extensão IFTO: não há lugar livre na tela para a janela sem ficar sobre outra janela da extensão.'); return }
-    Object.assign(el.style, { left: Math.round(melhor.x) + 'px', top: Math.round(melhor.y) + 'px', right: 'auto', bottom: 'auto' })
-    console.log('Extensão IFTO: janela levada para um lugar livre, para não ficar sobre outra janela da extensão.')
+    return melhor
   }
-  // Confere ao aparecer e sempre que a janela muda de tamanho (conteúdo novo pode fazê-la crescer sobre outra).
+
+  function distribuirJanelas (caixas, obstaculos, largura, altura) {
+    const retangulo = (caixa, lugar) => ({
+      left: lugar.x, right: lugar.x + caixa.width, top: lugar.y, bottom: lugar.y + lugar.altura
+    })
+    function colocar (compactas) {
+      const ocupados = [...obstaculos]
+      return caixas.map(caixa => {
+        const medida = compactas ? { ...caixa, height: caixa.minimo } : caixa
+        const lugar = lugarLivre(medida, ocupados, largura, altura, caixa.minimo)
+        if (lugar) ocupados.push(retangulo(caixa, lugar))
+        return lugar
+      })
+    }
+    const completos = colocar(false)
+    if (completos.every(Boolean)) return completos
+    const compactos = colocar(true)
+    const reservados = compactos.map((lugar, i) => lugar && retangulo(caixas[i], lugar))
+    return compactos.map((lugar, i) => {
+      if (!lugar) return null
+      const { x, y } = lugar
+      const direita = x + caixas[i].width
+      let fim = altura - MARGEM
+      for (const outra of [...obstaculos, ...reservados.filter((_, indice) => indice !== i)]) {
+        if (outra && outra.top >= y + lugar.altura && x < outra.right + MARGEM && direita > outra.left - MARGEM) {
+          fim = Math.min(fim, outra.top - MARGEM)
+        }
+      }
+      return { x, y, altura: Math.min(caixas[i].height, fim - y) }
+    })
+  }
+
+  let observador
+  let prioridade = 0
+  const observados = new Set()
+
+  function aplicarLugar (el, caixa, lugar) {
+    const registro = registrados.get(el)
+    if (!lugar) {
+      if (!registro.esperando) {
+        registro.esperando = true
+        el.style.visibility = 'hidden'
+        console.warn('Extensão IFTO: janela em espera até abrir espaço na tela.')
+      }
+      return
+    }
+    if (lugar.altura < caixa.height) el.style.maxHeight = lugar.altura + 'px'
+    const ajustada = el.getBoundingClientRect()
+    if (Math.abs(lugar.x - ajustada.left) > 0.5 || Math.abs(lugar.y - ajustada.top) > 0.5) {
+      Object.assign(el.style, { left: lugar.x + 'px', top: lugar.y + 'px', right: 'auto', bottom: 'auto' })
+      console.log('Extensão IFTO: janela ajustada ao espaço livre da tela.', { topo: lugar.y, altura: lugar.altura })
+    }
+    if (registro.esperando) {
+      registro.esperando = false
+      el.style.visibility = registro.visibility
+      console.log('Extensão IFTO: a janela voltou a aparecer porque abriu espaço na tela.')
+    }
+  }
+
+  // A barra também é observada: ela cresce depois de carregar os botões. O reajuste acontece antes de pintar.
+  function arrumar () {
+    const moviveis = []
+    const obstaculos = []
+    const janelas = janelasDaExtensao()
+    for (const el of observados) {
+      if (janelas.includes(el)) continue
+      observador.unobserve(el)
+      observados.delete(el)
+    }
+    for (const el of janelas) {
+      if (observador && !observados.has(el)) {
+        observador.observe(el)
+        observados.add(el)
+      }
+      const registro = registrados.get(el)
+      if (registro) el.style.maxHeight = registro.maxHeight
+      const { left, top, width, height, right, bottom } = el.getBoundingClientRect()
+      if (!width || !height) continue
+      if (!registro) {
+        obstaculos.push({ left, top, right, bottom })
+        continue
+      }
+      const fixas = [...el.children].filter(filho => filho.matches('.topo, .cabecalho, .botoes'))
+      const minimo = fixas.length ? Math.min(height, 18 + fixas.reduce((soma, filho) => soma + filho.getBoundingClientRect().height, 0)) : height
+      moviveis.push({ el, left, top, width, height, minimo })
+    }
+    // Se só uma couber, a que acabou de abrir fica acessível. A outra volta quando houver espaço.
+    moviveis.sort((a, b) => registrados.get(b.el).ordem - registrados.get(a.el).ordem)
+    const lugares = distribuirJanelas(moviveis, obstaculos, document.documentElement.clientWidth, document.documentElement.clientHeight)
+    moviveis.forEach((caixa, i) => aplicarLugar(caixa.el, caixa, lugares[i]))
+  }
+
   function evitarSobreposicao (el) {
-    if (typeof ResizeObserver === 'undefined') return
-    let pedido = 0
-    new ResizeObserver(() => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(() => arrumar(el)) }).observe(el)
+    registrados.set(el, { ordem: ++prioridade, maxHeight: el.style.maxHeight, visibility: el.style.visibility, esperando: false })
+    if (!observador) {
+      observador = new ResizeObserver(arrumar)
+      const mudancas = new MutationObserver(registros => {
+        const mudouJanela = registros.some(registro => [...registro.addedNodes, ...registro.removedNodes]
+          .some(no => no.matches?.('[data-extensao-ifto]')))
+        if (mudouJanela) arrumar()
+      })
+      mudancas.observe(document.documentElement, { childList: true, subtree: true })
+      window.addEventListener('resize', arrumar)
+    }
+    if (el.isConnected) arrumar()
   }
 
   function elemento (tag, classe, texto) {
@@ -184,6 +294,6 @@
     return novo
   }
 
-  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao }
-  if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao }
+  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, podeMover }
+  if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, lugarLivre, distribuirJanelas }
 })()

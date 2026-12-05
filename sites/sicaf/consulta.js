@@ -7,7 +7,7 @@
   const regras = globalThis.ExtensaoIFTO.sicaf
   const navegador = globalThis.browser || globalThis.chrome
   const enviar = recado => navegador.runtime.sendMessage(recado)
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
 
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return

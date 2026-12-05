@@ -240,7 +240,24 @@ async function vaziasDoCabecalhoNoEditor (remetente) {
 }
 // "Desfazer": põe de volta o cabeçalho de antes, só se a pessoa não mexeu nele depois.
 async function desfazerVaziasDoCabecalho (remetente, recado) {
-  const gravado = await rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: recado.antes }, { [recado.secao]: recado.depois }])
+  const rodar = rodarNoEditor(remetente)
+  let gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: recado.antes }, { [recado.secao]: recado.depois }])
+  if (gravado.mudou) {
+    // v0.43.2 (T411): o espaçamento automático põe o seu bloco <style> no cabeçalho logo depois da remoção. Se só
+    // isso mudou, as linhas voltam e o bloco atual fica no mesmo lugar (o bloco antigo de "antes" sai).
+    const { tirarEspacamento } = globalThis.ExtensaoIFTO.espacamentoDocumento
+    const lido = await rodar(globalThis.ExtensaoIFTO.editorLer)
+    const atual = lido.ok && lido.secoes.find(outra => outra.nome === recado.secao)
+    if (atual && tirarEspacamento(atual.html) === tirarEspacamento(recado.depois)) {
+      const semBloco = tirarEspacamento(recado.antes)
+      const onde = atual.html.length - tirarEspacamento(atual.html).length ? atual.html.search(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?extensao-ifto: espacamento/i) : -1
+      const bloco = onde < 0 ? '' : atual.html.slice(onde, onde + atual.html.length - tirarEspacamento(atual.html).length)
+      const antesDoBloco = onde < 0 ? '' : atual.html.slice(0, onde)
+      const novo = !bloco ? semBloco : semBloco.startsWith(antesDoBloco) ? antesDoBloco + bloco + semBloco.slice(antesDoBloco.length) : bloco + semBloco
+      console.log('Extensão IFTO: desfazer as linhas do cabeçalho: só o espaçamento automático mudou o cabeçalho; desfaço mantendo o espaçamento.')
+      gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: novo }, { [recado.secao]: atual.html }])
+    }
+  }
   if (gravado.mudou) return { ok: false, erro: 'O cabeçalho foi alterado depois. Use Ctrl+Z ou feche o editor sem salvar.' }
   return gravado
 }

@@ -2,6 +2,7 @@
 // faria. Saiu de documentos-pagamento.js na v0.10.0 para servir também ao SICAF automático.
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  const navegador = globalThis.browser || globalThis.chrome
   const { montarCorpo, trocarCampos } = ExtensaoIFTO.documentosPagamento
 
   // v0.27.1 (spec base-e-sei, etapa 3): o SEI pode estar lento ou fora do ar: tempo limite em cada pedido
@@ -24,9 +25,10 @@
   }
 
   // O SEI responde em ISO-8859-1: lê os bytes e decodifica (o .text() leria como UTF-8).
-  async function pedir (endereco, corpo) {
+  async function pedir (endereco, corpo, cache = 'default') {
     const resposta = await responder(endereco, {
       method: corpo ? 'POST' : 'GET',
+      cache,
       headers: corpo ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
       body: corpo || undefined
     })
@@ -154,8 +156,9 @@
       const { tipo, nomeArvore, arquivo, data, emBranco: existente } = itens[posicao]
       aoAvancar(posicao)
       if (existente) {
-        await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
-        salvos.push({ id: existente.id })
+        const doSei = await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
+        // v0.43.2: com o link que o SEI devolve ao salvar, a árvore já abre neste documento (como no SEI).
+        salvos.push(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: existente.id })
         incluidos.push(tipo)
         continue
       }
@@ -216,6 +219,9 @@
     }
     const resposta = await enviar(formulario, pagina.endereco, novos)
     if (formularioDoExterno(resposta)) throw new Error(regras.mensagemDoSei(resposta.html) || regras.alertaNovo(resposta.html, pagina.html) || `O SEI não salvou o ${tipo} ${existente.sei}.`)
+    const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    console.log('Extensão IFTO: documento', existente.sei || existente.id, 'alterado; link da árvore na resposta do SEI:', doSei ? 'documento ' + doSei.id : 'nenhum')
+    return doSei
   }
 
   // v0.32.0: arquivo solto na página de um documento externo em branco: só anexa (tipo, data, acesso e nome
@@ -246,11 +252,13 @@
   function arvoreAberta () {
     let documentoDaArvore
     try { documentoDaArvore = document.getElementById('ifrArvore').contentDocument } catch (erro) { return null }
-    if (!documentoDaArvore) return null
-    const texto = [...documentoDaArvore.scripts].map(script => script.textContent).join('\n')
-    const lida = ExtensaoIFTO.sei.lerArvore(texto)
-    lida.linkIncluir = (/<a href="(controlador\.php\?acao=documento_escolher_tipo[^"]*)"/.exec(texto) || [])[1] || null
-    return lida.idProcesso ? lida : null
+    return lerDocumentoDaArvore(documentoDaArvore, documentoDaArvore?.URL)
+  }
+  const lerDocumentoDaArvore = (...partes) => ExtensaoIFTO.sei.lerDocumentoDaArvore(...partes)
+  async function lerArvoreAtual (lida) {
+    const { html } = await pedir(lida.enderecoArvore, null, 'no-store')
+    const atual = lerDocumentoDaArvore(lerHtml(html), lida.enderecoArvore)
+    return atual?.idProcesso === lida.idProcesso ? atual : null
   }
   function recarregarArvore () {
     const quadro = document.getElementById('ifrArvore')
@@ -260,7 +268,7 @@
   // v0.36.1: depois de incluir, mostra a árvore nova e abre o primeiro documento incluído, para a pessoa conferir
   // sem procurar na árvore. O link do SEI já abre a pasta e escolhe o documento; se a página dele não abrir à
   // direita, clica no nome na árvore (espera o SEI terminar a escolha que ele mesmo faz, 300 ms depois).
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   async function abrirIncluido (lida, salvos) {
     const quadro = document.getElementById('ifrArvore')
     let velha = null
@@ -268,7 +276,7 @@
     const antes = lida.documentos.map(doc => doc.id)
     // O link com um documento que já existia não serve (só o de um documento novo). Se o do primeiro não veio,
     // procura na árvore nova o que não existia antes.
-    const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) ? null : salvo)
+    const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) && !salvo.alterado ? null : salvo)
     const conhecidos = certos.every(Boolean) ? certos : certos.slice(0, 1).filter(Boolean)
     const primeiro = ExtensaoIFTO.sei.primeiroIncluido(conhecidos, antes, [])
     // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
@@ -303,13 +311,21 @@
       // v0.43.0 (usuário, 04/12/2026: o IC posto no Anexo em branco de uma pasta fechada não abria): o SEI só põe na
       // árvore os documentos de uma pasta fechada quando ela é aberta; abre a pasta (o mesmo clique da pessoa) e espera.
       if (!link) link = await abrirPastaDoDocumento(quadro, alvo.id)
-      if (link) { link.scrollIntoView({ block: 'nearest' }); link.click() }
+      if (link) { rolarSoNaVertical(link); link.click() }
       console.log('Extensão IFTO: abrir o documento incluído:', alvo.id, link ? 'aberto pelo link da árvore' + (link.offsetParent ? '' : ' (o link estava escondido)') : 'não encontrei o link dele na árvore nem nas pastas')
       return
     }
   }
 
   // Abre a pasta fechada que tem o documento (Pastas[n]['protocolos'] do script da árvore) e espera o link dele (até 15 s).
+  // v0.43.2 (usuário, 05/12/2026): scrollIntoView também rolava a árvore para o lado (nome longo) e escondia as pastas;
+  // guarda a posição horizontal de cada parte que rola e a devolve depois.
+  function rolarSoNaVertical (elemento) {
+    const rolam = []
+    for (let atual = elemento.parentElement; atual; atual = atual.parentElement) rolam.push([atual, atual.scrollLeft])
+    elemento.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    for (const [atual, esquerda] of rolam) if (atual.scrollLeft !== esquerda) atual.scrollLeft = esquerda
+  }
   async function abrirPastaDoDocumento (quadro, idDocumento) {
     const arvore = quadro.contentDocument
     if (!arvore) return null
@@ -318,7 +334,13 @@
     const pasta = numero && arvore.getElementById('anchorPASTA' + numero)
     console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na árvore aberta;', numero ? 'está na pasta ' + numero + (pasta ? ', que vou abrir' : ', mas não encontrei o link dela') : 'não encontrei a pasta dele', JSON.stringify({ pastas: Object.keys(pastas).length }))
     if (!pasta) return null
-    pasta.click()
+    // v0.43.2 (teste no navegador T427): no Chrome o clique no link "javascript:" da pasta é bloqueado; o fundo chama
+    // a função do SEI na página. No Firefox o clique funciona.
+    if (navegador.runtime.getURL('').startsWith('moz-extension:')) pasta.click()
+    else {
+      const resposta = await navegador.runtime.sendMessage({ tipo: 'abrirPastaSei', pasta: 'PASTA' + numero }).catch(erro => ({ erro: erro.message }))
+      console.log('Extensão IFTO: abrir o documento incluído: pedi ao SEI para abrir a pasta', numero, JSON.stringify(resposta))
+    }
     const fim = Date.now() + 15000
     while (Date.now() < fim) {
       await esperar(300)
@@ -472,5 +494,5 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules (steps by hand) · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** draft, to continue after `instrumento-cobranca.md`; waiting for the pages
+- **Status:** done (05/12/2026 check): covered by `feitas/instrumento-cobranca-preencher.md` stages 4d1–4d3 (v0.45.0) and `feitas/unidade-descentralizada-ic.md` (v0.43.0); rules in `docs/regras/contratos-empenho-material.md`. Kept as history.
 - **Requested on:** 24/11/2026 · **Deadline or priority:** after `instrumento-cobranca.md`
 - **Planned version:** next middle number when stage 1 is coded
 
@@ -18,10 +18,10 @@ Materials invoices without a contract: before the Instrumento de Cobrança (IC),
 
 - [x] D1 – Own spec, after the IC for contracts with a known ID (24/11/2026); until then the in-extension help explains the steps by hand.
 - [x] D2 – How far: the extension searches alone and says which case it is; every change on the site only after the user's confirmation.
-- [ ] D3 – How to tell the Campus Palmas NE from the NEs with the same number of other units under the same UASG: which column or field? Depends on the pages.
-- [ ] D4 – After finding or creating it, save NE + ID automatically as a link (`instrumento-cobranca.md`, D20)? Suggestion: yes, shown to the user.
-- [ ] D5 – Remove-and-redo case: how many seconds to wait, and how to see that the site has registered it. Depends on the pages.
-- [ ] D6 – Who may do each step (does the CGOC user have access to the orçamento module)? To ask.
+- [x] D3 – Answered by F25: keep only the minuta with Unidade Emitente 158336 and the invoice CNPJ.
+- [x] D4 – Answered by D40: the create page shows "Salvar este contrato para o processo?"; the person confirms.
+- [x] D5 – Answered by F23: the extension explains and highlights "Remover" and "Definir substitutivo"; the person clicks both, so no waiting time is needed.
+- [x] D6 – Answered by F26: everyone in the CGOC can use Minutas de empenho.
 
 ## 4. Decided rules (steps by hand)
 

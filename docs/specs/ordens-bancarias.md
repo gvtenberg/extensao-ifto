@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–4 coded (v0.43.0, round `rodada/v0.43.0`, 04/12/2026); next: the user runs the critical test T439, then stage 5 (first save the process page with "Concluir Processo" as evidence)
+- **Status:** stages 1–4 and the per-process actions of stage 5 coded. T439 and T455–T457 are pending local checks. Bulk conclusion, automatic inclusion and tree drag remain pending.
 - **Requested on:** 04/12/2026 · **Deadline or priority:** first feature for Finance (CEF)
-- **Planned version:** next free middle number at stage 1 (master is 0.42.0; local rounds already use up to v0.47.x: check `git branch --list 'rodada/*'`)
+- **Planned version:** next free middle number at stage 1 (master is 0.42.0; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups: check `git branch --list 'rodada/*'`)
 
 ## 1. Goal (what for)
 
@@ -12,7 +12,7 @@ Finance (unit `CEF/DAP/PAL/REI/IFTO`, Coordenação de Execução Financeira) pr
 
 ## 2. Out of scope
 
-- Reopening or sending processes; signing; any other document type.
+- Sending processes, signing and other document types.
 - Reading the OB from SIAFI directly (the person still prints the PDF).
 - Scanned PDFs (image only): "Não consegui ler este PDF" (reason in the console).
 - The financeiro module of Contratos.gov.br (separate idea in `ideias-plano.md`).
@@ -34,7 +34,7 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 - **D6 Same OB twice** ("… LTDA.pdf" and "… LTDA (2).pdf"): the copy stays listed, unchecked (user); every OB has a checkbox.
 
 **Checking each process (before writing)**
-- **D7 Process open in the unit:** the SEI only allows adding a document or attaching a file to a blank one while the process is open in the current unit (user, 04/12/2026: a blank document in a process concluded in the unit cannot get its file until the process is reopened). Open = the process node of the tree has the action "Incluir Documento" (closed shows only "Consultar Processo"). Not found or not open: not sent, red line "O processo não está aberto nesta unidade"; the others go normally. The extension never reopens a process.
+- **D7 Process open in the unit:** the SEI only allows adding a document or attaching a file to a blank one while the process is open in the current unit (user, 04/12/2026: a blank document in a process concluded in the unit cannot get its file until the process is reopened). Open = the process node of the tree has the action "Incluir Documento" (closed shows only "Consultar Processo"). When closed, show “O processo não está aberto nesta unidade” and “Reabrir processo”. A reopen requires the person’s confirmation and an action supplied by SEI. The stop is checked again after the person reopens it in SEI.
 - **D8 Blank document:** a blank "Ordem Bancária" (icon `documento_sem_conteudo`) whose tree name has the **same NF number** (only digits compared, leading zeros ignored). Without NF: a blank whose name has the same installment ("11ª PARCELA" or "PARCELA 11"), else the same OB number, else a new document. Closed folders read too (`menuDocumento.arvoreCompleta`). It must have "Consultar/Alterar Documento Externo" in its tree actions **and** have been created by the current unit: the SEI attaches only to blank documents of the same unit, but with the process open in both units the tree shows "Consultar/Alterar" to the other unit too (saved pages, 04/12/2026), so the tree is not enough. Check: open its Alterar page (read only, GET) and compare `hdnIdUnidadeGeradoraProtocolo` (creating unit, e.g. 110000228) with `infra_unidade_atual` (current unit, e.g. 110000225 in CGOC). If the SEI still refuses the save, the line shows the SEI's message.
 - **D9 Blank of another unit:** create a new one and warn "O documento vazio 3400572 foi criado por outra unidade; criei um novo. Peça à unidade que o criou para excluí-lo."
 - **D10 Two usable blanks with the same NF:** use the first in the tree, with a warning.
@@ -42,9 +42,9 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 
 **Writing**
 - **D12 Blank found:** only the file is added, the blank's name, date and fields are kept (`seiPedidos.anexarAoExterno` › `alterarExterno`). **No blank:** new external document (`seiPedidos.incluirExternos`): type "Ordem Bancária", date **today**, **no Número**, Nato-digital, Público, tree name from D5.
-- **D13 Confirm mode (default, setting "Incluir sem pedir confirmação" off):** **one stop per OB** (two OBs of one process = two stops). The extension opens the stop's process in the SEI page (quick search, as `lista-assinaturas.js`; state kept so the window survives the reload) and the window shows the OB data (company, NF, OB, value, tree name editable, blank found / will create / warnings) with "Incluir", "Pular", Anterior/Próximo. After "Incluir" it **stays** on the process showing the new document, with "Concluir processo e ir para o próximo" (when auto-conclude is off) and "Próximo".
+- **D13 Confirm mode (default, setting "Incluir sem pedir confirmação" off):** **one stop per OB** (two OBs of one process = two stops). The extension opens the stop's process in the SEI page (quick search, as `lista-assinaturas.js`; state kept so the window survives the reload) and the window shows the OB data (company, NF, OB, value, tree name editable, blank found / will create / warnings) with “Anterior” on the left, the main action (“Incluir” or “Reabrir processo”) in the middle, and “Próximo” on the right. The last stop offers “Ver o resumo” in the right slot. After inclusion, the window stays on the process and shows the new document and “Próximo”.
 - **D14 Automatic mode (setting on, off by default):** the window lists every PDF with its status (D7–D11) and one click "Incluir todas" includes them without opening the processes, one at a time, with Parar (time limits as `incluirNaJanela`). Then Anterior/Próximo open each included document for viewing.
-- **D15 Concluding:** setting "Concluir os processos depois de incluir" (off by default). A process is concluded only **after its last OB** is included and only if all its OBs were included without error; before that the button says "Falta incluir a OB 670 neste processo". With the setting off: "Concluir este processo" (per stop; the click confirms) and "Concluir todos" (only the processes the extension finished; asks once "Concluir 7 processos nesta unidade?"). Concluding only closes the process in the current unit (the SEI's "Concluir Processo"). Note in the settings: after concluding, the attached file can no longer be changed.
+- **D15 Concluding:** the off-by-default setting “Concluir os processos depois de incluir” changes the last eligible action to “Incluir e concluir processo”. Conclusion runs only after each selected OB in that process has been included successfully. The separate “Concluir processo” button confirms before writing. A conclusion failure keeps the OB recorded as included. Bulk conclusion is pending.
 - **D16 Summary:** one line per PDF: "incluída no documento vazio 3412345", "criada (3412399)", "não enviada: <motivo>", "processo concluído"; each process number is a link.
 - **D17 Console:** `Extensão IFTO: Ordens Bancárias: …` lines for each step (file read, fields found, process id, open or not, blank found or why not usable, SEI answer, conclude answer, why it failed).
 - **D18 OB PDF dragged onto the tree** (user, 04/12/2026; the user already has a personal rule "OB" at the start of the file name = type "Ordem Bancária"): in the existing tree drag (`regras/sei-documentos.md`, v0.27.1), a PDF whose text is a SIAFI OB (D3) gets type "Ordem Bancária" and the tree name from the PDF (D5) instead of the file name, and the blank of the same NF is reused (D8; same unit and open-process checks, D7). OB of another process: warning on the line "Esta OB é do processo 23236.…" and not sent unless the person confirms. Other files: unchanged.
@@ -53,7 +53,7 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 
 - Sites and pages: `sei.ifto.edu.br` only. Writes to SEI: external documents and "Concluir Processo", in the processes listed, after the person's click (confirm mode) or the settings they turned on (automatic).
 - Data read: the PDFs (in the browser, `pdfTexto`); SEI quick search (number → process) and the process tree.
-- Extension screens: bar button, window (list, files, drag, editable names, Incluir/Pular/Anterior/Próximo, Concluir este/todos, Parar, summary); options page: the unit setting (D2) and the two on/off settings (D14, D15).
+- Extension screens: bar button, window (list, files, drag, editable names, Incluir/Anterior/Próximo, Concluir este/todos, Parar, summary); options page: the unit setting (D2) and the two on/off settings (D14, D15).
 - Likely code files: `comum/ordem-bancaria.js` (pure rules), `sites/sei/ordem-bancaria.js` (button, window, SEI steps), `comum/sei.js` (`UNIDADE_CEF`), options page, `manifest.json`, `testes/`. Reuse: `pdf-texto.js`, `sicaf-janela.js`, `janela-movel.js`, `barra-extensao.js`, `sei-pedidos.js` (`incluirExternos`, `anexarAoExterno`, `incluirNaJanela`), `menu-documento` (`arvoreCompleta`), `lista-assinaturas.js` (quick search, Anterior/Próximo, saved state), the unit-setting code of `compras-ifto`/`formatacaoAgu`.
 
 ## 6. Stages
@@ -62,8 +62,7 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 - [x] Stage 2 – Settings (D2, D14, D15 switches only), bar button and window (D1): add PDFs, read them, list process / OB / tree name / warnings. Read only. Test: CEF, the 11 sample PDFs.
 - [x] Stage 3 – Confirm mode, read only part: open each OB's process (quick search, saved state, Anterior/Próximo/Pular), check D7–D11 and show it. Test: process with a CEF blank, with another unit's blank, not open in the unit.
 - [x] Stage 4 – Confirm mode writing: "Incluir" (D12), stay to check, D11 question, summary (D16), console (D17). **Critical test** (first real write).
-- [ ] Stage 5 – Concluding (D15): buttons and auto-conclude. Before coding, save the process page with "Concluir Processo" (evidence of the SEI request). Critical test.
-- [ ] Stage 6 – Automatic mode (D14): "Incluir todas" without opening processes, Parar, then Anterior/Próximo viewer.
+- [ ] Stages 5–6 – Concluding (D15) and automatic mode (D14): **re-planned on 05/12/2026** in `ordens-bancarias-conclusao.md` (its rules replace D14, D15 and the D11 question).
 - [ ] Stage 7 – OB PDF dragged onto the tree (D18), reusing stages 1 and 4. Test: drag an OB PDF onto a process with a CEF blank of the same NF.
 
 ## 7. Manual tests

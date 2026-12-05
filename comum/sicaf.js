@@ -1,7 +1,7 @@
 // v0.10.0: SICAF automático (spec sicaf-automatico): regras sem depender da página (testáveis no computador).
 (function (raiz) {
   // v0.17.0: nomeNaArvore passou para comum/sei.js (vale para todo documento externo do SEI).
-  const { ligadaNaUnidade, nomeNaArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { ligadaNaUnidade, nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
 
   // "automatica": notas sem SICAF só na CGOC; "sempre": botão "Incluir SICAF" em qualquer unidade; "desligada".
@@ -152,6 +152,9 @@
   // v0.37.0 (usuário, 26/11/2026): Fatura também precisa de SICAF e Simples Nacional, igual à nota fiscal.
   // v0.45.0 (F15): "Ateste Fatura Materiais" = nota de material, paga por um contrato do tipo Empenho.
   const atesteDeMaterial = rotulo => /\bmateria/i.test(String(rotulo || ''))
+  // v0.43.2 (usuário, 04/12/2026, processo 23236.021489/2026-32): processo do tipo "Gestão de Contrato: Processo de
+  // Pagamento" = as notas (também as de material) são de um contrato: o Contratos.gov.br procura pelo CNPJ, não pelo empenho.
+  const processoDeContrato = tipoProcesso => /^GESTAO DE CONTRATO\s*:\s*PROCESSO DE PAGAMENTO\b/.test(normalizar(tipoProcesso))
   function tipoNaArvore (rotulo) {
     const r = normalizar(rotulo)
     if (/^(NOTA FISCAL|NF-?E?\b|NFS-?E\b|DANFE\b|FATURA\b)/.test(r)) return 'nota'
@@ -363,7 +366,7 @@
     const sicafsComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'sicaf' && doc.temArquivo)
     const consultasComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'consulta' && doc.temArquivo)
     const anexosComArquivo = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && doc.temArquivo)
-    const anexosSemPdf = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim()))
+    const anexosSemPdf = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && vazioComNome(doc))
     const notas = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && doc.temArquivo).map(doc => {
       const { numero, fornecedor } = lerRotuloDaNota(doc.rotulo)
       const sei = numeroSei(doc.rotulo)
@@ -374,16 +377,17 @@
       // v0.40.0 (etapa 2 do Instrumento de Cobrança): número com o ano ("2026-1238" e "2026 1238" = 1238).
       const numeroIc = numeroDoIc(doc.rotulo)
       const doNumero = anexo => {
-        const doAnexo = numeroDoIc(String(anexo.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF'))
+        const doAnexo = numeroDoAnexo(anexo)
         return doAnexo && numeroIc ? doAnexo === numeroIc : false
       }
       const anexoFeito = anexosComArquivo.some(doNumero)
       // D42: Anexo com o nome desta nota e sem o PDF (muitos processos têm): recebe o PDF do Instrumento.
-      const anexoSemPdf = anexoFeito ? null : anexosSemPdf.find(doNumero) || null
+      // v0.43.2: sem Anexo com o número, o Anexo vazio sem número do trecho (anexoSemNumero).
+      const anexoSemPdf = anexoFeito ? null : anexosSemPdf.find(doNumero) || anexoSemNumero(trecho, doc)
       // v0.41.2 (fatura 5971, 03/12/2026): nome na árvore sem número nem empresa (ex.: "Fatura"): vale o do ateste,
       // quando ele traz uma nota só; antes aparecia "Nota ? – fornecedor".
       const doAteste = ateste && ateste.notas.length === 1 ? semZerosIc(ateste.notas[0]) : ''
-      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, pasta: doc.pasta || '', sei, numero: numero || doAteste || null, numeroIc: numeroIc || doAteste, fornecedor: fornecedor || (ateste && ateste.empresa) || '', ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
+      return { id: doc.id, rotulo: doc.rotulo, link: doc.link, pasta: doc.pasta || '', sei, numero: numero || doAteste || numeroIc || null, numeroIc: numeroIc || doAteste, fornecedor: fornecedor || (ateste && ateste.empresa) || '', ateste, cnpj: ateste ? ateste.cnpj : null, anexoFeito, anexoSemPdf }
     })
     const cnpjsComSicaf = new Set(sicafsComArquivo.flatMap(doc => cnpjsDosSicafs[doc.id] || []))
     const raizesComConsulta = new Set(consultasComArquivo.flatMap(doc => (cnpjsDasConsultas[doc.id] || []).map(raizDoCnpj)))
@@ -428,8 +432,13 @@
   // empresa ("Anexo Instrumento de Cobrança NF nº 9584 Manutenção"). Só fica de fora quando o nome do Anexo
   // parece outra empresa: está todo em maiúsculas (como os nomes de empresa) ou lembra uma empresa da árvore
   // (Sicaf, Consulta ou nota de outro fornecedor). Serviço em letras comuns ("Apoio Adm") vale pelo número.
-  function anexosDaNota (documentos, numeroIc, fornecedor = '') {
-    const doAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')
+  // Número da nota no nome do Anexo ("Anexo Instrumento de Cobrança NF nº 63 …" → "63"); v0.43.2: uma regra só.
+  const rotuloDoAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')
+  const numeroDoAnexo = doc => numeroDoIc(rotuloDoAnexo(doc))
+  // Documento externo sem PDF e com nome (o sem nome, "Anexo (3385629)", é de aproveitarEmBranco); v0.43.2: uma regra só.
+  const vazioComNome = doc => !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim())
+  // v0.43.2: docDaNota = a nota na árvore (para o Anexo sem número, ver anexoSemNumero); sem ela, a única nota com o número.
+  function anexosDaNota (documentos, numeroIc, fornecedor = '', docDaNota = null) {
     const semSei = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
     const empresasDaArvore = (documentos || []).map(doc => {
       const tipo = tipoNaArvore(doc.rotulo)
@@ -438,17 +447,54 @@
       if (tipo === 'nota') { const nome = lerRotuloDaNota(doc.rotulo).fornecedor; return /\d/.test(nome) ? '' : nome }
       return ''
     }).filter(nome => nome && !(fornecedor && nomesParecidos(nome, fornecedor)))
+    // v0.43.2 (usuário, 05/12/2026, processo 23236.021490/2026-67): o Anexo pode trazer o nome que está na própria nota
+    // ("NF nº 4 AGRIC. FAMILIAR DO" e "Nota fiscal No. 4 AGRIC. FAMILIAR DO ENT.") e o ateste outro ("ASSOCIACAO DOS
+    // PRODUTORES RURAIS"): o nome da nota também vale.
+    const comONumero = numeroIc ? (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && numeroDoIc(doc.rotulo) === numeroIc) : []
+    const notaNaArvore = docDaNota || (comONumero.length === 1 ? comONumero[0] : null)
+    const nomeDaNota = notaNaArvore ? lerRotuloDaNota(notaNaArvore.rotulo).fornecedor : ''
     const mesmaEmpresa = doc => {
-      const nome = lerRotuloDaNota(doAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
+      const nome = lerRotuloDaNota(rotuloDoAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
       if (!nome || !fornecedor || nomesParecidos(nome, fornecedor)) return true
+      if (nomeDaNota && !/\d/.test(nomeDaNota) && nomesParecidos(nome, nomeDaNota)) return true
       const pareceEmpresa = !/[a-zà-ÿ]/.test(nome) || empresasDaArvore.some(outra => nomesParecidos(nome, outra))
       return !pareceEmpresa
     }
     const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
-      numeroDoIc(doAnexo(doc)) === numeroIc && mesmaEmpresa(doc))
+      numeroDoAnexo(doc) === numeroIc && mesmaEmpresa(doc))
     const anexoFeito = anexos.some(doc => doc.temArquivo)
-    const anexoSemPdf = anexoFeito ? null : anexos.find(doc => !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim())) || null
+    let anexoSemPdf = anexoFeito ? null : anexos.find(vazioComNome) || null
+    if (!anexoFeito && !anexoSemPdf && numeroIc) {
+      anexoSemPdf = anexoSemNumero(documentos, notaNaArvore)
+    }
     return { anexoFeito, anexoSemPdf }
+  }
+  // v0.43.2 (usuário, 04/12/2026, processo 23236.021489/2026-32): Anexo do Instrumento de Cobrança criado vazio e sem o
+  // número da nota ("Anexo Instrumento de Cobrança NF nº ?"). Vale para as notas do mesmo trecho (entre a Folha de
+  // Encaminhamento de antes e a próxima) que não têm Anexo com o número delas, na ordem da árvore: cada nota fica com o
+  // primeiro desses Anexos que vem depois dela e ainda está livre. A janela mostra o número SEI dele e a pessoa confere.
+  const ehAnexoIcSemNumero = doc => tipoNaArvore(doc.rotulo) === 'anexo' && vazioComNome(doc) && /INSTRUMENTO DE COBRANCA|\bNF\b|\bFATURA\b/.test(normalizar(doc.rotulo)) && !numeroDoAnexo(doc)
+  function anexoSemNumero (documentos, docDaNota) {
+    const lista = documentos || []
+    const posicao = docDaNota ? lista.findIndex(doc => doc.id === docDaNota.id) : -1
+    if (posicao < 0) return null
+    const ehFolha = doc => tipoNaArvore(doc.rotulo) === 'folha'
+    let inicio = posicao
+    while (inicio > 0 && !ehFolha(lista[inicio - 1])) inicio--
+    let fim = posicao + 1
+    while (fim < lista.length && !ehFolha(lista[fim])) fim++
+    const comAnexoNumerado = numero => numero && lista.some(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroDoAnexo(doc) === numero)
+    const esperando = []
+    for (let i = inicio; i < fim; i++) {
+      const doc = lista[i]
+      if (tipoNaArvore(doc.rotulo) === 'nota' && !comAnexoNumerado(numeroDoIc(doc.rotulo))) esperando.push(doc)
+      else if (ehAnexoIcSemNumero(doc) && esperando.length) {
+        const nota = esperando.shift()
+        // semNumero: ao receber o PDF, o Anexo ganha o nome com o número da nota (documentosParaIncluir).
+        if (nota.id === docDaNota.id) return { ...doc, semNumero: true }
+      }
+    }
+    return null
   }
   // Nota no formato da janela das notas (buscarIcs e documentosParaIncluir usam os mesmos campos).
   function notaDaArvore (documentos, doc, ateste = null) {
@@ -457,7 +503,10 @@
     // v0.40.0 (revisão): empresa para comparar com o Anexo: a do ateste; senão o nome da nota, só se parecer empresa
     // (NFS-e: "Outubro/2026" é mês, não empresa; com número = ignora e vale só o número da nota).
     const empresa = (ateste && ateste.empresa) || (/\d/.test(fornecedor) ? '' : fornecedor)
-    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero, numeroIc, fornecedor, ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc, empresa) }
+    // v0.43.2 (processo 23236.021489/2026-32): "Nota Fiscal AGROINDUSTRIAIS n.000.007.600" (empresa antes do número)
+    // não dava o número nem a empresa, e o Anexo novo saía "NF nº ?": vale o número do Instrumento e a empresa do ateste.
+    const doAteste = ateste && (ateste.notas || []).length === 1 ? semZerosIc(ateste.notas[0]) : ''
+    return { id: doc.id, rotulo: doc.rotulo, link: doc.link, sei: numeroSei(doc.rotulo), numero: numero || doAteste || numeroIc || null, numeroIc, fornecedor: fornecedor || (ateste && ateste.empresa) || '', ateste, cnpj: ateste ? ateste.cnpj : null, daSelecao: true, ...anexosDaNota(documentos, numeroIc, empresa, doc) }
   }
   // D8, D12: onde o CNPJ foi selecionado. Ateste: as notas dessa empresa no ateste ("Número da nota fiscal:
   // 3.626 (3384844)": número e número SEI) e o nome da empresa; nota: ela mesma e o nome dela na árvore; outro
@@ -514,7 +563,7 @@
         const outraEmpresa = Boolean(nomeAntes && !/\d/.test(nomeAntes) && item.empresa && !nomesParecidos(nomeAntes, item.empresa))
         if (daEmpresa.length === 1 && item.notas.length === 1 && antes && !outraEmpresa && !notas.some(outra => outra.id === antes.id)) {
           const numeroIc = semZerosIc(numero)
-          notas.push({ ...notaDaArvore(documentos, antes, item), numero: numeroIc, numeroIc, nomeComOutroNumero: antes.rotulo, ...anexosDaNota(documentos, numeroIc, item.empresa) })
+          notas.push({ ...notaDaArvore(documentos, antes, item), numero: numeroIc, numeroIc, nomeComOutroNumero: antes.rotulo, ...anexosDaNota(documentos, numeroIc, item.empresa, antes) })
           return
         }
         // Nota que não está na árvore: o Anexo novo usa o número e o nome da empresa do ateste.
@@ -756,7 +805,6 @@
 
   // Nome do PDF como o SICAF dá (decisão D5): consultarSituacaoFornecedor_<CNPJ>_<aaaa-mm-dd>.pdf
   function nomeDoArquivo (cnpj, agora = new Date()) {
-    const dois = n => String(n).padStart(2, '0')
     return `consultarSituacaoFornecedor_${soDigitos(cnpj)}_${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.pdf`
   }
 
@@ -822,7 +870,7 @@
       // v0.40.0 (D42): Anexo da nota já no processo, com nome e sem PDF, ocupa o lugar (não cria outro); só recebe
       // o PDF do Instrumento de Cobrança (nota.ic), mantendo o nome que tem.
       const anexosDe = () => (fornecedor.notas || []).filter(nota => !nota.anexoFeito && (!nota.anexoSemPdf || (nota.ic && nota.anexoSemPdf.linkAlterar))).map(nota => nota.anexoSemPdf
-        ? { tipo: 'Anexo', nomeArvore: '', cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id, anexoDoProcesso: nota.anexoSemPdf }
+        ? { tipo: 'Anexo', nomeArvore: nota.anexoSemPdf.semNumero && nota.numero ? nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo) : '', cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id, anexoDoProcesso: nota.anexoSemPdf }
         : { tipo: 'Anexo', nomeArvore: nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo), cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id })
       // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): com o PDF do TCU (temTcu), entra com ele.
       const tcuDe = () => ({ tipo: 'Consulta', tcu: true, nomeArvore: nomeDoTcu(fornecedor.nomeNoTcu || fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome), cnpj: fornecedor.cnpj, semPdf: !fornecedor.temTcu })
@@ -911,6 +959,39 @@
     })
   }
 
+  // Nome de cada documento na janela de inclusão (sicaf e instrumento-cobranca usam o mesmo; v0.43.2: veio de lá).
+  // Anexo que já está no processo: o nome dele na árvore; com nome novo (Anexo vazio sem número), o nome novo.
+  const nomeDoItem = item => item.anexoDoProcesso && !item.nomeArvore ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+
+  // v0.43.2 (usuário, 04/12/2026): na janela do CNPJ, antes da busca, para onde vai o PDF de cada documento marcado:
+  // documento vazio que já está no processo ou documento externo novo. Mesmas regras da inclusão (documentosParaIncluir,
+  // doFornecedor e aproveitarEmBranco), supondo que cada site devolve o PDF; sem abrir PDFs, o Sicaf e a Consulta vazios
+  // da empresa são achados pelo nome. selecao: { cnpj, nome, notas }. Devolve { sicaf, simples, tcu, ic } com
+  // { vazio: 'número SEI' } ou { novo: true }; ic: { [id da nota]: { vazio } | { novo } | { jaTem } }.
+  function destinosNoProcesso (documentos, selecao, marcados = ['sicaf', 'simples', 'tcu', 'ic']) {
+    const lista = documentos || []
+    const notas = (selecao.notas || []).map(nota => ({ ...nota, ic: true }))
+    const fornecedor = { cnpj: selecao.cnpj, nome: selecao.nome || '', notas: notas.filter(nota => !nota.anexoFeito), temPdf: true, temSimples: true, temTcu: true }
+    const nomeados = semPdfNomeados(lista)
+    fornecedor.sicafSemPdf = doFornecedor(nomeados, 'sicaf', fornecedor)
+    fornecedor.consultaSemPdf = doFornecedor(nomeados, 'consulta', fornecedor)
+    const oQue = { sicaf: marcados.includes('sicaf'), simples: marcados.includes('simples'), tcu: marcados.includes('tcu'), anexo: marcados.includes('ic'), ordem: true }
+    const itens = documentosParaIncluir([fornecedor], oQue).map(item => ({
+      ...item,
+      semPdfDoProcesso: item.tipo === 'Sicaf' ? fornecedor.sicafSemPdf : item.tipo === 'Consulta' && !item.tcu ? fornecedor.consultaSemPdf : null
+    }))
+    const destino = item => item && item.emBranco ? { vazio: item.emBranco.sei || '' } : { novo: true }
+    const comDestino = aproveitarEmBranco(itens, lista)
+    const ic = {}
+    for (const nota of notas) ic[nota.id] = nota.anexoFeito ? { jaTem: true } : destino(comDestino.find(item => item.tipo === 'Anexo' && item.notaId === nota.id))
+    return {
+      sicaf: destino(comDestino.find(item => item.tipo === 'Sicaf')),
+      simples: destino(comDestino.find(item => item.tipo === 'Consulta' && !item.tcu)),
+      tcu: destino(comDestino.find(item => item.tipo === 'Consulta' && item.tcu)),
+      ic
+    }
+  }
+
   // Envio do arquivo ao SEI ("Anexar Arquivo..."): o SEI responde "nome_upload#nome#tipo#tamanho#data_hora#"
   // (InfraUpload.js do SEI 5.0.4) ou "ERRO#mensagem".
   function lerRespostaDoUpload (texto) {
@@ -943,7 +1024,6 @@
   }
   // Linha do campo escondido hdnAnexos (infraTabelaDinamica: colunas separadas por "±").
   function linhaDoAnexo (upload, { idUsuario, sigla }) {
-    const escapar = valor => String(valor).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     return [upload.nomeUpload, upload.nome, upload.dataHora, upload.tamanho, formatarTamanho(upload.tamanho), idUsuario, sigla].map(escapar).join('±')
   }
 
@@ -1047,10 +1127,10 @@
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
     normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
-    nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
+    nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

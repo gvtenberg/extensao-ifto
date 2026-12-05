@@ -512,17 +512,18 @@
   function CSS () {
     return `
       :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
-      .painel { position: fixed; z-index: 1000; width: 300px; max-width: calc(100vw - 16px);
+      .painel { position: fixed; z-index: 1000; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+        box-sizing: border-box; display: flex; flex-direction: column;
         background: var(--cartao); color: var(--texto); border: 1px solid var(--marca); border-radius: 8px;
         box-shadow: 0 6px 20px rgba(0,0,0,.2); font: 13px/1.4 system-ui, sans-serif; }
       .painel.fechado { display: none; }
       .marca { flex: none; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
-      .cabecalho { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--cartao);
+      .cabecalho { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--cartao);
         border-bottom: 1px solid var(--linha); border-radius: 8px 8px 0 0; cursor: move; user-select: none; }
       .cabecalho strong { font-size: 14px; font-weight: 600; }
       .espaco { flex: 1; }
       .contador { font-weight: 700; font-size: 14px; }
-      .corpo { padding: 8px 10px 10px; display: grid; gap: 8px; }
+      .corpo { min-height: 0; overflow-y: auto; padding: 8px 10px 10px; display: grid; gap: 8px; }
       /* v0.43.0 (usuário, 04/12/2026): texto de ajuda mais legível (antes cinza, 12 px). */
       .apoio { color: var(--texto); font-size: 13px; margin: 0; }
       .rotulo { color: var(--texto-2); }

@@ -1,7 +1,7 @@
 // v0.40.0 (spec instrumento-cobranca, etapa 1): regras do Instrumento de Cobrança no Contratos.gov.br, sem página.
 // Cada contrato salvo liga o processo de pagamento do SEI ao ID do contrato no site (D23, D40).
 (function (raiz) {
-  const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
+  const { formatarProcesso, soDigitos } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // Acesso opcional, pedido só a quem liga a função nas configurações.
   // v0.40.0 (etapa 2): também contratos.comprasnet.gov.br, onde fica a entrada (login) do site.
@@ -17,7 +17,12 @@
   // Recados guardados pelo SEI para as telas do Contratos.gov.br; "parar o fluxo" apaga todos (também o fundo apaga as tarefas).
   const CHAVES_PENDENTES_IC = ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']
 
-  const soDigitos = texto => String(texto || '').replace(/\D/g, '')
+  // v0.43.2 (refactor): renova o recado "icProcessoPendente" (mais tempo de validade e as mudanças pedidas), só se ele
+  // ainda existir; usado pela lista de contratos e pelas minutas de empenho (antes, uma cópia em cada página).
+  async function renovarPendente (navegador, mudanca = {}) {
+    const { icProcessoPendente: atual } = await navegador.storage.local.get('icProcessoPendente')
+    if (atual) await navegador.storage.local.set({ icProcessoPendente: { ...atual, ...mudanca, quando: Date.now() } })
+  }
   const processoValido = texto => soDigitos(texto).length === 17
   const mesmoProcesso = (a, b) => processoValido(a) && soDigitos(a) === soDigitos(b)
 
@@ -448,7 +453,8 @@
     if (numero) achado.numero = semZeros(numero[1])
     const emissao = valorPerto(itens, ROTULOS_POR_POSICAO.emissao, FORMATOS.data)
     if (emissao) achado.emissao = emissao[1]
-    const valor = modelo === 'nfe' ? null : valorPerto(itens, ROTULOS_POR_POSICAO.valor, FORMATOS.valor)
+    // v0.43.2 (NOTA_12.pdf): na NF-e também, mas só vale quando o texto corrido não traz o valor (lerNotaParaIc).
+    const valor = valorPerto(itens, ROTULOS_POR_POSICAO.valor, FORMATOS.valor)
     if (valor) achado.valor = valor[1]
     const referencia = valorPerto(itens, ROTULOS_POR_POSICAO.referencia, FORMATOS.mesAno)
     if (referencia) achado.referencia = { mes: Number(referencia[1]), ano: Number(referencia[2]), origem: 'periodo' }
@@ -468,7 +474,11 @@
     if (modelo === 'nfse') numero = numeroDaChaveNfse(chave)
     if (modelo === 'nfe') {
       numero = semZeros((/N[º°o]\.?\s*([\d.]{1,11})/.exec(String(texto || '')) || [])[1])
-      serie = semZeros((/S[ée]rie\s*(\d{1,3})\b/i.exec(String(texto || '')) || [])[1])
+      // v0.43.2 (usuário, 05/12/2026, NOTA_12.pdf): o DANFE pode trazer "SÉRIE : 1"; sem a série no texto, vem da
+      // chave de acesso (posições 23 a 25 das 44).
+      // v0.43.2 (NOTA_12.pdf): o pdf.js pôs o número antes do "Nº"; sem ele no texto, vem da chave (posições 26 a 34).
+      if (!numero && /^\d{44}$/.test(chave)) numero = semZeros(chave.slice(25, 34))
+      serie = semZeros((/S[ée]rie\s*:?\s*(\d{1,3})\b/i.exec(String(texto || '')) || [])[1]) || (/^\d{44}$/.test(chave) ? semZeros(chave.slice(22, 25)) : '')
     }
     if (modelo === 'fatura') numero = semZeros((/TOTAL DA FATURA\s*N[º°o]?\s*(\d+)/i.exec(String(texto || '')) || /N[º°o]\s*da\s*fatura[^0-9]{0,80}(\d{3,})/i.exec(String(texto || '')) || [])[1])
     if (posicao.numero && modelo !== 'nfse') numero = posicao.numero
@@ -854,7 +864,7 @@
     return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
   }
 
-  const api = { ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  const api = { renovarPendente, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

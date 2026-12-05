@@ -19,12 +19,18 @@ manifest.action.default_icon = PNG
 // v0.11.0: o Chrome usa um "service worker" (fundo/fundo.js carrega as regras com importScripts).
 manifest.background = { service_worker: 'fundo/fundo.js' }
 
-fs.rmSync(pasta, { recursive: true, force: true })
-fs.mkdirSync(pasta, { recursive: true })
-for (const item of ['comum', 'configuracoes', 'janela', 'sites', 'icones', 'fundo', 'bibliotecas', 'fontes', 'LICENSE']) {
-  fs.cpSync(path.join(raiz, item), path.join(pasta, item), { recursive: true })
+// Os testes no navegador (testes/navegador/) usam a mesma pasta do Chrome, montada em outro lugar.
+function montarPasta (destino) {
+  fs.rmSync(destino, { recursive: true, force: true })
+  fs.mkdirSync(destino, { recursive: true })
+  for (const item of ['comum', 'configuracoes', 'janela', 'sites', 'icones', 'fundo', 'bibliotecas', 'fontes', 'LICENSE']) {
+    fs.cpSync(path.join(raiz, item), path.join(destino, item), { recursive: true })
+  }
+  fs.writeFileSync(path.join(destino, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
 }
-fs.writeFileSync(path.join(pasta, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
+module.exports = { montarPasta }
+if (require.main !== module) return
+montarPasta(pasta)
 
 const zip = path.join(saida, nome + '.zip')
 fs.rmSync(zip, { force: true })

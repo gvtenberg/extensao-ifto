@@ -70,7 +70,7 @@ test('mesma OB em dois arquivos: a cópia fica na lista, desmarcada e com a nota
   assert.equal(lista[1].fora, true)
   assert.equal(lista[1].nota, 'Mesma OB do arquivo "OB 638.pdf". Marque se quiser enviar mesmo assim.')
   assert.deepEqual(lista.filter(ob.ehParada).map(item => item.arquivo), ['OB 638.pdf', 'OB 640.pdf'])
-  assert.equal(ob.linhaDoResumo(lista[1]), 'OB 638: não enviada: desmarcada na lista')
+  assert.deepEqual(ob.detalheDoResumo(lista[1]), { quem: 'OB 638', situacao: 'Não enviada', nota: 'Desmarcada na lista' })
   // A pessoa marcou a cópia: juntar mais arquivos depois não a desmarca de novo.
   lista[1].fora = false
   const depois = ob.semRepetidas([...lista, { arquivo: 'OB 641.pdf', dados: { ob: '2026OB000641', processo: 'P1' } }])
@@ -98,6 +98,19 @@ test('processo aberto pela ação "Incluir Documento" (D7)', () => {
   const decisao = ob.decidir(ob.candidatos(arvore(false), { nf: '1299' }), { nf: '1299' })
   assert.equal(decisao.acao, 'naoEnviar')
   assert.equal(decisao.motivo, 'O processo não está aberto nesta unidade.')
+})
+
+test('ações de incluir, reabrir e concluir vêm do nó do processo', () => {
+  const raiz = 'Nos[0] = new infraArvoreNo("PROCESSO","10",null,"x","ifrVisualizacao","23236.019425/2022-48");\n'
+  const link = acao => `controlador.php?acao=${acao}&amp;id_procedimento=10`
+  const acoes = (...nomes) => `Nos[0].acoes = '${nomes.map(nome => `<a href="${link(nome)}"><img></a>`).join('')}';\n`
+  const aberta = lerArvore(raiz + acoes('documento_escolher_tipo', 'procedimento_concluir'))
+  assert.equal(aberta.processoAberto, true)
+  assert.equal(aberta.linkConcluir, link('procedimento_concluir').replace('&amp;', '&'))
+  assert.equal(aberta.linkReabrir, '')
+  const fechada = lerArvore(raiz + acoes('procedimento_reabrir'))
+  assert.equal(fechada.processoAberto, false)
+  assert.equal(fechada.linkReabrir, link('procedimento_reabrir').replace('&amp;', '&'))
 })
 
 test('documentos em branco de mesma NF, sem zeros à esquerda; com arquivo à parte (D8, D11)', () => {
@@ -186,11 +199,11 @@ test('paradas: só OBs lidas com processo; anterior e próxima (D13) e linhas do
   assert.equal(ob.outraParada(itens, 0, 1), 2)
   assert.equal(ob.outraParada(itens, 2, 1), -1)
   assert.equal(ob.outraParada(itens, 2, -1), 0)
-  assert.deepEqual(itens.map(ob.linhaDoResumo), [
-    'OB 627: incluída no documento vazio 3412345',
-    'escaneado.pdf: não enviada: Não consegui ler este PDF.',
-    'OB 670: não enviada: O SEI não salvou. (arquivo repetido, enviado só uma vez)',
-    'OB 671: não enviada: Não encontrei o número do processo no PDF.'
+  assert.deepEqual(itens.map(ob.detalheDoResumo), [
+    { quem: 'OB 627', situacao: 'incluída no documento vazio 3412345', nota: '' },
+    { quem: 'escaneado.pdf', situacao: 'Não enviada', nota: 'Não consegui ler este PDF.' },
+    { quem: 'OB 670', situacao: 'Não enviada', nota: 'O SEI não salvou. · arquivo repetido, enviado só uma vez' },
+    { quem: 'OB 671', situacao: 'Não enviada', nota: 'Não encontrei o número do processo no PDF.' }
   ])
 })
 

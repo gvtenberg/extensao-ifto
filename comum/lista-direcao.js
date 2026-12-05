@@ -108,7 +108,7 @@
 
   // ---------- Quem assina ----------
   function diaDe (data) {
-    const dois = n => String(n).padStart(2, '0')
+    const dois = sei.doisDigitos // v0.43.2 (refactor): ajuda comum (comum/sei.js)
     return `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(data.getDate())}`
   }
   const dataEmTexto = dia => String(dia || '').split('-').reverse().join('/')

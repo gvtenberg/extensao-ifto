@@ -79,8 +79,10 @@
 
   // v0.9.2: números SEI que aparecem nos nomes da árvore do processo: "Despacho 163 (3229092)".
   function numeroDoRotulo (rotulo) {
-    const achado = /\((\d{6,9})\)\s*$/.exec(String(rotulo || '').trim())
-    return achado ? achado[1] : ''
+    // v0.43.2 (teste no navegador T44): documento feito no SEI aparece na árvore sem parênteses
+    // ("Ateste Fatura Serviços 3388648"); externo, com eles ("Nota Fiscal 123 (3388597)").
+    const achado = /(?:\((\d{6,9})\)|\s(\d{6,9}))\s*$/.exec(String(rotulo || '').trim())
+    return achado ? achado[1] || achado[2] : ''
   }
 
   // v0.9.2: troca o item de intervalo pelos documentos do processo com número entre o primeiro e o último

@@ -13,12 +13,13 @@
   const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
 
   // titulo: frase do alto; linhas: lista (pode ser vazia); rotuloNao: texto do botão que não assina.
-  // × e Esc = não assinar.
+  // Devolve 'assinar', 'nao' (botão rotuloNao) ou 'fechar' (× e Esc). v0.43.2 (pedido do usuário, 05/12/2026): o × e
+  // o Esc só fecham, sem assinar e sem abrir o editor; antes, valiam como "Não, corrigir antes".
   function perguntar (titulo, linhas, rotuloNao) {
     return new Promise(resolve => {
       let respondida = false
       const responder = resposta => { if (respondida) return; respondida = true; resolve(resposta) }
-      const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo: 'Conferir antes de assinar', estilo: ESTILO, pai: null, aoFechar: () => responder('nao') })
+      const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo: 'Conferir antes de assinar', estilo: ESTILO, pai: null, aoFechar: () => responder('fechar') })
       quadro.hospedeiro.dataset.extensaoIfto = 'janela-assinar'
       quadro.janela.setAttribute('role', 'alertdialog')
       quadro.corpo.append(criar('p', { className: 'aviso amarelo', textContent: titulo }))
@@ -31,7 +32,7 @@
       const nao = criar('button', { type: 'button', className: 'acao principal', textContent: rotuloNao })
       quadro.barra.append(assinar, nao)
       assinar.addEventListener('click', () => { responder('assinar'); quadro.fechar() })
-      nao.addEventListener('click', () => quadro.fechar())
+      nao.addEventListener('click', () => { responder('nao'); quadro.fechar() })
       ;(document.body || document.documentElement).append(quadro.hospedeiro)
       nao.focus()
     })

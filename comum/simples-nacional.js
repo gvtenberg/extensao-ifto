@@ -2,7 +2,7 @@
 (function (raiz) {
   const ehNode = typeof module !== 'undefined' && module.exports
   const sicaf = ehNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
-  const { nomeNaArvore } = ehNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { nomeNaArvore, doisDigitos: dois } = ehNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const { soDigitos, textoDoHtml } = sicaf
 
   // Formulário da consulta (a extensão abre direto, sem o quadro do Portal do Simples Nacional).
@@ -86,7 +86,6 @@
     }
   }
 
-  const dois = numero => String(numero).padStart(2, '0')
   const dataBr = agora => `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}`
 
   // Decisão D2: linha de onde e quando veio a consulta.

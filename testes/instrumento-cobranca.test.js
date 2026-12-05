@@ -829,3 +829,35 @@ test('v0.43.0: nota de material sem texto vira NF-e; plano diz que é material',
   assert.deepEqual(plano.produtosDaNota, [])
   assert.equal(plano.produtos, null)
 })
+
+// v0.43.2 (usuário, 05/12/2026): NOTA_12.pdf (DANFE com "SÉRIE : 1") ficava sem a série no cadastro do IC.
+test('instrumento de cobrança: DANFE com "SÉRIE : 1" (NOTA_12.pdf) e série pela chave', () => {
+  const texto = 'DANFE Nº 000.007.600 SÉRIE : 1 CHAVE DE ACESSO 1726 1106 1449 2200 0159 5500 1000 0076 0010 0007 6011 VALOR TOTAL DA NOTA 15.974,15'
+  assert.equal(ic.lerNotaParaIc(texto).serie, '1')
+  assert.equal(ic.lerNotaParaIc(texto.replace('SÉRIE : 1 ', '')).serie, '1')
+})
+
+// Notas reais lidas com o pdf.js, como em sites/sei/pdf-texto.js (texto e pedaços com a posição); puladas sem os arquivos.
+test('instrumento de cobrança: NOTA_12.pdf (série 1) e NOTA_1_ATUALIZADA.pdf (série 91) lidas como no navegador', async () => {
+  const path = require('node:path')
+  const fs = require('node:fs')
+  const pasta = path.join(__dirname, '../ferramentas-de-teste/notas-fiscais')
+  if (!fs.existsSync(path.join(pasta, 'NOTA_12.pdf'))) return
+  const { pathToFileURL } = require('node:url')
+  globalThis.pdfjsWorker = await import(pathToFileURL(path.join(__dirname, '../bibliotecas/pdfjs/pdf.worker.min.mjs')).href)
+  const pdfjs = await import(pathToFileURL(path.join(__dirname, '../bibliotecas/pdfjs/pdf.min.mjs')).href)
+  const ler = async arquivo => {
+    const documento = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(path.join(pasta, arquivo))), isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise
+    let texto = ''
+    const itens = []
+    for (let numero = 1; numero <= documento.numPages; numero++) {
+      const conteudo = await (await documento.getPage(numero)).getTextContent()
+      texto += conteudo.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('') + '\n'
+      for (const item of conteudo.items) if (String(item.str || '').trim() && item.transform) itens.push({ t: item.str, x: item.transform[4], y: item.transform[5], w: item.width || 0, h: item.height || Math.abs(item.transform[3]) || 0, p: numero })
+    }
+    const nota = ic.lerNotaParaIc(texto, itens)
+    return [nota.numero, nota.serie, nota.emissao, nota.valor]
+  }
+  assert.deepEqual(await ler('NOTA_12.pdf'), ['7600', '1', '26/11/2026', '15.974,15'])
+  if (fs.existsSync(path.join(pasta, 'NOTA_1_ATUALIZADA.pdf'))) assert.deepEqual(await ler('NOTA_1_ATUALIZADA.pdf'), ['4', '91', '27/11/2026', '6.238,06'])
+})

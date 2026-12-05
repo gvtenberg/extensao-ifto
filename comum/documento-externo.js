@@ -1,7 +1,7 @@
 // v0.6.0: regras do documento externo do SEI (spec documentos-pagamento), sem depender da página.
 (function (raiz) {
   // v0.27.0: "Nome na Árvore" de até 50 letras (mesma regra do SICAF).
-  const { nomeNaArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { nomeNaArvore, doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Documento externo NOVO: página "documento_receber". O que já existe (com ou sem arquivo) abre em
   // "documento_alterar_recebido" e nunca é alterado pela extensão.
   function ehDocumentoExternoNovo (endereco) {
@@ -28,7 +28,6 @@
 
   // Data no formato do SEI: dd/mm/aaaa.
   function dataDeHoje (agora = new Date()) {
-    const dois = n => String(n).padStart(2, '0')
     return `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}`
   }
 
@@ -234,7 +233,8 @@
   // v0.43.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
   // o amarelo de alerta, igual à "dica"; cores da lista única (comum/quadro.js: --pendente, --erro e as faixas).
   function avisarNoFormulario (documento, texto, nivel, marca) {
-    const destino = documento.getElementById('frmDocumentoCadastro')
+    // v0.43.2 (teste no navegador T217): o processo novo usa frmProcedimentoCadastro; sem ele o aviso do Público não aparecia.
+    const destino = documento.getElementById('frmDocumentoCadastro') || documento.getElementById('frmProcedimentoCadastro')
     if (!destino) return
     const amarelo = ['#FFF1D6', '#7A4B00']
     const cores = { feito: amarelo, dica: amarelo, erro: ['#FDE7E4', '#9B1C1C'] }[nivel] || amarelo

@@ -55,6 +55,9 @@
     }
     // v0.26.4: a lista de assinaturas ("Assinar e próximo") deixa de esperar por esta assinatura.
     try { window.top.postMessage({ extensaoIfto: 'assinar-recusado' }, location.origin) } catch (erro) { /* sem a lista aberta: ninguém espera por este aviso */ }
+    // v0.43.2: o × e o Esc só fecham a pergunta; o editor abre só com "Não, corrigir antes".
+    console.log('Extensão IFTO: assinatura parada antes do SEI (' + (resposta === 'nao' ? '"Não, corrigir antes": abro o editor' : 'pergunta fechada') + ').')
+    if (resposta !== 'nao') return
     const editar = document.querySelector('a[onclick*="editarConteudo"]')
     if (editar) editar.click()
   }, true)

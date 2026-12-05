@@ -7,7 +7,7 @@
 
   const semAcento = texto => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   const escapar = texto => String(texto || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const dois = n => String(n).padStart(2, '0')
+  const { doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   const entidades = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
   const texto = html => String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, '')
     .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, trecho => entidades[trecho]).replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()

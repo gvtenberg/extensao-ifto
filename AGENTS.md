@@ -8,11 +8,12 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Top rules (never forget)
 
-- **Every extension window that opens over a page must be movable** (user, asked many times; saved 02/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`ExtensaoIFTO.janelaMovel.tornarMovel`); buttons stay clickable and text stays selectable. New windows: movable from the first version. Detail in `docs/padrao-visual-janelas.md`.
+- **Every extension window or box over a page (the IFTO bar too) must be movable and have "–" (minimize) and "×" (close)** (user, asked many times; saved 02/12/2026, "–"/"×" 05/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`tornarMovel`, `botaoRecolher`); buttons stay clickable and text stays selectable. New windows: from the first version. Detail in `docs/padrao-visual-janelas.md`.
 - **Every extension window must look alike, in a clean style** (user, 02/12/2026): same pieces in all of them (plain checkboxes, plain lists, no large on/off buttons or framed cards), so none looks like it is from another extension. One frame and one colour list since v0.43.0: `criarQuadro` in `comum/quadro.js` (never own frame CSS; `npm test` fails on a colour outside the list); detail in `docs/padrao-visual-janelas.md`.
 - **Never one extension window over another; all open on the right** (user, 04/12/2026): `evitarSobreposicao` in `comum/quadro.js` moves a window to the nearest free place; every window with "Cancelar"/"Fechar" also has the × at the top. Detail in `docs/padrao-visual-janelas.md`.
 - **Closing a window stops its flow** (user, 03/12/2026): the ×, Esc, "Fechar" and "Cancelar" of any extension window that started something (a search, a task saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. New windows: `aoCancelar` in `janela.abrir`; detail in `docs/padrao-visual-janelas.md`.
 
+- **Texts KISS, always** (user, 05/12/2026, angry, asked many times): the shortest text with only what matters to the person (e.g. "CNPJ válido.", "CNPJ conferido com a nota fiscal."); never explain how the extension works inside (digits checked, sites not yet consulted…). Review every new or changed text for this before committing.
 - **The person always decides** (user, 04/12/2026): when the extension thinks an item is wrong, repeated or not needed, it never hides or drops it: it shows it unchecked/disabled with the reason, and the person can still choose it (the reading may be wrong).
 
 ## Language (12/11/2026)
@@ -67,7 +68,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Commands
 
-- `npm test` · `npm run conferir` · `npm run conferir-md` (size and index of the `.md` files) · `npm run rodar-sei` (the user's way to test before the merge) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
+- `npm test` · `npm run conferir` · `npm run conferir-md` (size and index of the `.md` files) · `npm run rodar-sei` (the user's way to test before the merge) · `npm run testar-navegador` (saved pages in Chromium, every stage) · `npm run empacotar` · `npm run empacotar-chrome` · `npm run rodar`. Details, GitHub signing and Dependabot: `docs/comandos.md`.
 - `ferramentas-de-teste/` (local test and reference files) and keys/passwords (`.env.local`, GitHub secrets) **never go into git**. Never remove lines from `.gitignore` without permission.
 
 ## How it works (decided)
@@ -82,5 +83,5 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - **Reuse code, ALWAYS** (user, 02/12/2026): grep how the extension already does the same step and use it (or move it to `comum/`, `fundo/base.js`); the reply says in one line what was reused. Simplest change (KISS, YAGNI, DRY).
 - **Console messages, ALWAYS** (user, 03/12/2026): every feature added or changed writes `Extensão IFTO: …` lines (step, data used without passwords or personal data, the site's answer) and, above all, why it failed. Never guess a cause without these lines.
 - Extension texts in plain, **correct** Portuguese for the people who use it ("Não encontrei", never "Não achei"; no technical terms): `docs/padrao-visual.md`. Values like the system ("R$ 1.234,56"); budget types never added together.
-- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo" (`docs/regras/lista-assinaturas.md`) and process assignment in the director's list (`docs/regras/lista-direcao.md`).
+- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo" (`docs/regras/lista-assinaturas.md`) process assignment in the director's list (`docs/regras/lista-direcao.md`) and the "Título vertical" button in the Compras editor (`docs/specs/titulo-vertical-compras.md`, D1).
 - Detail: `docs/convencoes.md`.

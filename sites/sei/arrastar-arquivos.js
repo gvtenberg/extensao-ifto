@@ -16,6 +16,14 @@
   if (!opcoes.arrastarArquivos) return
   let aberta = null
   let alvoGuardado // v0.32.0: documento em branco aberto à direita (undefined = ler de novo)
+  // v0.43.2: o arrasto chama isto muitas vezes; o console só mostra quando muda.
+  let ultimoAberto = null
+  const processoAberto = () => {
+    const aberto = ExtensaoIFTO.sei.processoAbertoNaPagina(document)
+    if (aberto !== ultimoAberto) console.log('Extensão IFTO: arrastar arquivos:', aberto ? 'processo aberto nesta unidade, recebe arquivos.' : 'o processo não está aberto nesta unidade; os arquivos não são recebidos.')
+    ultimoAberto = aberto
+    return aberto
+  }
 
   // A árvore é um quadro que o SEI recarrega: liga de novo a cada carga.
   quadroArvore.addEventListener('load', ligar)
@@ -27,7 +35,8 @@
     if (!doc || !doc.body || doc.body.dataset.extensaoIftoArrastar) return
     doc.body.dataset.extensaoIftoArrastar = 'sim'
     alvoGuardado = undefined
-    ligarSoltura(doc, 'Solte aqui para incluir os arquivos neste processo (você confere antes)', () => true, abrirLista)
+    // v0.43.2 (usuário, 04/12/2026): processo fechado nesta unidade não aceita documentos: o navegador faz o de sempre.
+    ligarSoltura(doc, 'Solte aqui para incluir os arquivos neste processo (você confere antes)', processoAberto, abrirLista)
   }
 
   // Área de soltar arquivos num documento da página (v0.32.0: serve à árvore e ao documento em branco).
@@ -116,7 +125,7 @@
     if (!doc || !doc.documentElement) return
     if (!doc.documentElement.dataset.extensaoIftoAnexar) {
       doc.documentElement.dataset.extensaoIftoAnexar = 'sim'
-      ligarSoltura(doc, 'Solte aqui para anexar o arquivo a este documento em branco (você confere antes)', () => !formularioAberto(quadroDocumento) && !!documentoEmBranco(), confirmarAnexo)
+      ligarSoltura(doc, 'Solte aqui para anexar o arquivo a este documento em branco (você confere antes)', () => processoAberto() && !formularioAberto(quadroDocumento) && !!documentoEmBranco(), confirmarAnexo)
     }
     for (const filho of doc.querySelectorAll('iframe')) {
       if (!filho.dataset.extensaoIftoAnexar) {

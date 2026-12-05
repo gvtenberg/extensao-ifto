@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal (what for) · 2. Out of scope · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–3 and 2b done (v0.40.0, merged); D45 and fixes in v0.40.1 (branch `rodada/v0.40.1`, local only, T351). Next: stage 4, planned in `feitas/instrumento-cobranca-preencher.md` (stages 4a–4c; waits for the console test F2 and the SEI inner-frame pages F3). Open: D29 (to test), D36 (user researching)
+- **Status:** stages 1–5 done (stage 5 = F16/F17 in v0.41.1; substitutivo empenhos = `feitas/instrumento-cobranca-preencher.md` 4d1–4d3, v0.45.0); stage 6 discarded (05/12/2026); manual tests T353–T389 open. Left: code D36 (Tipo Lista "Fornecimento de bens" for materials empenho), then move this spec to `feitas/`. D11 and D19 postponed.
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
@@ -17,7 +17,7 @@ Third CGOC payment document: register one Instrumento de Cobrança (IC) per invo
 ## 2. Out of scope
 
 - "Importar XML NFe" (later: needs the invoice XML, untested by the user).
-- Invoices without a known contract ID: finding or creating the empenho substitutivo is `empenho-substitutivo.md`.
+- Invoices without a known contract ID: finding or creating the empenho substitutivo is done in `feitas/instrumento-cobranca-preencher.md` (4d1–4d3).
 - Reading the link from the main system (later, see D1). SIAFI appropriation (Finance does it).
 
 ## 4. Decided rules
@@ -53,10 +53,10 @@ Provisional, to review after the open decisions (continuing contracts first, as 
 - [x] Stage 2b (v0.40.0, 01/12/2026) – TCU lookup and boxes saved per contract/process (D43; needs saved TCU pages)
 - [x] Stage 3 (v0.40.0, 01/12/2026) – Checks (contract, value, duplicate) with the double warning (D14), no writing; same double warning in the SICAF/Simples search (D15)
 - [x] (coded up to v0.45.0, waiting for tests) Stage 4 – Fill the 6 tabs without saving (Crítico): own spec `feitas/instrumento-cobranca-preencher.md` (4a–4e, 4d1–4d3)
-- [ ] Stage 4b – Empenho substitutivo: items and totals per subelemento from the empenho (Crítico) — **postponed** (D20)
-- [ ] Stage 5 – Summary, save, find the new IC and attach its PDF (reuses stage 2) (Crítico)
-- [ ] Stage 6 – Help page and "Ajuda" buttons (D22)
-- [ ] Stage 7 – README, rules, tests, end of the improvement
+- [x] Stage 4b – Empenho substitutivo: done in `feitas/instrumento-cobranca-preencher.md` 4d1–4d3 (v0.45.0, F15, F22, F23, F25, F26). Two empenhos with different subelementos: postponed (D19).
+- [x] Stage 5 (v0.41.1) – After "Salvar" the extension builds the IC PDF and goes back to the SEI, proposing the invoice's empty Anexo (F16, F17 in `feitas/instrumento-cobranca-preencher-decisoes.md`).
+- [-] Stage 6 – Help page and "Ajuda" buttons (D22): discarded 05/12/2026 (user: the extension already guides a newcomer).
+- [ ] Stage 7 – Code D36 (small fix, no new spec); README and rules already done; then move this spec and its decision files to `feitas/`.
 
 ## 7. Manual tests
 

@@ -8,7 +8,7 @@
   const { sicaf, simplesNacional: simples, pdfTexto } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const enviar = recado => navegador.runtime.sendMessage(recado)
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })
 

@@ -8,7 +8,7 @@
     login: 'Extensão IFTO: entre no Contratos.gov.br (botão "Entrar com gov.br"). Depois da entrada, a extensão volta sozinha para a lista de Instrumentos de Cobrança do contrato.',
     naoAbriu: 'Extensão IFTO: o Contratos.gov.br não abriu a lista de Instrumentos de Cobrança do contrato. Abra o endereço abaixo nesta aba; a busca continua sozinha.'
   }
-  const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança', destaque: true })
+  const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança', topo: true, destaque: true })
   caixa.textContent = textos[dados.modo] || textos.login
   if (dados.modo === 'naoAbriu' && dados.endereco) {
     const link = document.createElement('a')

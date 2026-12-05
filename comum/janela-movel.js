@@ -11,19 +11,21 @@
       const dx = evento.clientX - caixa.left
       const dy = evento.clientY - caixa.top
       const mover = movimento => {
-        const esquerda = Math.min(Math.max(0, movimento.clientX - dx), window.innerWidth - 80)
-        const alto = Math.min(Math.max(0, movimento.clientY - dy), window.innerHeight - 40)
+        const esquerda = Math.max(0, Math.min(movimento.clientX - dx, document.documentElement.clientWidth - caixa.width))
+        const alto = Math.max(0, Math.min(movimento.clientY - dy, document.documentElement.clientHeight - caixa.height))
+        if (ExtensaoIFTO.quadro && !ExtensaoIFTO.quadro.podeMover(janela, esquerda, alto)) return
         Object.assign(janela.style, { left: esquerda + 'px', top: alto + 'px', right: 'auto', bottom: 'auto' })
       }
-      // v0.43.0 (usuário, 04/12/2026): solta sobre outra janela da extensão = vai para o lugar livre mais perto (comum/quadro.js).
+      // v0.43.2: o arrasto já respeita o espaço das outras janelas.
       const soltar = () => {
         janela.removeEventListener('pointermove', mover)
         janela.removeEventListener('pointerup', soltar)
-        if (ExtensaoIFTO.quadro && ExtensaoIFTO.quadro.arrumar) ExtensaoIFTO.quadro.arrumar(janela)
+        janela.removeEventListener('pointercancel', soltar)
       }
       janela.setPointerCapture(evento.pointerId)
       janela.addEventListener('pointermove', mover)
       janela.addEventListener('pointerup', soltar)
+      janela.addEventListener('pointercancel', soltar)
       evento.preventDefault()
     })
   }

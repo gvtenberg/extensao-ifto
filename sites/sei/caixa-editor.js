@@ -10,10 +10,10 @@
   const ESTILO = `
     :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
     .caixa { position: fixed; z-index: 100000; right: 16px; bottom: 16px; width: min(310px, calc(100vw - 32px));
-      max-height: calc(100vh - 32px); display: flex; flex-direction: column;
+      max-height: calc(100vh - 32px); box-sizing: border-box; display: flex; flex-direction: column;
       font: 13px/1.4 system-ui, sans-serif; color: var(--texto); background: var(--cartao); border: 1px solid var(--marca);
       border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); overflow: hidden; }
-    .topo { touch-action: none; display: flex; align-items: center; gap: 6px; padding: 2px 2px 2px 10px; cursor: move; user-select: none;
+    .topo { flex: none; touch-action: none; display: flex; align-items: center; gap: 6px; padding: 2px 2px 2px 10px; cursor: move; user-select: none;
       border-bottom: 1px solid var(--linha); }
     .marca { flex: none; background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
     .titulo { flex: 1; font-size: 13px; font-weight: 600; color: var(--texto); }
@@ -32,7 +32,7 @@
     .numero { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--cartao); color: var(--marca); text-align: center; box-sizing: border-box; }
     [hidden] { display: none !important; }
     @media print { :host { display: none !important; } }
-    .lista { overflow-y: auto; }
+    .lista { min-height: 0; overflow-y: auto; }
     /* v0.43.0 (pedido de um colega, 03/12/2026): avisos curtos. Cada aviso mostra só o botão (o título do que
        faz); a explicação fica escondida atrás do (?). Sem botão (só aviso), o primeiro parágrafo é o título. */
     .aviso-item { display: flex; align-items: flex-start; gap: 2px; padding: 6px 2px 6px 10px; border-top: 1px solid var(--linha); }
@@ -274,7 +274,10 @@
     // v0.31.3 (T195): "Could not establish connection" = a parte de fundo da extensão não estava pronta (ou a
     // extensão foi atualizada com o editor aberto): tenta de novo uma vez e, se falhar, explica em palavras simples.
     const semConexao = erro => /establish connection|Receiving end|context invalidated/i.test(erro.message || '')
-    const enviar = () => navegador.runtime.sendMessage({ ...extras, tipo })
+    // v0.43.2 (T212): no Chrome, com a extensão recarregada, sendMessage dá erro na hora (não devolve promessa).
+    const enviar = () => {
+      try { return Promise.resolve(navegador.runtime.sendMessage({ ...extras, tipo })) } catch (erro) { return Promise.reject(erro) }
+    }
     const pedido = enviar().catch(erro => {
       if (!semConexao(erro)) return { ok: false, erro: erro.message }
       return new Promise(resolve => setTimeout(resolve, 1500)).then(enviar).catch(e => ({
@@ -294,5 +297,8 @@
   const quandoRemontar = preparar => aoRemontar.push(preparar)
   const editorRemontado = () => Promise.all(aoRemontar.map(preparar => Promise.resolve().then(preparar).catch(() => {})))
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { criarCaixa, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
+  // v0.43.2 (refactor): "1 trecho" ou "2 trechos", usado pela numeração das caixas e pela formatação da AGU.
+  const plural = (n, um, varios) => n === 1 ? um : varios
+
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { plural, criarCaixa, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
 })(globalThis)

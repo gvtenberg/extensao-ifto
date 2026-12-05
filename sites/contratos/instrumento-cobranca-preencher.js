@@ -29,7 +29,8 @@
     pai: null,
     aoCancelar: () => { if (aoFecharAtual) aoFecharAtual() },
     estilo: `
-      .janela { right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; }
+      /* v0.43.2 (usuário, 05/12/2026): no cadastro do IC a janela fica no canto esquerdo de baixo desde o início. */
+      .janela { left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; }
       p { margin: 0 0 8px; }
       ul { margin: 0 0 8px; padding-left: 18px; }
       .falta { color: var(--erro); } .confira { color: var(--pendente); } .feito { color: var(--ok); }

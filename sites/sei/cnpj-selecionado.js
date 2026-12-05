@@ -60,6 +60,7 @@
     Object.assign(caixa.style, { top: Math.max(topo, 4) + 'px', left: Math.max(esquerda, 4) + 'px' })
     raiz.append(estilo, caixa)
     document.documentElement.append(hospedeiro)
+    ExtensaoIFTO.quadro.evitarSobreposicao(caixa)
   }
 
   // v0.40.0 (spec documentos-do-cnpj, D8, D12, D13): o documento onde o CNPJ foi selecionado (ateste ou nota),
@@ -88,6 +89,14 @@
     const texto = selecao && selecao.rangeCount ? selecao.toString() : ''
     const achado = texto.length <= 40 ? regras.cnpjDaSelecao(texto) : null
     if (!achado || !achado.valido) { esconder(); return }
+    // v0.43.2 (usuário, 04/12/2026): só com o processo aberto nesta unidade (fechado, o SEI não deixa incluir).
+    let pagina = null
+    try { pagina = window.top.document } catch (erro) { pagina = null }
+    if (!ExtensaoIFTO.sei.processoAbertoNaPagina(pagina)) {
+      console.log('Extensão IFTO: CNPJ selecionado: o botão não aparece, porque não há processo aberto nesta unidade na página.')
+      esconder()
+      return
+    }
     const retangulo = selecao.getRangeAt(0).getBoundingClientRect()
     if (!retangulo.width && !retangulo.height) { esconder(); return }
     mostrar(achado.cnpj, retangulo, documentos)

@@ -53,7 +53,7 @@
   // "hoje às 10:42" ou "18/11/2026 às 10:42".
   function quando (ms, agora = Date.now()) {
     const d = new Date(ms)
-    const dois = n => String(n).padStart(2, '0')
+    const dois = (typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei).doisDigitos // v0.43.2 (refactor): ajuda comum (comum/sei.js)
     const hora = dois(d.getHours()) + ':' + dois(d.getMinutes())
     const hoje = new Date(agora)
     if (d.toDateString() === hoje.toDateString()) return 'hoje às ' + hora

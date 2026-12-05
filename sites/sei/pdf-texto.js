@@ -6,7 +6,8 @@
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO = globalThis.ExtensaoIFTO || {}
   const navegador = globalThis.browser || globalThis.chrome
-  const paginaDoFirefox = Boolean(globalThis.browser) && !/-extension:$/.test(location.protocol)
+  // v0.43.2 (teste no navegador): o Chrome novo também tem "browser"; o Firefox se reconhece pelo endereço moz-extension:.
+  const paginaDoFirefox = navegador.runtime.getURL('').startsWith('moz-extension:') && !/-extension:$/.test(location.protocol)
   let carregando = null
 
   function carregar () {
