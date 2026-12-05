@@ -346,6 +346,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       })
       return botao
     }
+
     return { clicou, conferir, lerDadosDaNota, pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura }
   }
 }
