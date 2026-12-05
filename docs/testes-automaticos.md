@@ -48,14 +48,17 @@ Save with Ctrl+S, "Página web completa", into `ferramentas-de-teste/paginas-sei
 
 Also saved (05/12/2026): `enviar-processo-sei.html`, `janela-atribuir-processo.html`, `concluir-processo.html`, `pesquisar-dentro-do-processo.html` (search inside the current process), `pesquisa-sei.html`, `painel-de-controle.html`, `acessibilidade-sei.html`, `SEI - Lixeira.html`, `SEI - Marcadores.html`, `SEI - Textos Padrão da Unidade CGOC_GAC_DAP_PAL_REI_IFTO.html`.
 
-Still to save (05/12/2026, from the stage 3–7 agents; whole page with Ctrl+S unless it says PDF):
+Saved on 05/12/2026 (all checked with `scripts/ler-arquivo.js`; processes by full number). Nothing is left to save from the stage 3–7 list.
 
-- SEI, CGOC payment processes: T63, T94 (Sicaf, Consulta and a blank Anexo after the last Folha) and T85 (Sicaf and Consulta with readable PDF), each with the Sicaf, Consulta and note **PDFs** in `notas-fiscais/`; T95 (a Sicaf without PDF before a Folha); T338 (note value or CNPJ different from the ateste, ateste open).
-- SEI, with **all tree folders open**: 23236.001586/2022-85 and 23236.017252/2025-76 (T313); 23236.023830/2025-11 with "Ateste Fatura Materiais 3388446" open on the right (T419; also T403, T420, T421, T430, T404); 23236.021489/2026-32 and 23236.021490/2026-67 (T463, T465, T468, T434); 23236.010366/2024-12 again with the tree loaded (T368).
-- SEI PDFs: Sicaf 3400098 and Consulta 3400099 of 23236.010039/2022-91 (T332); the HM invoice of 23236.023830/2025-11 (T71); the ateste of 23236.010039 (T352, T353); the process of fatura 5971 (T372, PDF already saved).
-- SEI editor ("Editar Conteúdo", then Ctrl+S): a new Despacho on its first open (T272); a document with SEI comments, yours and someone else's (T293); an unsigned Ofício (T163); Notificação 3394735 (T227); an Ateste with a wrong date (T153, T154); the editor the SEI opens after "Criar Folha de Encaminhamento" (T393).
-- SEI: an external document with an old date and its "Consultar/Alterar Documento Externo" page (T367).
-- Contratos.gov.br: contract 144270 › "Instrumentos de cobrança" list, and one list that already has nota 1238 plus its "Visualizar" page (T334, T336, T337, T346, T355, T356); a contract list searched by empenho **without** the "Unidade Gestora Origem do Contrato" column (T414).
+- T63, T94, T85: `SEI - 23236.010039_2022-91.html` (Sicaf 3400098, Consulta 3400099 and Anexo 3400100 after Folha 248) with `notas-fiscais/sicaf-3400098.pdf` and `consulta-3400099.pdf`; also `SEI - 23236.003685_2025-44.html` (Sicaf 3409574, Consulta 3409575).
+- T95: `SEI - 23236.003379_2026-99.html` (Sicaf 3412490 without PDF, Consulta, Anexo, then Folha 299).
+- T338: process 23236.017252/2025-76 with `ateste-nota-9852-empenho-2026NE103-empresa-incorporada-alteracao-cnpj.html` and `notas-fiscais/009852.pdf` (same value R$ 24.868,02; CNPJ 44.914.992/0027-77 on the note, 19.444.651/0001-07 on the ateste).
+- T153, T154: `SEI-ateste-nota-servicos.html` (Ateste 3379672, "Palmas, 09 de setembro de 2026", signed on 09/11/2026: wrong month, but already signed, so it does not show the "Assinar" step).
+- Trees with all folders open (T313, T368, T419…T430, T434, T463…T468): 23236.001586/2022-85, 23236.017252/2025-76, 23236.010366/2024-12, 23236.021489/2026-32, 23236.021490/2026-67, 23236.023830/2025-11 (with Ateste 3388446 open), 23236.003685/2025-44 (fatura 5971, T372), 23236.027495/2022-70.
+- PDFs: T71 `nota-fiscal-hm-processo-23236.023830_2025-1.pdf`; T332 the Sicaf and Consulta above; T352/T353 `ateste-processo-23236.010039.2022-91.html`.
+- Editor: T272 Despacho 3412516; T163 Ofício 3412517; T227 Notificação 3412518; T393 Folhas 3412521 and 3412522; T293 comments: Termo de Referência 3378468 (process 23236.005567/2026-51) and Minuta de Edital 3384558 (`recuperacao-3384558/`, 19 comments by another person).
+- T367: `SEI - 23236.016496_2023-70-documento-externo-completo.html` and `-editor.html`.
+- Contratos.gov.br (T334…T356, T414): `paginas-contratos-ic-2026-12/` and `pagina-adesao-ata/`.
 
 Manual tests whose E: line no longer matches the extension (texts or buttons changed; fix the card, never the test): T03, T04, T18, T20, T31, T32, T45, T47, T52, T62, T70, T94, T113, T140, T164, T166, T171, T182, T199, T210, T221, T223, T331, T340, T390, T415, T449, T463. (Cards fixed on 05/12/2026: the pending ones; the rest are closed cards, whose text lives only on GitHub; T45, T182, T331, T340, T390, T415, T449 checked or not verifiable, left as they are.)
 
