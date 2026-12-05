@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after the stages of `specs/dividir-sicaf-sei.md`
+- **Status:** ready to code, after the stages of `specs/dividir-sicaf-sei.md` and stage 1 of `specs/mensagens-console.md` (`comum/registro.js`)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
-- **Planned version:** 0.44.0, same round as `specs/dividir-sicaf-sei.md` (`rodada/v0.44.0`); if that round was already merged, last +1
+- **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/dividir-sicaf-sei.md`); if that round was already merged, last +1
 
 ## 1. Goal (what for)
 
@@ -31,7 +31,7 @@ None open.
 - New file `comum/recado-fundo.js` (`ExtensaoIFTO.recadoFundo`), no dependencies, loaded before its users in every list (`manifest.json` groups and the `injetar`/`executeScript` lists in `fundo/`):
   - `pedir(recado)`: sends and waits up to 45 s; "no connection" (`establish connection`, `Receiving end`, `context invalidated`, or the error thrown at once in Chrome, T212) = one new try after 1.5 s; failure = `{ ok: false, erro }` with D3's text or "demorou demais para responder" (KISS).
   - `avisar(recado)`: sends without waiting; never throws (failure only in the console).
-- Every failure writes `Extensão IFTO: …` in the console (message type, cause).
+- Every failure writes `Extensão IFTO: …` in the console (message type, cause) through `comum/registro.js` (`specs/mensagens-console.md`, stage 1 comes before this spec).
 - Each caller keeps what it does with the answer; where it expected `null` or `{ erro }` on failure, the stage adapts that line only.
 - `caixaEditor.pedirAoFundo(tipo, extras)` stays as a one-line wrapper of `pedir` (57 uses in 10 files, no change there).
 

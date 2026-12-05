@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup, no deadline
-- **Planned version:** 0.44.0 (own round `rodada/v0.44.0`, started after v0.43.2 is merged)
+- **Planned version:** 0.44.0 (own round `rodada/v0.44.0`, started after v0.43.2 is merged). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `juntar-arvore-e-quadros`; 5) `mensagens-console` stages 2–5.
 
 ## 1. Goal (what for)
 

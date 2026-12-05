@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 04/12/2026 (planned 05/12/2026) · **Deadline or priority:** after `mensagens-console` (use its `comum/registro.js` for the console lines when it exists)
-- **Planned version:** next free number at stage 1, middle +1 (`mensagens-console` plans 0.44.0; `git fetch origin` + master's `manifest.json`, `docs/versao-e-git.md`)
+- **Planned version:** next free number at stage 1, middle +1 (round v0.44.0 = cleanups + `mensagens-console`; `git fetch origin` + master's `manifest.json`, `docs/versao-e-git.md`)
 
 ## 1. Goal (what for)
 

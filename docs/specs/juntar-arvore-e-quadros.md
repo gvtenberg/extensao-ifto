@@ -4,7 +4,7 @@
 
 - **Status:** ready to code, after `specs/dividir-sicaf-sei.md` and `specs/juntar-pedir-ao-fundo.md`, and after the stages of `specs/ordens-bancarias-conclusao.md` that change `sites/sei/ordem-bancaria.js` are committed
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
-- **Planned version:** 0.44.0, same round as the two specs above (`rodada/v0.44.0`); if that round was already merged, last +1
+- **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/dividir-sicaf-sei.md`); if that round was already merged, last +1
 
 ## 1. Goal (what for)
 
@@ -31,7 +31,7 @@ None open.
 - Bank orders: `arvoreDoProcesso(processo, { esperar: 20000, continua })`.
 - `seiPedidos.vigiarQuadros(aoCarregar, { signal })`: the bank-order version (WeakSet, `ifrArvore`, `ifrVisualizacao`, `ifrConteudoVisualizacao` and the `ifrVisualizacao` inside it); calls `aoCarregar({ id, visualizacao })` on each `load`.
 - Signature list: its callback keeps the 300 ms wait, `conferirPendente()` on every frame and `conferirIntervalo(false)` only for `ifrArvore`; now also on the inner frame (D2). The `dataset.extensaoIftoVigiado` mark goes away (WeakSet instead).
-- Console: `Extensão IFTO: …` when a frame is watched and when a process did not open in time.
+- Console (through `comum/registro.js`): `Extensão IFTO: …` when a frame is watched and when a process did not open in time.
 
 ## 5. What changes
 
