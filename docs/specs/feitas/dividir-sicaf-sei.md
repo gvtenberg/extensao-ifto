@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done (05/12/2026, v0.44.0; `sicaf.js` 310 lines; T484)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup, no deadline
 - **Planned version:** 0.44.0 (own round `rodada/v0.44.0`, started after round v0.43.3 is merged). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; then round v0.45.0 (user, 05/12/2026): `mensagens-console` stages 2–5, after v0.44.0 is merged. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
 
@@ -51,7 +51,7 @@ Each stage: move one piece, `npm test`, `npm run conferir`, `npm run testar-nave
 - [x] Stage 2 – `sicaf-ic.js` (IC already registered, contracts, empenho wait).
 - [x] Stage 3 – `sicaf-inclusao.js` (result window, branch matrix, inclusion in the SEI).
 - [x] Stage 4 – `sicaf-busca.js` (SICAF, Simples, TCU search and suppliers).
-- [ ] Stage 5 – `sicaf-cnpj.js` (CNPJ window and selection); check `sicaf.js` ≈ 250 lines and no name left unused; manual test in `TESTES-PENDENTES.md`; docs.
+- [x] Stage 5 – `sicaf-cnpj.js` (CNPJ window and selection); check `sicaf.js` ≈ 250 lines and no name left unused; manual test in `TESTES-PENDENTES.md`; docs.
 
 ## 7. Manual tests
 

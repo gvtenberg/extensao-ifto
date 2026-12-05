@@ -1299,3 +1299,7 @@ E: Na caixa "IFTO" aparece o botão "Folha de Encaminhamento"; num processo fech
 ### T476 – Peças do Compras IFTO chegam ao SEI (v0.43.2)
 F: Com a permissão do Compras IFTO dada nas configurações, envie uma peça do Compras IFTO ao SEI.
 E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.
+
+### T484 – Pagamento rápido continua igual depois da divisão do SICAF (v0.44.0)
+F: Na CGOC, num processo de pagamento, selecione o CNPJ de uma nota, busque SICAF e Simples, abra "Notas sem SICAF", inclua os documentos no SEI e veja o Instrumento de Cobrança (já cadastrado ou para cadastrar).
+E: Tudo funciona como antes, sem erro no console (F12).
