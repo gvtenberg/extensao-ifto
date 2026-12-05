@@ -21,7 +21,7 @@
       return texto
     }
     const parar = () => {
-      try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: tipoParar }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca foi fechada:', erro.message) }
+      ExtensaoIFTO.recadoFundo.avisar({ tipo: tipoParar }) // v0.44.0: comum/recado-fundo.js
       console.log('Extensão IFTO: aviso', nome, 'fechado pela pessoa; busca parada.')
     }
     const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: topo ? ESTILO_TOPO : ESTILO, pai: null })

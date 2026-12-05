@@ -23,7 +23,7 @@
   // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
   const q = abrirQuadro('lista-contratos', async () => {
     await navegador.storage.local.remove(['icProcessoPendente', 'trocaUasgPendente'])
-    navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+    globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
     console.log('Extensão IFTO: contratos: procura parada pela pessoa; recados apagados.')
   }, 'Procurando no Contratos.gov.br')
   const { mostrar, aviso } = q
@@ -55,7 +55,7 @@
   async function mostrarColunaUg () {
     if (titulos().includes(TITULO_UG)) { logEmpenho('coluna', TITULO_UG, 'já aparece na lista'); return true }
     // Primeiro pelo código do site (sem abrir o menu na tela); se falhar, clica no menu como antes.
-    const resposta = await navegador.runtime.sendMessage({ tipo: 'contratosMostrarColuna', titulo: TITULO_UG }).catch(erro => ({ ok: false, erro: erro.message }))
+    const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'contratosMostrarColuna', titulo: TITULO_UG }) // v0.44.0: comum/recado-fundo.js
     logEmpenho('coluna', TITULO_UG, 'pelo código do site:', resposta && resposta.ok ? (resposta.jaAparecia ? 'já aparecia' : 'ligada (coluna ' + resposta.indice + ')') : 'falhou (' + ((resposta && resposta.erro) || 'sem resposta') + '); vou clicar no menu')
     if (resposta && resposta.ok) {
       for (let i = 0; i < 20 && !parado() && !titulos().includes(TITULO_UG); i++) await esperar(300)
@@ -233,7 +233,7 @@
   }
   async function abrirCadastro (contrato) {
     mostrar(criar('h2', { textContent: 'Abrindo o cadastro…' }), criar('p', { textContent: 'A aba do SEI está preparando os dados da nota.' }))
-    const resposta = await navegador.runtime.sendMessage({ tipo: 'icContratoEmpenho', processo: icProcessoPendente.processo, empenho, contrato }).catch(erro => ({ ok: false, erro: erro.message }))
+    const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icContratoEmpenho', processo: icProcessoPendente.processo, empenho, contrato }) // v0.44.0: comum/recado-fundo.js
     logEmpenho('contrato escolhido', contrato.id, '· resposta:', resposta)
     if ((resposta && resposta.ok) || q.parado) return
     mostrar(

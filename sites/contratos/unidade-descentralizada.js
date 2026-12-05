@@ -4,7 +4,6 @@
 // (sites/contratos/instrumento-cobranca-preencher.js) e na lista de contratos (sites/contratos/lista-contratos.js).
 (function (raiz) {
   const regras = raiz.ExtensaoIFTO.instrumentoCobranca
-  const navegador = raiz.browser || raiz.chrome
   const UG = regras.UG_CAMPUS
   const log = raiz.ExtensaoIFTO.registro.criar('unidade descentralizada') // v0.44.0 (spec mensagens-console)
   const avisar = log.erro
@@ -14,7 +13,7 @@
     // contratos.comprasnet.gov.br (em contratos.sistema.gov.br dão 404). Na tela do IC (sistema) o fundo faz o pedido,
     // com a sessão do comprasnet; na própria página do comprasnet, o pedido sai dela.
     if (new URL(endereco).origin !== location.origin) {
-      const resposta = await navegador.runtime.sendMessage({ tipo: 'contratosLer', endereco, opcoes }).catch(erro => ({ erro: erro.message }))
+      const resposta = await raiz.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'contratosLer', endereco, opcoes }) // v0.44.0: comum/recado-fundo.js
       if (!resposta || resposta.erro) throw new Error(resposta ? resposta.erro : 'o fundo da extensão não respondeu')
       return resposta
     }

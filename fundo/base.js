@@ -51,5 +51,5 @@ async function clicarSerproId (idDaAba, tarefa, gravar) {
   if (!entrarComSerproId) return
   const clicar = !tarefa.cliqueiSerpro
   if (clicar) { tarefa.cliqueiSerpro = true; await gravar() }
-  await injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'loginGovBr', clicar })
+  await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'loginGovBr', clicar })
 }

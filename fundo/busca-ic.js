@@ -144,7 +144,7 @@ const MAX_CLIQUES_ENTRAR = 3
 async function entrarNoContratos (idDaAba, tarefa, gravar) {
   const clicar = (tarefa.cliquesEntrar || 0) < MAX_CLIQUES_ENTRAR
   if (clicar) { tarefa.cliquesEntrar = (tarefa.cliquesEntrar || 0) + 1; tarefa.cliqueiEntrar = true; await gravar() }
-  await injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
+  await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js'], { modo: 'entrar', clicar })
 }
 const ehEntradaDoContratos = url => /\/login\b/.test(url)
 // v0.41.1 (usuário, 02/12/2026): a aba abre em branco, a tarefa é anotada com o número dela e só então vai ao
@@ -155,7 +155,7 @@ async function abrirAbaAnotada (opcoes, url, anotar) {
   await navegador.tabs.update(aba.id, { url })
   return aba
 }
-const ARQUIVOS_BUSCA_IC = ['comum/ajudas.js', 'comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/busca-ic.js']
+const ARQUIVOS_BUSCA_IC = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/busca-ic.js']
 
 // Cada página que termina de abrir na aba da busca (ou na aba do cadastro salvo): a lista do contrato procura as
 // notas; a entrada (login) é feita como no SICAF; depois da entrada o site vai para o início, e a aba volta à lista
@@ -171,7 +171,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (govBr) return clicarSerproId(idDaAba, tarefa, gravar)
     if (ehEntradaDoContratos(aba.url)) return entrarNoContratos(idDaAba, tarefa, gravar)
     if (icRegras.idDaLista(aba.url) === String(pedido.id)) return injetar(idDaAba, ARQUIVOS_BUSCA_IC)
-    if (tarefa.voltasAoInicio >= 3) return injetar(idDaAba, ['comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js'], { modo: 'naoAbriu', endereco: icRegras.enderecoLista(pedido.id) })
+    if (tarefa.voltasAoInicio >= 3) return injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js'], { modo: 'naoAbriu', endereco: icRegras.enderecoLista(pedido.id) })
     tarefa.voltasAoInicio++
     await gravar()
     try { await navegador.tabs.update(idDaAba, { url: icRegras.enderecoLista(pedido.id) }) } catch (erro) { /* aba fechada */ }

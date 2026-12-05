@@ -14,7 +14,7 @@
 
 - Any change of behaviour, text or rule (bugs found go to `docs/ideias.md`, not fixed here).
 - `comum/sicaf.js` (1140 lines) and `comum/instrumento-cobranca.js` (860): another spec later.
-- Other cleanups listed in "Status" of `docs/melhorias-futuras.md` (`funcaoLigada`, `pedirAoFundo` copies…). `pedirAoFundo`: `specs/juntar-pedir-ao-fundo.md`, same round, after this spec's stages.
+- Other cleanups listed in "Status" of `docs/melhorias-futuras.md` (`funcaoLigada`, `pedirAoFundo` copies…). `pedirAoFundo`: `specs/feitas/juntar-pedir-ao-fundo.md`, same round, after this spec's stages.
 
 ## 3. Decisions to confirm
 

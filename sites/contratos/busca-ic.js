@@ -5,7 +5,6 @@
   if (window.top !== window || globalThis.extensaoIftoBuscaIc) return
   globalThis.extensaoIftoBuscaIc = true
   const { instrumentoCobranca: regras, pdfTexto, sicaf } = globalThis.ExtensaoIFTO
-  const navegador = globalThis.browser || globalThis.chrome
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
@@ -17,7 +16,7 @@
   const acharCaixa = () => document.querySelector('#crudTable_filter input[type="search"], input[type="search"][aria-controls="crudTable"]')
   const soDigitos = texto => String(texto || '').replace(/\D/g, '').replace(/^0+/, '')
   const linhaTemNumero = (tr, chave) => [...tr.cells].some(td => soDigitos(td.textContent).includes(chave))
-  const pedido = await navegador.runtime.sendMessage({ tipo: 'icQualBusca' }).catch(() => null)
+  const pedido = await globalThis.ExtensaoIFTO.recadoFundo.pedirOuNada({ tipo: 'icQualBusca' }) // v0.44.0: comum/recado-fundo.js
   if (!pedido || pedido.fim) return
   // v0.41.1: pedido.salvo = a pessoa acabou de salvar o cadastro desta nota; o PDF vai para o SEI.
   const caixaDoAviso = aviso(pedido.salvo
@@ -49,7 +48,7 @@
   // (a lista vazia pareceria "sem Instrumento"). Nesse caso recarrega a aba: o fundo vê a entrada, clica em
   // "Entrar com gov.br" e, depois da entrada, a busca deste contrato recomeça.
   if (await sessaoVencida()) { location.reload(); return }
-  const entrega = await navegador.runtime.sendMessage(resposta).catch(() => null)
+  const entrega = await globalThis.ExtensaoIFTO.recadoFundo.pedirOuNada(resposta)
   if (pedido.salvo) {
     const numero = pedido.notas[0].numero
     caixaDoAviso.textContent = entrega && entrega.levado

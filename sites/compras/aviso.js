@@ -28,7 +28,7 @@
     pai: null,
     aoCancelar: () => {
       parado = true
-      try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: 'sicafCancelar' }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca do SICAF foi fechada:', erro.message) }
+      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCancelar' }) // v0.44.0: comum/recado-fundo.js
       console.log('Extensão IFTO: aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.')
     },
     estilo: '.janela { top: 12px; left: calc(50% - min(280px, calc(50vw - 16px))); width: min(560px, calc(100vw - 32px)); }'

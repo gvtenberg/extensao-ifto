@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after the stages of `specs/feitas/dividir-sicaf-sei.md` and stage 1 of `specs/mensagens-console.md` (`comum/registro.js`)
+- **Status:** done (05/12/2026, v0.44.0; no manual test, D5)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/feitas/dividir-sicaf-sei.md`); if that round was already merged, last +1
 
@@ -49,7 +49,7 @@ None open.
 
 - [x] Stage 1 – Create `comum/recado-fundo.js` and its tests (fake `runtime`: answer, slow answer, no connection then answer, error thrown at once); switch `caixa-editor.js` and the other SEI editor-page files (`tabelas`, `digitacao`, `numeracao-edital`, `todos-os-estilos`, `documento-visualizar`); list in the chat the long-task messages (D4). Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and T212 tests).
 - [x] Stage 2 – Other SEI pages: the pieces of the split `sicaf.js`, `compras-ifto`, `cnpj-selecionado`, `instrumento-cobranca`, `sei-pedidos`, `pdf-texto`. Test: same commands.
-- [ ] Stage 3 – Other sites: `sites/contratos/`, `sites/sicaf/consulta.js`, `sites/simples-nacional/consulta.js`, `sites/compras-ifto/ponte.js`, `sites/compras/aviso.js`, `comum/aviso-do-site.js`, with their injection lists. Test: same commands; `grep -rn "runtime.sendMessage" sites comum` finds only `comum/recado-fundo.js` and `comum/registro.js` (its own sending, `specs/mensagens-console.md`).
+- [x] Stage 3 – Other sites: `sites/contratos/`, `sites/sicaf/consulta.js`, `sites/simples-nacional/consulta.js`, `sites/compras-ifto/ponte.js`, `sites/compras/aviso.js`, `comum/aviso-do-site.js`, with their injection lists. Test: same commands; `grep -rn "runtime.sendMessage" sites comum` finds only `comum/recado-fundo.js` and `comum/registro.js` (its own sending, `specs/mensagens-console.md`).
 
 ## 7. Manual tests
 

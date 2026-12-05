@@ -67,7 +67,7 @@
   // v0.43.0 (revisão): fechar (×, Esc, Fechar) para o preenchimento e apaga os recados guardados.
   const pararPreenchimento = () => {
     document.dispatchEvent(new CustomEvent('extensao-ifto-ic-parar'))
-    navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+    globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' })
     console.log('Extensão IFTO: Instrumento de Cobrança: janela fechada pela pessoa; preenchimento parado e recados apagados.')
   }
   mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' })], pararPreenchimento)
@@ -94,7 +94,7 @@
   if (!regras.unidadeNosTextos(textosUnidade)) {
     // D8: fechar para o fluxo e apaga o que o SEI guardou (inclusive o pacote desta nota).
     const parar = () => {
-      navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' })
       console.log('Extensão IFTO: unidade descentralizada: janela fechada pela pessoa; fluxo parado e recados apagados.')
     }
     mostrar('Não preenchi o cadastro', globalThis.ExtensaoIFTO.unidadeDescentralizada.avisoComBotao({
@@ -115,12 +115,12 @@
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
-  const acordar = setInterval(() => navegador.runtime.sendMessage({ tipo: 'manterAcordado' }).catch(erro => console.warn('Extensão IFTO: o fundo da extensão não respondeu ao recado de manter ligado:', erro.message)), 20000)
+  const acordar = setInterval(() => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'manterAcordado' }), 20000) // v0.44.0: comum/recado-fundo.js
   const inicio = Date.now()
   try {
     // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.
     const espera = { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo }
-    resposta = await navegador.runtime.sendMessage({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera })
+    resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera }) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
   } finally {
