@@ -63,7 +63,7 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 - [x] Stage 3 – Confirm mode, read only part: open each OB's process (quick search, saved state, Anterior/Próximo/Pular), check D7–D11 and show it. Test: process with a CEF blank, with another unit's blank, not open in the unit.
 - [x] Stage 4 – Confirm mode writing: "Incluir" (D12), stay to check, D11 question, summary (D16), console (D17). **Critical test** (first real write).
 - [ ] Stages 5–6 – Concluding (D15) and automatic mode (D14): **re-planned on 05/12/2026** in `ordens-bancarias-conclusao.md` (its rules replace D14, D15 and the D11 question).
-- [ ] Stage 7 – OB PDF dragged onto the tree (D18), reusing stages 1 and 4. Test: drag an OB PDF onto a process with a CEF blank of the same NF.
+- [ ] Stage 7 – OB PDF dragged onto the tree (D18): **planned on 05/12/2026** in `ordens-bancarias-arrastar.md` (3 stages, own round after v0.44.0).
 
 ## 7. Manual tests
 

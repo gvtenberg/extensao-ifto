@@ -8,7 +8,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### In progress
 
-- **Ordens Bancárias (CEF, Finance):** `specs/ordens-bancarias.md`: stages 1–4 done; T439, T455–T456 passed (05/12/2026). Stages 5–6 re-planned (05/12/2026, after T457 failed) in `specs/ordens-bancarias-conclusao.md`: "Incluir", check, "Concluir e próximo"; "Reabrir e incluir"; automatic mode with "Concluir os processos" checkbox. Next: `/etapa ordens-bancarias-conclusao 1`, now inside round v0.44.0 before `juntar-arvore-e-quadros` (user, 05/12/2026 after the specs review); then stage 7 (tree drag) of the old spec.
+- **Ordens Bancárias (CEF, Finance):** `specs/ordens-bancarias.md`: stages 1–4 done; T439, T455–T456 passed (05/12/2026). Stages 5–6 re-planned (05/12/2026, after T457 failed) in `specs/ordens-bancarias-conclusao.md`: "Incluir", check, "Concluir e próximo"; "Reabrir e incluir"; automatic mode with "Concluir os processos" checkbox. Next: `/etapa ordens-bancarias-conclusao 1`, now inside round v0.44.0 before `juntar-arvore-e-quadros` (user, 05/12/2026 after the specs review); stage 7 (tree drag) planned in `specs/ordens-bancarias-arrastar.md` (05/12/2026, 3 stages, no open decisions, own round after v0.44.0; next `/etapa ordens-bancarias-arrastar 1`).
 - **In progress:** `specs/base-e-sei.md`: stages 1, 2, 3 and 5 done (v0.1.0; v0.27.0 pre-filled external document and type from the file name; v0.27.1 drag files onto the tree; v0.27.2 copy of the settings to a file); stage 4 postponed (D8); stage 6 (other SEI++ features): T01 and T02 passed without comments, ask the user which features. Tests T168–T175 (T171 critical: writes to the SEI).
 
 ### Planned (with spec)
