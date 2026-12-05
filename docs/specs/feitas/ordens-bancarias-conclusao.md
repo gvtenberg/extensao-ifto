@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done (05/12/2026, v0.44.0; T486, T487 critical; T457 replaced)
 - **Requested on:** 05/12/2026 (re-plan after T457 failed: "not what was asked") · **Deadline or priority:** Finance (CEF) daily use
 - **Planned version:** 0.44.0, inside round v0.44.0 before `specs/juntar-arvore-e-quadros.md` (user, 05/12/2026 after the specs review; order in `specs/feitas/dividir-sicaf-sei.md`); all its stages keep 0.44.0
 - Replaces stages 5–6 of `ordens-bancarias.md` (its D15 and D14). Reading, blank choice and inclusion (its D1–D13, D16–D17) stay as they are; stage 7 (tree drag) stays there.
@@ -48,9 +48,9 @@ None open (all answered in the chat on 05/12/2026, recorded in section 4).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rules in `comum/ordem-bancaria.js` + Node tests: grouping by process (D2), `botoesDaParada(estado)` (D1–D7: closed, included, already in the process, last of process, last of list, left open), `podeConcluir` with the note instead of the block (D2); remove the setting (D8, also in `docs/manual/` if it is described there). Test: `npm test`.
-- [ ] Stage 2 – Confirm mode in the window: "Reabrir e incluir", "Concluir e próximo" / "Concluir e ver o resumo", the D5 question, D6 and D7, summary lines, console. **Critical test** (writes to the SEI); replaces T457 (ask the user to close its card).
-- [ ] Stage 3 – Automatic mode (D9–D12): "Incluir todas", "Parar", checkbox "Concluir os processos", viewer with "Concluir e próximo", D12 buttons in the summary. **Critical test.**
+- [x] Stage 1 – Pure rules in `comum/ordem-bancaria.js` + Node tests: grouping by process (D2), `botoesDaParada(estado)` (D1–D7: closed, included, already in the process, last of process, last of list, left open), `podeConcluir` with the note instead of the block (D2); remove the setting (D8, also in `docs/manual/` if it is described there). Test: `npm test`.
+- [x] Stage 2 – Confirm mode in the window: "Reabrir e incluir", "Concluir e próximo" / "Concluir e ver o resumo", the D5 question, D6 and D7, summary lines, console. **Critical test** (writes to the SEI); replaces T457 (ask the user to close its card).
+- [x] Stage 3 – Automatic mode (D9–D12): "Incluir todas", "Parar", checkbox "Concluir os processos", viewer with "Concluir e próximo", D12 buttons in the summary. **Critical test.**
 
 ## 7. Manual tests
 

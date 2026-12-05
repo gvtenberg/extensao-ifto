@@ -1307,3 +1307,13 @@ E: Tudo funciona como antes, sem erro no console (F12).
 ### T485 – Copiar diagnóstico (v0.44.0)
 F: Nas configurações, em "Avançado", ligue "Mostrar botão Copiar diagnóstico". Use Ordens Bancárias ou "Mudar UG" no Contratos.gov.br. Clique no ícone da extensão, em "Copiar diagnóstico", e cole num bloco de notas. Depois clique em "Apagar diagnóstico" e copie de novo.
 E: O texto colado começa com a versão e o navegador e tem linhas com hora e site do que a extensão fez. Depois de apagar, só a primeira linha. Com a opção desligada, os dois botões não aparecem.
+
+### T486 – Ordem Bancária: incluir, conferir e concluir uma por uma (v0.44.0) (Crítico)
+> antes: na CEF, um processo fechado na unidade com duas OBs ainda por incluir e outro processo aberto com uma OB. Em Configurações › Execução Financeira, deixe "Incluir sem pedir confirmação" desmarcada. (Substitui o T457.)
+F: Ponha os três PDFs na janela e clique em "Começar". No processo fechado, clique em "Reabrir e incluir" e confirme. Na segunda OB desse processo, clique em "Incluir" e depois em "Concluir e próximo". No outro processo, clique em "Incluir" e depois em "Próximo" (sem concluir).
+E: As OBs do mesmo processo aparecem juntas. O processo fechado é reaberto e a OB entra sem outro clique; só a segunda OB dele oferece "Concluir e próximo", que conclui e abre o outro processo. No último, o botão do meio é "Concluir e ver o resumo". O resumo mostra "Processo concluído nesta unidade." no primeiro. Ao clicar em "Próximo" num processo reaberto e não concluído, aparece "O processo continua aberto nesta unidade. Concluir antes de seguir?".
+
+### T487 – Ordem Bancária: "Incluir todas" (v0.44.0) (Crítico)
+> antes: em Configurações › Execução Financeira, marque "Incluir sem pedir confirmação". Tenha duas OBs de processos diferentes e uma OB que já está no processo dela.
+F: Ponha os PDFs na janela, marque "Concluir os processos" e clique em "Incluir todas". Espere terminar. No resumo, na OB que já estava no processo, clique em "Abrir o processo" e depois em "Incluir".
+E: A extensão abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e aparece no resumo com "Esta OB já está no processo (número)." e os botões "Abrir o processo" e "Incluir". "Incluir" põe essa OB no processo. "Parar" termina depois da OB da vez.

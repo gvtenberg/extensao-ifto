@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, round v0.44.0 after `specs/ordens-bancarias-conclusao.md` (moved into the same round, review 05/12/2026); order in `specs/feitas/dividir-sicaf-sei.md`
+- **Status:** ready to code, round v0.44.0 after `specs/feitas/ordens-bancarias-conclusao.md` (moved into the same round, review 05/12/2026); order in `specs/feitas/dividir-sicaf-sei.md`
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/feitas/dividir-sicaf-sei.md`); if that round was already merged, last +1
 
