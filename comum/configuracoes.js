@@ -22,6 +22,8 @@
     // D6: data do documento = hoje; ligada, a data do arquivo (última modificação).
     arrastarArquivos: true,
     arrastarDataDoArquivo: false,
+    // v0.46.0 (spec conferir-incluidos): depois de incluir 2 ou mais documentos, janela para conferir um a um (Anterior/Próximo).
+    conferirIncluidos: true,
     senhaReconhecidaPeloNavegador: true,
     // v0.2.0: "automatica" (só na Direção-geral, PAL/REI/IFTO), "sempre" ou "desligada"
     listaAssinaturas: 'automatica',
