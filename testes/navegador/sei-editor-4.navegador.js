@@ -588,3 +588,82 @@ test('T14 – linha errada na lista de assinaturas: aparece em vermelho; dá par
     assert.deepStrictEqual(lista.itens.map(i => i.documento), ['3383423'], comConsola(r, lista))
   } finally { await p.close() }
 })
+
+// ---------- T153, T154: Ateste não assinado com o mês errado na data do fim do texto ----------
+
+// Ateste 3412529 (processo 23236.003379/2026-99), não assinado, "Palmas, 27 de novembro de 2026.": a regra compara com
+// hoje, então a data é errada fora de novembro de 2026. Editor e página do documento (quadro da direita) salvos à parte.
+const ATESTE_DATA = 'paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta.html'
+const ATESTE_DATA_PAGINA = 'paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta-iframe.html'
+const ID_ATESTE = '3692055'
+const DATA_ATESTE = '27 de novembro de 2026'
+const ateste = () => faltam(ATESTE_DATA, ATESTE_DATA_PAGINA) || (MES === 11 && ANO === 2026 && 'a data do Ateste é deste mês')
+
+test('T153 – Ateste com o mês errado na data do fim do texto: o aviso da data aparece na página do documento e no editor', { skip: ateste() }, async () => {
+  await configurar(r, { conferirData: true })
+  const p = await abrirSei(r, ATESTE_DATA_PAGINA, { acao: 'documento_visualizar' })
+  try {
+    const lista = await esperarAvisosDaPagina(p)
+    const data = lista.find(a => a.nome === 'conferir-data')
+    assert.ok(data && /mês ou o ano está errado/.test(data.texto), comConsola(r, lista))
+  } finally { await p.close() }
+  await configurar(r, { salvamentoAutomatico: false, conferirData: true })
+  const ed = await abrirEditor(ATESTE_DATA, ID_ATESTE)
+  try {
+    await esperar(ed, async () => Boolean(await avisoDe(ed, 'data-documento')), 40)
+    const aviso = await avisoDe(ed, 'data-documento')
+    assert.ok(aviso && /mês ou o ano está errado/.test(aviso.texto), comConsola(r, await avisos(ed)))
+    assert.ok(aviso.botoes.some(b => b.includes(`Corrigir data para ${HOJE_ESCRITO}`)), comConsola(r, aviso))
+  } finally { await ed.close() }
+})
+
+// Pergunta "Assinar mesmo assim?" (janela-assinar, shadow DOM) e o clique num botão dela.
+const perguntaAssinar = pagina => pagina.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="janela-assinar"]')
+  return h ? { texto: h.shadowRoot.textContent, botoes: [...h.shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()) } : null
+})
+const responderPergunta = (pagina, texto) => pagina.evaluate(texto => [...document.querySelector('[data-extensao-ifto="janela-assinar"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === texto).click(), texto)
+// O "Assinar" do editor anota o clique que chega ao botão (a extensão para o clique antes, quando pergunta).
+const anotarAssinarDoEditor = pagina => pagina.evaluate(() => {
+  window.cliques = []
+  document.querySelector('button[data-cke-tooltip-text^="Assinar"]').addEventListener('click', () => window.cliques.push('assinar'))
+})
+const clicarAssinarDoEditor = pagina => pagina.evaluate(() => document.querySelector('button[data-cke-tooltip-text^="Assinar"]').click())
+
+test('T154 – "Assinar" no editor com a data de mês errado: pergunta antes; "Não, corrigir antes" não assina; "Assinar mesmo assim" segue; data só fora do padrão não para', { skip: ateste() }, async () => {
+  // Só a data conferida (processo e cargo desligados), para a pergunta ter só ela.
+  await configurar(r, { salvamentoAutomatico: false, conferirData: true, conferirProcesso: false, conferirCargo: false })
+  let ed = await abrirEditor(ATESTE_DATA, ID_ATESTE)
+  try {
+    await anotarAssinarDoEditor(ed)
+    await clicarAssinarDoEditor(ed)
+    await esperar(ed, async () => Boolean(await perguntaAssinar(ed)), 40)
+    let p = await perguntaAssinar(ed)
+    assert.ok(p, comConsola(r, 'sem a pergunta antes de assinar'))
+    assert.ok(p.texto.includes('Assinar mesmo assim?'), p.texto)
+    assert.ok(p.texto.includes(`Data: o texto diz ${DATA_ATESTE}, mas hoje é ${HOJE_ESCRITO}.`), p.texto)
+    assert.deepStrictEqual(p.botoes.filter(b => /^(Assinar mesmo assim|Não, corrigir antes)$/.test(b)), ['Assinar mesmo assim', 'Não, corrigir antes'])
+    await responderPergunta(ed, 'Não, corrigir antes')
+    await ed.waitForTimeout(500)
+    assert.deepStrictEqual(await ed.evaluate(() => window.cliques), [], '"Não, corrigir antes" assinou')
+    await clicarAssinarDoEditor(ed)
+    await esperar(ed, async () => Boolean(await perguntaAssinar(ed)), 40)
+    p = await perguntaAssinar(ed)
+    assert.ok(p, 'a pergunta não voltou no segundo clique')
+    await responderPergunta(ed, 'Assinar mesmo assim')
+    await ed.waitForTimeout(500)
+    assert.deepStrictEqual(await ed.evaluate(() => window.cliques), ['assinar'], '"Assinar mesmo assim" não seguiu para a assinatura do SEI')
+  } finally { await ed.close() }
+  // A data de hoje só fora do padrão (mês com letra maiúscula): avisa no editor, mas não para a assinatura. Um dia que
+  // já passou é data errada desde a v0.34.2, por isso a de hoje.
+  const mesMaiusculo = MESES[MES - 1][0].toUpperCase() + MESES[MES - 1].slice(1)
+  ed = await abrirEditor(ATESTE_DATA, ID_ATESTE, { trocar: [[DATA_ATESTE, HOJE_ESCRITO.replace(MESES[MES - 1], mesMaiusculo)]] })
+  try {
+    await anotarAssinarDoEditor(ed)
+    await clicarAssinarDoEditor(ed)
+    await ed.waitForTimeout(3000)
+    assert.equal(await perguntaAssinar(ed), null, 'perguntou com a data só fora do padrão: ' + JSON.stringify(await perguntaAssinar(ed)))
+    assert.deepStrictEqual(await ed.evaluate(() => window.cliques), ['assinar'], comConsola(r, 'a data só fora do padrão parou a assinatura'))
+    assert.ok(/letra minúscula/.test((await avisoDe(ed, 'data-documento') || {}).texto || ''), comConsola(r, await avisos(ed)))
+  } finally { await ed.close() }
+})
