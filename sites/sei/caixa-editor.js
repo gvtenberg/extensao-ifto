@@ -269,28 +269,14 @@
 
   // Recado para a parte de fundo, com limite de tempo (o editor pode demorar ou travar).
   // v0.26.2: "extras" vai junto no recado (ex.: o que corrigir).
-  function pedirAoFundo (tipo, extras = {}) {
-    const limite = new Promise(resolve => setTimeout(() => resolve({ ok: false, erro: 'O editor do SEI demorou demais para responder. Feche e abra o editor de novo.' }), 45000))
-    // v0.31.3 (T195): "Could not establish connection" = a parte de fundo da extensão não estava pronta (ou a
-    // extensão foi atualizada com o editor aberto): tenta de novo uma vez e, se falhar, explica em palavras simples.
-    const semConexao = erro => /establish connection|Receiving end|context invalidated/i.test(erro.message || '')
-    // v0.43.2 (T212): no Chrome, com a extensão recarregada, sendMessage dá erro na hora (não devolve promessa).
-    const enviar = () => {
-      try { return Promise.resolve(navegador.runtime.sendMessage({ ...extras, tipo })) } catch (erro) { return Promise.reject(erro) }
-    }
-    // v0.43.3 (T212): "semExtensao" avisa quem pediu que só fechar e abrir o editor resolve (o texto do erro é
-    // usado por outras janelas dentro de uma frase delas). "context invalidated" não melhora esperando.
-    const semExtensao = e => {
-      console.log('Extensão IFTO: sem ligação com a extensão (' + tipo + '):', e.message)
-      return { ok: false, semExtensao: true, erro: 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.' }
-    }
-    const pedido = enviar().catch(erro => {
-      if (!semConexao(erro)) return { ok: false, erro: erro.message }
-      if (/context invalidated/i.test(erro.message || '')) return semExtensao(erro)
-      return new Promise(resolve => setTimeout(resolve, 1500)).then(enviar).catch(e => semConexao(e) ? semExtensao(e) : { ok: false, erro: e.message })
-    })
-    return Promise.race([pedido, limite])
+  // v0.44.0 (spec juntar-pedir-ao-fundo): envio, nova tentativa (T195, T212) e limite de 45 s em
+  // comum/recado-fundo.js; aqui só os textos do editor. "semExtensao" (v0.43.3, T212) avisa quem pediu que só fechar
+  // e abrir o editor resolve (o texto do erro é usado por outras janelas dentro de uma frase delas).
+  const TEXTOS_DO_EDITOR = {
+    demorou: 'O editor do SEI demorou demais para responder. Feche e abra o editor de novo.',
+    semExtensao: 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.'
   }
+  const pedirAoFundo = (tipo, extras = {}) => raiz.ExtensaoIFTO.recadoFundo.pedir({ ...extras, tipo }, TEXTOS_DO_EDITOR)
 
   // v0.35.2: a leitura da unidade fica em comum/sei.js.
   const unidadeAberta = () => raiz.ExtensaoIFTO.sei.unidadeAberta()

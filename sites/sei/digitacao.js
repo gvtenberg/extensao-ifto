@@ -5,9 +5,8 @@
 (async function () {
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const navegador = globalThis.browser || globalThis.chrome
   const preparar = async () => {
-    const resposta = await navegador.runtime.sendMessage({ tipo: 'digitacaoPreparar' }).catch(erro => ({ ok: false, erro: erro.message }))
+    const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'digitacaoPreparar' }) // v0.44.0: comum/recado-fundo.js
     if (!resposta || !resposta.ok) console.warn('[extensão IFTO] Ajustes de digitação do editor:', resposta && resposta.erro)
   }
   globalThis.ExtensaoIFTO.caixaEditor.quandoRemontar(preparar)

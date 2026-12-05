@@ -10,7 +10,7 @@
 
   async function preparar () {
     const { estilosAprendidos = {} } = await navegador.storage.local.get('estilosAprendidos')
-    const resposta = await navegador.runtime.sendMessage({ tipo: 'estilosPreparar', aprendidos: estilosAprendidos }).catch(() => null)
+    const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedirOuNada({ tipo: 'estilosPreparar', aprendidos: estilosAprendidos })
     // R2 (v0.29.1, etapa 2): guarda os estilos deste tipo de documento, para oferecê-los nos outros tipos.
     const proprios = resposta && resposta.ok && resposta.proprios
     if (!proprios || !Object.keys(proprios).length) return resposta
@@ -24,7 +24,7 @@
   if (opcoes.todosOsEstilos) { caixaEditor.quandoRemontar(preparar); await preparar(); return }
 
   // R7 (v0.29.2, etapa 3): opção desligada e o documento já usa estilos extras: avisa, sem mexer no texto.
-  const verificado = await navegador.runtime.sendMessage({ tipo: 'estilosVerificar' }).catch(() => null)
+  const verificado = await globalThis.ExtensaoIFTO.recadoFundo.pedirOuNada({ tipo: 'estilosVerificar' }) // v0.44.0: comum/recado-fundo.js
   if (!verificado || !verificado.ok || !verificado.usa) return
   const caixa = caixaEditor.criarCaixa('todos-os-estilos', 'Este documento usa estilos da extensão (os marcados com ★). Com a opção "Todos os estilos em todos os documentos" desligada, eles podem se perder ao salvar.', 'Ligar de novo os estilos com ★')
   caixa.botao.addEventListener('click', async () => {

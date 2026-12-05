@@ -1,0 +1,62 @@
+// v0.44.0 (spec juntar-pedir-ao-fundo): envio às páginas → fundo com runtime falso: resposta, demora, sem ligação
+// e depois resposta, erro na hora (Chrome, T212), extensão atualizada e tarefa longa sem limite (D4).
+const { test, mock } = require('node:test')
+const assert = require('node:assert/strict')
+const { pedir, pedirOuNada, avisar } = require('../comum/recado-fundo.js')
+
+const comRuntime = sendMessage => { globalThis.browser = { runtime: { sendMessage } } }
+const semLigacao = () => Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'))
+const nunca = () => new Promise(() => {})
+
+test('recado ao fundo: devolve a resposta do fundo', async () => {
+  comRuntime(async recado => ({ ok: true, tipo: recado.tipo }))
+  assert.deepEqual(await pedir({ tipo: 'x' }), { ok: true, tipo: 'x' })
+})
+
+test('recado ao fundo: sem ligação tenta de novo uma vez depois de 1,5 s', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  let vezes = 0
+  comRuntime(() => ++vezes === 1 ? semLigacao() : Promise.resolve({ ok: true }))
+  const pedido = pedir({ tipo: 'x' })
+  await new Promise(resolve => setImmediate(resolve))
+  mock.timers.tick(1500)
+  assert.deepEqual(await pedido, { ok: true })
+  assert.equal(vezes, 2)
+  mock.timers.reset()
+})
+
+test('recado ao fundo: erro na hora (Chrome) e extensão atualizada = semExtensao, sem nova tentativa', async () => {
+  let vezes = 0
+  comRuntime(() => { vezes++; throw new Error('Extension context invalidated.') })
+  const resposta = await pedir({ tipo: 'x' }, { semExtensao: 'Feche e abra o editor.' })
+  assert.deepEqual(resposta, { ok: false, erro: 'Feche e abra o editor.', semResposta: true, semExtensao: true })
+  assert.equal(vezes, 1)
+  assert.equal((await pedir({ tipo: 'x' })).erro, 'A extensão foi atualizada. Aperte F5.')
+})
+
+test('recado ao fundo: sem resposta em 45 s = "demorou demais para responder"; pedirOuNada = null', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  comRuntime(nunca)
+  const pedido = pedir({ tipo: 'x' })
+  const nada = pedirOuNada({ tipo: 'x' })
+  mock.timers.tick(45000)
+  assert.equal((await pedido).erro, 'demorou demais para responder')
+  assert.equal(await nada, null)
+  mock.timers.reset()
+})
+
+test('recado ao fundo: tarefas longas (D4) não têm limite', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  let responder
+  comRuntime(() => new Promise(resolve => { responder = resolve }))
+  const pedido = pedir({ tipo: 'tcuBuscar' })
+  mock.timers.tick(120000)
+  responder({ ok: true })
+  assert.deepEqual(await pedido, { ok: true })
+  mock.timers.reset()
+})
+
+test('recado ao fundo: avisar nunca dá erro, nem com o envio falhando na hora', () => {
+  comRuntime(() => { throw new Error('Extension context invalidated.') })
+  assert.doesNotThrow(() => avisar({ tipo: 'x' }))
+})

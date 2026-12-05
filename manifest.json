@@ -57,7 +57,8 @@
       "run_at": "document_idle",
       "js": [
         "comum/registro.js",
-        "comum/ajudas.js", "comum/sei.js",
+        "comum/ajudas.js",
+        "comum/sei.js",
         "comum/configuracoes.js",
         "comum/janela-movel.js",
         "comum/quadro.js",
@@ -111,7 +112,7 @@
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=editor_montar*"],
       "run_at": "document_idle",
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/minuta-edital.js", "comum/data-documento.js", "sites/sei/caixa-editor.js", "sites/sei/minuta-edital.js", "sites/sei/data-documento.js", "sites/sei/tabelas.js", "sites/sei/numeracao-edital.js", "sites/sei/painel-revisao.js", "sites/sei/numeracao-caixas.js", "comum/formatacao-agu.js", "sites/sei/formatacao-agu.js", "comum/conferir-documento.js", "comum/espacamento-documento.js", "sites/sei/janela-assinar.js", "sites/sei/conferir-documento.js", "sites/sei/espacamento-documento.js", "sites/sei/todos-os-estilos.js", "sites/sei/digitacao.js", "comum/todos-os-estilos.js", "comum/salvamento-automatico.js", "sites/sei/salvamento-automatico.js", "comum/folha-encaminhamento.js", "sites/sei/folha-editor.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/minuta-edital.js", "comum/data-documento.js", "sites/sei/caixa-editor.js", "sites/sei/minuta-edital.js", "sites/sei/data-documento.js", "sites/sei/tabelas.js", "sites/sei/numeracao-edital.js", "sites/sei/painel-revisao.js", "sites/sei/numeracao-caixas.js", "comum/formatacao-agu.js", "sites/sei/formatacao-agu.js", "comum/conferir-documento.js", "comum/espacamento-documento.js", "sites/sei/janela-assinar.js", "sites/sei/conferir-documento.js", "sites/sei/espacamento-documento.js", "sites/sei/todos-os-estilos.js", "sites/sei/digitacao.js", "comum/todos-os-estilos.js", "comum/salvamento-automatico.js", "sites/sei/salvamento-automatico.js", "comum/folha-encaminhamento.js", "sites/sei/folha-editor.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
@@ -140,7 +141,7 @@
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=documento_visualizar*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/caixa-editor.js", "sites/sei/documento-visualizar.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/caixa-editor.js", "sites/sei/documento-visualizar.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=documento_receber*", "*://sei.ifto.edu.br/*controlador.php?acao=documento_gerar*", "*://sei.ifto.edu.br/*controlador.php?acao=procedimento_gerar*"],

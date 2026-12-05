@@ -5,7 +5,6 @@
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const navegador = globalThis.browser || globalThis.chrome
   const { configuracoes, caixaEditor } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.numeracaoEdital) return
@@ -48,7 +47,7 @@
     if (evento.source !== window || !evento.data || !evento.data.extensaoIftoNumeracao) return
     mostrar(Number(evento.data.quebrados) || 0)
   })
-  const preparar = () => navegador.runtime.sendMessage({ tipo: 'numeracaoPreparar' }).catch(() => {})
+  const preparar = () => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'numeracaoPreparar' }) // v0.44.0: comum/recado-fundo.js
   preparar()
   caixaEditor.quandoRemontar(preparar)
 })()

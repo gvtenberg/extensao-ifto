@@ -4,10 +4,9 @@
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const navegador = globalThis.browser || globalThis.chrome
   const opcoes = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
   if (!opcoes.moverTabelas && !opcoes.margensTabela) return
-  const preparar = () => navegador.runtime.sendMessage({ tipo: 'tabelasPreparar', mover: opcoes.moverTabelas, margens: opcoes.margensTabela }).catch(() => {})
+  const preparar = () => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'tabelasPreparar', mover: opcoes.moverTabelas, margens: opcoes.margensTabela }) // v0.44.0: comum/recado-fundo.js
   preparar()
   globalThis.ExtensaoIFTO.caixaEditor.quandoRemontar(preparar)
 })()

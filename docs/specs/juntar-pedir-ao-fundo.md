@@ -23,7 +23,7 @@ None open.
 - [x] D1 – Scope. Answer (05/12/2026): all messages from page scripts (SEI, Contratos.gov.br, SICAF, Simples Nacional, Compras IFTO, `comum/aviso-do-site.js`).
 - [x] D2 – When. Answer: round v0.44.0, own spec, after the split of `sites/sei/sicaf.js`.
 - [x] D3 – Text when the extension was updated with the page open: "A extensão foi atualizada. Aperte F5."; **in the SEI editor: "⚠ Feche e abra o editor de novo."** (same as `specs/feitas/bugs-editor-v0-43-3.md` D3; F5 there may lose unsaved text; user, 05/12/2026 after review).
-- [x] D4 – Waiting limit: 45 s, **except long tasks** (user, 05/12/2026 after review): `icPreencher` (filling the IC on Contratos.gov.br passes 1 minute, `instrumento-cobranca-preencher.js:116-123`) has no limit; stage 1 lists other long tasks (searches, PDF reading) and asks in the chat before coding.
+- [x] D4 – Waiting limit: 45 s, **except long tasks** (user, 05/12/2026 after review): `icPreencher` (filling the IC on Contratos.gov.br passes 1 minute, `instrumento-cobranca-preencher.js:116-123`) has no limit; stage 1 lists other long tasks (searches, PDF reading) and asks in the chat before coding. **Answer (user, 05/12/2026): also no limit for `tcuBuscar`, `lerPdf` and `comprasPreencher`.**
 - [x] D5 – Manual test. Answer: none; automated only (`npm test`, `npm run conferir`, `npm run testar-navegador`).
 
 ## 4. Decided rules
@@ -47,7 +47,7 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Create `comum/recado-fundo.js` and its tests (fake `runtime`: answer, slow answer, no connection then answer, error thrown at once); switch `caixa-editor.js` and the other SEI editor-page files (`tabelas`, `digitacao`, `numeracao-edital`, `todos-os-estilos`, `documento-visualizar`); list in the chat the long-task messages (D4). Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and T212 tests).
+- [x] Stage 1 – Create `comum/recado-fundo.js` and its tests (fake `runtime`: answer, slow answer, no connection then answer, error thrown at once); switch `caixa-editor.js` and the other SEI editor-page files (`tabelas`, `digitacao`, `numeracao-edital`, `todos-os-estilos`, `documento-visualizar`); list in the chat the long-task messages (D4). Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and T212 tests).
 - [ ] Stage 2 – Other SEI pages: the pieces of the split `sicaf.js`, `compras-ifto`, `cnpj-selecionado`, `instrumento-cobranca`, `sei-pedidos`, `pdf-texto`. Test: same commands.
 - [ ] Stage 3 – Other sites: `sites/contratos/`, `sites/sicaf/consulta.js`, `sites/simples-nacional/consulta.js`, `sites/compras-ifto/ponte.js`, `sites/compras/aviso.js`, `comum/aviso-do-site.js`, with their injection lists. Test: same commands; `grep -rn "runtime.sendMessage" sites comum` finds only `comum/recado-fundo.js` and `comum/registro.js` (its own sending, `specs/mensagens-console.md`).
 
