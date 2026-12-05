@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (after round v0.44.0 is merged)
+- **Status:** coded in v0.48.0 (all 3 stages), waiting for the manual tests T520–T522
 - **Requested on:** 04/12/2026 (D18 of `ordens-bancarias.md`), planned 05/12/2026 · **Deadline or priority:** after `ordens-bancarias-conclusao`
 - **Planned version:** own round, next free middle number after the v0.44.0/v0.45.0 rounds (check master's `manifest.json`)
 
@@ -44,9 +44,9 @@ None open (answered in the chat on 05/12/2026, recorded in section 4).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rules in `comum/ordem-bancaria.js`: given the OB data, the open process and the tree, return the line (type, name, target blank or new, unchecked + reason for A5–A7, warnings D9/D10). Node tests with the short fixtures already in `testes/`. Test: `npm test`.
-- [ ] Stage 2 – Tree drag (A1–A4, A9): read the PDFs before the check list, show the OB lines, send to the blank (`anexarAoExterno`) or as new (`incluirNaJanela`) in the same run. **Critical test** (writes to SEI): drag an OB PDF onto a process with a CEF blank of the same NF, and a mixed drop (OB + another file).
-- [ ] Stage 3 – Blank drop warning (A8) + `docs/regras/sei-documentos.md` and manual. Test: drop an OB of another NF on a blank.
+- [x] Stage 1 – Pure rules in `comum/ordem-bancaria.js`: given the OB data, the open process and the tree, return the line (type, name, target blank or new, unchecked + reason for A5–A7, warnings D9/D10). Node tests with the short fixtures already in `testes/`. Test: `npm test`.
+- [x] Stage 2 – Tree drag (A1–A4, A9): read the PDFs before the check list, show the OB lines, send to the blank (`anexarAoExterno`) or as new (`incluirNaJanela`) in the same run. **Critical test** (writes to SEI): drag an OB PDF onto a process with a CEF blank of the same NF, and a mixed drop (OB + another file).
+- [x] Stage 3 – Blank drop warning (A8) + `docs/regras/sei-documentos.md` and manual. Test: drop an OB of another NF on a blank.
 
 ## 7. Manual tests
 

@@ -10,7 +10,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 - **Round v0.44.0 finished (05/12/2026):** branch `rodada/v0.44.0`, local commits, not pushed, no pull request; specs done: dividir-sicaf-sei, mensagens-console (stage 1), juntar-pedir-ao-fundo, ordens-bancarias-conclusao, juntar-arvore-e-quadros; new top rule on code patterns (`docs/arquitetura/ajudas.md`, `testes/padroes.test.js`). `npm test` (472), `npm run conferir` and the 213 browser tests pass. Next: the user tests with `npm run rodar-sei` (critical: T486, T487), then push and pull request when asked.
 
-- **Ordens Bancárias (CEF, Finance):** stages 1–4 of `specs/ordens-bancarias.md` and all of `specs/feitas/ordens-bancarias-conclusao.md` done (v0.44.0; critical tests T486, T487; T457 replaced: close its card). Next: stage 7 (tree drag), `specs/ordens-bancarias-arrastar.md` (3 stages, own round after v0.44.0; `/etapa ordens-bancarias-arrastar 1`).
+- **Ordens Bancárias (CEF, Finance):** stages 1–4 of `specs/ordens-bancarias.md` and all of `specs/feitas/ordens-bancarias-conclusao.md` done (v0.44.0; critical tests T486, T487; T457 replaced: close its card). Stage 7 (tree drag), `specs/ordens-bancarias-arrastar.md`: all 3 stages coded in v0.48.0 (branch `rodada/v0.48.0`; critical T520, T521); to test, then move the spec to `specs/feitas/`.
 - **In progress:** `specs/base-e-sei.md`: stages 1, 2, 3 and 5 done (v0.1.0; v0.27.0 pre-filled external document and type from the file name; v0.27.1 drag files onto the tree; v0.27.2 copy of the settings to a file); stage 4 postponed (D8); stage 6 (other SEI++ features): T01 and T02 passed without comments, ask the user which features. Tests T168–T175 (T171 critical: writes to the SEI).
 
 ### Planned (with spec)

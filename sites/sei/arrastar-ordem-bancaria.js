@@ -1,0 +1,87 @@
+// v0.48.0 (spec ordens-bancarias-arrastar): OB do SIAFI (PDF) arrastada para a árvore do processo ou para um documento
+// em branco. Lê os PDFs, confere a árvore (documento em branco da mesma NF, OB já no processo) e devolve a linha de
+// cada OB para a lista de sites/sei/arrastar-arquivos.js. Só leitura; quem grava é a lista (seiPedidos.incluirNaJanela).
+// Regras puras: comum/ordem-bancaria.js (linhaArrastada, avisoDoVazio).
+(function () {
+  const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  if (!ExtensaoIFTO || !ExtensaoIFTO.registro) return
+  const log = ExtensaoIFTO.registro.criar('Ordens Bancárias (arrastar)')
+  const ehPdf = arquivo => /\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf'
+
+  // A1: só onde "Ordens Bancárias" está ligada para esta unidade e o arrastar arquivos está ligado.
+  function ligada (opcoes) {
+    const campo = document.getElementById('lnkInfraUnidade')
+    return Boolean(opcoes && opcoes.arrastarArquivos && campo && ExtensaoIFTO.ordemBancaria && ExtensaoIFTO.sei.funcaoLigada(opcoes, 'ordensBancarias', campo.textContent.trim()))
+  }
+
+  // A2: os dados da OB do PDF; null se não for PDF, não der para ler ou não for OB do SIAFI.
+  async function lerPdf (arquivo) {
+    if (!ehPdf(arquivo)) return null
+    let texto = ''
+    try {
+      // Firefox: os bytes do arquivo arrastado ficam presos à página do SEI; o Response da extensão faz a cópia (v0.43.1).
+      texto = await ExtensaoIFTO.pdfTexto.textoDoPdf(new Uint8Array(await new Response(arquivo).arrayBuffer()))
+    } catch (erro) {
+      log.erro(`não consegui ler o PDF "${arquivo.name}":`, erro)
+      return null
+    }
+    const dados = ExtensaoIFTO.ordemBancaria.lerOrdemBancaria(texto)
+    log(`arquivo lido: "${arquivo.name}"`, { letras: texto.length, ordemBancaria: Boolean(dados), processo: dados && dados.processo, ob: dados && dados.ob, nf: dados && dados.nf })
+    return dados
+  }
+
+  // Árvore aberta e a linha de cada OB: Map arquivo → linhaArrastada. Vazio se nenhum PDF for OB.
+  // continua(): a janela ainda está aberta (senão, para sem terminar).
+  async function ler (arquivos, lida, continua = () => true) {
+    const regras = ExtensaoIFTO.ordemBancaria
+    const lidas = []
+    for (const arquivo of arquivos) {
+      if (!continua()) return new Map()
+      lidas.push({ arquivo: arquivo.name, dados: await lerPdf(arquivo) })
+    }
+    const resultado = new Map()
+    if (!lidas.some(item => item.dados)) return resultado
+    // A7: a cópia da mesma OB fica desmarcada, com a nota.
+    const marcadas = regras.semRepetidas(lidas)
+    let completa = lida
+    if (lida.processoAberto) {
+      try { completa = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida) } catch (erro) { log.erro('não consegui abrir as pastas fechadas:', erro) }
+    }
+    const usados = new Set()
+    for (let posicao = 0; posicao < arquivos.length; posicao++) {
+      const { dados, repetida, nota } = marcadas[posicao]
+      if (!dados) continue
+      if (!continua()) return new Map()
+      const candidatos = regras.candidatos(completa, dados)
+      const vazios = []
+      const mesmoProcesso = !dados.processo || !lida.numero || lida.numero.includes(dados.processo)
+      // D8: o documento vazio só vale se foi criado por esta unidade (página Alterar, só leitura); um em branco por OB.
+      for (const doc of candidatos.vazios.filter(doc => mesmoProcesso && !usados.has(doc.id))) {
+        let daUnidade = null
+        try {
+          daUnidade = regras.criadoPorEstaUnidade((await ExtensaoIFTO.seiPedidos.pedir(doc.linkAlterar)).html, location.href)
+        } catch (erro) {
+          log.erro(`não consegui abrir o documento vazio ${doc.rotulo} para ver a unidade que o criou:`, erro)
+        }
+        vazios.push({ doc, daUnidade })
+      }
+      const linha = regras.linhaArrastada({ dados, processo: lida.numero || '', vazios, comArquivo: candidatos.comArquivo, repetida: repetida ? nota : '' })
+      if (!linha.fora && linha.acao === 'anexar') usados.add(linha.doc.id)
+      log('conferência:', { arquivo: arquivos[posicao].name, processo: dados.processo, ob: dados.ob, nf: dados.nf, vazios: vazios.map(item => ({ documento: regras.numeroSei(item.doc), daUnidade: item.daUnidade })), comArquivo: candidatos.comArquivo.map(regras.numeroSei), acao: linha.acao, desmarcada: linha.fora, nota: linha.nota })
+      resultado.set(arquivos[posicao], linha)
+    }
+    return resultado
+  }
+
+  // A8: PDF solto num documento em branco aberto: texto do aviso ('' = nada a avisar).
+  async function avisoDoVazio (arquivo, alvo, opcoes) {
+    if (!ligada(opcoes)) return ''
+    const dados = await lerPdf(arquivo)
+    if (!dados) return ''
+    const aviso = ExtensaoIFTO.ordemBancaria.avisoDoVazio({ dados, processo: (ExtensaoIFTO.seiPedidos.arvoreAberta() || {}).numero || '', rotulo: alvo.rotulo })
+    log('PDF de OB solto no documento em branco:', { documento: alvo.sei || alvo.id, aviso: aviso || 'nada a avisar' })
+    return aviso
+  }
+
+  ExtensaoIFTO.arrastarOrdemBancaria = { ligada, ler, avisoDoVazio }
+})()

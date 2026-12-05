@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.48.0 (05/12/2026): Ordens Bancárias: OB PDF dragged onto the tree gets type, name and the blank of the same NF; warning when dropped on a blank of another OB (spec `ordens-bancarias-arrastar`). T520–T522.
 - v0.44.0 (05/12/2026): `sites/sei/sicaf.js` split into 5 files; console helper and "Copiar diagnóstico"; one page → background sender; Ordens Bancárias "Reabrir e incluir", "Concluir e próximo", "Incluir todas"; tree and frame watching in one place. T484–T487.
 - v0.43.3 (05/12/2026): 4 editor bugs fixed; load lists checked by `npm test`; cleanup (`funcaoLigada`, `comum/ajudas.js`, unused `api` names). T478–T483.
 - v0.43.2 (04/12/2026): Ordens Bancárias follow-up; add-document functions only with the process open; CNPJ window and IC fixes; fixes found by the browser tests; shared helpers instead of copies. T455–T461, T465–T476.

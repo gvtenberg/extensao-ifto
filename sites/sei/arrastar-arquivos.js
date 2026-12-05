@@ -158,6 +158,9 @@
     }
     const arquivo = arquivos[0]
     const pronto = regras.prepararArquivo({ nome: arquivo.name, tamanho: arquivo.size }, [], opcoes)
+    // v0.48.0 (spec ordens-bancarias-arrastar, A8): PDF de OB de outro processo ou outra NF: a pessoa decide.
+    const avisoOb = await ExtensaoIFTO.arrastarOrdemBancaria.avisoDoVazio(arquivo, alvo, opcoes)
+    if (avisoOb) pronto.avisos.push({ nivel: 'dica', partes: [avisoOb] })
     const avisos = pronto.avisos.map(aviso => {
       const p = criar('p', { className: 'aviso ' + (aviso.nivel === 'erro' ? 'vermelho' : 'amarelo') })
       p.append(regras.montarPartes(aviso.partes, document))
@@ -229,14 +232,24 @@
       return
     }
     if (cancelado) return
-    mostrarLista(esta, arquivos, tipos)
+    // v0.48.0 (spec ordens-bancarias-arrastar): OB do SIAFI arrastada ganha tipo, nome e documento em branco da mesma NF.
+    let obs = new Map()
+    if (ExtensaoIFTO.arrastarOrdemBancaria.ligada(opcoes) && tipos.includes(ExtensaoIFTO.ordemBancaria.TIPO)) {
+      esta.trocarConteudo([criar('p', { textContent: 'Lendo os arquivos…' })])
+      try { obs = await ExtensaoIFTO.arrastarOrdemBancaria.ler(arquivos, lida, () => !cancelado) } catch (erro) { console.warn('Extensão IFTO: Ordens Bancárias (arrastar): não consegui conferir as OBs:', erro) }
+      if (cancelado) return
+    }
+    mostrarLista(esta, arquivos, tipos, obs)
   }
 
-  function mostrarLista (esta, arquivos, tipos) {
-    const linhas = arquivos.map(arquivo => ({
-      arquivo,
-      ...regras.prepararArquivo({ nome: arquivo.name, tamanho: arquivo.size, modificado: arquivo.lastModified }, tipos, opcoes)
-    }))
+  function mostrarLista (esta, arquivos, tipos, obs = new Map()) {
+    const linhas = arquivos.map(arquivo => {
+      const linha = { arquivo, ...regras.prepararArquivo({ nome: arquivo.name, tamanho: arquivo.size, modificado: arquivo.lastModified }, tipos, opcoes) }
+      const ob = obs.get(arquivo)
+      // A3: a OB do SIAFI tem tipo e nome da regra dela (valem mais que as regras da pessoa).
+      if (ob && !linha.bloqueado) Object.assign(linha, { tipo: ob.tipo, origem: 'ob', nomeArvore: ob.nomeArvore, ob, fora: ob.fora })
+      return linha
+    })
     const resumo = criar('p', { className: 'aviso amarelo' })
     const incluir = { texto: 'Incluir no processo', tipo: 'principal', aoClicar: j => confirmar(j) }
 
@@ -255,6 +268,7 @@
         cartao.append(titulo, ...avisos, criar('p', { className: 'apoio', textContent: 'Este arquivo não será incluído.' }))
         return cartao
       }
+      if (linha.ob) return cartaoDaOb(cartao, titulo, linha, avisos)
       // Tipo: lista do SEI; sem tipo reconhecido, fica "Escolha o tipo" (a extensão pergunta).
       // v0.36.1: nome que serve a mais de um tipo ("portaria_"): os que combinam vêm primeiro.
       const opcao = tipo => criar('option', { value: tipo, textContent: tipo })
@@ -276,7 +290,7 @@
       })
       const remover = criar('button', { className: 'pequeno', type: 'button', textContent: 'Tirar da lista' })
       remover.addEventListener('click', () => { linha.removido = true; cartao.remove(); atualizar() })
-      const origem = { nome: 'pelo nome do arquivo', regra: 'por uma regra sua', padrao: 'tipo padrão' }[linha.origem]
+      const origem = { nome: 'pelo nome do arquivo', regra: 'por uma regra sua', padrao: 'tipo padrão', ob: 'Ordem Bancária do SIAFI' }[linha.origem]
       cartao.append(
         titulo,
         criar('label', {}, ['Tipo do documento' + (origem ? ` (${origem})` : ''), lista]),
@@ -288,6 +302,35 @@
       return cartao
     })
 
+    // v0.48.0: linha da OB do SIAFI. Documento em branco: só o arquivo entra; desmarcada: a pessoa ainda pode escolher.
+    function cartaoDaOb (cartao, titulo, linha, avisos) {
+      const { ob } = linha
+      const ligacao = ob.processoOutro && ExtensaoIFTO.sei.temPesquisaRapida()
+        ? criar('a', { href: '#', textContent: ob.processoOutro, title: 'Abrir este processo' }) : null
+      if (ligacao) ligacao.addEventListener('click', evento => { evento.preventDefault(); ExtensaoIFTO.sei.pesquisaRapida(ob.processoOutro) })
+      const notas = [ob.nota, ...ob.avisos].filter(Boolean).map(texto => {
+        const p = criar('p', { className: 'aviso amarelo' })
+        const [antes, depois] = ligacao && texto === ob.nota ? texto.split(ob.processoOutro) : [texto]
+        p.append(antes, ...(depois === undefined ? [] : [ligacao, depois]))
+        return p
+      })
+      const incluir = criar('input', { type: 'checkbox', checked: !linha.fora })
+      incluir.addEventListener('change', () => { linha.fora = !incluir.checked; atualizar() })
+      const remover = criar('button', { className: 'pequeno', type: 'button', textContent: 'Tirar da lista' })
+      remover.addEventListener('click', () => { linha.removido = true; cartao.remove(); atualizar() })
+      const nome = criar('input', { type: 'text', value: linha.nomeArvore, maxLength: 50, placeholder: 'Nome na Árvore' })
+      nome.addEventListener('input', () => { linha.nomeArvore = nome.value })
+      cartao.append(
+        titulo,
+        criar('p', { className: 'detalhe', textContent: 'Ordem Bancária do SIAFI' + (ob.acao === 'anexar' ? '' : ` · Data: ${linha.data} · Nato-digital · Público`) }),
+        ...(ob.acao === 'anexar' ? [criar('p', { textContent: ob.vaiPara })] : [criar('label', {}, ['Nome na Árvore', nome])]),
+        ...(ob.fora ? [criar('label', { className: 'escolha' }, [incluir, 'Incluir mesmo assim'])] : []),
+        ...notas, ...avisos,
+        criar('div', { className: 'linha' }, [remover])
+      )
+      return cartao
+    }
+
     const avisoNivel = opcoes.externoNivel === 'restrito' || opcoes.externoFormato === 'digitalizado'
       ? criar('p', { className: 'aviso amarelo', textContent: 'Arrastando, os documentos entram como Público e Nato-digital. Para Restrito ou Digitalizado, use "Incluir Documento › Externo".' })
       : null
@@ -298,7 +341,7 @@
     esta.trocarBotoes([incluir, { texto: 'Cancelar', aoClicar: j => j.fechar() }])
     atualizar()
 
-    function prontos () { return linhas.filter(linha => !linha.bloqueado && !linha.removido) }
+    function prontos () { return linhas.filter(linha => !linha.bloqueado && !linha.removido && !linha.fora) }
     function atualizar () {
       const vao = prontos()
       const semTipo = vao.filter(linha => !linha.tipo).length
@@ -322,6 +365,8 @@
           tipo: linha.tipo,
           nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(linha.nomeArvore),
           data: linha.data,
+          // A4: no documento em branco da mesma NF só entra o arquivo (nome, data e campos dele ficam).
+          ...(linha.ob && linha.ob.acao === 'anexar' ? { nomeArvore: '', emBranco: { id: linha.ob.doc.id, sei: ExtensaoIFTO.ordemBancaria.numeroSei(linha.ob.doc), linkAlterar: linha.ob.doc.linkAlterar } } : {}),
           arquivo: { bytes: await linha.arquivo.arrayBuffer(), nome: linha.nome, tipo: linha.arquivo.type || 'application/octet-stream' }
         })))
       } catch (erro) {

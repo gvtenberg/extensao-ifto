@@ -141,6 +141,40 @@
     return { acao: 'criar', doc: null, avisos, ...ja }
   }
 
+  // v0.48.0 (spec ordens-bancarias-arrastar, A3 a A7): a OB do SIAFI arrastada para a árvore do processo aberto.
+  // processo: número do processo aberto; vazios e comArquivo: como em decidir; repetida: nota de semRepetidas ('' = não).
+  // Devolve a linha da lista: tipo, nome na árvore, acao ('anexar' no documento vazio | 'criar'), fora (desmarcada) e a nota.
+  const referenciaDaOb = dados => dados.nf ? `NF ${dados.nf}` : `OB ${obCurta(dados.ob)}`
+  function linhaArrastada ({ dados, processo = '', vazios = [], comArquivo = [], repetida = '' }) {
+    const notas = []
+    if (repetida) notas.push(repetida)
+    const outro = Boolean(dados.processo) && Boolean(processo) && !String(processo).includes(dados.processo)
+    if (outro) notas.push(`Esta OB é do processo ${dados.processo}.`)
+    // OB de outro processo: o documento vazio deste processo não é dela; vai como documento novo (se a pessoa marcar).
+    const decisao = outro ? { acao: 'criar', doc: null, avisos: [], jaNoProcesso: '' } : decidir({ aberto: true, vazios, comArquivo }, dados)
+    if (decisao.jaNoProcesso) notas.push(`Já existe a Ordem Bancária da ${referenciaDaOb(dados)} com arquivo neste processo.`)
+    return {
+      tipo: TIPO,
+      nomeArvore: nomeNaArvore(dados),
+      acao: decisao.acao,
+      doc: decisao.doc,
+      vaiPara: decisao.acao === 'anexar' ? `Vai para o documento vazio ${numeroSei(decisao.doc)}.` : '',
+      avisos: decisao.avisos,
+      fora: notas.length > 0,
+      nota: notas.join(' '),
+      processoOutro: outro ? dados.processo : ''
+    }
+  }
+
+  // v0.48.0 (A8): PDF de OB solto num documento em branco aberto: avisa se o processo ou a NF não combina. '' = nada a avisar.
+  function avisoDoVazio ({ dados, processo = '', rotulo = '' }) {
+    if (!dados) return ''
+    if (dados.processo && processo && !String(processo).includes(dados.processo)) return `Esta OB é do processo ${dados.processo}, não deste.`
+    if (!ehOrdem({ rotulo })) return 'Este PDF é uma Ordem Bancária, mas o documento em branco não é desse tipo.'
+    if (!mesmaOrdem({ rotulo }, dados)) return `Esta OB é da ${referenciaDaOb(dados)}, que não combina com o nome do documento em branco.`
+    return ''
+  }
+
   // v0.44.0 (spec ordens-bancarias-conclusao, D2): OB pulada ou com erro não impede concluir; vira uma nota (a pessoa
   // decide). Basta uma OB do processo incluída ou já no processo (D6); sem nenhuma, não conclui (D10).
   // paradas: [{ processo, ob, estado: 'pendente' | 'incluida' | 'jaNoProcesso' | 'erro' | 'pulada' | 'naoEnviada' }].
@@ -200,7 +234,7 @@
     const motivo = ['erro', 'naoEnviada', 'jaNoProcesso'].includes(item.estado) ? item.resultado : ''
     return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
+  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

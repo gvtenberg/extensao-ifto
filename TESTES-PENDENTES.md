@@ -1317,3 +1317,20 @@ E: As OBs do mesmo processo aparecem juntas. O processo fechado é reaberto e a 
 > antes: em Configurações › Execução Financeira, marque "Incluir sem pedir confirmação". Tenha duas OBs de processos diferentes e uma OB que já está no processo dela.
 F: Ponha os PDFs na janela, marque "Concluir os processos" e clique em "Incluir todas". Espere terminar. No resumo, na OB que já estava no processo, clique em "Abrir o processo" e depois em "Incluir".
 E: A extensão abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e aparece no resumo com "Esta OB já está no processo (número)." e os botões "Abrir o processo" e "Incluir". "Incluir" põe essa OB no processo. "Parar" termina depois da OB da vez.
+
+## Ordens Bancárias: arrastar para a árvore (v0.48.0)
+
+### T520 – Ordem Bancária arrastada para a árvore: documento vazio da mesma NF e documento novo (v0.48.0) (Crítico)
+> antes: na CEF (ou "Ordens Bancárias" em "Sempre ligada"), um processo aberto na unidade com um documento "Ordem Bancária" vazio da NF do PDF, feito pela unidade. Tenha também o PDF de uma OB de outra NF do mesmo processo (sem documento vazio).
+F: Arraste os dois PDFs de OB juntos para a árvore e leia a lista. Clique em "Incluir no processo".
+E: As duas linhas têm o tipo "Ordem Bancária". A da NF com documento vazio diz "Vai para o documento vazio …" e não mostra o Nome na Árvore; a outra tem o nome "EMPRESA - NF …". Depois de incluir, o PDF está no documento vazio (nome e campos dele iguais) e o outro PDF é um documento novo.
+
+### T521 – Ordem Bancária arrastada: desmarcadas com o motivo e arquivo comum junto (v0.48.0) (Crítico)
+> antes: o processo do T520 já com a OB incluída; o PDF de uma OB de outro processo; um arquivo qualquer (ex.: "Nota Fiscal 123.pdf").
+F: Arraste juntos: a OB que já está no processo, a OB de outro processo, a mesma OB duas vezes e o arquivo comum. Marque "Incluir mesmo assim" na OB de outro processo e clique em "Incluir no processo".
+E: As três OBs vêm desmarcadas com "Já existe a Ordem Bancária da NF … com arquivo neste processo.", "Esta OB é do processo … (número em link)" e "Mesma OB do arquivo …". O arquivo comum segue as regras de sempre. Entram só o arquivo comum e a OB marcada (como documento novo). Com "Ordens Bancárias" desligada, a OB é um arquivo como os outros.
+
+### T522 – PDF de Ordem Bancária solto num documento em branco de outra NF (v0.48.0)
+> antes: um documento externo em branco aberto à direita, de uma NF diferente da OB.
+F: Solte o PDF da OB na página desse documento (à direita) e leia a janela.
+E: A janela de confirmação mostra um aviso amarelo: "Esta OB é da NF …, que não combina com o nome do documento em branco." (ou "Esta OB é do processo …, não deste."). Você ainda pode anexar; o nome do documento fica como está.
