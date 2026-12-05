@@ -82,6 +82,8 @@
     conferirItalico: true,
     // v0.39.0: liberar Retrato/Paisagem na impressão (sistema.gov.br: contratos, atas e compras; nos outros sites, com a permissão dada).
     impressaoPaisagem: true,
+    // v0.45.0 (spec titulo-vertical-compras): botão "Título vertical" no editor de documentos do Compras (com a permissão do Compras).
+    tituloVertical: true,
     espacamentoDocumento: true,
     // v0.29.2 (spec todos-os-estilos, D4): todos os estilos em todos os documentos (texto principal), todas as unidades.
     todosOsEstilos: true,

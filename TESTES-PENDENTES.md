@@ -1245,6 +1245,24 @@ E: Fica "Números longos corrigidos…"; depois do Ctrl+Z o aviso volta com o bo
 ### T483 – Janelas móveis dentro do processo (v0.43.3)
 F: Num processo do SEI, selecione um CNPJ num documento (janela do CNPJ) e abra um documento externo novo ("Incluir Documento" › Externo); arraste a janela da extensão pelo título.
 E: A janela vai para onde você soltar.
+## Título vertical no editor do Compras (v0.45.0)
+> antes de testar: use um rascunho de Termo de Referência no Compras.gov.br (o editor salva sozinho) e dê a permissão de acesso ao Compras.gov.br nas configurações.
+
+### T490 – Título vertical: converter e gerar o PDF (v0.45.0) (Crítico)
+F: No rascunho, abra o editor, selecione com o mouse as células do título da tabela 1.2 e clique em "Título vertical" (barra do editor). Depois gere o PDF do documento.
+E: Os títulos viram texto vertical (de baixo para cima, com negrito, cor e linhas separadas como estavam), as colunas ficam estreitas e o PDF mostra a tabela inteira na página em retrato.
+
+### T491 – Título vertical: voltar ao texto (v0.45.0)
+F: Recarregue o editor, selecione as células com texto vertical e clique de novo em "Título vertical". Depois converta outra vez e use Ctrl+Z.
+E: O texto volta igual ao de antes, com os estilos e a largura das colunas. O Ctrl+Z desfaz a última mudança.
+
+### T492 – Título vertical: seleção mista e células sem texto (v0.45.0)
+F: Selecione células com texto, células já em texto vertical e uma vazia, e clique no botão. Depois clique sem selecionar nada.
+E: Só as células com texto viram imagem; as que já eram imagem e a vazia ficam como estão. Sem seleção aparece "Selecione as células do título.".
+
+### T493 – Título vertical: interruptor nas configurações (v0.45.0)
+F: Em Configurações, no grupo SICAF e Simples, desmarque "Botão Título vertical no editor de documentos do Compras" e recarregue o editor (F5).
+E: O botão "Título vertical" não aparece na barra do editor; marcando de novo e recarregando, ele volta.
 
 ## Testes que passaram
 
