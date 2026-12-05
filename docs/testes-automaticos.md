@@ -1,6 +1,6 @@
 # Automated browser tests: map of the manual tests
 
-**Sections**: How it works · Commands · Totals · Pages to save
+**Sections**: How it works · Commands · Totals · Pages to save · Cards not yet checked
 
 Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open and closed + `TESTES-PENDENTES.md`) have an automated browser test, which stay manual and why. Cards are never closed because of an automated test (user, 05/12/2026).
 
@@ -57,6 +57,15 @@ Still to save (05/12/2026, from the stage 3–7 agents; whole page with Ctrl+S u
 - SEI: an external document with an old date and its "Consultar/Alterar Documento Externo" page (T367).
 - Contratos.gov.br: contract 144270 › "Instrumentos de cobrança" list, and one list that already has nota 1238 plus its "Visualizar" page (T334, T336, T337, T346, T355, T356); a contract list searched by empenho **without** the "Unidade Gestora Origem do Contrato" column (T414).
 
-Manual tests whose E: line no longer matches the extension (texts or buttons changed; fix the card, never the test): T03, T04, T18, T20, T31, T32, T45, T47, T49, T51, T52, T53, T57, T61, T62, T64, T70, T78, T81, T88, T92, T94, T113, T114, T116, T140, T150, T164, T166, T171, T182, T199, T210, T214, T221, T223, T282, T283, T284, T285, T289, T303, T331, T340, T347, T351, T390, T402, T415, T449, T463.
+Manual tests whose E: line no longer matches the extension (texts or buttons changed; fix the card, never the test): T03, T04, T18, T20, T31, T32, T45, T47, T52, T62, T70, T94, T113, T140, T164, T166, T171, T182, T199, T210, T221, T223, T331, T340, T390, T415, T449, T463. (Cards fixed on 05/12/2026: the pending ones; the rest are closed cards, whose text lives only on GitHub; T45, T182, T331, T340, T390, T415, T449 checked or not verifiable, left as they are.)
 
 Pages that do not work as saved (the form is swallowed by a pasted iframe at the top): `SEI-Novo-doc-externo.html`, `SEI-pagina-assinar-documento.html`.
+
+## Cards not yet checked
+
+Card review of 05/12/2026 (user will come back to each one). Cards fixed that day (T60 T71 T75 T84 T85 T187 on the same day, second pass): T49 T50 T51 T53 T57 T61 T64 T78 T81 T88 T92 T114 T116 T150 T214 T282 T283 T284 T285 T289 T303 T347 T351 T402. **Not checked or not fixed:**
+
+- **Pending, could not verify** (text compared only by quoted names; may still be outdated in other ways): T45 ("Permitir no SEI" not found in the code), T164, T166, T182, T199, T210, T331, T340, T390, T415, T449.
+- **Found by `npm run conferir-cartoes`, not fixed yet** (button or menu name not in the code): T14, T89, T93, T105, T115, T141, T143, T196, T295, T296, T334, T339, T377, T406, T407, T408, T416, T435; probably fine: T396 (console text), T78 and T92 (the old name is quoted on purpose).
+- **Closed cards** from the old list (text lives only on GitHub, not touched): T03, T04, T18, T20, T31, T32, T47, T52, T62, T70, T94, T113, T140, T171, T221, T223, T463.
+- The script only sees names after "clique em", "botão" or ">"; other outdated text (e.g. results in the E: line) is not caught.
