@@ -366,38 +366,8 @@
     return regras.podeConcluir(paradas, item.dados.processo)
   }
 
-  async function alterarSituacao (lida, acao) {
-    const link = acao === 'procedimento_concluir' ? lida.linkConcluir : lida.linkReabrir
-    if (!link) throw new Error('O SEI não mostrou o botão para esta ação.')
-    const endereco = new URL(link, location.href)
-    if (endereco.origin !== location.origin || endereco.pathname !== '/sei/controlador.php' ||
-        endereco.searchParams.get('acao') !== acao || endereco.searchParams.get('id_procedimento') !== lida.idProcesso) {
-      throw new Error('O SEI não mostrou a ação esperada para este processo.')
-    }
-    log('solicitando ao SEI:', acao, lida.numero)
-    const resposta = await seiPedidos.pedir(endereco.href)
-    log('o SEI respondeu à ação:', acao, lida.numero)
-    const atual = await seiPedidos.lerArvoreAtual(lida)
-    log('situação depois da ação:', lida.numero, atual?.processoAberto)
-    if (!atual || atual.processoAberto !== (acao === 'procedimento_reabrir')) {
-      const texto = seiPedidos.lerHtml(resposta.html).querySelector('.infraExcecao, .infraErro')?.textContent.trim()
-      log.erro('o SEI não fez a ação:', acao, lida.numero, texto || 'sem mensagem')
-      throw new Error(texto || 'Não consegui confirmar a situação do processo. Confira no SEI.')
-    }
-    return atual
-  }
-
-  function linkReabrirNaBarra (idProcesso) {
-    const visualizacao = document.getElementById('ifrConteudoVisualizacao')?.contentDocument
-    const interna = visualizacao?.getElementById('ifrVisualizacao')?.contentDocument
-    for (const pagina of [interna, visualizacao]) {
-      for (const link of pagina?.querySelectorAll('a[href*="acao=procedimento_reabrir"]') || []) {
-        const endereco = new URL(link.href)
-        if (endereco.searchParams.get('id_procedimento') === idProcesso) return endereco.href
-      }
-    }
-    return ''
-  }
+  // v0.44.0: reabrir e concluir pelo SEI ficam em sei-pedidos.js (servem a outras funções).
+  const { alterarSituacao, linkReabrirNaBarra } = seiPedidos
 
   // v0.44.0 (spec ordens-bancarias-conclusao, D4, D9): "Reabrir e incluir": uma confirmação (nenhuma no "Incluir
   // todas"), reabre, lê a árvore de novo (documento vazio e OB já no processo dependem do processo aberto) e inclui.

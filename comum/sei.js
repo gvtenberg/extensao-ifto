@@ -246,10 +246,12 @@
 
   // v0.43.0 (saiu de sites/sei/lista-assinaturas.js para servir às Ordens Bancárias): abre um processo ou documento
   // pela pesquisa rápida do SEI (a página recarrega). false se a página não tem a caixa de pesquisa.
+  // v0.44.0: a página tem a caixa de pesquisa do SEI? (a lista da direção só pergunta "Abrir agora?" com ela)
+  const temPesquisaRapida = () => Boolean(document.getElementById('frmProtocoloPesquisaRapida') && document.getElementById('txtPesquisaRapida'))
   function pesquisaRapida (texto) {
+    if (!temPesquisaRapida()) return false
     const formulario = document.getElementById('frmProtocoloPesquisaRapida')
     const campo = document.getElementById('txtPesquisaRapida')
-    if (!formulario || !campo) return false
     campo.value = texto
     formulario.submit()
     return true
@@ -285,7 +287,7 @@
   // v0.43.3 (spec juntar-ajudas, D1): agora em comum/ajudas.js; sei.esperar, sei.escapar e sei.doisDigitos continuam.
   const { esperar, doisDigitos, escapar } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
-  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida }
+  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

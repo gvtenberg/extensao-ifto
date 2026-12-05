@@ -496,7 +496,7 @@
 
   // v0.44.0 (spec juntar-arvore-e-quadros): a árvore e os quadros do processo, num lugar só (antes, cópias em
   // lista-direcao.js, lista-assinaturas.js e ordem-bancaria.js).
-  const log = ExtensaoIFTO.registro.criar('árvore do SEI')
+  const log = ExtensaoIFTO.registro.criar('SEI')
   // A árvore deste processo, se for a aberta; na hora, sem esperar (a lista da direção chama sem await).
   function arvoreDoProcesso (processo) {
     const lida = arvoreAberta()
@@ -538,5 +538,40 @@
     if (conteudo) vigiarDentro(conteudo)
   }
 
-  ExtensaoIFTO.seiPedidos = { arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  // v0.43.2 (Ordens Bancárias), v0.44.0 (aqui, para outras funções): reabrir ou concluir o processo pelo link do SEI
+  // (acao "procedimento_reabrir" ou "procedimento_concluir"), conferindo depois na árvore; recusa = a mensagem do SEI.
+  async function alterarSituacao (lida, acao) {
+    const link = acao === 'procedimento_concluir' ? lida.linkConcluir : lida.linkReabrir
+    if (!link) throw new Error('O SEI não mostrou o botão para esta ação.')
+    const endereco = new URL(link, location.href)
+    if (endereco.origin !== location.origin || endereco.pathname !== '/sei/controlador.php' ||
+        endereco.searchParams.get('acao') !== acao || endereco.searchParams.get('id_procedimento') !== lida.idProcesso) {
+      throw new Error('O SEI não mostrou a ação esperada para este processo.')
+    }
+    log('solicitando ao SEI:', acao, lida.numero)
+    const resposta = await pedir(endereco.href)
+    log('o SEI respondeu à ação:', acao, lida.numero)
+    const atual = await lerArvoreAtual(lida)
+    log('situação depois da ação:', lida.numero, atual?.processoAberto)
+    if (!atual || atual.processoAberto !== (acao === 'procedimento_reabrir')) {
+      const texto = lerHtml(resposta.html).querySelector('.infraExcecao, .infraErro')?.textContent.trim()
+      log.erro('o SEI não fez a ação:', acao, lida.numero, texto || 'sem mensagem')
+      throw new Error(texto || 'Não consegui confirmar a situação do processo. Confira no SEI.')
+    }
+    return atual
+  }
+
+  function linkReabrirNaBarra (idProcesso) {
+    const visualizacao = document.getElementById('ifrConteudoVisualizacao')?.contentDocument
+    const interna = visualizacao?.getElementById('ifrVisualizacao')?.contentDocument
+    for (const pagina of [interna, visualizacao]) {
+      for (const link of pagina?.querySelectorAll('a[href*="acao=procedimento_reabrir"]') || []) {
+        const endereco = new URL(link.href)
+        if (endereco.searchParams.get('id_procedimento') === idProcesso) return endereco.href
+      }
+    }
+    return ''
+  }
+
+  ExtensaoIFTO.seiPedidos = { alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

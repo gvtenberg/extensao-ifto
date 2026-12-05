@@ -8,6 +8,7 @@ To find a file: `grep -rn "file-name" docs/arquitetura/`.
 
 | Map | What is there |
 | --- | --- |
+| `arquitetura/ajudas.md` | Shared helpers: read before planning or coding |
 | `arquitetura/comum.md` | Pure rules (`comum/`) |
 | `arquitetura/sei-editor.md` | SEI editor and document checks (`sites/sei/`) |
 | `arquitetura/sei-paginas.md` | SEI pages (`sites/sei/`) |

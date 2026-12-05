@@ -10,6 +10,7 @@ Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, 
 - Sonnet: the effort is not shown to you; in the first line write "Modelo Sonnet conferido; esforço: confira se está em médio (`/model`)." and go on.
 - Never say the model or the effort was switched without seeing it.
 
+0. Read `docs/arquitetura/ajudas.md` (shared helpers) and use them; never write a step a helper already does.
 1. Read only the spec. A `[ ]` decision for these stages, or a new doubt: ask in the choice window and wait; record the answer in the spec.
 2. Pending git changes: commit them first.
 3. Read only the code and `docs/regras/` parts the stage needs (saved SEI pages: `grep`, never whole).

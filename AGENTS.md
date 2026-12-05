@@ -8,13 +8,14 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Top rules (never forget)
 
-- **Every extension window or box over a page (the IFTO bar too) must be movable and have "–" (minimize) and "×" (close)** (user, asked many times; saved 02/12/2026, "–"/"×" 05/12/2026): it covers useful information on the site. Drag by the title bar with `comum/janela-movel.js` (`tornarMovel`, `botaoRecolher`); buttons stay clickable and text stays selectable. New windows: from the first version. Detail in `docs/padrao-visual-janelas.md`.
-- **Every extension window must look alike, in a clean style** (user, 02/12/2026): same pieces in all of them (plain checkboxes, plain lists, no large on/off buttons or framed cards), so none looks like it is from another extension. One frame and one colour list since v0.43.0: `criarQuadro` in `comum/quadro.js` (never own frame CSS; `npm test` fails on a colour outside the list); detail in `docs/padrao-visual-janelas.md`.
-- **Never one extension window over another; all open on the right** (user, 04/12/2026): `evitarSobreposicao` in `comum/quadro.js` moves a window to the nearest free place; every window with "Cancelar"/"Fechar" also has the × at the top. Detail in `docs/padrao-visual-janelas.md`.
-- **Closing a window stops its flow** (user, 03/12/2026): the ×, Esc, "Fechar" and "Cancelar" of any extension window that started something (a search, a task saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. New windows: `aoCancelar` in `janela.abrir`; detail in `docs/padrao-visual-janelas.md`.
+- **Code patterns are checked by `npm test`, not by memory** (user, 05/12/2026, after 10+ refactors): before planning or coding, read `docs/arquitetura/ajudas.md` (list of shared helpers) and use them; a new shared helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; `npm test` fails on a code file over 800 lines (only listed exceptions, each with its split spec).
+- **Every extension window or box over a page (the IFTO bar too) must be movable and have "–" (minimize) and "×" (close)** (user, 02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
+- **Every extension window must look alike, in a clean style** (user, 02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
+- **Never one extension window over another; all open on the right** (user, 04/12/2026): `evitarSobreposicao` in `comum/quadro.js`; a window with "Cancelar"/"Fechar" also has the × at the top.
+- **Closing a window stops its flow** (user, 03/12/2026): ×, Esc, "Fechar" and "Cancelar" stop what the window started and erase what it saved (`aoCancelar` in `janela.abrir`).
 
-- **Texts KISS, always** (user, 05/12/2026, angry, asked many times): the shortest text with only what matters to the person (e.g. "CNPJ válido.", "CNPJ conferido com a nota fiscal."); never explain how the extension works inside (digits checked, sites not yet consulted…). Review every new or changed text for this before committing.
-- **The person always decides** (user, 04/12/2026): when the extension thinks an item is wrong, repeated or not needed, it never hides or drops it: it shows it unchecked/disabled with the reason, and the person can still choose it (the reading may be wrong).
+- **Texts KISS, always** (user, 05/12/2026, angry, asked many times): shortest text with only what matters (e.g. "CNPJ válido."); never how the extension works inside. Review every new text before committing.
+- **The person always decides** (user, 04/12/2026): an item the extension thinks wrong or repeated is shown unchecked with the reason, never hidden; the person can still choose it.
 
 ## Language (12/11/2026)
 

@@ -151,8 +151,7 @@
   function arvoreDoProcesso (processo) {
     const lida = seiPedidos.arvoreDoProcesso(processo)
     if (lida) return lida
-    const temPesquisa = document.getElementById('frmProtocoloPesquisaRapida') && document.getElementById('txtPesquisaRapida')
-    if (temPesquisa && window.confirm(`Para isso, o processo ${processo} precisa estar aberto. Abrir agora? Depois, clique no botão de novo.`)) sei.pesquisaRapida(processo)
+    if (sei.temPesquisaRapida() && window.confirm(`Para isso, o processo ${processo} precisa estar aberto. Abrir agora? Depois, clique no botão de novo.`)) sei.pesquisaRapida(processo)
     return null
   }
   async function tentarDeNovo (processo) {
