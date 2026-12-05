@@ -4,7 +4,7 @@
 
 - **Status:** ready to code
 - **Requested on:** 03/12/2026 (planned 05/12/2026) · **Deadline or priority:** urgent
-- **Planned version:** 0.44.0, one round with the v0.44.0 cleanups (`rodada/v0.44.0`). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; 6) `mensagens-console` stages 2–5. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
+- **Planned version:** stage 1 = 0.44.0 (with the cleanups, `rodada/v0.44.0`); stages 2–5 = 0.45.0 (own round `rodada/v0.45.0`, after v0.44.0 is merged; user, 05/12/2026). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; then round v0.45.0 (user, 05/12/2026): `mensagens-console` stages 2–5, after v0.44.0 is merged. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
 
 ## 1. Goal (what for)
 
@@ -43,7 +43,7 @@ None open (all answered in the chat on 05/12/2026).
 
 ## 6. Stages
 
-Each stage: `npm test`, `npm run conferir`, `npm run testar-navegador`; all stages keep 0.44.0 (one round = one version, `AGENTS.md`).
+Each stage: `npm test`, `npm run conferir`, `npm run testar-navegador`; stage 1 = 0.44.0, stages 2–5 = 0.45.0 (one round = one version, `AGENTS.md`).
 
 - [ ] Stage 1 – Helper `comum/registro.js`, keeping the last 200 lines (R5), setting + "Copiar diagnóstico"/"Apagar diagnóstico" (R6, R7); the existing `const log` files move to the helper. Test: turn the checkbox on, use Ordens Bancárias or Mudar UG, copy and paste.
 - [ ] Stage 2 – External sites: `fundo/busca-sicaf.js`, `busca-simples.js`, `copia-downloads.js`, `fundo.js`, `sites/compras-ifto/ponte.js`, `sites/contratos/quadro-contratos.js`, `sites/impressao/paisagem.js`, and the results of the rules they call (SICAF, Simples, TCU, IC). Test: one SICAF and one Simples search, lines in the console and in the copy.
