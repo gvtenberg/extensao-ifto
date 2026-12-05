@@ -816,3 +816,52 @@ test('nomesParecidos não confunde COMERCIAL com COMERCIO', () => {
   assert.equal(sicaf.nomesParecidos('COMERCIAL ALFA NORTE', 'COMERCIO ALFA NORTE'), false)
   assert.equal(sicaf.nomesParecidos('ASSOCIAO DOS AGRICULTORES', 'ASSOCIACAO DOS AGRICULTORES'), true)
 })
+
+// v0.43.2 (usuário, 04/12/2026, processo 23236.021489/2026-32): página salva real (a pasta I, fechada na página, entra
+// com os nomes que o SEI mostrou). Nota com a empresa antes do número e Anexo do Instrumento vazio "NF nº ?".
+test('processo 23236.021489/2026-32: tipo do processo, nota "AGROINDUSTRIAIS n.000.007.600" e Anexo vazio "NF nº ?"', () => {
+  const caminho = path.join(PASTA, 'paginas-sei/SEI - 23236.021489_2026-32_files/controlador_izmv.html')
+  if (!fs.existsSync(caminho)) return
+  const lida = lerArvore(fs.readFileSync(caminho, 'latin1'))
+  assert.equal(lida.tipoProcesso, 'Gestão de Contrato: Processo de Pagamento')
+  assert.equal(sicaf.processoDeContrato(lida.tipoProcesso), true)
+  assert.equal(lida.processoAberto, true)
+  const pastaI = [
+    { id: 'n', rotulo: 'Nota Fiscal AGROINDUSTRIAIS n.000.007.600 (3400355)', temArquivo: true, link: 'x' },
+    { id: 'a', rotulo: 'Ateste Fatura Materiais 3400591', feitoNoSei: true },
+    { id: 's', rotulo: 'Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E (3400868)', temArquivo: true },
+    { id: 't', rotulo: 'Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES (3400869)', temArquivo: true }
+  ]
+  const documentos = [...pastaI, ...lida.documentos]
+  const ateste = [{ cnpj: '06144922000159', empresa: 'ASSOCIACAO DOS AGRICULTORES', notas: ['7600'], seis: ['3400355'], valores: [] }]
+  const selecao = sicaf.notasDaSelecao(documentos, documentos[1], '06144922000159', ateste)
+  const [nota] = selecao.notas
+  assert.equal(nota.numero, '7600')
+  assert.equal(sicaf.numeroSei(nota.anexoSemPdf.rotulo), '3400870')
+  const destinos = sicaf.destinosNoProcesso(documentos, { cnpj: '06144922000159', nome: selecao.nome, notas: selecao.notas }, ['simples', 'ic'])
+  assert.deepEqual(destinos.ic[nota.id], { vazio: '3400870' })
+  assert.deepEqual(destinos.simples, { novo: true })
+  // O PDF vai para o 3400870, que ganha o nome com o número da nota.
+  const [item] = sicaf.documentosParaIncluir([{ cnpj: '06144922000159', notas: [{ ...nota, ic: true }] }], { sicaf: false, simples: false, anexo: true })
+  assert.equal(item.anexoDoProcesso.id, nota.anexoSemPdf.id)
+  assert.match(item.nomeArvore, /^Instrumento de Cobrança NF nº 7600 ASSOCIACAO/)
+  assert.match(sicaf.nomeDoItem(item), /^Anexo Instrumento de Cobrança NF nº 7600/)
+})
+
+test('Anexo vazio sem número: uma nota por Anexo, na ordem; não passa da Folha; nota com Anexo numerado fica fora (v0.43.2)', () => {
+  const anexo = (id, rotulo = 'Anexo Instrumento de Cobrança NF nº ?') => ({ id, rotulo: `${rotulo} (34000${id})`, temArquivo: false, feitoNoSei: false })
+  const nota = (id, numero) => ({ id, rotulo: `Nota fiscal nº ${numero} EMPRESA ALFA (33000${id})`, temArquivo: true })
+  const docs = [nota('1', 10), nota('2', 11), nota('3', 12), anexo('4', 'Anexo Instrumento de Cobrança NF nº 12'), anexo('5'), anexo('6'), { id: '7', rotulo: 'Folha de Encaminhamento 9 (3400007)', feitoNoSei: true }, anexo('8')]
+  assert.equal(sicaf.notaDaArvore(docs, docs[0]).anexoSemPdf.id, '5')
+  assert.equal(sicaf.notaDaArvore(docs, docs[1]).anexoSemPdf.id, '6')
+  assert.equal(sicaf.notaDaArvore(docs, docs[2]).anexoSemPdf.id, '4')
+  // Anexo de outra coisa (sem "Instrumento de Cobrança", NF ou Fatura) não vale; nem o de depois da Folha.
+  const outros = [nota('1', 10), anexo('2', 'Anexo Relatório fotográfico'), { id: '3', rotulo: 'Folha de Encaminhamento 9 (3400007)' }, anexo('4')]
+  assert.equal(sicaf.notaDaArvore(outros, outros[0]).anexoSemPdf, null)
+})
+
+test('processo de contrato: só "Gestão de Contrato: Processo de Pagamento" (v0.43.2)', () => {
+  assert.equal(sicaf.processoDeContrato('Gestão de Contrato: Processo de Pagamento'), true)
+  assert.equal(sicaf.processoDeContrato('Finanças: Execução Financeira'), false)
+  assert.equal(sicaf.processoDeContrato(''), false)
+})

@@ -100,8 +100,8 @@
     const padraoNo = /Nos\[(\d+)\]\s*=\s*new infraArvoreNo\((.*?)\);?\s*\n/g
     let achado
     while ((achado = padraoNo.exec(texto))) {
-      const [tipo, id, pai, linkArvore, , rotulo, , icone] = lerArgumentos(achado[2])
-      nos[achado[1]] = { tipo, id, pai, linkArvore: linkArvore || '', rotulo: rotulo || '', icone: icone || '', src: '' }
+      const [tipo, id, pai, linkArvore, , rotulo, dica, icone] = lerArgumentos(achado[2])
+      nos[achado[1]] = { tipo, id, pai, linkArvore: linkArvore || '', rotulo: rotulo || '', dica: dica || '', icone: icone || '', src: '' }
     }
     const padraoSrc = /Nos\[(\d+)\]\.src\s*=\s*'([^']*)'/g
     while ((achado = padraoSrc.exec(texto))) if (nos[achado[1]]) nos[achado[1]].src = achado[2]
@@ -144,6 +144,8 @@
     return {
       idProcesso: processo ? processo.id : null,
       numero: processo ? processo.rotulo : null,
+      // v0.43.2: tipo do processo, na dica do nó dele ("Gestão de Contrato: Processo de Pagamento").
+      tipoProcesso: processo ? processo.dica : '',
       documentos,
       // v0.35.0: "Atribuir Processo" (só com o processo aberto na unidade) e "Abrir todas as Pastas".
       // v0.43.0: processo aberto nesta unidade = o nó do processo tem "Incluir Documento" (fechado: só "Consultar Processo").
@@ -185,6 +187,29 @@
     if (opcao === 'desligada') return false
     return String(unidadeAberta || '').trim().toUpperCase() === unidadeDaFuncao
   }
+
+  // v0.43.2 (usuário, 04/12/2026): as funções que incluem documentos só aparecem com o processo aberto nesta unidade
+  // (fechado, o SEI não deixa incluir nem alterar documentos). pagina: o documento da página principal do SEI, com a
+  // árvore no quadro ifrArvore; sem árvore (Controle de Processos, Pesquisa…) ou sem acesso = false.
+  function processoAbertoNaPagina (pagina) {
+    try {
+      const lida = lerDocumentoDaArvore(pagina && pagina.getElementById('ifrArvore') && pagina.getElementById('ifrArvore').contentDocument)
+      return Boolean(lida && lida.processoAberto)
+    } catch (erro) {
+      return false
+    }
+  }
+  // Árvore lida do documento do quadro da árvore (veio de sites/sei/sei-pedidos.js na v0.43.2, para servir aos dois).
+  function lerDocumentoDaArvore (documentoDaArvore, enderecoArvore) {
+    if (!documentoDaArvore) return null
+    const texto = [...documentoDaArvore.scripts].map(script => script.textContent).join('\n')
+    const lida = lerArvore(texto)
+    lida.linkIncluir ||= (/<a href="(controlador\.php\?acao=documento_escolher_tipo[^"]*)"/.exec(texto) || [])[1] || null
+    lida.enderecoArvore = enderecoArvore
+    return lida.idProcesso ? lida : null
+  }
+  // v0.43.2: tela inicial do SEI (Controle de Processos).
+  const ehControleDeProcessos = endereco => /[?&]acao=procedimento_controlar\b/.test(String(endereco || ''))
 
   // v0.14.0 (v0.17.0: em comum/sei.js, vale para todo documento externo): "Nome na Árvore" do SEI tem no
   // máximo 50 letras (maxlength="50"): corta na última palavra inteira e tira ponto ou vírgula do fim.
@@ -245,7 +270,7 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  const api = { linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CCL, UNIDADE_CEF, unidadeAberta, pesquisaRapida }
+  const api = { linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CCL, UNIDADE_CEF, unidadeAberta, pesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

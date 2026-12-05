@@ -21,7 +21,8 @@
 
   function atualizar () {
     const lida = ligado() ? seiPedidos.arvoreAberta() : null
-    if (!lida) { barra.mostrar(ID, false); return }
+    // v0.43.2 (usuário, 04/12/2026): processo fechado nesta unidade não recebe o PDF: o botão não aparece.
+    if (!lida || !lida.processoAberto) { barra.mostrar(ID, false); return }
     const temNota = sicaf.situacaoDoProcesso(lida.documentos).notas.length > 0
     barra.mostrar(ID, temNota || regras.contratosDoProcesso(opcoes.contratosIc, lida.numero).length > 0)
   }
@@ -237,7 +238,7 @@
     if (!montado) return
     const { linhas, itens } = montado
     if (janelaDosSalvos) janelaDosSalvos.fechar()
-    const nomeDoItem = item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+    const { nomeDoItem } = sicaf
     janelaDosSalvos = janela.abrir({
       titulo: 'Instrumento de Cobrança salvo',
       aoCancelar: cancelarIc,

@@ -1223,3 +1223,15 @@ E: Abaixo do link de cada processo, cada linha mostra o número da OB junto do r
 ### T461 – Janelas se ajustam quando a barra IFTO cresce (v0.43.2)
 F: Comece uma lista de Ordens Bancárias e recarregue o SEI com uma OB aberta. Observe a janela enquanto a caixa IFTO termina de carregar os botões, sem clicar na janela. Depois reduza a altura do Firefox.
 E: A janela se ajusta assim que a caixa IFTO cresce, sem cobri-la. O título e os botões continuam na tela. Ao abrir duas janelas em um espaço apertado, elas dividem o espaço ou uma aguarda até a outra fechar.
+
+### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
+F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
+E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
+
+### T466 – Cadastro do IC com série, número e valor da NOTA_12 e janela à esquerda (v0.43.2)
+F: Faça o Instrumento de Cobrança da nota 7600 (NOTA_12.pdf) até abrir o cadastro no Contratos.gov.br.
+E: A janela da extensão aparece desde o início no canto esquerdo de baixo. O cadastro vem com número 7600, série 1 e valor 15.974,15.
+
+### T467 – Documento incluído abre direto, sem a árvore rolar para o lado (v0.43.2)
+F: Num processo com pastas, inclua um PDF pela extensão num documento vazio (por exemplo, o IC no Anexo vazio).
+E: A árvore abre já no documento, sem mostrar antes os dados do processo, e não rola para o lado: as pastas continuam visíveis.

@@ -17,7 +17,7 @@
     .parada { display: grid; gap: 4px; }
     .parada h2 { margin: 0; font-size: 15px; }
     .parada label { margin: 3px 0; }
-    /* v0.43.1: navegação nas pontas, com a ação da OB sempre no meio. */
+    /* v0.43.2: navegação nas pontas, com a ação da OB sempre no meio. */
     .janela:has(.parada) .botoes:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
     .janela:has(.parada) .botoes button { min-width: 0; padding-inline: 4px; overflow-wrap: anywhere; }
     .janela:has(.parada) .botoes button:last-child { grid-column: 3; }
@@ -67,6 +67,7 @@
     conferencia = null
     await navegador.storage.local.remove(CHAVE)
     log('lista apagada (janela fechada).')
+    mostrarBotao()
   }
 
   // ---------- Janela ----------
@@ -309,7 +310,7 @@
     desenharParada()
   }
 
-  // v0.43.1: o SEI pode reabrir pela área da direita sem renovar o quadro da árvore.
+  // v0.43.2: o SEI pode reabrir pela área da direita sem renovar o quadro da árvore.
   function vigiarQuadros (signal) {
     const vistos = new WeakSet()
     function vigiar (quadro, visualizacao = false) {
@@ -648,11 +649,23 @@
     lerEstado().then(abrirPeloBotao).catch(erro => avisoLog('falhou ao abrir:', erro))
   }
   barra.botao('ordensBancarias', { texto: 'Ordens Bancárias', titulo: 'Incluir os PDFs das Ordens Bancárias nos processos', ordem: 45, aoClicar: clicarNoBotao })
-  barra.mostrar('ordensBancarias', true)
+  // v0.43.2 (usuário, 04/12/2026): o botão só aparece no Controle de Processos e no processo aberto nesta unidade (na
+  // Pesquisa e no processo fechado atrapalhava); com uma lista em andamento, em qualquer página, para ela não parar.
+  function mostrarBotao () {
+    const emAndamento = Boolean(estado && estado.itens && estado.itens.length)
+    const controle = sei.ehControleDeProcessos(location.href)
+    const aberto = sei.processoAbertoNaPagina(document)
+    const visivel = emAndamento || controle || aberto
+    log('botão', visivel ? 'mostrado' : 'escondido', JSON.stringify({ emAndamento, controleDeProcessos: controle, processoAbertoNaUnidade: aberto }))
+    barra.mostrar('ordensBancarias', visivel)
+  }
+  const quadroDaArvore = document.getElementById('ifrArvore')
+  if (quadroDaArvore) quadroDaArvore.addEventListener('load', () => setTimeout(mostrarBotao, 300))
 
   // Página nova com a lista em andamento: a janela volta e a conferência continua.
   await lerEstado()
   if (estado && estado.aba && estado.aba !== ABA) { log('a lista em andamento é de outra aba do SEI; esta não a retoma.'); estado = null }
+  mostrarBotao()
   if (estado && estado.fase !== 'lista') {
     abrirJanela()
     soltarArquivos(aberta.corpo)

@@ -24,7 +24,8 @@
   const botao = barra.botao(ID, { texto: 'Peças do Compras IFTO', titulo: 'Incluir neste processo as peças enviadas pelo Compras IFTO', ordem: 20, aoClicar: () => abrirLista() })
   async function desenhar () {
     const pecas = ligada() ? await lerPecas() : []
-    const mostrar = pecas.length > 0 && Boolean(seiPedidos.arvoreAberta())
+    // v0.43.2 (usuário, 04/12/2026): só com o processo aberto nesta unidade (fechado, o SEI não deixa incluir).
+    const mostrar = pecas.length > 0 && ExtensaoIFTO.sei.processoAbertoNaPagina(document)
     if (mostrar) botao.lastChild.textContent = ` ${pecas.length} ${pecas.length === 1 ? 'peça' : 'peças'} do Compras IFTO`
     barra.mostrar(ID, mostrar)
   }

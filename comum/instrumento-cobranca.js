@@ -448,7 +448,8 @@
     if (numero) achado.numero = semZeros(numero[1])
     const emissao = valorPerto(itens, ROTULOS_POR_POSICAO.emissao, FORMATOS.data)
     if (emissao) achado.emissao = emissao[1]
-    const valor = modelo === 'nfe' ? null : valorPerto(itens, ROTULOS_POR_POSICAO.valor, FORMATOS.valor)
+    // v0.43.2 (NOTA_12.pdf): na NF-e também, mas só vale quando o texto corrido não traz o valor (lerNotaParaIc).
+    const valor = valorPerto(itens, ROTULOS_POR_POSICAO.valor, FORMATOS.valor)
     if (valor) achado.valor = valor[1]
     const referencia = valorPerto(itens, ROTULOS_POR_POSICAO.referencia, FORMATOS.mesAno)
     if (referencia) achado.referencia = { mes: Number(referencia[1]), ano: Number(referencia[2]), origem: 'periodo' }
@@ -468,7 +469,11 @@
     if (modelo === 'nfse') numero = numeroDaChaveNfse(chave)
     if (modelo === 'nfe') {
       numero = semZeros((/N[º°o]\.?\s*([\d.]{1,11})/.exec(String(texto || '')) || [])[1])
-      serie = semZeros((/S[ée]rie\s*(\d{1,3})\b/i.exec(String(texto || '')) || [])[1])
+      // v0.43.2 (usuário, 05/12/2026, NOTA_12.pdf): o DANFE pode trazer "SÉRIE : 1"; sem a série no texto, vem da
+      // chave de acesso (posições 23 a 25 das 44).
+      // v0.43.2 (NOTA_12.pdf): o pdf.js pôs o número antes do "Nº"; sem ele no texto, vem da chave (posições 26 a 34).
+      if (!numero && /^\d{44}$/.test(chave)) numero = semZeros(chave.slice(25, 34))
+      serie = semZeros((/S[ée]rie\s*:?\s*(\d{1,3})\b/i.exec(String(texto || '')) || [])[1]) || (/^\d{44}$/.test(chave) ? semZeros(chave.slice(22, 25)) : '')
     }
     if (modelo === 'fatura') numero = semZeros((/TOTAL DA FATURA\s*N[º°o]?\s*(\d+)/i.exec(String(texto || '')) || /N[º°o]\s*da\s*fatura[^0-9]{0,80}(\d{3,})/i.exec(String(texto || '')) || [])[1])
     if (posicao.numero && modelo !== 'nfse') numero = posicao.numero

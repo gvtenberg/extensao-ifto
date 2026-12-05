@@ -13,6 +13,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - **Never one extension window over another; all open on the right** (user, 04/12/2026): `evitarSobreposicao` in `comum/quadro.js` moves a window to the nearest free place; every window with "Cancelar"/"Fechar" also has the × at the top. Detail in `docs/padrao-visual-janelas.md`.
 - **Closing a window stops its flow** (user, 03/12/2026): the ×, Esc, "Fechar" and "Cancelar" of any extension window that started something (a search, a task saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. New windows: `aoCancelar` in `janela.abrir`; detail in `docs/padrao-visual-janelas.md`.
 
+- **Texts KISS, always** (user, 05/12/2026, angry, asked many times): the shortest text with only what matters to the person (e.g. "CNPJ válido.", "CNPJ conferido com a nota fiscal."); never explain how the extension works inside (digits checked, sites not yet consulted…). Review every new or changed text for this before committing.
 - **The person always decides** (user, 04/12/2026): when the extension thinks an item is wrong, repeated or not needed, it never hides or drops it: it shows it unchecked/disabled with the reason, and the person can still choose it (the reading may be wrong).
 
 ## Language (12/11/2026)

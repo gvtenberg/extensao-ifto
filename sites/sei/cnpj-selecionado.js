@@ -89,6 +89,14 @@
     const texto = selecao && selecao.rangeCount ? selecao.toString() : ''
     const achado = texto.length <= 40 ? regras.cnpjDaSelecao(texto) : null
     if (!achado || !achado.valido) { esconder(); return }
+    // v0.43.2 (usuário, 04/12/2026): só com o processo aberto nesta unidade (fechado, o SEI não deixa incluir).
+    let pagina = null
+    try { pagina = window.top.document } catch (erro) { pagina = null }
+    if (!ExtensaoIFTO.sei.processoAbertoNaPagina(pagina)) {
+      console.log('Extensão IFTO: CNPJ selecionado: o botão não aparece, porque não há processo aberto nesta unidade na página.')
+      esconder()
+      return
+    }
     const retangulo = selecao.getRangeAt(0).getBoundingClientRect()
     if (!retangulo.width && !retangulo.height) { esconder(); return }
     mostrar(achado.cnpj, retangulo, documentos)

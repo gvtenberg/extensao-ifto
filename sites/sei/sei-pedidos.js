@@ -155,8 +155,9 @@
       const { tipo, nomeArvore, arquivo, data, emBranco: existente } = itens[posicao]
       aoAvancar(posicao)
       if (existente) {
-        await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
-        salvos.push({ id: existente.id })
+        const doSei = await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
+        // v0.43.2: com o link que o SEI devolve ao salvar, a árvore já abre neste documento (como no SEI).
+        salvos.push(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: existente.id })
         incluidos.push(tipo)
         continue
       }
@@ -217,6 +218,9 @@
     }
     const resposta = await enviar(formulario, pagina.endereco, novos)
     if (formularioDoExterno(resposta)) throw new Error(regras.mensagemDoSei(resposta.html) || regras.alertaNovo(resposta.html, pagina.html) || `O SEI não salvou o ${tipo} ${existente.sei}.`)
+    const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    console.log('Extensão IFTO: documento', existente.sei || existente.id, 'alterado; link da árvore na resposta do SEI:', doSei ? 'documento ' + doSei.id : 'nenhum')
+    return doSei
   }
 
   // v0.32.0: arquivo solto na página de um documento externo em branco: só anexa (tipo, data, acesso e nome
@@ -249,14 +253,7 @@
     try { documentoDaArvore = document.getElementById('ifrArvore').contentDocument } catch (erro) { return null }
     return lerDocumentoDaArvore(documentoDaArvore, documentoDaArvore?.URL)
   }
-  function lerDocumentoDaArvore (documentoDaArvore, enderecoArvore) {
-    if (!documentoDaArvore) return null
-    const texto = [...documentoDaArvore.scripts].map(script => script.textContent).join('\n')
-    const lida = ExtensaoIFTO.sei.lerArvore(texto)
-    lida.linkIncluir ||= (/<a href="(controlador\.php\?acao=documento_escolher_tipo[^"]*)"/.exec(texto) || [])[1] || null
-    lida.enderecoArvore = enderecoArvore
-    return lida.idProcesso ? lida : null
-  }
+  const lerDocumentoDaArvore = (...partes) => ExtensaoIFTO.sei.lerDocumentoDaArvore(...partes)
   async function lerArvoreAtual (lida) {
     const { html } = await pedir(lida.enderecoArvore, null, 'no-store')
     const atual = lerDocumentoDaArvore(lerHtml(html), lida.enderecoArvore)
@@ -278,7 +275,7 @@
     const antes = lida.documentos.map(doc => doc.id)
     // O link com um documento que já existia não serve (só o de um documento novo). Se o do primeiro não veio,
     // procura na árvore nova o que não existia antes.
-    const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) ? null : salvo)
+    const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) && !salvo.alterado ? null : salvo)
     const conhecidos = certos.every(Boolean) ? certos : certos.slice(0, 1).filter(Boolean)
     const primeiro = ExtensaoIFTO.sei.primeiroIncluido(conhecidos, antes, [])
     // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
@@ -313,13 +310,21 @@
       // v0.43.0 (usuário, 04/12/2026: o IC posto no Anexo em branco de uma pasta fechada não abria): o SEI só põe na
       // árvore os documentos de uma pasta fechada quando ela é aberta; abre a pasta (o mesmo clique da pessoa) e espera.
       if (!link) link = await abrirPastaDoDocumento(quadro, alvo.id)
-      if (link) { link.scrollIntoView({ block: 'nearest' }); link.click() }
+      if (link) { rolarSoNaVertical(link); link.click() }
       console.log('Extensão IFTO: abrir o documento incluído:', alvo.id, link ? 'aberto pelo link da árvore' + (link.offsetParent ? '' : ' (o link estava escondido)') : 'não encontrei o link dele na árvore nem nas pastas')
       return
     }
   }
 
   // Abre a pasta fechada que tem o documento (Pastas[n]['protocolos'] do script da árvore) e espera o link dele (até 15 s).
+  // v0.43.2 (usuário, 05/12/2026): scrollIntoView também rolava a árvore para o lado (nome longo) e escondia as pastas;
+  // guarda a posição horizontal de cada parte que rola e a devolve depois.
+  function rolarSoNaVertical (elemento) {
+    const rolam = []
+    for (let atual = elemento.parentElement; atual; atual = atual.parentElement) rolam.push([atual, atual.scrollLeft])
+    elemento.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    for (const [atual, esquerda] of rolam) if (atual.scrollLeft !== esquerda) atual.scrollLeft = esquerda
+  }
   async function abrirPastaDoDocumento (quadro, idDocumento) {
     const arvore = quadro.contentDocument
     if (!arvore) return null

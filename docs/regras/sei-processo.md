@@ -1,6 +1,6 @@
 # IFTO SEI: process and document screens
 
-**Sections**: New process and process screen (v0.33.0) · Duplicate a document (v0.36.0) · Full name in the tree (v0.38.0)
+**Sections**: New process and process screen (v0.33.0) · Duplicate a document (v0.36.0) · Full name in the tree (v0.38.0) · Only with the process open in the unit (v0.43.2)
 
 ## New process and process screen (v0.33.0)
 
@@ -20,3 +20,7 @@
 ## Full name in the tree (v0.38.0)
 
 - #355: the tree is narrow and cuts long names. Every document name in the tree (SEI and external) gets the full name as the mouse-over hint (`title`); folders opened later get it too (`sites/sei/arvore-nomes.js`).
+
+## Only with the process open in the unit (v0.43.2)
+
+User, 04/12/2026: a process closed in the unit does not accept new, changed or deleted documents, and the extension's buttons covered the SEI Search page. Every function that adds documents shows only with the process open in this unit (`processoAbertoNaPagina` in `comum/sei.js`: the process node has "Incluir Documento"): "Incluir SICAF", "Notas sem SICAF" (and its "sem PDF" warning), "Instrumento de Cobrança", "Peças do Compras IFTO", the button beside a selected CNPJ (the right-click menu shows a short message instead) and dropping files on the tree or on an empty document. "Ordens Bancárias" also shows on Controle de Processos and, while a list is in progress, on any page (it opens processes and offers to reopen closed ones). Nothing on the Search page. Signature lists are unchanged.
