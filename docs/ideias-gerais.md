@@ -7,7 +7,7 @@ One line each (general and SEI ideas of 18–26/11/2026). Recent payment ideas: 
 ## Ideas
 
 - **Copy bidding documents to Compras.gov** (26/11/2026, user: "em breve"): the extension copies some documents (e.g. Termo de Referência, after "Remover Formatação da AGU") to Compras.gov automatically.
-- **Check "Interessado" and "Assunto"** (18/11/2026): like the process number, warn when they do not match the process (after `specs/feitas/conferir-documento.md`).
+- **Check "Assunto"** (18/11/2026): warn when the Capa "Assunto" (Classificação por Assunto) does not match the process. "Interessados" is already checked since v0.33.0 (`conferirCapa` in `comum/dados-processo.js`, with Tipo, Especificação and Data de Autuação); only "Assunto" is missing.
 - **Settings page smaller and clearer** (18/11/2026): today it is long with little information spread out; first round was stage 1 of `specs/feitas/conferir-documento.md`; later rounds as needed.
 - **Differences inside the document** (19/11/2026, T195): auto-save "Ver diferenças" shown in the text itself (green and struck-through red), instead of the side panel.
 - **Own shortcuts in the SEI button bar** (19/11/2026): each user adds buttons for any SEI page they use often (generalizes the v0.34.0 "Blocos Internos" button; links must come from the menu, since the SEI checks a security hash).
