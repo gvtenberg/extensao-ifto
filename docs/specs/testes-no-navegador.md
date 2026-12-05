@@ -49,7 +49,7 @@ None open. Answered on 05/12/2026:
 
 - [x] Stage 1 – Base: install Playwright + Chromium (devDependency), `npm run testar-navegador`, helpers (extension loaded, `page.route` serving saved files for `sei.ifto.edu.br/...`, everything else blocked, writes caught and recorded), short output, skip when `ferramentas-de-teste/` is missing. One first test: the extension's buttons appear on a saved SEI process page. Test: the command passes, and fails when the button code is broken on purpose.
 - [x] Stage 2 – Inventory: script reads `TESTES-PENDENTES.md` and the GitHub cards (read only, `gh`) and writes `docs/testes-automaticos.md`: each test → automatable (subject, saved page) / missing page / not coded yet (no test) / manual only (why: only what truly cannot be automated). Ends with the list of pages for the user to save. Stages 3+ are refined from this list.
-- [ ] Stage 3 – SEI tree and process (base-e-sei, include buttons, drag onto tree, external document).
+- [ ] Stage 3 – SEI tree and process (base-e-sei, include buttons, drag onto tree, external document). 05/12/2026: 50 tests in 6 files (4 parallel agents), 4 extension bugs fixed (v0.43.2); the 11 left wait for saved pages (`testes-automaticos.md`, "Pages to save"); the others moved to stages 4–7 or manual.
 - [ ] Stage 4 – SEI editor (auto-save, spacing, formatting, printing, duplicate document).
 - [ ] Stage 5 – SEI lists and windows (signature list, Direção-Geral list, CNPJ/ateste window, Ordens Bancárias, window rules: movable, ×/Esc stop the flow, no overlap).
 - [ ] Stage 6 – Contratos.gov.br / Instrumento de Cobrança.

@@ -70,7 +70,8 @@ async function abrirNavegador () {
   // Pedidos do fundo da extensão (service worker) também passam pela rota do teste; e, se algo escapar,
   // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
   process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
-  const pastaExtensao = path.join(raiz, 'web-ext-artifacts', 'teste-navegador', 'extensao')
+  // Uma cópia por processo: arquivos de teste rodando ao mesmo tempo não apagam a cópia um do outro.
+  const pastaExtensao = path.join(raiz, 'web-ext-artifacts', 'teste-navegador', 'extensao-' + process.pid)
   montarPasta(pastaExtensao)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'extensao-ifto-perfil-'))
   const contexto = await chromium.launchPersistentContext(perfil, {
@@ -89,7 +90,7 @@ async function abrirNavegador () {
   // Ao instalar, o fundo grava as configurações padrão; esperar isso, senão ele apaga o que o teste mudou.
   for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(res => setTimeout(res, 100))
   await new Promise(res => setTimeout(res, 300))
-  r.fechar = async () => { await contexto.close(); fs.rmSync(perfil, { recursive: true, force: true }) }
+  r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
 
@@ -108,7 +109,10 @@ async function responder (rota, r) {
   const arquivo = r.arquivos.get(url.searchParams.get('id_anexo')) || r.arquivos.get(url.searchParams.get('id_documento'))
   if (arquivo && /download_anexo|documento_visualizar/.test(url.searchParams.get('acao') || '')) {
     r.pedidos.push({ metodo: pedido.method(), acao: url.searchParams.get('acao'), url: pedido.url(), arquivo })
-    return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(path.join(SALVOS, arquivo)) })
+    const corpo = fs.readFileSync(path.join(SALVOS, arquivo))
+    // Documento HTML salvo (ateste etc.): o SEI responde com o charset da própria página (windows-1252 no IFTO).
+    const tipo = ehHtml(arquivo) ? 'text/html; charset=' + ((corpo.toString('latin1', 0, 2000).match(/charset=["']?([\w-]+)/i) || [])[1] || 'windows-1252') : TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream'
+    return rota.fulfill({ status: 200, contentType: tipo, body: corpo })
   }
   let rel = url.searchParams.get('salvo')
   const acao = url.searchParams.get('acao')
@@ -125,7 +129,8 @@ async function responder (rota, r) {
 
 // Abre uma página salva do SEI como se fosse o endereço "acao" do SEI. Quadros com nome são trocados;
 // os soltos são guardados para quando a página os pedir pelo endereço original.
-// arquivos: { 'nome na árvore': 'notas-fiscais/x.pdf' }: o PDF que o SEI devolveria para esse documento.
+// arquivos: { 'nome na árvore': 'notas-fiscais/x.pdf' }: o PDF (ou a página HTML salva, como o ateste) que o SEI
+// devolveria para esse documento.
 function idsNaArvore (rel, nome) {
   for (const q of [rel, ...quadrosSoltos(rel)]) {
     const html = fs.readFileSync(path.join(SALVOS, q), 'latin1')

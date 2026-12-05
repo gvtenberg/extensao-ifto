@@ -29,16 +29,24 @@
 "etapa": 5
 },
 "T04": {
-"etapa": 3
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "aviso do popup mudou"
 },
 "T05": {
-"etapa": 3
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "botão \"Novo documento\" não existe mais"
 },
 "T06": {
-"etapa": 3
+"etapa": 3,
+"situacao": "manual",
+"motivo": "pesquisa sobre o SEI real"
 },
 "T07": {
-"etapa": 3
+"etapa": 3,
+"situacao": "manual",
+"motivo": "pesquisa sobre o SEI real"
 },
 "T08": {
 "etapa": 3
@@ -58,7 +66,7 @@
 "motivo": "atualização pelo GitHub"
 },
 "T13": {
-"etapa": 3
+"etapa": 5
 },
 "T14": {
 "etapa": 4
@@ -67,10 +75,12 @@
 "etapa": 5
 },
 "T16": {
-"etapa": 3
+"etapa": 3,
+"situacao": "manual",
+"motivo": "troca real de unidade no SEI"
 },
 "T17": {
-"etapa": 3
+"etapa": 5
 },
 "T18": {
 "etapa": 5
@@ -92,13 +102,15 @@
 "etapa": 5
 },
 "T24": {
-"etapa": 3
+"etapa": 5
 },
 "T25": {
 "etapa": 5
 },
 "T26": {
-"etapa": 3
+"etapa": 3,
+"situacao": "manual",
+"motivo": "senhas salvas do Firefox"
 },
 "T27": {
 "situacao": "manual",
@@ -123,16 +135,22 @@
 "etapa": 5
 },
 "T34": {
-"etapa": 3
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "fluxo antigo de incluir os três"
 },
 "T35": {
-"etapa": 3
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "fluxo antigo de incluir os três"
 },
 "T36": {
 "etapa": 5
 },
 "T37": {
-"etapa": 3
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "fluxo antigo de incluir os três"
 },
 "T38": {
 "situacao": "manual",
@@ -219,7 +237,7 @@
 "etapa": 5
 },
 "T65": {
-"etapa": 3
+"etapa": 7
 },
 "T66": {
 "situacao": "manual",
@@ -245,7 +263,7 @@
 "motivo": "login real no Gov.br"
 },
 "T73": {
-"etapa": 3
+"etapa": 7
 },
 "T74": {
 "etapa": 3
@@ -254,7 +272,7 @@
 "etapa": 7
 },
 "T76": {
-"etapa": 3
+"etapa": 7
 },
 "T77": {
 "etapa": 5
@@ -266,19 +284,21 @@
 "etapa": 7
 },
 "T80": {
-"etapa": 3
+"etapa": 7
 },
 "T81": {
 "etapa": 5
 },
 "T82": {
-"etapa": 3
+"etapa": 7
 },
 "T83": {
-"etapa": 3
+"etapa": 3,
+"situacao": "manual",
+"motivo": "instalar pela página do GitHub"
 },
 "T84": {
-"etapa": 3
+"etapa": 7
 },
 "T85": {
 "etapa": 5
@@ -320,19 +340,19 @@
 "etapa": 7
 },
 "T98": {
-"etapa": 3
+"etapa": 5
 },
 "T99": {
-"etapa": 3
+"etapa": 5
 },
 "T100": {
 "etapa": 5
 },
 "T101": {
-"etapa": 3
+"etapa": 5
 },
 "T102": {
-"etapa": 3
+"etapa": 5
 },
 "T103": {
 "etapa": 7
@@ -364,7 +384,7 @@
 "etapa": 4
 },
 "T111": {
-"etapa": 3
+"etapa": 4
 },
 "T112": {
 "etapa": 4
@@ -397,13 +417,13 @@
 "etapa": 4
 },
 "T122": {
-"etapa": 3
+"etapa": 4
 },
 "T123": {
 "etapa": 4
 },
 "T124": {
-"etapa": 3
+"etapa": 4
 },
 "T125": {
 "etapa": 4
@@ -478,7 +498,7 @@
 "etapa": 4
 },
 "T149": {
-"etapa": 3
+"etapa": 4
 },
 "T150": {
 "etapa": 4
@@ -556,7 +576,7 @@
 "etapa": 5
 },
 "T175": {
-"etapa": 3
+"etapa": 5
 },
 "T176": {
 "etapa": 3
@@ -607,7 +627,7 @@
 "etapa": 3
 },
 "T192": {
-"etapa": 3
+"etapa": 4
 },
 "T193": {
 "etapa": 4
@@ -667,19 +687,21 @@
 "etapa": 4
 },
 "T212": {
-"etapa": 3
+"etapa": 4
 },
 "T213": {
 "etapa": 3
 },
 "T214": {
-"etapa": 3
+"etapa": 3,
+"situacao": "não programado",
+"motivo": "trocado pela lista de escolha (T303)"
 },
 "T215": {
 "etapa": 3
 },
 "T216": {
-"etapa": 3
+"etapa": 5
 },
 "T217": {
 "etapa": 3
@@ -721,7 +743,7 @@
 "etapa": 5
 },
 "T230": {
-"etapa": 3
+"etapa": 5
 },
 "T231": {
 "etapa": 4
@@ -787,7 +809,7 @@
 "etapa": 4
 },
 "T252": {
-"etapa": 3
+"etapa": 4
 },
 "T253": {
 "etapa": 4
@@ -841,7 +863,7 @@
 "etapa": 4
 },
 "T270": {
-"etapa": 3
+"etapa": 4
 },
 "T271": {
 "etapa": 7
@@ -871,7 +893,7 @@
 "etapa": 4
 },
 "T285": {
-"etapa": 3
+"etapa": 4
 },
 "T286": {
 "etapa": 4
@@ -883,7 +905,7 @@
 "etapa": 5
 },
 "T289": {
-"etapa": 3
+"etapa": 4
 },
 "T290": {
 "etapa": 4
@@ -1245,7 +1267,7 @@
 "etapa": 4
 },
 "T409": {
-"etapa": 3
+"etapa": 4
 },
 "T410": {
 "etapa": 4
@@ -1272,7 +1294,7 @@
 "etapa": 6
 },
 "T418": {
-"etapa": 3
+"etapa": 6
 },
 "T419": {
 "etapa": 5
@@ -1416,7 +1438,9 @@
 "etapa": 6
 },
 "T467": {
-"etapa": 3
+"etapa": 3,
+"situacao": "manual",
+"motivo": "a rolagem para o lado não acontece no Chromium"
 },
 "T468": {
 "etapa": 5

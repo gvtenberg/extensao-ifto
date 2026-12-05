@@ -133,6 +133,9 @@ test('intervalo: só os documentos do processo entre os dois números, do menor 
   assert.equal(itens[0].ciencia, true)
   assert.equal(itens[0].doIntervalo, '3383754 a 3383903')
   assert.equal(lista.numeroDoRotulo('Despacho 163 (3229092)'), '3229092')
+  // v0.43.2: documento feito no SEI, sem parênteses na árvore.
+  assert.equal(lista.numeroDoRotulo('Ateste Fatura Serviços 3388648'), '3388648')
+  assert.equal(lista.numeroDoRotulo('Nota Fiscal 123'), '')
   assert.deepEqual(lista.expandirIntervalo(item, ['Ofício (3383904)'], ''), [])
 })
 
