@@ -229,7 +229,7 @@ F: Abra no editor um Ofício com data antiga, clique em "Corrigir data para …"
 E: A data passa a ser a de hoje e continua a de hoje depois de salvar e abrir de novo; o resto do texto fica igual.
 
 ### T115 – Mudar a data de uma Portaria para hoje (v0.23.0)
-F: Abra no editor uma Portaria com data antiga, clique em "Mudar a data para hoje" e depois em Salvar.
+F: Abra no editor uma Portaria com data antiga, clique em "Corrigir data para …" (a data de hoje) e depois em Salvar.
 E: Só a data da linha "PORTARIA … nº …, de …" muda para hoje; as datas citadas no texto (decretos, leis) ficam iguais.
 
 ### T116 – Aviso só quando a data já passou (v0.23.0)
@@ -260,12 +260,12 @@ E: A janela "Assinar mesmo assim?" aparece antes da assinatura; com "Não" o doc
 F: Cole na lista um intervalo ("3383754 a 3383903") de um processo em que um ou mais documentos têm o número do processo errado e abra o processo.
 E: Aparece uma janela só com a lista dos documentos errados (número e os dois processos); com "Assinar mesmo assim", "Assinar e próximo" assina esses documentos sem perguntar de novo; com "Não", a pergunta aparece em cada um.
 
-### T141 – Corrigir timbre no editor (v0.26.5)
-F: Abra no editor esse documento e clique em "Corrigir timbre"; confira e clique em Salvar.
+### T141 – Corrigir cabeçalho (timbre) no editor (v0.26.5)
+F: Abra no editor esse documento e clique em "Corrigir cabeçalho"; confira e clique em Salvar.
 E: O brasão fica; as linhas ficam "Ministério da Educação … Campus Palmas" e as linhas do setor cadastradas (a linha "Reitoria", se houver, fica); Ctrl+Z desfaz antes de salvar.
 
-### T143 – Usar este timbre como padrão da unidade (v0.26.5)
-F: Num documento com o timbre certo do seu setor, mas com a unidade sem as linhas cadastradas (ou com outras), clique em "Usar este timbre como padrão da unidade" e confirme.
+### T143 – Guardar este cabeçalho como padrão da unidade (v0.26.5)
+F: Num documento com o timbre certo do seu setor, mas com a unidade sem as linhas cadastradas (ou com outras), clique em "Guardar este cabeçalho como padrão da unidade …" e confirme.
 E: A janela mostra as linhas do setor; depois de confirmar, elas aparecem em Configurações > Minhas unidades na sua unidade.
 
 ### T145 – Assinar o bloco inteiro na lista de blocos (v0.26.6) (Crítico)
@@ -586,9 +586,9 @@ E: Nos dois casos não aparece "Remover Formatação da AGU".
 ### T295 – Linha depois da última pessoa que assina e sem espaço duplo (v0.37.0)
 F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar as linhas em branco", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
 E: Fica uma linha em branco antes do primeiro nome e outra depois de "Ordenador de despesa" (antes do rodapé). Nenhum lugar fica com dois espaços, e ao abrir de novo a extensão não muda nada.
-### T296 – Timbre corrigido não pede para guardar de novo (v0.37.0)
-F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir timbre".
-E: O botão "Usar este timbre como padrão da unidade" some junto com o de corrigir. Num outro documento, mude o timbre à mão para ficar igual ao guardado e clique em "Usar este timbre como padrão": a extensão diz que ele já é o padrão e não guarda nada.
+### T296 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
+F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir cabeçalho".
+E: O botão "Guardar este cabeçalho como padrão da unidade …" some junto com o de corrigir. Num outro documento, mude o cabeçalho à mão para ficar igual ao guardado e clique em "Guardar este cabeçalho como padrão da unidade …": a extensão diz que ele já é o padrão e não guarda nada.
 ### T297 – CNPJ com máscara e conferido antes de buscar (v0.37.0)
 F: No SEI, abra a busca do SICAF por CNPJ e digite 07783734000133; depois apague e digite um CNPJ com o último número trocado.
 E: Enquanto digita, aparecem os pontos, a barra e o hífen (07.783.734/0001-33). Com o número trocado, a janela avisa que o CNPJ está errado e não busca. Com o certo, o campo CNPJ da página do SICAF fica preenchido e a busca termina.
