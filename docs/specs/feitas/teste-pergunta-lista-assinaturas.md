@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** complete. T40 and both T139 cases passed three consecutive focused Chromium runs. All 14 cases in the file passed after fixing the full-page reload wait in T39/T41.
 - **Requested on:** 05/12/2026 · **Deadline or priority:** low
 - **Planned version:** none (tests only: `testes/` gets no version)
 
@@ -38,7 +38,7 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Write the T139 browser test in `sei-listas-1` (Esc, ×, "Não, corrigir antes", "Assinar mesmo assim"), run it alone 3 times and with its file, then `npm test`; add it to `mapa-testes.json` only if the map needs a change (T139 is already stage 5). Commit "test: teste no navegador do T139 (pergunta da lista de assinaturas)".
+- [x] Stage 1 – Write the T139 browser test in `sei-listas-1` (Esc, ×, "Não, corrigir antes", "Assinar mesmo assim"), run it alone 3 times and with its file, then `npm test`; add it to `mapa-testes.json` only if the map needs a change (T139 is already stage 5). Commit "test: teste no navegador do T139 (pergunta da lista de assinaturas)".
 
 ## 7. Manual tests
 

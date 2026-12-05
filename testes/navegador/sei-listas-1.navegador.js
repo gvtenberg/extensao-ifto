@@ -3,7 +3,7 @@
 /* global chrome, KeyboardEvent, location */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, esperarEmQuadro, faltam, comConsola, esperar, botoesDaBarra, SEI } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, esperarEmQuadro, faltam, comConsola, esperar, botoesDaBarra, lerSalvo, respostaHtml, SEI } = require('./ajudantes.js')
 
 // Processo da CGOC com o Despacho 3392797 aberto à direita (tem "Assinar Documento" na barra do SEI).
 const DESPACHO = 'paginas-sei/Despacho-3392797-arvore.html'
@@ -269,7 +269,7 @@ test('T39, T41 – Intervalo "processo - 3391581-3392797": a linha vira um item 
     await esperar(pagina, async () => r.pesquisas.length > 0)
     assert.equal(r.pesquisas[0], '23236.023277/2026-90', 'o intervalo não abriu o processo')
     // O SEI abre o processo pesquisado (aqui: a mesma página salva, de novo).
-    await pagina.reload({ waitUntil: 'load' })
+    await pagina.reload({ waitUntil: 'domcontentloaded' })
     let lista = null
     await esperar(pagina, async () => { lista = await listaGuardada(r); return lista.itens.length > 2 })
     assert.deepEqual(lista.itens.map(i => i.documento), ['3391581', '3392797', ''], comConsola(r, lista.itens))
@@ -286,11 +286,71 @@ test('T40 – Intervalo sem o processo ("3391581 a 3392797"): abre o primeiro do
     await esperar(pagina, async () => r.pesquisas.length > 0)
     assert.equal(r.pesquisas[0], '3391581', 'não abriu o primeiro documento')
     // O SEI abre o processo pesquisado (aqui: a mesma página salva, de novo).
-    await pagina.reload({ waitUntil: 'load' })
+    await pagina.reload({ waitUntil: 'domcontentloaded' })
     let lista = null
     await esperar(pagina, async () => { lista = await listaGuardada(r); return lista.itens.length > 1 })
     assert.deepEqual(lista.itens.map(i => i.documento), ['3391581', '3392797'], comConsola(r, lista.itens))
   } finally { await r.fechar() }
+})
+
+// T139: pergunta "Assinar mesmo assim?" ao separar o intervalo em documentos (spec teste-pergunta-lista-assinaturas).
+// O documento 3392797 (id 3671153) responde com uma capa de outro processo: sempre divergente.
+const CAPA_ERRADA = 'paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm'
+const perguntaDaLista = pagina => pagina.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="janela-assinar"]')
+  return h ? { texto: h.shadowRoot.textContent, botoes: [...h.shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()) } : null
+})
+const clicarNaPerguntaDaLista = (pagina, texto) => pagina.evaluate(texto => [...document.querySelector('[data-extensao-ifto="janela-assinar"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === texto).click(), texto)
+const aceitosGuardados = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('assinarAceitos')).assinarAceitos || null)
+
+// Cada caso abre um navegador novo: o intervalo só é separado uma vez por lista.
+async function comPerguntaDaLista (fn) {
+  const r = await abrirNavegador()
+  try {
+    await r.contexto.route(u => u.searchParams.get('acao') === 'documento_visualizar' && u.searchParams.get('id_documento') === '3671153', rota => rota.fulfill(respostaHtml(lerSalvo(CAPA_ERRADA))))
+    const pagina = await abrirComLista(r, DESPACHO)
+    await colar(r, pagina, '23236.023277/2026-90 - 3391581-3392797')
+    await esperar(pagina, async () => r.pesquisas.length > 0)
+    // O SEI abre o processo pesquisado (aqui: a mesma página salva, de novo).
+    await pagina.reload({ waitUntil: 'domcontentloaded' })
+    let p = null
+    await esperar(pagina, async () => { p = await perguntaDaLista(pagina); return Boolean(p) }, 200)
+    assert.ok(p, 'sem a pergunta da lista. Console: ' + r.consola.filter(l => !/janela ajustada/.test(l)).join(' | '))
+    await fn(r, pagina, p)
+  } finally { await r.fechar() }
+}
+const fechouSemAceitar = async (r, pagina, motivo) => {
+  await esperar(pagina, async () => !(await perguntaDaLista(pagina)))
+  assert.equal(await perguntaDaLista(pagina), null, motivo + ' não fechou a pergunta')
+  assert.equal(await aceitosGuardados(r), null, motivo + ' aceitou o documento')
+}
+
+test('T139 – Pergunta da lista: lista só o documento divergente; Esc, × e "Não, corrigir antes" só fecham', { skip: faltam(DESPACHO, CAPA_ERRADA) }, async () => {
+  await comPerguntaDaLista(async (r, pagina, p) => {
+    assert.match(p.texto, /Este documento da lista tem possíveis divergências\. Assinar mesmo assim\?/)
+    assert.match(p.texto, /3392797/, 'a pergunta não cita o documento divergente')
+    assert.ok(!/3391581/.test(p.texto), 'a pergunta cita o documento certo: ' + p.texto)
+    await pagina.keyboard.press('Escape')
+    await fechouSemAceitar(r, pagina, 'o Esc')
+  })
+  await comPerguntaDaLista(async (r, pagina) => {
+    await clicarNaPerguntaDaLista(pagina, '×')
+    await fechouSemAceitar(r, pagina, 'o ×')
+  })
+  await comPerguntaDaLista(async (r, pagina) => {
+    await clicarNaPerguntaDaLista(pagina, 'Não, corrigir antes')
+    await fechouSemAceitar(r, pagina, '"Não, corrigir antes"')
+  })
+})
+
+test('T139 – Pergunta da lista: "Assinar mesmo assim" guarda o documento como aceito hoje', { skip: faltam(DESPACHO, CAPA_ERRADA) }, async () => {
+  await comPerguntaDaLista(async (r, pagina) => {
+    await clicarNaPerguntaDaLista(pagina, 'Assinar mesmo assim')
+    let aceitos = null
+    await esperar(pagina, async () => { aceitos = await aceitosGuardados(r); return Boolean(aceitos) })
+    const hoje = await pagina.evaluate(() => new Date().toLocaleDateString('sv-SE'))
+    assert.deepEqual(aceitos, { dia: hoje, numeros: ['3392797'] }, 'deve aceitar só o documento divergente, para hoje')
+  })
 })
 
 test('T45 – Direção-geral (Automática): painel da lista continua na tela ao abrir o processo e depois do F5', { skip: faltam(DIRECAO) }, async () => {

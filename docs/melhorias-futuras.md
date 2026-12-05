@@ -13,7 +13,6 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Browser test of the signature-list question (`specs/teste-pergunta-lista-assinaturas.md`, planned 05/12/2026):** T139 browser test in `sei-listas-1` (Esc, ×, "Não", "Assinar mesmo assim"); one stage, for Sonnet; manual T139 stays.
 - **Check the added documents (`specs/conferir-incluidos.md`, planned 05/12/2026):** after adding 2+ documents at once (drag, Sicaf/Consulta/Anexo, IC; not OB), a movable window "1 de N" with Anterior/Próximo opens each on the right; setting on by default; reviewed by Opus; no open decisions; 3 stages.
 - **IC gross value (`specs/ic-valor-bruto.md`, planned 05/12/2026):** gross labels first in every model ("VL BRUTO", "VALOR TOTAL NF"…), yellow warning when the invoice has a larger value; also fixes phone faturas (0,16), fatura 5971 (blank), energy bill (1.010,31) and reads the CIEE boleto; warning always (3 accepted false alarms); no ateste warning when the ateste has the net value; checked on 28 invoices, reviewed by Opus; no open decisions; 3 stages.
 - **Console messages in every feature (`specs/mensagens-console.md`, planned 05/12/2026, urgent):** shared helper `comum/registro.js`, last 200 lines kept, "Copiar diagnóstico"/"Apagar diagnóstico" behind a settings checkbox (off by default), 5 stages (external sites first, then SEI documents, editor, rest + `npm run conferir` guard). Ready to code: `/etapa mensagens-console 1`.
