@@ -267,12 +267,16 @@
   // pela pesquisa rápida do SEI (a página recarrega). false se a página não tem a caixa de pesquisa.
   // v0.44.0: a página tem a caixa de pesquisa do SEI? (a lista da direção só pergunta "Abrir agora?" com ela)
   const temPesquisaRapida = () => Boolean(document.getElementById('frmProtocoloPesquisaRapida') && document.getElementById('txtPesquisaRapida'))
-  function pesquisaRapida (texto) {
+  // v0.48.0: com novaAba, o processo abre em outra aba e a página atual (e a janela da extensão) fica como está.
+  function pesquisaRapida (texto, novaAba) {
     if (!temPesquisaRapida()) return false
     const formulario = document.getElementById('frmProtocoloPesquisaRapida')
     const campo = document.getElementById('txtPesquisaRapida')
     campo.value = texto
+    const alvoAntigo = formulario.target
+    if (novaAba) formulario.target = '_blank'
     formulario.submit()
+    if (novaAba) formulario.target = alvoAntigo
     return true
   }
 

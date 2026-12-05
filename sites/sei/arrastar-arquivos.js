@@ -306,8 +306,8 @@
     function cartaoDaOb (cartao, titulo, linha, avisos) {
       const { ob } = linha
       const ligacao = ob.processoOutro && ExtensaoIFTO.sei.temPesquisaRapida()
-        ? criar('a', { href: '#', textContent: ob.processoOutro, title: 'Abrir este processo' }) : null
-      if (ligacao) ligacao.addEventListener('click', evento => { evento.preventDefault(); ExtensaoIFTO.sei.pesquisaRapida(ob.processoOutro) })
+        ? criar('a', { href: '#', textContent: ob.processoOutro, title: 'Abrir este processo em outra aba' }) : null
+      if (ligacao) ligacao.addEventListener('click', evento => { evento.preventDefault(); ExtensaoIFTO.sei.pesquisaRapida(ob.processoOutro, true) })
       const notas = [ob.nota, ...ob.avisos].filter(Boolean).map(texto => {
         const p = criar('p', { className: 'aviso amarelo' })
         const [antes, depois] = ligacao && texto === ob.nota ? texto.split(ob.processoOutro) : [texto]
