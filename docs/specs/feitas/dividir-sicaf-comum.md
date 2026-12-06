@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, **last** of the specs that change this file: rounds v0.43.3 and v0.44.0 (`juntar-*`, `limpar-api-comum`, `dividir-sicaf-sei`), `ateste-nao-confiavel`, `ic-valor-bruto`, `dividir-instrumento-cobranca`
+- **Status:** done (v0.50.1 / v0.51.0)
 - **Requested on:** 05/12/2026 (idea of 04/12/2026 in `docs/ideias.md`) · **Deadline or priority:** code cleanup
 - **Planned version:** own round, next free middle number at stage 1 (`git fetch origin` + master's `manifest.json`, and the versions other specs reserve); then last +1 per stage
 
@@ -43,10 +43,14 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Facade + `comum/sicaf-cnpj.js`; load lists. Test: `npm test` (all `sicaf`, `simples-nacional`, `instrumento-cobranca` tests pass unchanged), `npm run conferir`, `npm run testar-navegador`.
-- [ ] Stage 2 – `comum/sicaf-arvore.js` and `comum/sicaf-ateste.js`. Test: same commands.
-- [ ] Stage 3 – `comum/sicaf-inclusao.js`; `sicaf.js` keeps only the facade (~20 lines); file map in `docs/arquitetura/`. Test: same commands; `wc -l comum/sicaf-*.js` all under ~400.
+- [x] Stage 1 (v0.51.0, stages 1–3 done together) – Facade + `comum/sicaf-cnpj.js`; load lists. Test: `npm test` (all `sicaf`, `simples-nacional`, `instrumento-cobranca` tests pass unchanged), `npm run conferir`, `npm run testar-navegador`.
+- [x] Stage 2 (v0.51.0) – `comum/sicaf-arvore.js` and `comum/sicaf-ateste.js`. Test: same commands.
+- [x] Stage 3 (v0.51.0) – `comum/sicaf-inclusao.js`; `sicaf.js` keeps only the facade (~20 lines); file map in `docs/arquitetura/`. Test: same commands; `wc -l comum/sicaf-*.js` all under ~400.
 
 ## 7. Manual tests
 
 None (D4).
+
+## 8. Done (v0.51.0, 06/12/2026, decided alone while the user was away)
+
+5 files, not 4, and a different order: `sicaf-cnpj` → `sicaf-ateste` → `sicaf-arvore` → `sicaf-inclusao` → `sicaf-selecao`. Why: the tree and the situation use the ateste reading (not the other way round), and the "documents of the selected CNPJ" block (~175 lines) uses the inclusion rules, so it became its own last file. Moved to earlier pieces: `semZerosIc` (cnpj); `SEM_NOME`, `numeroDoAnexo`, `vazioComNome`, `anexoSemNumero` and helpers (arvore). Names used across parts are also exported by their part, so the facade has more names than before (`CNPJ_CAMPUS_PALMAS`…). Largest file: 397 lines.

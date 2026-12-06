@@ -40,10 +40,8 @@ test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arq
 })
 
 const LIMITE = 800
-const GRANDES = {
-  'comum/sicaf.js': 'docs/specs/dividir-sicaf-comum.md',
-  'comum/instrumento-cobranca.js': 'docs/specs/dividir-instrumento-cobranca.md'
-}
+// v0.51.0: sem exceções (sicaf.js e instrumento-cobranca.js foram divididos).
+const GRANDES = {}
 test(`padrões: nenhum arquivo de código passa de ${LIMITE} linhas (exceção só com a spec que o divide)`, () => {
   const grandes = CODIGO.filter(rel => ler(rel).split('\n').length > LIMITE)
   const semSpec = grandes.filter(rel => !GRANDES[rel] || !fs.existsSync(path.join(RAIZ, GRANDES[rel])))

@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after `specs/ic-valor-bruto.md` (same file, invoice reading) and after round v0.43.3 (`juntar-ajudas` and `limpar-api-comum` change this file; `conferir-listas-carregamento` protects the new lists)
+- **Status:** done (v0.50.1 / v0.51.0)
 - **Requested on:** 05/12/2026 (idea of 04/12/2026 in `docs/ideias.md`) · **Deadline or priority:** code cleanup
 - **Planned version:** own round, next free middle number at stage 1 (`git fetch origin` + master's `manifest.json`, and the versions other specs reserve); then last +1 per stage
 
