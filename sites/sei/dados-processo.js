@@ -3,6 +3,7 @@
 // salva) e mostra Tipo do Processo, Especificação e Interessados, no mesmo estilo do texto do SEI. Os dados
 // ficam guardados no navegador para conferir a Capa de Processo no editor (comum/dados-processo.js).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('dados do processo') // v0.49.0 (spec mensagens-console, etapa 3)
   const { sei, configuracoes, dadosProcesso: regras } = globalThis.ExtensaoIFTO
   if (!(await sei.ligadaNoSei())) return
   const opcoes = await configuracoes.lerConfiguracoes()
@@ -83,10 +84,10 @@
     if (!area) return
     try {
       lidos = lidos || await lerDoSei()
-      console.log('Extensão IFTO: dados do processo:', lidos ? 'lidos (' + (lidos.interessados || []).length + ' interessado(s))' : 'a página não tem o link dos dados.') // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json
+      log(lidos ? 'lidos (' + (lidos.interessados || []).length + ' interessado(s))' : 'a página não tem o link dos dados.')
       if (lidos && opcoes.dadosDoProcesso) mostrar(area, lidos)
     } catch (erro) {
-      console.warn('Extensão IFTO: dados do processo: não consegui ler:', erro && erro.message)
+      log.erro('não consegui ler:', erro && erro.message)
       if (opcoes.dadosDoProcesso) mostrar(area, null, true)
     }
   }
