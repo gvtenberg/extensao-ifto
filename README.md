@@ -51,6 +51,7 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Instrumento de Cobrança (CGOC, opcional)
 - CNPJ selecionado (qualquer unidade)
 - Folha de Encaminhamento (CGOC)
+- Nota de empenho como referência no pagamento (CGOC): [detalhes](docs/manual/nota-de-empenho.md)
 - Ordens Bancárias (Execução Financeira, CEF)
 - Peças do Compras IFTO (CCL)
 - Tabelas no editor do SEI (todas as unidades)

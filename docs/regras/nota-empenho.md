@@ -1,0 +1,35 @@
+# Empenho PDF as the truth (v0.49.0)
+
+**Sections**: Goal · Decided rules · Where the code is · Limits
+
+Spec: `specs/feitas/ateste-nao-confiavel.md` (decisions D1 to D11). The ateste, the invoice and the SEI tree names are typed by people; the SIAFI "Nota de Empenho – Impressão Completa" PDF is the truth for CNPJ, company, empenho number and value limit. Every difference is a short warning; the person always decides (nothing is hidden or chosen silently).
+
+## Goal
+
+Real cases: ateste 3388446 (empenhos swapped between notes 2195 and 2190), process 23236.021489/2026-32 ("ASSOCIAO" copied from the invoice), "4391,80" without the thousands dot.
+
+## Decided rules
+
+- **Where (D1):** the payment flow (notes window, selected-CNPJ window, Instrumento de Cobrança window and its empenho number) and the Folha de Encaminhamento window.
+- **Order of trust (D2):** empenho PDF > invoice PDF > SEI tree names > ateste. A difference is a warning, never a stop by itself (red keeps "Continuar mesmo assim", CNPJ and value ask twice).
+- **Finding the PDF (D3):** only by the tree document name that has the number (`empenhoCurto`: "2026NE18", "2026NE000018", "2026 NE 18"). The number comes from the invoice and the ateste (`numerosParaProcurar`). Closed folders of before are opened only when nothing is found.
+- **Two different empenhos (D3b):** both PDFs are read; the one that matches the CNPJ (2 points) and the value (1 point) comes first and is pre-selected; the person picks (radio buttons).
+- **Not found or not a PDF of empenho (D4):** yellow "Não encontrei a nota de empenho no processo." and the optional field "Número SEI da nota de empenho" + "Usar" (another number: "Não encontrei este documento no processo."; not an empenho: "Este documento não é uma nota de empenho."). The flow goes on with invoice > tree names > ateste.
+- **Several PDFs of the same empenho (D5):** the latest version counts (`maisRecente`: version, then date/time). Console line when the header "Valor" does not match the items' "Total da Lista" (`valorConfere`).
+- **Compared (D6):** CNPJ exact; company typo-tolerant (`nomeNoTexto` and `nomesParecidos`: cut name, missing letters); empenho number; value as a limit.
+- **Value (D7):** invoice above the empenho: material (natureza 339030, 449052, D8) red "Nota … (R$ …) acima do empenho … (R$ …)."; service yellow with "precisa de reforço". Lower is fine (partial delivery).
+- **Folha (D9):** company or number differ between PDF and ateste: the window shows both per field, the PDF's value pre-selected; what the person chooses is what is written (and the SEI number of that empenho). Nothing is written before the click.
+- **Invoice without text (D10):** the empenho PDF's CNPJ is used, yellow "Nota em imagem: usei o CNPJ da nota de empenho."; without the PDF, the ateste's with red "Nota em imagem e sem nota de empenho: CNPJ só do ateste."
+- **Texts and console (D11):** KISS; every step writes `Extensão IFTO: nota de empenho: …` lines through `comum/registro.js` (PDF found or not, data read, each comparison, the person's choices).
+
+## Where the code is
+
+- `comum/nota-empenho.js`: pure rules (`lerNotaEmpenho`, `maisRecente`, `conferirComEmpenho`, `conferirNotaComEmpenho`, `numerosParaProcurar`, `documentosDoEmpenho`, `ordenarPorConferencia`, `diferencasComEmpenho`); tests in `testes/nota-empenho.test.js` with the saved PDFs (`ferramentas-de-teste/paginas-sei/NE_158336_2026NE000196_v002_….pdf`).
+- `sites/sei/nota-empenho-arvore.js`: finds and reads the PDFs in the tree, the notice and the SEI number field (`procurar`, `doNumeroSei`, `bloco`). Used by `sicaf.js` (`partes.empenho`), `sicaf-notas.js`, `sicaf-cnpj.js`, `instrumento-cobranca.js` and `folha-encaminhamento.js`.
+- Browser tests: `testes/navegador/sei-sicaf.navegador.js` (T531–T533) and `ic-sites-folha.navegador.js` (T538), on copies of saved processes made by `copiarProcesso` (`ajudantes.js`).
+
+## Limits
+
+- No saved PDF of a **service** empenho nor of two versions of the same empenho exists: D8 (service) and D5 (latest version) are tested with synthetic text; the two-empenhos choice (D3b) has no browser test (needs two PDFs).
+- A glued ateste number like "1583362026NE000020" (UG + number, no space) is not recognized as an empenho (existing limit of `empenhosDoTexto`).
+- Items of the empenho × items of the invoice: future (`ideias.md`).

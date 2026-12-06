@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done in v0.49.0 (stages 1 to 5)
 - **Requested on:** 04/12/2026 (planned 05/12/2026) · **Deadline or priority:** after `mensagens-console` (use its `comum/registro.js` for the console lines when it exists)
 - **Planned version:** next free number at stage 1, middle +1 (round v0.44.0 = cleanups + `mensagens-console`; `git fetch origin` + master's `manifest.json`, `docs/versao-e-git.md`)
 
@@ -50,11 +50,11 @@ None open (all answered 05/12/2026, see section 4).
 
 Each stage fits in a short conversation (`/etapa ateste-nao-confiavel <n>`) and ends with tests, version and commit.
 
-- [ ] Stage 1 – `comum/nota-empenho.js` (pure rules): read number, CNPJ, company, value, natureza (material/service), version and date/time from the PDF text; pick the latest of several; compare with the invoice text and the ateste (D6, D7, D8) returning warnings. `npm test` with the saved PDFs. No screen change.
-- [ ] Stage 2 – Payment flow, finding: look for the empenho PDF(s) in the tree by name (D3, D3b), read them, console lines; not found = yellow notice + optional SEI number field (D4). CNPJ window shows "CNPJ conferido com a nota de empenho." or the difference. Browser test on the saved pages.
-- [ ] Stage 3 – Payment flow, comparing: `conferirNota` and the IC use the empenho data (company, number, value limit red/yellow, D2, D7); invoice without text = empenho data, else ateste + red warning (D10). Real cases of section 1 as tests.
-- [ ] Stage 4 – Folha de Encaminhamento: per-field choice when the empenho PDF and the ateste disagree (D9). Browser test.
-- [ ] Stage 5 – Rules to `docs/regras/` (new `nota-empenho.md` + pointers in `sicaf.md`, `folha-encaminhamento.md`), manual (`docs/manual/`), spec to `feitas/`.
+- [x] Stage 1 – `comum/nota-empenho.js` (pure rules): read number, CNPJ, company, value, natureza (material/service), version and date/time from the PDF text; pick the latest of several; compare with the invoice text and the ateste (D6, D7, D8) returning warnings. `npm test` with the saved PDFs. No screen change.
+- [x] Stage 2 – Payment flow, finding: look for the empenho PDF(s) in the tree by name (D3, D3b), read them, console lines; not found = yellow notice + optional SEI number field (D4). CNPJ window shows "CNPJ conferido com a nota de empenho." or the difference. Browser test on the saved pages.
+- [x] Stage 3 – Payment flow, comparing: `conferirNota` and the IC use the empenho data (company, number, value limit red/yellow, D2, D7); invoice without text = empenho data, else ateste + red warning (D10). Real cases of section 1 as tests.
+- [x] Stage 4 – Folha de Encaminhamento: per-field choice when the empenho PDF and the ateste disagree (D9). Browser test.
+- [x] Stage 5 – Rules to `docs/regras/` (new `nota-empenho.md` + pointers in `sicaf.md`, `folha-encaminhamento.md`), manual (`docs/manual/`), spec to `feitas/`.
 
 ## 7. Manual tests
 
