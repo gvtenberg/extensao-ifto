@@ -2,6 +2,7 @@
 // marca MINUTA dos editais e pela data de hoje do Ofício e da Portaria (antes ficavam só no da MINUTA).
 (function (raiz) {
   const navegador = globalThis.browser || globalThis.chrome
+  const log = globalThis.ExtensaoIFTO.registro.criar('avisos do editor') // v0.49.0 (spec mensagens-console, etapa 4)
   // v0.26.8 (T112, T117, T122, T133, T140, T142): todos os avisos numa janela só, no canto inferior direito,
   // fixa na tela e que a pessoa pode arrastar pela barra de cima (o lugar não fica salvo).
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
@@ -249,6 +250,7 @@
       tirarAviso('conferido')
       const respostas = await Promise.all(conferencias.map(conferir => Promise.resolve().then(conferir).catch(() => null)))
       if (janela && janela.hospedeiro.isConnected) mostrarFechados()
+      log('conferido de novo; avisos:', respostas.filter(r => r === true).length, '; falhas:', respostas.filter(r => r === null).length)
       if (respostas.includes(true)) return
       const caixa = criarCaixa('conferido', '', '', { passageiro: true })
       if (respostas.includes(null)) caixa.mostrar('erro', 'Não consegui conferir o texto aberto no editor. Feche o editor e abra de novo.')
@@ -263,7 +265,7 @@
       // Nome que o SEI dá à janela do editor: "janelaEditor_<usuário>_<documento>".
       const doNome = (/^janelaEditor_\d+_(\d+)$/.exec(window.name) || [])[1]
       const documento = doNome || new URL(location.href).searchParams.get('id_documento')
-      if (documento === recado.documento) conferirDeNovo()
+      if (documento === recado.documento) { log('conferir de novo o documento', documento); conferirDeNovo() }
     })
   }
 

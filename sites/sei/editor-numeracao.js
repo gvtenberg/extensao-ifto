@@ -38,7 +38,7 @@
   async function preparar () {
     try {
       const editor = await acharEditor()
-      if (!editor) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, numeração do edital:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       if (document.fonts && document.fonts.ready) await document.fonts.ready
       await esperar(500)
       editorPreparado = editor
@@ -54,6 +54,7 @@
       avisar(resultado)
       return { ok: true, erro: '', ...resultado }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, numeração do edital: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -70,7 +71,7 @@
   async function corrigir () {
     try {
       const editor = editorPreparado || await acharEditor()
-      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, numeração do edital:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       const modelo = editor.model
       for (const nome of modelo.document.getRootNames()) {
         if (regras().temCorrecao(editor.getData({ rootName: nome }))) return { ok: true, erro: '', ...procurar(), jaTinha: true }
@@ -84,13 +85,14 @@
         }
         if (alvo) break
       }
-      if (!alvo) return { ok: false, erro: 'Não encontrei um item de edital que possa ser editado.' }
+      if (!alvo) { console.warn('Extensão IFTO: editor, numeração do edital:', 'Não encontrei um item de edital que possa ser editado.'); return { ok: false, erro: 'Não encontrei um item de edital que possa ser editado.' } }
       porBloco(editor, alvo, regras().BLOCO)
       const dados = editor.getData({ rootName: alvo.root.rootName })
-      if (!regras().temCorrecao(dados)) return { ok: false, erro: 'O editor não aceitou a correção.' }
+      if (!regras().temCorrecao(dados)) { console.warn('Extensão IFTO: editor, numeração do edital:', 'O editor não aceitou a correção.'); return { ok: false, erro: 'O editor não aceitou a correção.' } }
       await esperar(300)
       return { ok: true, erro: '', ...procurar() }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, numeração do edital: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

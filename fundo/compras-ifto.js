@@ -80,12 +80,14 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (resultado) concluirEditor(resultado, resultado.ok)
   } catch (erro) {
     // Página recarregada no meio do Salvar (editor antigo): o próximo "complete" conclui.
+    logFundo('Compras: a página do editor recarregou no meio do Salvar:', erro && erro.message)
   }
 })
 // Fecha a janela do editor só quando deu certo (com erro, a pessoa vê o editor e termina à mão).
 async function concluirEditor (resultado, fecharJanela) {
   const tarefa = await lerTarefaDoEditor()
   if (!tarefa) return
+  logFundo(resultado.ok ? 'Compras: texto escrito e salvo no editor' : 'Compras: o editor não terminou:', resultado.salvou || '', resultado.erro || '')
   await navegador.storage.local.remove(CHAVE_EDITOR)
   if (fecharJanela) { try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ } }
   await entregar(tarefa.idAbaSei, { tipo: 'comprasResultado', idDocumento: tarefa.idDocumento, resultado })

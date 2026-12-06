@@ -8,6 +8,7 @@ async function extensaoIftoPreencherESalvar (html) {
   const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
   const resultado = { ok: false, editor: '', secoes: [], corpo: '', erro: '', salvou: '' }
   const ROTULO_CORPO = /corpo/i
+  console.log('Extensão IFTO: editor, Compras: preenchendo o corpo do documento (o resultado vai ao SEI).')
 
   // 1. Espera o editor ficar pronto (até 30 s).
   let ck5 = null
@@ -71,6 +72,7 @@ async function extensaoIftoPreencherESalvar (html) {
     }
   } catch (erro) {
     resultado.erro = 'O editor não aceitou o texto: ' + erro.message
+    console.warn('Extensão IFTO: editor, Compras:', resultado.erro)
     return resultado
   }
   await esperar(300)

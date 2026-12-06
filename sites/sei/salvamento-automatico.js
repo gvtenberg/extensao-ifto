@@ -8,6 +8,7 @@
   const navegador = globalThis.browser || globalThis.chrome
   const { configuracoes, caixaEditor, salvamentoAutomatico: regras } = globalThis.ExtensaoIFTO
   const { criar, pedirAoFundo } = caixaEditor
+  const log = globalThis.ExtensaoIFTO.registro.criar('salvamento automático') // v0.49.0 (spec mensagens-console, etapa 4): só tamanhos e números, nunca o texto do documento
   const opcoes = await configuracoes.lerConfiguracoes()
   const automatica = Boolean(opcoes.salvamentoAutomatico)
   const manual = Boolean(opcoes.copiarColarConteudo)
@@ -59,7 +60,7 @@
 
   // v0.43.3 (T212, D3): extensão recarregada com o editor aberto: só fechar e abrir resolve; nada a clicar.
   function indicarErro (lido) {
-    console.log('Extensão IFTO: salvamento automático com erro:', lido.erro)
+    log.erro('com erro:', lido.erro)
     if (lido.semExtensao) return indicar('⚠ Feche e abra o editor de novo.', 'erro')
     indicar('O salvamento automático não funcionou: ' + lido.erro, 'erro', null, '⚠ Salvamento automático com erro (clique para ver)')
   }
@@ -114,6 +115,8 @@
       }
       const agora = Date.now()
       const ok = await guardar({ id, titulo, versaoSei: base.versaoSei, salvaEm: agora, secoes: lido.secoes, comentarios: lido.comentarios })
+      if (ok) log('cópia guardada neste computador:', lido.secoes ? Object.keys(lido.secoes).length : 0, 'seção(ões)')
+      else log.erro('não guardei a cópia: pouco espaço no navegador')
       if (ok) indicar('Salvo neste computador ' + regras.quando(agora))
       else indicar('Não foi possível salvar neste computador: pouco espaço no navegador.', 'erro', null, '⚠ Pouco espaço para salvar (clique para ver)')
     } finally {
@@ -136,14 +139,15 @@
   async function trocarTexto (caixa, conteudo, fraseOk, aoDesfazer) {
     caixa.mostrar('aviso', 'Pondo o texto no editor…')
     const antes = await pedirAoFundo('salvamentoLer', { desde: false })
-    if (!antes.ok) { caixa.mostrar('erro', 'Não consegui ler o editor: ' + antes.erro); return false }
+    if (!antes.ok) { log.erro('não consegui ler o editor antes de pôr o texto:', antes.erro); caixa.mostrar('erro', 'Não consegui ler o editor: ' + antes.erro); return false }
     const feito = await pedirAoFundo('salvamentoRestaurar', { copia: conteudo })
-    if (!feito.ok) { caixa.mostrar('erro', 'Não consegui pôr o texto no editor. ' + feito.erro); return false }
+    if (!feito.ok) { log.erro('não consegui pôr o texto no editor:', feito.erro); caixa.mostrar('erro', 'Não consegui pôr o texto no editor. ' + feito.erro); return false }
     // O editor foi montado de novo: as ajudas que ficam nele se ligam de novo (o que já puseram no texto vem junto).
     await caixaEditor.editorRemontado()
     await esperar(1500)
     const depois = await pedirAoFundo('salvamentoLer', { desde: false })
     const dif = depois.ok ? contarDiferencas(conteudo, depois) : { paragrafos: -1, comentarios: false }
+    log('texto posto no editor; parágrafos diferentes:', dif.paragrafos, '; comentários diferentes:', dif.comentarios)
     const desfazer = criar('button', { type: 'button', className: 'secundario', textContent: 'Desfazer (voltar ao texto de antes)' })
     const extras = [desfazer]
     if (dif.paragrafos === 0 && !dif.comentarios) {

@@ -9,7 +9,7 @@
   function valorPorExtenso (editor) {
     const model = editor.model
     const nomes = [...editor.commands.names()].filter(nome => /extenso/i.test(nome))
-    if (!nomes.length) console.warn('[extensão IFTO] Não encontrei o comando do valor por extenso no editor.')
+    if (!nomes.length) console.warn('Extensão IFTO: editor, digitação: não encontrei o comando do valor por extenso no editor.')
     let formato = null
     for (const nome of nomes) {
       const comando = editor.commands.get(nome)
@@ -92,7 +92,7 @@
   async function preparar () {
     try {
       const editor = await raiz.ExtensaoIFTO.editorNumeracao.acharEditor()
-      if (!editor) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, digitação:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       if (preparados.has(editor)) return { ok: true }
       preparados.add(editor)
       valorPorExtenso(editor)
@@ -100,6 +100,7 @@
       listaDeEstilos(editor)
       return { ok: true }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, digitação: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

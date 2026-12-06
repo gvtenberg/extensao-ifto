@@ -9,6 +9,7 @@
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.numeracaoEdital) return
 
+  const log = globalThis.ExtensaoIFTO.registro.criar('numeração das caixas') // v0.49.0 (spec mensagens-console, etapa 4)
   const pedir = (acao, dado) => caixaEditor.pedirAoFundo('caixasNoEditor', { acao, dado })
   const DESFAZER = 'Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
   const avisos = { caixas: null, digitados: null }
@@ -39,9 +40,11 @@
       const resultado = await pedir('tirar')
       ocupado = false
       if (!resultado || !resultado.ok) {
+        log.erro('não consegui tirar o texto das caixas:', resultado && resultado.erro)
         aviso.mostrar('erro', 'Não consegui tirar o texto das caixas. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
         return
       }
+      log('texto retirado das caixas escondidas')
       aviso.feito = true
       aviso.mostrar('ok', 'Texto retirado das caixas escondidas: a numeração automática volta a contar certo. ' + DESFAZER)
     })
@@ -61,7 +64,7 @@
     aviso.botao.disabled = true
     const lido = await pedir('listar')
     aviso.botao.disabled = false
-    if (!lido || !lido.ok) { aviso.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return }
+    if (!lido || !lido.ok) { log.erro('não consegui listar os números digitados:', lido && lido.erro); aviso.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return }
     const itens = lido.itens.map(item => {
       const mudou = item.ficara && item.ficara !== item.numero
       if (!item.estilo) return { id: item.id, texto: `${item.numero}. ${item.texto}`, detalhe: 'O SEI não deixa um estilo numerado nesta parte do texto: fica como está.', desligado: true }
@@ -84,8 +87,9 @@
         ocupado = true
         const resposta = await pedir('converter', ids)
         ocupado = false
-        if (!resposta || !resposta.ok) { painel.mostrar('erro', 'Não consegui converter. ' + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
+        if (!resposta || !resposta.ok) { log.erro('não consegui converter:', resposta && resposta.erro); painel.mostrar('erro', 'Não consegui converter. ' + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
         painel.fechar()
+        log('números convertidos:', resposta.convertidos)
         aviso.feito = true
         const edital = resposta.edital ? ` Em ${resposta.edital}, o SEI não deixa o estilo Item_Nivel: ficou o do Edital, que conta igual.` : ''
         aviso.mostrar('ok', `Pronto: ${resposta.convertidos} ${plural(resposta.convertidos, 'parágrafo passou', 'parágrafos passaram')} para a numeração automática.${edital} ` + DESFAZER)
@@ -94,8 +98,10 @@
     })
   }
 
+  let ultimo = ''
   function mostrar ({ caixas, digitados }) {
     if (ocupado) return
+    if (ultimo !== caixas + '/' + digitados) { ultimo = caixas + '/' + digitados; log('caixas escondidas:', Number(caixas) || 0, '; números digitados à mão:', Number(digitados) || 0) }
     avisoCaixas(Number(caixas) || 0)
     avisoDigitados(Number(digitados) || 0)
   }

@@ -115,7 +115,7 @@
         return { acima: lado('marginTop'), direita, abaixo: lado('marginBottom'), esquerda: lado('marginLeft') }
       }
     } catch (erro) {
-      console.warn('[extensão IFTO] Não consegui medir as margens da tabela:', erro.message)
+      console.warn('Extensão IFTO: editor, tabelas: não consegui medir as margens da tabela:', erro.message)
     }
     return guardadas
   }
@@ -279,12 +279,13 @@
   async function preparar (opcoes) {
     try {
       const editor = await acharEditor()
-      if (!editor) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, tabelas:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       const feito = editor.__extensaoIftoTabelas || (editor.__extensaoIftoTabelas = {})
       if (opcoes.mover && !feito.mover && editor.plugins.has('ClipboardPipeline')) { prepararMover(editor); feito.mover = true }
       if (opcoes.margens && !feito.margens) { prepararMargens(editor); prepararEstilo(editor); feito.margens = true }
       return { ok: true, erro: '' }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, tabelas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

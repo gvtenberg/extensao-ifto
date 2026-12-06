@@ -131,19 +131,20 @@
   async function preparar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       if (!ed.__extensaoIftoCaixas) {
         ed.__extensaoIftoCaixas = true
         let espera = null
         ed.model.document.on('change:data', () => {
           clearTimeout(espera)
-          espera = setTimeout(() => { try { avisar(contar(ed)) } catch (erro) { console.warn('extensao-ifto: numeração', erro) } }, 1500)
+          espera = setTimeout(() => { try { avisar(contar(ed)) } catch (erro) { console.warn('Extensão IFTO: editor, caixas escondidas: não consegui contar:', erro && erro.message) } }, 1500)
         })
       }
       const resultado = contar(ed)
       avisar(resultado)
       return { ok: true, erro: '', ...resultado }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -151,13 +152,14 @@
   async function tirar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       const caixas = caixasQueAtrapalham(ed)
       let tiradas = 0
       ed.model.change(escritor => { tiradas = tirarCaixasCom(escritor, ed, caixas) })
-      if (caixas.length && !tiradas) return { ok: false, erro: 'O editor não deixou tirar o texto das caixas.' }
+      if (caixas.length && !tiradas) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'O editor não deixou tirar o texto das caixas.'); return { ok: false, erro: 'O editor não deixou tirar o texto das caixas.' } }
       return { ok: true, erro: '', tiradas, ...contar(ed) }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -165,9 +167,10 @@
   async function listar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       return { ok: true, erro: '', caixas: caixasQueAtrapalham(ed).length, itens: listarCom(ed) }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -177,7 +180,7 @@
   async function destacar (ed, alvo) {
     const ehTrecho = Boolean(alvo && alvo.start && alvo.end)
     const vivo = ehTrecho ? alvo.root && alvo.root.rootName : alvo && alvo.root && alvo.root.rootName
-    if (!vivo) return { ok: false, erro: 'Esse trecho não está mais no texto.' }
+    if (!vivo) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Esse trecho não está mais no texto.'); return { ok: false, erro: 'Esse trecho não está mais no texto.' } }
     let caixa = null
     if (ehTrecho) {
       const intervalo = ed.editing.view.domConverter.viewRangeToDom(ed.editing.mapper.toViewRange(alvo))
@@ -187,7 +190,7 @@
       const elemento = vista && ed.editing.view.domConverter.mapViewToDom(vista)
       caixa = elemento && { rolar: () => elemento.scrollIntoView({ block: 'center' }), lugar: () => elemento.getBoundingClientRect() }
     }
-    if (!caixa) return { ok: false, erro: 'Não encontrei esse trecho na tela.' }
+    if (!caixa) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei esse trecho na tela.'); return { ok: false, erro: 'Não encontrei esse trecho na tela.' } }
     caixa.rolar()
     await new Promise(resolve => setTimeout(resolve, 350))
     const lugar = caixa.lugar()
@@ -203,9 +206,10 @@
     try {
       const ed = await editor()
       const achado = achados.get(id)
-      if (!ed || !achado) return { ok: false, erro: 'Esse parágrafo não está mais no texto.' }
+      if (!ed || !achado) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Esse parágrafo não está mais no texto.'); return { ok: false, erro: 'Esse parágrafo não está mais no texto.' } }
       return await destacar(ed, achado.item)
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -215,7 +219,7 @@
   async function converter (ids) {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       const lista = listarCom(ed)
       const porNumero = new Map(lista.map(item => [item.id, item]))
       const escolhidos = (ids || []).map(id => ({ ...achados.get(id), ...porNumero.get(id) })).filter(item => item.item && item.estilo)
@@ -234,6 +238,7 @@
       })
       return { ok: true, erro: '', convertidos, tiradas, edital: escolhidos.filter(item => item.familia === 'edital').length, ...contar(ed) }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

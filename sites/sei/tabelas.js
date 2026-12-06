@@ -6,7 +6,11 @@
   if (window.top !== window) return
   const opcoes = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
   if (!opcoes.moverTabelas && !opcoes.margensTabela) return
-  const preparar = () => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'tabelasPreparar', mover: opcoes.moverTabelas, margens: opcoes.margensTabela }) // v0.44.0: comum/recado-fundo.js
+  const log = globalThis.ExtensaoIFTO.registro.criar('tabelas do editor') // v0.49.0 (spec mensagens-console, etapa 4)
+  const preparar = () => {
+    log('preparando: recortar e colar', opcoes.moverTabelas ? 'ligado' : 'desligado', '; margens', opcoes.margensTabela ? 'ligado' : 'desligado')
+    return globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'tabelasPreparar', mover: opcoes.moverTabelas, margens: opcoes.margensTabela }).then(resposta => { if (!resposta || !resposta.ok) log.erro('não consegui preparar as tabelas:', resposta && resposta.erro); return resposta }) // v0.44.0: comum/recado-fundo.js
+  }
   preparar()
   globalThis.ExtensaoIFTO.caixaEditor.quandoRemontar(preparar)
 })()

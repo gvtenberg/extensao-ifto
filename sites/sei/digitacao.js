@@ -5,9 +5,11 @@
 (async function () {
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
+  const log = globalThis.ExtensaoIFTO.registro.criar('digitação no editor') // v0.49.0 (spec mensagens-console, etapa 4)
   const preparar = async () => {
     const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'digitacaoPreparar' }) // v0.44.0: comum/recado-fundo.js
-    if (!resposta || !resposta.ok) console.warn('[extensão IFTO] Ajustes de digitação do editor:', resposta && resposta.erro)
+    if (!resposta || !resposta.ok) log.erro('ajustes de digitação do editor:', resposta && resposta.erro)
+    else log('ajustes de digitação preparados')
   }
   globalThis.ExtensaoIFTO.caixaEditor.quandoRemontar(preparar)
   await preparar()
