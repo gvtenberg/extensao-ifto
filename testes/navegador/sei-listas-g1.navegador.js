@@ -18,7 +18,7 @@ empacotar.montarPasta = destino => {
   m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
   fs.writeFileSync(arq, JSON.stringify(m))
 }
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, SALVOS } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra, abrirProcesso } = require('./pecas-grupo-c.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
@@ -80,7 +80,7 @@ async function sitesFalsos (r, s = {}) {
       if (url.pathname !== '/consultaoptantes') return rota.fulfill({ status: 404, body: '' })
       if (pedido.method() !== 'POST') return rota.fulfill(pagina(limpar(textoSalvo(SIMPLES_FORMULARIO))))
       const digitado = new URLSearchParams(corpo).get('Cnpj') || ''
-      const html = textoSalvo(SIMPLES_RESULTADO).replace(/14\.159\.957\/0001-90/g, MATRIZ).replace(/HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\./g, NOME).replace(/value="\d*" id="hdnCnpj"/, `value="${digitado}" id="hdnCnpj"`)
+      const html = textoSalvo(SIMPLES_RESULTADO).replace(/14\.159\.957\/0001-90/g, s.cnpjPdf || MATRIZ).replace(/HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\./g, s.nome || NOME).replace(/value="\d*" id="hdnCnpj"/, `value="${digitado}" id="hdnCnpj"`)
       return rota.fulfill(pagina(comScript(limpar(html), SCRIPT_SIMPLES)))
     }
     return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cnpj: '05929934000126', razaoSocial: NOME, certidoes: [{ tipo: 'TCU', situacao: 'NADA_CONSTA' }] }) }).catch(() => {})
@@ -150,19 +150,15 @@ test('T349 – Filial sem SICAF: o cartão mostra o erro e "Buscar a matriz"; a 
 
 // ---------- Processo de serviço da Telecomunicações Brasília (23236.003685/2025-44): nota 5971 com Sicaf e Consulta, sem Instrumento ----------
 const TELECOM = 'paginas-sei/SEI - 23236.003685_2025-44.html'
-const ATESTE_MODELO = 'paginas-sei/SEI-ateste-nota-servicos.html'
 const NOTA_5971 = 'notas-fiscais/5971_IF_PALMAS_TO.pdf'
-const SEM_TELECOM = faltam(TELECOM, ATESTE_MODELO, NOTA_5971)
-// Cópia do ateste de serviços com os dados da nota 5971 (apagada no fim).
+const SEM_TELECOM = faltam(TELECOM, NOTA_5971)
+// Ateste de serviços da nota 5971 (página mínima, escrita na pasta de teste e apagada no fim).
 function atesteDaNota5971 () {
   const copia = 'paginas-sei/ateste-g1-nota-5971.html'
-  const html = fs.readFileSync(path.join(SALVOS, ATESTE_MODELO), 'latin1')
-  const editado = [['VICENTE FILHO SOARES', 'TELECOMUNICACOES BRASILIA LTDA'], ['15.267.066/0001-10', '18.843.645/0001-51'], ['nota fiscal: 121', 'nota fiscal: 5971'], ['2026NE14', '2026NE18'], ['3.589,00', '1.708,00']].reduce((t, [de, para]) => t.split(de).join(para), html)
-  assert.notEqual(editado, html)
-  fs.writeFileSync(path.join(SALVOS, copia), editado, 'latin1')
+  const html = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"></head><body><p>ateste de fatura de serviços</p><p>Atesto, para os devidos fins, que os serviços constantes na nota fiscal em anexo foram executados.</p><p>Contrato: 03/2025</p><p>Empresa: TELECOMUNICACOES BRASILIA LTDA</p><p>CNPJ: 18.843.645/0001-51</p><p>Número da nota fiscal: 5971 (3406270)</p><p>Valor da nota fiscal: R$ 1.708,00 (mil setecentos e oito reais)</p><p>Palmas, 30 de novembro de 2026.</p></body></html>'
+  fs.writeFileSync(path.join(SALVOS, copia), html, 'latin1')
   return { copia, apagar: () => fs.rmSync(path.join(SALVOS, copia), { force: true }) }
 }
-// Sem o Anexo do Instrumento de Cobrança da nota 5971 (o nome na árvore troca).
 // A Folha de Encaminhamento 296 também vira outro documento: a nota 5971 passa a ser a última, depois da última Folha.
 const SEM_IC_5971 = [['Anexo Instrumento de Cobrança NF nº 5971 (3409577)', 'Despacho Outro NF nº 5971 (3409577)'], ['Folha de Encaminhamento 296 (3409638)', 'Despacho 296 (3409638)']]
 const CONTRATO_TELECOM = { id: '9001', processo: '23236.003685/2025-44', tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '03/2025', cnpj: '18.843.645/0001-51', fornecedor: 'TELECOMUNICACOES BRASILIA LTDA' }
@@ -219,5 +215,75 @@ test('T335 – Processo com Sicaf e Consulta, sem Instrumento: marcar também "S
     assert.ok(janela.botoes.some(b => /^Incluir no processo/.test(b.texto) && !b.apagado), JSON.stringify(janela.botoes))
     // O Sicaf antigo continua: nada é apagado nem gravado antes de a pessoa confirmar.
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI sem confirmação')
+  } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
+})
+
+// ---------- T394: último passo do Sicaf + Consulta + Anexo ----------
+const FOLHA_MODELO = 'paginas-sei/SEI-folha-encaminhamento-1.html'
+// Os três documentos da nota 5971 somem da árvore (e a Folha 296 também); depois de incluir, a árvore volta com eles.
+const SEM_OS_TRES = [...SEM_IC_5971, ['Sicaf TELECOMUNICACOES BRASILIA LTDA (3409574)', 'Despacho A (3409574)'], ['Consulta Simples Nacional TELECOMUNICACOES BRASILIA LTDA (3409575)', 'Despacho B (3409575)']]
+
+// Abre o processo da nota 5971 (com o que sumiu da árvore), busca o que a pessoa marca e inclui pela janela.
+// trocasDepois: o que a árvore passa a ter depois da inclusão (o SEI falso não muda a árvore sozinho).
+async function incluirPelaJanela (r, ateste, pdfs, { sem, marcar, depois }) {
+  await configurar(r, { ...OPCOES_5971, incluirSicaf: 'sempre' })
+  const s = await sitesFalsos(r, { cnpjPdf: '18.843.645/0001-51', nome: 'TELECOMUNICACOES BRASILIA LTDA' })
+  await seiFalso(r, { processo: 2891560 })
+  const trocas = [...sem]
+  const pag = await abrirProcesso(r, TELECOM, { arquivos: { ...comSicafEConsulta(ateste.copia, pdfs), 'Folha de Encaminhamento 268 (3376780)': FOLHA_MODELO }, trocas })
+  await esperarBotao(pag, /– Buscar$/, 30000)
+  await clicarNaBarra(pag, /– Buscar$/)
+  let { janela, janelas } = await esperarJanela(pag, /Incluir no processo:/)
+  assert.ok(janela, comConsola(r, janelas))
+  for (const nome of marcar) await marcarCaixa(pag, nome)
+  await pag.waitForTimeout(300)
+  const botao = (await janelasAbertas(pag)).flatMap(j => j.botoes).map(b => b.texto).find(b => /^(Buscar|Incluir) /.test(b))
+  await clicarNaJanela(pag, botao)
+  ;({ janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br|Será incluído:/, 60000))
+  assert.ok(janela, comConsola(r, janelas))
+  if (!/Será incluído:/.test(janela.texto)) {
+    await clicarNaJanela(pag, 'Pular o Contratos.gov.br')
+    ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000))
+  }
+  assert.ok(janela, comConsola(r, janelas))
+  trocas.length = 0
+  trocas.push(...depois)
+  await clicarNaJanela(pag, janela.botoes.find(b => /^Incluir no processo/.test(b.texto)).texto)
+  return { pag, s }
+}
+
+test('T394 – Sicaf, Consulta e Anexo incluídos: depois de "Pronto." a janela mostra "Criar Folha de Encaminhamento" e a Folha já lista o Sicaf e a Consulta novos', { skip: SEM_PAGINAS || SEM_TELECOM || faltam(FOLHA_MODELO) }, async () => {
+  const ateste = atesteDaNota5971()
+  const pdfs = pdfsDoProcesso()
+  const r = await abrirNavegador()
+  try {
+    const { pag } = await incluirPelaJanela(r, ateste, pdfs, { sem: SEM_OS_TRES, marcar: ['SICAF', 'Simples Nacional'], depois: SEM_IC_5971.slice(1) })
+    let { janela, janelas } = await esperarJanela(pag, /Pronto\./, 90000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /Incluídos: Sicaf .*, Consulta Simples Nacional .* e Anexo Instrumento de Cobrança/, janela.texto)
+    assert.deepEqual(janela.botoes.map(b => b.texto).slice(2), ['Fechar', 'Criar Folha de Encaminhamento'], 'botões depois de Pronto.')
+    assert.equal(r.salvos.length, 3, 'três documentos salvos')
+    await clicarNaJanela(pag, 'Criar Folha de Encaminhamento')
+    ;({ janela, janelas } = await esperarJanela(pag, /Sicaf \d+ · .*Criar Folha de Encaminhamento/, 60000))
+    assert.ok(janela, comConsola(r, janelas))
+    // A Folha lê a árvore de novo e já lista os dois documentos novos (números SEI do Sicaf e da Consulta).
+    assert.match(janela.texto, /Sicaf 3409574 · simples nacional 3409575/, comConsola(r, janela.texto))
+    assert.ok(!/não encontrei o Sicaf|não encontrei a Consulta/.test(janela.texto), janela.texto)
+  } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
+})
+
+test('T394 – Só o Anexo incluído (sem Sicaf e sem Consulta): não aparece "Criar Folha de Encaminhamento" e a janela fecha como antes', { skip: SEM_PAGINAS || SEM_TELECOM || faltam(FOLHA_MODELO) }, async () => {
+  const ateste = atesteDaNota5971()
+  const pdfs = pdfsDoProcesso()
+  const r = await abrirNavegador()
+  try {
+    // Sicaf e Consulta já estão no processo (só o Anexo falta): nada de Sicaf e Consulta entre os documentos incluídos.
+    const { pag } = await incluirPelaJanela(r, ateste, pdfs, { sem: SEM_IC_5971, marcar: [], depois: SEM_IC_5971.slice(1) })
+    for (let i = 0; i < 100 && r.salvos.length < 1; i++) await pag.waitForTimeout(150)
+    await pag.waitForTimeout(2500)
+    assert.equal(r.salvos.length, 1, 'só o Anexo foi salvo: ' + JSON.stringify(r.salvos.map(x => x.txtNomeArvore)))
+    const janelas = await janelasAbertas(pag)
+    assert.ok(!janelas.some(j => j.botoes.some(b => b.texto === 'Criar Folha de Encaminhamento')), 'o botão apareceu: ' + JSON.stringify(janelas.map(j => j.texto)))
+    assert.ok(!janelas.some(j => /Incluindo|Pronto\./.test(j.texto)), 'a janela de inclusão não fechou: ' + JSON.stringify(janelas.map(j => j.texto)))
   } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
 })
