@@ -1,6 +1,6 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 

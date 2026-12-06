@@ -44,7 +44,7 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Facade + `comum/ic-nota.js` (the invoice reading); load lists. Test: `npm test` (all `instrumento-cobranca` tests pass unchanged), `npm run conferir`, `npm run testar-navegador`.
+- [x] Stage 1 (v0.50.0, 05/12/2026; `ic-contratos.js` already holds `simples`, `semZeros`, `centavos` because `ic-nota.js` needs them) – Facade + `comum/ic-nota.js` (the invoice reading); load lists. Test: `npm test` (all `instrumento-cobranca` tests pass unchanged), `npm run conferir`, `npm run testar-navegador`.
 - [ ] Stage 2 – `comum/ic-preencher.js`. Test: same commands.
 - [ ] Stage 3 – `comum/ic-contratos.js`; `instrumento-cobranca.js` keeps only the facade (~20 lines); file map in `docs/arquitetura/`. Test: same commands; `wc -l comum/ic-*.js` all under ~400.
 

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
@@ -10,7 +10,7 @@
   "host_permissions": ["*://sei.ifto.edu.br/*controlador.php?acao=*", "*://sei.ifto.edu.br/*login.php*"],
   "optional_host_permissions": ["*://www3.comprasnet.gov.br/*", "*://comprasnet.gov.br/*", "*://www.comprasnet.gov.br/*", "*://cnetmobile.estaleiro.serpro.gov.br/*", "*://consopt.www8.receita.fazenda.gov.br/*", "https://compras-ifto-teste-v1-mbro.onrender.com/*", "https://sso.acesso.gov.br/*", "*://*/*"],
   "background": {
-    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
+    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/ic-nota.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
   },
   "action": {
     "default_icon": "icones/icone.svg",
@@ -30,17 +30,17 @@
     {
       "matches": ["*://contratos.sistema.gov.br/meus-contratos/*/instrumento-cobranca/create*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca-preencher.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/ic-nota.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca-preencher.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/gescon/contrato", "*://contratos.comprasnet.gov.br/gescon/contrato?*", "*://contratos.sistema.gov.br/gescon/contrato", "*://contratos.sistema.gov.br/gescon/contrato?*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/lista-contratos.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/ic-nota.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/lista-contratos.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/empenho/minuta", "*://contratos.comprasnet.gov.br/empenho/minuta?*", "*://contratos.sistema.gov.br/empenho/minuta", "*://contratos.sistema.gov.br/empenho/minuta?*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/minutas-empenho.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/ic-nota.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/minutas-empenho.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/*", "*://contratos.sistema.gov.br/*"],
@@ -72,7 +72,7 @@
         "comum/simples-nacional.js",
         "comum/compras-ifto.js",
         "comum/conferir-documento.js",
-        "comum/instrumento-cobranca.js",
+        "comum/ic-contratos.js", "comum/ic-nota.js", "comum/instrumento-cobranca.js",
         "comum/folha-encaminhamento.js",
         "comum/nota-empenho.js",
         "comum/ordem-bancaria.js",
