@@ -1,0 +1,109 @@
+// Grupo C (etapa 5, parte 2): Ordens Bancárias pela janela da barra (incluir no documento vazio, em documento novo, todas, reabrir).
+// SEI falso: a pesquisa rápida leva à página salva do processo; Incluir Documento, envio do arquivo e Salvar são respondidos
+// pelo teste (seiFalso) e anotados em r.salvos / r.enviados. Nada sai do navegador.
+/* global chrome */
+const test = require('node:test')
+const assert = require('node:assert')
+const path = require('path')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
+const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra } = require('./pecas-grupo-c.js')
+
+const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
+const PASTA_OB = 'documentos-externos-sei'
+const OBS = ['627', '630', '638', '638 (2)', '667', '669', '670', '671', '671 (2)', '672', '673']
+const arquivoOb = n => {
+  const [num, copia] = n.split(' ')
+  const nome = require('fs').readdirSync(path.join(SALVOS, PASTA_OB)).find(f => f.startsWith('OB 2026OB000' + num + ' ') && (copia ? f.includes(copia) : !/\(\d\)/.test(f)))
+  return path.join(PASTA_OB, nome || 'OB ' + n + '.pdf')
+}
+const SEM_OBS = (() => { try { return faltam(CONTROLE, ...OBS.map(arquivoOb)) } catch (e) { return 'falta página: ' + PASTA_OB } })()
+const PROCESSOS = {
+  '23236.019425/2022-48': 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html',
+  '23236.003685/2025-44': 'paginas-sei/SEI - 23236.003685_2025-44.html',
+  '23236.021969/2024-31': 'paginas-sei/SEI - 23236.021969_2024-31.html',
+  '23236.012601/2024-82': 'paginas-sei/SEI - 23236.012601_2024-82.html'
+}
+const VAZIO_CEF = 'paginas-sei/documento-externo-criado-por-outra-unidade.html'
+const SEM_PAGINAS = faltam(...Object.values(PROCESSOS), VAZIO_CEF)
+const listaOb = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('ordensBancarias')).ordensBancarias || null)
+
+async function escolherObs (pagina, nomes) {
+  const [seletor] = await Promise.all([pagina.waitForEvent('filechooser'), clicarNaJanela(pagina, 'Escolher arquivos')])
+  await seletor.setFiles(nomes.map(n => path.join(SALVOS, arquivoOb(n))))
+}
+async function abrirOrdens (r, rel = CONTROLE) {
+  const pagina = await abrirSei(r, rel, { acao: 'procedimento_controlar' })
+  const barra = await esperarBotao(pagina, /^Ordens Bancárias$/)
+  assert.ok(barra.includes('Ordens Bancárias'), comConsola(r, { barra }))
+  await clicarNaBarra(pagina, /^Ordens Bancárias$/)
+  const { janela } = await esperarJanela(pagina, /Arraste para cá os PDFs/)
+  assert.ok(janela, comConsola(r, 'janela das Ordens Bancárias não abriu'))
+  return pagina
+}
+// Pesquisa rápida do SEI falsa: o número do processo leva à página salva dele (redireciona como o SEI).
+async function pesquisaFalsa (r, mapa = PROCESSOS) {
+  r.pesquisas = []
+  await r.contexto.route(u => new URL(u).searchParams.get('acao') === 'protocolo_pesquisa_rapida', rota => {
+    const texto = new URLSearchParams(rota.request().postData() || '').get('txtPesquisaRapida')
+    r.pesquisas.push(texto)
+    const rel = mapa[texto]
+    if (!rel) return rota.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Nenhum resultado</body></html>' })
+    return rota.fulfill({ status: 302, headers: { location: `${SEI}/sei/controlador.php?acao=procedimento_trabalhar&salvo=${encodeURIComponent(rel)}` } })
+  })
+}
+// O documento vazio 3400572 da NF 1301 criado pela própria unidade (110000225): a página salva é da CEF (110000228).
+const VAZIO_DA_UNIDADE = () => lerSalvo(VAZIO_CEF).replace(/(id="hdnIdUnidadeGeradoraProtocolo"[^>]*value=")110000228/, '$1110000225')
+
+test('T439 – Ordens Bancárias: a OB 627 (NF 1299, já com OB no processo) nasce como documento novo, data de hoje, Nato-digital e Público', { skip: SEM_OBS || SEM_PAGINAS }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ordensBancarias: 'sempre' })
+    await pesquisaFalsa(r)
+    await seiFalso(r, { processo: 3636010 })
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    const pagina = await abrirOrdens(r)
+    await escolherObs(pagina, ['627'])
+    await esperarJanela(pagina, /Começar \(1\)/, 30000)
+    await clicarNaJanela(pagina, 'Começar (1)')
+    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 1.*(Vou|Não há|não está|já está no processo)/, 30000)
+    assert.ok(janela, comConsola(r, janelas))
+    // OB 627 (NF 1299): já tem OB com arquivo no processo; "Incluir mesmo assim" cria o documento novo.
+    await clicarNaJanela(pagina, 'Incluir mesmo assim')
+    ;({ janela, janelas } = await esperarJanela(pagina, /OB 1 de 1.*Não há documento vazio/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    await clicarNaJanela(pagina, 'Incluir')
+    ;({ janela, janelas } = await esperarJanela(pagina, /Pronto: criada/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.equal(r.salvos.length, 1, 'um documento novo salvo: ' + JSON.stringify(r.salvos))
+    const nova = r.salvos[0]
+    assert.equal(nova.txtNomeArvore, 'C M S MATOS - NF 1299')
+    assert.equal(nova.txtDataElaboracao, hoje(), 'data de hoje')
+    assert.equal(nova.rdoFormato, 'N', 'Nato-digital')
+    assert.equal(nova.rdoNivelAcesso, '0', 'Público')
+  } finally { await r.fechar() }
+})
+
+test('T439 – Ordens Bancárias: a OB 670 (NF 1301) vai para o documento vazio da unidade; nome e data dele não mudam', { skip: SEM_OBS || SEM_PAGINAS }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ordensBancarias: 'sempre' })
+    await pesquisaFalsa(r)
+    await seiFalso(r, { processo: 3636010 })
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    const pagina = await abrirOrdens(r)
+    await escolherObs(pagina, ['670'])
+    await esperarJanela(pagina, /Começar \(1\)/, 30000)
+    await clicarNaJanela(pagina, 'Começar (1)')
+    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 1.*Vou pôr o PDF no documento vazio 3400572/, 30000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /o nome e a data dele ficam como estão/)
+    await clicarNaJanela(pagina, 'Incluir')
+    ;({ janela, janelas } = await esperarJanela(pagina, /Pronto: incluída no documento vazio 3400572/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.deepEqual(r.enviados, ['OB 2026OB000670 - C M S MATOS LTDA.pdf'])
+    assert.deepEqual(r.salvos, [], 'não criou documento novo')
+    const alterar = r.pedidos.find(p => p.metodo === 'POST' && /recebido/.test(p.acao))
+    assert.ok(alterar && /txtDataElaboracao=27%2F11%2F2026/.test(alterar.dados) && /txtNomeArvore=C\+M\+S\+MATOS\+-\+NF\+1301/.test(alterar.dados), 'nome e data do vazio mudaram: ' + (alterar && alterar.dados))
+    assert.ok(await listaOb(r), 'a lista ficou guardada até o resumo')
+  } finally { await r.fechar() }
+})
