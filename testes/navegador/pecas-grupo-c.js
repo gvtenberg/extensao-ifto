@@ -8,6 +8,7 @@ const { abrirSei, botoesDaBarra, comConsola, SALVOS, SEI } = require('./ajudante
 
 // Janelas da extensão na página principal (shadow DOM): título, texto, botões visíveis (apagado?), caixas e lugar.
 async function janelasAbertas (pagina) {
+  // A página pode recarregar no meio (o SEI abre o processo): vale a leitura seguinte.
   return pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].map(q => {
     const raiz = q.shadowRoot || q
     const ler = n => n.nodeType === 3 ? n.data : n.nodeName === 'STYLE' || n.hidden ? '' : [...(n.shadowRoot || n).childNodes].map(ler).join(' ')
@@ -19,7 +20,7 @@ async function janelasAbertas (pagina) {
       caixas: [...raiz.querySelectorAll('label.escolha')].map(l => ({ texto: l.textContent.replace(/\s+/g, ' ').trim(), marcada: l.querySelector('input').checked })),
       lugar: { x: caixa.x, y: caixa.y, largura: caixa.width, altura: caixa.height }
     }
-  }))
+  })).catch(() => [])
 }
 async function esperarJanela (pagina, padrao, tempo = 15000) {
   const fim = Date.now() + tempo

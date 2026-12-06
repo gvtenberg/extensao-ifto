@@ -107,3 +107,28 @@ test('T439 – Ordens Bancárias: a OB 670 (NF 1301) vai para o documento vazio 
     assert.ok(await listaOb(r), 'a lista ficou guardada até o resumo')
   } finally { await r.fechar() }
 })
+
+test('T487 – "Incluir todas": abre cada processo sozinha, inclui ; a OB que já estava no processo não entra e o resumo oferece "Abrir o processo" e "Incluir"', { skip: SEM_OBS || SEM_PAGINAS }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ordensBancarias: 'sempre', ordensBancariasSemConfirmar: true })
+    await pesquisaFalsa(r)
+    await seiFalso(r, { processo: 3636010 })
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    const pagina = await abrirOrdens(r)
+    await escolherObs(pagina, ['627', '672'])
+    await esperarJanela(pagina, /Incluir todas \(2\)/, 30000)
+    await pagina.evaluate(() => document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('label.escolha')[0] && [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('label.escolha')].find(l => /Concluir os processos/.test(l.textContent)).querySelector('input').click())
+    await clicarNaJanela(pagina, 'Incluir todas (2)')
+    const { janela, janelas } = await esperarJanela(pagina, /incluídas/, 60000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.deepEqual(r.pesquisas, ['23236.019425/2022-48', '23236.012601/2024-82'], 'abriu cada processo sozinha')
+    assert.match(janela.texto, /OB 627 · Já estava no processo Esta OB já está no processo \(3366159\)\./)
+    assert.ok(['Abrir o processo', 'Incluir'].every(t => janela.botoes.some(b => b.texto === t)), 'botões da OB que já estava: ' + janela.botoes.map(b => b.texto))
+    assert.deepEqual(r.salvos.map(s => s.txtNomeArvore), ['BANCO DO BRASIL - NF 28942859'], 'só a OB 672 entrou')
+    // "Incluir" do resumo põe a OB 627 no processo.
+    await clicarNaJanela(pagina, 'Incluir')
+    await esperar(pagina, async () => r.salvos.length === 2, 100)
+    assert.deepEqual(r.salvos.map(s => s.txtNomeArvore).sort(), ['BANCO DO BRASIL - NF 28942859', 'C M S MATOS - NF 1299'])
+  } finally { await r.fechar() }
+})
