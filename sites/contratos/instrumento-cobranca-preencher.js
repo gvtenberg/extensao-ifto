@@ -17,15 +17,23 @@
   // Aberta pela extensão há menos de 3 minutos, mas sem os dados da nota: diz o motivo (antes ficava em branco).
   const { icAbrindo } = await navegador.storage.local.get('icAbrindo')
   const abertaAgora = icAbrindo && String(icAbrindo.id) === String(id) && Date.now() - (icAbrindo.quando || 0) < 3 * 60 * 1000
-  if (!pacote && !abertaAgora) return
+  // v0.53.0 (spec documentos-vazios-ic, R6): esta tela veio de um "Salvar" que o site recusou (a mesma tela com os erros):
+  // a nota está anotada em icSubmetido; mostra o motivo e para por aqui (a próxima nota só abre depois de salvar esta).
+  const { icSubmetido } = await navegador.storage.local.get('icSubmetido')
+  const recusado = icSubmetido && String(icSubmetido.id) === String(id) && Date.now() - (icSubmetido.quando || 0) < 5 * 60 * 1000 && !pacote
+  if (!pacote && !abertaAgora && !recusado) return
+  if (icSubmetido) await navegador.storage.local.remove('icSubmetido')
   if (abertaAgora) await navegador.storage.local.remove('icAbrindo')
 
   const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos); return el }
+  // v0.53.0 (R6): o título diz de qual nota é a tela ("Instrumento de Cobrança – Nota 798").
+  const numeroDaTela = pacote ? pacote.nota.numero : recusado ? icSubmetido.numero : ''
+  const tituloDaJanela = titulo => numeroDaTela ? `${titulo} – Nota ${numeroDaTela}` : titulo
   // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, –, ×, Esc, foco, cores); o título
   // do quadro muda a cada fase. v0.43.0 (D8): fechar (×, Esc ou "Fechar") faz o que a fase pede (aoFechar).
   let aoFecharAtual = null
   const janela = globalThis.ExtensaoIFTO.quadro.criarQuadro({
-    titulo: 'Instrumento de Cobrança',
+    titulo: tituloDaJanela('Instrumento de Cobrança'),
     recolher: true,
     pai: null,
     aoCancelar: () => { if (aoFecharAtual) aoFecharAtual() },
@@ -45,11 +53,17 @@
   const fecharJanela = () => janela.cancelar()
   const mostrar = (titulo, filhos, aoFechar) => {
     aoFecharAtual = aoFechar || null
-    janela.titulo.textContent = titulo
+    janela.titulo.textContent = tituloDaJanela(titulo)
     janela.corpo.replaceChildren(...filhos)
     janela.barra.replaceChildren(criar('button', { type: 'button', className: 'acao', textContent: 'Fechar', onclick: () => fecharJanela() }))
   }
 
+  if (recusado) {
+    const erros = regras.errosDoFormulario(document.documentElement.outerHTML)
+    log.erro('o site não salvou a nota', icSubmetido.numero, '-', erros.length ? erros.join(' | ') : 'sem mensagem de erro na tela')
+    mostrar('Não salvei', [criar('p', { className: 'falta', textContent: `Não salvei a nota ${icSubmetido.numero}${erros.length ? ': ' + erros.join('; ') : ': o site não aceitou o cadastro'}.` }), criar('p', { textContent: 'Corrija no site e salve de novo. O cadastro da próxima nota só abre depois que esta for salva.' })])
+    return
+  }
   if (!pacote) {
     log.erro('Cadastro do Instrumento de Cobrança sem os dados da nota:', icAbrindo)
     mostrar('Não preenchi o cadastro', [criar('p', { className: 'falta', textContent: `Os dados da nota não chegaram a esta tela${icAbrindo.motivo ? ': ' + icAbrindo.motivo : ''}. Nada foi preenchido nem salvo.` }), criar('p', { textContent: 'Volte ao SEI e clique de novo no botão "Instrumento de Cobrança". Se repetir, copie esta mensagem para o suporte da extensão.' })])
@@ -168,9 +182,11 @@
       valorNota: plano.valor,
       grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
     })
-    if (!problemas.length) return
+    // v0.53.0 (R6): anota a nota que está sendo salva; se o site recusar e voltar a esta tela, ela explica (ver o começo do arquivo).
+    const anotar = () => navegador.storage.local.set({ icSubmetido: { id, numero: pacote.nota.numero, quando: Date.now() } })
+    if (!problemas.length) { anotar(); return }
     log.erro('confirmação ao criar o Instrumento de Cobrança:', problemas)
-    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() }
+    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() } else anotar()
   }, true)
 
   // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.

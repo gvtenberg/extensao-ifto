@@ -13,18 +13,20 @@ test('T95 – Sicaf e Consulta sem PDF antes da Folha: botão vermelho na barra 
   const r = await abrirNavegador()
   try {
     const pagina = await abrirSei(r, SEM_PDF)
-    const { achado, lista } = await esperarBotao(pagina, /sem PDF/)
-    assert.equal(achado, '2 documentos sem PDF', comConsola(r, lista))
+    const { achado, lista } = await esperarBotao(pagina, /Sem PDF/)
+    assert.equal(achado, 'Sem PDF: 2 documentos', comConsola(r, lista))
     // Cor e dica (o que aparece ao clicar é a mesma frase, num alert).
     const botao = await pagina.evaluate(() => {
-      const b = [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(b => /sem PDF/.test(b.textContent))
+      const b = [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(b => /Sem PDF/.test(b.textContent))
       return { cor: getComputedStyle(b).color, dica: b.title }
     })
     assert.equal(botao.cor, 'rgb(155, 28, 28)', 'vermelho')
     assert.match(botao.dica, /Sicaf sem PDF: QUALIVIDROS DISTRIBUIDORA LTDA/)
     assert.match(botao.dica, /Consulta sem PDF: QUALIVIDROS DISTRIBUIDORA/)
+    // R4: o aviso é o último da barra (depois de Ordens Bancárias e dos outros botões).
+    assert.match((await botoesDaBarra(pagina)).at(-1), /Sem PDF/, comConsola(r, await botoesDaBarra(pagina)))
     const dialogo = new Promise(resolve => pagina.once('dialog', d => { const m = d.message(); d.dismiss().then(() => resolve(m)) }))
-    await clicarNaBarra(pagina, /sem PDF/)
+    await clicarNaBarra(pagina, /Sem PDF/)
     const texto = await dialogo
     assert.match(texto, /Anexe o PDF no SEI: clique no documento e em "Alterar Documento Externo"\./)
   } finally { await r.fechar() }
@@ -52,7 +54,7 @@ test('T94 – Completar o Sicaf sem PDF depois: a janela diz "no Sicaf em branco
     const acoes = await contarAcoes(r)
     await configurar(r, { documentosCnpj: 'sicaf,simples' })
     const pagina = await abrirSei(r, SEM_PDF)
-    await esperarBotao(pagina, /sem PDF/)
+    await esperarBotao(pagina, /Sem PDF/)
     await menuDoCnpj(r, '06.003.551/0001-95', ATESTE_TEXTO)
     const caixas = await esperarJanela(pagina, /SICAF \(documento vazio 3412490\)/)
     assert.ok(caixas.janela, 'janela do CNPJ sem o Sicaf em branco: ' + JSON.stringify(caixas.janelas.map(j => j.texto)) + ' Console: ' + r.consola.join(' | '))

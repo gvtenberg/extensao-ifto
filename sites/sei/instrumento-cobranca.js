@@ -199,7 +199,10 @@
     // v0.41.2 (usuário, 03/12/2026): a janela "Incluir no processo" ainda está aberta com o Anexo desta nota: o PDF
     // entra nela, sem abrir outra (antes as duas criavam um Anexo cada).
     const notas = ExtensaoIFTO.notasDoProcesso
-    if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado))) return
+    const naJanela = Boolean(notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado)))
+    // v0.53.0 (spec documentos-vazios-ic, R6): o PDF desta nota chegou ao SEI: agora abre o cadastro da próxima nota da fila.
+    if (notas && notas.abrirProximoIc) notas.abrirProximoIc('nota ' + numeroDoRecado(recado) + ' salva').catch(erro => log.erro('não consegui abrir o cadastro da próxima nota -', erro && erro.message))
+    if (naJanela) return
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
     mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })

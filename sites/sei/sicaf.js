@@ -124,7 +124,7 @@
 
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => partes.ic.abrirCadastroIc(...args), pacoteDoCadastro: (...args) => partes.notas.pacoteDoCadastro(...args), lerDadosDaNota: (...args) => partes.notas.lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => partes.notas.conferir(...args), reconferir: (...args) => partes.notas.reconferir(...args), blocoDoEmpenho: (...args) => partes.empenho.bloco(...args), buscarIcs: (...args) => partes.ic.buscarIcs(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => { const aberta = partes.inclusao.janelaDoResultado(); return Boolean(aberta && aberta.receberIc && aberta.receberIc(numeroIc, ic)) }, arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => partes.ic.abrirCadastroIc(...args), pacoteDoCadastro: (...args) => partes.notas.pacoteDoCadastro(...args), lerDadosDaNota: (...args) => partes.notas.lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => partes.notas.conferir(...args), reconferir: (...args) => partes.notas.reconferir(...args), blocoDoEmpenho: (...args) => partes.empenho.bloco(...args), buscarIcs: (...args) => partes.ic.buscarIcs(...args), abrirProximoIc: (...args) => partes.ic.abrirProximoIc(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => { const aberta = partes.inclusao.janelaDoResultado(); return Boolean(aberta && aberta.receberIc && aberta.receberIc(numeroIc, ic)) }, arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 3): janela do resultado, matriz da filial e inclusão no SEI em sicaf-inclusao.js.
   partes.inclusao = ExtensaoIFTO.sicafInclusao.criar({ regras, seiPedidos, janela, unidade, criar, comIc, partes, TITULOS, pedirAoFundo, buscarNoSicaf: (...args) => partes.busca.buscarNoSicaf(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), buscarTcu: (...args) => partes.busca.buscarTcu(...args), arvoreDoTrecho, jaNoProcesso, analisar })
@@ -284,13 +284,15 @@
   // v0.18.6 (R7, usuário 18/11/2026: só aviso): Sicaf ou Consulta sem PDF antes da última Folha (processo
   // indo para o financeiro). Só avisa; o PDF é anexado à mão no SEI.
   const ID_SEM_PDF = 'sicaf-sem-pdf'
-  const botaoSemPdf = barra.botao(ID_SEM_PDF, { texto: '', ordem: 14, aoClicar: () => window.alert(botaoSemPdf.title) })
+  // v0.53.0 (spec documentos-vazios-ic, R4): o aviso vermelho fica no fim da barra, depois de "Ordens Bancárias" (45).
+  const botaoSemPdf = barra.botao(ID_SEM_PDF, { texto: '', ordem: 46, aoClicar: () => window.alert(botaoSemPdf.title) })
   botaoSemPdf.style.color = '#9B1C1C'
   botaoSemPdf.style.fontWeight = 'bold'
   function avisarSemPdf (achados) {
     if (!achados.length) { barra.mostrar(ID_SEM_PDF, false); return }
     const nomes = achados.map(achado => (achado.tipo === 'sicaf' ? 'Sicaf' : 'Consulta') + ' sem PDF: ' + (achado.nome || achado.doc.rotulo))
-    botaoSemPdf.lastChild.textContent = ' ' + (nomes.length === 1 ? nomes[0] : `${nomes.length} documentos sem PDF`)
+    const so = achados[0]
+    botaoSemPdf.lastChild.textContent = ' ' + (nomes.length === 1 ? `Sem PDF: ${so.tipo === 'sicaf' ? 'Sicaf' : 'Consulta'} ${so.nome || so.doc.rotulo}` : `Sem PDF: ${nomes.length} documentos`)
     botaoSemPdf.title = 'Antes da última Folha de Encaminhamento há documento sem o PDF:\n' + nomes.join('\n') +
       '\nAnexe o PDF no SEI: clique no documento e em "Alterar Documento Externo".'
     barra.mostrar(ID_SEM_PDF, true)

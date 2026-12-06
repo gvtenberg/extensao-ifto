@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (no open decisions)
+- **Status:** done in v0.53.0 (stages 1–4 coded 06/12/2026); waiting for the manual tests T551–T555
 - **Requested on:** 06/12/2026 · **Deadline or priority:** normal
 - **Planned version:** next free middle number at stage 1 (master is 0.49.0; 0.50 and 0.51 are taken by local rounds: check `git branch` and `git show origin/master:manifest.json`)
 
@@ -57,10 +57,10 @@ None open: all answered in the chat on 06/12/2026 (section 4).
 
 Each stage: `npm test`, `npm run conferir`, `npm run testar-navegador`, version, commit.
 
-- [ ] Stage 1 – Empty documents and IC text (R1, R2, R3): "já tem" only with PDF; "Criar documento novo" box per document with the default of R2; IC lines with the document name. Unit tests for `jaTemNoTrecho` (empty × with PDF), `destinosNoProcesso` with the "novo" list (company name, no name, other company); browser test on a saved tree with empty Sicaf/Consulta/Anexo.
-- [ ] Stage 2 – Bar notice at the end (R4). Test: order and text in the bar test.
-- [ ] Stage 3 – Tree sideways scroll (R5): console lines first, find the step that scrolls, then keep the position through the whole opening. Browser test on a saved tree with a long name: `scrollLeft` stays 0 after opening.
-- [ ] Stage 4 – One IC at a time (R6): only the first note opens; the next after save + PDF in the SEI; save error stops the flow; note number in the window title; the "Confira antes de criar" check uses the note of that screen. Unit tests for the package of the open screen (two notes, same contract); the user tests with two real invoices (critical: writes to Contratos.gov.br and the SEI).
+- [x] Stage 1 – Empty documents and IC text (R1, R2, R3): "já tem" only with PDF; "Criar documento novo" box per document with the default of R2; IC lines with the document name. Unit tests for `jaTemNoTrecho` (empty × with PDF), `destinosNoProcesso` with the "novo" list (company name, no name, other company); browser test on a saved tree with empty Sicaf/Consulta/Anexo.
+- [x] Stage 2 – Bar notice at the end (R4). Test: order and text in the bar test.
+- [x] Stage 3 – Tree sideways scroll (R5): console lines first, find the step that scrolls, then keep the position through the whole opening. Browser test on a saved tree with a long name: `scrollLeft` stays 0 after opening.
+- [x] Stage 4 – One IC at a time (R6): only the first note opens; the next after save + PDF in the SEI; save error stops the flow; note number in the window title; the "Confira antes de criar" check uses the note of that screen. Unit tests for the package of the open screen (two notes, same contract); the user tests with two real invoices (critical: writes to Contratos.gov.br and the SEI).
 
 ## 7. Manual tests
 

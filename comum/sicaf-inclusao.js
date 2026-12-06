@@ -220,6 +220,8 @@
   function aproveitarEmBranco (itens, documentos) {
     const livres = trechoPendente(documentos).filter(doc => !doc.temArquivo && !doc.feitoNoSei && doc.linkAlterar && SEM_NOME.test(String(doc.rotulo || '').trim()))
     return itens.map(item => {
+      // v0.53.0 (spec documentos-vazios-ic, R2): a pessoa mandou este PDF para um documento novo; o vazio fica como está.
+      if (item.novo) return item
       if (item.anexoDoProcesso) return { ...item, emBranco: { id: item.anexoDoProcesso.id, sei: numeroSei(item.anexoDoProcesso.rotulo), linkAlterar: item.anexoDoProcesso.linkAlterar } }
       const nomeado = item.semPdfDoProcesso
       if (nomeado && !item.semPdf) return { ...item, emBranco: { id: nomeado.doc.id, sei: numeroSei(nomeado.doc.rotulo), linkAlterar: nomeado.doc.linkAlterar } }
@@ -228,6 +230,35 @@
       const [doc] = livres.splice(posicao, 1)
       return { ...item, emBranco: { id: doc.id, sei: numeroSei(doc.rotulo), linkAlterar: doc.linkAlterar } }
     })
+  }
+
+  // v0.53.0 (spec documentos-vazios-ic, R2): "Criar documento novo" por documento. novos: { sicaf, simples, ic: { [id da nota]: true } }.
+  // Marca os itens (Sicaf, Consulta do Simples, Anexo da nota) que vão para um documento novo, sem usar o vazio.
+  function marcarNovos (itens, novos = {}) {
+    const ic = novos.ic || {}
+    return (itens || []).map(item => {
+      const novo = item.tipo === 'Sicaf' ? Boolean(novos.sicaf) : item.tipo === 'Consulta' && !item.tcu ? Boolean(novos.simples) : item.tipo === 'Anexo' ? Boolean(ic[item.notaId]) : false
+      return novo ? { ...item, novo: true, semPdfDoProcesso: null } : item
+    })
+  }
+  // Notas escolhidas para "novo": sem o Anexo vazio da nota (o Anexo novo leva o nome da nota).
+  const notasSemVazio = (notas, novos = {}) => (notas || []).map(nota => (novos.ic || {})[nota.id] ? { ...nota, anexoSemPdf: null } : nota)
+
+  // v0.53.0 (spec documentos-vazios-ic, R3): texto da nota na janela do CNPJ, com o nome do documento.
+  // "Nota 965 → vai para o Anexo vazio 3412492" ou "Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 EMPRESA"".
+  // destino: destinos.ic[nota.id] ({ vazio } | { novo } | { jaTem }); novo: a pessoa marcou "Criar documento novo".
+  function anexoVazioDaNota (nota, destino) {
+    if (destino && destino.vazio) return destino.vazio
+    return nota.anexoSemPdf ? numeroSei(nota.anexoSemPdf.rotulo) || '' : ''
+  }
+  function textoDaNotaNoCnpj (nota, destino, novo, temDestinos = true) {
+    const inicio = `Nota ${nota.numeroIc || nota.numero || '?'}`
+    if (nota.anexoFeito) return inicio + ' – o Instrumento de Cobrança já está no processo'
+    const vazio = anexoVazioDaNota(nota, destino)
+    if (vazio && !novo) return `${inicio} → vai para o Anexo vazio ${vazio}`
+    if (!temDestinos && !nota.anexoSemPdf) return inicio
+    if (vazio || (destino && destino.novo)) return `${inicio} → novo documento "${nomeDoItem({ tipo: 'Anexo', nomeArvore: nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo) })}"`
+    return inicio
   }
 
   // Nome de cada documento na janela de inclusão (sicaf e instrumento-cobranca usam o mesmo; v0.43.2: veio de lá).
@@ -239,18 +270,18 @@
   // doFornecedor e aproveitarEmBranco), supondo que cada site devolve o PDF; sem abrir PDFs, o Sicaf e a Consulta vazios
   // da empresa são achados pelo nome. selecao: { cnpj, nome, notas }. Devolve { sicaf, simples, tcu, ic } com
   // { vazio: 'número SEI' } ou { novo: true }; ic: { [id da nota]: { vazio } | { novo } | { jaTem } }.
-  function destinosNoProcesso (documentos, selecao, marcados = ['sicaf', 'simples', 'tcu', 'ic']) {
+  function destinosNoProcesso (documentos, selecao, marcados = ['sicaf', 'simples', 'tcu', 'ic'], novos = {}) {
     const lista = documentos || []
-    const notas = (selecao.notas || []).map(nota => ({ ...nota, ic: true }))
+    const notas = notasSemVazio(selecao.notas, novos).map(nota => ({ ...nota, ic: true }))
     const fornecedor = { cnpj: selecao.cnpj, nome: selecao.nome || '', notas: notas.filter(nota => !nota.anexoFeito), temPdf: true, temSimples: true, temTcu: true }
     const nomeados = semPdfNomeados(lista)
-    fornecedor.sicafSemPdf = doFornecedor(nomeados, 'sicaf', fornecedor)
-    fornecedor.consultaSemPdf = doFornecedor(nomeados, 'consulta', fornecedor)
+    fornecedor.sicafSemPdf = novos.sicaf ? null : doFornecedor(nomeados, 'sicaf', fornecedor)
+    fornecedor.consultaSemPdf = novos.simples ? null : doFornecedor(nomeados, 'consulta', fornecedor)
     const oQue = { sicaf: marcados.includes('sicaf'), simples: marcados.includes('simples'), tcu: marcados.includes('tcu'), anexo: marcados.includes('ic'), ordem: true }
-    const itens = documentosParaIncluir([fornecedor], oQue).map(item => ({
+    const itens = marcarNovos(documentosParaIncluir([fornecedor], oQue).map(item => ({
       ...item,
       semPdfDoProcesso: item.tipo === 'Sicaf' ? fornecedor.sicafSemPdf : item.tipo === 'Consulta' && !item.tcu ? fornecedor.consultaSemPdf : null
-    }))
+    })), novos)
     const destino = item => item && item.emBranco ? { vazio: item.emBranco.sei || '' } : { novo: true }
     const comDestino = aproveitarEmBranco(itens, lista)
     const ic = {}
@@ -391,7 +422,7 @@
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
-  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
+  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafInclusao: api })
 })(globalThis)

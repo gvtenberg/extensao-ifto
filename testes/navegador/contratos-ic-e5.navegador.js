@@ -189,7 +189,7 @@ test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o proces
     await cnpjDoAteste7600(r, pag)
     assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
     const antes = await corpoDaJanela(pag)
-    assert.match(antes, /Nota 7600 \(3400355\) – vai para o Anexo vazio 3400870/, antes)
+    assert.match(antes, /Nota 7600 → vai para o Anexo vazio 3400870/, antes)
     await naJanela(pag, { clicar: 'Incluir' })
     await pag.waitForTimeout(3000)
     const depois = await corpoDaJanela(pag) // v0.43.2: "Será incluído" só ganha a linha do Anexo depois que o Instrumento de Cobrança é salvo no site (parte do teste que falta)

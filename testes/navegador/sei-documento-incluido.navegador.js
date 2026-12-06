@@ -96,6 +96,7 @@ test('T427 – Anexo em branco numa pasta fechada: a extensão abre a pasta e mo
     await trocarArvoreDepois(r, { pasta: true })
     const pagina = await abrirBranco(r)
     assert.equal(documentoAberto(pagina), EM_BRANCO, 'o documento em branco não abriu antes de anexar')
+    const ladoAntes = await pagina.frame('ifrArvore').evaluate(() => Math.max(window.scrollX, document.scrollingElement.scrollLeft)) // v0.53.0 (R5)
     await anexarNoBranco(r, pagina)
     await esperar(pagina, () => r.consola.some(l => /abrir o documento incluído: \d+ (aberto|não encontrei)/.test(l)), 150)
     assert.ok(r.cargasArvore >= 2, 'a árvore não recarregou: ' + comConsola(r, r.cargasArvore))
@@ -104,6 +105,12 @@ test('T427 – Anexo em branco numa pasta fechada: a extensão abre a pasta e mo
     assert.ok(r.consola.some(l => l.includes(`abrir o documento incluído: ${EM_BRANCO} aberto pelo link da árvore`)), 'Console: ' + r.consola.join(' | '))
     await esperar(pagina, () => documentoAberto(pagina) === EM_BRANCO && /arvore_visualizar/.test(pagina.frame('ifrConteudoVisualizacao').url()))
     assert.equal(documentoAberto(pagina), EM_BRANCO, 'outro documento aberto à direita')
+    // v0.53.0 (spec documentos-vazios-ic, R5): a árvore não anda para o lado; o console diz a posição antes e depois do clique.
+    await esperar(pagina, () => r.consola.some(l => /posição para o lado 3000 ms depois do clique/.test(l)), 80)
+    assert.ok(r.consola.some(l => l.includes('árvore: posição para o lado antes de abrir o documento ' + EM_BRANCO)), comConsola(r, 'sem a linha da posição antes'))
+    assert.ok(r.consola.some(l => /posição para o lado 0 ms depois do clique/.test(l)), comConsola(r, 'sem a linha da posição depois'))
+    const lado = await pagina.frame('ifrArvore').evaluate(() => Math.max(window.scrollX, document.scrollingElement.scrollLeft))
+    assert.equal(lado, ladoAntes, comConsola(r, 'a árvore andou para o lado: ' + ladoAntes + ' → ' + lado))
   } finally { await r.fechar() }
 })
 

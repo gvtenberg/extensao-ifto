@@ -137,7 +137,9 @@
   // Consulta Consolidada TCU com o nome parecido com o da empresa, do ateste (ou da nota) selecionado até a próxima
   // Folha de Encaminhamento (ou o fim); sem ateste nem nota, depois da última Folha. Sem nome = nada. Nenhum PDF
   // é aberto. Devolve { sicaf, simples, tcu } com o documento achado (ou null).
-  function jaTemNoTrecho (documentos, selecao) {
+  // v0.53.0 (spec documentos-vazios-ic, R1): com { soComPdf: true } (janela do CNPJ) só conta o documento com o PDF
+  // (ícone da árvore) ou feito no SEI; o vazio com o nome da empresa não é "já tem". Sem a opção: como antes (Folha).
+  function jaTemNoTrecho (documentos, selecao, { soComPdf = false } = {}) {
     const nada = { sicaf: null, simples: null, tcu: null }
     if (!selecao || !selecao.nome) return nada
     const lista = documentos || []
@@ -151,7 +153,7 @@
     } else {
       lista.forEach((doc, posicao) => { if (ehFolha(doc)) inicio = posicao })
     }
-    const trecho = lista.slice(inicio + 1, fim)
+    const trecho = lista.slice(inicio + 1, fim).filter(doc => !soComPdf || doc.temArquivo || doc.feitoNoSei)
     const achar = tipo => trecho.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null
     return { sicaf: achar('sicaf'), simples: achar('consulta'), tcu: achar('tcu') }
   }

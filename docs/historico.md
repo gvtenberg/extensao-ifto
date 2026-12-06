@@ -1,9 +1,10 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.53.0 (06/12/2026): CNPJ window: empty Sicaf/Consulta/Anexo are not "já tem", box "Criar documento novo" per document, IC lines with the document name; "Sem PDF" notice last in the bar; tree keeps its sideways position; one IC cadastro at a time (spec `documentos-vazios-ic`). T551–T555.
 - v0.52.0 (06/12/2026): Mozilla validation warnings fixed (minimum Firefox 140, no `innerHTML` in the margin box and the "Título vertical" undo, fixed `import()` address for pdf.js); `npm run conferir` fails on a warning not accepted (spec `avisos-mozilla`). T541–T543.
 - v0.51.1 (06/12/2026): IC reads the total and the 2 products of a DANFE whose values come before "CÁLCULO DO IMPOSTO" (spec `ic-total-danfe-sem-ponto`, T432).
 - v0.51.0 (06/12/2026): `comum/sicaf.js` split into 5 files (`sicaf-cnpj`, `-ateste`, `-arvore`, `-inclusao`, `-selecao`), only moving code (spec `dividir-sicaf-comum`).

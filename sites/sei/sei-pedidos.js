@@ -287,6 +287,7 @@
     // v0.43.0 (usuário, 04/12/2026: o IC posto num documento em branco que já estava na árvore não abria): sem o
     // link do SEI, clica sempre; a direita ainda mostrava o documento em branco e a extensão achava que já estava aberto.
     const peloLink = Boolean(primeiro && primeiro.link)
+    const rolagem = lerRolagemLateral(quadro) // v0.53.0 (R5): antes de a árvore recarregar
     console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
     if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
@@ -296,7 +297,7 @@
       arvoreNova = nova
       aberto = primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null)
       return aberto
-    }, !peloLink)
+    }, !peloLink, rolagem)
     if (arvoreNova) await conferirIncluidos(lida, salvos, antes, arvoreNova, aberto, naoConferir)
   }
 
@@ -318,7 +319,9 @@
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.
-  async function abrirNaArvoreNova (quadro, velha, idProcesso, acharAlvo, sempreClicar = false) {
+  async function abrirNaArvoreNova (quadro, velha, idProcesso, acharAlvo, sempreClicar = false, rolagemAntes = null) {
+    // v0.53.0 (spec documentos-vazios-ic, R5): a posição para o lado da árvore antes de a extensão mexer em algo.
+    const rolagem = rolagemAntes || lerRolagemLateral(quadro)
     const fim = Date.now() + 20000
     while (Date.now() < fim) {
       await esperar(400)
@@ -337,7 +340,7 @@
       // v0.43.0 (usuário, 04/12/2026: o IC posto no Anexo em branco de uma pasta fechada não abria): o SEI só põe na
       // árvore os documentos de uma pasta fechada quando ela é aberta; abre a pasta (o mesmo clique da pessoa) e espera.
       if (!link) link = await abrirPastaDoDocumento(quadro, alvo.id)
-      if (link) { rolarSoNaVertical(link); link.click() }
+      if (link) { rolarSoNaVertical(link); link.click(); manterRolagemLateral(quadro, rolagem, alvo.id) }
       console.log('Extensão IFTO: abrir o documento incluído:', alvo.id, link ? 'aberto pelo link da árvore' + (link.offsetParent ? '' : ' (o link estava escondido)') : 'não encontrei o link dele na árvore nem nas pastas')
       return
     }
@@ -351,6 +354,45 @@
     for (let atual = elemento.parentElement; atual; atual = atual.parentElement) rolam.push([atual, atual.scrollLeft])
     elemento.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     for (const [atual, esquerda] of rolam) if (atual.scrollLeft !== esquerda) atual.scrollLeft = esquerda
+  }
+  // v0.53.0 (spec documentos-vazios-ic, R5): quando a extensão abre um documento sozinha, a árvore não pode andar para o
+  // lado (nome longo, pastas escondidas). A posição para o lado (janela do quadro, raiz e cada parte que rola) é anotada
+  // antes; depois do clique, da seleção do SEI e da recarga da árvore, é devolvida várias vezes, com uma linha no console.
+  function lerRolagemLateral (quadro) {
+    const rolagem = { janela: 0, raiz: 0, partes: {} }
+    try {
+      const doc = quadro.contentDocument
+      rolagem.janela = quadro.contentWindow.scrollX || 0
+      rolagem.raiz = (doc.scrollingElement || doc.documentElement).scrollLeft || 0
+      for (const parte of doc.querySelectorAll('*')) if (parte.scrollLeft > 0) rolagem.partes[parte.id || parte.tagName] = parte.scrollLeft
+    } catch (erro) { /* quadro ainda carregando: tudo em 0 */ }
+    return rolagem
+  }
+  // Devolve a posição anotada; devolve o que mudou (para o console).
+  function devolverRolagemLateral (quadro, rolagem, idDocumento) {
+    const mudou = []
+    try {
+      const doc = quadro.contentDocument
+      const janela = quadro.contentWindow
+      if ((janela.scrollX || 0) !== rolagem.janela) { mudou.push('janela ' + janela.scrollX + '→' + rolagem.janela); janela.scrollTo(rolagem.janela, janela.scrollY) }
+      const raiz = doc.scrollingElement || doc.documentElement
+      if (raiz.scrollLeft !== rolagem.raiz) { mudou.push('raiz ' + raiz.scrollLeft + '→' + rolagem.raiz); raiz.scrollLeft = rolagem.raiz }
+      for (let atual = (doc.getElementById('anchor' + idDocumento) || {}).parentElement; atual; atual = atual.parentElement) {
+        const certo = rolagem.partes[atual.id || atual.tagName] || 0
+        if (atual.scrollLeft !== certo) { mudou.push((atual.id || atual.tagName) + ' ' + atual.scrollLeft + '→' + certo); atual.scrollLeft = certo }
+      }
+    } catch (erro) { /* árvore recarregando: tenta de novo no próximo passo */ }
+    return mudou
+  }
+  function manterRolagemLateral (quadro, rolagem, idDocumento) {
+    const passos = [0, 150, 400, 800, 1500, 3000]
+    console.log('Extensão IFTO: árvore: posição para o lado antes de abrir o documento', idDocumento + ':', JSON.stringify(rolagem))
+    for (const espera of passos) {
+      setTimeout(() => {
+        const mudou = devolverRolagemLateral(quadro, rolagem, idDocumento)
+        console.log('Extensão IFTO: árvore: posição para o lado', espera, 'ms depois do clique:', mudou.length ? 'o SEI mexeu (' + mudou.join('; ') + '), devolvi' : 'sem mudança')
+      }, espera)
+    }
   }
   async function abrirPastaDoDocumento (quadro, idDocumento) {
     const arvore = quadro.contentDocument
@@ -381,11 +423,12 @@
   // documento (o SEI, sozinho, abria o último da árvore, que nem sempre é o que recebeu o arquivo).
   async function abrirDepoisDeAnexar (idDocumento) {
     const quadro = document.getElementById('ifrArvore')
+    const rolagem = lerRolagemLateral(quadro) // v0.53.0 (R5): antes de recarregar a árvore
     let velha = null
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
     const lida = arvoreAberta()
     recarregarArvore()
-    if (lida) await abrirNaArvoreNova(quadro, velha, lida.idProcesso, () => ({ id: String(idDocumento) }), true)
+    if (lida) await abrirNaArvoreNova(quadro, velha, lida.idProcesso, () => ({ id: String(idDocumento) }), true, rolagem)
   }
 
   // v0.38.0 (#355, usuário, 27/11/2026): "Duplicar documento" de um documento externo: lê o "Alterar Documento

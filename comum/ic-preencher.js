@@ -33,11 +33,12 @@
   function pacoteValido (pacote, id, agora = Date.now()) {
     return Boolean(pacote && String(pacote.contratoId) === String(id) && pacote.nota && agora - (pacote.quando || 0) <= VALIDADE_PENDENTE_MS)
   }
-  // Pacotes guardados (um por nota, para várias notas sem Instrumento abertas de uma vez): lista sem os vencidos;
-  // a mesma nota do mesmo contrato é trocada pela nova.
+  // Pacotes guardados (um por contrato): lista sem os vencidos; o do mesmo contrato é trocado pelo novo.
   const listaDePacotes = (guardados, agora) => [].concat(guardados || []).filter(item => item && item.nota && agora - (item.quando || 0) <= VALIDADE_PENDENTE_MS)
+  // v0.53.0 (spec documentos-vazios-ic, R6): um pacote só por contrato. Duas notas do mesmo contrato guardadas juntas
+  // faziam a aba da nota 798 pegar os dados da 965 (a aba só sabe o contrato); agora o novo pacote troca o do contrato.
   function juntarPacote (guardados, pacote, agora = Date.now()) {
-    const outros = listaDePacotes(guardados, agora).filter(item => !(item.contratoId === pacote.contratoId && item.nota.numero === pacote.nota.numero))
+    const outros = listaDePacotes(guardados, agora).filter(item => item.contratoId !== pacote.contratoId)
     return [...outros, pacote]
   }
   // O pacote da tela de cadastro aberta (o mais antigo daquele contrato) e o que sobra para as outras abas.

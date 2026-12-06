@@ -1491,3 +1491,25 @@ E: A célula volta ao conteúdo de antes (texto, formatação, imagens e tabelas
 ### T543 – Leitura de PDF no Firefox e avisos da Mozilla (v0.52.0)
 F: No Firefox (`npm run rodar-sei`), abra um processo de pagamento e clique em "– Buscar" na barra para ler a nota fiscal em PDF; depois rode `npm run conferir` no terminal.
 E: A janela das notas lê o PDF sem "Não consegui ler a nota"; o `conferir` termina sem erro e mostra "Avisos da Mozilla: só os aceitos.".
+
+## Documentos vazios, Instrumento de Cobrança e árvore (v0.53.0)
+
+### T551 – Documento vazio não é "já tem" e dá para criar um novo (v0.53.0)
+F: No processo 23236.010366/2024-12 (ou outro com Sicaf e Consulta vazios da empresa, sem PDF), selecione o CNPJ no ateste e clique no botão da extensão.
+E: Sicaf e Simples Nacional vêm marcados, com "(documento vazio NNN)" e, embaixo de cada um, a caixa "Criar documento novo" desmarcada; nenhum diz "já tem". Marcar a caixa muda o texto para "(novo documento externo)"; ao incluir, o PDF vai para um documento novo e o vazio fica como estava.
+
+### T552 – Instrumento de Cobrança: texto com o nome do documento (v0.53.0)
+F: Na mesma janela do CNPJ, olhe a parte do Instrumento de Cobrança com duas notas, uma com Anexo vazio e outra sem.
+E: Título "PDF do Instrumento de Cobrança (Contratos.gov.br):"; a nota com Anexo vazio diz "Nota 965 → vai para o Anexo vazio 3412492" e tem a caixa "Criar documento novo"; a outra diz "Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 EMPRESA"". Marcar a caixa troca o texto para o documento novo.
+
+### T553 – Aviso "Sem PDF" no fim da barra (v0.53.0)
+F: Abra um processo com Sicaf ou Consulta sem PDF antes da última Folha de Encaminhamento.
+E: O aviso vermelho é o último botão da barra, depois de "Ordens Bancárias", com "Sem PDF: Consulta EMPRESA" (um documento) ou "Sem PDF: 2 documentos"; ao clicar, aparece como anexar o PDF.
+
+### T554 – A árvore não anda para o lado ao abrir documento (v0.53.0)
+F: Num processo com nome de documento comprido, inclua um documento pela extensão (por exemplo, o PDF no Anexo vazio) e veja a árvore à esquerda quando o documento abre.
+E: A árvore fica onde estava (não rola para o lado e as pastas continuam à vista). Se rolar, ligue "Copiar diagnóstico" e mande as linhas "árvore: posição para o lado …".
+
+### T555 – Dois Instrumentos de Cobrança do mesmo contrato, um de cada vez (v0.53.0) (Crítico)
+F: Num processo com duas notas do mesmo contrato sem Instrumento de Cobrança (23236.010366/2024-12: notas 798 e 965), selecione o CNPJ no ateste, marque o Instrumento de Cobrança e inclua. Confira o cadastro que abre, salve no site, volte ao SEI e depois confira o próximo. Repita fazendo o site recusar o salvamento (por exemplo, apagando um campo obrigatório).
+E: Só abre o cadastro de uma nota; o título da janela diz "Instrumento de Cobrança – Nota 798" e os valores (Referência, Empenho, item) são os dessa nota. A nota 965 só abre depois de salvar a 798 e o PDF dela chegar ao SEI (na janela do SEI ela aparece "Abro o cadastro dela depois que você salvar o da nota 798", com "Abrir o cadastro agora"). Salvamento recusado: a janela diz "Não salvei a nota 798: …" e o cadastro da 965 não abre sozinho.
