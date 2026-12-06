@@ -4,7 +4,7 @@
 /* global chrome */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, comConsola, esperar, FALTAM, abrirProcessoIc, esperarBotao, janelasAbertas, esperarJanela, clicarNaJanela, paginaDoContratos, textoDoLink } = require('./ic-d-comum.js')
+const { abrirNavegador, lerSalvo, respostaHtml, limpar, listaFalsa, comConsola, esperar, FALTAM, abrirProcessoIc, esperarBotao, clicarNaBarra, faltam, janelasAbertas, esperarJanela, clicarNaJanela, paginaDoContratos, textoDoLink } = require('./ic-d-comum.js')
 
 const PROCESSO = '23236.010039/2022-91'
 
@@ -48,5 +48,40 @@ test('T356 – Depois de salvar o Instrumento de Cobrança: o site avisa que pro
     let aviso
     for (let i = 0; i < 400 && !(aviso && /não encontrei o processo/.test(aviso.texto)); i++) { aviso = (await janelasAbertas(aba)).find(j => j.tipo === 'aviso-ic'); await aba.waitForTimeout(150) }
     assert.match(aviso && aviso.texto, /não encontrei o processo 23236\.000001\/2099-00 aberto no SEI\. Abra o processo no SEI e recarregue esta página \(F5\)/, comConsola(r, aviso))
+  } finally { await r.fechar() }
+})
+
+// Sessão do site: sem entrar (r.logado falso), a lista manda para /login; o botão "Entrar com gov.br" da página de entrada
+// (imitado aqui) conclui a entrada e o site vai para o início. r.vencerNaVez: no pedido nº N da lista a sessão vence.
+const ENTRAR = 'paginas-contratos-ic-2026-12/Entrar __ Contratos.gov.br.html'
+function sessaoFalsa (r, { logado, vencerNaVez = 0 }) {
+  r.logado = logado
+  r.pedidosLista = 0
+  const ir = destino => ({ status: 302, headers: { location: 'https://contratos.sistema.gov.br' + destino } })
+  r.paginasContratos['/meus-contratos/144270/instrumento-cobranca'] = () => {
+    if (++r.pedidosLista === vencerNaVez) r.logado = false
+    return r.logado ? respostaHtml(listaFalsa(r.semNota)) : ir('/login')
+  }
+  r.paginasContratos['/login'] = () => respostaHtml(limpar(lerSalvo(ENTRAR)).replace(/<\/body>/i, "<script>document.getElementById('acessogov').addEventListener('click', () => fetch('/__entrar').then(() => { location.href = '/' }))</script></body>"))
+  r.paginasContratos['/__entrar'] = () => { r.logado = true; r.entradas = (r.entradas || 0) + 1 }
+  r.paginasContratos['/'] = () => respostaHtml('<!DOCTYPE html><html><body>Início</body></html>')
+}
+async function buscarComSessao (r, config) {
+  const pag = await abrirProcessoIc(r)
+  sessaoFalsa(r, config)
+  await esperarBotao(pag, /^Instrumento de Cobrança$/)
+  await clicarNaBarra(pag, /^Instrumento de Cobrança$/)
+  return pag
+}
+
+test('T362 – Sessão vencida ao abrir a lista: a extensão clica sozinha em "Entrar com gov.br", a aba volta à lista do contrato e a busca recomeça; a nota nunca aparece como "sem Instrumento de Cobrança"', { skip: FALTAM || faltam(ENTRAR) }, async () => {
+  // Sessão já vencida quando a lista abre.
+  const r = await abrirNavegador()
+  try {
+    const pag = await buscarComSessao(r, { logado: false })
+    const { janela, janelas } = await esperarJanela(pag, /Esta nota já tem Instrumento de Cobrança/, 90000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.equal(r.entradas, 1, 'a extensão não clicou em "Entrar com gov.br"')
+    assert.ok(!/ainda não tem Instrumento/.test(janela.texto), 'apareceu como sem Instrumento: ' + janela.texto)
   } finally { await r.fechar() }
 })
