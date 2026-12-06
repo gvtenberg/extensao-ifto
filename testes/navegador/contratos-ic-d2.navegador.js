@@ -1,7 +1,7 @@
 // Spec testes-no-navegador (etapa 6, grupo D): Instrumento de Cobrança, cadastro no Contratos.gov.br (abrir sem salvar).
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, CONTRATO_SALVO, lerSalvo, respostaHtml, comConsola, esperar, FALTAM, faltam, abrirProcessoIc, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, limpar } = require('./ic-d-comum.js')
+const { abrirNavegador, configurar, CONTRATO_SALVO, lerSalvo, respostaHtml, comConsola, esperar, FALTAM, faltam, abrirProcessoIc, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, limpar } = require('./ic-d-comum.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const CRIAR = '/meus-contratos/144270/instrumento-cobranca/create'
@@ -83,5 +83,50 @@ test('T354 – Com a UASG do site diferente da do contrato salvo, o quadro diz "
     for (let i = 0; i < 160 && !(quadro && /Não preenchi/.test(quadro.texto)); i++) { quadro = (await janelasAbertas(aba)).find(j => j.tipo === 'preencher-ic'); await aba.waitForTimeout(250) }
     assert.match(quadro && quadro.texto, /Não preenchi o cadastro/, comConsola(r, quadro))
     assert.match(quadro.texto, /UASG 999999.*Troque a unidade no site/)
+  } finally { await r.fechar() }
+})
+
+// Processo sem contrato salvo: "Buscar" → aviso "Abrir Contratos.gov.br" → (a pessoa salva o contrato no site: imitado
+// gravando o contrato nas configurações, o que o quadro "Salvar este contrato?" faz) → janela do SEI ainda aberta.
+async function contratoSalvoComJanelaAberta (r) {
+  const pag = await abrirProcessoIc(r, { contratosIc: [] }, { semNota: ' 1238 ' })
+  servirCadastro(r)
+  await buscarSoIc(r, pag)
+  const { janela } = await esperarJanela(pag, /Abrir Contratos\.gov\.br/, 60000)
+  assert.ok(janela, comConsola(r, 'sem o botão "Abrir Contratos.gov.br"'))
+  await clicarNaJanela(pag, 'Abrir Contratos.gov.br')
+  await esperar(pag, async () => r.contexto.pages().some(p => /gescon\/contrato/.test(p.url())), 100)
+  await configurar(r, { contratosIc: [CONTRATO_SALVO] })
+  await pag.waitForTimeout(1500)
+  return pag
+}
+
+test('T363 – Contrato salvo com a janela do SEI ainda aberta: o botão vira "Procurar a nota no contrato"; ao clicar, a extensão procura a nota na lista do contrato salvo (sem pesquisar o CNPJ) e, sem Instrumento, abre o cadastro já preenchido (sem salvar)', { skip: FALTAM_CADASTRO }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pag = await contratoSalvoComJanelaAberta(r)
+    await clicarNaJanela(pag, 'Procurar a nota no contrato')
+    await esperar(pag, async () => r.contexto.pages().some(p => /\/create/.test(p.url())), 200)
+    const aba = r.contexto.pages().find(p => /\/create/.test(p.url()))
+    assert.ok(aba, comConsola(r, r.contexto.pages().map(p => p.url())))
+    assert.ok(digitados(r).includes('1238'), 'não procurou a nota na lista do contrato: ' + JSON.stringify(digitados(r)))
+    let quadro
+    for (let i = 0; i < 80 && !quadro; i++) { quadro = (await janelasAbertas(aba)).find(j => j.tipo === 'preencher-ic'); if (!quadro) await aba.waitForTimeout(250) }
+    assert.ok(quadro, 'o cadastro não ganhou o quadro da extensão')
+    assert.ok(!r.pedidosContratos.some(p => p.metodo === 'POST'), 'enviou um formulário ao site')
+  } finally { await r.fechar() }
+})
+
+test('T365 – Contrato salvo: o aviso diz "contrato salvo" e o botão vira "Procurar a nota no contrato"; ao clicar, a janela antiga fecha (nada de SICAF ou Simples a incluir) e só fica "Procurando no Contratos.gov.br"', { skip: FALTAM_CADASTRO, todo: 'o texto do aviso não muda: sites/sei/sicaf-ic.js grava texto.textContent em uma lista (array), não no parágrafo; só o botão muda' }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pag = await contratoSalvoComJanelaAberta(r)
+    const antes = (await janelasAbertas(pag)).find(j => j.tipo === 'janela')
+    assert.match(antes.texto, /contrato salvo/, 'o aviso não mudou: ' + antes.texto)
+    assert.ok(antes.botoes.includes('Procurar a nota no contrato'), antes.botoes.join(', '))
+    await clicarNaJanela(pag, 'Procurar a nota no contrato')
+    const { janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br/, 30000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(!janelas.some(j => /Incluir documentos/.test(j.texto)), 'a janela antiga continuou aberta')
   } finally { await r.fechar() }
 })
