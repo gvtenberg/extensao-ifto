@@ -6,6 +6,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
   criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, opcoes, comIc, guardarPacote, escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
+    const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
     async function clicou () {
       if (ocupado) return
       ocupado = true
@@ -14,9 +15,16 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         const pendentes = resultado ? resultado.situacao.pendentes : []
         if (!pendentes.length) { window.alert(`Este processo não tem notas sem SICAF ou Simples${comIc() ? ' (ou sem Instrumento de Cobrança)' : ''} depois da última Folha de Encaminhamento.`); return }
         const conferidas = []
+        // v0.49.0 (spec ateste-valores, V1): "duas notas e um valor só" é do ateste: aparece uma vez, na primeira nota dele.
+        const atestesAvisados = new Set()
         for (let posicao = 0; posicao < pendentes.length; posicao++) {
           escreverNoBotao(`Lendo notas (${posicao + 1}/${pendentes.length})…`)
-          conferidas.push(await conferir(pendentes[posicao]))
+          const conferida = await conferir(pendentes[posicao])
+          if (conferida.ateste && conferida.avisos.some(aviso => aviso.texto.includes('um valor só'))) {
+            if (atestesAvisados.has(conferida.ateste)) conferida.avisos = conferida.avisos.filter(aviso => !aviso.texto.includes('um valor só'))
+            atestesAvisados.add(conferida.ateste)
+          }
+          conferidas.push(conferida)
         }
         janelaDasNotas(conferidas, resultado)
       } catch (erro) {
@@ -39,7 +47,24 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         console.warn('Extensão IFTO: não consegui ler a nota', nota.sei || nota.id, '-', erro && erro.message)
       }
       const resultado = regras.conferirNota(texto, nota.ateste, { naoLeu })
+      // v0.49.0 (spec ateste-valores, V2–V4): conta de cada item da nota e soma contra o valor; vermelho, nunca bloqueia.
+      if (!naoLeu && texto) {
+        try {
+          const { avisos: dasContas, resumo } = await contasDaNota(nota, texto)
+          for (const aviso of dasContas) resultado.avisos.push({ nivel: 'vermelho', texto: aviso })
+          if (resumo.length) log('nota', nota.numeroIc || nota.numero || '?', resumo.join(' | '))
+        } catch (erro) { log.erro('não conferi as contas da nota', nota.numeroIc || nota.numero || '?', erro) }
+      }
       return { ...nota, ...resultado, cnpjEscolhido: resultado.cnpj }
+    }
+
+    // v0.49.0 (spec ateste-valores): produtos da tabela da nota (mesma leitura do PDF já guardada) e as contas deles.
+    async function contasDaNota (nota, texto) {
+      const { itens } = await leituraDoDocumento(nota)
+      const produtos = regrasIc.produtosDaNota(itens)
+      if (!produtos.length) return { avisos: [], resumo: ['sem tabela de produtos lida: nada a conferir'] }
+      const conferido = regrasIc.conferirContasDaNota(produtos, regrasIc.lerNotaParaIc(texto, itens).valor)
+      return { avisos: conferido.avisos, resumo: [`${produtos.length} item(ns)`, ...conferido.resumo] }
     }
 
     // v0.41.0 (etapa 4a, spec instrumento-cobranca-preencher): dados da nota para o cadastro do Instrumento de Cobrança
@@ -113,6 +138,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // e a tela marca o campo para a pessoa preencher. Sem o texto da nota, usa o nome dela no SEI e o ateste.
     async function pacoteDoCadastro (nota, lida, contrato) {
       const avisos = []
+      const avisosVermelhos = []
       const passo = async (nome, fazer) => {
         try { return await fazer() } catch (erro) {
           console.warn(`Extensão IFTO: Instrumento de Cobrança, passo "${nome}" da nota ${nota.numeroIc || nota.numero || '?'}:`, erro)
@@ -141,6 +167,12 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       if (material) {
         const leitura = await passo('ler os produtos da nota', () => leituraDoDocumento(nota))
         produtos = leitura ? regrasIc.produtosDaNota(leitura.itens) : []
+        // v0.49.0 (spec ateste-valores, V5): contas erradas da nota aparecem em vermelho na janela do cadastro; nada bloqueia.
+        if (produtos.length) {
+          const conferido = regrasIc.conferirContasDaNota(produtos, lido.nota.valor)
+          avisosVermelhos.push(...conferido.avisos)
+          log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', conferido.resumo.join(' | '))
+        }
         console.log(`Extensão IFTO: Instrumento de Cobrança, nota de material ${nota.numeroIc || nota.numero || '?'}: ${produtos.length} produto(s) lido(s) do DANFE${produtos.length ? ' – ' + produtos.map(produto => `${produto.quantidade} × ${produto.unitario} = ${produto.total}${produto.desconto && produto.desconto !== '0,00' ? ' (desconto ' + produto.desconto + ')' : ''}`).join('; ') : ''}; contrato ${tipoEmpenho ? 'do tipo Empenho (uma linha, como antes)' : 'comum (uma linha por produto)'}`)
       }
       const pacote = regrasIc.montarPacote({
@@ -158,6 +190,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       })
       if (!pacote) throw new Error(`faltou o número do processo (${lida.numero || 'vazio'}) ou o ID do contrato`)
       pacote.avisos = avisos
+      pacote.avisosVermelhos = avisosVermelhos
       return pacote
     }
     // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela

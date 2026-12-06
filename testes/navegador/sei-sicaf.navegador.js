@@ -194,6 +194,32 @@ test('T306, T309 – Duas faturas da mesma empresa: um Instrumento de Cobrança 
   } finally { await r.fechar() }
 })
 
+// v0.49.0 (spec ateste-valores, etapa 2, V1): cópia editada do ateste salvo, com um valor só para as 2 faturas.
+test('T528 – Ateste com 2 notas e um valor só: aviso vermelho uma vez na janela das notas', { skip: SEM_FATURAS }, async () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const original = path.join(__dirname, '..', '..', 'ferramentas-de-teste', ATESTE_FATURAS)
+  const copia = ATESTE_FATURAS.replace('controlador_VP6-.html', 'controlador_VP6-um-valor.html')
+  const html = fs.readFileSync(original, 'latin1')
+  const editado = html.replace(/(Número da FATURA:<\/strong>&nbsp;<strong>\s*&nbsp;2094&nbsp;<\/strong><\/p>)/, '$1<p>Valor: R$ 1.000,00</p>')
+  assert.notEqual(editado, html, 'não achei onde pôr o valor no ateste salvo')
+  fs.writeFileSync(path.join(__dirname, '..', '..', 'ferramentas-de-teste', copia), editado, 'latin1')
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: { ...ARQUIVOS_FATURAS, 'Ateste Fatura Serviços 3388648': copia } })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarra(pagina, /– Buscar$/)
+    const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/)
+    assert.ok(janela, 'janela das notas não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
+    const avisos = janela.texto.match(/O ateste tem 2 notas e um valor só\. Peça para refazer o ateste com o valor de cada nota\./g) || []
+    assert.equal(avisos.length, 1, 'o aviso deve aparecer uma vez: ' + janela.texto)
+    assert.ok(janela.botoes.some(b => /Buscar SICAF e Simples/.test(b)), 'o aviso vermelho não bloqueia: ' + janela.botoes.join(', '))
+  } finally {
+    await r.fechar()
+    fs.rmSync(path.join(__dirname, '..', '..', 'ferramentas-de-teste', copia), { force: true })
+  }
+})
+
 // Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (levarParaOSei,
 // o mesmo caminho do clique no menu, que o teste não consegue abrir).
 async function menuDoCnpj (r, texto) {

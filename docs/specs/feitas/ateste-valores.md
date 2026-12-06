@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (after `ateste-nao-confiavel`)
+- **Status:** done (v0.49.0)
 - **Requested on:** 05/12/2026 (replaces the "review leftover" small fix in `melhorias-futuras.md`) · **Deadline or priority:** right after `ateste-nao-confiavel` (both change the ateste checks in `comum/sicaf.js`)
 - **Planned version:** own round, next free middle number (`git fetch origin` + master's `manifest.json`)
 
@@ -41,8 +41,8 @@ None open (answered in the chat on 05/12/2026, recorded in section 4).
 
 ## 6. Stages
 
-- [ ] Stage 1 – Pure rules + Node tests: V1 (`valorDaNota` + its warning), V2–V4 (check over the products, 1-cent tolerance, discount), V6 (`produtosDaNota` keeps wrong rows marked; old IC tests still pass). Test: `npm test`, with short fixtures (the 28 invoices of `ic-valor-bruto` give real tables).
-- [ ] Stage 2 – Show the warnings in the payment check window and the IC window (V5) + console (V7) + rules docs. Test: an ateste with 2 invoices and 1 value; an invoice with a wrong row (edited copy of a saved PDF, `npm run testar-navegador`).
+- [x] Stage 1 – Pure rules + Node tests: V1 (`valorDaNota` + its warning), V2–V4 (check over the products, 1-cent tolerance, discount), V6 (`produtosDaNota` keeps wrong rows marked; old IC tests still pass). Test: `npm test`, with short fixtures (the 28 invoices of `ic-valor-bruto` give real tables).
+- [x] Stage 2 – Show the warnings in the payment check window and the IC window (V5) + console (V7) + rules docs. Test: an ateste with 2 invoices and 1 value; an invoice with a wrong row (edited copy of a saved PDF, `npm run testar-navegador`).
 
 ## 7. Manual tests
 

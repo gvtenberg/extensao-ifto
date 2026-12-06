@@ -136,6 +136,7 @@
 
   const itens = [...resposta.itens]
   for (const aviso of pacote.avisos || []) itens.push({ campo: 'Leitura da nota no SEI', nome: '', ok: true, nivel: 'amarelo', motivo: 'não consegui ' + aviso })
+  for (const aviso of pacote.avisosVermelhos || []) itens.push({ campo: 'Nota fiscal', nome: '', ok: true, nivel: 'vermelho', motivo: aviso }) // v0.49.0 (ateste-valores, V5)
   if (pacote.optanteSemFonte) itens.push({ campo: 'Optante pelo Simples', nome: 'optante_simples', ok: true, nivel: 'amarelo', motivo: 'não encontrei na Consulta nem na nota: pus "Não"' })
   // Campos que faltam: borda vermelha no próprio campo até a pessoa mexer nele.
   for (const item of itens.filter(outro => !outro.ok)) {

@@ -80,12 +80,16 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         if (minhaVez !== vezDaNota) return
         const daNota = [...new Set(textos.flatMap(texto => regras.notaSemTexto(texto) ? [] : regras.cnpjsDaNota(texto)))]
         console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
+        const atestesAvisados = new Set() // v0.49.0 (ateste-valores, V1): o aviso do ateste sai uma vez
         const avisos = notasComPdf.flatMap((nota, posicao) => {
           if (!nota.ateste || regras.notaSemTexto(textos[posicao])) return []
           const { avisos: daConferencia } = regras.conferirNota(textos[posicao], nota.ateste)
           console.log('Extensão IFTO: janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
           const prefixo = notasComPdf.length > 1 ? `Nota ${nota.numeroIc || nota.numero}: ` : ''
-          return daConferencia.map(item => criar('p', { className: 'aviso ' + item.nivel, textContent: prefixo + item.texto }))
+          return daConferencia.filter(item => !item.texto.includes('um valor só') || !atestesAvisados.has(nota.ateste)).map(item => {
+            if (item.texto.includes('um valor só')) atestesAvisados.add(nota.ateste)
+            return criar('p', { className: 'aviso ' + item.nivel, textContent: prefixo + item.texto })
+          })
         })
         avisosDaNota.replaceChildren(...avisos)
         if (!daNota.length) return

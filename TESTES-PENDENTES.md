@@ -1423,3 +1423,17 @@ E: Aparecem linhas "lista de assinaturas", "barra da extensão" e "busca no SICA
 ### T527 – Conferência de arquivo sem linha no console (v0.49.0)
 F: No terminal, na pasta da extensão, digite npm run conferir.
 E: Termina sem erro e mostra "Todo arquivo de sites/ e fundo/ escreve ao menos uma linha no console."
+
+## Valores errados no ateste e na nota (v0.49.0)
+
+### T528 – Ateste com 2 notas e um valor só
+F: Num processo com um ateste que cita 2 notas e traz um valor só, clique em "Buscar" das notas.
+E: A janela das notas mostra uma vez, em vermelho, "O ateste tem 2 notas e um valor só. Peça para refazer o ateste com o valor de cada nota."; dá para continuar. No Instrumento de Cobrança o valor das notas fica em branco para você preencher.
+
+### T529 – Nota com a conta dos itens errada
+F: Num processo com nota fiscal (DANFE) em que quantidade × unitário não dá o total de um item, ou os itens não somam o valor da nota, clique em "Buscar" das notas.
+E: A janela mostra em vermelho "Item 2: … = R$ …, mas a nota diz R$ …" ou "Os itens somam R$ …, mas a nota é R$ …", com "Peça à empresa outra nota fiscal."; dá para continuar. Notas certas não mostram nada novo.
+
+### T530 – Conta errada na janela do Instrumento de Cobrança
+F: Com a nota do T529 (ateste de material), inclua o Instrumento de Cobrança e abra o cadastro no Contratos.gov.br.
+E: O resumo do preenchimento traz o mesmo aviso em vermelho ("Nota fiscal: Item 2: …"); o item não é preenchido, como antes, e nada é bloqueado.
