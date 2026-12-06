@@ -34,6 +34,7 @@ const corpo = document.querySelector('#crudTable tbody')
 const todas = [...corpo.querySelectorAll('tr')].filter(tr => !window.EXCLUIR || !tr.textContent.replace(/\\s+/g, ' ').includes(window.EXCLUIR))
 caixa.addEventListener('input', () => {
   const q = caixa.value.trim()
+  fetch('/__pesquisou?q=' + encodeURIComponent(q)).catch(() => {}) // o teste vê o que a extensão digitou
   const achadas = todas.filter(tr => !q || tr.textContent.includes(q))
   if (achadas.length) return corpo.replaceChildren(...achadas)
   const tr = document.createElement('tr')
