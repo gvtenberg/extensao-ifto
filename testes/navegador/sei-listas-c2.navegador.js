@@ -5,7 +5,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, respostaHtml, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, processoAberto, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, respostaHtml, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra } = require('./pecas-grupo-c.js')
 
 const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
@@ -20,8 +20,8 @@ const SEM_OBS = (() => { try { return faltam(CONTROLE, ...OBS.map(arquivoOb)) } 
 const PROCESSOS = {
   '23236.019425/2022-48': 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html',
   '23236.003685/2025-44': 'paginas-sei/SEI - 23236.003685_2025-44.html',
-  '23236.021969/2024-31': 'paginas-sei/SEI - 23236.021969_2024-31.html',
-  '23236.012601/2024-82': 'paginas-sei/SEI - 23236.012601_2024-82.html'
+  '23236.021969/2024-31': processoAberto('paginas-sei/SEI - 23236.021969_2024-31.html'),
+  '23236.012601/2024-82': processoAberto('paginas-sei/SEI - 23236.012601_2024-82.html')
 }
 const VAZIO_CEF = 'paginas-sei/documento-externo-criado-por-outra-unidade.html'
 const SEM_PAGINAS = faltam(...Object.values(PROCESSOS), VAZIO_CEF)

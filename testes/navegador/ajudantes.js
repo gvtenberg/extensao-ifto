@@ -182,6 +182,26 @@ function copiarProcesso (rel, sufixo, trocas) {
   return { rel: novo + '.html', apagar: () => { for (const arq of [novo + '.html', novo + '_files']) fs.rmSync(path.join(SALVOS, arq), { recursive: true, force: true }) } }
 }
 
+// Páginas de processo salvas de novo (06/12/2026) vêm "fechadas" (sem "Incluir Documento"): a extensão não mostra o botão do CNPJ.
+// Devolve o caminho de uma cópia da página principal que usa os quadros antigos (abertos), que continuam na pasta _files.
+// Sem quadro antigo, devolve o caminho original.
+function processoAberto (rel) {
+  const base = rel.replace(/\.html?$/i, '')
+  const pasta = path.join(SALVOS, base + '_files')
+  if (!fs.existsSync(path.join(SALVOS, rel)) || !fs.existsSync(pasta)) return rel
+  const aberto = fs.readdirSync(pasta).map(f => f.match(/^controlador_002_(.+)\.html$/)).find(m => m && /Incluir Documento/.test(fs.readFileSync(path.join(pasta, m[0]), 'latin1')))
+  if (!aberto || !fs.existsSync(path.join(pasta, `controlador_${aberto[1]}.html`))) return rel
+  let html = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
+  const nomePasta = path.basename(base) + '_files'
+  html = html.replace(/(controlador_002_)[A-Za-z0-9]+(\.html)/, `$1${aberto[1]}$2`)
+    .replace(/(id="ifrArvore"[^>]*?\ssrc=")[^"]*(")/, (t, a, b) => `${a}${encodeURI(nomePasta)}/controlador_${aberto[1]}.html${b}`)
+  const novoRel = `${base}-aberto.html`
+  const tmp = path.join(SALVOS, `${novoRel}.${process.pid}.tmp`)
+  fs.writeFileSync(tmp, html, 'latin1')
+  fs.renameSync(tmp, path.join(SALVOS, novoRel))
+  return novoRel
+}
+
 async function abrirSei (r, rel, { acao = 'procedimento_trabalhar', arquivos = {} } = {}) {
   r.soltos.clear()
   r.arquivos.clear()
@@ -403,6 +423,7 @@ async function copiado (r, pagina) {
 
 module.exports = {
   copiarProcesso,
+  processoAberto,
   botoesDaBarra,
   configurar,
   abrirNavegador,
