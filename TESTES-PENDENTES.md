@@ -1479,3 +1479,15 @@ E: A caixa "Salvar este contrato?" já vem com "FORNECIMENTO DE BENS" em Tipo Li
 ### T540 – Diagnóstico: as outras telas (v0.49.0)
 F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Use o SICAF no SEI (clique num CNPJ), o Instrumento de Cobrança (abrir o cadastro no Contratos.gov.br) e arrastar um arquivo para a árvore. Clique no ícone da extensão > "Copiar diagnóstico" e cole num bloco de notas.
 E: O texto traz a versão e o navegador e linhas com hora e site dessas telas (ex.: "Instrumento de Cobrança: …", "Arrastar arquivos: …"); sem senhas nem CPF. As telas funcionam como antes.
+
+### T541 – Margens da tabela no editor do SEI (v0.52.0)
+F: No editor do SEI, insira uma tabela, clique com o botão direito nela > Propriedades da tabela e olhe a caixa "Margens, em pixels (px)".
+E: Aparecem os 4 campos (Acima, Direita, Abaixo, Esquerda) com os valores de antes; o último botão de Alinhamento preenche 10, 0, 10 e 28; digitar e clicar em OK aplica as margens como antes.
+
+### T542 – Título vertical: voltar ao texto (v0.52.0)
+F: No editor do Compras (TR), selecione uma célula com texto e imagem, clique em "Título vertical" e depois clique de novo para desfazer.
+E: A célula volta ao conteúdo de antes (texto, formatação, imagens e tabelas), como antes da mudança.
+
+### T543 – Leitura de PDF no Firefox e avisos da Mozilla (v0.52.0)
+F: No Firefox (`npm run rodar-sei`), abra um processo de pagamento e clique em "– Buscar" na barra para ler a nota fiscal em PDF; depois rode `npm run conferir` no terminal.
+E: A janela das notas lê o PDF sem "Não consegui ler a nota"; o `conferir` termina sem erro e mostra "Avisos da Mozilla: só os aceitos.".

@@ -15,8 +15,8 @@
     if (!carregando) {
       carregando = (async () => {
         const endereco = arquivo => navegador.runtime.getURL('bibliotecas/pdfjs/' + arquivo)
-        globalThis.pdfjsWorker = await import(endereco('pdf.worker.min.mjs'))
-        const pdfjs = await import(endereco('pdf.min.mjs'))
+        globalThis.pdfjsWorker = await import('/bibliotecas/pdfjs/pdf.worker.min.mjs')
+        const pdfjs = await import('/bibliotecas/pdfjs/pdf.min.mjs')
         pdfjs.GlobalWorkerOptions.workerSrc = endereco('pdf.worker.min.mjs')
         return pdfjs
       })()
