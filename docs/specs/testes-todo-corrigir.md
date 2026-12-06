@@ -13,7 +13,7 @@ Three browser tests were written with `todo` because they found a possible exten
 ## 2. Out of scope
 
 - T392 (the only skipped test: missing saved page of the Folha copy in the editor). Decided 06/12/2026: left out for now.
-- Weak tests and wrong files: `docs/specs/testes-fracos-corrigir.md`. Old cards: `docs/specs/cartoes-desatualizados.md`.
+- Weak tests and wrong files: `docs/specs/testes-fracos-corrigir.md`. Old cards: `docs/specs/feitas/cartoes-desatualizados.md`.
 
 ## 3. Decisions to confirm
 

@@ -16,7 +16,7 @@ Proof: every test uses the file its card names (or a listed reason why not), che
 
 ## 2. Out of scope
 
-- Extension bugs: `docs/specs/testes-todo-corrigir.md`. Out-of-date cards: `docs/specs/cartoes-desatualizados.md`.
+- Extension bugs: `docs/specs/testes-todo-corrigir.md`. Out-of-date cards: `docs/specs/feitas/cartoes-desatualizados.md`.
 - Tests that are manual only (`## Manual only` in `testes-automaticos-pendencias.md`).
 
 ## 3. Decisions to confirm

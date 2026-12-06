@@ -20,7 +20,7 @@ Spec `specs/feitas/documentos-do-cnpj.md` (v0.40.0; D1–D16 there).
 
 ## Empty documents and one IC at a time (v0.53.0)
 
-Spec `specs/documentos-vazios-ic.md` (R1–R6).
+Spec `specs/feitas/documentos-vazios-ic.md` (R1–R6).
 - **"Já tem" only with the PDF (R1):** in the CNPJ window an empty Sicaf/Consulta (no file) is not "já tem": its box is ticked and says "(documento vazio NNN)" (`jaTemNoTrecho(…, { soComPdf: true })`). The Folha de Encaminhamento keeps the old rule.
 - **"Criar documento novo" (R2):** under each Sicaf, Simples and invoice whose PDF goes to an empty document, an unticked box; ticked = a new external document, the empty one stays (`novos` → `marcarNovos`, `notasSemVazio`). An empty document of another company is never used: the text already says "novo documento externo", no box.
 - **Invoice line (R3):** "Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 EMPRESA"" or "Nota 965 → vai para o Anexo vazio 3412492" (`textoDaNotaNoCnpj`; the name comes from `nomeDoAnexo`).
