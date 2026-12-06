@@ -239,3 +239,8 @@ test('T373 – Com a janela "Incluir no processo" aberta, o Instrumento de Cobra
   } finally { await r.fechar() }
 })
 const semAcento = t => t.replace(/[^ -~]/g, '?')
+
+// ---------- Testes sem arquivo salvo (ver "ARQUIVOS QUE FALTAM" do relatório do grupo E) ----------
+test('T392 – Folha criada: competência (mês seguinte ou anterior), empenho com ou sem link e cabeçalho "CONSULTA TCU"', { skip: 'falta arquivo: página do editor (Alterar Documento) da cópia da Folha de Encaminhamento, com a tabela' }, () => {})
+test('T431 – IC lê a nota com outro número no nome do SEI (7.921.421 × 007.921.42)', { skip: 'falta arquivo: processo 23236.021491/2026-10 (ateste 3400587) e o PDF da nota 7.921.421' }, () => {})
+test('T432 – IC: valor do ateste sem ponto de milhar (R$ 4.391,80) não gera aviso "Confira antes de criar"', { skip: 'falta arquivo: processo 23236.021491/2026-10 (ateste 3400587) e o PDF da nota 7.921.421' }, () => {})
