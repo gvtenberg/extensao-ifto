@@ -4,6 +4,7 @@
 // hora da chamada; quem está fora lê a janela aberta por janelaDoResultado().
 globalThis.ExtensaoIFTO.sicafInclusao = {
   criar ({ regras, seiPedidos, janela, unidade, criar, comIc, partes, TITULOS, pedirAoFundo, buscarNoSicaf, linkDoPdf, buscarTcu, arvoreDoTrecho, jaNoProcesso, analisar }) {
+    const log = globalThis.ExtensaoIFTO.registro.criar('inclusão no SEI (SICAF)') // v0.49.0 (spec mensagens-console, etapa 5)
     // ---------- Matriz de uma filial sem SICAF (v0.40.0, spec documentos-do-cnpj, D15) ----------
     // Em toda busca do SICAF (janela do CNPJ e janela das notas): a filial que o SICAF não achou ganha o botão
     // "Buscar a matriz"; o SICAF da matriz volta para a mesma janela, no lugar do que faltou.
@@ -27,6 +28,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
     // Sicaf (etapa 6). Nada é escrito no SEI antes do clique em "Incluir no processo".
     async function mostrarResultadoDoSicaf (fornecedores, pedido) {
       const quais = (pedido && pedido.quais) || (regras.ehCgoc(unidade) ? 'tudo' : 'sicaf')
+      log('resultado da busca:', fornecedores.length, 'fornecedor(es); parte:', quais)
       const lida = await arvoreDoTrecho()
       // CNPJ escolhido: as notas pendentes desse fornecedor ganham o Anexo. v0.40.0 (spec documentos-do-cnpj): só
       // com "Instrumento de Cobrança" marcado; as notas são lidas antes da busca do Instrumento no site.
@@ -40,7 +42,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
             if (!fornecedor.notas.length && analise) fornecedor.notas = analise.situacao.notas.filter(nota => nota.cnpj === fornecedor.cnpj && !nota.anexoFeito)
           }
         } catch (erro) {
-          console.warn('[extensão IFTO] Não consegui ler as notas do processo:', erro.message)
+          log.erro('não consegui ler as notas do processo:', erro.message)
         }
       }
       if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await partes.ic.buscarIcs(fornecedores, lida.numero) === 'cancelado') return

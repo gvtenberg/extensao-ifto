@@ -1407,3 +1407,19 @@ E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a n
 ### T523 – Diagnóstico da busca no SICAF e no Simples Nacional (v0.49.0)
 F: No SEI, faça uma busca de SICAF e Simples Nacional de um CNPJ. Depois clique no ícone da extensão e em "Copiar diagnóstico", e cole num bloco de notas.
 E: O texto traz linhas "busca no SICAF", "consulta do Simples Nacional" e "cópia em Downloads" com a hora; sem senhas, CPF ou nomes de pessoas.
+
+### T524 – Diagnóstico da lista da direção e dos avisos do documento (v0.49.0)
+F: No SEI, adicione um documento à lista da direção e abra um documento ainda não assinado. Depois copie o diagnóstico.
+E: Aparecem linhas "lista da direção", "documento aberto" e "leitura de PDF" com número de processo e documento; sem nomes de pessoas.
+
+### T525 – Diagnóstico do editor do SEI (v0.49.0)
+F: Abra um documento no editor, espere o salvamento automático e use "Remover formatação da AGU" e a numeração das caixas. Copie o diagnóstico e olhe o Console (F12).
+E: O diagnóstico traz linhas "salvamento automático", "formatação da AGU", "numeração das caixas" e "avisos do editor"; o Console mostra as linhas "Extensão IFTO: editor, …" das partes que rodam dentro da página; nenhum texto do documento aparece.
+
+### T526 – Diagnóstico: assinatura, bloco, documento novo e barra (v0.49.0)
+F: No SEI, assine um documento pela lista de assinaturas, crie um documento externo novo com um arquivo e feche a barra da extensão. Copie o diagnóstico.
+E: Aparecem linhas "lista de assinaturas", "barra da extensão" e "busca no SICAF (SEI)" sem senha, CPF ou nomes de pessoas; o Console (F12) mostra as linhas "Extensão IFTO: documento externo novo …", "assinar e próximo …" e "bloco de assinatura …".
+
+### T527 – Conferência de arquivo sem linha no console (v0.49.0)
+F: No terminal, na pasta da extensão, digite npm run conferir.
+E: Termina sem erro e mostra "Todo arquivo de sites/ e fundo/ escreve ao menos uma linha no console."

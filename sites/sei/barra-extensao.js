@@ -4,6 +4,7 @@
   if (window.top !== window) return
   if (!document.getElementById('lnkInfraUnidade')) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  const log = ExtensaoIFTO.registro.criar('barra da extensão') // v0.49.0 (spec mensagens-console, etapa 5)
 
   const hospedeiro = document.createElement('div')
   hospedeiro.dataset.extensaoIfto = 'barra'
@@ -46,7 +47,7 @@
   Object.assign(fechar, { type: 'button', className: 'icone', textContent: '×', title: 'Fechar (volta ao recarregar a página)' })
   fechar.addEventListener('click', () => {
     barra.classList.add('fechada')
-    console.log('Extensão IFTO: barra da extensão fechada pela pessoa; volta ao recarregar a página.')
+    log('fechada pela pessoa; volta ao recarregar a página.')
   })
   const topo = document.createElement('div')
   topo.className = 'topo'

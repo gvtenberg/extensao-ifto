@@ -4,6 +4,7 @@
 // da chamada.
 globalThis.ExtensaoIFTO.sicafBusca = {
   criar ({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo }) {
+    const log = globalThis.ExtensaoIFTO.registro.criar('busca no SICAF (SEI)') // v0.49.0 (spec mensagens-console, etapa 5)
     // ---------- Busca no SICAF (v0.13.0) ----------
     // v0.13.0: busca em andamento (fornecedores pedidos e situação do processo) e a janela que espera o SICAF.
     let pedidoAtual = null
@@ -27,6 +28,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       const respostas = await Promise.race([pedirAoFundo({ tipo: 'sitesRespondem', sites }), limite])
       if (!aberta.corpo.isConnected) return null
       const fora = sites.filter(site => respostas && respostas[site] === false)
+      log('sites conferidos:', sites.join(', '), '- fora do ar:', fora.length ? fora.join(', ') : 'nenhum', respostas ? '' : '(sem resposta do fundo)')
       if (!fora.length) return []
       const nomes = fora.map(site => 'o ' + NOMES[site]).join(' e ')
       const varios = fora.length > 1
@@ -48,6 +50,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
     async function buscarNoSicaf (grupos, resultado, aberta, quais, voltar, oQue = null, extra = {}) {
       const permissao = await pedirAoFundo({ tipo: 'sicafPermissao' })
       if (!permissao || !permissao.permitido) {
+        log.erro('sem a permissão para abrir o SICAF e o Simples Nacional; peço à pessoa')
         aberta.trocarConteudo([
           criar('p', { textContent: 'Para buscar no SICAF e no Simples Nacional, a extensão precisa de permissão para abrir esses sites e salvar os PDFs na pasta Downloads. O navegador pede uma vez só.' }),
           criar('p', { className: 'apoio', textContent: `Clique em "Abrir configurações" e depois em "Permitir acesso ao Compras.gov.br e ao Simples Nacional". Volte a esta aba e clique em "${BUSCAR[quais]}".` })
@@ -60,7 +63,8 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         return
       }
       const pular = await conferirSites(grupos, aberta, voltar)
-      if (!pular || aberta.cancelada) return
+      if (!pular || aberta.cancelada) { log('busca parada antes de começar (pessoa cancelou ou fechou)'); return }
+      log('busca pedida ao fundo:', quais, '-', grupos.length, 'CNPJ(s)', pular.length ? '- pulando ' + pular.join(', ') : '')
       pedidoAtual = { grupos, resultado, quais, voltar, oQue, ...extra }
       janelaDaBusca = aberta
       const sites = { sicaf: 'O SICAF abre', simples: 'O Simples Nacional abre' }[quais] || 'O SICAF e o Simples Nacional abrem'
@@ -125,6 +129,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
     async function aoChegarDoSicaf (resultados) {
       const pedido = pedidoAtual
       pedidoAtual = null
+      log('resultados da busca recebidos:', resultados.length, 'CNPJ(s)')
       pararVigia()
       if (janelaDaBusca) janelaDaBusca.fechar()
       janelaDaBusca = null
@@ -145,10 +150,12 @@ globalThis.ExtensaoIFTO.sicafBusca = {
           fornecedor.bytes = regras.deBase64(item.arquivo)
           try {
             const lido = regras.lerPdfDoSicaf(await pdfTexto.textoDoPdf(fornecedor.bytes))
+            if (lido.cnpj && lido.cnpj !== item.cnpj) log.erro('o PDF do SICAF é de outro CNPJ: pedi', item.cnpj, 'e veio', lido.cnpj)
             if (lido.cnpj && lido.cnpj !== item.cnpj) fornecedor.avisos.push({ nivel: 'vermelho', texto: `O PDF do SICAF é de outro CNPJ (${regras.formatarCnpj(lido.cnpj)}).` })
             // v0.18.2: a razão social do próprio PDF vale mais que a lida na página do SICAF.
             if (lido.razaoSocial) fornecedor.nomeNoSicaf = lido.razaoSocial
           } catch (erro) {
+            log.erro('não consegui ler o PDF do SICAF do CNPJ', item.cnpj, '-', erro && erro.message)
             fornecedor.avisos.push({ nivel: 'amarelo', texto: 'Não consegui ler o PDF do SICAF para conferir o CNPJ.' })
           }
         }
@@ -187,6 +194,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
     // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
     async function buscarTcu (fornecedores) {
       if (!fornecedores.length) return
+      log('consultando o TCU:', fornecedores.length, 'CNPJ(s)')
       // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
       const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [] })
       const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
