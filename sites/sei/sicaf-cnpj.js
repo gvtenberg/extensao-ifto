@@ -72,6 +72,23 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       const notasComPdf = ((contexto.selecao && contexto.selecao.notas) || []).filter(nota => nota.link)
       const avisosDaNota = criar('div', {})
       let vezDaNota = 0
+      // v0.49.0 (spec ateste-nao-confiavel, etapa 2): procura a nota de empenho de cada nota uma vez só (a janela reconfere
+      // o CNPJ a cada tecla); o aviso amarelo e o campo do número SEI ficam abaixo dos avisos da nota.
+      const blocoDoEmpenho = criar('div', {})
+      let empenhosLidos = null
+      const empenhosDaJanela = textos => {
+        if (!empenhosLidos) {
+          empenhosLidos = Promise.all(notasComPdf.map(async (nota, posicao) => {
+            if (regras.notaSemTexto(textos[posicao])) return null
+            try { return await partes.empenho.procurar(nota, textos[posicao]) } catch (erro) { console.warn('Extensão IFTO: janela do CNPJ: não procurei a nota de empenho:', erro && erro.message); return null }
+          })).then(lista => {
+            const dados = lista.filter(Boolean)
+            blocoDoEmpenho.replaceChildren(...dados.map(item => partes.empenho.bloco(item, conferirCampo)))
+            return dados
+          })
+        }
+        return empenhosLidos
+      }
       async function conferirComANota (cnpj) {
         avisosDaNota.replaceChildren()
         if (!notasComPdf.length) return
@@ -92,6 +109,17 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
           })
         })
         avisosDaNota.replaceChildren(...avisos)
+        // v0.49.0 (spec ateste-nao-confiavel, D2): a nota de empenho vale mais que a nota fiscal.
+        const doEmpenho = await empenhosDaJanela(textos)
+        if (minhaVez !== vezDaNota) return
+        const cnpjsDoEmpenho = [...new Set(doEmpenho.map(dados => dados.escolhido && dados.escolhido.cnpj).filter(Boolean))]
+        if (cnpjsDoEmpenho.length) {
+          const confere = cnpjsDoEmpenho.includes(cnpj)
+          console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), 'na nota de empenho:', cnpjsDoEmpenho.map(regras.formatarCnpj).join(', '), confere ? '- confere' : '- diferente')
+          aviso.className = confere ? 'aviso verde' : 'aviso vermelho'
+          aviso.textContent = confere ? 'CNPJ conferido com a nota de empenho.' : 'CNPJ diferente da nota de empenho (' + regras.formatarCnpj(cnpjsDoEmpenho[0]) + ').'
+          return
+        }
         if (!daNota.length) return
         if (daNota.includes(cnpj)) { aviso.className = 'aviso verde'; aviso.textContent = 'CNPJ conferido com a nota fiscal.'; return }
         aviso.className = 'aviso vermelho'
@@ -125,7 +153,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         if (!destinos) return ''
         return documento === 'ic' ? destinoDoIc() : textoDoDestino(destinos[documento])
       }
-      const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso, avisosDaNota]
+      const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso, avisosDaNota, blocoDoEmpenho]
       // Etapa 3 (D12): nome da empresa, do ateste ou do nome da nota na árvore.
       if (contexto.selecao && contexto.selecao.nome) conteudo.push(criar('p', { className: 'apoio', textContent: 'Empresa: ' + contexto.selecao.nome }))
       if (caixas.length) {

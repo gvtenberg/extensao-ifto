@@ -20,6 +20,7 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  { padrao: /lerNotaEmpenho\(/, onde: ['comum/nota-empenho.js', 'sites/sei/nota-empenho-arvore.js'], use: 'notaEmpenhoArvore.procurar (sites/sei/nota-empenho-arvore.js) ou notaEmpenho.lerNotaEmpenho (comum/nota-empenho.js)' },
   { padrao: /runtime\.sendMessage\(/, onde: ['comum/recado-fundo.js', 'comum/registro.js'], use: 'ExtensaoIFTO.recadoFundo.pedir, pedirOuNada ou avisar (comum/recado-fundo.js)' },
   { padrao: /frmProtocoloPesquisaRapida|txtPesquisaRapida/, onde: ['comum/sei.js'], use: 'sei.pesquisaRapida ou sei.temPesquisaRapida (comum/sei.js)' },
   { padrao: /ordemBancaria\.(linhaArrastada|avisoDoVazio)\(|regras\.linhaArrastada\(/, onde: ['sites/sei/arrastar-ordem-bancaria.js'], use: 'arrastarOrdemBancaria.ler ou avisoDoVazio (sites/sei/arrastar-ordem-bancaria.js)' },

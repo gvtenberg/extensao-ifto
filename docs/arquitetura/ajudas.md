@@ -21,6 +21,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Add external documents (new or blank), with progress window | `seiPedidos.incluirExternos`, `anexarAoExterno`, `incluirNaJanela`; then `abrirIncluido`, `abrirDepoisDeAnexar` | `sites/sei/sei-pedidos.js` |
 | Reopen or conclude a process | `seiPedidos.alterarSituacao(lida, 'procedimento_reabrir' \| 'procedimento_concluir')`, `linkReabrirNaBarra` | `sites/sei/sei-pedidos.js` |
 | OB PDF dragged onto the tree or a blank document (reading, blank of the same NF, line for the list) | `arrastarOrdemBancaria.ler`, `avisoDoVazio`; rules `ordemBancaria.linhaArrastada`, `avisoDoVazio` | `sites/sei/arrastar-ordem-bancaria.js`, `comum/ordem-bancaria.js` |
+| Empenho PDF (SIAFI) of a note: read, latest version, compare with note and ateste; find it in the tree, notice and SEI number field | `notaEmpenho.lerNotaEmpenho`, `maisRecente`, `conferirComEmpenho`; `notaEmpenhoArvore.procurar`, `bloco` | `comum/nota-empenho.js`, `sites/sei/nota-empenho-arvore.js` |
 | PDF text | `pdfTexto.textoDoPdf(bytes)`, `lerPdf` | `sites/sei/pdf-texto.js` |
 | Background: inject scripts into a tab, hand a result to a tab | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente` | `fundo/base.js` |
 | Editor notice box, things to redo when the editor remounts | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural` | `sites/sei/caixa-editor.js` |

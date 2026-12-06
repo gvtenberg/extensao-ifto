@@ -3,7 +3,7 @@
 // do cadastro do Instrumento de Cobrança (pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura).
 // sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
 globalThis.ExtensaoIFTO.sicafNotas = {
-  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, opcoes, comIc, guardarPacote, escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, opcoes, comIc, guardarPacote, escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
     const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
@@ -47,6 +47,11 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         console.warn('Extensão IFTO: não consegui ler a nota', nota.sei || nota.id, '-', erro && erro.message)
       }
       const resultado = regras.conferirNota(texto, nota.ateste, { naoLeu })
+      // v0.49.0 (spec ateste-nao-confiavel, etapa 2): a nota de empenho no processo (a janela mostra o aviso e o campo).
+      let empenhoDados = null
+      if (!naoLeu) {
+        try { empenhoDados = await irmas.empenho.procurar(nota, texto) } catch (erro) { log.erro('não procurei a nota de empenho', nota.numeroIc || nota.numero || '?', erro) }
+      }
       // v0.49.0 (spec ateste-valores, V2–V4): conta de cada item da nota e soma contra o valor; vermelho, nunca bloqueia.
       if (!naoLeu && texto) {
         try {
@@ -55,7 +60,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
           if (resumo.length) log('nota', nota.numeroIc || nota.numero || '?', resumo.join(' | '))
         } catch (erro) { log.erro('não conferi as contas da nota', nota.numeroIc || nota.numero || '?', erro) }
       }
-      return { ...nota, ...resultado, cnpjEscolhido: resultado.cnpj }
+      return { ...nota, ...resultado, texto, empenhoDados, cnpjEscolhido: resultado.cnpj }
     }
 
     // v0.49.0 (spec ateste-valores): produtos da tabela da nota (mesma leitura do PDF já guardada) e as contas deles.
@@ -362,6 +367,10 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         partes.push(criar('p', { className: 'detalhe', textContent: 'CNPJ: ' + regras.formatarCnpj(nota.cnpj) }))
       }
       for (const aviso of nota.avisos) partes.push(criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
+      // v0.49.0 (spec ateste-nao-confiavel, D3b, D4): nota de empenho não achada (campo do número SEI) ou dois empenhos (escolha).
+      if (nota.empenhoDados) {
+        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => {}))
+      }
       if (nota.cnpj && cnpjsComSicaf.has(nota.cnpj)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
       if (nota.cnpj && raizesComConsulta.has(regras.raizDoCnpj(nota.cnpj))) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem a Consulta do Simples Nacional neste trecho do processo.' }))
       cartao.append(...partes)

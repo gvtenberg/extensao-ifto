@@ -107,6 +107,9 @@
   // processo (lerAteste, textoDoDocumento, comPastasAnteriores) é criada mais abaixo: vai embrulhada.
   partes.cnpj = ExtensaoIFTO.sicafCnpj.criar({ regras, janela, unidade, criar, opcoes: () => opcoes, partes, oQueDos, lerAteste: doc => lerAteste(doc), textoDoDocumento: doc => textoDoDocumento(doc), comPastasAnteriores: lida => comPastasAnteriores(lida), arvoreDoTrecho, jaNoProcesso })
 
+  // v0.49.0 (spec ateste-nao-confiavel, etapa 2): a nota de empenho (PDF) da nota fiscal, achada pelo nome na árvore.
+  partes.empenho = ExtensaoIFTO.notaEmpenhoArvore.criar({ notaEmpenho: ExtensaoIFTO.notaEmpenho, textoDoDocumento: doc => textoDoDocumento(doc), arvoreDoTrecho, comPastasAnteriores: lida => comPastasAnteriores(lida), criar })
+
   // v0.44.0 (spec juntar-pedir-ao-fundo): envio de comum/recado-fundo.js; a falha continua chegando como null.
   const pedirAoFundo = ExtensaoIFTO.recadoFundo.pedirOuNada
 
@@ -297,7 +300,7 @@
   quadroArvore.addEventListener('load', atualizarDepois)
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 1): notas sem SICAF e preparo do Instrumento de Cobrança em sicaf-notas.js.
-  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
+  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
 
   navegador.storage.onChanged.addListener(async (mudancas, area) => {
     if (area !== 'local' || !mudancas.configuracoes) return

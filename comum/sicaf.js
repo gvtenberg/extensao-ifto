@@ -641,7 +641,8 @@
     const procuradas = palavras(nome)
     if (!procuradas.length) return true
     const doTexto = new Set(normalizar(texto).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(Boolean))
-    const achadas = procuradas.filter(palavra => [...doTexto].some(outra => outra === palavra || (palavra.length >= 3 && outra.startsWith(palavra)) || (outra.length >= 3 && palavra.startsWith(outra))))
+    // v0.49.0 (spec ateste-nao-confiavel): palavraParecida também aceita letra esquecida na digitação ("ASSOCIAO").
+    const achadas = procuradas.filter(palavra => [...doTexto].some(outra => outra === palavra || (palavra.length >= 3 && outra.length >= 3 && palavraParecida(outra, palavra))))
     return achadas.length / procuradas.length >= 0.6
   }
 
@@ -1110,7 +1111,7 @@
   const api = {
     LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj,
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
-    normalizar, nomesParecidos,
+    normalizar, nomesParecidos, nomeNoTexto,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
     tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, situacaoDoProcesso, textoDoAviso, textoDaBusca,
     cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,

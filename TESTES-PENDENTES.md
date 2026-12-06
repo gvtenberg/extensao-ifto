@@ -1437,3 +1437,13 @@ E: A janela mostra em vermelho "Item 2: … = R$ …, mas a nota diz R$ …" ou 
 ### T530 – Conta errada na janela do Instrumento de Cobrança
 F: Com a nota do T529 (ateste de material), inclua o Instrumento de Cobrança e abra o cadastro no Contratos.gov.br.
 E: O resumo do preenchimento traz o mesmo aviso em vermelho ("Nota fiscal: Item 2: …"); o item não é preenchido, como antes, e nada é bloqueado.
+
+## Nota de empenho como verdade (v0.49.0)
+
+### T531 – Nota de empenho achada no processo, ou aviso com o campo do número SEI
+F: Num processo com a nota de empenho (PDF do SIAFI) na árvore, com o número do empenho no nome (ex.: "Empenho 2026NE18"), clique em "Buscar" das notas. Depois faça o mesmo num processo sem a nota de empenho.
+E: Com o PDF no processo, nenhum aviso de empenho. Sem ele, a nota mostra em amarelo "Não encontrei a nota de empenho no processo." e o campo "Número SEI da nota de empenho" com "Usar". Número de outro processo: "Não encontrei este documento no processo."; documento que não é empenho: "Este documento não é uma nota de empenho."; dá para continuar nos dois casos.
+
+### T532 – CNPJ conferido com a nota de empenho
+F: Com a nota de empenho no processo, selecione o CNPJ da empresa no ateste ou na nota (botão ao lado da seleção).
+E: A janela do CNPJ mostra "CNPJ conferido com a nota de empenho." quando o CNPJ é o do PDF do empenho, ou "CNPJ diferente da nota de empenho (…)." em vermelho quando não é.

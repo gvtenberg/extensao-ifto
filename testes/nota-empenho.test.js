@@ -149,3 +149,44 @@ for (const real of REAIS) {
     assert.ok(e.empresa.length > 5)
   })
 }
+
+// ---------- Etapa 2: achar a nota de empenho na árvore ----------
+test('nota de empenho: números a procurar (nota fiscal e ateste, sem repetir, no formato curto)', () => {
+  const nota = notaFiscal('05.929.934/0001-26', 'EMPRESA LTDA', '1.000,00', '2026NE000018')
+  assert.deepEqual(ne.numerosParaProcurar(nota, { empenhos: ['2026NE18'], empenhoDasNotas: [], notas: [], seis: [] }, {}), ['2026NE18'])
+  // D3b: nota e ateste citam empenhos diferentes: os dois são procurados.
+  assert.deepEqual(ne.numerosParaProcurar(nota, { empenhos: ['2026NE19'], empenhoDasNotas: [], notas: [], seis: [] }, {}), ['2026NE18', '2026NE19'])
+  assert.deepEqual(ne.numerosParaProcurar('', null, {}), [])
+})
+
+test('nota de empenho: documentos da árvore pelo número no nome (2026NE18, 2026NE000018, 2026 NE 18) e por número SEI', () => {
+  const docs = [
+    { id: '1', rotulo: 'Nota de Empenho 2026NE000018 (3400001)' },
+    { id: '2', rotulo: 'Empenho 2026 NE 18 reforço (3400002)' },
+    { id: '3', rotulo: 'Empenho 2026NE19 (3400003)' },
+    { id: '4', rotulo: 'Ateste (3400004)' }
+  ]
+  assert.deepEqual(ne.documentosDoEmpenho(docs, '2026NE18').map(doc => doc.id), ['1', '2'])
+  assert.deepEqual(ne.documentosDoEmpenho(docs, '2026NE000019').map(doc => doc.id), ['3'])
+  assert.deepEqual(ne.documentosDoEmpenho(docs, '2026NE77'), [])
+  assert.equal(ne.documentoPeloNumeroSei(docs, '3400003').id, '3')
+  assert.equal(ne.documentoPeloNumeroSei(docs, '99'), null)
+  assert.equal(ne.documentoPeloNumeroSei(docs, '3499999'), null)
+})
+
+test('nota de empenho: dois empenhos (D3b): o que confere com o CNPJ e o valor vem primeiro', () => {
+  const nota = notaFiscal('34.386.298/0001-31', 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', '24.000,00')
+  const certo = ne.lerNotaEmpenho(pdfNe({ numero: '103' }))
+  const trocado = ne.lerNotaEmpenho(pdfNe({ numero: '104', cnpj: '05.929.934/0001-26', nome: 'OUTRA EMPRESA LTDA', valor: '500,00', total: '500,00' }))
+  const ordem = ne.ordenarPorConferencia([trocado, certo], { texto: nota })
+  assert.deepEqual(ordem.map(item => item.empenho.numero), ['2026NE103', '2026NE104'])
+  assert.deepEqual(ordem.map(item => [item.cnpjCerto, item.valorCerto, item.pontos]), [[true, true, 3], [false, false, 0]])
+  // Empate: fica a ordem em que foram achados (a da nota fiscal vem antes).
+  assert.deepEqual(ne.ordenarPorConferencia([trocado, certo], { texto: '' }).map(item => item.empenho.numero), ['2026NE104', '2026NE103'])
+})
+
+test('nota de empenho: nome da empresa com erro de digitação no PDF da nota fiscal ainda confere', () => {
+  const e = ne.lerNotaEmpenho(pdfNe({ nome: 'ASSOCIACAO BRASILEIRA DE EXEMPLO' }))
+  const nota = notaFiscal('34.386.298/0001-31', 'ASSOCIAO BRASILEIRA DE EXEMPLO', '1.000,00')
+  assert.deepEqual(ne.conferirComEmpenho(e, { texto: nota }).avisos.filter(aviso => /Empresa/.test(aviso.texto)), [])
+})

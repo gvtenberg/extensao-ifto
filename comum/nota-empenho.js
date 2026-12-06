@@ -4,24 +4,12 @@
 (function (raiz) {
   const noNode = typeof module !== 'undefined' && module.exports
   const sicaf = noNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
-  const { cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, normalizar, empenhosDoTexto, valorTotalDoTexto } = sicaf
+  const folha = noNode ? require('./folha-encaminhamento.js') : raiz.ExtensaoIFTO.folhaEncaminhamento
+  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto } = sicaf
 
   // D8: material = 339030 e 449052; qualquer outra natureza é serviço.
   const NATUREZAS_DE_MATERIAL = ['339030', '449052']
   const VALOR = '(?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2}'
-
-  // O nome da empresa aparece no texto da nota? Procura um trecho com o mesmo tanto de palavras (e até 2 a mais)
-  // que o nome, igual a ele pelas mesmas regras do Sicaf (nomesParecidos: erro de digitação, nome cortado).
-  function nomeNaNota (nome, texto) {
-    const palavras = normalizar(nome).split(/[^A-Z0-9]+/).filter(Boolean)
-    const doTexto = normalizar(texto).split(/[^A-Z0-9]+/).filter(Boolean)
-    for (let inicio = 0; inicio < doTexto.length; inicio++) {
-      for (let tamanho = palavras.length; tamanho <= palavras.length + 2; tamanho++) {
-        if (nomesParecidos(nome, doTexto.slice(inicio, inicio + tamanho).join(' '))) return true
-      }
-    }
-    return false
-  }
 
   // "1.234,56" → 123456 (centavos).
   const emCentavos = valor => Number(String(valor || '').replace(/\./g, '').replace(',', ''))
@@ -85,6 +73,35 @@
     }, null)
   }
 
+  // D3: os empenhos a procurar na árvore, no formato "2026NE18": o da nota fiscal (vale mais, D2) e o do ateste, sem repetir.
+  // Dois números diferentes (D3b): os dois PDFs são lidos.
+  function numerosParaProcurar (texto, ateste, nota = {}) {
+    const lista = [...(notaSemTexto(texto) ? [] : empenhosDoTexto(texto)), empenhoDaNota(ateste, nota)]
+    return [...new Set(lista.map(numero => folha.empenhoCurto(numero)).filter(Boolean))]
+  }
+
+  // D3: os documentos da árvore cujo nome tem o número do empenho (todos: versões e reforços, D5).
+  const documentosDoEmpenho = (documentos, numero) => (documentos || []).filter(doc => folha.empenhoCurto(doc.rotulo) === folha.empenhoCurto(numero))
+
+  // D4: o documento da árvore com o número SEI digitado (null = não está no processo).
+  function documentoPeloNumeroSei (documentos, texto) {
+    const sei = soDigitos(texto)
+    return sei.length < 6 ? null : (documentos || []).find(doc => numeroSei(doc.rotulo) === sei) || null
+  }
+
+  // D3b: de vários empenhos lidos, o que mais confere com a nota fiscal e o ateste: CNPJ igual (2 pontos) e valor da nota
+  // dentro do valor do empenho (1 ponto). Devolve do que mais confere ao que menos, com os motivos.
+  function ordenarPorConferencia (empenhos, { texto = '', ateste = null } = {}) {
+    const cnpjs = [...(notaSemTexto(texto) ? [] : cnpjsDaNota(texto)), ...(ateste && ateste.cnpj ? [ateste.cnpj] : [])]
+    const total = notaSemTexto(texto) ? '' : valorTotalDoTexto(texto)
+    const valor = total ? emCentavos(total) : 0
+    return (empenhos || []).map((empenho, posicao) => {
+      const cnpjCerto = Boolean(empenho.cnpj) && cnpjs.includes(empenho.cnpj)
+      const valorCerto = Boolean(valor) && valor <= empenho.valorCentavos
+      return { empenho, cnpjCerto, valorCerto, pontos: (cnpjCerto ? 2 : 0) + (valorCerto ? 1 : 0), posicao }
+    }).sort((a, b) => b.pontos - a.pontos || a.posicao - b.posicao)
+  }
+
   // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
   // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
   function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '' } = {}) {
@@ -100,7 +117,7 @@
       const daNota = cnpjsDaNota(texto)[0] || ''
       if (daNota && empenho.cnpj && daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
       else if (daNota && empenho.cnpj) cnpjConferido = true
-      if ((!daNota || daNota === empenho.cnpj) && empenho.empresa && !nomeNaNota(empenho.empresa, texto)) amarelo('Empresa diferente da nota de empenho.')
+      if ((!daNota || daNota === empenho.cnpj) && empenho.empresa && !nomeNoTexto(empenho.empresa, texto)) amarelo('Empresa diferente da nota de empenho.')
       const daNotaEmpenhos = empenhosDoTexto(texto)
       if (daNotaEmpenhos.length && !daNotaEmpenhos.includes(empenho.numero)) vermelho(`Empenho diferente: nota ${daNotaEmpenhos[0]}, nota de empenho ${empenho.numero}.`)
     }
@@ -126,7 +143,7 @@
     return { avisos, cnpjConferido }
   }
 
-  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho }
+  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho, numerosParaProcurar, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)
