@@ -1,6 +1,6 @@
 # Browser tests: what is left to fix (round of 06/12/2026)
 
-**Sections**: Status · Possible extension bugs · Tests that need a fix in the test · Cards out of date · Files still missing · Manual only
+**Sections**: Status · Possible extension bugs · Tests that need a fix in the test · Files still missing · Manual only
 
 State after the round that wrote about 120 new browser tests (7 + 4 agents, branch `testes/navegador-final`). Totals and test files: `docs/testes-automaticos.md`. Rule: a test is "automated" only when its `test('…')` name cites `Txxx –`; "parte do Txxx" does not count.
 
@@ -29,10 +29,6 @@ Weak or partial (cover only part of the card's E: line; the name has "parte do" 
 - Diagnostic and others: T386 (only b and c), T524, T525, T526, T540, T530, T537, T539 (only one side).
 - Scenario built in the test instead of a real file: T420, T430 (substitute PDFs), T511 (temporary ateste), T513 (boleto renamed to "Fatura"), T529, T530 and T535 (synthetic PDFs), T439 (OB 3400572 simulated).
 - Run in Chromium, not in the user's Chrome: T472, T473.
-
-## Cards out of date (fix the card, never the test)
-
-T31, T64, T85, T124, T141, T143, T156, T227, T236, T249 (ambiguous E:), T253, T296, T331, T400 and T401 (console text), T403, T420, T421, T430 (window text), T524, T526, T540. **T346**: the card says "Nota 3626 (3384844)" for process 23236.012601/2024-82, but that process has no note 3626 (the card is wrong or points to another process).
 
 ## Files still missing
 

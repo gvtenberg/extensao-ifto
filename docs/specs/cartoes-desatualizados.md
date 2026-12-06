@@ -33,8 +33,8 @@ Cards (list in `testes-automaticos-pendencias.md`, "Cards out of date"): T31, T6
 
 ## 6. Stages
 
-- [ ] Stage 1 – T31 to T236 (10 cards).
-- [ ] Stage 2 – T249 to T540 and T346; take the fixed cards off `testes-automaticos-pendencias.md`.
+- [x] Stage 1 – T31 to T236 (10 cards).
+- [x] Stage 2 – T249 to T540 and T346; take the fixed cards off `testes-automaticos-pendencias.md`.
 
 ## 7. Manual tests
 
