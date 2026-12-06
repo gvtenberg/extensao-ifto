@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.50.0–v0.50.1 (05/12/2026): `comum/instrumento-cobranca.js` split into `ic-contratos.js`, `ic-nota.js`, `ic-preencher.js` (only moving code; spec `dividir-instrumento-cobranca`).
 - v0.49.0 (05/12/2026): console messages in every feature (`comum/registro.js`, last 200 lines kept, check in `npm run conferir`); wrong item values in the ateste and invoice are warned (spec `ateste-valores`); empenho PDF as the truth for CNPJ, company, number and value (spec `ateste-nao-confiavel`, new `comum/nota-empenho.js`); `testar-navegador` picks its parallel count; Tipo Lista "Fornecimento de bens" suggested for material notes (D36). T523–T540.
 - v0.48.0 (05/12/2026): Ordens Bancárias: OB PDF dragged onto the tree gets type, name and the blank of the same NF; warning when dropped on a blank of another OB (spec `ordens-bancarias-arrastar`). T520–T522.
 - v0.44.0 (05/12/2026): `sites/sei/sicaf.js` split into 5 files; console helper and "Copiar diagnóstico"; one page → background sender; Ordens Bancárias "Reabrir e incluir", "Concluir e próximo", "Incluir todas"; tree and frame watching in one place. T484–T487.

@@ -945,8 +945,8 @@ test('instrumento de cobrança (v0.47.0): aviso de valor maior no resumo; ateste
   assert.deepEqual(ic.resumoDaNota({ ...nota, valor: '29430,00', maiorValor: '29.430,00' }, null).linhas.find(([nome]) => nome === 'Valor'), ['Valor', 'R$ 29.430,00'])
 })
 
-test('divisão (v0.50.0): as partes não repetem nome e a fachada junta todas', () => {
-  const partes = [require('../comum/ic-contratos.js'), require('../comum/ic-nota.js')]
+test('divisão (v0.50.1): as partes não repetem nome e a fachada junta todas', () => {
+  const partes = [require('../comum/ic-contratos.js'), require('../comum/ic-nota.js'), require('../comum/ic-preencher.js')]
   const nomes = partes.flatMap(parte => Object.keys(parte))
   assert.deepEqual(nomes.filter((nome, i) => nomes.indexOf(nome) !== i), [])
   for (const nome of nomes) assert.ok(nome in ic, nome)
