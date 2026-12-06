@@ -25,7 +25,7 @@
     {
       "matches": ["*://*.sistema.gov.br/*"],
       "run_at": "document_idle",
-      "js": ["comum/ajudas.js", "comum/configuracoes.js", "comum/impressao.js", "sites/impressao/paisagem.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/impressao.js", "sites/impressao/paisagem.js"]
     },
     {
       "matches": ["*://contratos.sistema.gov.br/meus-contratos/*/instrumento-cobranca/create*"],
@@ -50,7 +50,7 @@
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=procedimento_controlar*"],
       "run_at": "document_idle",
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/botao-blocos-internos.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/botao-blocos-internos.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
@@ -104,13 +104,13 @@
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "sites/sei/lista-assinaturas-teclas.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "sites/sei/lista-assinaturas-teclas.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/menu-copiar.js", "sites/sei/arvore-nomes.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/menu-copiar.js", "sites/sei/arvore-nomes.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=editor_montar*"],
@@ -127,18 +127,18 @@
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/janela-assinar.js", "sites/sei/assinar-conferir.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/janela-assinar.js", "sites/sei/assinar-conferir.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=arvore_visualizar*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/conferir-documento.js", "comum/dados-processo.js", "sites/sei/dados-processo.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/conferir-documento.js", "comum/dados-processo.js", "sites/sei/dados-processo.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=bloco_assinatura_listar*", "*://sei.ifto.edu.br/*controlador.php?acao=rel_bloco_protocolo_listar*"],
       "run_at": "document_idle",
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/janela-assinar.js", "sites/sei/bloco-assinatura.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/janela-assinar.js", "sites/sei/bloco-assinatura.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=documento_visualizar*"],
@@ -150,7 +150,7 @@
       "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=documento_receber*", "*://sei.ifto.edu.br/*controlador.php?acao=documento_gerar*", "*://sei.ifto.edu.br/*controlador.php?acao=procedimento_gerar*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/documento-externo.js", "sites/sei/documento-externo.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/documento-externo.js", "sites/sei/documento-externo.js"]
     },
     {
       "matches": [
@@ -159,13 +159,13 @@
       ],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/campo-senha.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/campo-senha.js"]
     },
     {
       "matches": ["*://sei.ifto.edu.br/*controlador.php?*acao=documento_assinar*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/ajudas.js", "comum/sei.js", "sites/sei/assinar-e-proximo.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "sites/sei/assinar-e-proximo.js"]
     }
   ],
   "web_accessible_resources": [

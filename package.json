@@ -13,7 +13,7 @@
     "empacotar-chrome": "node scripts/empacotar-chrome.js",
     "empacotar": "web-ext build --overwrite-dest --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md",
     "conferir-cores": "node scripts/conferir-cores.js --rigoroso",
-    "testar-navegador": "node --test --test-concurrency=4 --test-reporter=./testes/navegador/relatorio.js \"testes/navegador/**/*.navegador.js\"",
+    "testar-navegador": "node scripts/testar-navegador.js",
     "conferir-cartoes": "node scripts/conferir-cartoes.js"
   },
   "devDependencies": {
