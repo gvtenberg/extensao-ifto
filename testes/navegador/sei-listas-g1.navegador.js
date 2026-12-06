@@ -18,7 +18,7 @@ empacotar.montarPasta = destino => {
   m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
   fs.writeFileSync(arq, JSON.stringify(m))
 }
-const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, SALVOS } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra, abrirProcesso } = require('./pecas-grupo-c.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
@@ -63,15 +63,15 @@ async function sitesFalsos (r, s = {}) {
       if (!/consultarSituacaoFornecedor/i.test(url.pathname)) return rota.fulfill(pagina('<html><body>SICAF</body></html>'))
       const decodificado = decodeURIComponent(corpo).replace(/\+/g, ' ')
       if (pedido.method() === 'POST' && /abrirRelatorio/.test(decodificado)) {
-        const cnpj = s.ultimoCnpj || MATRIZ
-        return rota.fulfill({ status: 200, contentType: 'application/pdf', body: pdf(['Sistema de Cadastramento Unificado de Fornecedores - SICAF', 'Dados do Fornecedor', `CNPJ: ${cnpj} DUNS®: 1`, `Razão Social: ${NOME}`, 'Nome Fantasia:', 'Situação do Fornecedor: Credenciado']) })
+        const cnpj = s.cnpjPdf || s.ultimoCnpj || MATRIZ
+        return rota.fulfill({ status: 200, contentType: 'application/pdf', body: pdf(['Sistema de Cadastramento Unificado de Fornecedores - SICAF', 'Dados do Fornecedor', `CNPJ: ${cnpj} DUNS®: 1`, `Razão Social: ${s.nome || NOME}`, 'Nome Fantasia:', 'Situação do Fornecedor: Credenciado']) })
       }
       if (pedido.method() === 'POST') {
         const digitado = (decodificado.match(/cnpjPesquisa=([\d./-]+)/) || [])[1] || ''
         const numeros = digitado.replace(/\D/g, '')
         if (s.semSicaf.includes(numeros)) return rota.fulfill(pagina(limpar(textoSalvo(SICAF_VAZIO)).replace(/<\/body>/i, '<div class="ui-messages-error">Nenhum fornecedor encontrado para o CNPJ informado.</div></body>')))
         s.ultimoCnpj = digitado.length === 14 ? digitado : numeros.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
-        const html = textoSalvo(SICAF_RESULTADO).replace(/14\.159\.957\/0006-02 - HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\./g, `${s.ultimoCnpj} - ${NOME}`).replace(/14\.159\.957\/0006-02/g, s.ultimoCnpj)
+        const html = textoSalvo(SICAF_RESULTADO).replace(/14\.159\.957\/0006-02 - HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\./g, `${s.cnpjPdf || s.ultimoCnpj} - ${s.nome || NOME}`).replace(/14\.159\.957\/0006-02/g, s.cnpjPdf || s.ultimoCnpj)
         return rota.fulfill(pagina(comScript(limpar(html), SCRIPT_SICAF)))
       }
       return rota.fulfill(pagina(limpar(textoSalvo(SICAF_VAZIO))))
@@ -88,6 +88,15 @@ async function sitesFalsos (r, s = {}) {
   r.contexto.on('page', p => p.on('console', m => { if (/Extens[aã]o IFTO|extensão IFTO/i.test(m.text())) r.consola.push(m.text()) }))
   return s
 }
+
+// Marca a caixa da janela da extensão pelo texto (começa com).
+const marcarCaixa = (pag, nome) => pag.evaluate(nome => {
+  for (const q of [...document.querySelectorAll('[data-extensao-ifto="janela"]')].reverse()) {
+    const l = [...q.shadowRoot.querySelectorAll('label.escolha')].find(l => l.textContent.trim().startsWith(nome))
+    if (l) { if (!l.querySelector('input').checked) l.querySelector('input').click(); return true }
+  }
+  return false
+}, nome).then(ok => assert.ok(ok, 'caixa não encontrada: ' + nome))
 
 // Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (como em sei-sicaf.navegador.js).
 async function menuDoCnpj (r, texto) {
@@ -137,4 +146,78 @@ test('T349 – Filial sem SICAF: o cartão mostra o erro e "Buscar a matriz"; a 
     assert.ok(s.pedidos.filter(p => p.site === 'sicaf' && p.metodo === 'POST').length > sicafAntes)
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI sem confirmação')
   } finally { await r.fechar() }
+})
+
+// ---------- Processo de serviço da Telecomunicações Brasília (23236.003685/2025-44): nota 5971 com Sicaf e Consulta, sem Instrumento ----------
+const TELECOM = 'paginas-sei/SEI - 23236.003685_2025-44.html'
+const ATESTE_MODELO = 'paginas-sei/SEI-ateste-nota-servicos.html'
+const NOTA_5971 = 'notas-fiscais/5971_IF_PALMAS_TO.pdf'
+const SEM_TELECOM = faltam(TELECOM, ATESTE_MODELO, NOTA_5971)
+// Cópia do ateste de serviços com os dados da nota 5971 (apagada no fim).
+function atesteDaNota5971 () {
+  const copia = 'paginas-sei/ateste-g1-nota-5971.html'
+  const html = fs.readFileSync(path.join(SALVOS, ATESTE_MODELO), 'latin1')
+  const editado = [['VICENTE FILHO SOARES', 'TELECOMUNICACOES BRASILIA LTDA'], ['15.267.066/0001-10', '18.843.645/0001-51'], ['nota fiscal: 121', 'nota fiscal: 5971'], ['2026NE14', '2026NE18'], ['3.589,00', '1.708,00']].reduce((t, [de, para]) => t.split(de).join(para), html)
+  assert.notEqual(editado, html)
+  fs.writeFileSync(path.join(SALVOS, copia), editado, 'latin1')
+  return { copia, apagar: () => fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+}
+// Sem o Anexo do Instrumento de Cobrança da nota 5971 (o nome na árvore troca).
+// A Folha de Encaminhamento 296 também vira outro documento: a nota 5971 passa a ser a última, depois da última Folha.
+const SEM_IC_5971 = [['Anexo Instrumento de Cobrança NF nº 5971 (3409577)', 'Despacho Outro NF nº 5971 (3409577)'], ['Folha de Encaminhamento 296 (3409638)', 'Despacho 296 (3409638)']]
+const CONTRATO_TELECOM = { id: '9001', processo: '23236.003685/2025-44', tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '03/2025', cnpj: '18.843.645/0001-51', fornecedor: 'TELECOMUNICACOES BRASILIA LTDA' }
+const ARQUIVOS_5971 = ateste => ({ 'Nota fiscal nº 5971 Novembro/2026': NOTA_5971, 'Ateste Fatura Serviços 3406272': ateste })
+
+// PDFs de Sicaf e Consulta que já estão no processo (gravados na pasta de teste e apagados no fim).
+function pdfsDoProcesso () {
+  const dir = path.join(SALVOS, 'notas-fiscais')
+  const sicaf = 'notas-fiscais/g1-sicaf-telecom.pdf'
+  const consulta = 'notas-fiscais/g1-consulta-telecom.pdf'
+  fs.writeFileSync(path.join(SALVOS, sicaf), pdf(['Sistema de Cadastramento Unificado de Fornecedores - SICAF', 'Dados do Fornecedor', 'CNPJ: 18.843.645/0001-51 DUNS®: 1', 'Razão Social: TELECOMUNICACOES BRASILIA LTDA', 'Situação do Fornecedor: Credenciado']))
+  fs.writeFileSync(path.join(SALVOS, consulta), pdf(['Consulta Optantes', 'CNPJ: 18.843.645/0001-51', 'Nome empresarial: TELECOMUNICACOES BRASILIA LTDA', 'Situação no Simples Nacional: NÃO optante']))
+  assert.ok(fs.existsSync(dir))
+  return { sicaf, consulta, apagar: () => { for (const a of [sicaf, consulta]) fs.rmSync(path.join(SALVOS, a), { force: true }) } }
+}
+const comSicafEConsulta = (ateste, pdfs) => ({ ...ARQUIVOS_5971(ateste), 'Sicaf TELECOMUNICACOES BRASILIA LTDA (3409574)': pdfs.sicaf, 'Consulta Simples Nacional TELECOMUNICACOES BRASILIA LTDA (3409575)': pdfs.consulta })
+const OPCOES_5971 = { incluirSicaf: 'automatica', instrumentoCobranca: true, contratosIc: [CONTRATO_TELECOM], copiaSicaf: false, copiaConsulta: false }
+
+test('T335 – Processo com Sicaf e Consulta, sem Instrumento: marcar também "SICAF" busca de novo e oferece um Sicaf novo com o PDF de hoje; o antigo fica', { skip: SEM_PAGINAS || SEM_TELECOM }, async () => {
+  const ateste = atesteDaNota5971()
+  const pdfs = pdfsDoProcesso()
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, OPCOES_5971)
+    const s = await sitesFalsos(r, { cnpjPdf: '18.843.645/0001-51', nome: 'TELECOMUNICACOES BRASILIA LTDA' })
+    const pag = await abrirProcesso(r, TELECOM, { arquivos: comSicafEConsulta(ateste.copia, pdfs), trocas: SEM_IC_5971 })
+    await esperarBotao(pag, /– Buscar$/, 30000)
+    await clicarNaBarra(pag, /– Buscar$/)
+    let { janela, janelas } = await esperarJanela(pag, /Incluir no processo:/)
+    assert.ok(janela, comConsola(r, janelas))
+    const caixas = janela.caixas.map(c => [c.texto, c.marcada])
+    assert.deepEqual(caixas.slice(0, 2), [['SICAF', false], ['Simples Nacional', false]], 'Sicaf e Consulta já estão no processo: ' + JSON.stringify(caixas))
+    await marcarCaixa(pag, 'SICAF')
+    await pag.waitForTimeout(300)
+    const botao = (await janelasAbertas(pag)).flatMap(j => j.botoes).map(b => b.texto).find(b => /^Buscar /.test(b))
+    assert.match(botao, /SICAF/, 'o botão não mudou para buscar o SICAF: ' + botao)
+    await clicarNaJanela(pag, botao)
+    // O Instrumento de Cobrança continua marcado: a procura no Contratos.gov.br é pulada (o site é bloqueado no teste).
+    ;({ janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br|Será incluído:/, 60000))
+    assert.ok(janela, comConsola(r, janelas))
+    if (!/Será incluído:/.test(janela.texto)) {
+      await clicarNaJanela(pag, 'Pular o Contratos.gov.br')
+      ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000))
+    }
+    assert.ok(janela, comConsola(r, janelas))
+    // Buscou o SICAF de novo (só o SICAF: o Simples e o TCU não) e oferece o Sicaf novo com o PDF de hoje.
+    const pesquisa = s.pedidos.find(p => p.site === 'sicaf' && p.metodo === 'POST' && !/abrirRelatorio/.test(decodeURIComponent(p.corpo)))
+    assert.ok(pesquisa, 'o SICAF não foi buscado de novo')
+    assert.match(decodeURIComponent(pesquisa.corpo), /cnpjPesquisa=(18\.843\.645\/0001-51|18843645000151)/)
+    assert.ok(!s.pedidos.some(p => p.site === 'simples' || p.site === 'tcu'), 'buscou o Simples ou o TCU sem pedir')
+    assert.match(janela.texto, /PDF do SICAF obtido agora\./)
+    assert.ok(!/O Sicaf deste fornecedor já está no processo/.test(janela.texto), 'o Sicaf novo foi descartado: ' + janela.texto)
+    assert.match(janela.texto, /Será incluído:.*Sicaf TELECOMUNICACOES BRASILIA LTDA \(com o PDF\)/)
+    assert.ok(janela.botoes.some(b => /^Incluir no processo/.test(b.texto) && !b.apagado), JSON.stringify(janela.botoes))
+    // O Sicaf antigo continua: nada é apagado nem gravado antes de a pessoa confirmar.
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI sem confirmação')
+  } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
 })
