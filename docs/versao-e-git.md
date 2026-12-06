@@ -18,6 +18,7 @@ Detail of `AGENTS.md`, "Version and git" (moved here on 03/12/2026 to keep `AGEN
 
 - **No push and no pull request unless the user asks** (03/12/2026, user; this project only, wins over `programacao.md`, "Pull requests", and over any command text): commits stay on the local branch until the user has tested locally with `npm run rodar-sei` and asks. The user then asks for the merge separately.
 - **Check master first** (03/12/2026, after a published number was reused): before the first commit of a round or a fix, `git fetch origin` and `git show origin/master:manifest.json`; if master already has the branch's number (round merged), start a new round (`rodada/v<next>`) at once.
+- **Local `master` = `origin/master`** (06/12/2026, user): it only gets `git pull --ff-only`; never merge into it locally. If the user asks for a merge into local master, warn first and offer the pull request. Git hooks `pre-commit`, `pre-merge-commit`, `pre-push` in `.git/hooks` block it (not versioned: recreate on a new clone; undo = delete the file).
 - **Never commit on `master`** nor push to it (25/11/2026, user): branch + pull request, flow in `programacao.md`, "Pull requests" (its `main` is `master` here). **A merge with a new version makes Mozilla sign and update everybody's extension:** say so when asking for the merge; the user tests before it with `npm run rodar-sei`.
 
 ## Rounds and commits
