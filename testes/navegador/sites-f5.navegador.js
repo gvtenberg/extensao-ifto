@@ -88,3 +88,17 @@ test('T443 – Notas e arquivos arrastados em lista simples: um embaixo do outro
     assert.ok(semMoldura(arquivos) && umEmbaixoDoOutro(arquivos), 'lista dos arquivos: ' + JSON.stringify(arquivos))
   } finally { await r.fechar() }
 })
+
+// T472: roda no Chromium do Playwright (o mesmo motor do Chrome), não no Chrome do usuário.
+test('T472 – Nota fiscal em PDF lida no Chromium: a janela das notas não mostra "Não consegui ler a nota" (CNPJ e valor conferidos)', { skip: faltam(DUAS_FATURAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: { 'Ateste Fatura Serviços 3388648': 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html', 'Fatura nº 2094': 'notas-fiscais/Fatura_2094.pdf', 'Fatura nº 2126': 'notas-fiscais/Fatura_2126.pdf' } })
+    await esperar(pagina, async () => (await botoesDaBarra(pagina)).some(b => /– Buscar$/.test(b)), 80)
+    await clicarNaBarra(pagina, /– Buscar$/)
+    const j = await esperarJanela(pagina, j => /Nota 2094/.test(j.texto) && /Nota 2126/.test(j.texto), 80)
+    assert.ok(j, comConsola(r, 'janela das notas'))
+    assert.ok(!/Não consegui ler a nota/.test(j.texto), 'a nota não foi lida: ' + j.texto.slice(-600))
+    assert.ok(r.consola.some(l => /PDF lido: \d+ caracteres/.test(l)), comConsola(r, 'sem linha de PDF lido'))
+  } finally { await r.fechar() }
+})
