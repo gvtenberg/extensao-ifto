@@ -4,6 +4,7 @@
 // v0.26.5: cabeçalho e rodapé (unidades do Campus Palmas), com "Corrigir cabeçalho", "Corrigir rodapé" e "Guardar este
 // cabeçalho como padrão da unidade". v0.43.0: linhas em branco do cabeçalho saem sozinhas, com "Desfazer". v0.33.0: Capa de Processo ("Corrigir a capa"). Nunca salva: a pessoa confere e clica em Salvar.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Conferir documento') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
@@ -247,8 +248,8 @@
   async function tirarVazias () {
     if (!opcoes.conferirCabecalho || !regras.ehUnidadePalmas(sigla)) return
     const tirado = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
-    if (!tirado || !tirado.ok) { console.log('Extensão IFTO: não consegui tirar as linhas em branco do cabeçalho:', tirado && tirado.erro); return }
-    console.log('Extensão IFTO: linhas em branco tiradas do cabeçalho:', tirado.tiradas)
+    if (!tirado || !tirado.ok) { log('não consegui tirar as linhas em branco do cabeçalho:', tirado && tirado.erro); return }
+    log('linhas em branco tiradas do cabeçalho:', tirado.tiradas)
     if (!tirado.tiradas) return
     const frase = tirado.tiradas === 1 ? 'A extensão tirou 1 linha em branco do cabeçalho.' : `A extensão tirou ${tirado.tiradas} linhas em branco do cabeçalho.`
     const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.', 'Desfazer remoção de linhas em branco no cabeçalho')
@@ -257,7 +258,7 @@
       caixa.botao.disabled = true
       caixa.botao.textContent = 'Desfazendo…'
       const desfeito = await caixaEditor.pedirAoFundo('cabecalhoDesfazerVazias', { secao: tirado.secao, antes: tirado.antes, depois: tirado.depois })
-      console.log('Extensão IFTO: desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
+      log('desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
       if (!desfeito || !desfeito.ok) return caixa.mostrar('erro', 'Não consegui desfazer. ' + ((desfeito && desfeito.erro) || ''))
       caixa.mostrar('ok', 'Linhas em branco do cabeçalho de volta. Clique em Salvar no editor para guardar assim.')
     })

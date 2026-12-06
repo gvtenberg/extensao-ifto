@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stage 1 done (v0.44.0, T485); stages 2–5 coded in round v0.49.0 (T523–T527); open: add `comum/registro.js` to the `manifest.json` content-script groups that lack it, then switch the files marked "comum/registro.js ainda não está neste grupo" from `console.*` to `registro.criar`
+- **Status:** done (stage 1 in v0.44.0, T485; stages 2–5 in v0.49.0, T523–T527; the 20 page files that still used `console.*` moved to `registro.criar` in v0.49.0, T540). `editor-*`, `ic-pagina.js` and `titulo-vertical.js` run in world MAIN and keep `console.*` (review 05/12/2026)
 - **Requested on:** 03/12/2026 (planned 05/12/2026) · **Deadline or priority:** urgent
 - **Planned version:** stage 1 = 0.44.0 (with the cleanups, `rodada/v0.44.0`); stages 2–5 = 0.45.0 (own round `rodada/v0.45.0`, after v0.44.0 is merged; user, 05/12/2026). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; then round v0.45.0 (user, 05/12/2026): `mensagens-console` stages 2–5, after v0.44.0 is merged. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
 

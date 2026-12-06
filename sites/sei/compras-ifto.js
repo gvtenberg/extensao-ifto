@@ -2,6 +2,7 @@
 // barra mostra "N peças do Compras IFTO"; cada peça abre a janela de confirmação (processo, NUP, tipo do
 // documento, nível de acesso, prévia). Nunca assina (D1).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Compras') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
@@ -267,14 +268,14 @@
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')
-    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
+    if (andamento.cancelada) return log('inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
     await navegador.storage.local.set({ comprasCriados: regras.lembrarCriado(comprasCriados, { idProcesso: lida.idProcesso, idTipo: tipo.id, data: hoje }) })
     const nome = criado.rotulo || `${tipo.nome} (novo)`
     const terminar = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
     // v0.43.0 (usuário, 04/12/2026: todo documento que a extensão inclui no SEI abre à direita): abre o criado.
     const abrirCriado = () => {
-      console.log('Extensão IFTO: Compras: abrir o documento criado:', criado.idDocumento || '(sem número; só recarrego a árvore)')
-      if (criado.idDocumento) seiPedidos.abrirDepoisDeAnexar(criado.idDocumento).catch(erro => console.warn('Extensão IFTO: Compras: não abri o documento criado:', erro && erro.message))
+      log('abrir o documento criado:', criado.idDocumento || '(sem número; só recarrego a árvore)')
+      if (criado.idDocumento) seiPedidos.abrirDepoisDeAnexar(criado.idDocumento).catch(erro => log.erro('não abri o documento criado:', erro && erro.message))
       else seiPedidos.recarregarArvore()
     }
     const aMao = 'Abra o documento na árvore, clique em "Editar Conteúdo", cole o texto (use "Copiar para o SEI" no Compras IFTO) e salve. A peça continua na lista.'
@@ -292,7 +293,7 @@
     } catch (erro) {
       resultado = { ok: false, erro: erro.message }
     }
-    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa no editor.')
+    if (andamento.cancelada) return log('inclusão cancelada pela pessoa no editor.')
     const sobreOEditor = resultado.editor ? criar('p', { className: 'apoio', textContent: `Editor do SEI: ${resultado.editor}; seções: ${(resultado.secoes || []).join(', ') || '—'}${resultado.corpo ? '; texto posto em: ' + resultado.corpo : ''}.` }) : null
     if (!resultado.ok) {
       terminar([

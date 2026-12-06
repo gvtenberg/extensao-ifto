@@ -3,6 +3,7 @@
 // mudança já marcada; o clique numa linha leva o editor até ela; quem desmarca mantém aquela parte. Abre só pelo
 // clique da pessoa (janela da extensão nunca abre sozinha, 26/11/2026). Sem fundo escuro: a página continua rolando.
 (function (raiz) {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Painel de revisão') // v0.49.0 (spec mensagens-console)
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4): o quadro (topo, IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js.
   const ESTILO = `
     /* v0.43.0 (usuário, 04/12/2026): à direita, como todas as janelas; altura fixa (o lugar livre é procurado pelo alto). */
@@ -85,7 +86,7 @@
       try {
         await aoConfirmar(ids)
       } catch (erro) {
-        console.warn('Extensão IFTO: painel de revisão: não consegui mudar o texto:', erro.message); mostrar('erro', 'Não consegui mudar o texto. Nada foi salvo. Atualize a página (F5) e tente de novo.')
+        log.erro('painel de revisão: não consegui mudar o texto:', erro.message); mostrar('erro', 'Não consegui mudar o texto. Nada foi salvo. Atualize a página (F5) e tente de novo.')
         botao.disabled = false
       }
     })

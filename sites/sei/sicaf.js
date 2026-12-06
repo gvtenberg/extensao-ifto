@@ -8,6 +8,7 @@
 // juntos; Sicaf e Consulta com os PDFs e Anexo em branco. "Sempre ligada" (equipe de licitação): só o botão
 // "Incluir SICAF", que inclui só o Sicaf. Pedido "quais": 'tudo' (CGOC), 'sicaf' ou 'simples'.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('SICAF no SEI') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
@@ -66,7 +67,7 @@
     responder({ recebido: true })
     // v0.43.2 (usuário, 04/12/2026): sem processo aberto nesta unidade, nada a incluir (menu do botão direito).
     if (!ExtensaoIFTO.sei.processoAbertoNaPagina(document)) {
-      console.log('Extensão IFTO: CNPJ escolhido, mas não há processo aberto nesta unidade nesta página; a janela não abre.')
+      log('CNPJ escolhido, mas não há processo aberto nesta unidade nesta página; a janela não abre.')
       janela.mensagemRapida('Abra um processo aberto na sua unidade.')
       return
     }
@@ -169,7 +170,7 @@
     if (doc.link) return doc
     const lida = seiPedidos.arvoreAberta()
     const pasta = Number(String(doc.pasta || '').replace('PASTA', '')) || null
-    console.warn('Extensão IFTO: documento sem o endereço do arquivo na árvore; abrindo a pasta dele.', { documento: doc.rotulo, pasta: doc.pasta || 'nenhuma' })
+    log.erro('documento sem o endereço do arquivo na árvore; abrindo a pasta dele.', { documento: doc.rotulo, pasta: doc.pasta || 'nenhuma' })
     if (!lida) return doc
     const aberta = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida, pasta)
     const achado = aberta.documentos.find(outro => outro.id === doc.id && outro.link)
@@ -180,7 +181,7 @@
   const textoDoDocumento = doc => leituraDoDocumento(doc).then(leitura => leitura.texto)
   // CNPJs dentro do PDF do Sicaf ou da Consulta; null quando não abriu (aviso na janela).
   const cnpjsDoDocumento = doc => textoDoDocumento(doc).then(regras.acharCnpjs, erro => {
-    console.warn('Extensão IFTO: não consegui ler', doc.rotulo, '-', erro && erro.message)
+    log.erro('não consegui ler', doc.rotulo, '-', erro && erro.message)
     return null
   })
 
@@ -196,7 +197,7 @@
     const chave = lida.idProcesso + ':' + lida.documentos.map(doc => doc.id).join(',')
     if (!ultimaCompleta || ultimaCompleta.chave !== chave) {
       ultimaCompleta = { chave, leitura: ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).then(completa => completa.documentos) }
-      ultimaCompleta.leitura.catch(erro => { console.warn('[extensão IFTO] Não consegui abrir as pastas da árvore:', erro && erro.message); ultimaCompleta = null })
+      ultimaCompleta.leitura.catch(erro => { log.erro('Não consegui abrir as pastas da árvore:', erro && erro.message); ultimaCompleta = null })
     }
     try { return { ...lida, documentos: await ultimaCompleta.leitura } } catch (erro) { return lida }
   }

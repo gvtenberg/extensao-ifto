@@ -2,6 +2,7 @@
 // "Corrigir a numeração" aparece só quando um item de edital (nível 2, 3 ou 4) está com o texto empurrado para
 // a linha de baixo por um número longo ("10.10."). Nada muda sem o clique; a pessoa confere e clica em Salvar.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Numeração do edital') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
@@ -22,7 +23,7 @@
     if (corrigindo) return
     if (!quebrados) { if (caixa) { caixa.remover(); caixa = null } return }
     if (caixa && caixa.item.isConnected) { caixa.corpo.querySelector('p').textContent = texto(quebrados); return }
-    console.log('Extensão IFTO: itens do edital com o número longo:', quebrados)
+    log('itens do edital com o número longo:', quebrados)
     const esta = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir espaço dos números longos')
     caixa = esta
     esta.botao.addEventListener('click', async () => {
@@ -33,11 +34,11 @@
       caixa = null
       corrigindo = false
       if (!resultado || !resultado.ok) {
-        console.log('Extensão IFTO: numeração do edital não corrigida:', (resultado && resultado.erro) || 'sem resposta')
+        log('numeração do edital não corrigida:', (resultado && resultado.erro) || 'sem resposta')
         esta.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
         return
       }
-      console.log('Extensão IFTO: numeração do edital corrigida; itens ainda quebrados:', resultado.quebrados)
+      log('numeração do edital corrigida; itens ainda quebrados:', resultado.quebrados)
       esta.mostrar('ok', 'Números longos corrigidos; os outros ficaram iguais. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.')
     })
   }

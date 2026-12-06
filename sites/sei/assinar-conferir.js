@@ -3,6 +3,7 @@
 // errado (v0.26.9: ou a data errada) pergunta "Assinar mesmo assim?". "Não" abre o editor (o aviso aparece lá). Se o documento não puder
 // ser lido (SEI lento, quadro ainda carregando), o SEI assina normalmente: a conferência nunca trava a assinatura.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Assinatura') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const { configuracoes, conferirDocumento: regras, janelaAssinar } = globalThis.ExtensaoIFTO
@@ -56,7 +57,7 @@
     // v0.26.4: a lista de assinaturas ("Assinar e próximo") deixa de esperar por esta assinatura.
     try { window.top.postMessage({ extensaoIfto: 'assinar-recusado' }, location.origin) } catch (erro) { /* sem a lista aberta: ninguém espera por este aviso */ }
     // v0.43.2: o × e o Esc só fecham a pergunta; o editor abre só com "Não, corrigir antes".
-    console.log('Extensão IFTO: assinatura parada antes do SEI (' + (resposta === 'nao' ? '"Não, corrigir antes": abro o editor' : 'pergunta fechada') + ').')
+    log('assinatura parada antes do SEI (' + (resposta === 'nao' ? '"Não, corrigir antes": abro o editor' : 'pergunta fechada') + ').')
     if (resposta !== 'nao') return
     const editar = document.querySelector('a[onclick*="editarConteudo"]')
     if (editar) editar.click()

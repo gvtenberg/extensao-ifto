@@ -1475,3 +1475,7 @@ E: A janela mostra "empresa/empenho diferente entre a nota de empenho e o ateste
 ### T539 – Tipo Lista sugerido para nota de material
 F: Num processo com "Ateste Fatura Materiais" e nenhum contrato salvo, clique em "Instrumento de Cobrança" e abra a lista de contratos; espere mais de 10 minutos (ou abra o contrato na lista sem o empenho) e entre na tela de cadastro de um contrato para salvá-lo no processo.
 E: A caixa "Salvar este contrato?" já vem com "FORNECIMENTO DE BENS" em Tipo Lista; dá para trocar. Numa nota que não é de material, o campo vem em "Escolha…".
+
+### T540 – Diagnóstico: as outras telas (v0.49.0)
+F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Use o SICAF no SEI (clique num CNPJ), o Instrumento de Cobrança (abrir o cadastro no Contratos.gov.br) e arrastar um arquivo para a árvore. Clique no ícone da extensão > "Copiar diagnóstico" e cole num bloco de notas.
+E: O texto traz a versão e o navegador e linhas com hora e site dessas telas (ex.: "Instrumento de Cobrança: …", "Arrastar arquivos: …"); sem senhas nem CPF. As telas funcionam como antes.

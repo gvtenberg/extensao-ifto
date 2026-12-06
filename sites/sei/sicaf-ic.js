@@ -4,6 +4,7 @@
 // (opcoes, janelaDoResultado) vem como função; partes.notas é lida só na hora da chamada.
 globalThis.ExtensaoIFTO.sicafIc = {
   criar ({ regras, seiPedidos, janela, regrasIc, navegador, criar, opcoes, partes, pedirAoFundo, linkDoPdf, janelaDoResultado, textoDoDocumento, arvoreDoTrecho }) {
+    const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
     // ---------- Instrumento de Cobrança já cadastrado (v0.40.0, spec instrumento-cobranca, etapa 2) ----------
     // v0.40.0 (spec instrumento-cobranca, etapa 2): a busca do Instrumento de Cobrança no Contratos.gov.br espera
     // o resultado aqui.
@@ -43,7 +44,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
             // um contrato: procura pelo CNPJ (escolher o contrato), como as de serviço.
             const tipoProcesso = (seiPedidos.arvoreAberta() || {}).tipoProcesso || ''
             const deContrato = regras.processoDeContrato(tipoProcesso)
-            if (nota.ateste && nota.ateste.material) console.log('Extensão IFTO: Instrumento de Cobrança: nota de material', nota.numeroIc || nota.numero, '· tipo do processo:', tipoProcesso || '(não li)', deContrato ? '→ é de contrato: procuro pelo CNPJ, não pelo empenho' : '→ procuro pelo empenho')
+            if (nota.ateste && nota.ateste.material) log('nota de material', nota.numeroIc || nota.numero, '· tipo do processo:', tipoProcesso || '(não li)', deContrato ? '→ é de contrato: procuro pelo CNPJ, não pelo empenho' : '→ procuro pelo empenho')
             const material = Boolean(nota.ateste && nota.ateste.material) && !deContrato
             const doAteste = material ? regras.empenhoDaNota(nota.ateste, nota) : ''
             let conferencia = { empenho: '', origem: '', conferido: false, naNota: [] }
@@ -53,7 +54,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
               const modelo = regrasIc.modeloDaNota(texto)
               conferencia = regras.conferirEmpenho(doAteste, modelo === 'nfe' ? regras.empenhosDoTexto(texto) : [])
               pedirEmpenho = !conferencia.empenho && modelo === 'nfe'
-              console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc || nota.numero, '· empenho no ateste:', doAteste || 'nenhum', '· modelo da nota:', modelo || (nota.link ? 'não reconhecido' : 'nota fora da árvore lida'), '· empenhos na nota:', conferencia.naNota.join(', ') || 'nenhum', '· conferido:', conferencia.conferido ? 'sim' : conferencia.outro ? 'NÃO, a nota traz outro' : 'não', pedirEmpenho ? '· vou pedir o empenho na janela' : '')
+              log('nota', nota.numeroIc || nota.numero, '· empenho no ateste:', doAteste || 'nenhum', '· modelo da nota:', modelo || (nota.link ? 'não reconhecido' : 'nota fora da árvore lida'), '· empenhos na nota:', conferencia.naNota.join(', ') || 'nenhum', '· conferido:', conferencia.conferido ? 'sim' : conferencia.outro ? 'NÃO, a nota traz outro' : 'não', pedirEmpenho ? '· vou pedir o empenho na janela' : '')
             }
             const empenho = conferencia.empenho
             nota.icErro = empenho || pedirEmpenho ? 'O contrato do tipo Empenho desta nota ainda não foi escolhido.' : 'Este processo ainda não tem contrato ligado a ele.'
@@ -218,13 +219,13 @@ globalThis.ExtensaoIFTO.sicafIc = {
           const contrato = nota.icContratos[0]
           let pacote = null
           let motivo = lida ? '' : 'não consegui ler a árvore do processo'
-          if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota para o cadastro -', motivo) } }
+          if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
           if (pacote) await guardarPacote(pacote)
           await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
           const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa: primeira, aba: primeira ? abaLivreIc : null })
           if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; primeira = false; abaLivreIc = null }
         } catch (erro) {
-          console.warn('Extensão IFTO: não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
+          log.erro('não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
         }
       }
     }
@@ -236,7 +237,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
       let pacote = null
       let motivo = nota ? '' : 'sem nota escolhida'
       if (nota && lida) {
-        try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota para o cadastro -', motivo) }
+        try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) }
       }
       if (pacote) await guardarPacote(pacote)
       await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
@@ -261,7 +262,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         if (campoEmpenho) {
           empenho = regrasIc.normalizarEmpenho(campoEmpenho.value)
           erroEmpenho.textContent = empenho ? '' : ' Digite o empenho no formato 2026NE167.'
-          console.log('Extensão IFTO: Instrumento de Cobrança: empenho digitado para a nota', nota.numeroIc || nota.numero, '→', empenho || 'formato não reconhecido')
+          log('empenho digitado para a nota', nota.numeroIc || nota.numero, '→', empenho || 'formato não reconhecido')
           if (!empenho) return
           nota.icSemContrato.empenho = empenho
         }
@@ -282,7 +283,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         }
         if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
         await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empresa: empresa || '', empenho: empenho || '', material: Boolean(nota.ateste && nota.ateste.material), quando: Date.now() } })
-        console.log('Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
+        log('abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
         // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
         const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })
         if (!resposta || resposta.semPermissao) window.open(regrasIc.ENDERECO_LISTA_CONTRATOS, '_blank')

@@ -3,6 +3,7 @@
 // v0.17.3: a janela não bloqueia mais o SEI (sem fundo escuro): dá para clicar na árvore e ver a nota com ela
 // aberta. Fica à direita, arrasta pelo título e o "–" a recolhe até só o título (v0.43.0: quadro de comum/quadro.js).
 (function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Janela da busca') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { CORES } = ExtensaoIFTO.quadro
@@ -123,7 +124,7 @@
         let jaTemPrincipal = false
         api.botoes = lista.map(({ texto, aoClicar, tipo }) => {
           if (tipo === 'principal') {
-            if (jaTemPrincipal) { console.warn('Extensão IFTO: janela "' + titulo + '" com dois botões principais; "' + texto + '" fica como botão comum.'); tipo = '' }
+            if (jaTemPrincipal) { log.erro('janela "' + titulo + '" com dois botões principais; "' + texto + '" fica como botão comum.'); tipo = '' }
             jaTemPrincipal = true
           }
           const botao = criar('button', { className: 'acao' + (tipo ? ' ' + tipo : ''), textContent: texto, type: 'button' })

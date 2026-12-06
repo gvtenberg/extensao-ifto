@@ -1,6 +1,7 @@
 // v0.40.0 (spec instrumento-cobranca, etapa 1, D40): na tela "Cadastrar instrumento de cobrança" do Contratos.gov.br,
 // quadro "Salvar este contrato para o processo …?" com o Tipo Lista. Nada é preenchido nem salvo no site.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
   const { instrumentoCobranca: regras, configuracoes } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
@@ -15,10 +16,10 @@
   // Cabeçalho do contrato (o mesmo em todas as abas): o primeiro de cada campo.
   const campo = nome => ((document.querySelector(`[bp-field-name="${nome}"] span`) || {}).textContent || '').trim()
   const cabecalho = regras.lerCabecalho({ unidade: campo('unidade2'), contrato: campo('contrato2'), fornecedor: campo('fornecedor2') })
-  if (!cabecalho.contrato) { console.warn('[extensão IFTO] Não encontrei o cabeçalho do contrato nesta página.'); return }
+  if (!cabecalho.contrato) { log.erro('Não encontrei o cabeçalho do contrato nesta página.'); return }
   // v0.43.0 (usuário, 03/12/2026): contrato do tipo Empenho (número 2026NE…) nunca é salvo, venha de onde vier: quase
   // sempre há um só IC por empenho. Antes, a pergunta voltava após 10 minutos do clique no SEI ou com a tela aberta à mão.
-  if (regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) { console.log('Extensão IFTO: contrato', cabecalho.contrato, 'é do tipo Empenho: não pergunto se deve ser salvo.'); return }
+  if (regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) { log('contrato', cabecalho.contrato, 'é do tipo Empenho: não pergunto se deve ser salvo.'); return }
 
   // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores).
   // v0.41.2 (usuário, 03/12/2026): "Agora não" também apaga o processo guardado pelo SEI (não pergunta de novo em outro contrato).
@@ -43,7 +44,7 @@
   const salvar = criar('button', { type: 'button', className: 'acao principal', textContent: 'Salvar' })
   const agoraNao = criar('button', { type: 'button', className: 'acao', textContent: 'Agora não' })
   // v0.49.0 (D36): nota de material já vem com "Fornecimento de bens" escolhido.
-  if (pergunta.tipoLista) { tipo.value = pergunta.tipoLista; console.log('Extensão IFTO: Instrumento de Cobrança: Tipo Lista sugerido (nota de material):', pergunta.tipoLista) }
+  if (pergunta.tipoLista) { tipo.value = pergunta.tipoLista; log('Tipo Lista sugerido (nota de material):', pergunta.tipoLista) }
   janela.corpo.append(
     criar('p', { textContent: `Contrato ${cabecalho.contrato} – ${cabecalho.fornecedor}` }),
     criar('p', { textContent: 'Salvo, o botão "Instrumento de Cobrança" do SEI abre direto esta tela, e o Tipo Lista fica guardado para as próximas notas.' }),

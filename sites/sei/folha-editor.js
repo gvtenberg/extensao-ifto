@@ -3,6 +3,7 @@
 // aparece o resultado e os avisos amarelos. A tarefa vem guardada pela página principal e vale 10 minutos; em
 // qualquer outro editor nada acontece. A pessoa confere e clica em Salvar; a extensão nunca salva nem assina.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Folha de Encaminhamento') // v0.49.0 (spec mensagens-console)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const { folhaEncaminhamento: regras, caixaEditor } = globalThis.ExtensaoIFTO
@@ -10,10 +11,10 @@
   const navegador = globalThis.browser || globalThis.chrome
   const guardada = (await navegador.storage.local.get(regras.CHAVE_TAREFA))[regras.CHAVE_TAREFA]
   if (!regras.tarefaValida(guardada)) return
-  console.log('Extensão IFTO: Folha de Encaminhamento: há uma tarefa guardada; conferindo se este editor é a cópia.')
+  log('há uma tarefa guardada; conferindo se este editor é a cópia.')
   const resultado = await caixaEditor.pedirAoFundo('folhaNoEditor')
   if (!resultado || !resultado.ok) {
-    console.warn('Extensão IFTO: Folha de Encaminhamento: não consegui escrever no editor:', resultado && resultado.erro)
+    log.erro('não consegui escrever no editor:', resultado && resultado.erro)
     const caixa = caixaEditor.criarCaixa('folha-encaminhamento', 'Folha de Encaminhamento:', 'Fechar')
     caixa.mostrar('erro', `Não consegui preencher a Folha. ${(resultado && resultado.erro) || ''} Nada foi salvo; preencha a tabela à mão.`)
     return

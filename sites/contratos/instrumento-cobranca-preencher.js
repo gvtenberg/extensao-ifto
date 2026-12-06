@@ -3,6 +3,7 @@
 // extensão preenche sozinha as 6 abas e mostra um quadro com o que preencheu e o que falta. NUNCA salva.
 // O preenchimento em si (jQuery, select2, flatpickr do site) roda no fundo, na página (fundo/preencher-ic.js).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
   const { instrumentoCobranca: regras, configuracoes } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
@@ -50,7 +51,7 @@
   }
 
   if (!pacote) {
-    console.warn('[extensão IFTO] Cadastro do Instrumento de Cobrança sem os dados da nota:', icAbrindo)
+    log.erro('Cadastro do Instrumento de Cobrança sem os dados da nota:', icAbrindo)
     mostrar('Não preenchi o cadastro', [criar('p', { className: 'falta', textContent: `Os dados da nota não chegaram a esta tela${icAbrindo.motivo ? ': ' + icAbrindo.motivo : ''}. Nada foi preenchido nem salvo.` }), criar('p', { textContent: 'Volte ao SEI e clique de novo no botão "Instrumento de Cobrança". Se repetir, copie esta mensagem para o suporte da extensão.' })])
     return
   }
@@ -68,7 +69,7 @@
   const pararPreenchimento = () => {
     document.dispatchEvent(new CustomEvent('extensao-ifto-ic-parar'))
     globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' })
-    console.log('Extensão IFTO: Instrumento de Cobrança: janela fechada pela pessoa; preenchimento parado e recados apagados.')
+    log('janela fechada pela pessoa; preenchimento parado e recados apagados.')
   }
   mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' })], pararPreenchimento)
   const { esperar } = globalThis.ExtensaoIFTO.ajudas // v0.43.3 (spec juntar-ajudas)
@@ -90,18 +91,18 @@
   // de conferido, a página recarrega e a extensão confere de novo e preenche com o mesmo pacote (D6).
   const seletorUnidade = document.querySelector('select[name="unidade_id"]')
   const textosUnidade = seletorUnidade ? [...seletorUnidade.options].map(opcao => opcao.textContent.trim()) : []
-  console.log(`Extensão IFTO: unidade descentralizada: contrato ${id}: lista Unidade da tela com ${textosUnidade.length} opções; UASG ${regras.UG_CAMPUS} ${regras.unidadeNosTextos(textosUnidade) ? 'está nela' : 'NÃO está nela: nada será preenchido'}`)
+  log(`unidade descentralizada: contrato ${id}: lista Unidade da tela com ${textosUnidade.length} opções; UASG ${regras.UG_CAMPUS} ${regras.unidadeNosTextos(textosUnidade) ? 'está nela' : 'NÃO está nela: nada será preenchido'}`)
   if (!regras.unidadeNosTextos(textosUnidade)) {
     // D8: fechar para o fluxo e apaga o que o SEI guardou (inclusive o pacote desta nota).
     const parar = () => {
       globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' })
-      console.log('Extensão IFTO: unidade descentralizada: janela fechada pela pessoa; fluxo parado e recados apagados.')
+      log('unidade descentralizada: janela fechada pela pessoa; fluxo parado e recados apagados.')
     }
     mostrar('Não preenchi o cadastro', globalThis.ExtensaoIFTO.unidadeDescentralizada.avisoComBotao({
       criar,
       contratoId: id,
       classeAviso: 'falta',
-      aoAdicionar: () => { console.log('Extensão IFTO: unidade descentralizada: conferida; recarregando a tela para preencher.'); location.reload() }
+      aoAdicionar: () => { log('unidade descentralizada: conferida; recarregando a tela para preencher.'); location.reload() }
     }), parar)
     return
   }
@@ -109,7 +110,7 @@
   const plano = regras.planoDoCadastro(pacote, salvo)
   // v0.47.0 (spec ic-produtos-da-nota, D2): contrato do tipo Empenho (número do instrumento = empenho): uma linha, como antes.
   if (plano.produtos && regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) {
-    console.log('Extensão IFTO: contrato do tipo Empenho', cabecalho.contrato, ': item com uma linha só (os produtos da nota não dividem o item)')
+    log('contrato do tipo Empenho', cabecalho.contrato, ': item com uma linha só (os produtos da nota não dividem o item)')
     plano.produtos = null
   }
   let resposta
@@ -125,12 +126,12 @@
     resposta = { ok: false, erro: erro.message }
   } finally {
     clearInterval(acordar)
-    console.log(`Extensão IFTO: preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
+    log(`preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
   if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: resto })
   if (!resposta || !resposta.ok) {
     mostrar('Não consegui preencher', [criar('p', { className: 'falta', textContent: 'Algo deu errado ao preencher o cadastro: ' + ((resposta && resposta.erro) || 'sem resposta') + '. Preencha à mão; nada foi salvo.' }), criar('p', { textContent: 'O processo, a nota e o valor estão no SEI.' })])
-    console.warn('[extensão IFTO] Preenchimento do Instrumento de Cobrança:', resposta)
+    log.erro('Preenchimento do Instrumento de Cobrança:', resposta)
     return
   }
 
@@ -168,7 +169,7 @@
       grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
     })
     if (!problemas.length) return
-    console.warn('Extensão IFTO: confirmação ao criar o Instrumento de Cobrança:', problemas)
+    log.erro('confirmação ao criar o Instrumento de Cobrança:', problemas)
     if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() }
   }, true)
 

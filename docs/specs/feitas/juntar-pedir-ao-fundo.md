@@ -31,7 +31,7 @@ None open.
 - New file `comum/recado-fundo.js` (`ExtensaoIFTO.recadoFundo`), depends only on `comum/registro.js` (loaded before it), loaded before its users in every list (`manifest.json` groups and the `injetar`/`executeScript` lists in `fundo/`):
   - `pedir(recado)`: sends and waits up to 45 s; "no connection" (`establish connection`, `Receiving end`, `context invalidated`, or the error thrown at once in Chrome, T212) = one new try after 1.5 s; failure = `{ ok: false, erro }` with D3's text or "demorou demais para responder" (KISS).
   - `avisar(recado)`: sends without waiting; never throws (failure only in the console).
-- Every failure writes `Extensão IFTO: …` in the console (message type, cause) through `comum/registro.js` (`specs/mensagens-console.md`, stage 1 comes before this spec).
+- Every failure writes `Extensão IFTO: …` in the console (message type, cause) through `comum/registro.js` (`specs/feitas/mensagens-console.md`, stage 1 comes before this spec).
 - Each caller keeps what it does with the answer; where it expected `null` or `{ erro }` on failure, the stage adapts that line only.
 - `caixaEditor.pedirAoFundo(tipo, extras)` stays as a one-line wrapper of `pedir` (~33 calls in 9 files; the 21 in `sites/sei/sicaf.js` are its own `pedirAoFundo`, no change there).
 
@@ -49,7 +49,7 @@ None open.
 
 - [x] Stage 1 – Create `comum/recado-fundo.js` and its tests (fake `runtime`: answer, slow answer, no connection then answer, error thrown at once); switch `caixa-editor.js` and the other SEI editor-page files (`tabelas`, `digitacao`, `numeracao-edital`, `todos-os-estilos`, `documento-visualizar`); list in the chat the long-task messages (D4). Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (editor and T212 tests).
 - [x] Stage 2 – Other SEI pages: the pieces of the split `sicaf.js`, `compras-ifto`, `cnpj-selecionado`, `instrumento-cobranca`, `sei-pedidos`, `pdf-texto`. Test: same commands.
-- [x] Stage 3 – Other sites: `sites/contratos/`, `sites/sicaf/consulta.js`, `sites/simples-nacional/consulta.js`, `sites/compras-ifto/ponte.js`, `sites/compras/aviso.js`, `comum/aviso-do-site.js`, with their injection lists. Test: same commands; `grep -rn "runtime.sendMessage" sites comum` finds only `comum/recado-fundo.js` and `comum/registro.js` (its own sending, `specs/mensagens-console.md`).
+- [x] Stage 3 – Other sites: `sites/contratos/`, `sites/sicaf/consulta.js`, `sites/simples-nacional/consulta.js`, `sites/compras-ifto/ponte.js`, `sites/compras/aviso.js`, `comum/aviso-do-site.js`, with their injection lists. Test: same commands; `grep -rn "runtime.sendMessage" sites comum` finds only `comum/recado-fundo.js` and `comum/registro.js` (its own sending, `specs/feitas/mensagens-console.md`).
 
 ## 7. Manual tests
 

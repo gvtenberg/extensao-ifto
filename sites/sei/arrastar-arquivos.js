@@ -4,6 +4,7 @@
 // seiPedidos.incluirNaJanela). Tipo: pelo nome do arquivo, regras da pessoa e tipo padrão (D14); sem
 // nenhum, a pessoa escolhe na lista.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Arrastar arquivos') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
@@ -20,7 +21,7 @@
   let ultimoAberto = null
   const processoAberto = () => {
     const aberto = ExtensaoIFTO.sei.processoAbertoNaPagina(document)
-    if (aberto !== ultimoAberto) console.log('Extensão IFTO: arrastar arquivos:', aberto ? 'processo aberto nesta unidade, recebe arquivos.' : 'o processo não está aberto nesta unidade; os arquivos não são recebidos.')
+    if (aberto !== ultimoAberto) log('arrastar arquivos:', aberto ? 'processo aberto nesta unidade, recebe arquivos.' : 'o processo não está aberto nesta unidade; os arquivos não são recebidos.')
     ultimoAberto = aberto
     return aberto
   }
@@ -236,7 +237,7 @@
     let obs = new Map()
     if (ExtensaoIFTO.arrastarOrdemBancaria.ligada(opcoes) && tipos.includes(ExtensaoIFTO.ordemBancaria.TIPO)) {
       esta.trocarConteudo([criar('p', { textContent: 'Lendo os arquivos…' })])
-      try { obs = await ExtensaoIFTO.arrastarOrdemBancaria.ler(arquivos, lida, () => !cancelado) } catch (erro) { console.warn('Extensão IFTO: Ordens Bancárias (arrastar): não consegui conferir as OBs:', erro) }
+      try { obs = await ExtensaoIFTO.arrastarOrdemBancaria.ler(arquivos, lida, () => !cancelado) } catch (erro) { log.erro('Ordens Bancárias (arrastar): não consegui conferir as OBs:', erro) }
       if (cancelado) return
     }
     mostrarLista(esta, arquivos, tipos, obs)

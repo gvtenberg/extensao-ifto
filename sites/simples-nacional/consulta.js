@@ -3,6 +3,7 @@
 // é resolvida pela pessoa). Resultado: abre "Mais informações", lê a página, faz o PDF em texto e entrega à
 // extensão; depois volta ao formulário para o próximo CNPJ. Exemplos: ferramentas-de-teste/simples-nacional/.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Simples Nacional') // v0.49.0 (spec mensagens-console)
   if (globalThis.extensaoIftoSimplesRodando) return
   globalThis.extensaoIftoSimplesRodando = true
   const { sicaf, simplesNacional: simples, pdfTexto } = globalThis.ExtensaoIFTO
@@ -37,7 +38,7 @@
       if (pedido.pesquisado) {
         // O site voltou ao formulário depois de "Consultar": recusou o CNPJ (com mensagem ou não).
         const doSite = textoDoErro()
-        console.warn('Extensão IFTO: Simples Nacional recusou a consulta do CNPJ', sicaf.formatarCnpj(pedido.cnpj), '- mensagem do site:', doSite || '(nenhuma)')
+        log.erro('Simples Nacional recusou a consulta do CNPJ', sicaf.formatarCnpj(pedido.cnpj), '- mensagem do site:', doSite || '(nenhuma)')
         const resposta = await enviar({ tipo: 'simplesResultado', fornecedor: pedido.fornecedor, cnpj: pedido.cnpj, recusado: true, erro: simples.explicarErro(doSite) })
         if (resposta && resposta.repetir) { pedido = await enviar({ tipo: 'simplesQualCnpj' }); continue }
         if (resposta && resposta.proximo) { voltarAoFormulario(); return }

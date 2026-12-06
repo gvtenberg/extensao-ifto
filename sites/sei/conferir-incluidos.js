@@ -2,6 +2,7 @@
 // "Anterior" e "Próximo" para a pessoa ver cada um à direita, sem procurar na árvore. Só na página principal do SEI.
 // Não grava nada: fechar (×, Esc ou "Fechar") só tira a janela.
 (function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Conferir incluídos') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
   const { janela } = globalThis.ExtensaoIFTO
   if (!janela) return
@@ -16,7 +17,7 @@
     fechar()
     let posicao = 0
     let ocupado = false
-    console.log('Extensão IFTO: conferir incluídos:', ids.length, 'documentos', JSON.stringify(ids))
+    log('conferir incluídos:', ids.length, 'documentos', JSON.stringify(ids))
     const nome = criar('p')
     const contagem = criar('p', { className: 'apoio' })
     const minha = janela.abrir({ titulo: TITULO, conteudo: [nome, contagem], botoes: [], aoFechar: () => { if (aberta === minha) aberta = null } })
@@ -30,7 +31,7 @@
       minha.trocarBotoes([
         { texto: '◀ Anterior', aoClicar: () => ir(posicao - 1) },
         ultimo
-          ? { texto: 'Fechar', tipo: 'principal', aoClicar: j => { console.log('Extensão IFTO: conferir incluídos: conferência terminada.'); j.fechar() } }
+          ? { texto: 'Fechar', tipo: 'principal', aoClicar: j => { log('conferir incluídos: conferência terminada.'); j.fechar() } }
           : { texto: 'Próximo ▶', tipo: 'principal', aoClicar: () => ir(posicao + 1) }
       ])
       minha.botoes[0].disabled = ocupado || posicao === 0
@@ -41,8 +42,8 @@
       posicao = novo
       ocupado = true
       mostrar()
-      console.log('Extensão IFTO: conferir incluídos: abrindo', posicao + 1, 'de', ids.length, '(documento', ids[posicao] + ')')
-      try { await abrirDocumento(ids[posicao]) } catch (erro) { console.warn('Extensão IFTO: conferir incluídos: o documento', ids[posicao], 'não abriu:', erro && erro.message) }
+      log('conferir incluídos: abrindo', posicao + 1, 'de', ids.length, '(documento', ids[posicao] + ')')
+      try { await abrirDocumento(ids[posicao]) } catch (erro) { log.erro('conferir incluídos: o documento', ids[posicao], 'não abriu:', erro && erro.message) }
       ocupado = false
       if (aberta === minha) mostrar()
     }

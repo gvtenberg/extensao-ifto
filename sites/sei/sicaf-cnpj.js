@@ -4,6 +4,7 @@
 // muda, por isso vem como função; partes.busca e partes.inclusao são lidas só na hora da chamada.
 globalThis.ExtensaoIFTO.sicafCnpj = {
   criar ({ regras, janela, unidade, criar, opcoes, partes, oQueDos, lerAteste, textoDoDocumento, comPastasAnteriores, arvoreDoTrecho, jaNoProcesso }) {
+    const log = globalThis.ExtensaoIFTO.registro.criar('CNPJ selecionado') // v0.49.0 (spec mensagens-console)
     // v0.40.0 (spec documentos-do-cnpj, D8, D12): o documento onde o CNPJ foi selecionado (ateste ou nota), as notas
     // dele e o nome da empresa. Sem processo aberto ou outro documento: { tipo: 'outro', notas: [] }.
     // v0.41.1 (correção, usuário 02/12/2026, processo 23236.021969/2024-31): CNPJ selecionado no ateste = os dados da
@@ -30,7 +31,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         // Etapa 3 (D13): Sicaf e Consultas já no trecho do ateste (ou da nota), pelo nome.
         return comJaTem(selecao, lida.documentos, 'só a árvore aberta')
       } catch (erro) {
-        console.warn('[extensão IFTO] Não consegui ler o documento do CNPJ selecionado:', erro && erro.message)
+        log.erro('Não consegui ler o documento do CNPJ selecionado:', erro && erro.message)
         return { tipo: 'outro', notas: [], nome: '' }
       }
     }
@@ -39,9 +40,9 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
     function comJaTem (selecao, documentos, leitura) {
       const jaTem = regras.jaTemNoTrecho(documentos, selecao)
       const rotulo = doc => doc ? doc.rotulo : 'não encontrei'
-      for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) console.warn(`Extensão IFTO: a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
-      for (const nota of selecao.notas || []) if (!nota.link) console.warn(`Extensão IFTO: a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
-      console.log('Extensão IFTO: CNPJ selecionado: documento', selecao.doc ? selecao.doc.rotulo : '(não está na árvore lida)', '· tipo', selecao.tipo, '· empresa', selecao.nome || '(sem nome)', '· árvore lida:', leitura, documentos.length, 'documentos · Sicaf:', rotulo(jaTem.sicaf), '· Consulta do Simples:', rotulo(jaTem.simples))
+      for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) log.erro(`a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
+      for (const nota of selecao.notas || []) if (!nota.link) log.erro(`a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
+      log('documento', selecao.doc ? selecao.doc.rotulo : '(não está na árvore lida)', '· tipo', selecao.tipo, '· empresa', selecao.nome || '(sem nome)', '· árvore lida:', leitura, documentos.length, 'documentos · Sicaf:', rotulo(jaTem.sicaf), '· Consulta do Simples:', rotulo(jaTem.simples))
       // v0.43.2: a árvore lida vai junto, para a janela dizer para onde vai cada PDF (destinosNoProcesso).
       return { ...selecao, jaTem, documentosLidos: documentos }
     }
@@ -80,7 +81,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         if (!empenhosLidos) {
           empenhosLidos = Promise.all(notasComPdf.map(async (nota, posicao) => {
             if (regras.notaSemTexto(textos[posicao])) return null
-            try { return await partes.empenho.procurar(nota, textos[posicao]) } catch (erro) { console.warn('Extensão IFTO: janela do CNPJ: não procurei a nota de empenho:', erro && erro.message); return null }
+            try { return await partes.empenho.procurar(nota, textos[posicao]) } catch (erro) { log.erro('janela do CNPJ: não procurei a nota de empenho:', erro && erro.message); return null }
           })).then(lista => {
             blocoDoEmpenho.replaceChildren(...lista.filter(Boolean).map(item => partes.empenho.bloco(item, conferirCampo)))
             return lista
@@ -95,7 +96,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         const textos = await Promise.all(notasComPdf.map(nota => textoDoDocumento(nota).catch(() => '')))
         if (minhaVez !== vezDaNota) return
         const daNota = [...new Set(textos.flatMap(texto => regras.notaSemTexto(texto) ? [] : regras.cnpjsDaNota(texto)))]
-        console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
+        log('janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
         const atestesAvisados = new Set() // v0.49.0 (ateste-valores, V1): o aviso do ateste sai uma vez
         // v0.49.0 (spec ateste-nao-confiavel, D2): a nota de empenho (PDF) vale mais que a nota fiscal e o ateste.
         const empenhosDasNotas = await empenhosDaJanela(textos)
@@ -103,7 +104,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         const avisos = notasComPdf.flatMap((nota, posicao) => {
           if (!nota.ateste || regras.notaSemTexto(textos[posicao])) return []
           const { avisos: daConferencia } = partes.empenhoRegras.conferirNotaComEmpenho(textos[posicao], nota.ateste, empenhosDasNotas[posicao] && empenhosDasNotas[posicao].escolhido, { numeroNota: nota.numero || '' })
-          console.log('Extensão IFTO: janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
+          log('janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
           const prefixo = notasComPdf.length > 1 ? `Nota ${nota.numeroIc || nota.numero}: ` : ''
           return daConferencia.filter(item => !item.texto.includes('um valor só') || !atestesAvisados.has(nota.ateste)).map(item => {
             if (item.texto.includes('um valor só')) atestesAvisados.add(nota.ateste)
@@ -115,7 +116,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         const cnpjsDoEmpenho = [...new Set(doEmpenho.map(dados => dados.escolhido && dados.escolhido.cnpj).filter(Boolean))]
         if (cnpjsDoEmpenho.length) {
           const confere = cnpjsDoEmpenho.includes(cnpj)
-          console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), 'na nota de empenho:', cnpjsDoEmpenho.map(regras.formatarCnpj).join(', '), confere ? '- confere' : '- diferente')
+          log('janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), 'na nota de empenho:', cnpjsDoEmpenho.map(regras.formatarCnpj).join(', '), confere ? '- confere' : '- diferente')
           aviso.className = confere ? 'aviso verde' : 'aviso vermelho'
           aviso.textContent = confere ? 'CNPJ conferido com a nota de empenho.' : 'CNPJ diferente da nota de empenho (' + regras.formatarCnpj(cnpjsDoEmpenho[0]) + ').'
           return
@@ -138,8 +139,8 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       if (contexto.selecao && contexto.selecao.documentosLidos) {
         try {
           destinos = regras.destinosNoProcesso(contexto.selecao.documentosLidos, { cnpj: regras.soDigitos(textoInicial), nome: contexto.selecao.nome, notas: contexto.selecao.notas || [] }, documentos.filter(documento => !jaTem[documento]))
-          console.log('Extensão IFTO: janela do CNPJ: para onde vai cada PDF:', JSON.stringify(destinos))
-        } catch (erro) { console.warn('Extensão IFTO: janela do CNPJ: não consegui ver os documentos vazios do processo:', erro && erro.message) }
+          log('janela do CNPJ: para onde vai cada PDF:', JSON.stringify(destinos))
+        } catch (erro) { log.erro('janela do CNPJ: não consegui ver os documentos vazios do processo:', erro && erro.message) }
       }
       const textoDoDestino = destino => !destino ? '' : destino.vazio ? ` (documento vazio ${destino.vazio})` : destino.novo ? ' (novo documento externo)' : ''
       const destinoDoIc = () => {

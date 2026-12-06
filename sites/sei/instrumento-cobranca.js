@@ -3,6 +3,7 @@
 // Contrato salvo: abre a tela de cadastro dele no Contratos.gov.br; nenhum: abre o site e guarda o processo, para o
 // quadro "Salvar este contrato" (sites/contratos/instrumento-cobranca.js) sugerir o número (D40).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
@@ -58,7 +59,7 @@
       ])
     } catch (erro) {
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler as notas do processo. Atualize a página (F5) e tente de novo.' })])
-      console.warn('Extensão IFTO: Instrumento de Cobrança: não consegui ler as notas do processo:', erro.message)
+      log.erro('não consegui ler as notas do processo:', erro.message)
     } finally {
       ocupado = false
     }
@@ -85,7 +86,7 @@
     await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato], { cadastrar: false })
     // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
     let lido = null
-    try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { console.warn('Extensão IFTO: não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
+    try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { log.erro('não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
     // v0.49.0 (spec ateste-nao-confiavel, etapa 3): os avisos incluem a nota de empenho (D2); sem o PDF dela, o aviso amarelo e o
     // campo do número SEI. Ao mudar o empenho, os avisos são refeitos (a janela e a busca no site continuam).
     let avisos = []
@@ -200,7 +201,7 @@
     const notas = ExtensaoIFTO.notasDoProcesso
     if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado))) return
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
-    mostrarSalvos().catch(erro => console.warn('Extensão IFTO: não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
+    mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
   const numeroDoRecado = recado => String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
   const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })
