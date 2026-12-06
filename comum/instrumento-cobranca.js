@@ -77,8 +77,10 @@
     // v0.45.0 (F15): contrato do tipo Empenho achado pelo empenho do ateste de material não é salvo no processo.
     if (empenhoPendente(pendente, agora)) return null
     const doId = (lista || []).filter(item => String(item.id) === String(id))
-    if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei }
-    return doId.length ? null : { processo: '' }
+    // v0.49.0 (D36): nota de material sugere o Tipo Lista "Fornecimento de bens" (a pessoa pode trocar).
+    const sugestao = pendente && pendente.material ? { tipoLista: TIPOS_LISTA[0] } : {}
+    if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei, ...sugestao }
+    return doId.length ? null : { processo: '', ...sugestao }
   }
   // CNPJ (só números) que o clique do SEI deixou para a lista de contratos procurar; '' = não procurar.
   function cnpjPendente (pendente, agora = Date.now()) {

@@ -281,7 +281,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
           return
         }
         if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
-        await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empresa: empresa || '', empenho: empenho || '', quando: Date.now() } })
+        await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empresa: empresa || '', empenho: empenho || '', material: Boolean(nota.ateste && nota.ateste.material), quando: Date.now() } })
         console.log('Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
         // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
         const resposta = await pedirAoFundo({ tipo: 'icAbrirLista' })

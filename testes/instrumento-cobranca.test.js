@@ -55,6 +55,7 @@ test('instrumento de cobrança: quando perguntar na tela de cadastro (D40)', () 
   assert.equal(ic.perguntaNaTela([RG], '144270', pendente, agora), null, 'já salvo para esse processo')
   assert.deepEqual(ic.perguntaNaTela([RG], '144270', { processo: '23236.000001/2026-00', quando: agora }, agora), { processo: '23236.000001/2026-00' })
   assert.deepEqual(ic.perguntaNaTela([], '144270', null, agora), { processo: '' }, 'sem clique no SEI: a pessoa digita')
+  assert.deepEqual(ic.perguntaNaTela([], '144270', { ...pendente, material: true }, agora), { processo: RG.processo, tipoLista: 'FORNECIMENTO DE BENS' }, 'D36: nota de material sugere Fornecimento de bens')
   assert.equal(ic.perguntaNaTela([RG], '144270', null, agora), null, 'salvo e sem clique: não pergunta')
   const velho = { processo: '23236.000001/2026-00', quando: agora - ic.VALIDADE_PENDENTE_MS - 1 }
   assert.equal(ic.perguntaNaTela([RG], '144270', velho, agora), null, 'clique antigo não vale')

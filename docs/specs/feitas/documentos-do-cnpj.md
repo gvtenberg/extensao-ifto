@@ -30,7 +30,7 @@ None open. All answered in the chat on 01/12/2026 (D1–D16 below).
 - D6 – The window's boxes start as in the settings every time; unticking is for that time only (no memory).
 - D7 – The same window is used by the bar button "Incluir SICAF" (type or paste the CNPJ) and by the right-click menu in the PDF viewer.
 - D8 – Which invoice for the Instrumento de Cobrança, without opening invoices: CNPJ selected in an **ateste** → that company's invoices in the ateste ("Número da nota fiscal: 3.626 (3384844)": number and SEI number), **all ticked**; selected in the **invoice itself** → that invoice; any other case (other document, bar button, PDF menu) → a field to type the invoice's SEI number.
-- D9 – IC search by the invoice number on Contratos.gov.br, the same search as the invoices window (`specs/instrumento-cobranca.md`).
+- D9 – IC search by the invoice number on Contratos.gov.br, the same search as the invoices window (`specs/feitas/instrumento-cobranca.md`).
 - D10 – Where the IC PDF goes: an empty Anexo with that invoice number **anywhere in the process** (before or after the Folhas); none → a new Anexo at the end (name rule D7 of `regras/sicaf.md`).
 - D11 – (user, 01/12/2026) Putting the PDF into an existing empty Anexo **always asks for confirmation first**, naming the Anexo (e.g. "Colocar o PDF no Anexo Instrumento de Cobrança NF nº 63 … (3400117)?"). SICAF, Simples and TCU are added at the end of the process, as with today's selection.
 

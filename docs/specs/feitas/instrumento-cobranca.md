@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal (what for) · 2. Out of scope · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–5 done (stage 5 = F16/F17 in v0.41.1; substitutivo empenhos = `feitas/instrumento-cobranca-preencher.md` 4d1–4d3, v0.45.0); stage 6 discarded (05/12/2026); manual tests T353–T389 open. Left: code D36 (Tipo Lista "Fornecimento de bens" for materials empenho), then move this spec to `feitas/`. D11 postponed; D19 reviewed 05/12/2026 (no new code, the person fills 2+ empenho rows; F24 discarded).
+- **Status:** stages 1–5 done (stage 5 = F16/F17 in v0.41.1; substitutivo empenhos = `feitas/instrumento-cobranca-preencher.md` 4d1–4d3, v0.45.0); stage 6 discarded (05/12/2026); manual tests T353–T389 open. D36 coded in v0.49.0 (T539); spec moved to `feitas/`. D11 postponed; D19 reviewed 05/12/2026 (no new code, the person fills 2+ empenho rows; F24 discarded).
 - **Requested on:** 23/11/2026 · **Deadline or priority:** …
 - **Planned version:** 0.40.0 (round `rodada/v0.40.0`)
 
@@ -56,7 +56,7 @@ Provisional, to review after the open decisions (continuing contracts first, as 
 - [x] Stage 4b – Empenho substitutivo: done in `feitas/instrumento-cobranca-preencher.md` 4d1–4d3 (v0.45.0, F15, F22, F23, F25, F26). Two empenhos with different subelementos: postponed (D19).
 - [x] Stage 5 (v0.41.1) – After "Salvar" the extension builds the IC PDF and goes back to the SEI, proposing the invoice's empty Anexo (F16, F17 in `feitas/instrumento-cobranca-preencher-decisoes.md`).
 - [-] Stage 6 – Help page and "Ajuda" buttons (D22): discarded 05/12/2026 (user: the extension already guides a newcomer).
-- [ ] Stage 7 – Code D36 (small fix, no new spec); README and rules already done; then move this spec and its decision files to `feitas/`.
+- [x] Stage 7 (v0.49.0, T539) – Code D36 (small fix, no new spec); README and rules already done; then move this spec and its decision files to `feitas/`.
 
 ## 7. Manual tests
 

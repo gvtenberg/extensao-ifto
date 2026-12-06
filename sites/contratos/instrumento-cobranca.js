@@ -42,6 +42,8 @@
   const erro = criar('p', { className: 'erro' })
   const salvar = criar('button', { type: 'button', className: 'acao principal', textContent: 'Salvar' })
   const agoraNao = criar('button', { type: 'button', className: 'acao', textContent: 'Agora não' })
+  // v0.49.0 (D36): nota de material já vem com "Fornecimento de bens" escolhido.
+  if (pergunta.tipoLista) { tipo.value = pergunta.tipoLista; console.log('Extensão IFTO: Instrumento de Cobrança: Tipo Lista sugerido (nota de material):', pergunta.tipoLista) }
   janela.corpo.append(
     criar('p', { textContent: `Contrato ${cabecalho.contrato} – ${cabecalho.fornecedor}` }),
     criar('p', { textContent: 'Salvo, o botão "Instrumento de Cobrança" do SEI abre direto esta tela, e o Tipo Lista fica guardado para as próximas notas.' }),

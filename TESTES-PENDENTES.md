@@ -1471,3 +1471,7 @@ E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não
 ### T538 – Folha de Encaminhamento com a nota de empenho
 F: Num processo com a nota de empenho (PDF) na árvore, em que a empresa ou o número do empenho no ateste é diferente do PDF, clique em "Folha de Encaminhamento", escolha o do ateste em um campo e o da nota de empenho em outro, clique em "Criar Folha de Encaminhamento" e olhe a Folha no editor (sem salvar).
 E: A janela mostra "empresa/empenho diferente entre a nota de empenho e o ateste. Escolha:" com o da nota de empenho já marcado; a Folha no editor traz exatamente o que foi escolhido (empresa e Nº Empenho com o número SEI certo). Sem a nota de empenho: amarelo "Não encontrei a nota de empenho no processo." e o campo do número SEI; a Folha sai como antes.
+
+### T539 – Tipo Lista sugerido para nota de material
+F: Num processo com "Ateste Fatura Materiais" e nenhum contrato salvo, clique em "Instrumento de Cobrança" e abra a lista de contratos; espere mais de 10 minutos (ou abra o contrato na lista sem o empenho) e entre na tela de cadastro de um contrato para salvá-lo no processo.
+E: A caixa "Salvar este contrato?" já vem com "FORNECIMENTO DE BENS" em Tipo Lista; dá para trocar. Numa nota que não é de material, o campo vem em "Escolha…".
