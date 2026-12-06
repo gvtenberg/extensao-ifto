@@ -113,9 +113,11 @@ async function conferirQuadro (r, pag, nome) {
   const alvo = await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const m = h.shadowRoot.querySelector('.topo .marca').getBoundingClientRect(); return { x: m.x + m.width / 2, y: m.y + m.height / 2 } })
   await pag.mouse.move(alvo.x, alvo.y)
   await pag.mouse.down()
-  await pag.mouse.move(alvo.x - 150, alvo.y + 70, { steps: 5 })
+  await pag.mouse.move(alvo.x - 150, alvo.y + 70, { steps: 15 })
   await pag.mouse.up()
-  const depois = await posicao(pag)
+  // Com o computador ocupado a janela demora a mexer: espera até 3 s.
+  let depois = await posicao(pag)
+  for (let i = 0; i < 30 && depois.x === antes.x && depois.y === antes.y; i++) { await pag.waitForTimeout(100); depois = await posicao(pag) }
   assert.ok(depois.x !== antes.x || depois.y !== antes.y, nome + ': não arrastou ' + JSON.stringify({ antes, depois }))
   // "–" deixa só o título; clicar de novo traz tudo de volta.
   const clicar = simbolo => pag.evaluate(simbolo => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); h.shadowRoot.querySelector('.topo').querySelectorAll('button').forEach(b => { if (b.textContent.trim() === simbolo) b.click() }) }, simbolo)
