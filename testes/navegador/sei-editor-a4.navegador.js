@@ -1,23 +1,12 @@
 // Spec testes-no-navegador (etapa 3, grupo A, parte 4): janela das notas só com o que falta (T333). Páginas do SEI salvas.
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola } = require('./ajudantes.js')
+const { esperarBotao, esperarJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const PROCESSO_IC = 'paginas-sei/SEI - 23236.010039_2022-91.html' // CGOC: nota 1238 com Sicaf e Consulta, Anexo sem PDF
 const NOTA = 'notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf'
 
-// ---------- Janelas da extensão (copiado de ic-sites-folha.navegador.js) ----------
-async function esperarBotao (pag, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pag)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pag.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
 const clicarNaBarra = (pag, padrao) => pag.evaluate(fonte => {
   const re = new RegExp(fonte)
   const barra = document.querySelector('[data-extensao-ifto="barra"]')
@@ -35,17 +24,7 @@ const janelasAbertas = pag => pag.evaluate(() => [...document.querySelectorAll('
     caixas: [...raiz.querySelectorAll('label.escolha')].map(l => ({ nome: l.textContent.replace(/\s+/g, ' ').trim(), marcada: l.querySelector('input').checked }))
   }
 })).catch(() => [])
-async function esperarJanela (pag, padrao, tempo = 30000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pag)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pag.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
+function esperarJanela (pag, padrao, tempo = 30000) { return esperarJanelaComTexto(pag, padrao, tempo, janelasAbertas) }
 
 const SICAF = 'notas-fiscais/sicaf-3400098.pdf'
 const CONSULTA = 'notas-fiscais/consulta-3400099.pdf'

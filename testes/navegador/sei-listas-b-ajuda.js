@@ -4,29 +4,10 @@
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { botoesDaBarra, SALVOS } = require('./ajudantes.js')
+const { SALVOS } = require('./ajudantes.js')
+const { menuDoCnpj } = require('./ajudantes.js')
+const { esperarBotao, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
-async function esperarBotao (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pagina)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pagina.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
-    const re = new RegExp(fonte)
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
-}
 async function janelasAbertas (pagina) {
   return pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].map(q => {
     const raiz = q.shadowRoot || q
@@ -42,28 +23,8 @@ async function janelasAbertas (pagina) {
     }
   }))
 }
-async function esperarJanela (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pagina)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pagina.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-async function clicarNaJanela (pagina, texto) {
-  const ok = await pagina.evaluate(texto => {
-    for (const q of [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].reverse()) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pagina)))
-}
+function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas, true) }
 const tarefaDoSicaf = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('sicafTarefa')).sicafTarefa || null)
 
 // Clica em buscar, aceita "Tentar assim mesmo" (os sites bloqueados não respondem) e devolve a tarefa guardada no fundo.
@@ -111,15 +72,6 @@ async function selecionar (pagina, texto) {
 }
 // Clica no botão que a extensão mostra ao lado do CNPJ selecionado.
 const clicarNoBotaoDoCnpj = pagina => pagina.evaluate(() => document.querySelector('[data-extensao-ifto="cnpj-selecionado"]').shadowRoot.querySelector('button').click())
-// Menu do botão direito "Incluir documentos deste CNPJ": o mesmo caminho do fundo (o teste não abre o menu do navegador).
-async function menuDoCnpj (r, texto, textoDoDocumento = '') {
-  await r.fundo.evaluate(async ([texto, textoDoDocumento]) => {
-    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
-    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
-    // eslint-disable-next-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento }, aba)
-  }, [texto, textoDoDocumento])
-}
 const OUTRA_UNIDADE = "document.addEventListener('DOMContentLoaded', () => { const u = document.getElementById('lnkInfraUnidade'); if (u) u.textContent = 'PAL' }, { capture: true, once: true })"
 
 module.exports = { esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, tarefaDoSicaf, comecarBusca, entregar, selecionar, clicarNoBotaoDoCnpj, menuDoCnpj, OUTRA_UNIDADE }

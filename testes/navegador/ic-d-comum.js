@@ -6,17 +6,9 @@ const path = require('path')
 const assert = require('node:assert')
 
 // O navegador do teste não dá as permissões opcionais: a cópia da extensão deste processo já vem com elas.
-const empacotar = require('../../scripts/empacotar-chrome.js')
-const montarOriginal = empacotar.montarPasta
-empacotar.montarPasta = destino => {
-  montarOriginal(destino)
-  const arq = path.join(destino, 'manifest.json')
-  const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
-  m.host_permissions = [...m.host_permissions, ...(m.optional_host_permissions || [])]
-  m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
-  fs.writeFileSync(arq, JSON.stringify(m))
-}
+require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, comConsola, seiFalso, esperar } = require('./ajudantes.js')
+const { esperarBotao: esperarBotaoDaBarra, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const PROCESSO_IC = 'paginas-sei/SEI - 23236.010039_2022-91.html' // CGOC, nota 1238 sem PDF no Anexo
 const NOTA_1238 = 'notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf'
@@ -63,28 +55,7 @@ async function servirContratos (r) {
   r.contexto.on('page', p => p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }))
 }
 
-// ---------- Janelas da extensão (copiado de ic-sites-folha.navegador.js) ----------
-async function esperarBotao (pag, padrao, tempo = 20000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pag)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pag.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
-async function clicarNaBarra (pag, padrao) {
-  const ok = await pag.evaluate(fonte => {
-    const re = new RegExp(fonte)
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
-}
+function esperarBotao (pagina, padrao, tempo = 20000) { return esperarBotaoDaBarra(pagina, padrao, tempo) }
 async function janelasAbertas (pag) {
   return pag.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto]')].filter(q => q.shadowRoot && q.dataset.extensaoIfto !== 'barra').map(q => {
     const raiz = q.shadowRoot
@@ -100,28 +71,8 @@ async function janelasAbertas (pag) {
     }
   })).catch(() => [])
 }
-async function esperarJanela (pag, padrao, tempo = 40000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pag)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pag.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-async function clicarNaJanela (pag, texto) {
-  const ok = await pag.evaluate(texto => {
-    for (const q of [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].reverse()) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pag)))
-}
+function esperarJanela (pag, padrao, tempo = 40000) { return esperarJanelaComTexto(pag, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pag, texto) { return clicarNaJanelaComTexto(pag, texto, janelasAbertas, true) }
 const semAcento = t => String(t).replace(/[^ -~]/g, '?')
 
 async function abrirProcessoIc (r, extra = {}, { semNota = '' } = {}) {
@@ -138,7 +89,6 @@ const textoDoLink = async (pag, endereco) => {
   const bytes = await pag.evaluate(async e => Array.from(new Uint8Array(await (await fetch(e)).arrayBuffer())), endereco)
   return Buffer.from(bytes).toString('latin1') // o PDF da extensão não é comprimido: o texto aparece entre parênteses
 }
-
 
 module.exports = {
   abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, comConsola, seiFalso, esperar,

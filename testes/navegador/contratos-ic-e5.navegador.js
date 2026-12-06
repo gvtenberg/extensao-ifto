@@ -5,17 +5,8 @@ const test = require('node:test')
 const assert = require('node:assert')
 
 // O Chromium do teste não dá as permissões opcionais: a cópia da extensão já vem com sites e "downloads" liberados.
-// Precisa vir antes de ajudantes.js, que lê montarPasta ao carregar.
-const empacotar = require('../../scripts/empacotar-chrome.js')
-const montarOriginal = empacotar.montarPasta
-empacotar.montarPasta = destino => {
-  montarOriginal(destino)
-  const arq = path.join(destino, 'manifest.json')
-  const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
-  m.host_permissions = [...m.host_permissions, ...(m.optional_host_permissions || [])]
-  m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
-  fs.writeFileSync(arq, JSON.stringify(m))
-}
+//
+require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, textoSalvo, fingirPermissao, responderAcao, seiFalso, documentoAberto, copiarProcesso, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
 
 const botoesSei = pag => botoesDaBarra(pag)

@@ -8,18 +8,11 @@ const assert = require('node:assert')
 
 // O navegador do teste não consegue dar as permissões opcionais (o Chromium só dá com o clique da pessoa e a pergunta
 // dele). Sem elas a extensão não põe scripts nas abas do SICAF e do Simples: a cópia da extensão deste processo já vem
-// com os sites e "downloads" liberados. Precisa vir antes de ajudantes.js, que lê montarPasta ao carregar.
-const empacotar = require('../../scripts/empacotar-chrome.js')
-const montarOriginal = empacotar.montarPasta
-empacotar.montarPasta = destino => {
-  montarOriginal(destino)
-  const arq = path.join(destino, 'manifest.json')
-  const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
-  m.host_permissions = [...m.host_permissions, ...(m.optional_host_permissions || [])]
-  m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
-  fs.writeFileSync(arq, JSON.stringify(m))
-}
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, copiarProcesso, SALVOS } = require('./ajudantes.js')
+// com os sites e "downloads" liberados.
+require('./ajudantes.js').liberarPermissoesOpcionais()
+const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, copiarProcesso, SALVOS } = require('./ajudantes.js')
+const { menuDoCnpj } = require('./ajudantes.js')
+const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -105,77 +98,8 @@ async function sitesFalsos (r, s = {}) {
   return s
 }
 
-// ---------- Janelas da extensão (copiado de sei-sicaf.navegador.js) ----------
-async function esperarBotao (pag, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pag)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pag.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
-async function clicarNaBarra (pag, padrao) {
-  const ok = await pag.evaluate(fonte => {
-    const re = new RegExp(fonte)
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
-}
-// Janelas e avisos da extensão numa página (SEI ou site de fora).
-async function janelasAbertas (pag) {
-  return pag.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto]')].filter(q => q.shadowRoot && q.dataset.extensaoIfto !== 'barra').map(q => {
-    const raiz = q.shadowRoot
-    const ler = n => n.nodeType === 3 ? n.data : n.nodeName === 'STYLE' || n.hidden ? '' : [...(n.shadowRoot || n).childNodes].map(ler).join(' ')
-    return {
-      tipo: q.dataset.extensaoIfto,
-      titulo: q.dataset.titulo || '',
-      texto: ler(raiz).replace(/\s+/g, ' ').trim(),
-      botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.replace(/\s+/g, ' ').trim()),
-      itens: [...raiz.querySelectorAll('li')].map(li => li.textContent.replace(/\s+/g, ' ').trim()),
-      vermelhos: [...raiz.querySelectorAll('.aviso.vermelho')].filter(a => !a.hidden).map(a => a.textContent.trim()),
-      amarelos: [...raiz.querySelectorAll('.aviso.amarelo')].filter(a => !a.hidden).map(a => a.textContent.trim()),
-      pdfs: [...raiz.querySelectorAll('a')].filter(a => a.textContent === 'Ver o PDF').map(a => a.href)
-    }
-  })).catch(() => [])
-}
-async function esperarJanela (pag, padrao, tempo = 30000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pag)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pag.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-async function clicarNaJanela (pag, texto) {
-  const ok = await pag.evaluate(texto => {
-    for (const q of document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pag)))
-}
-async function marcarCaixas (pag, valores) {
-  await pag.evaluate(valores => {
-    const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
-    for (const l of raiz.querySelectorAll('label.escolha')) {
-      const c = l.querySelector('input')
-      const nome = l.textContent.trim()
-      if (nome in valores && c.checked !== valores[nome]) c.click()
-    }
-  }, valores)
-}
+function esperarJanela (pag, padrao, tempo = 30000) { return esperarJanelaComTexto(pag, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pag, texto) { return clicarNaJanelaComTexto(pag, texto, janelasAbertas) }
 const tarefaDoSicaf = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('sicafTarefa')).sicafTarefa || null)
 // × do quadro da extensão (janela do SEI ou aviso num site de fora), pelo data-extensao-ifto.
 const clicarNoX = (pag, nome) => pag.evaluate(nome => {
@@ -251,15 +175,6 @@ test('T523 – Diagnóstico da busca: linhas "busca no SICAF", "consulta do Simp
   } finally { await r.fechar() }
 })
 
-// Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (o teste não abre o menu).
-async function menuDoCnpj (r, texto) {
-  await r.fundo.evaluate(async texto => {
-    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
-    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
-    // eslint-disable-next-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento: '' }, aba)
-  }, texto)
-}
 const caixasDaJanela = async pag => (await janelasAbertas(pag)).flatMap(j => j.tipo === 'janela' ? [j] : []).pop()
 
 const ANTIGO = 'paginas-sei/SEI - 23236.010039_2022-91.html' // Sicaf, Consulta e Anexo depois da Folha 248: o ateste vem antes

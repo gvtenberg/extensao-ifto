@@ -6,16 +6,8 @@ const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
-// (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro"). Antes de carregar ajudantes.js.
-const empacotar = require('../../scripts/empacotar-chrome.js')
-const montarOriginal = empacotar.montarPasta
-empacotar.montarPasta = destino => {
-  montarOriginal(destino)
-  const arq = path.join(destino, 'manifest.json')
-  const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
-  m.host_permissions = [...m.host_permissions, 'https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*']
-  fs.writeFileSync(arq, JSON.stringify(m))
-}
+// (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
+require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
 const { listaFalsa } = require('./ic-d-comum.js')
 const { textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 

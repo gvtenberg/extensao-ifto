@@ -5,6 +5,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { abrirSei, botoesDaBarra, comConsola, SALVOS, SEI } = require('./ajudantes.js')
+const { clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 // Janelas da extensão na página principal (shadow DOM): título, texto, botões visíveis (apagado?), caixas e lugar.
 async function janelasAbertas (pagina) {
@@ -22,29 +23,8 @@ async function janelasAbertas (pagina) {
     }
   })).catch(() => [])
 }
-async function esperarJanela (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pagina)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pagina.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-// Clica num botão de janela da extensão pelo texto exato (o × do topo: '×').
-async function clicarNaJanela (pagina, texto) {
-  const ok = await pagina.evaluate(texto => {
-    for (const q of [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].reverse()) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pagina)))
-}
+function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas, true) }
 async function esperarBotao (pagina, padrao, tempo = 10000) {
   const fim = Date.now() + tempo
   let lista = []
@@ -54,15 +34,6 @@ async function esperarBotao (pagina, padrao, tempo = 10000) {
     await pagina.waitForTimeout(250)
   }
   return lista
-}
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && new RegExp(fonte).test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
 }
 
 // As páginas salvas trazem várias árvores com a mesma "acao": a da unidade (pastas fechadas, com "Incluir Documento" etc.)

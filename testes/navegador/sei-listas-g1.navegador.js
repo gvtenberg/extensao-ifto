@@ -7,18 +7,10 @@ const test = require('node:test')
 const assert = require('node:assert')
 
 // O Chromium do teste não dá as permissões opcionais dos sites: a cópia da extensão deste processo já vem com elas.
-// Precisa vir antes de ajudantes.js, que lê montarPasta ao carregar.
-const empacotar = require('../../scripts/empacotar-chrome.js')
-const montarOriginal = empacotar.montarPasta
-empacotar.montarPasta = destino => {
-  montarOriginal(destino)
-  const arq = path.join(destino, 'manifest.json')
-  const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
-  m.host_permissions = [...m.host_permissions, ...(m.optional_host_permissions || [])]
-  m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
-  fs.writeFileSync(arq, JSON.stringify(m))
-}
+//
+require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, SALVOS } = require('./ajudantes.js')
+const { menuDoCnpj } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra, abrirProcesso } = require('./pecas-grupo-c.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
@@ -98,15 +90,6 @@ const marcarCaixa = (pag, nome) => pag.evaluate(nome => {
   return false
 }, nome).then(ok => assert.ok(ok, 'caixa não encontrada: ' + nome))
 
-// Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (como em sei-sicaf.navegador.js).
-async function menuDoCnpj (r, texto) {
-  await r.fundo.evaluate(async texto => {
-    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
-    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
-    // eslint-disable-next-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento: '' }, aba)
-  }, texto)
-}
 const SEM_PAGINAS = faltam(DUAS_FATURAS, SICAF_VAZIO, SICAF_RESULTADO, SIMPLES_FORMULARIO, SIMPLES_RESULTADO)
 
 test('T349 – Filial sem SICAF: o cartão mostra o erro e "Buscar a matriz"; a matriz volta com o PDF e aviso amarelo, sem buscar o resto de novo', { skip: SEM_PAGINAS }, async () => {

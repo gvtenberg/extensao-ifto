@@ -4,16 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
-const empacotar = require('../../scripts/empacotar-chrome.js')
-const montarOriginal = empacotar.montarPasta
-empacotar.montarPasta = destino => {
-  montarOriginal(destino)
-  const arq = path.join(destino, 'manifest.json')
-  const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
-  m.host_permissions = [...m.host_permissions, ...(m.optional_host_permissions || [])]
-  m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
-  fs.writeFileSync(arq, JSON.stringify(m))
-}
+require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, configurar, comConsola, esperar } = require('./ajudantes.js')
 
 test('Aviso "procurando o Instrumento de Cobrança" na aba do Contratos.gov.br: no topo, centralizado (parte do T469; a janela "Cadastro preenchido" embaixo à esquerda não foi testada)', async () => {

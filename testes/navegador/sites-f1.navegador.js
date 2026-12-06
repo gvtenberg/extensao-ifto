@@ -5,6 +5,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { abrirNavegador, abrirSei, seiFalso, abrirEndereco, botoesDaBarra, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, esperarJanela, lerJanela, naJanela } = require('./ajudantes.js')
+const { menuDoCnpj } = require('./ajudantes.js')
 
 const ABERTO_OUTRA_UNIDADE = 'paginas-sei/SEI - 23236.005567_2026-51.html' // aberto em GAC/DAP/PAL/REI/IFTO
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html' // CGOC, aberto
@@ -102,17 +103,6 @@ test('T475 – Botão "Folha de Encaminhamento" na barra: processo aberto na uni
     assert.ok(!l2.includes('Folha de Encaminhamento'), 'botão no processo fechado: ' + l2.join(', '))
   } finally { await r.fechar() }
 })
-
-// ---------- T478: CNPJ selecionado fora da CGOC ----------
-// Mesmo caminho do clique no menu (o teste não abre o menu do botão direito): o fundo leva o CNPJ para a aba do SEI.
-async function menuDoCnpj (r, texto) {
-  await r.fundo.evaluate(async texto => {
-    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
-    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
-    // eslint-disable-next-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento: '' }, aba)
-  }, texto)
-}
 
 test('T478 – Fora da CGOC com SICAF Automática e nenhum documento marcado: sem "Incluir SICAF"; o menu do CNPJ abre a janela dizendo que nada está marcado, com "Abrir configurações"', { skip: faltam(ABERTO_OUTRA_UNIDADE) }, async () => {
   const r = await abrirNavegador()
