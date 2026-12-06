@@ -10,6 +10,7 @@
     }
   }
   if (!document.querySelector('a.infraArvoreNo, #divArvore')) return
+  console.log('Extensão IFTO: nomes da árvore: nome inteiro ao passar o mouse nos documentos.') // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json
   darNomes()
   let espera = null
   new MutationObserver(() => { clearTimeout(espera); espera = setTimeout(darNomes, 300) }).observe(document.body, { childList: true, subtree: true })

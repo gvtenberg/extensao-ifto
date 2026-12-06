@@ -70,11 +70,12 @@
       const documentos = await Promise.race([documentosDoClique(alvo), tempo(25000)])
       resultados = await Promise.all(documentos.map(doc => conferirDocumento(doc.link)))
     } catch (erro) {
-      console.warn('[extensão IFTO] Não consegui conferir os documentos do bloco:', erro && erro.message)
+      console.warn('Extensão IFTO: bloco de assinatura: não consegui conferir os documentos do bloco:', erro && erro.message) // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json
     }
     document.documentElement.style.cursor = ''
     conferindo = false
     const errados = resultados.filter(r => r && r.problemas && r.problemas.length)
+    console.log('Extensão IFTO: bloco de assinatura:', resultados.length, 'documento(s) conferido(s);', errados.length, 'com divergência;', resultados.filter(r => !r).length, 'não lido(s).')
     if (errados.length) {
       const linhas = errados.map(r => `Documento ${r.numero || '?'}: ${r.problemas.join(' ')}`)
       const titulo = errados.length === 1 ? 'Este documento do bloco tem possíveis divergências. Assinar mesmo assim?' : 'Estes documentos do bloco têm possíveis divergências. Assinar mesmo assim?'

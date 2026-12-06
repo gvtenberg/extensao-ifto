@@ -4,6 +4,7 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const { configuracoes: config, conferirDocumento: regras, caixaEditor } = globalThis.ExtensaoIFTO
   const configuracoes = await config.lerConfiguracoes()
+  const log = globalThis.ExtensaoIFTO.registro.criar('documento aberto') // v0.49.0 (spec mensagens-console, etapa 3)
 
   // v0.26.1 (D15): no SEI 5 a caixa "Documento assinado eletronicamente por …" vem com unselectable="on" e
   // user-select:none, e não dá para copiar o nome de quem assinou. A extensão só libera a seleção nesta
@@ -25,7 +26,7 @@
   // editor (a correção é só no editor). Documento assinado nunca é tocado.
   // v0.26.5: e o cabeçalho e o rodapé (unidades do Campus Palmas), numa caixa embaixo, à esquerda.
   const html = document.body.innerHTML
-  if (regras.estaAssinado(html)) return
+  if (regras.estaAssinado(html)) { log('documento assinado: nada a conferir'); return }
   const secoes = [{ nome: 'pagina', html }]
   // Botão "Editar Conteúdo" da barra do SEI, no quadro de cima (mesmo site).
   let editar = null
@@ -60,6 +61,7 @@
   if (configuracoes.conferirProcesso) {
     const processo = regras.conferirProcesso(secoes)
     if (processo && !processo.certo) {
+      log.erro(regras.avisoDoProcesso(processo))
       const caixa = caixaEditor.criarCaixa('conferir-processo', regras.avisoDoProcesso(processo), 'Corrigir número do processo no editor')
       botaoDoEditor(caixa)
     }
@@ -68,6 +70,7 @@
   if (configuracoes.conferirData && globalThis.ExtensaoIFTO.dataDocumento) {
     const data = globalThis.ExtensaoIFTO.dataDocumento.conferirData(secoes, new Date())
     if (data && !data.certo) {
+      log.erro('data do documento a corrigir:', data.problemas)
       avisoDaPagina('conferir-data', 'A data do documento precisa de correção:', data.problemas, 'Corrigir data no editor')
     }
   }
@@ -77,6 +80,7 @@
     const italico = regras.conferirItalico([{ nome: 'pagina', html: conteudos.length ? conteudos.join('') : html }])
     if (!italico.certo) {
       const trechos = italico.quantos > italico.trechos.length ? [...italico.trechos, '…'] : italico.trechos
+      log.erro('"Campus" sem itálico:', italico.quantos, 'trecho(s)')
       avisoDaPagina('conferir-italico', regras.avisoDoItalico(italico), trechos, 'Colocar "Campus" em itálico no editor')
     }
   }
@@ -94,5 +98,6 @@
   const avisos = [...(cabecalho && !cabecalho.certo ? regras.avisosDoCabecalho(cabecalho) : []), ...(rodape && !rodape.certo ? rodape.avisos : [])]
   if (!avisos.length) return
   const partes = [cabecalho && !cabecalho.certo && 'cabeçalho', rodape && !rodape.certo && 'rodapé'].filter(Boolean).join(' e ')
+  log.erro('cabeçalho ou rodapé não confere com a unidade', sigla + ':', avisos)
   avisoDaPagina('conferir-cabecalho', `O ${partes} não confere com os dados da unidade ${sigla}:`, avisos, `Corrigir ${partes} no editor`)
 })()

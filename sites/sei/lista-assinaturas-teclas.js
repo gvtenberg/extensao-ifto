@@ -18,9 +18,11 @@
     try {
       if (window.top.location.origin !== location.origin) return
     } catch (erro) {
+      console.log('Extensão IFTO: lista de assinaturas: não consegui falar com a página principal (outro endereço).')
       return
     }
     evento.preventDefault()
+    console.log('Extensão IFTO: lista de assinaturas: atalho', acao, 'enviado ao painel.') // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json
     window.top.postMessage({ extensaoIfto: 'lista-assinaturas-tecla', acao }, location.origin)
   }, true)
 })()

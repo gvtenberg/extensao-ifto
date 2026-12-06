@@ -83,8 +83,10 @@
     if (!area) return
     try {
       lidos = lidos || await lerDoSei()
+      console.log('Extensão IFTO: dados do processo:', lidos ? 'lidos (' + (lidos.interessados || []).length + ' interessado(s))' : 'a página não tem o link dos dados.') // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json
       if (lidos && opcoes.dadosDoProcesso) mostrar(area, lidos)
     } catch (erro) {
+      console.warn('Extensão IFTO: dados do processo: não consegui ler:', erro && erro.message)
       if (opcoes.dadosDoProcesso) mostrar(area, null, true)
     }
   }

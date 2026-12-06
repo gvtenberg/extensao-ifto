@@ -12,7 +12,8 @@
   const { [CHAVE]: lista } = await navegador.storage.local.get(CHAVE)
   const pendente = lista && lista.pendente
   if (!pendente || pendente.tipo !== 'assinar' || pendente.enviado) return
-  if (Date.now() - pendente.desde > 60 * 1000) return
+  if (Date.now() - pendente.desde > 60 * 1000) { console.log('Extensão IFTO: assinar e próximo: o pedido da lista tem mais de 1 minuto; não clico em Assinar.'); return }
+  // v0.49.0 (spec mensagens-console, etapa 3): comum/registro.js ainda não está neste grupo do manifest.json; por ora só o console.
 
   async function marcarEnviado () {
     const { [CHAVE]: atual } = await navegador.storage.local.get(CHAVE)
@@ -38,12 +39,14 @@
     const pronto = senha && senha.value && botao && (!cargo || cargo.value)
     if (pronto) {
       clearInterval(conferir)
+      console.log('Extensão IFTO: assinar e próximo: senha e cargo já preenchidos; clico em Assinar.')
       await marcarEnviado()
       botao.click()
       return
     }
     if (Date.now() - inicio > 5000) {
       clearInterval(conferir)
+      console.log('Extensão IFTO: assinar e próximo: a senha não foi preenchida em 5 s; espero a pessoa.')
       if (senha) senha.focus()
     }
   }, 250)

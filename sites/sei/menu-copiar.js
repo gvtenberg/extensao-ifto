@@ -30,7 +30,7 @@
     document.addEventListener('copy', ouvir)
     try { document.execCommand('copy') } catch (erro) { copiou = false }
     document.removeEventListener('copy', ouvir)
-    if (!copiou && navigator.clipboard) navigator.clipboard.writeText(texto).catch(() => {})
+    if (!copiou && navigator.clipboard) navigator.clipboard.writeText(texto).catch(erro => console.warn('Extensão IFTO: menu copiar: o navegador não deixou copiar:', erro && erro.message))
   }
 
   // Mesma mensagem e mesmo lugar do SEI ("Texto copiado." ao lado da opção clicada).
@@ -56,6 +56,7 @@
     if (!opcao) return
     evento.preventDefault()
     evento.stopImmediatePropagation()
+    console.log('Extensão IFTO: menu copiar: opção', opcao.getAttribute('tipo') || 'texto', 'copiada.') // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json
     copiar(opcao.getAttribute('data-clipboard-text'))
     avisar(opcao)
     clearTimeout(fechamento)

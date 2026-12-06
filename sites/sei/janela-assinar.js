@@ -18,7 +18,7 @@
   function perguntar (titulo, linhas, rotuloNao) {
     return new Promise(resolve => {
       let respondida = false
-      const responder = resposta => { if (respondida) return; respondida = true; resolve(resposta) }
+      const responder = resposta => { if (respondida) return; respondida = true; console.log('Extensão IFTO: conferir antes de assinar:', linhas.length, 'divergência(s); resposta da pessoa:', resposta); resolve(resposta) } // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está em todos os grupos do manifest.json
       const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo: 'Conferir antes de assinar', estilo: ESTILO, pai: null, aoFechar: () => responder('fechar') })
       quadro.hospedeiro.dataset.extensaoIfto = 'janela-assinar'
       quadro.janela.setAttribute('role', 'alertdialog')

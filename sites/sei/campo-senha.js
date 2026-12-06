@@ -26,6 +26,7 @@
     if (escondido) escondido.remove()
     visivel.replaceWith(campo)
     if (estavaEmFoco) campo.focus()
+    console.log('Extensão IFTO: campo de senha trocado por um campo comum (o navegador pode oferecer a senha guardada).') // v0.49.0 (spec mensagens-console): comum/registro.js ainda não está neste grupo do manifest.json; a senha nunca entra nas linhas
     return true
   }
 
@@ -35,5 +36,5 @@
     if (consertarCampo()) observador.disconnect()
   })
   observador.observe(document.documentElement, { childList: true, subtree: true })
-  setTimeout(() => observador.disconnect(), 15000)
+  setTimeout(() => { observador.disconnect(); console.log('Extensão IFTO: campo de senha: o SEI não montou o campo em 15 s; nada trocado.') }, 15000)
 })()

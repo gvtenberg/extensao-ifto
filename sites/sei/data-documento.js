@@ -11,15 +11,17 @@
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.conferirData) return
 
+  const log = globalThis.ExtensaoIFTO.registro.criar('data do documento') // v0.49.0 (spec mensagens-console, etapa 3)
   const titulo = document.title
   // v0.36.2: confere de novo quando a pessoa clica em "Abrir o editor para corrigir" com o editor já aberto.
   // Devolve true (há aviso), false (nada a corrigir) ou null (não deu para conferir).
   async function conferir () {
     const verificado = await caixaEditor.pedirAoFundo('dataVerificar', { titulo })
-    if (!verificado || !verificado.ok) return null
+    if (!verificado || !verificado.ok) { log.erro('não consegui conferir a data:', verificado && verificado.erro); return null }
     const conferido = verificado.conferido
     caixaEditor.tirarAviso('data-documento')
-    if (!conferido || conferido.certo) return false
+    if (!conferido || conferido.certo) { log('data do documento confere'); return false }
+    log.erro('data a corrigir:', conferido.problemas)
     avisar(conferido)
     return true
   }
@@ -33,9 +35,11 @@
       caixa.botao.textContent = 'Corrigindo…'
       const resultado = await caixaEditor.pedirAoFundo('dataAtualizar', { titulo })
       if (!resultado || !resultado.ok) {
+        log.erro('não consegui corrigir a data:', resultado && resultado.erro)
         caixa.mostrar('erro', 'Não consegui corrigir a data. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
         return
       }
+      log('data corrigida para', resultado.nova)
       caixa.mostrar('ok', `Data corrigida para ${resultado.nova}. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.`)
     })
   }
