@@ -16,6 +16,7 @@ empacotar.montarPasta = destino => {
   m.host_permissions = [...m.host_permissions, 'https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*']
   fs.writeFileSync(arq, JSON.stringify(m))
 }
+const { listaFalsa } = require('./ic-d-comum.js')
 const { textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
@@ -106,7 +107,9 @@ const PROCESSO_H = 'paginas-sei/SEI - 23236.021491_2026-10.html'
 const ATESTE_H = 'paginas-sei/ateste-3400587.html'
 const NOTA_H = 'notas-fiscais/NOTA_1-SEI-3400582.pdf'
 const CONTRATO_H = { id: '144271', processo: '23236.021491/2026-10', tipoLista: 'ALIMENTAÇÃO', contrato: '00046/2026', cnpj: '49.169.482/0001-05', fornecedor: 'ASSOCIACAO UNIAO DOS PEQUENOS PRODUTORES RURAIS DE PALMAS E REGIAO' }
-const SEM_ANEXO_E_FOLHA = [[/007\.921\.421/g, '007.921.42'], [/Anexo Instrumento de Cobran.{1,3}a[^"(<]*/g, 'Despacho 99 '], [/Folha de Encaminhamento/g, 'Despacho 98']]
+// O processo foi salvo depois do fluxo e fechado na unidade (gravação _9DU5: "Reabrir Processo"); a gravação _8mki, do mesmo processo aberto, tem as ações do nó do processo ("Incluir Documento").
+const ACOES_ABERTO = (/^Nos\[0\]\.acoes = .*$/m.exec(fs.readFileSync(path.join(SALVOS, 'paginas-sei/SEI - 23236.021491_2026-10_files/controlador_8mki.html'), 'latin1')) || [''])[0]
+const SEM_ANEXO_E_FOLHA = [[/^Nos\[0\]\.acoes = .*$/m, () => ACOES_ABERTO], [/007\.921\.421/g, '007.921.42'], [/Anexo Instrumento de Cobran.{1,3}a[^"(<]*/g, 'Despacho 99 '], [/Folha de Encaminhamento/g, 'Despacho 98']]
 // copiarProcesso só troca o endereço da pasta quando o nome está sem codificar; esta página salva tem "%20": troca aqui (bug do ajudante, relatado).
 function copiaDoProcesso (sufixo, trocas) {
   const copia = copiarProcesso(PROCESSO_H, sufixo, trocas)
@@ -117,10 +120,12 @@ function copiaDoProcesso (sufixo, trocas) {
   fs.writeFileSync(arq, html.split(encodeURI(path.basename(PROCESSO_H, '.html')) + '_files').join(encodeURI(alvo) + '_files').split(velho).join(encodeURIComponent(alvo) + '_files'), 'latin1')
   return copia
 }
-// O SEI abre a pasta II da árvore por um pedido à parte (procedimento_paginar): o navegador do teste responde com a pasta da cópia.
+// O SEI abre cada pasta da árvore por um pedido à parte (procedimento_paginar): a pasta II é a da página salva; a pasta I (notas e atestes) está em controlador_data.
 async function servirPastaII (r, copia) {
   const pasta = path.join(SALVOS, copia.rel.replace(/\.html$/, '_files'))
-  await r.contexto.route(u => /acao=procedimento_paginar/.test(String(u.href || u)), rota => { return rota.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(path.join(pasta, 'controlador_9DU5.html')) }) })
+  const pastaII = fs.readFileSync(path.join(pasta, 'controlador_9DU5.html'))
+  const pastaI = fs.readFileSync(path.join(pasta, 'controlador_data', 'controlador_002_9DU5.html'), 'latin1').replace(/007\.921\.421/g, '007.921.42')
+  await r.contexto.route(u => /acao=procedimento_paginar/.test(String(u.href || u)), rota => rota.fulfill({ status: 200, contentType: 'text/html', body: /PASTA1\b/.test(rota.request().url() + (rota.request().postData() || '')) ? Buffer.from(pastaI, 'latin1') : pastaII }))
 }
 const FALTA_H = faltam(PROCESSO_H, ATESTE_H, NOTA_H, CADASTRO, UNIDADES)
 const ARQUIVOS_H = { 'Ateste Fatura Materiais 3397249': ATESTE_H, 'Ateste Fatura Materiais 3400587': ATESTE_H, 'Nota fiscal N': NOTA_H }
@@ -133,19 +138,50 @@ async function prepararH (r) {
   r.estado.respostas.empenhos = EMPENHOS_H
   r.estado.respostas.grade = [GRADE_H]
   r.estado.saldo = '4.391,80'
+  // A lista de Instrumentos do contrato (onde o SEI procura se a nota já tem um): sem a nota 7921421.
+  r.estado.paginas['/meus-contratos/144271/instrumento-cobranca'] = () => listaFalsa('7921421')
 }
 
-test('T431 – IC lê a nota com outro número no nome do SEI (7.921.421 × 007.921.42): cadastro com Dt. Emissão, Referência e optante; "Confira" avisa o nome da nota e manda devolver ao setor de origem', { todo: 'a extensão diz "Todas as notas ... já têm o PDF" e não acha a nota deste processo salvo (nota 3400582 sem Anexo, mesmo com Folha e Anexo renomeados e a pasta II servida); falta descobrir por quê' }, async () => {
+const textoDoHtmlH = rel => textoSalvo(rel).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/(p|div|tr|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ')
+const corpoDaJanelaH = pag => pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); return h ? h.shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ') : '' })
+// Como a pessoa faz: seleciona o CNPJ no Ateste 3400587 (menu do botão direito), clica em "Incluir" e abre o cadastro.
+async function abrirCadastroPeloAteste (r, copia) {
+  await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic', contratosIc: [CONTRATO_H] })
+  await fingirPermissao(r)
+  const abas = []
+  r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
+  const pagina = await abrirSei(r, copia.rel, { arquivos: ARQUIVOS_H })
+  await esperar(pagina, async () => (await botoesDaBarra(pagina)).length > 0, 80)
+  await pagina.waitForTimeout(6000)
+  await r.fundo.evaluate(async ([cnpj, texto, id]) => {
+    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(cnpj)
+    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: cnpj, origem: 'menu', endereco: 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_visualizar&id_documento=' + id, textoDoDocumento: texto }, aba)
+  }, [CONTRATO_H.cnpj, textoDoHtmlH(ATESTE_H), '3679394'])
+  assert.ok(await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
+  await naJanela(pagina, { clicar: 'Incluir' })
+  await esperar(pagina, async () => abas.some(a => /instrumento-cobranca\/create/.test(a.url())), 200)
+  const aba = abas.filter(a => /instrumento-cobranca\/create/.test(a.url())).pop()
+  assert.ok(aba, comConsola(r, 'a aba do cadastro não abriu'))
+  return aba
+}
+
+test('T431 (parte 1) – IC lê a nota com outro número no nome do SEI (7.921.421 × 007.921.42): cadastro com Dt. Emissão, Referência e optante; "Confira" avisa o nome da nota e manda devolver ao setor de origem', async () => {
   // O processo salvo já tem o Anexo do Instrumento de Cobrança e a Folha depois da nota: sem eles a nota está por fazer.
   const copia = copiaDoProcesso('h1-' + process.pid + '-' + Math.random().toString(36).slice(2, 6), SEM_ANEXO_E_FOLHA)
   const r = await abrirNavegador()
   try {
     await prepararH(r)
     await servirPastaII(r, copia)
-    const aba = await abrirCadastro(r, { rel: copia.rel, contrato: CONTRATO_H, arquivos: ARQUIVOS_H })
+    const aba = await abrirCadastroPeloAteste(r, copia)
     const q = await esperarFim(aba)
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
     const v = await valores(aba)
+    assert.equal(v.emissao, '24/11/2026', q.texto)
+    assert.equal(v['contratofaturasmesano[0][mesref]'], '11 - Novembro', q.texto)
+    assert.equal(v['contratofaturasmesano[0][anoref]'], '2026', q.texto)
+    assert.match(v.arquivo_do_instrumento_de_cobranca, /Nota_7921421\.pdf/, q.texto)
+    assert.ok(v.optante_simples !== undefined, 'sem o campo do optante')
     assert.match(q.texto, /não consegui achar a nota pelo número do ateste \(7921421\)/, q.texto)
     assert.match(q.texto, /Nota fiscal N.: 007\.921\.42/, q.texto)
     assert.match(q.texto, /devolva o processo ao setor de origem para corrigir o Ateste/, q.texto)
@@ -153,15 +189,16 @@ test('T431 – IC lê a nota com outro número no nome do SEI (7.921.421 × 007.
   } finally { await r.fechar(); copia.apagar() }
 })
 
-test('T432 – IC: valor do ateste sem ponto de milhar (R$ 4.391,80) não gera aviso "Confira antes de criar"', { todo: 'a extensão diz "Todas as notas ... já têm o PDF" e não acha a nota deste processo salvo (nota 3400582 sem Anexo, mesmo com Folha e Anexo renomeados e a pasta II servida); falta descobrir por quê' }, async () => {
+test('T432 – IC: valor do ateste sem ponto de milhar (R$ 4.391,80) não gera aviso "Confira antes de criar"', { todo: "a nota 3400582 (DANFE NOTA_1-SEI-3400582.pdf) não é lida no navegador: o log diz 'valor lido: ?' e '0 produto(s) lido(s) do DANFE' (sicaf-notas.js:108 e :203), por isso o item fica em branco (valor total R$ 0,00) e o teste não consegue conferir 4.391,80; o texto simples do PDF lido em node dá 4391,80 (lerNotaParaIc), então a falha está na leitura com posições do pdf.js (comum/ic-nota.js valorDaNota/lerPelaPosicao, ~l.75-100 e comum/ic-preencher.js produtosDaNota l.168), a investigar na extensão" }, async () => {
   // O processo salvo já tem o Anexo do Instrumento de Cobrança e a Folha depois da nota: sem eles a nota está por fazer.
   const copia = copiaDoProcesso('h1-' + process.pid + '-' + Math.random().toString(36).slice(2, 6), SEM_ANEXO_E_FOLHA)
   const r = await abrirNavegador()
   try {
     await prepararH(r)
     await servirPastaII(r, copia)
-    const aba = await abrirCadastro(r, { rel: copia.rel, contrato: CONTRATO_H, arquivos: ARQUIVOS_H })
-    assert.ok(await esperarFim(aba), comConsola(r, 'o quadro final não apareceu'))
+    const aba = await abrirCadastroPeloAteste(r, copia)
+    const q = await esperarFim(aba)
+    assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
     const v = await valores(aba)
     assert.equal(v['contratofaturasitem[0][valortotal_faturado]'], '4.391,80', comConsola(r, 'o cadastro não foi preenchido com a nota'))
     // O Empenho fica para a pessoa escolher (há dois): põe um, como ela faria.
