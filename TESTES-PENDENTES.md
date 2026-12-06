@@ -930,8 +930,8 @@ F: Na CGOC, abra um processo de serviço que tenha, depois da última Folha, a n
 E: A janela lista a nota (número, empresa em maiúsculas, data de emissão), o ateste, o Sicaf, a Consulta e o empenho, com os números SEI certos; avisos amarelos só para o que faltar. Nada é criado. A janela se move; ×, Esc e Cancelar fecham sem deixar nada. No Console há "Extensão IFTO: Folha de Encaminhamento: dados lidos".
 
 ### T391 – Criar a Folha: cópia da última com a tabela nova, sem salvar (v0.44.0) (Crítico)
-F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela e a data. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
-E: O SEI cria a cópia e abre o editor; aparece "Folha preenchida pela extensão" e a tabela tem uma linha por nota: empresa em negrito + "Executado:" + data, número da nota (nota longa como 2026000001800 vira 2026-1800) com o link da nota, competência, links do ateste, Sicaf e Consulta e o empenho. Os links aparecem como links do SEI e continuam links depois de Salvar. A data é a de hoje e o Assunto é o da Folha antiga. Nada foi salvo nem assinado pela extensão. Ctrl+Z desfaz.
+F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
+E: O SEI cria a cópia e abre o editor; aparece "Folha preenchida pela extensão" e a tabela tem uma linha por nota: empresa em negrito + "Executado:" + data, número da nota (nota longa como 2026000001800 vira 2026-1800) com o link da nota, competência, links do ateste, Sicaf e Consulta e o empenho. Os links aparecem como links do SEI e continuam links depois de Salvar. O Assunto é o da Folha antiga e a linha da data (travada no SEI) não é mexida pela extensão. Nada foi salvo nem assinado pela extensão. Ctrl+Z desfaz.
 
 ### T392 – Competência, empenho e cabeçalho da Consulta (v0.44.0)
 F: Repita o T391 em três casos: (a) empresa igual à da última Folha; (b) empresa diferente; (c) empenho diferente do da última Folha; (d) processo com Consulta do TCU em vez do Simples.

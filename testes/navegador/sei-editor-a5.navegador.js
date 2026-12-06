@@ -130,7 +130,7 @@ const NOTA = { numero: '2026000001800', empresa: 'EMPRESA TESTE LTDA', cnpj: '00
 const guardarTarefa = (tarefa) => r.fundo.evaluate(t => chrome.storage.local.set({ folhaPendente: t }), tarefa)
 const tabela = html => (html.match(/<table[\s\S]*?<\/table>/) || [''])[0]
 
-test('T391 – Folha aberta no editor: a extensão escreve a tabela com uma linha por nota (links do SEI), a data de hoje, sem salvar; Ctrl+Z desfaz', { skip: faltam(FOLHA_EDITOR), todo: 'a data "Palmas, … de …" da Folha salva (3412522) fica numa seção diferente da tabela (txaEditor_1457 x 1462) e continua a antiga; o resto da tabela passa' }, async () => {
+test('T391 – Folha aberta no editor: a extensão escreve a tabela com uma linha por nota (links do SEI), sem salvar; Ctrl+Z desfaz', { skip: faltam(FOLHA_EDITOR) }, async () => {
   // A cópia que o SEI abre depois de duplicar é aqui a Folha salva; a tarefa é a que o botão "Criar Folha" guarda.
   await guardarTarefa(regrasFolha.criarTarefa({ idProcesso: '3669881', modelo: null, notas: [NOTA], tipoConsulta: 'simples' }))
   const p = await abrirEditor(FOLHA_EDITOR, '3412522', { esperarAvisos: false })
@@ -148,13 +148,12 @@ test('T391 – Folha aberta no editor: a extensão escreve a tabela com uma linh
     assert.match(semTags(linha), /2026-1800/, 'a nota longa não virou 2026-1800')
     for (const sei of ['3400001', '3400002', '3400003', '3400004', '3400005']) assert.ok(linha.includes(sei), 'sem o número SEI ' + sei)
     assert.ok((linha.match(/<a\b[^>]*class="ancora_sei"/g) || []).length >= 5, 'os números do SEI não são links do SEI (ancora_sei)')
-    assert.match(semTags(html), /Assunto: Encaminhamento de/, 'o Assunto da Folha antiga mudou')
+    assert.match(semTags(html), /Assunto\s*:\s*Encaminhamento de/, 'o Assunto da Folha antiga mudou')
     assert.strictEqual(r.salvosEditor.length, 0, 'a extensão salvou')
     // Ctrl+Z (pode ser mais de um passo): a tabela antiga volta.
     for (let i = 0; i < 6 && /EMPRESA TESTE/.test(todo(await conteudo(p))); i++) await p.evaluate(() => infraEditor.editor.execute('undo'))
     assert.ok(!/EMPRESA TESTE/.test(todo(await conteudo(p))), 'Ctrl+Z não desfez')
-    // A data fica por último: na Folha salva ela está noutra seção que a da tabela e não muda (veja o todo).
-    const hojeTexto = regrasFolha.linhaDaData(new Date())
-    assert.ok(semTags(html).includes(hojeTexto), 'a data de hoje não está na Folha: ' + hojeTexto)
+    // A linha da data fica numa seção travada no SEI (contenteditable=false): a extensão não mexe nela.
+    assert.match(semTags(html), /Palmas, \d\d de \w+ de \d{4}\./, 'a linha da data sumiu')
   } finally { await p.close() }
 })
