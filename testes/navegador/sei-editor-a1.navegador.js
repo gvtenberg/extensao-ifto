@@ -28,7 +28,8 @@ function comTextoGuardado (h, id) {
   return h.replace(/(window\.INFRA_EDITOR_CONFIG = )(\{[\s\S]*?\});<\/script>/, (tudo, ini, json) => {
     const cfg = JSON.parse(json)
     // O SEI falso devolve todas as seções como foram salvas (o espaço fica no identificador).
-    for (const [secao, html] of Object.entries(novo)) cfg.initialData[secao] = html
+    // Seção vazia = separador travado ("Separador de seção"): o editor devolve '' e o SEI de verdade mantém o dele.
+    for (const [secao, html] of Object.entries(novo)) if (html) cfg.initialData[secao] = html
     // Página em windows-1252 dentro de <script>: só ASCII e sem "</".
     return ini + JSON.stringify(cfg).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/<\//g, '<\\/') + ';</script>'
   })
@@ -165,7 +166,7 @@ test('T272 – Despacho novo: depois de Salvar, há espaço entre o Assunto e o 
   assert.ok(medidas[0] >= 10, 'espaço pequeno antes do destinatário: ' + medidas[0])
 })
 
-test('T227 – Notificação: espaço depois do timbre, salvo; ao abrir de novo a caixa do espaço não aparece', { skip: faltam(NOTIFICACAO), todo: 'ao abrir de novo com o espaço já salvo, a caixa "A extensão atualizou o espaçamento…" volta (o bloco salvo não é visto como igual ao novo); a parte do Salvar passa' }, async () => {
+test('T227 – Notificação: espaço depois do timbre, salvo; ao abrir de novo a caixa do espaço não aparece', { skip: faltam(NOTIFICACAO) }, async () => {
   const { medidas } = await salvarEMedir(NOTIFICACAO, '3412518', ['notifica', 'Assunto'])
   // Linha e meia entre o timbre e o número (letra de 16 px, linha de 24 px: mais de 24 px de espaço).
   assert.ok(medidas[0] >= 24, 'pouco espaço entre o timbre e o número: ' + JSON.stringify(medidas))
