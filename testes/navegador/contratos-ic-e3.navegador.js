@@ -101,6 +101,8 @@ test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicion
     assert.match(q.texto, /UASG 158336 não é unidade descentralizada deste contrato/, q.texto)
     assert.ok(q.links.some(l => /Ver as unidades descentralizadas do contrato/.test(l)), q.links.join(' | '))
     assert.deepEqual(r.enviados, [], 'enviou ao site antes do clique')
+    // Nada preenchido: nenhuma busca de itens ou empenho no site.
+    assert.ok(!r.consola.some(l => /lista com pesquisa|preenchimento do Instrumento de Cobrança levou/.test(l)), comConsola(r, 'preencheu'))
     const recarregou = aba.waitForEvent('load', { timeout: 20000 })
     await aba.evaluate(() => [...document.querySelector('[data-extensao-ifto="preencher-ic"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('Adicionar a UG 158336')).click())
     await recarregou
@@ -110,5 +112,20 @@ test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicion
     assert.deepEqual([campos.get('unidades[]'), campos.get('save_action')], ['9298', 'save_and_back'], post.dados)
     await esperar(aba, async () => r.consola.some(l => /está na lista Unidade/.test(l)), 80)
     assert.ok(r.consola.some(l => /unidade descentralizada: .*9298/.test(l)) && r.consola.some(l => /está na lista Unidade/.test(l)), comConsola(r, 'linhas do console'))
+  } finally { await r.fechar() }
+})
+
+test('T406 – "Fechar" no aviso da UG: a janela some e a extensão não faz mais nada na tela (nada preenchido, nada enviado)', { skip: FALTA }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await servirCadastro(r, { temUg: false })
+    const aba = await abrirCadastro(r)
+    const q = await esperarQuadro(aba, x => x.botoes.includes('Fechar'))
+    assert.ok(q, comConsola(r, 'o quadro sem a UG não apareceu'))
+    await aba.evaluate(() => [...document.querySelector('[data-extensao-ifto="preencher-ic"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Fechar').click())
+    await aba.waitForTimeout(2500)
+    assert.equal(await quadro(aba), null, 'a janela continuou aberta')
+    assert.deepEqual(r.enviados, [], 'enviou ao site')
+    assert.ok(!r.consola.some(l => /lista com pesquisa|preenchimento do Instrumento de Cobrança levou/.test(l)), comConsola(r, 'preencheu depois de fechar'))
   } finally { await r.fechar() }
 })

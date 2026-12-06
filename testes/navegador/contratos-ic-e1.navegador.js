@@ -51,6 +51,11 @@ test('T510 – Fatura de telefone (nota 965): o resumo mostra "Valor R$ 344,12" 
   assert.doesNotMatch(texto, /0,16/, texto)
 })
 
+test('T510 – Fatura de telefone (CAMPUS_PALMAS): o resumo mostra "Valor R$ 330,78"', { skip: faltam(pasta + P510 + '.html', 'notas-fiscais/CAMPUS_PALMAS__8_.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: P510, processo: '23236.010366/2024-12', arquivos: { 'Nota fiscal 965': 'notas-fiscais/CAMPUS_PALMAS__8_.pdf' }, nota: '965' })
+  assert.equal(valorDoResumo(texto), 'R$ 330,78', texto)
+})
+
 const P511 = 'SEI - 23236.024751_2023-58'
 test('T511 – Abastecimento (NF 547022): valor bruto R$ 10.369,32; ateste de R$ 9.996,02 não gera o aviso "diferente do ateste"', { skip: faltam(pasta + P511 + '.html', pasta + 'ateste-3403068.html', 'notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf') }, async () => {
   // O processo salvo não tem o ateste em HTML: usa-se o de outro processo (ateste-3403068) com o número e o valor trocados, só durante o teste.
