@@ -15,6 +15,8 @@
 | `versao-e-git.md` | Version numbers, push, pull requests, rounds, commits |
 | `convencoes.md` | Code conventions (reuse, console messages, texts) |
 | `testes.md` | Manual tests and GitHub cards |
+| `testes-automaticos.md` | Browser tests: totals, files, how it works |
+| `testes-automaticos-pendencias.md` | Browser tests: bugs, weak tests, old cards, missing files |
 | `comandos.md` | Commands in detail, temporary install |
 | `publicacao.md` | Mozilla signing, installation, Chrome package, saved passwords |
 | `referencias/` | Other extensions; `menu-sei.md`: what the SEI already does (read before suggesting SEI improvements) |
