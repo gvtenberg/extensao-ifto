@@ -4,7 +4,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const path = require('path')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, SALVOS, SEI } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, processoAberto, botoesDaBarra, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, SALVOS, SEI } = require('./ajudantes.js')
 const { clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
@@ -137,8 +137,8 @@ test('T436 – Ordens Bancárias: "Automática" esconde o botão na CGOC, "Sempr
 const PROCESSOS = {
   '23236.019425/2022-48': 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html',
   '23236.003685/2025-44': 'paginas-sei/SEI - 23236.003685_2025-44.html',
-  '23236.021969/2024-31': 'paginas-sei/SEI - 23236.021969_2024-31.html',
-  '23236.012601/2024-82': 'paginas-sei/SEI - 23236.012601_2024-82.html'
+  '23236.021969/2024-31': processoAberto('paginas-sei/SEI - 23236.021969_2024-31.html'),
+  '23236.012601/2024-82': processoAberto('paginas-sei/SEI - 23236.012601_2024-82.html')
 }
 const VAZIO_CEF = 'paginas-sei/documento-externo-criado-por-outra-unidade.html'
 async function pesquisaFalsa (r, mapa = PROCESSOS) {
@@ -352,7 +352,7 @@ async function selecionarCnpj (r, pagina, quer = /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{
   return { cnpj, botao: clicou, quadro }
 }
 
-const PROC_SANEATINS = 'paginas-sei/SEI - 23236.012601_2024-82.html'
+const PROC_SANEATINS = processoAberto('paginas-sei/SEI - 23236.012601_2024-82.html')
 const ATESTE_SANEATINS = 'paginas-sei/SEI - 23236.012601_2024-82_files/controlador_data/controlador_WrrR.html'
 // A árvore do SEI recarrega a área da direita ao abrir, e o teste não tem essas respostas: depois disso, o documento
 // salvo (ateste) é posto à direita, no endereço que o SEI usaria (com o id_documento).
