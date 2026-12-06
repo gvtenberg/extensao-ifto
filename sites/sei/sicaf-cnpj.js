@@ -82,9 +82,8 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
             if (regras.notaSemTexto(textos[posicao])) return null
             try { return await partes.empenho.procurar(nota, textos[posicao]) } catch (erro) { console.warn('Extensão IFTO: janela do CNPJ: não procurei a nota de empenho:', erro && erro.message); return null }
           })).then(lista => {
-            const dados = lista.filter(Boolean)
-            blocoDoEmpenho.replaceChildren(...dados.map(item => partes.empenho.bloco(item, conferirCampo)))
-            return dados
+            blocoDoEmpenho.replaceChildren(...lista.filter(Boolean).map(item => partes.empenho.bloco(item, conferirCampo)))
+            return lista
           })
         }
         return empenhosLidos
@@ -98,9 +97,12 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         const daNota = [...new Set(textos.flatMap(texto => regras.notaSemTexto(texto) ? [] : regras.cnpjsDaNota(texto)))]
         console.log('Extensão IFTO: janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
         const atestesAvisados = new Set() // v0.49.0 (ateste-valores, V1): o aviso do ateste sai uma vez
+        // v0.49.0 (spec ateste-nao-confiavel, D2): a nota de empenho (PDF) vale mais que a nota fiscal e o ateste.
+        const empenhosDasNotas = await empenhosDaJanela(textos)
+        if (minhaVez !== vezDaNota) return
         const avisos = notasComPdf.flatMap((nota, posicao) => {
           if (!nota.ateste || regras.notaSemTexto(textos[posicao])) return []
-          const { avisos: daConferencia } = regras.conferirNota(textos[posicao], nota.ateste)
+          const { avisos: daConferencia } = partes.empenhoRegras.conferirNotaComEmpenho(textos[posicao], nota.ateste, empenhosDasNotas[posicao] && empenhosDasNotas[posicao].escolhido, { numeroNota: nota.numero || '' })
           console.log('Extensão IFTO: janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
           const prefixo = notasComPdf.length > 1 ? `Nota ${nota.numeroIc || nota.numero}: ` : ''
           return daConferencia.filter(item => !item.texto.includes('um valor só') || !atestesAvisados.has(nota.ateste)).map(item => {
@@ -109,9 +111,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
           })
         })
         avisosDaNota.replaceChildren(...avisos)
-        // v0.49.0 (spec ateste-nao-confiavel, D2): a nota de empenho vale mais que a nota fiscal.
-        const doEmpenho = await empenhosDaJanela(textos)
-        if (minhaVez !== vezDaNota) return
+        const doEmpenho = empenhosDasNotas.filter(Boolean)
         const cnpjsDoEmpenho = [...new Set(doEmpenho.map(dados => dados.escolhido && dados.escolhido.cnpj).filter(Boolean))]
         if (cnpjsDoEmpenho.length) {
           const confere = cnpjsDoEmpenho.includes(cnpj)

@@ -108,6 +108,7 @@
   partes.cnpj = ExtensaoIFTO.sicafCnpj.criar({ regras, janela, unidade, criar, opcoes: () => opcoes, partes, oQueDos, lerAteste: doc => lerAteste(doc), textoDoDocumento: doc => textoDoDocumento(doc), comPastasAnteriores: lida => comPastasAnteriores(lida), arvoreDoTrecho, jaNoProcesso })
 
   // v0.49.0 (spec ateste-nao-confiavel, etapa 2): a nota de empenho (PDF) da nota fiscal, achada pelo nome na árvore.
+  partes.empenhoRegras = ExtensaoIFTO.notaEmpenho // regras puras (comum/nota-empenho.js), lidas pelas outras partes
   partes.empenho = ExtensaoIFTO.notaEmpenhoArvore.criar({ notaEmpenho: ExtensaoIFTO.notaEmpenho, textoDoDocumento: doc => textoDoDocumento(doc), arvoreDoTrecho, comPastasAnteriores: lida => comPastasAnteriores(lida), criar })
 
   // v0.44.0 (spec juntar-pedir-ao-fundo): envio de comum/recado-fundo.js; a falha continua chegando como null.
@@ -122,7 +123,7 @@
 
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => partes.ic.abrirCadastroIc(...args), pacoteDoCadastro: (...args) => partes.notas.pacoteDoCadastro(...args), lerDadosDaNota: (...args) => partes.notas.lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => partes.notas.conferir(...args), buscarIcs: (...args) => partes.ic.buscarIcs(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => { const aberta = partes.inclusao.janelaDoResultado(); return Boolean(aberta && aberta.receberIc && aberta.receberIc(numeroIc, ic)) }, arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => partes.ic.abrirCadastroIc(...args), pacoteDoCadastro: (...args) => partes.notas.pacoteDoCadastro(...args), lerDadosDaNota: (...args) => partes.notas.lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => partes.notas.conferir(...args), reconferir: (...args) => partes.notas.reconferir(...args), blocoDoEmpenho: (...args) => partes.empenho.bloco(...args), buscarIcs: (...args) => partes.ic.buscarIcs(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => { const aberta = partes.inclusao.janelaDoResultado(); return Boolean(aberta && aberta.receberIc && aberta.receberIc(numeroIc, ic)) }, arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 3): janela do resultado, matriz da filial e inclusão no SEI em sicaf-inclusao.js.
   partes.inclusao = ExtensaoIFTO.sicafInclusao.criar({ regras, seiPedidos, janela, unidade, criar, comIc, partes, TITULOS, pedirAoFundo, buscarNoSicaf: (...args) => partes.busca.buscarNoSicaf(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), buscarTcu: (...args) => partes.busca.buscarTcu(...args), arvoreDoTrecho, jaNoProcesso, analisar })
@@ -300,7 +301,7 @@
   quadroArvore.addEventListener('load', atualizarDepois)
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 1): notas sem SICAF e preparo do Instrumento de Cobrança em sicaf-notas.js.
-  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
+  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, notaEmpenho: ExtensaoIFTO.notaEmpenho, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
 
   navegador.storage.onChanged.addListener(async (mudancas, area) => {
     if (area !== 'local' || !mudancas.configuracoes) return

@@ -143,7 +143,36 @@
     return { avisos, cnpjConferido }
   }
 
-  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho, numerosParaProcurar, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
+  // Etapa 3: a conferência da nota fiscal com o ateste (sicaf.conferirNota) e com a nota de empenho (D2: o PDF do empenho
+  // vale mais). empenho = lerNotaEmpenho ou null. Devolve o mesmo que conferirNota, mais cnpjDoEmpenho e cnpjConferido.
+  // CNPJ: o do empenho vem escolhido; se a nota ou o ateste trazem outro, a pessoa escolhe (escolher).
+  // D10: nota sem texto (imagem) usa os dados do empenho; sem empenho, o do ateste, com aviso vermelho.
+  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '' } = {}) {
+    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu })
+    const semTexto = notaSemTexto(texto)
+    resultado.cnpjDoEmpenho = empenho && empenho.cnpj ? empenho.cnpj : ''
+    resultado.cnpjConferido = false
+    if (!empenho) {
+      if (semTexto && !naoLeu) resultado.avisos = resultado.avisos.map(aviso => /imagem/.test(aviso.texto) ? { nivel: 'vermelho', texto: 'Nota em imagem e sem nota de empenho: CNPJ só do ateste.' } : aviso)
+      return resultado
+    }
+    if (semTexto || naoLeu) {
+      // D10: o aviso amarelo da imagem (ou do PDF que não abriu) dá lugar ao CNPJ da nota de empenho.
+      resultado.avisos = resultado.avisos.filter(aviso => !/imagem|Não consegui ler a nota/.test(aviso.texto))
+      resultado.avisos.unshift({ nivel: 'amarelo', texto: semTexto ? 'Nota em imagem: usei o CNPJ da nota de empenho.' : 'Não consegui ler a nota: usei o CNPJ da nota de empenho.' })
+    }
+    const { avisos, cnpjConferido } = conferirComEmpenho(empenho, { texto: naoLeu ? '' : texto, ateste, numeroNota })
+    resultado.avisos.push(...avisos)
+    resultado.cnpjConferido = cnpjConferido
+    if (empenho.cnpj) {
+      resultado.opcoes = [...new Set([empenho.cnpj, ...resultado.opcoes])]
+      resultado.escolher = resultado.opcoes.length > 1
+      resultado.cnpj = empenho.cnpj
+    }
+    return resultado
+  }
+
+  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, numerosParaProcurar, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)

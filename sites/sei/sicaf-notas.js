@@ -3,7 +3,7 @@
 // do cadastro do Instrumento de Cobrança (pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura).
 // sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
 globalThis.ExtensaoIFTO.sicafNotas = {
-  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, opcoes, comIc, guardarPacote, escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, guardarPacote, escreverNoBotao, comEndereco, leituraDoDocumento, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
     const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
@@ -21,7 +21,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
           escreverNoBotao(`Lendo notas (${posicao + 1}/${pendentes.length})…`)
           const conferida = await conferir(pendentes[posicao])
           if (conferida.ateste && conferida.avisos.some(aviso => aviso.texto.includes('um valor só'))) {
-            if (atestesAvisados.has(conferida.ateste)) conferida.avisos = conferida.avisos.filter(aviso => !aviso.texto.includes('um valor só'))
+            if (atestesAvisados.has(conferida.ateste)) { conferida.avisos = conferida.avisos.filter(aviso => !aviso.texto.includes('um valor só')); conferida.semAvisoValorSo = true }
             atestesAvisados.add(conferida.ateste)
           }
           conferidas.push(conferida)
@@ -46,21 +46,40 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         naoLeu = true
         console.warn('Extensão IFTO: não consegui ler a nota', nota.sei || nota.id, '-', erro && erro.message)
       }
-      const resultado = regras.conferirNota(texto, nota.ateste, { naoLeu })
-      // v0.49.0 (spec ateste-nao-confiavel, etapa 2): a nota de empenho no processo (a janela mostra o aviso e o campo).
+      // v0.49.0 (spec ateste-nao-confiavel, etapas 2 e 3): a nota de empenho no processo; a conferência usa os dados dela.
       let empenhoDados = null
       if (!naoLeu) {
         try { empenhoDados = await irmas.empenho.procurar(nota, texto) } catch (erro) { log.erro('não procurei a nota de empenho', nota.numeroIc || nota.numero || '?', erro) }
       }
       // v0.49.0 (spec ateste-valores, V2–V4): conta de cada item da nota e soma contra o valor; vermelho, nunca bloqueia.
+      const avisosDasContas = []
       if (!naoLeu && texto) {
         try {
           const { avisos: dasContas, resumo } = await contasDaNota(nota, texto)
-          for (const aviso of dasContas) resultado.avisos.push({ nivel: 'vermelho', texto: aviso })
+          avisosDasContas.push(...dasContas)
           if (resumo.length) log('nota', nota.numeroIc || nota.numero || '?', resumo.join(' | '))
         } catch (erro) { log.erro('não conferi as contas da nota', nota.numeroIc || nota.numero || '?', erro) }
       }
-      return { ...nota, ...resultado, texto, empenhoDados, cnpjEscolhido: resultado.cnpj }
+      const conferida = { ...nota, texto, naoLeu, empenhoDados, avisosDasContas, avisos: [] }
+      aplicarConferencia(conferida)
+      conferida.cnpjEscolhido = conferida.cnpj
+      return conferida
+    }
+
+    // v0.49.0 (spec ateste-nao-confiavel, etapa 3, D2, D7, D10): conferência da nota com o ateste e com a nota de empenho
+    // escolhida (a mais recente do número; a pessoa escolhe entre dois, D3b); refeita quando a pessoa muda o empenho.
+    function aplicarConferencia (nota) {
+      const empenho = nota.empenhoDados && nota.empenhoDados.escolhido
+      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '' })
+      const numero = nota.numeroIc || nota.numero || '?'
+      log('nota', numero, 'conferida com', empenho ? 'a nota de empenho ' + empenho.numero : 'o ateste (sem nota de empenho)', '-', resultado.avisos.map(aviso => aviso.texto).join(' | ') || 'tudo igual', resultado.cnpjConferido ? '(CNPJ conferido com o empenho)' : '')
+      Object.assign(nota, { avisos: [...resultado.avisos, ...nota.avisosDasContas.map(texto => ({ nivel: 'vermelho', texto }))], cnpj: resultado.cnpj, opcoes: resultado.opcoes, escolher: resultado.escolher, cnpjDoEmpenho: resultado.cnpjDoEmpenho, cnpjConferido: resultado.cnpjConferido })
+      if (nota.semAvisoValorSo) nota.avisos = nota.avisos.filter(aviso => !aviso.texto.includes('um valor só'))
+    }
+    // O mesmo texto, outro empenho (a pessoa escolheu ou digitou o número SEI): refaz os avisos e o CNPJ.
+    function reconferir (nota) {
+      aplicarConferencia(nota)
+      nota.cnpjEscolhido = nota.cnpj
     }
 
     // v0.49.0 (spec ateste-valores): produtos da tabela da nota (mesma leitura do PDF já guardada) e as contas deles.
@@ -162,7 +181,10 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         lido = regrasIc.resumoDaNota(regrasIc.notaPeloSei(nota), lido && lido.optante ? lido.optante : { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) })
       }
       const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
-      const empenho = regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
+      // v0.49.0 (spec ateste-nao-confiavel, D2): o número do PDF da nota de empenho vale mais que o do ateste e o da nota fiscal.
+      const empenhoDoPdf = nota.empenhoDados && nota.empenhoDados.escolhido ? nota.empenhoDados.escolhido.numero : ''
+      const empenho = empenhoDoPdf || regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
+      if (empenhoDoPdf) log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- empenho do cadastro: o da nota de empenho (PDF)', empenhoDoPdf)
       const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
       // v0.47.0 (spec ic-produtos-da-nota, etapa 2, D1–D2): nota de material: produtos do DANFE (mesma leitura do PDF,
       // já guardada) para uma linha do item por produto; contrato do tipo Empenho fica como antes.
@@ -322,7 +344,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       aoMarcar()
     }
 
-    function cartaoDaNota (nota, { cnpjsComSicaf, raizesComConsulta }, aoMarcar) {
+    function cartaoDaNota (nota, resultado, aoMarcar) {
+      const { cnpjsComSicaf, raizesComConsulta } = resultado
       // v0.29.3 (T160): título sem o número SEI (fica na dica do "Ver a nota") e o CNPJ numa linha só.
       const titulo = `Nota ${nota.numero || '?'} – ${nota.fornecedor || 'fornecedor'}`
       // v0.26.10 (pedido de 19/11/2026, T76): cartão compacto (caixa de marcar na linha do título) para caberem
@@ -353,7 +376,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         const opcoes = nota.opcoes.map(cnpj => {
           const marca = criar('input', { type: 'radio', name: nome, value: cnpj, checked: cnpj === nota.cnpjEscolhido })
           marca.addEventListener('change', () => { if (marca.checked) { nota.cnpjEscolhido = cnpj; outro.value = '' } })
-          const origem = cnpj === (nota.ateste && nota.ateste.cnpj) && cnpj !== nota.cnpj ? 'do ateste' : 'da nota'
+          const origem = cnpj === nota.cnpjDoEmpenho ? 'da nota de empenho' : nota.texto && regras.cnpjsDaNota(nota.texto).includes(cnpj) ? 'da nota' : cnpj === (nota.ateste && nota.ateste.cnpj) ? 'do ateste' : 'da nota'
           return criar('label', { className: 'escolha' }, [marca, `${regras.formatarCnpj(cnpj)} (${origem})`])
         })
         outro.addEventListener('input', () => {
@@ -369,7 +392,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       for (const aviso of nota.avisos) partes.push(criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
       // v0.49.0 (spec ateste-nao-confiavel, D3b, D4): nota de empenho não achada (campo do número SEI) ou dois empenhos (escolha).
       if (nota.empenhoDados) {
-        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => {}))
+        // A pessoa escolheu outro empenho ou digitou o número SEI: confere de novo e redesenha a nota (desmarcar fica como estava).
+        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => { reconferir(nota); cartao.replaceWith(cartaoDaNota(nota, resultado, aoMarcar)); if (aoMarcar) aoMarcar() }))
       }
       if (nota.cnpj && cnpjsComSicaf.has(nota.cnpj)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
       if (nota.cnpj && raizesComConsulta.has(regras.raizDoCnpj(nota.cnpj))) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem a Consulta do Simples Nacional neste trecho do processo.' }))
@@ -389,6 +413,6 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return botao
     }
 
-    return { clicou, conferir, lerDadosDaNota, pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura }
+    return { clicou, conferir, reconferir, lerDadosDaNota, pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura }
   }
 }

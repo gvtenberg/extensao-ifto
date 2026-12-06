@@ -1447,3 +1447,23 @@ E: Com o PDF no processo, nenhum aviso de empenho. Sem ele, a nota mostra em ama
 ### T532 – CNPJ conferido com a nota de empenho
 F: Com a nota de empenho no processo, selecione o CNPJ da empresa no ateste ou na nota (botão ao lado da seleção).
 E: A janela do CNPJ mostra "CNPJ conferido com a nota de empenho." quando o CNPJ é o do PDF do empenho, ou "CNPJ diferente da nota de empenho (…)." em vermelho quando não é.
+
+### T533 – CNPJ diferente da nota de empenho (janela das notas)
+F: Num processo com a nota de empenho na árvore, em que o CNPJ da nota fiscal (ou do ateste) é diferente do CNPJ do PDF do empenho, clique em "Buscar" das notas.
+E: Aparece em vermelho "CNPJ diferente da nota de empenho: nota …, empenho …."; o CNPJ "(da nota de empenho)" vem escolhido e dá para escolher o outro; para continuar são pedidas duas confirmações.
+
+### T534 – Valor da nota acima do valor do empenho
+F: Num processo com a nota de empenho na árvore, use uma nota fiscal de valor maior que o valor do empenho: uma de material (empenho 339030) e uma de serviço.
+E: Material: vermelho "Nota … (R$ …) acima do empenho … (R$ …)." Serviço: amarelo com "precisa de reforço". Valor menor ou igual: nenhum aviso.
+
+### T535 – Empenhos trocados entre ateste e nota (ateste 3388446)
+F: Abra o processo do ateste 3388446 (notas 2195 e 2190, empenhos trocados) e clique em "Buscar" das notas.
+E: Cada nota mostra "Empenho diferente: ateste …, nota de empenho …."; quando a nota fiscal e o ateste citam empenhos diferentes, aparece a escolha entre os dois, com o que confere com o CNPJ e o valor marcado.
+
+### T536 – Nota fiscal em imagem
+F: Num processo com nota fiscal só em imagem (sem texto), clique em "Buscar" das notas, uma vez com a nota de empenho no processo e outra sem ela.
+E: Com o empenho: amarelo "Nota em imagem: usei o CNPJ da nota de empenho." Sem o empenho: vermelho "Nota em imagem e sem nota de empenho: CNPJ só do ateste."
+
+### T537 – Instrumento de Cobrança com a nota de empenho
+F: Clique em "Instrumento de Cobrança" numa nota com a nota de empenho no processo e confira a janela; depois abra o cadastro.
+E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não achou o PDF); o empenho preenchido no cadastro é o do PDF da nota de empenho.

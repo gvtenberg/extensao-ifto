@@ -190,3 +190,65 @@ test('nota de empenho: nome da empresa com erro de digitação no PDF da nota fi
   const nota = notaFiscal('34.386.298/0001-31', 'ASSOCIAO BRASILEIRA DE EXEMPLO', '1.000,00')
   assert.deepEqual(ne.conferirComEmpenho(e, { texto: nota }).avisos.filter(aviso => /Empresa/.test(aviso.texto)), [])
 })
+
+// ---------- Etapa 3: conferir a nota com o empenho (D2, D7, D10) e os casos reais ----------
+const atesteDe = (extra = {}) => ({ empresa: 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', cnpj: '34386298000131', notas: ['955'], seis: [], comAno: [], empenhos: ['2026NE103'], valores: ['24.000,00'], empenhoDasNotas: [], ...extra })
+
+test('conferir com o empenho: tudo igual = sem aviso e CNPJ conferido', () => {
+  const e = ne.lerNotaEmpenho(pdfNe())
+  const r = ne.conferirNotaComEmpenho(notaFiscal('34.386.298/0001-31', 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', '24.000,00', '2026NE000103'), atesteDe(), e)
+  assert.equal(r.cnpjConferido, true)
+  assert.equal(r.cnpj, '34386298000131')
+  assert.equal(r.escolher, false)
+  assert.deepEqual(r.avisos.filter(aviso => /empenho/i.test(aviso.texto)), [])
+})
+
+test('conferir com o empenho: nota e ateste com outro CNPJ = vermelho duplo, o do empenho vem escolhido e a pessoa decide', () => {
+  const e = ne.lerNotaEmpenho(pdfNe())
+  const r = ne.conferirNotaComEmpenho(notaFiscal('05.929.934/0001-26', 'OUTRA EMPRESA LTDA', '24.000,00', '2026NE000103'), atesteDe({ cnpj: '05929934000126' }), e)
+  assert.equal(r.cnpj, '34386298000131')
+  assert.equal(r.escolher, true)
+  assert.deepEqual(r.opcoes, ['34386298000131', '05929934000126'])
+  assert.equal(r.avisos.filter(aviso => aviso.duplo && /nota de empenho/.test(aviso.texto)).length, 2)
+})
+
+test('conferir com o empenho: valor da nota acima do empenho = vermelho (material) ou amarelo com reforço (serviço), menor passa', () => {
+  const material = ne.lerNotaEmpenho(pdfNe())
+  const servico = ne.lerNotaEmpenho(pdfNe({ natureza: '339039' }))
+  const nota = valor => notaFiscal('34.386.298/0001-31', 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', valor, '2026NE000103')
+  const acima = ne.conferirNotaComEmpenho(nota('25.000,00'), atesteDe({ valores: ['25.000,00'] }), material, { numeroNota: '955' })
+  assert.ok(acima.avisos.some(aviso => aviso.nivel === 'vermelho' && /Nota 955 \(R\$ 25\.000,00\) acima do empenho 2026NE103 \(R\$ 24\.868,02\)/.test(aviso.texto)))
+  const reforco = ne.conferirNotaComEmpenho(nota('25.000,00'), atesteDe({ valores: ['25.000,00'] }), servico, { numeroNota: '955' })
+  assert.ok(reforco.avisos.some(aviso => aviso.nivel === 'amarelo' && /precisa de reforço/.test(aviso.texto)))
+  assert.deepEqual(ne.conferirNotaComEmpenho(nota('10.000,00'), atesteDe({ valores: ['10.000,00'] }), material).avisos.filter(aviso => /acima/.test(aviso.texto)), [])
+})
+
+test('conferir com o empenho: caso real do ateste 3388446, empenhos trocados entre as notas 2195 e 2190', () => {
+  // A nota 2195 é do 2026NE167; o ateste trocou: citou o 2026NE171 para ela.
+  const e167 = ne.lerNotaEmpenho(pdfNe({ numero: '167', valor: '4.391,80', total: '4.391,80' }))
+  const nota = notaFiscal('34.386.298/0001-31', 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', '4.391,80', '2026NE000167')
+  const r = ne.conferirNotaComEmpenho(nota, atesteDe({ notas: ['2195'], empenhos: ['2026NE171'], valores: ['4.391,80'] }), e167)
+  assert.ok(r.avisos.some(aviso => /Empenho diferente: ateste 2026NE171, nota de empenho 2026NE167/.test(aviso.texto)), JSON.stringify(r.avisos))
+  // Com o empenho certo no ateste: nenhum aviso de empenho.
+  const certo = ne.conferirNotaComEmpenho(nota, atesteDe({ notas: ['2195'], empenhos: ['2026NE167'], valores: ['4.391,80'] }), e167)
+  assert.deepEqual(certo.avisos.filter(aviso => /Empenho/.test(aviso.texto)), [])
+})
+
+test('conferir com o empenho: nota em imagem usa o CNPJ do empenho (D10); sem empenho, o do ateste com aviso vermelho', () => {
+  const e = ne.lerNotaEmpenho(pdfNe())
+  const comEmpenho = ne.conferirNotaComEmpenho('', atesteDe(), e)
+  assert.equal(comEmpenho.cnpj, '34386298000131')
+  assert.equal(comEmpenho.escolher, false)
+  assert.deepEqual(comEmpenho.avisos.map(aviso => [aviso.nivel, aviso.texto]), [['amarelo', 'Nota em imagem: usei o CNPJ da nota de empenho.']])
+  const sem = ne.conferirNotaComEmpenho('', atesteDe(), null)
+  assert.equal(sem.cnpj, '34386298000131')
+  assert.deepEqual(sem.avisos.map(aviso => [aviso.nivel, aviso.texto]), [['vermelho', 'Nota em imagem e sem nota de empenho: CNPJ só do ateste.']])
+  // PDF que não abriu continua amarelo, como antes (sem empenho).
+  assert.deepEqual(ne.conferirNotaComEmpenho('', atesteDe(), null, { naoLeu: true }).avisos.map(aviso => aviso.nivel), ['amarelo'])
+})
+
+test('conferir com o empenho: empresa "ASSOCIAO" copiada da nota no ateste confere com o empenho', () => {
+  const e = ne.lerNotaEmpenho(pdfNe({ nome: 'ASSOCIACAO BRASILEIRA DE EXEMPLO' }))
+  const r = ne.conferirNotaComEmpenho(notaFiscal('34.386.298/0001-31', 'ASSOCIAO BRASILEIRA DE EXEMPLO', '24.000,00', '2026NE000103'), atesteDe({ empresa: 'ASSOCIAO BRASILEIRA DE EXEMPLO' }), e)
+  assert.deepEqual(r.avisos.filter(aviso => /Empresa/.test(aviso.texto) && /empenho/.test(aviso.texto)), [])
+})

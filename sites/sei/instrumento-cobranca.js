@@ -86,9 +86,18 @@
     // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
     let lido = null
     try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { console.warn('Extensão IFTO: não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
-    const avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, cnpj), ...(lido ? lido.avisos : [])]
+    // v0.49.0 (spec ateste-nao-confiavel, etapa 3): os avisos incluem a nota de empenho (D2); sem o PDF dela, o aviso amarelo e o
+    // campo do número SEI. Ao mudar o empenho, os avisos são refeitos (a janela e a busca no site continuam).
+    let avisos = []
+    const zonaDosAvisos = criar('div', {})
+    const desenharAvisos = () => {
+      avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, nota.cnpj || cnpj), ...(lido ? lido.avisos : [])]
+      zonaDosAvisos.replaceChildren(...avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })), ...(!avisos.length && !nota.ic ? [criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' })] : []))
+    }
+    desenharAvisos()
+    const blocoDoEmpenho = nota.empenhoDados ? notas.blocoDoEmpenho(nota.empenhoDados, () => { notas.reconferir(nota); desenharAvisos() }) : null
     const titulo = `Nota ${nota.numeroIc || nota.numero || '?'} – ${nomeDoContrato(contrato)}`
-    const linhas = avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
+    const linhas = [zonaDosAvisos, ...(blocoDoEmpenho ? [blocoDoEmpenho] : [])]
     if (nota.ic) {
       linhas.push(criar('p', { className: 'aviso vermelho', textContent: `Esta nota já tem Instrumento de Cobrança no Contratos.gov.br (nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}). Não cadastre de novo.` }), criar('p', {}, ['PDF da página "Visualizar": ', notas.linkDoPdf(nota.ic.bytes)]))
       const itens = itensDoAnexo(fornecedor, resultado.lida)
@@ -101,7 +110,6 @@
     }
     if (nota.icNenhum) linhas.push(criar('p', { className: 'aviso verde', textContent: 'A nota ainda não tem Instrumento de Cobrança no Contratos.gov.br.' }))
     else if (nota.icErro) linhas.push(criar('p', { className: 'aviso amarelo', textContent: `Não consegui conferir se a nota já tem Instrumento de Cobrança: ${nota.icErro} Confira na lista do site antes de cadastrar.` }))
-    if (!avisos.length) linhas.push(criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' }))
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true })
     const lidos = lido && lido.linhas.length ? [criar('p', { className: 'apoio', textContent: 'O que li da nota para o cadastro:' }), criar('ul', {}, lido.linhas.map(([nome, valor]) => criar('li', { textContent: nome + ': ' + valor })))] : []
     aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, ...lidos, alerta])

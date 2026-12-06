@@ -284,6 +284,29 @@ test('T531 – Nota de empenho no processo: achada pelo nome na árvore; a que f
   } finally { await r.fechar(); copia.apagar() }
 })
 
+// v0.49.0 (spec ateste-nao-confiavel, etapa 3, D2): o CNPJ do PDF do empenho (L. DE NARDIN) difere do da fatura (CORP TRAVEL):
+// vermelho com os dois CNPJs, o do empenho vem escolhido ("da nota de empenho") e a pessoa ainda pode escolher o da nota.
+test('T533 – Janela das notas: CNPJ diferente da nota de empenho em vermelho, com o CNPJ do empenho escolhido e a escolha da pessoa', { skip: SEM_EMPENHO }, async () => {
+  const copia = processoComEmpenho('empenho-c')
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirSei(r, copia.rel, { arquivos: copia.arquivos })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarra(pagina, /– Buscar$/)
+    const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/)
+    assert.ok(janela, 'janela das notas não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
+    assert.match(janela.texto, /CNPJ diferente da nota de empenho: nota 05\.929\.934\/0001-26, empenho 47\.363\.565\/0001-05\./)
+    assert.match(janela.texto, /47\.363\.565\/0001-05 \(da nota de empenho\)/)
+    assert.match(janela.texto, /05\.929\.934\/0001-26 \(da nota\)/)
+    // O CNPJ do empenho já vem escolhido; o vermelho pede confirmação antes de buscar.
+    const escolhido = await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="radio"]')].filter(c => c.checked).map(c => c.value))
+    assert.ok(escolhido.length && escolhido.every(v => v === '47363565000105'), 'CNPJ escolhido: ' + escolhido.join(', '))
+    await clicarNaJanela(pagina, janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b)))
+    const confirmar = await esperarJanela(pagina, /Há diferenças em vermelho/)
+    assert.ok(confirmar.janela && confirmar.janela.botoes.includes('Continuar mesmo assim'), 'sem pedir confirmação: ' + JSON.stringify(confirmar.janelas.map(j => j.botoes)))
+  } finally { await r.fechar(); copia.apagar() }
+})
+
 // Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (levarParaOSei,
 // o mesmo caminho do clique no menu, que o teste não consegue abrir).
 async function menuDoCnpj (r, texto, textoDoDocumento = '') {
