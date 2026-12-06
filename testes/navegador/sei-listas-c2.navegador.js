@@ -5,7 +5,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, respostaHtml, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra } = require('./pecas-grupo-c.js')
 
 const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
@@ -130,5 +130,62 @@ test('T487 – "Incluir todas": abre cada processo sozinha, inclui ; a OB que j�
     await clicarNaJanela(pagina, 'Incluir')
     await esperar(pagina, async () => r.salvos.length === 2, 100)
     assert.deepEqual(r.salvos.map(s => s.txtNomeArvore).sort(), ['BANCO DO BRASIL - NF 28942859', 'C M S MATOS - NF 1299'])
+  } finally { await r.fechar() }
+})
+
+// ---------- T457: processo fechado na unidade: reabrir pelo botão e concluir depois da última OB ----------
+const FECHADO = 'paginas-sei/SEI - 23236.019425_2022-48.html'
+const ARVORE_FECHADA = 'paginas-sei/SEI - 23236.019425_2022-48_files/controlador_XRNK.html'
+const REABRIR = '<a href="controlador.php?acao=procedimento_reabrir&acao_origem=arvore_visualizar&id_procedimento=1898415&infra_sistema=100000100&infra_unidade_atual=110000225&infra_hash=x" tabindex="1"><img src="svg/x.svg" alt="Reabrir Processo" title="Reabrir Processo"/></a>'
+const ARVORE_ABERTA = 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc_files/controlador_b5AF.html'
+test('T457 – Ordem Bancária: "Reabrir e incluir" reabre o processo pelo SEI; "Concluir e ver o resumo" conclui depois da última OB e o resumo diz "Processo concluído nesta unidade."', { skip: SEM_OBS || faltam(FECHADO, ARVORE_FECHADA, ARVORE_ABERTA, VAZIO_CEF) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ordensBancarias: 'sempre', ordensBancariasConcluir: true })
+    await pesquisaFalsa(r, { '23236.019425/2022-48': FECHADO })
+    await seiFalso(r, { processo: 1898415 })
+    r.situacao = 'fechado'
+    // A árvore do processo muda quando o SEI reabre e quando conclui (a extensão lê a árvore de novo depois de cada ação).
+    await r.contexto.route(u => new URL(u).searchParams.get('acao') === 'procedimento_visualizar', rota => rota.fulfill(respostaHtml(r.situacao === 'aberto' ? lerSalvo(ARVORE_ABERTA) : lerSalvo(ARVORE_FECHADA).replace("Nos[0].acoes = '", "Nos[0].acoes = '" + REABRIR)))) // a página salva só tem o link de reabrir numa variável do quadro da direita
+    await responderAcao(r, 'procedimento_reabrir', () => { r.situacao = 'aberto'; return '<html><body></body></html>' })
+    await responderAcao(r, 'procedimento_concluir', () => { r.situacao = 'fechado'; return '<html><body></body></html>' })
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    const pagina = await abrirOrdens(r)
+    pagina.on('dialog', d => d.accept())
+    await escolherObs(pagina, ['627', '670'])
+    await esperarJanela(pagina, /Começar \(2\)/, 30000)
+    await clicarNaJanela(pagina, 'Começar (2)')
+    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 2.*processo não está aberto/, 30000)
+    assert.ok(janela, comConsola(r, janelas))
+    await clicarNaJanela(pagina, 'Reabrir e incluir')
+    ;({ janela, janelas } = await esperarJanela(pagina, /OB 1 de 2.*Esta OB já está no processo/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.equal(r.situacao, 'aberto', 'o SEI não reabriu')
+    await clicarNaJanela(pagina, 'Incluir mesmo assim')
+    ;({ janela, janelas } = await esperarJanela(pagina, /Não há documento vazio/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    // Primeira OB: o processo continua aberto (não é a última do processo).
+    await clicarNaJanela(pagina, 'Incluir')
+    ;({ janela, janelas } = await esperarJanela(pagina, /Pronto: criada/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.equal(r.situacao, 'aberto', 'concluiu antes da última OB')
+    await pagina.waitForTimeout(3000)
+    await clicarNaJanela(pagina, 'Próximo')
+    ;({ janela, janelas } = await esperarJanela(pagina, /OB 2 de 2.*Vou pôr o PDF no documento vazio/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(!janela.botoes.some(b => /Concluir/.test(b.texto)), 'concluir antes de incluir a última OB')
+    await clicarNaJanela(pagina, 'Incluir')
+    ;({ janela, janelas } = await esperarJanela(pagina, /Pronto: incluída no documento vazio 3400572/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.deepEqual(r.enviados.length, 2, 'as duas OBs foram enviadas')
+    // Depois da última OB do processo: "Concluir e ver o resumo" (v0.44.0 trocou o "Incluir e concluir processo").
+    assert.ok(janela.botoes.some(b => b.texto === 'Concluir e ver o resumo'), JSON.stringify(janela.botoes))
+    await pagina.waitForTimeout(2000)
+    await clicarNaJanela(pagina, 'Concluir e ver o resumo')
+    ;({ janela, janelas } = await esperarJanela(pagina, /incluídas/, 30000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /Processo concluído nesta unidade\./)
+    assert.match(janela.texto, /2 de 2 incluídas/)
+    assert.equal(r.situacao, 'fechado', 'o processo não foi concluído no SEI')
   } finally { await r.fechar() }
 })
