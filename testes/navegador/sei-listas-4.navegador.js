@@ -6,6 +6,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { abrirNavegador, abrirSei, botoesDaBarra, faltam, configurar, fingirPermissao, SALVOS, seiFalso, comConsola, hoje, documentoAberto } = require('./ajudantes.js')
+const { esperarBotao, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -17,27 +18,6 @@ const ARQUIVOS_FATURAS = {
 const SEM_FATURAS = faltam(DUAS_FATURAS, ATESTE_FATURAS, ARQUIVOS_FATURAS['Fatura nº 2094'], ARQUIVOS_FATURAS['Fatura nº 2126'])
 const CNPJ = '05929934000126'
 
-async function esperarBotao (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pagina)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pagina.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
-    const re = new RegExp(fonte)
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
-}
 async function janelasAbertas (pagina) {
   return pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].map(q => {
     const raiz = q.shadowRoot || q
@@ -53,28 +33,8 @@ async function janelasAbertas (pagina) {
     }
   }))
 }
-async function esperarJanela (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pagina)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pagina.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-async function clicarNaJanela (pagina, texto) {
-  const ok = await pagina.evaluate(texto => {
-    for (const q of [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].reverse()) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pagina)))
-}
+function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas, true) }
 
 const tarefaDoSicaf = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('sicafTarefa')).sicafTarefa || null)
 

@@ -1,13 +1,17 @@
 // Spec testes-no-navegador: abre as páginas salvas de ferramentas-de-teste/ num Chromium escondido, com a
 // extensão (pasta do Chrome, scripts/empacotar-chrome.js), como se fossem os sites reais. Nenhum pedido sai do
 // navegador: endereços sem página salva são bloqueados e anotados; o que a extensão gravaria é pego e anotado.
-/* global DataTransfer, File, DragEvent, KeyboardEvent, Event, chrome, navigator */
+// Ajudantes: abrirNavegador/abrirSei/configurar, copiarProcesso, esperarJanela (por título ou condição), naJanela,
+// fingirPermissao, liberarPermissoesOpcionais (permissões opcionais já na cópia da extensão), menuDoCnpj, copiado.
+// Janelas e barra da extensão (clicarNaBarra, esperarBotao, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas,
+// janelasDosSites): ajudantes-janelas.js. Antes de copiar uma função para um teste novo, procure aqui.
+/* global ExtensaoIFTO, levarParaOSei, DataTransfer, File, DragEvent, KeyboardEvent, Event, chrome, navigator */
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
-const { montarPasta } = require('../../scripts/empacotar-chrome.js')
+const empacotar = require('../../scripts/empacotar-chrome.js')
 
 const raiz = path.join(__dirname, '..', '..')
 const SALVOS = path.join(raiz, 'ferramentas-de-teste')
@@ -74,7 +78,7 @@ async function abrirNavegador () {
   process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
   // Uma cópia por processo: arquivos de teste rodando ao mesmo tempo não apagam a cópia um do outro.
   const pastaExtensao = path.join(raiz, 'web-ext-artifacts', 'teste-navegador', 'extensao-' + process.pid)
-  montarPasta(pastaExtensao)
+  empacotar.montarPasta(pastaExtensao)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'extensao-ifto-perfil-'))
   const contexto = await chromium.launchPersistentContext(perfil, {
     channel: 'chromium',
@@ -154,7 +158,11 @@ function copiarProcesso (rel, sufixo, trocas) {
   const base = rel.replace(/\.html?$/i, '')
   const novo = `${base}-${sufixo}`
   const principal = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
-  fs.writeFileSync(path.join(SALVOS, novo + '.html'), principal.split(path.basename(base) + '_files').join(path.basename(novo) + '_files'), 'latin1')
+  // O nome da pasta _files pode estar codificado no HTML (%20 no lugar de espaço): troca as três formas.
+  const nomeBase = path.basename(base)
+  const nomeNovo = path.basename(novo)
+  const comPasta = [x => x, encodeURI, encodeURIComponent].reduce((texto, cod) => texto.split(cod(nomeBase) + '_files').join(cod(nomeNovo) + '_files'), principal)
+  fs.writeFileSync(path.join(SALVOS, novo + '.html'), comPasta, 'latin1')
   const copiar = (de, para) => {
     for (const item of fs.readdirSync(de, { withFileTypes: true })) {
       if (item.isDirectory()) { fs.mkdirSync(path.join(para, item.name), { recursive: true }); copiar(path.join(de, item.name), path.join(para, item.name)) } else if (/\.html?$/i.test(item.name)) fs.copyFileSync(path.join(de, item.name), path.join(para, item.name))
@@ -363,6 +371,30 @@ async function fingirPermissao (r) {
   await r.fundo.evaluate(() => { chrome.permissions.contains = async () => true })
 }
 
+// O Chromium do teste não dá as permissões opcionais (só com o clique da pessoa): a cópia da extensão deste processo já
+// vem com elas. Chamar logo depois do require, antes de abrirNavegador. hosts: só esses endereços (sem isso, todas as opcionais).
+function liberarPermissoesOpcionais (hosts) {
+  const montarOriginal = empacotar.montarPasta
+  empacotar.montarPasta = destino => {
+    montarOriginal(destino)
+    const arq = path.join(destino, 'manifest.json')
+    const m = JSON.parse(fs.readFileSync(arq, 'utf8'))
+    m.host_permissions = [...m.host_permissions, ...(hosts || m.optional_host_permissions || [])]
+    if (!hosts) m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
+    fs.writeFileSync(arq, JSON.stringify(m))
+  }
+}
+
+// Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (textoDoDocumento: texto do quadro).
+async function menuDoCnpj (r, texto, textoDoDocumento = '') {
+  await r.fundo.evaluate(async ([texto, textoDoDocumento]) => {
+    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
+    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+    // eslint-disable-next-line no-undef
+    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento }, aba)
+  }, [texto, textoDoDocumento])
+}
+
 // Área de transferência do navegador de teste (ex.: a lista copiada para colar no WhatsApp).
 async function copiado (r, pagina) {
   await r.contexto.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SEI })
@@ -400,5 +432,7 @@ module.exports = {
   esperarJanela,
   naJanela,
   fingirPermissao,
+  liberarPermissoesOpcionais,
+  menuDoCnpj,
   copiado
 }
