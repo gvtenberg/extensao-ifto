@@ -7,14 +7,14 @@ State after the round that wrote about 120 new browser tests (7 + 4 agents, bran
 ## Status
 
 - 521 manual tests: **442 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **16 still to automate** (all need a saved file or a card fix, see below).
-- Suite: `npm test` 529 pass; `npm run testar-navegador` 350 pass, 0 fail, 4 todo, 1 skipped (about 10 minutes at 3 in parallel).
+- Suite: `npm test` 539 pass; `npm run testar-navegador` 355 pass, 0 fail, 0 todo, 1 skipped (T392) (v0.53.1).
 
-## Possible extension bugs (tests marked `todo`, nothing fixed)
+## Possible extension bugs (fixed in v0.53.1, spec `feitas/testes-todo-corrigir`)
 
-- **T365**: after the contract is saved the notice text does not change (`sites/sei/sicaf-ic.js`, `aoMudar`: `texto.textContent` is set on an array of nodes).
-- **T391**: the date "Palmas, … de …" of the copied Folha stays the old one (it is in another section than the table; `montarFolha` only changes the table's section).
-- **T227**: Notificação: after saving and reopening, the box "A extensão atualizou o espaçamento…" comes back (maybe a limit of the fake SEI).
-- To check (may be the test): "Não encontrei o ateste desta nota" for note 3626 even with ateste 3384848 served (T71/T404 scenarios); after including an OB, "Próximo" and "Ver o resumo" did not answer in the test (T439); T525 "salvamento automático" writes no diagnostic line; T461 at 520 px of height the window may start above the bottom of the IFTO bar; T515 the Produtos note also shows the yellow warning (the card says only Serviços).
+- **T365**: extension bug, fixed (`sites/sei/sicaf-ic.js`, `aoMudar` now replaces the paragraph's text nodes).
+- **T391**: the extension was right: the date "Palmas, … de …" is in a locked section ("Data") of the SEI. Test and card fixed.
+- **T227**: limit of the fake SEI (it wrote empty locked separators back into the document). Test fixed.
+- T71/T404: the test served the ateste (saved in UTF-8, meta says iso-8859-1) with the wrong encoding; fixed in `ajudantes.js`. T439: passes, nothing to fix. T525: the extension writes "salvamento automático: cópia guardada…" (now checked in T192). T461: the window goes beside the IFTO bar, never over it (now checked at every height). T515: the warning is right for Produtos too (same invoice, 6.663,50 + 4.598,49 = 11.261,99); card fixed.
 
 ## Saved pages re-saved on 06/12/2026
 

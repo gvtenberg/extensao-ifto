@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (no open decisions); wait until the T432 agent finishes (same files in `comum/ic-*`)
+- **Status:** done in v0.53.1 (all stages; T391, T227, T71/T404, T461, T515: the test was wrong, T365: extension fixed)
 - **Requested on:** 06/12/2026 · **Deadline or priority:** normal
 - **Planned version:** next free one (check master); one round, one branch, stages as separate commits folded before the pull request
 
@@ -43,14 +43,14 @@ None.
 
 Each: unit test if there is pure logic, take `todo` off the browser test, `npm test`, run only that browser test, commit locally.
 
-- [ ] Stage 1 – T365: fix the text change in `aoMudar`; browser test T365 passes.
-- [ ] Stage 2 – T391: change the date in the other sections; add a unit test of the date function; browser test T391 passes.
-- [ ] Stage 3 – T227: diagnose with console lines; fix the extension or the test + card; browser test T227 passes.
-- [ ] Stage 4 – T71/T404: diagnose and fix (extension or test).
-- [ ] Stage 5 – T439: diagnose and fix.
-- [ ] Stage 6 – T525 and T461: diagnose and fix (small, one commit each).
-- [ ] Stage 7 – T515: diagnose against the rule; fix the extension or the card.
-- [ ] Stage 8 – Run the whole `npm run testar-navegador` and `npm test` (with T432's stage); update the numbers in `docs/testes-automaticos-pendencias.md` and `docs/testes-automaticos.md`; version line in `docs/historico.md`.
+- [x] Stage 1 – T365: fix the text change in `aoMudar`; browser test T365 passes.
+- [x] Stage 2 – T391: change the date in the other sections; add a unit test of the date function; browser test T391 passes.
+- [x] Stage 3 – T227: diagnose with console lines; fix the extension or the test + card; browser test T227 passes.
+- [x] Stage 4 – T71/T404: diagnose and fix (extension or test).
+- [x] Stage 5 – T439: diagnose and fix.
+- [x] Stage 6 – T525 and T461: diagnose and fix (small, one commit each).
+- [x] Stage 7 – T515: diagnose against the rule; fix the extension or the card.
+- [x] Stage 8 – Run the whole `npm run testar-navegador` and `npm test` (with T432's stage); update the numbers in `docs/testes-automaticos-pendencias.md` and `docs/testes-automaticos.md`; version line in `docs/historico.md`.
 
 ## 7. Manual tests
 

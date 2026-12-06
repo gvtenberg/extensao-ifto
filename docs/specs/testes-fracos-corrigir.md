@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (no open decisions); start after `testes-todo-corrigir` (same test files)
+- **Status:** ready to code (no open decisions); after `feitas/testes-todo-corrigir` (done) (same test files)
 - **Requested on:** 06/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none (only `testes/`, `scripts/` and docs; no extension code). If a stage finds an extension bug, it goes to `testes-todo-corrigir`.
 
@@ -16,7 +16,7 @@ Proof: every test uses the file its card names (or a listed reason why not), che
 
 ## 2. Out of scope
 
-- Extension bugs: `docs/specs/testes-todo-corrigir.md`. Out-of-date cards: `docs/specs/feitas/cartoes-desatualizados.md`.
+- Extension bugs: `docs/specs/feitas/testes-todo-corrigir.md`. Out-of-date cards: `docs/specs/feitas/cartoes-desatualizados.md`.
 - Tests that are manual only (`## Manual only` in `testes-automaticos-pendencias.md`).
 
 ## 3. Decisions to confirm

@@ -15,7 +15,6 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Fix the possible bugs found by browser tests (`specs/testes-todo-corrigir.md`, planned 06/12/2026, 8 stages):** T365, T391, T227, T71/T404, T439, T525, T461, T515. `specs/feitas/ic-total-danfe-sem-ponto.md` (T432) done in v0.51.1. T392 left out: missing saved page.
 - **Browser tests: right files and full checks (`specs/testes-fracos-corrigir.md`, planned 06/12/2026, 7 stages):** search mode `procurar`, test→file map, `npm test` check; T356/T406 use another process than the card; ~50 weak tests.
 - **Out-of-date test cards (`specs/feitas/cartoes-desatualizados.md`, planned 06/12/2026, 2 stages):** ~22 cards and T346.
 - **Empty documents, IC text, tree scroll, one IC at a time (`specs/feitas/documentos-vazios-ic.md`, coded 06/12/2026 in v0.53.0, stages 1–4; waiting for the manual tests T551–T555):** empty Sicaf/Consulta no longer "já tem", box "Criar documento novo" per document; IC line with the document name; "sem PDF" notice last in the bar; tree keeps its sideways position; two IC notes of the same contract got mixed (798 took 965's value): one at a time, stop on save error. Stage 4 has a critical test.
