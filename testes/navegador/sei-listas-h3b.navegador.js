@@ -138,6 +138,7 @@ test('T404 – Nota 3626 da HM em pasta fechada: a chave de acesso vem preenchid
     await esperar(pagina, async () => /\(material\)/.test(await corpoDaJanela(pagina)), 80)
     const aviso = await corpoDaJanela(pagina)
     assert.doesNotMatch(aviso, /A A ROCHA/, aviso)
+    assert.doesNotMatch(aviso, /Não encontrei o ateste/, aviso)
     await pagina.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
     await esperar(pagina, async () => abas.some(a => /instrumento-cobranca\/create/.test(a.url())), 150)
     const aba = abas.find(a => /instrumento-cobranca\/create/.test(a.url()))

@@ -34,6 +34,7 @@ test('T71 – Nota da HM lida pelo texto: "1 empresa sem SICAF ou Simples – Bu
     assert.ok(janela, comConsola(r, janelas.map(j => j.texto)))
     assert.match(janela.texto, /Nota 3626 – HM COMERCIO IMPORTACAO E EXPORTACAO LTDA Ver a nota CNPJ: 14\.159\.957\/0006-02/, janela.texto)
     assert.doesNotMatch(janela.texto, /imagem|Não consegui ler a nota/i, 'aviso de nota ilegível: ' + janela.texto)
+    assert.doesNotMatch(janela.texto, /Não encontrei o ateste/, 'o ateste da nota não foi achado: ' + janela.texto)
   } finally { await r.fechar() }
 })
 

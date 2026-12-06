@@ -117,7 +117,9 @@ async function responder (rota, r) {
     r.pedidos.push({ metodo: pedido.method(), acao: url.searchParams.get('acao'), url: pedido.url(), arquivo })
     const corpo = fs.readFileSync(path.join(SALVOS, arquivo))
     // Documento HTML salvo (ateste etc.): o SEI responde com o charset da própria página (windows-1252 no IFTO).
-    const tipo = ehHtml(arquivo) ? 'text/html; charset=' + ((corpo.toString('latin1', 0, 2000).match(/charset=["']?([\w-]+)/i) || [])[1] || 'windows-1252') : TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream'
+    // Página salva pelo navegador pode estar em UTF-8 mesmo dizendo iso-8859-1 no meta (o ateste da HM): vale o que os bytes são.
+    const emUtf8 = () => { try { new TextDecoder('utf-8', { fatal: true }).decode(corpo); return /[\u0080-\uffff]/.test(corpo.toString('utf8')) } catch (e) { return false } }
+    const tipo = ehHtml(arquivo) ? 'text/html; charset=' + (emUtf8() ? 'utf-8' : (corpo.toString('latin1', 0, 2000).match(/charset=["']?([\w-]+)/i) || [])[1] || 'windows-1252') : TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream'
     return rota.fulfill({ status: 200, contentType: tipo, body: corpo })
   }
   let rel = url.searchParams.get('salvo')
