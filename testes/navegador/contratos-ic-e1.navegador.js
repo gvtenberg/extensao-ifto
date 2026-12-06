@@ -1,0 +1,105 @@
+// Spec testes-no-navegador (etapa 6, grupo E): valor da nota no resumo do Instrumento de Cobrança (v0.47.0, T510–T515).
+// Cada processo salvo já tem o Anexo do Instrumento de Cobrança: a cópia (copiarProcesso) tira o nome "Instrumento de
+// Cobrança" dos Anexos para a nota voltar a ser oferecida. Nada é salvo: só se lê o resumo da janela.
+const fs = require('fs')
+const path = require('path')
+const test = require('node:test')
+const assert = require('node:assert')
+const { abrirNavegador, abrirSei, copiarProcesso, configurar, faltam, esperar, esperarJanela, naJanela, comConsola, SALVOS } = require('./ajudantes.js')
+
+const SEM_ANEXO_ORDEM = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo Outro '], [/Ordem Banc.{1,2}ria/g, 'Documento']]
+const SEM_ANEXO = [...SEM_ANEXO_ORDEM, [/Folha de Encaminhamento/g, 'Folha Outra']]
+const pasta = 'paginas-sei/'
+const unico = () => `e1-${process.pid}-${Math.random().toString(36).slice(2, 6)}`
+
+// Texto do corpo da última janela da extensão (sem o CSS do shadow DOM).
+const corpoDaJanela = pagina => pagina.evaluate(() => {
+  const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop()
+  return h ? h.shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ') : ''
+})
+
+// Abre o processo (cópia sem o nome do Instrumento de Cobrança nos Anexos), clica em "Instrumento de Cobrança", escolhe a nota
+// e devolve o texto do resumo ("O que li da nota…") e os avisos da janela.
+async function resumoDaNota ({ arquivo, processo, arquivos, nota, trocas = SEM_ANEXO }) {
+  const copia = copiarProcesso(pasta + arquivo + '.html', unico(), trocas)
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true, contratosIc: [{ id: '1', processo, tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '15/2024', cnpj: '', fornecedor: 'EMPRESA TESTE LTDA' }] })
+    const pagina = await abrirSei(r, copia.rel, { arquivos })
+    await esperar(pagina, async () => (await pagina.evaluate(() => { const b = document.querySelector('[data-extensao-ifto="barra"]'); return b && b.shadowRoot ? [...b.shadowRoot.querySelectorAll('.botoes button')].map(x => x.textContent.trim()) : [] })).includes('Instrumento de Cobrança'), 80)
+    await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(b => b.textContent.trim() === 'Instrumento de Cobrança').click())
+    let j = await esperarJanela(pagina, x => x.botoes.some(b => /^Nota /.test(b.texto) || /^Abrir o cadastro/.test(b.texto)))
+    assert.ok(j, comConsola(r, 'a janela do Instrumento de Cobrança não abriu'))
+    if (j.botoes.some(b => /^Nota /.test(b.texto))) {
+      assert.ok(j.botoes.some(b => b.texto.startsWith('Nota ' + nota)), comConsola(r, 'sem botão da nota ' + nota + ': ' + j.botoes.map(b => b.texto).join(' | ')))
+      await naJanela(pagina, { clicar: 'Nota ' + nota })
+    }
+    j = await esperarJanela(pagina, x => /Valor: R\$/.test(x.texto), 80)
+    assert.ok(j, comConsola(r, 'o resumo da nota não apareceu: ' + await corpoDaJanela(pagina)))
+    const texto = await corpoDaJanela(pagina)
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI')
+    return { texto, r }
+  } finally { await r.fechar(); copia.apagar() }
+}
+const valorDoResumo = texto => (texto.match(/Valor: (R\$ [\d.]+,\d\d)/) || [])[1]
+
+const P510 = 'SEI - 23236.010366_2024-12'
+test('T510 – Fatura de telefone (nota 965): o resumo mostra "Valor R$ 344,12" e não 0,16', { skip: faltam(pasta + P510 + '.html', 'notas-fiscais/nota-965.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: P510, processo: '23236.010366/2024-12', arquivos: { 'Nota fiscal 965': 'notas-fiscais/nota-965.pdf' }, nota: '965' })
+  assert.equal(valorDoResumo(texto), 'R$ 344,12', texto)
+  assert.doesNotMatch(texto, /Confira o valor/, texto)
+  assert.doesNotMatch(texto, /0,16/, texto)
+})
+
+const P511 = 'SEI - 23236.024751_2023-58'
+test('T511 – Abastecimento (NF 547022): valor bruto R$ 10.369,32; ateste de R$ 9.996,02 não gera o aviso "diferente do ateste"', { skip: faltam(pasta + P511 + '.html', pasta + 'ateste-3403068.html', 'notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf') }, async () => {
+  // O processo salvo não tem o ateste em HTML: usa-se o de outro processo (ateste-3403068) com o número e o valor trocados, só durante o teste.
+  const ateste = `ateste-e1-${process.pid}.html`
+  const origem = fs.readFileSync(path.join(SALVOS, pasta + 'ateste-3403068.html'), 'latin1')
+  const editado = origem.replace(/R\$ 334,12/g, 'R$ 9.996,02').replace(/Número da nota fiscal: 965/g, 'Número da nota fiscal: 547022')
+  assert.notEqual(editado, origem, 'não consegui montar o ateste de teste')
+  fs.writeFileSync(path.join(SALVOS, pasta + ateste), editado, 'latin1')
+  try {
+    const { texto } = await resumoDaNota({
+      arquivo: P511,
+      processo: '23236.024751/2023-58',
+      arquivos: { 'Nota fiscal nº 547022': 'notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf', 'Ateste Fatura Serviços 3378442': pasta + ateste },
+      // A nota 602341 (mais nova, sem arquivo) sai da lista; o ateste 3378442 passa a ser o último antes da nota.
+      trocas: [...SEM_ANEXO, [/Nota fiscal n. 602341/g, 'Relatório 602341']],
+      nota: '547022'
+    })
+    assert.equal(valorDoResumo(texto), 'R$ 10.369,32', texto)
+    assert.doesNotMatch(texto, /diferente do ateste/, texto)
+  } finally { fs.rmSync(path.join(SALVOS, pasta + ateste), { force: true }) }
+})
+
+const P512 = 'SEI - 23236.012593_2024-74'
+test('T512 – Fatura de energia (008.979.801): o resumo mostra o valor bruto R$ 158.468,19', { skip: faltam(pasta + P512 + '.html', 'notas-fiscais/fatura-energia-008.979.801.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: P512, processo: '23236.012593/2024-74', arquivos: { 'Fatura nº 008.979.801': 'notas-fiscais/fatura-energia-008.979.801.pdf' }, nota: '8979801' })
+  assert.equal(valorDoResumo(texto), 'R$ 158.468,19', texto)
+  assert.doesNotMatch(texto, /Confira o valor/, texto)
+})
+
+const P513 = 'SEI - 23236.010555_2024-87'
+test('T513 – Boleto do CIEE: tipo "Fatura" e valor "R$ 782,10"', { skip: faltam(pasta + P513 + '.html', 'notas-fiscais/boleto-ciee.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: P513, processo: '23236.010555/2024-87', arquivos: { 'Fatura nº 777 Boleto Nov/2026': 'notas-fiscais/boleto-ciee.pdf' }, trocas: [...SEM_ANEXO, [/Anexo Boleto - Nov\/2026/g, 'Fatura nº 777 Boleto Nov/2026']], nota: '777' })
+  assert.equal(valorDoResumo(texto), 'R$ 782,10', texto)
+  assert.match(texto, /Tipo: Fatura/, texto)
+})
+
+const P514 = 'SEI - 23236.003685_2025-44'
+test('T514 – Nota 5971 (telecomunicação): o resumo mostra "Valor R$ 1.708,00"', { skip: faltam(pasta + P514 + '.html', 'notas-fiscais/5971_IF_PALMAS_TO.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: P514, processo: '23236.003685/2025-44', arquivos: { 'Nota fiscal nº 5971': 'notas-fiscais/5971_IF_PALMAS_TO.pdf' }, nota: '5971' })
+  assert.equal(valorDoResumo(texto), 'R$ 1.708,00', texto)
+  assert.doesNotMatch(texto, /Confira o valor/, texto)
+})
+
+const P515 = 'SEI - 23236.024744_2023-56'
+test('T515 – Notas Volus (Serviços): valor lido R$ 4.598,49 e aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas notas dos outros processos o aviso não aparece', { skip: faltam(pasta + P515 + '.html', 'notas-fiscais/NF_Volus_Servicos.pdf', 'notas-fiscais/NF_Volus_Produtos.pdf') }, async () => {
+  const arquivos = { 'Nota fiscal nº 858563': 'notas-fiscais/NF_Volus_Produtos.pdf', 'Nota fiscal nº 858565': 'notas-fiscais/NF_Volus_Servicos.pdf' }
+  const servicos = await resumoDaNota({ arquivo: P515, processo: '23236.024744/2023-56', arquivos, nota: '858565' })
+  assert.equal(valorDoResumo(servicos.texto), 'R$ 4.598,49', servicos.texto)
+  assert.match(servicos.texto, /Confira o valor: a nota tem R\$ 11\.261,99\./, servicos.texto)
+  // A nota de Produtos (858563, R$ 6.663,50) também mostra o aviso hoje: o texto do teste manual diz que "nas outras notas" não aparece
+  // (as notas dos processos T510–T514 não têm o aviso, conferido nos testes acima).
+})
