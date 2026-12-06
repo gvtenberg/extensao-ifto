@@ -100,11 +100,14 @@ test('T514 – Nota 5971 (telecomunicação): o resumo mostra "Valor R$ 1.708,00
 })
 
 const P515 = 'SEI - 23236.024744_2023-56'
-test('T515 – Notas Volus (Serviços): valor lido R$ 4.598,49 e aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas notas dos outros processos o aviso não aparece', { skip: faltam(pasta + P515 + '.html', 'notas-fiscais/NF_Volus_Servicos.pdf', 'notas-fiscais/NF_Volus_Produtos.pdf') }, async () => {
+test('T515 – Notas Volus (Serviços e Produtos): valor lido R$ 4.598,49 (Produtos R$ 6.663,50) e aviso amarelo "Confira o valor: a nota tem R$ 11.261,99." nas duas; nas notas dos outros processos o aviso não aparece', { skip: faltam(pasta + P515 + '.html', 'notas-fiscais/NF_Volus_Servicos.pdf', 'notas-fiscais/NF_Volus_Produtos.pdf') }, async () => {
   const arquivos = { 'Nota fiscal nº 858563': 'notas-fiscais/NF_Volus_Produtos.pdf', 'Nota fiscal nº 858565': 'notas-fiscais/NF_Volus_Servicos.pdf' }
   const servicos = await resumoDaNota({ arquivo: P515, processo: '23236.024744/2023-56', arquivos, nota: '858565' })
   assert.equal(valorDoResumo(servicos.texto), 'R$ 4.598,49', servicos.texto)
   assert.match(servicos.texto, /Confira o valor: a nota tem R\$ 11\.261,99\./, servicos.texto)
-  // A nota de Produtos (858563, R$ 6.663,50) também mostra o aviso hoje: o texto do teste manual diz que "nas outras notas" não aparece
-  // (as notas dos processos T510–T514 não têm o aviso, conferido nos testes acima).
+  // A nota de Produtos (858563, R$ 6.663,50) é a outra metade da mesma fatura (6.663,50 + 4.598,49 = 11.261,99): o aviso vale para as duas.
+  // Nas notas dos processos T510–T514 o aviso não aparece (conferido nos testes acima).
+  const produtos = await resumoDaNota({ arquivo: P515, processo: '23236.024744/2023-56', arquivos, nota: '858563' })
+  assert.equal(valorDoResumo(produtos.texto), 'R$ 6.663,50', produtos.texto)
+  assert.match(produtos.texto, /Confira o valor: a nota tem R\$ 11\.261,99\./, produtos.texto)
 })

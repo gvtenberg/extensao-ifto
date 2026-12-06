@@ -1398,8 +1398,8 @@ F: No processo da nota 5971 (IF Palmas TO), prepare o Instrumento de Cobrança.
 E: O resumo mostra "Valor R$ 1.708,00".
 
 ### T515 – Aviso amarelo quando a nota tem valor maior (v0.47.0)
-F: No processo das notas Volus (Serviços), prepare o Instrumento de Cobrança.
-E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas outras notas o aviso não aparece.
+F: No processo das notas Volus (Serviços e Produtos), prepare o Instrumento de Cobrança.
+E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99." (na nota de Produtos o valor lido é R$ 6.663,50 e o aviso é o mesmo); nas notas de outros processos o aviso não aparece.
 
 ## Diagnóstico em todos os recursos (v0.49.0)
 > antes: em "Avançado" das configurações, ligue "Mostrar botão Copiar diagnóstico".
