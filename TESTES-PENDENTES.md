@@ -81,7 +81,7 @@ F: Num processo em que o ateste tem um número, valor, empenho ou CNPJ diferente
 E: A diferença aparece em vermelho; o primeiro clique troca o botão para "Continuar mesmo assim" e só o segundo continua. Nome da empresa escrito diferente aparece só em amarelo.
 ### T54 – Nota escaneada (v0.12.0)
 F: Num processo com uma nota fiscal que é só imagem (escaneada), clique no aviso.
-E: Aparece em amarelo que a nota é uma imagem e a opção de escolher o CNPJ do ateste ou digitar outro.
+E: Aparece em vermelho "Nota em imagem e sem nota de empenho: CNPJ só do ateste." (com a nota de empenho no processo, em amarelo, usando o CNPJ dela) e a opção de escolher o CNPJ do ateste ou digitar outro.
 
 ## SICAF automático: PDF do SICAF (v0.13.0)
 ### T56 – Pedir SICAF de novo no mesmo dia (v0.13.0)

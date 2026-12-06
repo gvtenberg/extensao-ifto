@@ -376,7 +376,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         const opcoes = nota.opcoes.map(cnpj => {
           const marca = criar('input', { type: 'radio', name: nome, value: cnpj, checked: cnpj === nota.cnpjEscolhido })
           marca.addEventListener('change', () => { if (marca.checked) { nota.cnpjEscolhido = cnpj; outro.value = '' } })
-          const origem = cnpj === nota.cnpjDoEmpenho ? 'da nota de empenho' : nota.texto && regras.cnpjsDaNota(nota.texto).includes(cnpj) ? 'da nota' : cnpj === (nota.ateste && nota.ateste.cnpj) ? 'do ateste' : 'da nota'
+          // Sem nota de empenho a conta é a de antes; com ela, nota.cnpj é o do empenho e o da nota fiscal vem de dentro do PDF.
+          const origem = nota.cnpjDoEmpenho ? (cnpj === nota.cnpjDoEmpenho ? 'da nota de empenho' : regras.cnpjsDaNota(nota.texto || '').includes(cnpj) ? 'da nota' : 'do ateste') : cnpj === (nota.ateste && nota.ateste.cnpj) && cnpj !== nota.cnpj ? 'do ateste' : 'da nota'
           return criar('label', { className: 'escolha' }, [marca, `${regras.formatarCnpj(cnpj)} (${origem})`])
         })
         outro.addEventListener('input', () => {
@@ -393,7 +394,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       // v0.49.0 (spec ateste-nao-confiavel, D3b, D4): nota de empenho não achada (campo do número SEI) ou dois empenhos (escolha).
       if (nota.empenhoDados) {
         // A pessoa escolheu outro empenho ou digitou o número SEI: confere de novo e redesenha a nota (desmarcar fica como estava).
-        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => { reconferir(nota); cartao.replaceWith(cartaoDaNota(nota, resultado, aoMarcar)); if (aoMarcar) aoMarcar() }))
+        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => { reconferir(nota); cartao.replaceWith(cartaoDaNota(nota, resultado, aoMarcar)); if (aoMarcar) aoMarcar() }, { compacto: true }))
       }
       if (nota.cnpj && cnpjsComSicaf.has(nota.cnpj)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
       if (nota.cnpj && raizesComConsulta.has(regras.raizDoCnpj(nota.cnpj))) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem a Consulta do Simples Nacional neste trecho do processo.' }))

@@ -147,7 +147,8 @@ test('T47, T52 – Aviso das notas na barra (dica com a nota e a empresa) e jane
     assert.match(dica, /Nota 2126 – /, 'dica sem a nota 2126: ' + dica)
     assert.deepEqual(janela.notas.map(n => n.texto.includes('CNPJ: 05.929.934/0001-26')), [true, true], 'CNPJ da nota no cartão')
     assert.deepEqual(janela.avisos.filter(a => /^vermelho/.test(a)), [], 'aviso vermelho com nota e ateste iguais')
-    assert.deepEqual(janela.notas.map(n => n.avisos), [[], []], 'avisos nos cartões')
+    // v0.49.0 (ateste-nao-confiavel): sem a nota de empenho na árvore, cada nota traz o aviso amarelo do empenho (D4).
+    assert.deepEqual(janela.notas.map(n => n.avisos), [['amarelo: Não encontrei a nota de empenho no processo.'], ['amarelo: Não encontrei a nota de empenho no processo.']], 'avisos nos cartões')
   } finally { await r.fechar() }
 })
 
@@ -187,13 +188,14 @@ test('T53 – Nota com CNPJ diferente do ateste: vermelho, e só o segundo cliqu
   } finally { await r.fechar() }
 })
 
-test('T54 – Nota escaneada (só imagem): aviso amarelo e campo para digitar o CNPJ', { skip: SEM_FATURAS || faltam('notas-fiscais/nfifto29_09.pdf') }, async () => {
+test('T54 – Nota escaneada (só imagem): aviso (vermelho sem nota de empenho) e campo para digitar o CNPJ', { skip: SEM_FATURAS || faltam('notas-fiscais/nfifto29_09.pdf') }, async () => {
   const r = await abrirNavegador()
   try {
     await fingirPermissao(r)
     const { janela } = await abrirJanelaDasNotas(r, DUAS_FATURAS, { ...ARQUIVOS_FATURAS, 'Fatura nº 2094': 'notas-fiscais/nfifto29_09.pdf' })
-    assert.deepEqual(janela.notas[0].avisos, ['amarelo: A nota é uma imagem: confira o CNPJ.'], comConsola(r, janela.notas[0]))
-    assert.deepEqual(janela.campos, [''], 'campo "outro CNPJ" para digitar')
+    // v0.49.0 (ateste-nao-confiavel, D10): sem a nota de empenho no processo, a nota em imagem tem aviso vermelho.
+    assert.deepEqual(janela.notas[0].avisos, ['vermelho: Nota em imagem e sem nota de empenho: CNPJ só do ateste.', 'amarelo: Não encontrei a nota de empenho no processo.'], comConsola(r, janela.notas[0]))
+    assert.equal(janela.campos[0], '', 'campo "outro CNPJ" para digitar') // os outros campos são o do número SEI da nota de empenho (v0.49.0)
     assert.match(janela.notas[0].texto, /05\.929\.934\/0001-26 \(da nota\)/, 'CNPJ do ateste como opção')
   } finally { await r.fechar() }
 })

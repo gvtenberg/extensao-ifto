@@ -253,14 +253,15 @@ test('T531 – Nota de empenho no processo: achada pelo nome na árvore; a que f
     assert.ok(janela, 'janela das notas não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
     const avisos = janela.texto.match(/Não encontrei a nota de empenho no processo\./g) || []
     assert.equal(avisos.length, 1, 'o aviso só da fatura 2126 (o empenho dela não está no processo): ' + janela.texto + ' Console: ' + r.consola.filter(l => /empenho|PDF/i.test(l)).join(' / '))
-    assert.ok(janela.texto.includes('Número SEI da nota de empenho'), 'campo do número SEI: ' + janela.texto)
+    assert.ok(janela.texto.includes('Informar nº SEI'), 'botão do número SEI: ' + janela.texto)
     assert.ok(r.consola.some(linha => /nota de empenho: lida .*Empenho 2026NE196/.test(linha)), 'console sem a leitura do empenho: ' + r.consola.join(' | '))
     // Número que não está no processo: aviso amarelo; o fluxo segue.
     await pagina.evaluate(() => {
       const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
-      const campo = raiz.querySelector('input[placeholder="Ex.: 3384844"]')
+      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Informar nº SEI').click()
+      const campo = raiz.querySelector('input[placeholder="Nº SEI da nota de empenho"]')
       campo.value = '1234567'
-      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Usar').click()
+      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Usar' && b.checkVisibility()).click()
     })
     const outra = await esperarJanela(pagina, /Não encontrei este documento no processo\./)
     assert.ok(outra.janela, 'sem o aviso do número que não está no processo: ' + JSON.stringify(outra.janelas.map(j => j.texto)))

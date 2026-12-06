@@ -32,6 +32,9 @@
     .cartao.compacto button.pequeno { min-height: 22px; padding: 0 8px; font-size: 12px; }
     /* v0.29.3 (T160): caixa de marcar maior e o CNPJ numa linha só */
     .cartao.compacto input.marcar { width: 18px; height: 18px; margin: 0; flex: none; cursor: pointer; accent-color: var(--marca); }
+    .cartao.compacto .linha.empenho { flex-wrap: wrap; gap: 4px 10px; justify-content: flex-start; }
+    .cartao.compacto .linha.empenho .aviso { margin: 0; }
+    .cartao.compacto .linha.empenho input[type="text"] { padding: 2px 6px; font-size: 13px; width: 24ch; }
     .cartao.compacto .linha.cnpj { flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
     .cartao.compacto .linha.cnpj input[type="text"] { padding: 2px 6px; font-size: 13px; width: 19ch; }
     .corpo:has(> .cartao.compacto) { gap: 5px; }

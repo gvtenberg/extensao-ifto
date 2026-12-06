@@ -77,14 +77,15 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // Bloco da janela: aviso amarelo + campo do número SEI (não achou) ou a escolha entre dois empenhos (D3b).
     // dados: resultado de procurar (ou de doNumeroSei); aoMudar(empenho): a janela confere de novo com o empenho novo.
     // Ao mudar, guarda o empenho em dados (escolhido), apaga o aviso e se desenha de novo.
-    function bloco (dados, aoMudar) {
+    // compacto: o aviso e o campo numa linha só (cartões da janela das notas, onde cabem umas 10 notas).
+    function bloco (dados, aoMudar, { compacto = false } = {}) {
       const raiz = criar('div', {})
       const mudou = empenho => { dados.escolhido = empenho; dados.aviso = ''; desenhar(); aoMudar(empenho) }
-      function desenhar () { raiz.replaceChildren(...partesDoBloco(dados, mudou)) }
+      function desenhar () { raiz.replaceChildren(...partesDoBloco(dados, mudou, compacto)) }
       desenhar()
       return raiz
     }
-    function partesDoBloco (dados, aoMudar) {
+    function partesDoBloco (dados, aoMudar, compacto) {
       const partes = []
       if (dados.achados && dados.achados.length > 1) {
         const [melhor] = dados.achados
@@ -110,7 +111,16 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
         }
         usar.addEventListener('click', clicou)
         campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') { evento.preventDefault(); clicou() } })
-        partes.push(resposta, criar('div', { className: 'linha' }, [criar('label', {}, ['Número SEI da nota de empenho (se souber) ', campo]), usar]))
+        if (compacto) {
+          campo.placeholder = 'Nº SEI da nota de empenho'
+          campo.title = 'Número SEI da nota de empenho (se souber)'
+          // O campo só aparece no clique em "Informar nº SEI" (a linha fica baixa e cabem muitas notas).
+          campo.hidden = true
+          usar.hidden = true
+          const informar = criar('button', { type: 'button', className: 'pequeno', textContent: 'Informar nº SEI' })
+          informar.addEventListener('click', () => { campo.hidden = false; usar.hidden = false; informar.hidden = true; campo.focus() })
+          partes.push(criar('div', { className: 'linha empenho' }, [resposta, informar, campo, usar]))
+        } else partes.push(resposta, criar('div', { className: 'linha' }, [criar('label', {}, ['Número SEI da nota de empenho (se souber) ', campo]), usar]))
       }
       return partes
     }
