@@ -161,3 +161,33 @@ test('T473 – Documento em branco numa pasta fechada: ao soltar o PDF a pasta a
     assert.equal(documentoAberto(pagina), EM_BRANCO, 'o documento não ficou aberto à direita')
   } finally { await r.fechar() }
 })
+
+// ---------- T386 (b): × logo depois de "Duplicar documento" (documento interno; o externo não tem página salva) ----------
+const DESPACHO = 'paginas-sei/SEI - 23236.023277_2026-90.html'
+const ESCOLHER_TIPO = 'paginas-sei/SEI-gerar-documento.html'
+const CADASTRO = 'paginas-sei/formulario-documento.html'
+const GERAR = 'paginas-sei/pagina-sei-adicionar-edital-gabinete.html'
+test('× logo depois de "Duplicar documento": o documento novo não é criado nem a página de alterar abre sozinha (parte do T386, item b, com documento interno)', { skip: faltam(DESPACHO, ESCOLHER_TIPO, CADASTRO, GERAR) }, async () => {
+  const { lerSalvo } = require('./ajudantes.js')
+  const r = await abrirNavegador()
+  try {
+    const salvos = []
+    const formulario = () => lerSalvo(GERAR).replace(/<input[^>]*id="hdnIdSerie"[^>]*>/, c => c.replace(/value="\d*"/, 'value="315"')).replace(/<input[^>]*id="hdnIdProcedimento"[^>]*>/, c => c.replace(/value="\d*"/, 'value="3669881"'))
+    // O cadastro do original demora um pouco: dá tempo de clicar no × antes de o documento novo ser criado.
+    await responderAcao(r, 'documento_escolher_tipo', async pedido => { await new Promise(resolve => setTimeout(resolve, 1500)); return pedido.method() === 'POST' ? formulario() : lerSalvo(ESCOLHER_TIPO) })
+    await responderAcao(r, 'documento_alterar', () => lerSalvo(CADASTRO))
+    await responderAcao(r, 'documento_gerar', pedido => { if (pedido.method() === 'POST' && /hdnFlagDocumentoCadastro/.test(pedido.postData() || '')) { salvos.push(1); return '<!DOCTYPE html><html><body></body></html>' } return formulario() })
+    const { pagina } = await abrirComRede(r, DESPACHO)
+    const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
+    await arvore.click('#anchorImg3671153')
+    const escolha = arvore.locator('#serialtip a[data-extensao-ifto="duplicar-documento"]:visible', { hasText: 'Duplicar documento' }).first()
+    await escolha.waitFor({ timeout: 8000 })
+    await escolha.evaluate(e => e.click())
+    await pagina.waitForTimeout(300)
+    const fechou = await pagina.evaluate(() => { const j = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const x = j && j.shadowRoot.querySelector('.fechar'); if (x) x.click(); return Boolean(x) })
+    assert.ok(fechou, comConsola(r, 'a janela do Duplicar não abriu'))
+    await pagina.waitForTimeout(6000)
+    assert.deepEqual(salvos, [], 'o documento novo foi criado depois do ×')
+    assert.ok(!pagina.frames().some(q => /acao=documento_(gerar|alterar)/.test(q.url())), 'uma página do SEI abriu sozinha depois do ×: ' + pagina.frames().map(q => q.url().slice(0, 100)).join(' | '))
+  } finally { await r.fechar() }
+})
