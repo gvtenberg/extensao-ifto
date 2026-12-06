@@ -854,6 +854,20 @@ test('instrumento de cobrança: NOTA_12.pdf (série 1) e NOTA_1_ATUALIZADA.pdf (
   if (fs.existsSync(path.join(pasta, 'NOTA_1_ATUALIZADA.pdf'))) assert.deepEqual(await ler('NOTA_1_ATUALIZADA.pdf'), ['4', '91', '27/11/2026', '6.238,06'])
 })
 
+// v0.51.1 (spec ic-total-danfe-sem-ponto, T432): DANFE com os valores do quadro antes do título "CÁLCULO DO IMPOSTO" e
+// cabeçalhos "VLR UNIT." / "VLR TOT" + "AL": total 4391,80 (sem ponto) e 2 produtos que somam o total.
+test('instrumento de cobrança: NOTA_1-SEI-3400582.pdf (valores antes do título) dá o total e os 2 produtos', async () => {
+  const path = require('node:path')
+  const fs = require('node:fs')
+  const pasta = pastaDasNotas()
+  if (!pasta || !fs.existsSync(path.join(pasta, 'NOTA_1-SEI-3400582.pdf'))) return
+  const { texto, itens } = await lerPdf('NOTA_1-SEI-3400582.pdf', pasta)
+  const nota = ic.lerNotaParaIc(texto, itens)
+  assert.equal(ic.valorNoSite(nota.valor), '4.391,80')
+  const produtos = require('../comum/ic-preencher.js').produtosDaNota(itens)
+  assert.deepEqual(produtos.map(p => [p.quantidade, p.unitario, p.total]), [['260,00', '9,53', '2477,80'], ['200,00', '9,57', '1914,00']])
+})
+
 // v0.47.0 (spec ic-valor-bruto): tabela com o valor que cada nota salva deve dar (bruto) e o aviso de "valor maior".
 // valor, e se o texto tem valor maior (a nota deve avisar). Notas certas antes da mudança não podem mudar.
 const NOTAS_REAIS_VALOR = [

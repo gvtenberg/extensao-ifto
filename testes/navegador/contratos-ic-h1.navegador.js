@@ -181,7 +181,7 @@ test('T431 (parte 1) – IC lê a nota com outro número no nome do SEI (7.921.4
   } finally { await r.fechar(); copia.apagar() }
 })
 
-test('T432 – IC: valor do ateste sem ponto de milhar (R$ 4.391,80) não gera aviso "Confira antes de criar"', { todo: "a nota 3400582 (DANFE NOTA_1-SEI-3400582.pdf) não é lida no navegador: o log diz 'valor lido: ?' e '0 produto(s) lido(s) do DANFE' (sicaf-notas.js:108 e :203), por isso o item fica em branco (valor total R$ 0,00) e o teste não consegue conferir 4.391,80; o texto simples do PDF lido em node dá 4391,80 (lerNotaParaIc), então a falha está na leitura com posições do pdf.js (comum/ic-nota.js valorDaNota/lerPelaPosicao, ~l.75-100 e comum/ic-preencher.js produtosDaNota l.168), a investigar na extensão" }, async () => {
+test('T432 – IC: valor do ateste sem ponto de milhar (R$ 4.391,80) não gera aviso "Confira antes de criar"', async () => {
   // O processo salvo já tem o Anexo do Instrumento de Cobrança e a Folha depois da nota: sem eles a nota está por fazer.
   const copia = copiaDoProcesso('h1-' + process.pid + '-' + Math.random().toString(36).slice(2, 6), SEM_ANEXO_E_FOLHA)
   const r = await abrirNavegador()
@@ -192,9 +192,11 @@ test('T432 – IC: valor do ateste sem ponto de milhar (R$ 4.391,80) não gera a
     const q = await esperarFim(aba)
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
     const v = await valores(aba)
-    assert.equal(v['contratofaturasitem[0][valortotal_faturado]'], '4.391,80', comConsola(r, 'o cadastro não foi preenchido com a nota'))
+    // v0.51.1: o DANFE tem 2 produtos (banana e mexerica); a soma das linhas é o total da nota, R$ 4.391,80.
+    assert.equal(v['contratofaturasitem[0][valortotal_faturado]'], '2.477,80', comConsola(r, 'o cadastro não foi preenchido com a nota'))
+    assert.equal(v['contratofaturasitem[1][valortotal_faturado]'], '1.914,00', comConsola(r, 'a 2ª linha não foi preenchida'))
     // O Empenho fica para a pessoa escolher (há dois): põe um, como ela faria.
-    await aba.evaluate(() => { const e = document.querySelector('[name="contratofaturasempenhos[0][empenho]"]'); if (e && !e.value) e.value = '2026NE000183' })
+    await aba.evaluate(() => { const e = document.querySelector('[name="contratofaturasempenhos[0][empenho]"]'); if (e && !e.value) e.value = '2026NE000183'; const v = document.querySelector('[name="contratofaturasempenhos[0][valorref]"]'); if (v && !Number.parseFloat(v.value)) v.value = '4.391,80' })
     const perguntas = []
     aba.on('dialog', d => { perguntas.push(d.message()); d.dismiss() })
     await aba.evaluate(() => { document.querySelector('form#crudForm, form[method="post"]').requestSubmit() })

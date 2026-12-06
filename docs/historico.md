@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.51.1 (06/12/2026): IC reads the total and the 2 products of a DANFE whose values come before "CÁLCULO DO IMPOSTO" (spec `ic-total-danfe-sem-ponto`, T432).
 - v0.51.0 (06/12/2026): `comum/sicaf.js` split into 5 files (`sicaf-cnpj`, `-ateste`, `-arvore`, `-inclusao`, `-selecao`), only moving code (spec `dividir-sicaf-comum`).
 - v0.50.0–v0.50.1 (05/12/2026): `comum/instrumento-cobranca.js` split into `ic-contratos.js`, `ic-nota.js`, `ic-preencher.js` (only moving code; spec `dividir-instrumento-cobranca`).
 - v0.49.0 (05/12/2026): console messages in every feature (`comum/registro.js`, last 200 lines kept, check in `npm run conferir`); wrong item values in the ateste and invoice are warned (spec `ateste-valores`); empenho PDF as the truth for CNPJ, company, number and value (spec `ateste-nao-confiavel`, new `comum/nota-empenho.js`); `testar-navegador` picks its parallel count; Tipo Lista "Fornecimento de bens" suggested for material notes (D36). T523–T540.

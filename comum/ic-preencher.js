@@ -160,9 +160,10 @@
   }
   const COLUNAS_DANFE = Object.freeze({
     quantidade: /^(?:QUANTIDADE|QTDE?\.?|QUANT\.?)$/,
-    unitario: /^(?:VALOR\s+)?UNITARIO$/,
-    desconto: /^(?:VALOR\s+)?(?:DESCONTO|DESC\.?)$/,
-    total: /^(?:VALOR\s+)?(?:TOTAL|LIQUIDO)$/
+    // v0.51.1 (T432): "VLR UNIT." e "VLR TOT" (+ "AL" em outro pedaço) também.
+    unitario: /^(?:(?:VALOR|VLR)\.?\s+)?UNIT(?:ARIO)?\.?$/,
+    desconto: /^(?:(?:VALOR|VLR)\s+)?(?:DESCONTO|DESC\.?)$/,
+    total: /^(?:(?:VALOR|VLR)\s+)?(?:TOTAL|TOT|LIQUIDO)$/
   })
   const FIM_DA_TABELA = /^(?:DADOS ADICIONAIS|CALCULO DO ISSQN|INFORMACOES COMPLEMENTARES)/
   function produtosDaNota (itens) {
@@ -173,12 +174,14 @@
       // Cabeçalhos: até ~25 pontos abaixo do título.
       const faixa = daPagina.filter(item => item.y < titulo.y && titulo.y - item.y <= 25)
       const colunas = {}
+      let baseDosRotulos = Infinity
       for (const [nome, padrao] of Object.entries(COLUNAS_DANFE)) {
         const rotulo = faixa.find(item => padrao.test(simples(item.t)))
-        if (rotulo) colunas[nome] = rotulo.x + (rotulo.w || 0) / 2
+        if (rotulo) { colunas[nome] = rotulo.x + (rotulo.w || 0) / 2; baseDosRotulos = Math.min(baseDosRotulos, rotulo.y) }
       }
       if (colunas.quantidade == null || colunas.unitario == null || colunas.total == null) continue
-      const baseDoCabecalho = Math.min(...faixa.map(item => item.y))
+      // v0.51.1 (T432): a base é a linha dos rótulos das colunas; a faixa já pode pegar a 1ª linha de produto.
+      const baseDoCabecalho = baseDosRotulos
       const fim = daPagina.filter(item => item.y < baseDoCabecalho && FIM_DA_TABELA.test(simples(item.t))).sort((a, b) => b.y - a.y)[0]
       const corpo = daPagina.filter(item => item.y < baseDoCabecalho - 1 && (!fim || item.y > fim.y + 1)).sort((a, b) => b.y - a.y || a.x - b.x)
       const linhas = []

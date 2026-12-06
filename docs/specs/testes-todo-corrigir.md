@@ -8,7 +8,7 @@
 
 ## 1. Goal (what for)
 
-Three browser tests were written with `todo` because they found a possible extension bug (`docs/testes-automaticos-pendencias.md`). Fix each cause (or the test, if the extension is right) and take `todo` off. Five more tests found something that may be an extension bug ("To check" in `testes-automaticos-pendencias.md`): find out which side is wrong and fix it. Proof: `npm run testar-navegador` shows all these tests as pass. The fourth `todo`, T432, has its own spec: `docs/specs/ic-total-danfe-sem-ponto.md` (same round).
+Three browser tests were written with `todo` because they found a possible extension bug (`docs/testes-automaticos-pendencias.md`). Fix each cause (or the test, if the extension is right) and take `todo` off. Five more tests found something that may be an extension bug ("To check" in `testes-automaticos-pendencias.md`): find out which side is wrong and fix it. Proof: `npm run testar-navegador` shows all these tests as pass. The fourth `todo`, T432, has its own spec: `docs/specs/feitas/ic-total-danfe-sem-ponto.md` (same round).
 
 ## 2. Out of scope
 

@@ -15,7 +15,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Fix the possible bugs found by browser tests (`specs/testes-todo-corrigir.md`, planned 06/12/2026, 8 stages):** T365, T391, T227, T71/T404, T439, T525, T461, T515. Same round as `specs/ic-total-danfe-sem-ponto.md` (T432). T392 left out: missing saved page.
+- **Fix the possible bugs found by browser tests (`specs/testes-todo-corrigir.md`, planned 06/12/2026, 8 stages):** T365, T391, T227, T71/T404, T439, T525, T461, T515. `specs/feitas/ic-total-danfe-sem-ponto.md` (T432) done in v0.51.1. T392 left out: missing saved page.
 - **Browser tests: right files and full checks (`specs/testes-fracos-corrigir.md`, planned 06/12/2026, 7 stages):** search mode `procurar`, test→file map, `npm test` check; T356/T406 use another process than the card; ~50 weak tests.
 - **Out-of-date test cards (`specs/cartoes-desatualizados.md`, planned 06/12/2026, 2 stages):** ~22 cards and T346.
 - **Coded, waiting for tests (05/12/2026):** "Título vertical" button in the Compras document editor, all 3 stages in v0.45.0 (branch `rodada/v0.45.0`), T490–T493; then the spec goes to `specs/feitas/`. Prototype and restore script in `ferramentas-de-teste/pagina-compras/`.

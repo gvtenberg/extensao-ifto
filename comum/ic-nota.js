@@ -76,8 +76,14 @@
     const t = String(texto || '').replace(/\s+/g, ' ')
     if (modelo === 'nfe') {
       // DANFE: os valores vêm em linha, depois de todos os rótulos; o total da nota é o maior do quadro do imposto.
+      const NUMEROS = /(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}/g
       const quadro = /C[ÁA]LCULO DO IMPOSTO(.*?)TRANSPORTADOR/i.exec(t)
-      const valores = quadro ? [...quadro[1].matchAll(/(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}/g)].map(achado => achado[0]) : []
+      let valores = quadro ? [...quadro[1].matchAll(NUMEROS)].map(achado => achado[0]) : []
+      // v0.51.1 (T432, NOTA_1-SEI-3400582.pdf): o pdf.js pode pôr os valores do quadro ANTES do título "CÁLCULO DO IMPOSTO".
+      if (!valores.length) {
+        const antes = /DESTINAT[ÁA]RIO ?\/ ?REMETENTE(.*?)C[ÁA]LCULO DO IMPOSTO/i.exec(t)
+        if (antes) valores = [...antes[1].matchAll(NUMEROS)].map(achado => achado[0])
+      }
       const maior = valores.sort((a, b) => emCentavos(b) - emCentavos(a))[0]
       if (maior && emCentavos(maior) > 0) return maior
     }

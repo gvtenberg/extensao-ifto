@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (no open decisions)
+- **Status:** done in v0.51.1 (the DANFE has 2 products, not 4)
 - **Requested on:** 06/12/2026 · **Deadline or priority:** normal
 - **Planned version:** 0.51.1 (or next free one: check master)
 
@@ -30,7 +30,7 @@ None.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Unit test in `testes/instrumento-cobranca.test.js` with this PDF (via `lerPdf`): total "4.391,80" and 4 products; fix `valorDaNota`, then `produtosDaNota`; take `todo` off T432 in `contratos-ic-h1.navegador.js`; `npm test`, `npm run testar-navegador`.
+- [x] Stage 1 – Unit test in `testes/instrumento-cobranca.test.js` with this PDF (via `lerPdf`): total "4.391,80" and 4 products; fix `valorDaNota`, then `produtosDaNota`; take `todo` off T432 in `contratos-ic-h1.navegador.js`; `npm test`, `npm run testar-navegador`.
 
 ## 7. Manual tests
 
