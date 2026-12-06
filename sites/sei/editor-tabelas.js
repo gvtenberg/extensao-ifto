@@ -149,16 +149,32 @@
       linha.className = 'ck ck-form__row'
       linha.dataset.extensaoIfto = 'margens'
       linha.style.cssText = 'display:block;padding:0 var(--ck-spacing-large, 10px)'
-      linha.innerHTML = '<label class="ck ck-label" style="display:block;margin-bottom:4px">Margens, em pixels (px) <small>(extensão IFTO)</small></label>' +
-        // v0.25.1: nome em cima e campo embaixo, quatro colunas iguais que cabem na janela (o editor dá aos
-        // campos uma largura mínima grande, por isso min-width:0).
-        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' + regras().LADOS.map(lado =>
-          '<label style="display:flex;flex-direction:column;min-width:0;font-size:.9em">' +
-          '<span style="display:block;margin-bottom:2px">' + NOMES[lado] + '</span>' +
-          '<input type="text" inputmode="decimal" data-lado="' + lado + '" class="ck ck-input ck-input-text" style="display:block;width:100%;min-width:0;box-sizing:border-box" spellcheck="false" title="' + NOMES[lado] + ', em pixels. Padrão: ' + PADRAO[lado] + '"></label>').join('') +
-        '</div>' +
-        '<div style="margin-top:4px;color:#5B6660;white-space:normal;font-size:.9em">Padrão: acima 10, direita 0, abaixo 10 e esquerda 28 (o último botão de Alinhamento preenche assim). Vale ao clicar em OK.</div>' +
-        '<div data-erro style="display:none;margin-top:4px;color:#9B1C1C;white-space:normal"></div>'
+      // v0.52.0 (spec avisos-mozilla): montada com createElement/textContent, sem innerHTML (aviso da Mozilla).
+      const el = (tag, estilo, texto, atributos) => {
+        const e = document.createElement(tag)
+        if (estilo) e.style.cssText = estilo
+        if (texto) e.textContent = texto
+        for (const [nome, valor] of Object.entries(atributos || {})) e.setAttribute(nome, valor)
+        return e
+      }
+      const titulo = el('label', 'display:block;margin-bottom:4px', 'Margens, em pixels (px) ', { class: 'ck ck-label' })
+      titulo.appendChild(el('small', '', '(extensão IFTO)'))
+      linha.appendChild(titulo)
+      // v0.25.1: nome em cima e campo embaixo, quatro colunas iguais que cabem na janela (o editor dá aos
+      // campos uma largura mínima grande, por isso min-width:0).
+      const grade = el('div', 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px')
+      for (const lado of regras().LADOS) {
+        const rotulo = el('label', 'display:flex;flex-direction:column;min-width:0;font-size:.9em')
+        rotulo.appendChild(el('span', 'display:block;margin-bottom:2px', NOMES[lado]))
+        rotulo.appendChild(el('input', 'display:block;width:100%;min-width:0;box-sizing:border-box', '', {
+          type: 'text', inputmode: 'decimal', 'data-lado': lado, class: 'ck ck-input ck-input-text', spellcheck: 'false',
+          title: NOMES[lado] + ', em pixels. Padrão: ' + PADRAO[lado]
+        }))
+        grade.appendChild(rotulo)
+      }
+      linha.appendChild(grade)
+      linha.appendChild(el('div', 'margin-top:4px;color:#5B6660;white-space:normal;font-size:.9em', 'Padrão: acima 10, direita 0, abaixo 10 e esquerda 28 (o último botão de Alinhamento preenche assim). Vale ao clicar em OK.'))
+      linha.appendChild(el('div', 'display:none;margin-top:4px;color:#9B1C1C;white-space:normal', '', { 'data-erro': '' }))
       const linhaDosBotoes = elemento.querySelector('.ck-table-form__action-row')
       elemento.insertBefore(linha, linhaDosBotoes)
       const campos = [...linha.querySelectorAll('input[data-lado]')]
@@ -194,7 +210,8 @@
         reserva.type = 'button'
         reserva.className = 'ck ck-button ck-button_with-text'
         reserva.style.marginTop = '6px'
-        reserva.innerHTML = '<span class="ck ck-button__label">Alinhar com o texto</span>'
+        const rotuloReserva = el('span', '', 'Alinhar com o texto', { class: 'ck ck-button__label' })
+        reserva.appendChild(rotuloReserva)
         reserva.addEventListener('click', () => { formulario.alignment = 'left'; preencher(PADRAO) })
         linha.appendChild(reserva)
       }

@@ -76,3 +76,35 @@ test('só as páginas do editor de documentos do Compras', () => {
   assert.ok(!r.ehEditorDoCompras('https://sei.ifto.edu.br/comprasnet-artefatos-web/'))
   assert.ok(!r.ehEditorDoCompras('lixo'))
 })
+
+// v0.52.0 (spec avisos-mozilla): limpeza do HTML guardado no PNG (árvore simulada: tagName, attributes, children).
+function no (tagName, atributos = {}, filhos = []) {
+  const n = {
+    tagName,
+    attributes: Object.entries(atributos).map(([name, value]) => ({ name, value })),
+    children: filhos,
+    removeAttribute (nome) { this.attributes = this.attributes.filter(a => a.name !== nome) },
+    remove () { if (this.pai) this.pai.children = this.pai.children.filter(f => f !== this) }
+  }
+  filhos.forEach(f => { f.pai = n })
+  return n
+}
+test('limparNo tira script, iframe, object, embed, on... e javascript:', () => {
+  const raiz = no('BODY', {}, [
+    no('SCRIPT'), no('IFRAME', { src: 'x' }), no('OBJECT'), no('EMBED'),
+    no('P', { onclick: 'x()', style: 'color:red' }, [no('A', { href: ' JavaScript:alert(1)' }), no('IMG', { src: 'data:image/png;base64,AA', onerror: 'x()' })])
+  ])
+  const tirados = r.limparNo(raiz)
+  assert.equal(tirados, 7)
+  assert.deepEqual(raiz.children.map(f => f.tagName), ['P'])
+  const p = raiz.children[0]
+  assert.deepEqual(p.attributes.map(a => a.name), ['style'])
+  assert.deepEqual(p.children[0].attributes, [])
+  assert.deepEqual(p.children[1].attributes.map(a => a.name), ['src'])
+})
+test('limparNo mantém tabela, texto, formatação e imagem', () => {
+  const raiz = no('BODY', {}, [no('TABLE', { border: '1' }, [no('TBODY', {}, [no('TR', {}, [no('TD', { style: 'width:10px' }, [no('STRONG'), no('IMG', { src: 'https://x/y.png' })])])])]), no('A', { href: 'https://ifto.edu.br' })])
+  assert.equal(r.limparNo(raiz), 0)
+  assert.equal(raiz.children.length, 2)
+  assert.equal(raiz.children[1].attributes[0].value, 'https://ifto.edu.br')
+})
