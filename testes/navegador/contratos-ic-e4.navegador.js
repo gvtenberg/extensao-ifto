@@ -361,3 +361,42 @@ test('T371 – Instrumento de Cobrança escolhe só empenho do campus: de outra 
   assert.match(de2026.q.texto, /Empenho 2026NE13\b/, de2026.q.texto)
   assert.match(de2026.q.texto, /saldo do empenho no sistema \(R\$ 78,62\) menor que o valor da nota \(R\$ 42\.705,02\)/, de2026.q.texto)
 })
+
+// ---------- T414: só o contrato da UG 158336 vira botão; o de outra unidade fica atrás de "Mostrar contratos de outras unidades" ----------
+// Lista salva com a linha do 2026NE000174 repetida: mais uma da UG 158336 (para não abrir sozinha) e uma da Reitoria.
+function listaComTresContratos () {
+  const html = lerSalvo(LISTA_174)
+  const a = html.indexOf('<tr role="row"', html.indexOf('id="crudTable"'))
+  const b = html.indexOf('</tr>', html.indexOf('Visualizar', a)) + 5
+  const linha = html.slice(a, b)
+  const copia = (id, ug) => linha.replace(/1086787/g, id).replace(/158336 - IFTO\/CAMPUS PALMAS/g, ug)
+  return html.slice(0, b) + copia('1086788', '158336 - IFTO/CAMPUS PALMAS') + copia('1086789', '158131 - IFTO/REITORIA') + html.slice(b)
+}
+test('T414 – Contrato do tipo Empenho: a lista mostra a coluna da unidade; só os contratos da UG 158336 viram botão; os de outra unidade ficam atrás de "Mostrar contratos de outras unidades"; o console conta os dois grupos', { skip: faltam(P2195, ARVORE_2195, LISTA_174, HM, CADASTRO) }, async () => {
+  const ateste = atesteHm()
+  const r = await abrirNavegador()
+  try {
+    await servirCadastro(r, { temUg: true })
+    r.estado.paginas['/gescon/contrato'] = listaComTresContratos
+    const abas = []
+    r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
+    const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': HM }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo']] })
+    await sei.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
+    await esperar(sei, async () => abas.some(a => /gescon\/contrato/.test(a.url())), 100)
+    const lista = abas.find(a => /gescon\/contrato/.test(a.url()))
+    assert.ok(lista, comConsola(r, 'a lista de contratos não abriu'))
+    const botoes = () => lista.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="lista-contratos"]'); return h ? [...h.shadowRoot.querySelectorAll('button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()) : [] })
+    await esperar(lista, async () => (await botoes()).some(t => /Mostrar contratos de outras unidades/.test(t)), 200)
+    const principais = await botoes()
+    assert.ok(principais.some(t => /Mostrar contratos de outras unidades \(1\)/.test(t)), comConsola(r, 'botões: ' + principais.join(' | ')))
+    const doEmpenho = principais.filter(t => /^Empenho 2026NE000174/.test(t))
+    assert.equal(doEmpenho.length, 2, 'só os 2 contratos da UG 158336 viram botão: ' + principais.join(' | '))
+    assert.ok(!doEmpenho.some(t => /UG 158131/.test(t)), 'contrato de outra unidade virou botão na tela principal')
+    assert.ok(r.consola.some(l => /contrato do tipo Empenho: coluna Unidade Gestora Origem do Contrato (já aparece na lista|pelo código do site)/.test(l)), comConsola(r, 'linha da coluna'))
+    assert.ok(r.consola.some(l => /da UG 158336 2 · de outras unidades 1/.test(l)), comConsola(r, 'linha da contagem'))
+    // O de outra unidade só aparece depois do clique, com a UG no nome do botão.
+    await lista.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="lista-contratos"]'); [...h.shadowRoot.querySelectorAll('button')].find(b => /Mostrar contratos de outras unidades/.test(b.textContent)).click() })
+    await esperar(lista, async () => (await botoes()).some(t => /UG 158131/.test(t)), 50)
+    assert.ok((await botoes()).some(t => /^Empenho 2026NE000174.*UG 158131/.test(t)), comConsola(r, 'botão da outra unidade: ' + (await botoes()).join(' | ')))
+  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+})
