@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, after `specs/ic-valor-bruto.md` (same file, invoice reading) and after round v0.43.3 (`juntar-ajudas` and `limpar-api-comum` change this file; `conferir-listas-carregamento` protects the new lists)
+- **Status:** done (v0.50.1 / v0.51.0)
 - **Requested on:** 05/12/2026 (idea of 04/12/2026 in `docs/ideias.md`) · **Deadline or priority:** code cleanup
 - **Planned version:** own round, next free middle number at stage 1 (`git fetch origin` + master's `manifest.json`, and the versions other specs reserve); then last +1 per stage
 
@@ -44,9 +44,9 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Facade + `comum/ic-nota.js` (the invoice reading); load lists. Test: `npm test` (all `instrumento-cobranca` tests pass unchanged), `npm run conferir`, `npm run testar-navegador`.
-- [ ] Stage 2 – `comum/ic-preencher.js`. Test: same commands.
-- [ ] Stage 3 – `comum/ic-contratos.js`; `instrumento-cobranca.js` keeps only the facade (~20 lines); file map in `docs/arquitetura/`. Test: same commands; `wc -l comum/ic-*.js` all under ~400.
+- [x] Stage 1 (v0.50.0, 05/12/2026; `ic-contratos.js` already holds `simples`, `semZeros`, `centavos` because `ic-nota.js` needs them) – Facade + `comum/ic-nota.js` (the invoice reading); load lists. Test: `npm test` (all `instrumento-cobranca` tests pass unchanged), `npm run conferir`, `npm run testar-navegador`.
+- [x] Stage 2 (v0.50.1, done with stage 3) – `comum/ic-preencher.js`. Test: same commands.
+- [x] Stage 3 (v0.50.1) – `comum/ic-contratos.js`; `instrumento-cobranca.js` keeps only the facade (~20 lines); file map in `docs/arquitetura/`. Test: same commands; `wc -l comum/ic-*.js` all under ~400.
 
 ## 7. Manual tests
 
