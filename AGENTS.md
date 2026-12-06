@@ -32,7 +32,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Documentation (so another person or machine can continue)
 
 - **Always keep the `.md` files organized** (user, 03/12/2026, asked many times): one subject per file, small (up to ~1,500 words; `AGENTS.md`, sent in every message, as short as possible: details go to `docs/` with a pointer), "**Sections**" index on line 3 when there are several `##` sections, `##` titles that work as search terms, nothing repeated (point to the other file). Check it whenever a `.md` is changed; split or move at once when it grows.
-- All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`. Pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`, `TESTES-PENDENTES.md`.
+- All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`. Pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`, `TESTES-PENDENTES.md`. **When the user asks what is pending** (user, 06/12/2026): list "Status" and also `docs/ideias.md` and `docs/ideias-gerais.md`, the ideas in their own group.
 
 ## How we work (small specs)
 
