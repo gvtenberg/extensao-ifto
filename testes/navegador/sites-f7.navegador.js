@@ -1,6 +1,6 @@
 // Grupo F (spec testes-no-navegador): lista para a direção (× durante a leitura, diagnóstico) e diagnóstico das outras telas.
 // Peças copiadas de sei-arvore.navegador.js e sites-f3.navegador.js.
-/* global chrome */
+/* global chrome, getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
@@ -132,5 +132,32 @@ test('Diagnóstico da lista da direção (parte do T524: linha "lista da direç�
     assert.match(texto, /lista da direção: adicionando 1 documento\(s\) do processo 23236\.023830\/2025-11/, texto)
     assert.match(texto, /documento aberto: /)
     assert.ok(semDadosPessoais(texto))
+  } finally { await r.fechar() }
+})
+
+// ---------- T473 (no Chromium do Playwright, não no Chrome do usuário): PDF solto num documento em branco de pasta fechada ----------
+const BRANCO = 'paginas-sei/documento-externo-branco.html'
+const EM_BRANCO = '3670301'
+const { seiFalso, soltar, esperarJanela, naJanela, documentoAberto, esperar } = require('./ajudantes.js')
+test('T473 – Documento em branco numa pasta fechada: ao soltar o PDF a pasta abre sozinha e o documento aparece à direita (Chromium do Playwright)', { skip: faltam(BRANCO, 'paginas-sei/pagina-consultar-alterar-documento-externo.html', 'paginas-sei/SEI-registrar-documento-externo.html') }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await seiFalso(r)
+    const pagina = await abrirSei(r, BRANCO)
+    await pagina.waitForTimeout(2000)
+    const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
+    await arvore.click('#anchor' + EM_BRANCO)
+    await pagina.waitForTimeout(1500)
+    // Fecha a pasta que contém o documento (como na árvore do SEI com a pasta recolhida).
+    const pasta = await arvore.evaluate(id => { const d = document.getElementById('anchor' + id).closest('div.infraArvore'); d.style.display = 'none'; return d.id }, EM_BRANCO)
+    assert.ok(pasta, 'não achei a pasta do documento')
+    const aberta = () => arvore.evaluate(p => getComputedStyle(document.getElementById(p)).display !== 'none', pasta)
+    assert.equal(await aberta(), false)
+    await soltar(pagina.frame('ifrConteudoVisualizacao'), [{ nome: 'nota.pdf' }])
+    assert.ok(await esperarJanela(pagina, 'Anexar arquivo ao documento'), comConsola(r, 'janela de anexar'))
+    await naJanela(pagina, { clicar: 'Anexar' })
+    await esperar(pagina, () => r.consola.some(l => /abrir o documento incluído: \d+ aberto/.test(l)), 80)
+    assert.equal(await aberta(), true, 'a pasta não abriu sozinha: ' + comConsola(r, 'console'))
+    assert.equal(documentoAberto(pagina), EM_BRANCO, 'o documento não ficou aberto à direita')
   } finally { await r.fechar() }
 })
