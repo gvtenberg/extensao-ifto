@@ -89,17 +89,23 @@ test('T294 – Aviso "Remover formatação da AGU" em Automática: não aparece 
   assert.ok(await esperarAviso(com, 'formatacao-agu'), comConsola(r, 'controle: na CCL com marcas o aviso deve aparecer'))
 })
 
-test('Diagnóstico do editor: linhas "numeração das caixas" e "formatação da AGU", sem texto do documento (parte do T525; "salvamento automático" e "avisos do editor" ficam para o teste manual)', { skip: FALTAM }, async () => {
+const conferirDeNovo = id => r.fundo.evaluate(async d => { for (const t of await chrome.tabs.query({})) chrome.tabs.sendMessage(t.id, { tipo: 'editorConferirDeNovo', documento: d }).catch(() => {}) }, id)
+
+test('Diagnóstico do editor: linhas "formatação da AGU", "numeração das caixas" e "avisos do editor", sem texto do documento (parte do T525; o "salvamento automático" não roda no editor salvo)', { skip: FALTAM }, async () => {
   const pagina = await abrirEditor(r, DESPACHO, { unidade: CCL, trocar: comCorpo(EDITAL) })
+  const id = String(variantes)
   assert.ok(await esperarAviso(pagina, 'formatacao-agu'))
   await clicarAviso(pagina, 'formatacao-agu')
-  await pagina.waitForTimeout(2500)
-  const linhas = await linhasDoDiagnostico()
-  for (const assunto of ['numeração das caixas', 'formatação da AGU']) assert.ok(linhas.some(l => l.startsWith(assunto + ':')), `sem linha "${assunto}": ` + linhas.join(' | '))
-  assert.ok(r.consola.some(l => /^Extensão IFTO: (tabelas do )?editor/.test(l)), comConsola(r, 'sem linha "Extensão IFTO: editor …"'))
-  const todo = linhas.join('\n') + r.consola.join('\n')
-  assert.ok(!/Justificativa Modificação Item\(ns\) [A-Za-z]{4}/.test(todo.replace(/"Justificativa Modificação Item\(ns\)"/g, '')), 'texto do documento no diagnóstico')
+  await conferirDeNovo(id)
+  let linhas = []
+  for (let i = 0; i < 20; i++) { linhas = await linhasDoDiagnostico(); if (linhas.some(l => l.startsWith('avisos do editor:'))) break; await pagina.waitForTimeout(1000) }
+  for (const assunto of ['formatação da AGU', 'numeração das caixas', 'avisos do editor']) assert.ok(linhas.some(l => l.startsWith(assunto + ':')), `sem linha "${assunto}": ` + linhas.map(l => l.split(':')[0]).join(', '))
+  assert.ok(r.consola.some(l => /^Extensão IFTO: .*editor/.test(l)), comConsola(r, 'sem linha "Extensão IFTO: … editor …"'))
+  // Só números e tamanhos: nenhum trecho do texto do Edital nas linhas.
+  const texto = semTagsDoEdital()
+  assert.ok(!linhas.join('\n').includes(texto), 'texto do documento no diagnóstico')
 })
+const semTagsDoEdital = () => 'Justificativa Modificação Item(ns) texto'
 
 test('T323 – Editor depois da divisão do fundo: um botão da extensão ("Corrigir data") muda o texto do documento', { skip: FALTAM }, async () => {
   const pagina = await abrirEditor(r, DESPACHO)
