@@ -252,3 +252,13 @@ test('conferir com o empenho: empresa "ASSOCIAO" copiada da nota no ateste confe
   const r = ne.conferirNotaComEmpenho(notaFiscal('34.386.298/0001-31', 'ASSOCIAO BRASILEIRA DE EXEMPLO', '24.000,00', '2026NE000103'), atesteDe({ empresa: 'ASSOCIAO BRASILEIRA DE EXEMPLO' }), e)
   assert.deepEqual(r.avisos.filter(aviso => /Empresa/.test(aviso.texto) && /empenho/.test(aviso.texto)), [])
 })
+
+// ---------- Etapa 4: Folha de Encaminhamento (D9) ----------
+test('Folha: o que o PDF do empenho e o ateste dizem diferente (empresa, número); cortado, com erro de digitação ou vazio não conta', () => {
+  const e = ne.lerNotaEmpenho(pdfNe({ numero: '103' }))
+  assert.deepEqual(ne.diferencasComEmpenho(e, { empresa: 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS LTDA', numero: '2026NE103' }), { empresa: false, numero: false })
+  assert.deepEqual(ne.diferencasComEmpenho(e, { empresa: 'OUTRA EMPRESA LTDA', numero: '2026NE104' }), { empresa: true, numero: true })
+  assert.deepEqual(ne.diferencasComEmpenho(e, { empresa: 'PLUS SPORT COMERCIO DE ARTIGOS ESPORTIVOS', numero: '2026NE000103' }), { empresa: false, numero: false })
+  assert.deepEqual(ne.diferencasComEmpenho(e, { empresa: '', numero: '' }), { empresa: false, numero: false })
+  assert.deepEqual(ne.diferencasComEmpenho(null, { empresa: 'X', numero: '2026NE1' }), { empresa: false, numero: false })
+})

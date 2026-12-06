@@ -19,7 +19,7 @@ empacotar.montarPasta = destino => {
   m.permissions = [...m.permissions, ...(m.optional_permissions || [])]
   fs.writeFileSync(arq, JSON.stringify(m))
 }
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar } = require('./ajudantes.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -321,6 +321,44 @@ test('Processo sem Folha (parte do primeiro passo do T395): a janela pede o núm
     assert.ok(folha.botoes.includes('Criar Folha de Encaminhamento'), folha.botoes.join(', '))
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'criou algo no SEI')
   } finally { await r.fechar() }
+})
+
+// v0.49.0 (spec ateste-nao-confiavel, etapa 4, D4, D9): a nota de empenho (PDF) vale mais que o ateste. Cópia do processo em que o
+// "Despacho 98" da árvore passa a se chamar "Empenho 2026NE196" (o PDF dele é a nota de empenho salva, da L. DE NARDIN).
+// A nota do processo é da Qualividros: a empresa difere, e a pessoa escolhe. Nada é criado no SEI.
+const EMPENHO_196 = 'paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf'
+test('T538 – Folha de Encaminhamento: sem a nota de empenho, aviso e campo do número SEI; com ela, empresa diferente do ateste = escolha com o PDF marcado', { skip: faltam(FOLHA_PENDENTE, EMPENHO_196, 'paginas-sei/ateste-materiais.html', 'notas-fiscais/NOTA_1.pdf') }, async () => {
+  const copia = copiarProcesso(FOLHA_PENDENTE, 'empenho-folha', [[/Despacho 98 \(3396602\)/g, 'Empenho 2026NE196 (3396602)']])
+  const r = await abrirNavegador()
+  try {
+    const pag = await abrirSei(r, copia.rel, { arquivos: { ...ARQUIVOS_FOLHA, 'Empenho 2026NE196': EMPENHO_196 } })
+    await esperar(pag, () => pag.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="barra"]'))), 40)
+    await pag.waitForTimeout(500)
+    await pag.evaluate(() => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].filter(b => /Folha de Encaminhamento/.test(b.textContent)).forEach(b => b.click()))
+    const sem = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
+    assert.ok(sem, comConsola(r, 'janela da Folha'))
+    assert.match(sem.texto, /Não encontrei a nota de empenho no processo\./, sem.texto)
+    assert.ok(sem.texto.includes('Número SEI da nota de empenho'), sem.texto)
+    // O número SEI do documento "Empenho 2026NE196": a nota de empenho entra, com a empresa do PDF e o empenho dele.
+    await pag.evaluate(() => {
+      const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
+      raiz.querySelector('input[placeholder="Ex.: 3384844"]').value = '3396602'
+      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Usar').click()
+    })
+    const com = (await esperarJanela(pag, /empresa diferente entre a nota de empenho e o ateste/, 20000)).janela
+    assert.ok(com, comConsola(r, 'janela com a escolha'))
+    assert.match(com.itens[0], /L\. DE NARDIN LTDA .* empenho 2026NE196/, 'o valor do PDF vem marcado: ' + com.itens[0])
+    assert.ok(com.texto.includes('(nota de empenho)') && com.texto.includes('(ateste)'), com.texto)
+    // A pessoa escolhe o do ateste: a linha da nota volta à empresa de antes.
+    await pag.evaluate(() => {
+      const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
+      const marca = [...raiz.querySelectorAll('label.escolha')].find(l => l.textContent.includes('(ateste)')).querySelector('input')
+      marca.click()
+    })
+    await esperar(pag, async () => /QUALIVIDROS/.test((await lerFolha(pag)).itens[0]), 20)
+    assert.ok(r.consola.some(l => /Folha de Encaminhamento: nota de empenho: nota .*a pessoa escolheu empresa do ateste/.test(l)), comConsola(r, 'linha do console'))
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'criou algo no SEI')
+  } finally { await r.fechar(); copia.apagar() }
 })
 
 // ---------- Instrumento de Cobrança: botão do SEI com contrato salvo ----------

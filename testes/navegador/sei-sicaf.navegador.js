@@ -3,7 +3,7 @@
 /* global chrome, ExtensaoIFTO */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 // O usuário salvou o processo com o ateste aberto: o documento em si é o quadro interno.
@@ -229,31 +229,16 @@ function processoComEmpenho (sufixo, { atesteCom = '2026NE000196' } = {}) {
   const fs = require('node:fs')
   const path = require('node:path')
   const salvos = path.join(__dirname, '..', '..', 'ferramentas-de-teste')
-  const base = DUAS_FATURAS.replace(/\.html$/, '')
-  const novo = `${base}-${sufixo}`
-  const principal = fs.readFileSync(path.join(salvos, base + '.html'), 'latin1')
-  fs.writeFileSync(path.join(salvos, novo + '.html'), principal.split(path.basename(base) + '_files').join(path.basename(novo) + '_files'), 'latin1')
-  const copiarHtmls = (de, para) => {
-    for (const item of fs.readdirSync(de, { withFileTypes: true })) {
-      if (item.isDirectory()) { fs.mkdirSync(path.join(para, item.name), { recursive: true }); copiarHtmls(path.join(de, item.name), path.join(para, item.name)) } else if (/\.html?$/i.test(item.name)) fs.copyFileSync(path.join(de, item.name), path.join(para, item.name))
-    }
-  }
-  fs.mkdirSync(path.join(salvos, novo + '_files'), { recursive: true })
-  copiarHtmls(path.join(salvos, base + '_files'), path.join(salvos, novo + '_files'))
-  const arvore = path.join(salvos, novo + '_files', 'controlador_b7R5.html')
-  const html = fs.readFileSync(arvore, 'latin1')
-  const editado = html.replace(/Ordem Banc.ria CORP TRAVEL - NF 2059 \(3365992\)/g, 'Empenho 2026NE196 (3365992)')
-  assert.notEqual(editado, html, 'não achei o documento para virar o empenho')
-  fs.writeFileSync(arvore, editado, 'latin1')
+  const processo = copiarProcesso(DUAS_FATURAS, sufixo, [[/Ordem Banc.ria CORP TRAVEL - NF 2059 \(3365992\)/g, 'Empenho 2026NE196 (3365992)']])
   const copiaAteste = ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`)
   const ateste = fs.readFileSync(path.join(salvos, ATESTE_FATURAS), 'latin1')
   const atesteEditado = ateste.replace('1583362026NE000020', atesteCom).replace('1583362026NE000120', '2026NE000120')
   assert.notEqual(atesteEditado, ateste, 'não achei o empenho do ateste')
   fs.writeFileSync(path.join(salvos, copiaAteste), atesteEditado, 'latin1')
   return {
-    rel: novo + '.html',
+    rel: processo.rel,
     arquivos: { ...ARQUIVOS_FATURAS, 'Ateste Fatura Serviços 3388648': copiaAteste, 'Empenho 2026NE196': EMPENHO_PDF },
-    apagar: () => { for (const arq of [novo + '.html', novo + '_files', copiaAteste]) fs.rmSync(path.join(salvos, arq), { recursive: true, force: true }) }
+    apagar: () => { processo.apagar(); fs.rmSync(path.join(salvos, copiaAteste), { force: true }) }
   }
 }
 

@@ -11,6 +11,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     async function lerDocumento (doc) {
       try {
         const lido = notaEmpenho.lerNotaEmpenho(await textoDoDocumento(doc))
+        if (lido) lido.doc = doc // a janela da Folha de Encaminhamento liga o empenho ao documento (número SEI)
         log(lido ? 'lida' : 'o documento não é nota de empenho (ou o PDF não tem texto)', doc.rotulo, lido ? { numero: lido.numero, versao: lido.versao, dataHora: lido.dataHora, valor: lido.valor, natureza: lido.natureza, tipo: lido.tipo, valorConfere: lido.valorConfere } : '')
         return lido
       } catch (erro) { log.erro('não consegui ler o PDF', doc.rotulo, erro); return null }

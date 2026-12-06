@@ -172,7 +172,17 @@
     return resultado
   }
 
-  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, numerosParaProcurar, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
+  // D9 (Folha de Encaminhamento): o que o PDF do empenho e o ateste dizem diferente. empresa e numero do ateste (ou da nota);
+  // o nome é comparado como no Sicaf (erro de digitação, nome cortado no PDF). { empresa: bool, numero: bool }.
+  function diferencasComEmpenho (empenho, { empresa = '', numero = '' } = {}) {
+    if (!empenho) return { empresa: false, numero: false }
+    return {
+      empresa: Boolean(empresa && empenho.empresa && !nomesParecidos(empresa, empenho.empresa)),
+      numero: Boolean(numero && folha.empenhoCurto(numero) !== empenho.numero)
+    }
+  }
+
+  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)
