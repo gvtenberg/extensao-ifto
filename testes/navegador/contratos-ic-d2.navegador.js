@@ -117,7 +117,7 @@ test('T363 – Contrato salvo com a janela do SEI ainda aberta: o botão vira "P
   } finally { await r.fechar() }
 })
 
-test('T365 – Contrato salvo: o aviso diz "contrato salvo" e o botão vira "Procurar a nota no contrato"; ao clicar, a janela antiga fecha (nada de SICAF ou Simples a incluir) e só fica "Procurando no Contratos.gov.br"', { skip: FALTAM_CADASTRO, todo: 'o texto do aviso não muda: sites/sei/sicaf-ic.js grava texto.textContent em uma lista (array), não no parágrafo; só o botão muda' }, async () => {
+test('T365 – Contrato salvo: o aviso diz "contrato salvo" e o botão vira "Procurar a nota no contrato"; ao clicar, a janela antiga fecha (nada de SICAF ou Simples a incluir) e só fica "Procurando no Contratos.gov.br"', { skip: FALTAM_CADASTRO }, async () => {
   const r = await abrirNavegador()
   try {
     const pag = await contratoSalvoComJanelaAberta(r)

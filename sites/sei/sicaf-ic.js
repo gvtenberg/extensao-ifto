@@ -353,7 +353,10 @@ globalThis.ExtensaoIFTO.sicafIc = {
         if (area !== 'local' || !mudancas.configuracoes) return
         const contratos = regrasIc.contratosDaNota((mudancas.configuracoes.newValue || {}).contratosIc, processo, cnpj)
         if (!contratos.length || botao.disabled) return
-        texto.textContent = `Nota ${nota.numeroIc || nota.numero || '?'}: contrato salvo. Clique para procurar a nota nele e abrir o cadastro do Instrumento de Cobrança. `
+        // v0.53.1: `texto` é uma lista de nós; troca os nós do parágrafo (mantém campo, botão e aviso de erro).
+        const primeiroFixo = campoEmpenho || botao
+        for (const no of [...paragrafo.childNodes]) if (no !== campoEmpenho && no !== botao && no !== erroEmpenho && !(campoEmpenho && no.nodeType === 3 && no.previousSibling === campoEmpenho)) no.remove()
+        paragrafo.insertBefore(document.createTextNode(`Nota ${nota.numeroIc || nota.numero || '?'}: contrato salvo. Clique para procurar a nota nele e abrir o cadastro do Instrumento de Cobrança. `), primeiroFixo)
         botao.textContent = 'Procurar a nota no contrato'
       }
       navegador.storage.onChanged.addListener(aoMudar)
