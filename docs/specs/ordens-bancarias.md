@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–4 and the per-process actions of stage 5 coded. T439 and T455–T457 are pending local checks. Bulk conclusion, automatic inclusion and tree drag remain pending.
+- **Status:** stages 1–6 done (5–6 through `feitas/ordens-bancarias-conclusao.md`, v0.44.0). Left: stage 7 (tree drag), `ordens-bancarias-arrastar.md`.
 - **Requested on:** 04/12/2026 · **Deadline or priority:** first feature for Finance (CEF)
 - **Planned version:** next free middle number at stage 1 (master is 0.42.0; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups: check `git branch --list 'rodada/*'`)
 
@@ -62,8 +62,8 @@ Sources: the 11 sample PDFs in `ferramentas-de-teste/documentos-externos-sei/` (
 - [x] Stage 2 – Settings (D2, D14, D15 switches only), bar button and window (D1): add PDFs, read them, list process / OB / tree name / warnings. Read only. Test: CEF, the 11 sample PDFs.
 - [x] Stage 3 – Confirm mode, read only part: open each OB's process (quick search, saved state, Anterior/Próximo/Pular), check D7–D11 and show it. Test: process with a CEF blank, with another unit's blank, not open in the unit.
 - [x] Stage 4 – Confirm mode writing: "Incluir" (D12), stay to check, D11 question, summary (D16), console (D17). **Critical test** (first real write).
-- [ ] Stages 5–6 – Concluding (D15) and automatic mode (D14): **re-planned on 05/12/2026** in `ordens-bancarias-conclusao.md` (its rules replace D14, D15 and the D11 question).
-- [ ] Stage 7 – OB PDF dragged onto the tree (D18), reusing stages 1 and 4. Test: drag an OB PDF onto a process with a CEF blank of the same NF.
+- [x] Stages 5–6 – Concluding (D15) and automatic mode (D14): **done in v0.44.0** through `feitas/ordens-bancarias-conclusao.md` (its rules replace D14, D15 and the D11 question).
+- [ ] Stage 7 – OB PDF dragged onto the tree (D18): **planned on 05/12/2026** in `ordens-bancarias-arrastar.md` (3 stages, own round after v0.44.0).
 
 ## 7. Manual tests
 

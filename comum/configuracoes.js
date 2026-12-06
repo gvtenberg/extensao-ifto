@@ -1,5 +1,7 @@
 // Configurações da extensão, guardadas no navegador (D5). Toda opção nova entra em PADROES.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const PADROES = Object.freeze({
     // v0.6.0: data de hoje, Nato-digital e Público em todo documento externo novo
     preencherDocumentoExterno: true,
@@ -22,6 +24,8 @@
     // D6: data do documento = hoje; ligada, a data do arquivo (última modificação).
     arrastarArquivos: true,
     arrastarDataDoArquivo: false,
+    // v0.46.0 (spec conferir-incluidos): depois de incluir 2 ou mais documentos, janela para conferir um a um (Anterior/Próximo).
+    conferirIncluidos: true,
     senhaReconhecidaPeloNavegador: true,
     // v0.2.0: "automatica" (só na Direção-geral, PAL/REI/IFTO), "sempre" ou "desligada"
     listaAssinaturas: 'automatica',
@@ -80,6 +84,8 @@
     conferirItalico: true,
     // v0.39.0: liberar Retrato/Paisagem na impressão (sistema.gov.br: contratos, atas e compras; nos outros sites, com a permissão dada).
     impressaoPaisagem: true,
+    // v0.45.0 (spec titulo-vertical-compras): botão "Título vertical" no editor de documentos do Compras (com a permissão do Compras).
+    tituloVertical: true,
     espacamentoDocumento: true,
     // v0.29.2 (spec todos-os-estilos, D4): todos os estilos em todos os documentos (texto principal), todas as unidades.
     todosOsEstilos: true,
@@ -114,7 +120,10 @@
     // incluir sem pedir confirmação (D14) e concluir os processos depois de incluir (D15), as duas desligadas.
     ordensBancarias: 'automatica',
     ordensBancariasSemConfirmar: false,
+    // v0.44.0 (spec ordens-bancarias-conclusao, D8): fora da página de configurações; o valor guardado é ignorado.
     ordensBancariasConcluir: false,
+    // v0.44.0 (spec mensagens-console, R6): botões "Copiar diagnóstico" e "Apagar diagnóstico" na janela do ícone.
+    diagnostico: false,
     unidades: Object.freeze([])
   })
 
@@ -154,7 +163,7 @@
   }
   // Nome do arquivo: configuracoes-extensao-ifto-2026-11-18.json
   function nomeDoArquivo (agora = new Date()) {
-    const dois = n => String(n).padStart(2, '0')
+    const dois = doisDigitos
     return `configuracoes-extensao-ifto-${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.json`
   }
   // Lê o arquivo: só aceita o arquivo da extensão; cada opção só entra se for do mesmo tipo do padrão (sim/não,

@@ -5,7 +5,8 @@
 (function (raiz) {
   const doNode = typeof module !== 'undefined' && module.exports
   const conferir = () => doNode ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
-  const texto = html => conferir().textoDoHtml(html)
+  // v0.43.3: texto do HTML em comum/ajudas.js.
+  const texto = html => (doNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html)
   const CHAVE = 'dadosDosProcessos'
   const GUARDADOS = 40
 

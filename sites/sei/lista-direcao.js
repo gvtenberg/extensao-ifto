@@ -4,9 +4,10 @@
 (async function () {
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { listaDirecao: regras, listaDirecaoAtribuir: atribuicao, configuracoes, barra, janela, seiPedidos, menuDocumento } = globalThis.ExtensaoIFTO
+  const { listaDirecao: regras, listaDirecaoAtribuir: atribuicao, configuracoes, barra, janela, seiPedidos, menuDocumento, sei } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
+  const log = globalThis.ExtensaoIFTO.registro.criar('lista da direção') // v0.49.0 (spec mensagens-console, etapa 3): processos e documentos, sem nomes de pessoas
   const CHAVE = 'listaDirecao'
   const ENVIADAS = 'listaDirecaoEnviadas'
   const campoUnidade = document.getElementById('lnkInfraUnidade')
@@ -50,7 +51,7 @@
   }
   // Botão do painel: o erro aparece no painel em vez de o clique não fazer nada.
   const seguro = acao => async () => {
-    try { await acao() } catch (erro) { avisar(erro.message, 'vermelho') }
+    try { await acao() } catch (erro) { log.erro('ação do painel falhou'); avisar(erro.message, 'vermelho') }
   }
   function avisar (texto, cor = 'amarelo') {
     aviso = texto ? { texto, cor } : null
@@ -74,6 +75,7 @@
   async function adicionarDocumentos (lida, documentos, soCiencia) {
     await fila
     await ler()
+    log('adicionando', documentos.length, 'documento(s) do processo', lida.numero, soCiencia ? '(só ciência)' : '')
     const novos = []
     for (const documento of documentos) {
       const item = regras.itemDoDocumento(documento, lida.numero, lida.idProcesso, soCiencia)
@@ -121,6 +123,7 @@
     const pessoa = assinante()
     const base = { matricula: pessoa.matricula, nome: pessoa.nome }
     atribuindo.add(processo)
+    log('atribuindo o processo', processo, pedidoPelaPessoa ? '(pedido pela pessoa)' : '(automático)')
     desenhar()
     try {
       const tela = await atribuicao.lerTela(lida)
@@ -137,8 +140,10 @@
         await registrar(processo, { ...base, ...anterior, enviado: true, destinoId: destino.id, situacao: 'falhou', motivo: 'o SEI não confirmou' })
         await atribuicao.enviar(lida, tela, destino.id)
       }
+      log('processo', processo, '- atribuição:', acao === 'ja-esta' ? 'já estava com a pessoa' : 'feita')
       await registrar(processo, { ...base, situacao: 'atribuido', motivo: '', ...(acao === 'ja-esta' ? {} : { enviado: true }) })
     } catch (erro) {
+      log.erro('processo', processo, '- atribuição falhou (o motivo aparece no painel)')
       await registrar(processo, { ...base, situacao: 'falhou', motivo: erro.message })
     } finally {
       atribuindo.delete(processo)
@@ -146,15 +151,12 @@
     }
   }
   // O SEI só dá o link "Atribuir Processo" com o processo aberto.
+  // v0.44.0 (spec juntar-arvore-e-quadros): a árvore vem de sei-pedidos.js e a abertura, de sei.pesquisaRapida; a
+  // pergunta só aparece quando a página tem a caixa de pesquisa do SEI.
   function arvoreDoProcesso (processo) {
-    const lida = seiPedidos.arvoreAberta()
-    if (lida && lida.numero === processo) return lida
-    const formulario = document.getElementById('frmProtocoloPesquisaRapida')
-    const campo = document.getElementById('txtPesquisaRapida')
-    if (formulario && campo && window.confirm(`Para isso, o processo ${processo} precisa estar aberto. Abrir agora? Depois, clique no botão de novo.`)) {
-      campo.value = processo
-      formulario.submit()
-    }
+    const lida = seiPedidos.arvoreDoProcesso(processo)
+    if (lida) return lida
+    if (sei.temPesquisaRapida() && window.confirm(`Para isso, o processo ${processo} precisa estar aberto. Abrir agora? Depois, clique no botão de novo.`)) sei.pesquisaRapida(processo)
     return null
   }
   async function tentarDeNovo (processo) {
@@ -166,6 +168,7 @@
     const lida = arvoreDoProcesso(processo)
     if (!lida || atribuindo.has(processo)) return
     atribuindo.add(processo)
+    log('devolvendo a atribuição do processo', processo)
     desenhar()
     try {
       const tela = await atribuicao.lerTela(lida)
@@ -179,6 +182,7 @@
       await alterar(atual => { atual.desfazer = atual.desfazer.filter(d => d.processo !== processo) })
       aviso = { texto: registro.anterior ? `Atribuição de volta para ${registro.anterior.nome}.` : 'Atribuição retirada.', cor: 'verde' }
     } catch (erro) {
+      log.erro('processo', processo, '- devolver a atribuição falhou (o motivo aparece no painel)')
       aviso = { texto: erro.message, cor: 'vermelho' }
     } finally {
       atribuindo.delete(processo)
@@ -336,6 +340,7 @@
       enviadas = [{ em: new Date().toISOString(), para: pessoa ? pessoa.nome : '', itens: atual.itens.map(({ processo, documento, nome, comentario }) => ({ processo, documento, nome, comentario })), texto: regras.textoParaCopiar(atual.itens) }, ...enviadas]
       Object.assign(atual, { itens: [], atribuicoes: {}, copiada: false })
     })
+    log('lista guardada como enviada')
     avisar('Lista guardada em "Listas enviadas". Pode começar outra.', 'verde')
   }
   async function removerItem (item) {

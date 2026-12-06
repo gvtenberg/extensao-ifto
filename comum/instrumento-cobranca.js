@@ -1,7 +1,9 @@
 // v0.40.0 (spec instrumento-cobranca, etapa 1): regras do Instrumento de Cobrança no Contratos.gov.br, sem página.
 // Cada contrato salvo liga o processo de pagamento do SEI ao ID do contrato no site (D23, D40).
 (function (raiz) {
-  const { formatarProcesso, soDigitos } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { semAcento, soDigitos, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // Acesso opcional, pedido só a quem liga a função nas configurações.
   // v0.40.0 (etapa 2): também contratos.comprasnet.gov.br, onde fica a entrada (login) do site.
@@ -50,7 +52,7 @@
   }
 
   // "PRESTAÇÃO DE SERVIÇOS" e "Prestação de serviços" são o mesmo tipo; aceita o começo ("Pequenos credores").
-  const simples = texto => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim()
+  const simples = texto => semAcento(texto).toUpperCase().replace(/\s+/g, ' ').trim()
   function tipoListaConhecido (texto) {
     const procurado = simples(texto)
     if (!procurado) return ''
@@ -75,8 +77,10 @@
     // v0.45.0 (F15): contrato do tipo Empenho achado pelo empenho do ateste de material não é salvo no processo.
     if (empenhoPendente(pendente, agora)) return null
     const doId = (lista || []).filter(item => String(item.id) === String(id))
-    if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei }
-    return doId.length ? null : { processo: '' }
+    // v0.49.0 (D36): nota de material sugere o Tipo Lista "Fornecimento de bens" (a pessoa pode trocar).
+    const sugestao = pendente && pendente.material ? { tipoLista: TIPOS_LISTA[0] } : {}
+    if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei, ...sugestao }
+    return doId.length ? null : { processo: '', ...sugestao }
   }
   // CNPJ (só números) que o clique do SEI deixou para a lista de contratos procurar; '' = não procurar.
   function cnpjPendente (pendente, agora = Date.now()) {
@@ -130,7 +134,6 @@
     if (definir) return definir.ativo ? 'definir' : 'usada'
     return ''
   }
-  const ENDERECO_MINUTAS = 'https://contratos.comprasnet.gov.br/empenho/minuta'
 
   // Linhas da lista de contratos do site (cada uma: { href, numero, fornecedor }) que são do CNPJ. A coluna do
   // fornecedor é "13.019.295/0002-70 - NOME"; o ID vem do link "Visualizar" (…/gescon/contrato/<id>).
@@ -290,7 +293,7 @@
   }
   // Alto e pé de cada folha, como a impressão do Firefox: título e endereço no alto; folha e data/hora embaixo.
   function folhaDoPdfIc (endereco = '', agora = new Date()) {
-    const dois = n => String(n).padStart(2, '0')
+    const dois = doisDigitos
     const quando = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}, ${dois(agora.getHours())}:${dois(agora.getMinutes())}`
     return { topo: ['Visualizar Instrumentos de cobrança :: Contratos.gov.br', endereco], rodape: ['{pagina} de {total}', quando] }
   }
@@ -330,7 +333,6 @@
   const MESES = Object.freeze({ JANEIRO: 1, FEVEREIRO: 2, MARCO: 3, ABRIL: 4, MAIO: 5, JUNHO: 6, JULHO: 7, AGOSTO: 8, SETEMBRO: 9, OUTUBRO: 10, NOVEMBRO: 11, DEZEMBRO: 12 })
   const DATA = '(\\d{2}/\\d{2}/\\d{4})'
   const SEM_DATA = '(?:(?!\\d{2}/\\d{2}/\\d{4})[\\s\\S]){0,250}?'
-  const doisDigitos = numero => String(numero).padStart(2, '0')
   const TIPO_DO_INSTRUMENTO = Object.freeze({ nfe: 'Nota Fiscal Eletrônica', nfse: 'Nota Fiscal', fatura: 'Fatura' })
 
   // Modelo da nota (F5): DANFE/NF-e, NFS-e (nacional, de Palmas ou de outro município) ou Fatura; null = outro.
@@ -339,6 +341,8 @@
     if (/\bDANFE\b/.test(t)) return 'nfe'
     if (/NFS-?E\b|NOTA FISCAL (?:DE|ELETRONICA DE) SERVICO/.test(t)) return 'nfse'
     if (/\bFATURA\b/.test(t)) return 'fatura'
+    // v0.47.0 (usuário, 05/12/2026): boleto (CIEE) lido como fatura; o valor vem de "Valor do Documento".
+    if (/VALOR DO DOCUMENTO/.test(t)) return 'fatura'
     return null
   }
   // Chave de acesso: NF-e = 44 números (impressos em grupos de 4); NFS-e nacional = 50 números seguidos.
@@ -406,10 +410,61 @@
     }
     return ''
   }
-  // v0.47.2: valor bruto, antes dos impostos ("Bruto s/imp. 4.455,65="), nas faturas de passagens aéreas.
-  function valorBruto (texto) {
-    const achado = /BRUTO\s*S\s*\/\s*IMP\.?\s*:?\s*(?:R\$\s*)?((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})/i.exec(String(texto || '').replace(/\s+/g, ' '))
-    return achado ? achado[1] : ''
+  // v0.47.0 (usuário, 05/12/2026, spec ic-valor-bruto): o Instrumento de Cobrança leva o valor BRUTO (antes de impostos,
+  // retenções e descontos). Lista ordenada: bruto pelo texto → bruto pela posição → rótulos de hoje (valorDaNota).
+  const VALOR_BR = '((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})'
+  const ROTULOS_BRUTO_TEXTO = Object.freeze([
+    ['Bruto s/imp.', /BRUTO\s*S\s*\/\s*IMP\.?\s*:?\s*(?:R\$\s*)?/],
+    ['VL BRUTO', /\bVL\.?\s*BRUTO(?:\s+FATURA)?[\s.:]*(?:R\$\s*)?/],
+    // Sem "NFS-e" (faturas de telefone): o fim da frase não pode ser "S" nem "-".
+    ['VALOR TOTAL NF', /VALOR TOTAL NF(?![S-])[^0-9]{0,160}?/]
+  ])
+  const ROTULOS_BRUTO_POSICAO = Object.freeze([['Vl. Total Serviços', [/^VL\.?\s*TOTAL SERVI[ÇC]OS$/i, /^VL\.?\s*TOTAL PAGAR$/i]]])
+  const REGUA_TOTAL_DA_TABELA = [/^TOTAL$/i]
+  const lerBrutoNoTexto = (texto, boleto) => {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const rotulos = boleto ? [...ROTULOS_BRUTO_TEXTO, ['Valor do Documento', /VALOR DO DOCUMENTO[^0-9]{0,40}?/]] : ROTULOS_BRUTO_TEXTO
+    for (const [nome, rotulo] of rotulos) {
+      const achado = new RegExp(rotulo.source + VALOR_BR, 'i').exec(t)
+      if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: nome }
+    }
+    return null
+  }
+  // modelo, itens: a posição vale onde o texto vem fora de ordem (5971) ou onde o rótulo se repete (energia: "Total" da
+  // tabela de custos, só em fatura e depois dos outros rótulos de bruto).
+  function valorBruto (texto, itens = null, modelo = '') {
+    const boleto = modelo === 'fatura' && !/\bFATURA\b/.test(simples(texto))
+    const doTexto = lerBrutoNoTexto(texto, boleto)
+    if (doTexto) return doTexto
+    for (const [nome, rotulos] of ROTULOS_BRUTO_POSICAO) {
+      const achado = valorPerto(itens, rotulos, FORMATOS.valor)
+      if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: nome + ' (posição)' }
+    }
+    if (modelo === 'fatura' && !boleto) {
+      const achado = valorPerto(itens, REGUA_TOTAL_DA_TABELA, FORMATOS.valor, { soAoLado: true })
+      if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: 'Total da tabela (posição)' }
+    }
+    return null
+  }
+  // Maior valor em dinheiro do texto ("11.261,99"): só para o aviso; ignora "3,371930", "13078.95", datas e CNPJ.
+  function maiorValorDoTexto (texto) {
+    const todos = [...String(texto || '').matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?![\d,])/g)].map(achado => centavos(achado[0]) || 0)
+    const maior = Math.max(0, ...todos)
+    return maior > 0 ? valorDeCentavos(maior) : ''
+  }
+  // Valor líquido (depois de desconto e retenção), para não avisar quando o ateste traz esse valor.
+  function valoresLiquidosDaNota (texto, itens, outros = []) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const lista = [...outros]
+    for (const rotulo of [/VL\.?\s*L[IÍ]QUIDO[\s.:]*(?:R\$\s*)?/, /VALOR L[IÍ]QUIDO[^0-9]{0,40}?/, /TOTAL A PAGAR[\s.:]*(?:R\$\s*)?/, /VALOR DO DOCUMENTO[^0-9]{0,40}?/]) {
+      const achado = new RegExp(rotulo.source + VALOR_BR, 'i').exec(t)
+      if (achado) lista.push(achado[1])
+    }
+    const daPosicao = valorPerto(itens, [/^(?:\(=\)\s*)?VALOR DO DOCUMENTO$/i, /^TOTAL A PAGAR$/i, /^VALOR L[IÍ]QUIDO$/i], FORMATOS.valor)
+    if (daPosicao) lista.push(daPosicao[1])
+    const unicos = new Map()
+    for (const valor of lista) if ((centavos(valor) || 0) > 0 && !unicos.has(centavos(valor))) unicos.set(centavos(valor), valor)
+    return [...unicos.values()]
   }
   // v0.41.0 (correção): leitura pela posição na página. O pdf.js entrega os pedaços de texto fora de ordem em muitas
   // faturas; com as coordenadas de cada pedaço ({ t, x, y, w, h, p }), o valor de um campo é o que está logo abaixo
@@ -420,7 +475,7 @@
     valor: /((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})(?!\d)/,
     mesAno: /^\s*(\d{2})\/(\d{4})\s*$/
   })
-  function valorPerto (itens, rotulos, formato) {
+  function valorPerto (itens, rotulos, formato, { soAoLado = false } = {}) {
     const lista = (itens || []).filter(item => item && String(item.t || '').trim())
     for (const rotulo of rotulos) {
       for (const marca of lista.filter(item => rotulo.test(String(item.t).trim()))) {
@@ -429,7 +484,7 @@
         const noMesmo = formato.exec(resto)
         if (noMesmo && resto.trim()) return noMesmo
         const altura = Math.max(marca.h || 0, 6)
-        const abaixo = lista.filter(item => item.p === marca.p && item !== marca && item.y < marca.y - altura * 0.3 && marca.y - item.y <= altura * 4 &&
+        const abaixo = soAoLado ? [] : lista.filter(item => item.p === marca.p && item !== marca && item.y < marca.y - altura * 0.3 && marca.y - item.y <= altura * 4 &&
           Math.min(item.x + item.w, marca.x + marca.w) - Math.max(item.x, marca.x) > 0 && formato.test(String(item.t).trim()))
           .sort((a, b) => b.y - a.y)
         if (abaixo.length) return formato.exec(String(abaixo[0].t).trim())
@@ -488,11 +543,11 @@
     const referencia = doTexto && doTexto.origem === 'periodo' ? doTexto : posicao.referencia || doTexto
     // Fatura: a posição vale primeiro (cada empresa tem seu modelo); NFS-e e NF-e: as regras do texto, que já conhecem os modelos.
     const naoZero = valor => (centavos(valor) || 0) > 0 ? valor : ''
-    // v0.47.2 (usuário, 03/12/2026): fatura de passagens aéreas (Corp Travel): o "TOTAL DA FATURA" é o líquido, sem os
-    // impostos ("KANDIR"); vale o bruto, "Bruto s/imp. 4.455,65=".
-    const bruto = modelo === 'fatura' ? naoZero(valorBruto(texto)) : ''
-    const valor = bruto || (modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor))
-    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total' }
+    // v0.47.0 (spec ic-valor-bruto): vale o bruto (valorBruto) antes dos rótulos de hoje; o líquido fica para conferir o ateste.
+    const legado = modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor)
+    const bruto = valorBruto(texto, itens, modelo)
+    const valor = bruto ? bruto.valor : legado
+    const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total', rotuloDoValor: bruto ? bruto.rotulo : 'rótulo da nota', maiorValor: maiorValorDoTexto(texto), valoresLiquidos: valoresLiquidosDaNota(texto, itens, [legado]) }
     nota.faltando = [!emissao && 'data de emissão', !numero && 'número', !referencia && 'mês de referência', !valor && 'valor'].filter(Boolean)
     if (modelo === 'nfe' && !nota.chave) nota.faltando.push('chave de acesso')
     return nota
@@ -545,7 +600,13 @@
     else if (nota.numero && numeroDaArvore && nota.numero !== numeroDaArvore) amarelo(`O número lido da nota (${nota.numero}) é diferente do nome dela no SEI (${numeroDaArvore}). Confira.`)
     const doAteste = [...new Set(valoresDoAteste || [])]
     if (!nota.valor && doAteste.length === 1) { nota.valor = doAteste[0]; nota.faltando = (nota.faltando || []).filter(item => item !== 'valor') }
-    else if (nota.valor && doAteste.length && !doAteste.some(valor => centavos(valor) === centavos(nota.valor))) amarelo(`O valor lido da nota (R$ ${nota.valor}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
+    else if (nota.valor && doAteste.length && !doAteste.some(valor => centavos(valor) === centavos(nota.valor))) {
+      // v0.47.0 (spec ic-valor-bruto): o ateste pode trazer o valor líquido (depois de desconto ou retenção): não é diferença.
+      const liquidos = (nota.valoresLiquidos || []).map(centavos)
+      if (!doAteste.some(valor => liquidos.includes(centavos(valor)))) amarelo(`O valor lido da nota (R$ ${valorNoSite(nota.valor)}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
+    }
+    // v0.47.0 (usuário, 05/12/2026, "o aviso de valor maior é sério"): a nota tem um valor maior que o lido? Só avisa; a pessoa decide.
+    if (nota.valor && nota.maiorValor && (centavos(nota.maiorValor) || 0) > (centavos(nota.valor) || 0)) amarelo(`Confira o valor: a nota tem R$ ${nota.maiorValor}.`)
     const referencia = nota.referencia
     if (referencia && referencia.origem === 'competencia') amarelo('A nota não diz o período: usei a competência dela como mês de referência. Confira.')
     if (referencia && referencia.origem === 'emissao') amarelo('A nota não diz o período nem a competência: usei o mês da emissão como mês de referência. Confira.')
@@ -554,7 +615,7 @@
     for (const item of nota.faltando || []) amarelo(`Não consegui ler ${item === 'valor' || item === 'número' ? 'o' : item === 'mês de referência' ? 'o' : 'a'} ${item}: vai ficar em branco no cadastro.`)
     const linhas = [
       ['Tipo', nota.tipoInstrumento], ['Emissão', nota.emissao], ['Número', nota.numero], ['Série', nota.serie], ['Chave', nota.chave],
-      ['Mês de referência', referenciaEmTexto(referencia)], ['Valor', nota.valor && 'R$ ' + nota.valor],
+      ['Mês de referência', referenciaEmTexto(referencia)], ['Valor', nota.valor && 'R$ ' + valorNoSite(nota.valor)],
       ['Optante pelo Simples', optante && optante.valor + (optante.origem === 'consulta' ? ' (Consulta do processo)' : optante.origem === 'nota' ? ' (texto da nota)' : '')]
     ].filter(([, valor]) => valor)
     return { linhas, avisos, nota, optante }
@@ -769,6 +830,35 @@
     return produtos
   }
 
+  // v0.49.0 (spec ateste-valores, V2–V4): conta de cada linha da tabela da nota (quantidade × unitário − desconto = total)
+  // e soma das linhas contra o valor da nota; diferença acima de 1 centavo por item é erro. Linha com número que não
+  // entendi não entra na conta. Devolve { avisos: [texto vermelho], resumo: [linha para o console] }; sem produtos, vazio.
+  function conferirContasDaNota (produtos, notaValor) {
+    const avisos = []
+    const resumo = []
+    const lidas = []
+    for (const [posicao, produto] of (produtos || []).entries()) {
+      const quantidade = decimal4(produto.quantidade)
+      const unitario = decimal4(produto.unitario)
+      const total = decimal4(produto.total)
+      const desconto = produto.desconto ? decimal4(produto.desconto) : 0
+      if ([quantidade, unitario, total, desconto].some(valor => valor == null)) { resumo.push(`item ${posicao + 1}: número que não entendi`); continue }
+      const totalCentavos = Math.round(total / 100)
+      const contaCentavos = Math.round(quantidade * unitario / 1e6 - desconto / 100)
+      lidas.push(totalCentavos)
+      const errado = Math.abs(contaCentavos - totalCentavos) > 1
+      resumo.push(`item ${posicao + 1}: ${produto.quantidade} × ${produto.unitario}${desconto ? ' − ' + produto.desconto : ''} = ${valorDeCentavos(contaCentavos)}; total ${produto.total}${errado ? ' (diferente)' : ''}`)
+      if (errado) avisos.push(`Item ${posicao + 1}: ${textoDecimal4(quantidade)} × R$ ${textoDecimal4(unitario, 2)}${desconto ? ' − R$ ' + textoDecimal4(desconto, 2) : ''} = R$ ${valorDeCentavos(contaCentavos)}, mas a nota diz R$ ${valorDeCentavos(totalCentavos)}. Peça à empresa outra nota fiscal.`)
+    }
+    const alvo = centavos(notaValor)
+    if (lidas.length && alvo != null) {
+      const soma = lidas.reduce((total, valor) => total + valor, 0)
+      resumo.push(`soma dos itens R$ ${valorDeCentavos(soma)}; valor da nota R$ ${valorDeCentavos(alvo)}`)
+      if (Math.abs(soma - alvo) > lidas.length) avisos.push(`Os itens somam R$ ${valorDeCentavos(soma)}, mas a nota é R$ ${valorDeCentavos(alvo)}. Peça à empresa outra nota fiscal.`)
+    }
+    return { avisos, resumo }
+  }
+
   // v0.47.0 (D3, D5–D7): linhas do item do cadastro, uma por produto da nota, ou o motivo de não preencher o item.
   // unitarioDoContrato: valor unitário do item no site ("20,05", "20,0500"); vazio = sem comparação (aviso amarelo).
   // Devolve { linhas: [{ quantidade, unitario, total }], avisos: [texto amarelo], erro: texto vermelho ('' = preenche),
@@ -864,7 +954,7 @@
     return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
   }
 
-  const api = { renovarPendente, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, ENDERECO_MINUTAS, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, valorNoSite, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, pendenteValido, contratosEmTexto, lerContratos }
+  const api = { renovarPendente, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, valorDeCentavos, ehOpcaoTodos, UG_CAMPUS, notaPeloSei, lerPelaPosicao, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, empenhoCombina, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro, normalizarEmpenho, empenhoLongo, resumoDaNota, modeloDaNota, lerNotaParaIc, numeroDaChaveNfse, referenciaDaNota, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, enderecoLista, idDaLista, numerosDaLista, centavos, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { instrumentoCobranca: api })
 })(globalThis)

@@ -6,10 +6,8 @@
   const DIAS = 7 // D6: cópia que o SEI nunca confirmou some 7 dias depois da última mudança
   const VIDA_JANELA = 70000 // a janela que guarda a cópia dá sinal a cada 30 s; sem sinal por 70 s, está fechada
 
-  const textoSimples = html => {
-    const estilos = typeof module !== 'undefined' && module.exports ? require('./todos-os-estilos.js') : raiz.ExtensaoIFTO.todosOsEstilos
-    return estilos.textoSimples(html)
-  }
+  // v0.43.3: texto do HTML em comum/ajudas.js (modo "colar", o mesmo dos estilos ★).
+  const textoSimples = html => (typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html, { colar: true })
 
   const chave = id => PREFIXO + id
   const chaveJanela = id => 'salvamentoAutomaticoJanela:' + id
@@ -134,7 +132,7 @@
     return { gravar, apagar }
   }
 
-  const api = { PREFIXO, ANTIGOS, mudarNomes, INDICE, DIAS, chave, chaveJanela, idDoEndereco, comentariosNormais, mesmoConteudo, vencidas, maisAntigas, janelaViva, quando, paragrafos, diferencas }
+  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, idDoEndereco, comentariosNormais, mesmoConteudo, vencidas, maisAntigas, janelaViva, quando, paragrafos, diferencas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { salvamentoAutomatico: api })
 })(globalThis)

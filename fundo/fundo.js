@@ -10,8 +10,8 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js')
+  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/titulo-vertical.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -25,6 +25,7 @@ navegador.runtime.onInstalled.addListener(criarMenu)
 // v0.40.0 (D4): instalação nova começa sem nenhum documento para o CNPJ selecionado (quem atualiza mantém os de antes).
 navegador.runtime.onInstalled.addListener(async detalhes => {
   if (!detalhes || detalhes.reason !== 'install') return
+  logFundo('extensão instalada agora; documentos do CNPJ começam em "nenhum"')
   const configuracoes = globalThis.ExtensaoIFTO.configuracoes
   const atuais = await configuracoes.lerConfiguracoes()
   if (!atuais.documentosCnpj) await configuracoes.gravarConfiguracoes({ ...atuais, documentosCnpj: 'nenhum' })
@@ -34,6 +35,7 @@ navegador.runtime.onStartup.addListener(criarMenu)
 navegador.contextMenus.onClicked.addListener((info, aba) => {
   if (info.menuItemId !== MENU) return
   const achado = regras.cnpjDaSelecao(info.selectionText)
+  logFundo('menu do botão direito: CNPJ', achado ? (achado.valido ? achado.cnpj + ' (válido)' : achado.cnpj + ' (inválido)') : 'nenhum na seleção')
   levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: String(info.selectionText || '').slice(0, 60), origem: 'menu', endereco: info.frameUrl || info.pageUrl || '' }, aba)
 })
 
@@ -43,7 +45,7 @@ navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
   if (!recado || typeof recado !== 'object') return
   const resposta = tratarRecado(recado, remetente)
   if (resposta && typeof resposta.then === 'function') {
-    resposta.then(responder, erro => responder({ erro: erro.message }))
+    resposta.then(responder, erro => { logFundo.erro('o recado', recado.tipo, 'falhou:', erro && erro.message); responder({ erro: erro.message }) })
     return true
   }
 })
@@ -51,6 +53,8 @@ function tratarRecado (recado, remetente) {
   const aba = remetente.tab
   switch (recado.tipo) {
     case 'sicafCnpj': return levarParaOSei({ ...recado, valido: regras.cnpjValido(recado.cnpj) }, aba)
+    // v0.44.0 (spec mensagens-console, etapa 1): linha de uma página para o diagnóstico (comum/registro.js).
+    case 'registroLinha': globalThis.ExtensaoIFTO.registro.guardar(recado.linha); return
     case 'sicafPermissao': return temPermissao().then(sim => ({ permitido: sim }))
     // v0.43.2 (teste no navegador T427): o Chrome bloqueia o clique da extensão no link "javascript:" da pasta da
     // árvore; a função do próprio SEI (abrirFecharPasta) é chamada na página, no quadro da árvore.
@@ -150,6 +154,7 @@ async function levarParaOSei (recado, aba) {
   if (aba && aba.id >= 0 && await entregar(aba.id, recado)) return
   const abas = await navegador.tabs.query({ url: PAGINAS_DO_SEI })
   abas.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
+  logFundo('a aba de origem não recebeu o recado', recado.tipo + '; tento as outras abas do SEI (' + abas.length + ')')
   for (const outra of abas) {
     if (aba && outra.id === aba.id) continue
     if (await entregar(outra.id, recado)) {

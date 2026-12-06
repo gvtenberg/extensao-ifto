@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, round v0.44.0 after `specs/ordens-bancarias-conclusao.md` (moved into the same round, review 05/12/2026); order in `specs/dividir-sicaf-sei.md`
+- **Status:** done (05/12/2026, v0.44.0; covered by the existing signature-list and bank-order browser tests, no new browser test)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
-- **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/dividir-sicaf-sei.md`); if that round was already merged, last +1
+- **Planned version:** 0.44.0 (`rodada/v0.44.0`, see the order in `specs/feitas/dividir-sicaf-sei.md`); if that round was already merged, last +1
 
 ## 1. Goal (what for)
 
@@ -44,7 +44,7 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – `arvoreDoProcesso` and `vigiarQuadros` in `sei-pedidos.js`; switch the three files; browser tests: tree of the open process / of another process / waiting until it opens; a reload of each frame (inner one too) calls the callback once. Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (existing signature-list and bank-order tests pass).
+- [x] Stage 1 – `arvoreDoProcesso` and `vigiarQuadros` in `sei-pedidos.js`; switch the three files; browser tests: tree of the open process / of another process / waiting until it opens; a reload of each frame (inner one too) calls the callback once. Test: `npm test`, `npm run conferir`, `npm run testar-navegador` (existing signature-list and bank-order tests pass).
 
 ## 7. Manual tests
 

@@ -7,8 +7,9 @@
   if (window.top !== window) return
   const { configuracoes, caixaEditor, painelRevisao, formatacaoAgu: regras } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!regras.funcaoLigada(opcoes.formatacaoAgu, await caixaEditor.unidadeAberta())) return
+  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'formatacaoAgu', await caixaEditor.unidadeAberta())) return
 
+  const log = globalThis.ExtensaoIFTO.registro.criar('formatação da AGU') // v0.49.0 (spec mensagens-console, etapa 4)
   const pedir = (acao, dado) => caixaEditor.pedirAoFundo('aguNoEditor', { acao, dado })
   const DESFAZER = 'Confira o texto e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
   let aviso = null
@@ -45,6 +46,7 @@
     const partes = resumo(contas)
     if (!partes.length) { if (aviso) { aviso.remover(); aviso = null } return }
     const texto = `Este documento tem marcas da AGU: ${emLista(partes)}.`
+    if (!aviso) log('marcas da AGU achadas:', partes.join('; '))
     if (aviso && aviso.item.isConnected) { aviso.corpo.querySelector('p').textContent = texto; return }
     aviso = caixaEditor.criarCaixa('formatacao-agu', texto, 'Remover formatação da AGU')
     aviso.botao.addEventListener('click', () => abrirRevisao(aviso))
@@ -69,7 +71,7 @@
     } finally {
       essa.botao.disabled = false
     }
-    if (!lido || !lido.ok) { essa.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return }
+    if (!lido || !lido.ok) { log.erro('não consegui listar as marcas:', lido && lido.erro); essa.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return }
     const daLista = lido.itens.map(item => ({ id: item.id, texto: item.tipo === 'riscado' ? `Riscado: "${item.texto}"` : item.texto, detalhe: item.detalhe, desligado: item.desligado }))
     const baloes = lido.balao ? ' Os comentários saem do SEI só quando você clicar em Salvar.' : ''
     painel = painelRevisao.abrirPainel({
@@ -88,8 +90,9 @@
         } finally {
           ocupado = false
         }
-        if (!resposta || !resposta.ok) { painel.mostrar('erro', 'Não consegui remover. ' + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
+        if (!resposta || !resposta.ok) { log.erro('não consegui remover as marcas:', resposta && resposta.erro); painel.mostrar('erro', 'Não consegui remover. ' + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
         painel.fechar()
+        log('marcas removidas:', resumoDoFeito(resposta.feito))
         essa.feito = true
         restante = total(resposta)
         essa.mostrar('ok', 'Pronto: ' + resumoDoFeito(resposta.feito) + '. ' + DESFAZER)
@@ -113,7 +116,7 @@
     if (evento.source !== window || !evento.data || !evento.data.extensaoIftoAgu) return
     mostrar(evento.data)
   })
-  const preparar = () => pedir('preparar').catch(erro => console.warn('extensao-ifto: formatação da AGU', erro))
+  const preparar = () => pedir('preparar').catch(erro => log.erro('não consegui preparar:', erro && erro.message))
   preparar()
   caixaEditor.quandoRemontar(preparar)
 })()

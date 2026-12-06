@@ -2,6 +2,7 @@
 // marca MINUTA dos editais e pela data de hoje do Ofício e da Portaria (antes ficavam só no da MINUTA).
 (function (raiz) {
   const navegador = globalThis.browser || globalThis.chrome
+  const log = globalThis.ExtensaoIFTO.registro.criar('avisos do editor') // v0.49.0 (spec mensagens-console, etapa 4)
   // v0.26.8 (T112, T117, T122, T133, T140, T142): todos os avisos numa janela só, no canto inferior direito,
   // fixa na tela e que a pessoa pode arrastar pela barra de cima (o lugar não fica salvo).
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
@@ -249,6 +250,7 @@
       tirarAviso('conferido')
       const respostas = await Promise.all(conferencias.map(conferir => Promise.resolve().then(conferir).catch(() => null)))
       if (janela && janela.hospedeiro.isConnected) mostrarFechados()
+      log('conferido de novo; avisos:', respostas.filter(r => r === true).length, '; falhas:', respostas.filter(r => r === null).length)
       if (respostas.includes(true)) return
       const caixa = criarCaixa('conferido', '', '', { passageiro: true })
       if (respostas.includes(null)) caixa.mostrar('erro', 'Não consegui conferir o texto aberto no editor. Feche o editor e abra de novo.')
@@ -263,30 +265,20 @@
       // Nome que o SEI dá à janela do editor: "janelaEditor_<usuário>_<documento>".
       const doNome = (/^janelaEditor_\d+_(\d+)$/.exec(window.name) || [])[1]
       const documento = doNome || new URL(location.href).searchParams.get('id_documento')
-      if (documento === recado.documento) conferirDeNovo()
+      if (documento === recado.documento) { log('conferir de novo o documento', documento); conferirDeNovo() }
     })
   }
 
   // Recado para a parte de fundo, com limite de tempo (o editor pode demorar ou travar).
   // v0.26.2: "extras" vai junto no recado (ex.: o que corrigir).
-  function pedirAoFundo (tipo, extras = {}) {
-    const limite = new Promise(resolve => setTimeout(() => resolve({ ok: false, erro: 'O editor do SEI demorou demais para responder. Feche e abra o editor de novo.' }), 45000))
-    // v0.31.3 (T195): "Could not establish connection" = a parte de fundo da extensão não estava pronta (ou a
-    // extensão foi atualizada com o editor aberto): tenta de novo uma vez e, se falhar, explica em palavras simples.
-    const semConexao = erro => /establish connection|Receiving end|context invalidated/i.test(erro.message || '')
-    // v0.43.2 (T212): no Chrome, com a extensão recarregada, sendMessage dá erro na hora (não devolve promessa).
-    const enviar = () => {
-      try { return Promise.resolve(navegador.runtime.sendMessage({ ...extras, tipo })) } catch (erro) { return Promise.reject(erro) }
-    }
-    const pedido = enviar().catch(erro => {
-      if (!semConexao(erro)) return { ok: false, erro: erro.message }
-      return new Promise(resolve => setTimeout(resolve, 1500)).then(enviar).catch(e => ({
-        ok: false,
-        erro: semConexao(e) ? 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.' : e.message
-      }))
-    })
-    return Promise.race([pedido, limite])
+  // v0.44.0 (spec juntar-pedir-ao-fundo): envio, nova tentativa (T195, T212) e limite de 45 s em
+  // comum/recado-fundo.js; aqui só os textos do editor. "semExtensao" (v0.43.3, T212) avisa quem pediu que só fechar
+  // e abrir o editor resolve (o texto do erro é usado por outras janelas dentro de uma frase delas).
+  const TEXTOS_DO_EDITOR = {
+    demorou: 'O editor do SEI demorou demais para responder. Feche e abra o editor de novo.',
+    semExtensao: 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.'
   }
+  const pedirAoFundo = (tipo, extras = {}) => raiz.ExtensaoIFTO.recadoFundo.pedir({ ...extras, tipo }, TEXTOS_DO_EDITOR)
 
   // v0.35.2: a leitura da unidade fica em comum/sei.js.
   const unidadeAberta = () => raiz.ExtensaoIFTO.sei.unidadeAberta()

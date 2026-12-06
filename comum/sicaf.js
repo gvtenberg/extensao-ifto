@@ -1,13 +1,10 @@
 // v0.10.0: SICAF automático (spec sicaf-automatico): regras sem depender da página (testáveis no computador).
 (function (raiz) {
+  // v0.43.3 (specs juntar-texto-do-html e juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, soDigitos } = ajudas
   // v0.17.0: nomeNaArvore passou para comum/sei.js (vale para todo documento externo do SEI).
-  const { ligadaNaUnidade, nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
-  const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
-
-  // "automatica": notas sem SICAF só na CGOC; "sempre": botão "Incluir SICAF" em qualquer unidade; "desligada".
-  function funcaoLigada (opcao, unidade) {
-    return ligadaNaUnidade(opcao, unidade, UNIDADE_CGOC)
-  }
+  const { UNIDADE_CGOC, nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   function ehCgoc (unidade) {
     return String(unidade || '').trim().toUpperCase() === UNIDADE_CGOC
   }
@@ -41,7 +38,6 @@
   // ---------- CNPJ ----------
   const RAIZ_IFTO = '10742006'
   const CNPJ_CAMPUS_PALMAS = '10742006000350'
-  const soDigitos = texto => String(texto == null ? '' : texto).replace(/\D/g, '')
 
   // Dígitos verificadores (módulo 11). Sequências iguais (00000000000000…) não valem.
   function cnpjValido (cnpj) {
@@ -121,7 +117,7 @@
   // ---------- Textos ----------
   // Sem acento, maiúsculas, um espaço só.
   function normalizar (texto) {
-    return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim()
+    return semAcento(texto).toUpperCase().replace(/\s+/g, ' ').trim()
   }
   // "063" = "63" = "0.063"; "3.626" = "3626".
   function mesmoNumero (a, b) {
@@ -130,20 +126,8 @@
   }
 
   // Texto de uma página HTML do SEI (documento feito no SEI), com uma linha por parágrafo.
-  const ENTIDADES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ordm: 'º', ordf: 'ª', deg: '°', ndash: '–', mdash: '—', sect: '§' }
-  const MARCAS = { acute: '́', grave: '̀', circ: '̂', tilde: '̃', uml: '̈', cedil: '̧' }
-  function textoDoHtml (html) {
-    return String(html || '')
-      .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<br\s*\/?>|<\/(p|div|tr|td|th|li|h\d)>/gi, '\n')
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-      .replace(/&([a-zA-Z])(acute|grave|circ|tilde|uml|cedil);/g, (_, letra, marca) => (letra + MARCAS[marca]).normalize('NFC'))
-      .replace(/&([a-z]+);/gi, (inteiro, nome) => ENTIDADES[nome.toLowerCase()] !== undefined ? ENTIDADES[nome.toLowerCase()] : inteiro)
-      .replace(/​/g, '')
-      .split('\n').map(linha => linha.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
-  }
+  // v0.43.3 (spec juntar-texto-do-html): comum/ajudas.js (antes, uma cópia aqui).
+  const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
 
   // ---------- Árvore do processo ----------
   // Tipo pelo nome na árvore: nota fiscal (externa, com arquivo), ateste, folha de encaminhamento, sicaf,
@@ -284,7 +268,8 @@
   // de um valor e sem ligação com a nota, '' (antes a nota sem texto ficava sem valor no Instrumento de Cobrança).
   function valorDaNota (ateste, nota = {}) {
     const valores = (ateste && ateste.valores) || []
-    if (valores.length === 1) return valores[0]
+    // v0.49.0 (spec ateste-valores, V1): duas notas e um valor só: não se sabe o valor de cada nota.
+    if (valores.length === 1) return ((ateste && ateste.notas) || []).length > 1 ? '' : valores[0]
     if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
     let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
     const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
@@ -656,7 +641,8 @@
     const procuradas = palavras(nome)
     if (!procuradas.length) return true
     const doTexto = new Set(normalizar(texto).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(Boolean))
-    const achadas = procuradas.filter(palavra => [...doTexto].some(outra => outra === palavra || (palavra.length >= 3 && outra.startsWith(palavra)) || (outra.length >= 3 && palavra.startsWith(outra))))
+    // v0.49.0 (spec ateste-nao-confiavel): palavraParecida também aceita letra esquecida na digitação ("ASSOCIAO").
+    const achadas = procuradas.filter(palavra => [...doTexto].some(outra => outra === palavra || (palavra.length >= 3 && outra.length >= 3 && palavraParecida(outra, palavra))))
     return achadas.length / procuradas.length >= 0.6
   }
 
@@ -702,6 +688,8 @@
     const faltaNumero = ateste.notas.filter(numero => !numeros.has(numero) && !(ateste.comAno || []).includes(numero))
     if (faltaNumero.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não aparece na nota.`)
     if (ateste.notas.length > 1 && faltaNumero.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) aparece na nota.`)
+    // v0.49.0 (spec ateste-valores, V1): aviso do ateste, não da nota; nunca bloqueia.
+    if (ateste.notas.length > 1 && ateste.valores.length === 1) vermelho(`O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.`)
     const valores = valoresDoTexto(texto)
     // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
     if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {
@@ -1121,16 +1109,14 @@
   }
 
   const api = {
-    nomeDoTcu,
-    LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes,
-    UNIDADE_CGOC, CNPJ_CAMPUS_PALMAS, funcaoLigada, ehCgoc, DOCUMENTOS_CNPJ, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj,
+    LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj,
     soDigitos, raizDoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao,
-    normalizar, mesmoNumero, textoDoHtml, nomesParecidos,
+    normalizar, nomesParecidos, nomeNoTexto,
     documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial,
-    tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, dataDoAteste, situacaoDoProcesso, textoDoAviso, textoDaBusca,
-    cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, nomeNoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
+    tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, situacaoDoProcesso, textoDoAviso, textoDaBusca,
+    cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, conferirNota, confirmacoesNecessarias, caixasIniciais, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor,
     URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64,
-    nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, formatarTamanho, linhaDoAnexo,
+    nomeNaArvore, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo,
     SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

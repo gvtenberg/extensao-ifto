@@ -8,6 +8,7 @@
 // A janela do documento aberta pelo número (bloco_navegar) usa o botão "Assinar Documento" de sempre
 // (sites/sei/assinar-conferir.js). SEI lento ou documento que não deu para ler: o SEI assina normalmente.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('bloco de assinatura') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const { configuracoes, conferirDocumento: regras, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
@@ -70,11 +71,12 @@
       const documentos = await Promise.race([documentosDoClique(alvo), tempo(25000)])
       resultados = await Promise.all(documentos.map(doc => conferirDocumento(doc.link)))
     } catch (erro) {
-      console.warn('[extensão IFTO] Não consegui conferir os documentos do bloco:', erro && erro.message)
+      log.erro('não consegui conferir os documentos do bloco:', erro && erro.message)
     }
     document.documentElement.style.cursor = ''
     conferindo = false
     const errados = resultados.filter(r => r && r.problemas && r.problemas.length)
+    log(resultados.length, 'documento(s) conferido(s);', errados.length, 'com divergência;', resultados.filter(r => !r).length, 'não lido(s).')
     if (errados.length) {
       const linhas = errados.map(r => `Documento ${r.numero || '?'}: ${r.problemas.join(' ')}`)
       const titulo = errados.length === 1 ? 'Este documento do bloco tem possíveis divergências. Assinar mesmo assim?' : 'Estes documentos do bloco têm possíveis divergências. Assinar mesmo assim?'

@@ -1,6 +1,8 @@
 // v0.2.0: lista de assinaturas no SEI (spec lista-assinaturas). Regras puras: ler as linhas coladas,
 // saber se a função vale para a unidade aberta e andar pela lista. Testadas no Node.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const sei = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Número do processo do SEI: 23236.021417/2026-95. Documento: número SEI, só algarismos (hoje 7).
   const PROCESSO = /^(\d{5}\.\d{6}\/\d{4}-\d{2})(?![\d/])/
@@ -15,7 +17,7 @@
   const OUTRO_DOCUMENTO = /^(?:\s*[,;]\s*|\s+e\s+|\s+)(\d{6,9})(?!\d)/i
 
   function ehCiencia (comentario) {
-    const texto = String(comentario || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    const texto = semAcento(comentario).toLowerCase()
     return texto.includes('ciencia')
   }
 
@@ -126,11 +128,6 @@
     return (item && (item.documento || item.processo)) || ''
   }
 
-  // Opção das configurações: "automatica" (só na Direção-geral), "sempre" ou "desligada".
-  function funcaoLigada (opcao, unidade) {
-    return sei.ligadaNaUnidade(opcao, unidade, sei.UNIDADE_DIRECAO_GERAL)
-  }
-
   function quantidadeFeitos (itens) {
     return (itens || []).filter(item => item.feito).length
   }
@@ -158,14 +155,11 @@
   const api = {
     ehCiencia,
     lerLinha,
-    lerItensDaLinha,
     lerLista,
     numeroDoRotulo,
     expandirIntervalo,
     textoDaPesquisa,
     UNIDADE_DIRECAO_GERAL: sei.UNIDADE_DIRECAO_GERAL,
-    funcaoLigada,
-    quantidadeFeitos,
     textoDoContador,
     limitarPosicao,
     proximoPendente

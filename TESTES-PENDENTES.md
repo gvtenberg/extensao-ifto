@@ -81,7 +81,7 @@ F: Num processo em que o ateste tem um número, valor, empenho ou CNPJ diferente
 E: A diferença aparece em vermelho; o primeiro clique troca o botão para "Continuar mesmo assim" e só o segundo continua. Nome da empresa escrito diferente aparece só em amarelo.
 ### T54 – Nota escaneada (v0.12.0)
 F: Num processo com uma nota fiscal que é só imagem (escaneada), clique no aviso.
-E: Aparece em amarelo que a nota é uma imagem e a opção de escolher o CNPJ do ateste ou digitar outro.
+E: Aparece em vermelho "Nota em imagem e sem nota de empenho: CNPJ só do ateste." (com a nota de empenho no processo, em amarelo, usando o CNPJ dela) e a opção de escolher o CNPJ do ateste ou digitar outro.
 
 ## SICAF automático: PDF do SICAF (v0.13.0)
 ### T56 – Pedir SICAF de novo no mesmo dia (v0.13.0)
@@ -108,7 +108,7 @@ E: Volta do SICAF com o PDF e a janela mostra só "Sicaf <empresa>"; depois de i
 ### T63 – Preencher Sicaf, Consulta e Anexo em branco (v0.16.0) (Crítico)
 F: Num processo com nota sem SICAF, clique antes em "Incluir Sicaf, Consulta e Anexo" (cria os três em branco); depois faça o T55 e, na janela, clique em "Incluir no processo".
 E: A janela diz "no Sicaf em branco …", "já existe em branco" e "no Anexo em branco …"; depois, a árvore mostra os mesmos três documentos (sem novos), o Sicaf com o nome da empresa e o PDF, o Anexo com o nome da nota.
-### T64 – CNPJ selecionado fora da CGOC com Automática (v0.16.0)
+### T478 – CNPJ selecionado fora da CGOC com Automática (v0.16.0)
 F: Com "SICAF da nota fiscal" em Automática e nenhum documento marcado em "Ao selecionar um CNPJ no SEI, mostrar", numa unidade que não é a CGOC, selecione um CNPJ num documento; depois clique com o botão direito > "Incluir documentos deste CNPJ".
 E: O botão "Incluir SICAF" não aparece; o menu abre a janela "Incluir documentos do CNPJ" dizendo que nenhum documento está marcado, com o botão "Abrir configurações".
 
@@ -260,11 +260,11 @@ E: A janela "Assinar mesmo assim?" aparece antes da assinatura; com "Não" o doc
 F: Cole na lista um intervalo ("3383754 a 3383903") de um processo em que um ou mais documentos têm o número do processo errado e abra o processo.
 E: Aparece uma janela só com a lista dos documentos errados (número e os dois processos); com "Assinar mesmo assim", "Assinar e próximo" assina esses documentos sem perguntar de novo; com "Não", a pergunta aparece em cada um.
 
-### T141 – Corrigir cabeçalho (timbre) no editor (v0.26.5)
+### T479 – Corrigir cabeçalho (timbre) no editor (v0.26.5)
 F: Abra no editor esse documento e clique em "Corrigir cabeçalho"; confira e clique em Salvar.
 E: O brasão fica; as linhas ficam "Ministério da Educação … Campus Palmas" e as linhas do setor cadastradas (a linha "Reitoria", se houver, fica); Ctrl+Z desfaz antes de salvar.
 
-### T143 – Guardar este cabeçalho como padrão da unidade (v0.26.5)
+### T480 – Guardar este cabeçalho como padrão da unidade (v0.26.5)
 F: Num documento com o timbre certo do seu setor, mas com a unidade sem as linhas cadastradas (ou com outras), clique em "Guardar este cabeçalho como padrão da unidade …" e confirme.
 E: A janela mostra as linhas do setor; depois de confirmar, elas aparecem em Configurações > Minhas unidades na sua unidade.
 
@@ -445,7 +445,7 @@ F: Com o salvamento automático ligado, escreva, espere 30 segundos e passe o mo
 E: O texto é curto e pequeno (ex.: "Salvo neste computador hoje às…"); a frase completa aparece ao passar o mouse.
 ### T212 – Erro de conexão explicado (v0.31.3)
 F: Com um documento aberto no editor e o salvamento automático ligado, recarregue a extensão (ou atualize-a) e espere 30 segundos.
-E: Ao lado do Salvar aparece "⚠ Salvamento automático com erro (clique para ver)"; ao clicar, a mensagem diz para fechar e abrir o editor de novo, sem texto em inglês.
+E: Ao lado do Salvar aparece "⚠ Feche e abra o editor de novo.", sem texto em inglês e sem nada para clicar (v0.43.3).
 ### T214 – Vários arquivos num documento em branco (v0.32.0)
 F: Abra um documento externo em branco e solte dois arquivos de uma vez na página dele.
 E: Aparece a lista para escolher um dos arquivos ("O documento em branco recebe um arquivo só…"), com "Anexar" e "Cancelar"; nada é enviado antes de "Anexar".
@@ -586,7 +586,7 @@ E: Nos dois casos não aparece "Remover Formatação da AGU".
 ### T295 – Linha depois da última pessoa que assina e sem espaço duplo (v0.37.0)
 F: Abra no editor a Solicitação de nota de empenho 3399442 (duas pessoas assinam), clique em "Adicionar linhas em branco perto de quem assina", salve, feche e abra de novo. Repita num Despacho, clicando logo que o aviso aparecer.
 E: Fica uma linha em branco antes do primeiro nome e outra depois de "Ordenador de despesa" (antes do rodapé). Nenhum lugar fica com dois espaços, e ao abrir de novo a extensão não muda nada.
-### T296 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
+### T481 – Cabeçalho corrigido não pede para guardar de novo (v0.37.0)
 F: Numa unidade com timbre já guardado em "Minhas unidades", abra no editor um documento com o timbre diferente e clique em "Corrigir cabeçalho".
 E: O botão "Guardar este cabeçalho como padrão da unidade …" some junto com o de corrigir. Num outro documento, mude o cabeçalho à mão para ficar igual ao guardado e clique em "Guardar este cabeçalho como padrão da unidade …": a extensão diz que ele já é o padrão e não guarda nada.
 ### T297 – CNPJ com máscara e conferido antes de buscar (v0.37.0)
@@ -1014,7 +1014,7 @@ E: A linha em branco já sumiu, sem clique; a janela de avisos mostra "Desfazer 
 
 ### T411 – Desfazer a remoção das linhas em branco do cabeçalho (v0.43.0)
 F: No mesmo documento do T410, clique em "Desfazer remoção de linhas em branco no cabeçalho" e feche o editor sem salvar.
-E: A linha em branco volta ao cabeçalho e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
+E: A linha em branco volta ao cabeçalho (também com o espaçamento automático ligado) e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
 
 ### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
 F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
@@ -1236,6 +1236,59 @@ E: Na aba do Contratos.gov.br, o aviso "procurando o Instrumento de Cobrança…
 F: Num documento não assinado com a data de outro mês, clique em "Assinar Documento" na barra do SEI e feche a pergunta com o × (depois, com o Esc). Repita no Bloco de assinatura e na lista de assinaturas.
 E: A pergunta fecha, o documento não é assinado e o editor não abre. Só "Não, corrigir antes" abre o editor.
 
+## Correções do editor (v0.43.3)
+
+### T482 – Aviso dos números longos volta depois de corrigir (v0.43.3)
+F: No editor da Minuta de Edital com itens "10.10.", clique em "Corrigir espaço dos números longos"; depois tecle Ctrl+Z até a correção sair.
+E: Fica "Números longos corrigidos…"; depois do Ctrl+Z o aviso volta com o botão.
+
+### T483 – Janelas móveis dentro do processo (v0.43.3)
+F: Num processo do SEI, selecione um CNPJ num documento (janela do CNPJ) e abra um documento externo novo ("Incluir Documento" › Externo); arraste a janela da extensão pelo título.
+E: A janela vai para onde você soltar.
+## Título vertical no editor do Compras (v0.45.0)
+> antes de testar: use um rascunho de Termo de Referência no Compras.gov.br (o editor salva sozinho) e dê a permissão de acesso ao Compras.gov.br nas configurações.
+
+### T490 – Título vertical: converter e gerar o PDF (v0.45.0) (Crítico)
+F: No rascunho, abra o editor, selecione com o mouse as células do título da tabela 1.2 e clique em "Título vertical" (barra do editor). Depois gere o PDF do documento.
+E: Os títulos viram texto vertical (de baixo para cima, com negrito, cor e linhas separadas como estavam), as colunas ficam estreitas e o PDF mostra a tabela inteira na página em retrato.
+
+### T491 – Título vertical: voltar ao texto (v0.45.0)
+F: Recarregue o editor, selecione as células com texto vertical e clique de novo em "Título vertical". Depois converta outra vez e use Ctrl+Z.
+E: O texto volta igual ao de antes, com os estilos e a largura das colunas. O Ctrl+Z desfaz a última mudança.
+
+### T492 – Título vertical: seleção mista e células sem texto (v0.45.0)
+F: Selecione células com texto, células já em texto vertical e uma vazia, e clique no botão. Depois clique sem selecionar nada.
+E: Só as células com texto viram imagem; as que já eram imagem e a vazia ficam como estão. Sem seleção aparece "Selecione as células do título.".
+
+### T493 – Título vertical: interruptor nas configurações (v0.45.0)
+F: Em Configurações, no grupo SICAF e Simples, desmarque "Botão Título vertical no editor de documentos do Compras" e recarregue o editor (F5).
+E: O botão "Título vertical" não aparece na barra do editor; marcando de novo e recarregando, ele volta.
+## Conferir os documentos incluídos (v0.46.0)
+
+### T500 – Arrastar 3 arquivos e conferir um a um (v0.46.0)
+F: Num processo aberto na sua unidade, arraste 3 PDFs para a árvore e clique em "Incluir no processo".
+E: O 1º documento abre à direita e aparece a janela "Conferir os documentos incluídos" com "1 de 3" e "Anterior" apagado; "Próximo" mostra o 2º e o 3º; no último vira "Fechar" e fecha a janela.
+
+### T501 – Sicaf, Consulta e Anexo e a Folha de Encaminhamento (v0.46.0)
+F: Na CGOC, numa nota sem Sicaf, inclua Sicaf, Consulta e Anexo; confira com "Próximo" e depois clique em "Criar Folha de Encaminhamento".
+E: A janela de conferência fecha antes de a Folha abrir no editor, e a Folha escrita não se perde.
+
+### T502 – Parar depois de 2 documentos (v0.46.0)
+F: Arraste 4 PDFs, clique em "Incluir no processo" e em "Parar" depois do 2º.
+E: A janela de conferência mostra só os 2 documentos incluídos ("1 de 2").
+
+### T503 – Um arquivo só: sem janela de conferência (v0.46.0)
+F: Arraste 1 PDF para a árvore e inclua.
+E: O documento abre à direita e não aparece a janela de conferência.
+
+### T504 – Opção desligada (v0.46.0)
+F: Em Configurações, desmarque "Conferir os documentos incluídos"; arraste 2 PDFs e inclua.
+E: Só o 1º documento abre à direita, sem a janela de conferência.
+
+### T505 – Fechar a janela e sair do processo (v0.46.0)
+F: Com a janela de conferência aberta, clique em "×" (e, em outra vez, aperte Esc ou abra outro processo).
+E: A janela fecha e nada é gravado no SEI; ao abrir outro processo ela não volta.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
@@ -1289,3 +1342,140 @@ E: Na caixa "IFTO" aparece o botão "Folha de Encaminhamento"; num processo fech
 ### T476 – Peças do Compras IFTO chegam ao SEI (v0.43.2)
 F: Com a permissão do Compras IFTO dada nas configurações, envie uma peça do Compras IFTO ao SEI.
 E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.
+
+### T484 – Pagamento rápido continua igual depois da divisão do SICAF (v0.44.0)
+F: Na CGOC, num processo de pagamento, selecione o CNPJ de uma nota, busque SICAF e Simples, abra "Notas sem SICAF", inclua os documentos no SEI e veja o Instrumento de Cobrança (já cadastrado ou para cadastrar).
+E: Tudo funciona como antes, sem erro no console (F12).
+
+### T485 – Copiar diagnóstico (v0.44.0)
+F: Nas configurações, em "Avançado", ligue "Mostrar botão Copiar diagnóstico". Use Ordens Bancárias ou "Mudar UG" no Contratos.gov.br. Clique no ícone da extensão, em "Copiar diagnóstico", e cole num bloco de notas. Depois clique em "Apagar diagnóstico" e copie de novo.
+E: O texto colado começa com a versão e o navegador e tem linhas com hora e site do que a extensão fez. Depois de apagar, só a primeira linha. Com a opção desligada, os dois botões não aparecem.
+
+### T486 – Ordem Bancária: incluir, conferir e concluir uma por uma (v0.44.0) (Crítico)
+> antes: na CEF, um processo fechado na unidade com duas OBs ainda por incluir e outro processo aberto com uma OB. Em Configurações › Execução Financeira, deixe "Incluir sem pedir confirmação" desmarcada. (Substitui o T457.)
+F: Ponha os três PDFs na janela e clique em "Começar". No processo fechado, clique em "Reabrir e incluir" e confirme. Na segunda OB desse processo, clique em "Incluir" e depois em "Concluir e próximo". No outro processo, clique em "Incluir" e depois em "Próximo" (sem concluir).
+E: As OBs do mesmo processo aparecem juntas. O processo fechado é reaberto e a OB entra sem outro clique; só a segunda OB dele oferece "Concluir e próximo", que conclui e abre o outro processo. No último, o botão do meio é "Concluir e ver o resumo". O resumo mostra "Processo concluído nesta unidade." no primeiro. Ao clicar em "Próximo" num processo reaberto e não concluído, aparece "O processo continua aberto nesta unidade. Concluir antes de seguir?".
+
+### T487 – Ordem Bancária: "Incluir todas" (v0.44.0) (Crítico)
+> antes: em Configurações › Execução Financeira, marque "Incluir sem pedir confirmação". Tenha duas OBs de processos diferentes e uma OB que já está no processo dela.
+F: Ponha os PDFs na janela, marque "Concluir os processos" e clique em "Incluir todas". Espere terminar. No resumo, na OB que já estava no processo, clique em "Abrir o processo" e depois em "Incluir".
+E: A extensão abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e aparece no resumo com "Esta OB já está no processo (número)." e os botões "Abrir o processo" e "Incluir". "Incluir" põe essa OB no processo. "Parar" termina depois da OB da vez.
+
+## Ordens Bancárias: arrastar para a árvore (v0.48.0)
+
+### T520 – Ordem Bancária arrastada para a árvore: documento vazio da mesma NF e documento novo (v0.48.0) (Crítico)
+> antes: na CEF (ou "Ordens Bancárias" em "Sempre ligada"), um processo aberto na unidade com um documento "Ordem Bancária" vazio da NF do PDF, feito pela unidade. Tenha também o PDF de uma OB de outra NF do mesmo processo (sem documento vazio).
+F: Arraste os dois PDFs de OB juntos para a árvore e leia a lista. Clique em "Incluir no processo".
+E: As duas linhas têm o tipo "Ordem Bancária". A da NF com documento vazio diz "Vai para o documento vazio …" e não mostra o Nome na Árvore; a outra tem o nome "EMPRESA - NF …". Depois de incluir, o PDF está no documento vazio (nome e campos dele iguais) e o outro PDF é um documento novo.
+
+### T521 – Ordem Bancária arrastada: desmarcadas com o motivo e arquivo comum junto (v0.48.0) (Crítico)
+> antes: o processo do T520 já com a OB incluída; o PDF de uma OB de outro processo; um arquivo qualquer (ex.: "Nota Fiscal 123.pdf").
+F: Arraste juntos: a OB que já está no processo, a OB de outro processo, a mesma OB duas vezes e o arquivo comum. Marque "Incluir mesmo assim" na OB de outro processo e clique em "Incluir no processo".
+E: As três OBs vêm desmarcadas com "Já existe a Ordem Bancária da NF … com arquivo neste processo.", "Esta OB é do processo … (número em link)" e "Mesma OB do arquivo …". O arquivo comum segue as regras de sempre. Entram só o arquivo comum e a OB marcada (como documento novo). Com "Ordens Bancárias" desligada, a OB é um arquivo como os outros.
+
+### T522 – PDF de Ordem Bancária solto num documento em branco de outra NF (v0.48.0)
+> antes: um documento externo em branco aberto à direita, de uma NF diferente da OB.
+F: Solte o PDF da OB na página desse documento (à direita) e leia a janela.
+E: A janela de confirmação mostra um aviso amarelo: "Esta OB é da NF …, que não combina com o nome do documento em branco." (ou "Esta OB é do processo …, não deste."). Você ainda pode anexar; o nome do documento fica como está.
+### T510 – IC de fatura de telefone pega o valor total (v0.47.0)
+F: No processo de uma fatura de telefone (nota-965 ou CAMPUS_PALMAS), clique em preparar o Instrumento de Cobrança.
+E: O resumo mostra "Valor R$ 344,12" (ou 330,78), não 0,16.
+
+### T511 – IC de abastecimento pega o valor bruto, sem aviso do ateste (v0.47.0)
+F: No processo de abastecimento (NF 547022), prepare o Instrumento de Cobrança; o ateste tem o valor 9.996,02.
+E: O resumo mostra "Valor R$ 10.369,32" e não aparece o aviso "diferente do ateste".
+
+### T512 – IC de energia pega o valor bruto (v0.47.0)
+F: No processo da fatura de energia (008.979.801), prepare o Instrumento de Cobrança.
+E: O resumo mostra "Valor R$ 158.468,19".
+
+### T513 – IC de boleto do CIEE (v0.47.0)
+F: No processo do boleto do CIEE, prepare o Instrumento de Cobrança.
+E: O tipo é "Fatura" e o valor é "R$ 782,10".
+
+### T514 – IC da nota 5971 (telecomunicação) lê o valor (v0.47.0)
+F: No processo da nota 5971 (IF Palmas TO), prepare o Instrumento de Cobrança.
+E: O resumo mostra "Valor R$ 1.708,00".
+
+### T515 – Aviso amarelo quando a nota tem valor maior (v0.47.0)
+F: No processo das notas Volus (Serviços), prepare o Instrumento de Cobrança.
+E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas outras notas o aviso não aparece.
+
+## Diagnóstico em todos os recursos (v0.49.0)
+> antes: em "Avançado" das configurações, ligue "Mostrar botão Copiar diagnóstico".
+
+### T523 – Diagnóstico da busca no SICAF e no Simples Nacional (v0.49.0)
+F: No SEI, faça uma busca de SICAF e Simples Nacional de um CNPJ. Depois clique no ícone da extensão e em "Copiar diagnóstico", e cole num bloco de notas.
+E: O texto traz linhas "busca no SICAF", "consulta do Simples Nacional" e "cópia em Downloads" com a hora; sem senhas, CPF ou nomes de pessoas.
+
+### T524 – Diagnóstico da lista da direção e dos avisos do documento (v0.49.0)
+F: No SEI, adicione um documento à lista da direção e abra um documento ainda não assinado. Depois copie o diagnóstico.
+E: Aparecem linhas "lista da direção", "documento aberto" e "leitura de PDF" com número de processo e documento; sem nomes de pessoas.
+
+### T525 – Diagnóstico do editor do SEI (v0.49.0)
+F: Abra um documento no editor, espere o salvamento automático e use "Remover formatação da AGU" e a numeração das caixas. Copie o diagnóstico e olhe o Console (F12).
+E: O diagnóstico traz linhas "salvamento automático", "formatação da AGU", "numeração das caixas" e "avisos do editor"; o Console mostra as linhas "Extensão IFTO: editor, …" das partes que rodam dentro da página; nenhum texto do documento aparece.
+
+### T526 – Diagnóstico: assinatura, bloco, documento novo e barra (v0.49.0)
+F: No SEI, assine um documento pela lista de assinaturas, crie um documento externo novo com um arquivo e feche a barra da extensão. Copie o diagnóstico.
+E: Aparecem linhas "lista de assinaturas", "barra da extensão" e "busca no SICAF (SEI)" sem senha, CPF ou nomes de pessoas; o Console (F12) mostra as linhas "Extensão IFTO: documento externo novo …", "assinar e próximo …" e "bloco de assinatura …".
+
+### T527 – Conferência de arquivo sem linha no console (v0.49.0)
+F: No terminal, na pasta da extensão, digite npm run conferir.
+E: Termina sem erro e mostra "Todo arquivo de sites/ e fundo/ escreve ao menos uma linha no console."
+
+## Valores errados no ateste e na nota (v0.49.0)
+
+### T528 – Ateste com 2 notas e um valor só
+F: Num processo com um ateste que cita 2 notas e traz um valor só, clique em "Buscar" das notas.
+E: A janela das notas mostra uma vez, em vermelho, "O ateste tem 2 notas e um valor só. Peça para refazer o ateste com o valor de cada nota."; dá para continuar. No Instrumento de Cobrança o valor das notas fica em branco para você preencher.
+
+### T529 – Nota com a conta dos itens errada
+F: Num processo com nota fiscal (DANFE) em que quantidade × unitário não dá o total de um item, ou os itens não somam o valor da nota, clique em "Buscar" das notas.
+E: A janela mostra em vermelho "Item 2: … = R$ …, mas a nota diz R$ …" ou "Os itens somam R$ …, mas a nota é R$ …", com "Peça à empresa outra nota fiscal."; dá para continuar. Notas certas não mostram nada novo.
+
+### T530 – Conta errada na janela do Instrumento de Cobrança
+F: Com a nota do T529 (ateste de material), inclua o Instrumento de Cobrança e abra o cadastro no Contratos.gov.br.
+E: O resumo do preenchimento traz o mesmo aviso em vermelho ("Nota fiscal: Item 2: …"); o item não é preenchido, como antes, e nada é bloqueado.
+
+## Nota de empenho como verdade (v0.49.0)
+
+### T531 – Nota de empenho achada no processo, ou aviso com o campo do número SEI
+F: Num processo com a nota de empenho (PDF do SIAFI) na árvore, com o número do empenho no nome (ex.: "Empenho 2026NE18"), clique em "Buscar" das notas. Depois faça o mesmo num processo sem a nota de empenho.
+E: Com o PDF no processo, nenhum aviso de empenho. Sem ele, a nota mostra em amarelo "Não encontrei a nota de empenho no processo." e o campo "Número SEI da nota de empenho" com "Usar". Número de outro processo: "Não encontrei este documento no processo."; documento que não é empenho: "Este documento não é uma nota de empenho."; dá para continuar nos dois casos.
+
+### T532 – CNPJ conferido com a nota de empenho
+F: Com a nota de empenho no processo, selecione o CNPJ da empresa no ateste ou na nota (botão ao lado da seleção).
+E: A janela do CNPJ mostra "CNPJ conferido com a nota de empenho." quando o CNPJ é o do PDF do empenho, ou "CNPJ diferente da nota de empenho (…)." em vermelho quando não é.
+
+### T533 – CNPJ diferente da nota de empenho (janela das notas)
+F: Num processo com a nota de empenho na árvore, em que o CNPJ da nota fiscal (ou do ateste) é diferente do CNPJ do PDF do empenho, clique em "Buscar" das notas.
+E: Aparece em vermelho "CNPJ diferente da nota de empenho: nota …, empenho …."; o CNPJ "(da nota de empenho)" vem escolhido e dá para escolher o outro; para continuar são pedidas duas confirmações.
+
+### T534 – Valor da nota acima do valor do empenho
+F: Num processo com a nota de empenho na árvore, use uma nota fiscal de valor maior que o valor do empenho: uma de material (empenho 339030) e uma de serviço.
+E: Material: vermelho "Nota … (R$ …) acima do empenho … (R$ …)." Serviço: amarelo com "precisa de reforço". Valor menor ou igual: nenhum aviso.
+
+### T535 – Empenhos trocados entre ateste e nota (ateste 3388446)
+F: Abra o processo do ateste 3388446 (notas 2195 e 2190, empenhos trocados) e clique em "Buscar" das notas.
+E: Cada nota mostra "Empenho diferente: ateste …, nota de empenho …."; quando a nota fiscal e o ateste citam empenhos diferentes, aparece a escolha entre os dois, com o que confere com o CNPJ e o valor marcado.
+
+### T536 – Nota fiscal em imagem
+F: Num processo com nota fiscal só em imagem (sem texto), clique em "Buscar" das notas, uma vez com a nota de empenho no processo e outra sem ela.
+E: Com o empenho: amarelo "Nota em imagem: usei o CNPJ da nota de empenho." Sem o empenho: vermelho "Nota em imagem e sem nota de empenho: CNPJ só do ateste."
+
+### T537 – Instrumento de Cobrança com a nota de empenho
+F: Clique em "Instrumento de Cobrança" numa nota com a nota de empenho no processo e confira a janela; depois abra o cadastro.
+E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não achou o PDF); o empenho preenchido no cadastro é o do PDF da nota de empenho.
+
+### T538 – Folha de Encaminhamento com a nota de empenho
+F: Num processo com a nota de empenho (PDF) na árvore, em que a empresa ou o número do empenho no ateste é diferente do PDF, clique em "Folha de Encaminhamento", escolha o do ateste em um campo e o da nota de empenho em outro, clique em "Criar Folha de Encaminhamento" e olhe a Folha no editor (sem salvar).
+E: A janela mostra "empresa/empenho diferente entre a nota de empenho e o ateste. Escolha:" com o da nota de empenho já marcado; a Folha no editor traz exatamente o que foi escolhido (empresa e Nº Empenho com o número SEI certo). Sem a nota de empenho: amarelo "Não encontrei a nota de empenho no processo." e o campo do número SEI; a Folha sai como antes.
+
+### T539 – Tipo Lista sugerido para nota de material
+F: Num processo com "Ateste Fatura Materiais" e nenhum contrato salvo, clique em "Instrumento de Cobrança" e abra a lista de contratos; espere mais de 10 minutos (ou abra o contrato na lista sem o empenho) e entre na tela de cadastro de um contrato para salvá-lo no processo.
+E: A caixa "Salvar este contrato?" já vem com "FORNECIMENTO DE BENS" em Tipo Lista; dá para trocar. Numa nota que não é de material, o campo vem em "Escolha…".
+
+### T540 – Diagnóstico: as outras telas (v0.49.0)
+F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Use o SICAF no SEI (clique num CNPJ), o Instrumento de Cobrança (abrir o cadastro no Contratos.gov.br) e arrastar um arquivo para a árvore. Clique no ícone da extensão > "Copiar diagnóstico" e cole num bloco de notas.
+E: O texto traz a versão e o navegador e linhas com hora e site dessas telas (ex.: "Instrumento de Cobrança: …", "Arrastar arquivos: …"); sem senhas nem CPF. As telas funcionam como antes.

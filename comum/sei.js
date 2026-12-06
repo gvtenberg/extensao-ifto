@@ -94,6 +94,25 @@
     return novo ? { id: novo } : null
   }
 
+  // v0.46.0 (spec conferir-incluidos): documentos que entraram numa inclusão, na ordem da árvore nova, para a janela de
+  // conferência. salvos: resultados guardados (podem ser null ou sem link); antes: ids da árvore antes; depois: ids da
+  // árvore nova, na ordem dela. Entram: os novos da árvore, os salvos com id que são novos e os existentes que receberam
+  // arquivo (alterado ou sem link). Fora: link de documento antigo que não foi alterado (o SEI devolve o que estava aberto).
+  function documentosIncluidos (salvos, antes, depois) {
+    const jaTinha = new Set((antes || []).map(String))
+    const noSei = (depois || []).map(String)
+    const entram = new Set(noSei.filter(id => !jaTinha.has(id)))
+    const guardados = []
+    for (const salvo of salvos || []) {
+      if (!salvo || !Number(salvo.id)) continue
+      const id = String(salvo.id)
+      if (!jaTinha.has(id) || salvo.alterado || !salvo.link) { entram.add(id); guardados.push(id) }
+    }
+    const naArvore = noSei.filter(id => entram.has(id))
+    // O que o SEI não mostra ainda (pasta fechada) vai no fim, na ordem em que foi salvo.
+    return [...naArvore, ...guardados.filter(id => !naArvore.includes(id)).filter((id, i, todos) => todos.indexOf(id) === i)]
+  }
+
   function lerArvore (textoDoScript) {
     const texto = textoDoScript || ''
     const nos = {}
@@ -246,12 +265,18 @@
 
   // v0.43.0 (saiu de sites/sei/lista-assinaturas.js para servir às Ordens Bancárias): abre um processo ou documento
   // pela pesquisa rápida do SEI (a página recarrega). false se a página não tem a caixa de pesquisa.
-  function pesquisaRapida (texto) {
+  // v0.44.0: a página tem a caixa de pesquisa do SEI? (a lista da direção só pergunta "Abrir agora?" com ela)
+  const temPesquisaRapida = () => Boolean(document.getElementById('frmProtocoloPesquisaRapida') && document.getElementById('txtPesquisaRapida'))
+  // v0.48.0: com novaAba, o processo abre em outra aba e a página atual (e a janela da extensão) fica como está.
+  function pesquisaRapida (texto, novaAba) {
+    if (!temPesquisaRapida()) return false
     const formulario = document.getElementById('frmProtocoloPesquisaRapida')
     const campo = document.getElementById('txtPesquisaRapida')
-    if (!formulario || !campo) return false
     campo.value = texto
+    const alvoAntigo = formulario.target
+    if (novaAba) formulario.target = '_blank'
     formulario.submit()
+    if (novaAba) formulario.target = alvoAntigo
     return true
   }
 
@@ -262,6 +287,18 @@
   const UNIDADE_DIRECAO_GERAL = 'PAL/REI/IFTO'
   // v0.37.0: equipe de licitação (CCL): "Remover Formatação da AGU" (o Compras IFTO tem a mesma sigla em comum/compras-ifto.js).
   const UNIDADE_CCL = 'CCL/GAC/DAP/PAL/REI/IFTO'
+  // v0.43.3 (spec juntar-funcao-ligada): CGOC (SICAF, documentos do pagamento, Folha, IC) em um lugar só.
+  const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
+  // Unidade de cada função com "Automática" (nome = opção em comum/configuracoes.js).
+  const UNIDADE_DA_FUNCAO = Object.freeze({
+    listaAssinaturas: UNIDADE_DIRECAO_GERAL,
+    minutaEdital: UNIDADE_DIRECAO_GERAL,
+    formatacaoAgu: UNIDADE_CCL,
+    comprasIfto: UNIDADE_CCL,
+    ordensBancarias: UNIDADE_CEF
+  })
+  // "sempre", "desligada" ou "automatica" (só na unidade da função).
+  const funcaoLigada = (opcoes, nome, unidade) => ligadaNaUnidade((opcoes || {})[nome], unidade, UNIDADE_DA_FUNCAO[nome])
 
   // v0.23.0: tipo do documento pelo título da janela do editor ("SEI/IFTO - 3163788 - Ofício"): a parte
   // depois do número. Usado pela marca MINUTA (Edital) e pela data de hoje (Ofício, Portaria).
@@ -270,12 +307,10 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  // v0.43.2 (refactor): pequenas ajudas usadas por vários arquivos (antes, uma cópia em cada um).
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
-  const doisDigitos = numero => String(numero).padStart(2, '0')
-  const escapar = texto => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  // v0.43.3 (spec juntar-ajudas, D1): agora em comum/ajudas.js; sei.esperar, sei.escapar e sei.doisDigitos continuam.
+  const { esperar, doisDigitos, escapar } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
-  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CCL, UNIDADE_CEF, unidadeAberta, pesquisaRapida }
+  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

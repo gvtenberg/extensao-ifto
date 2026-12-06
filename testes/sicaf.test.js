@@ -3,6 +3,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const sicaf = require('../comum/sicaf.js')
+const { textoDoHtml } = require('../comum/ajudas.js')
+const textoDaPagina = html => textoDoHtml(html, { linhas: true })
 const { lerArvore } = require('../comum/sei.js')
 const PASTA = path.join(__dirname, '../ferramentas-de-teste')
 
@@ -23,13 +25,6 @@ test('acharCnpjs: só formatados e válidos, na ordem, sem repetir', () => {
   assert.deepEqual(sicaf.acharCnpjs(texto), ['31302907000139', '10742006000350'])
 })
 
-test('funcaoLigada: automática só na CGOC', () => {
-  assert.equal(sicaf.funcaoLigada('automatica', 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
-  assert.equal(sicaf.funcaoLigada('automatica', 'GLIC/GAC/DAP/PAL/REI/IFTO'), false)
-  assert.equal(sicaf.funcaoLigada('sempre', 'GLIC/GAC/DAP/PAL/REI/IFTO'), true)
-  assert.equal(sicaf.funcaoLigada('desligada', 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
-})
-
 test('tipo, número SEI e nota pelo nome na árvore', () => {
   assert.equal(sicaf.tipoNaArvore('Nota fiscal nº 063 CHC SOLUÇOES EM SERV. E COM. LTDA (3375105)'), 'nota')
   assert.equal(sicaf.tipoNaArvore('Ateste Fatura Materiais 3375107'), 'ateste')
@@ -46,7 +41,7 @@ test('tipo, número SEI e nota pelo nome na árvore', () => {
 test('textoDoHtml e lerAteste (modelos de materiais e de serviços)', () => {
   const html = '<p>Empresa: HM COMERCIO</p><p>CNPJ: 14.159.957/0006-02</p><p>N&uacute;mero da nota fiscal: 3.626 ( 3384844 )</p>' +
     '<p>Nota de Empenho: 2026NE174 ( 3339685 )</p><p>Valor da nota fiscal: R$&nbsp;914,60 (novecentos)</p>'
-  assert.deepEqual(sicaf.lerAteste(sicaf.textoDoHtml(html)), [{
+  assert.deepEqual(sicaf.lerAteste(textoDaPagina(html)), [{
     empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], empenhoDasNotas: ['2026NE174'], data: ''
   }])
   const servicos = 'Empresa: VICENTE FILHO SOARES\nCNPJ: 15.267.066/0001-10\nNúmero da nota fiscal: 121\nNúmero do empenho: 2026NE14\nValor da nota fiscal: 3.589,00 (três mil)'
@@ -123,7 +118,7 @@ test('árvore guardada do processo 23236.023830/2025-11: HM pendente, CHC feita 
   if (!fs.existsSync(caminho) || !fs.existsSync(ateste)) return
   const { documentos } = lerArvore(fs.readFileSync(caminho, 'latin1'))
   const idAteste = documentos.find(doc => doc.rotulo.includes('3384848')).id
-  const atestes = { [idAteste]: sicaf.lerAteste(sicaf.textoDoHtml(fs.readFileSync(ateste, 'utf8'))) }
+  const atestes = { [idAteste]: sicaf.lerAteste(textoDaPagina(fs.readFileSync(ateste, 'utf8'))) }
   const situacao = sicaf.situacaoDoProcesso(documentos, { atestes })
   assert.deepEqual(situacao.pendentes.map(n => [n.numero, n.cnpj, n.sei]), [['3626', '14159957000602', '3384844']])
   assert.match(situacao.pendentes[0].link, /documento_download_anexo/)
@@ -752,7 +747,9 @@ test('v0.43.0: valor de cada nota do ateste com duas notas (3388446)', () => {
   assert.equal(sicaf.valorDaNota(item, { sei: '3387376' }), '440,96')
   assert.equal(sicaf.valorDaNota(item, { numero: '2195' }), '273,70')
   assert.equal(sicaf.valorDaNota(item, { numero: '9999' }), '')
-  assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '10,00')
+  // v0.49.0 (spec ateste-valores, V1): duas notas e um valor só: sem valor para cada nota.
+  assert.equal(sicaf.valorDaNota({ notas: ['1', '2'], valores: ['10,00'] }, {}), '')
+  assert.equal(sicaf.valorDaNota({ notas: ['1'], valores: ['10,00'] }, {}), '10,00')
   assert.equal(sicaf.valorDaNota(null, {}), '')
 })
 

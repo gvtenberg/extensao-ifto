@@ -103,3 +103,58 @@ test('lerArvore guarda a pasta de cada documento', () => {
   const texto = 'Nos[100] = new infraArvoreNo("DOCUMENTO","3678632","PASTA50","l",null,"Nota","Nota","svg/documento_pdf.svg");\n'
   assert.equal(lerArvore(texto).documentos[0].pasta, 'PASTA50')
 })
+
+// v0.43.3 (spec juntar-funcao-ligada): os testes de cada cópia antiga, agora com a regra única.
+test('funcaoLigada: "Automática" só na unidade da função; "sempre" e "desligada" em qualquer unidade', () => {
+  const { funcaoLigada, UNIDADE_CGOC } = require('../comum/sei.js')
+  const ligada = (opcao, nome, unidade) => funcaoLigada({ [nome]: opcao }, nome, unidade)
+  // Direção-geral: lista de assinaturas e marca MINUTA.
+  for (const nome of ['listaAssinaturas', 'minutaEdital']) {
+    assert.equal(ligada('automatica', nome, 'PAL/REI/IFTO'), true)
+    assert.equal(ligada('automatica', nome, ' pal/rei/ifto \n'), true)
+    assert.equal(ligada('automatica', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+    assert.equal(ligada('automatica', nome, ''), false)
+    assert.equal(ligada('sempre', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
+    assert.equal(ligada('desligada', nome, 'PAL/REI/IFTO'), false)
+  }
+  // CCL: Compras IFTO (D7) e formatação da AGU.
+  for (const nome of ['comprasIfto', 'formatacaoAgu']) {
+    assert.equal(ligada('automatica', nome, ' ccl/gac/dap/pal/rei/ifto '), true)
+    assert.equal(ligada('automatica', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+    assert.equal(ligada('sempre', nome, 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
+    assert.equal(ligada('desligada', nome, 'CCL/GAC/DAP/PAL/REI/IFTO'), false)
+  }
+  // CEF: Ordens Bancárias.
+  assert.equal(ligada('automatica', 'ordensBancarias', 'CEF/DAP/PAL/REI/IFTO'), true)
+  assert.equal(ligada('automatica', 'ordensBancarias', 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+  // Sem opções: nada ligado fora da unidade.
+  assert.equal(funcaoLigada(undefined, 'comprasIfto', ''), false)
+  assert.equal(UNIDADE_CGOC, 'CGOC/GAC/DAP/PAL/REI/IFTO')
+})
+
+test('ehCgoc usa a unidade da CGOC de comum/sei.js', () => {
+  const { ehCgoc } = require('../comum/sicaf.js')
+  assert.equal(ehCgoc('CGOC/GAC/DAP/PAL/REI/IFTO'), true)
+  assert.equal(ehCgoc(' cgoc/gac/dap/pal/rei/ifto '), true)
+  assert.equal(ehCgoc('GLIC/GAC/DAP/PAL/REI/IFTO'), false)
+  assert.equal(ehCgoc(''), false)
+})
+
+test('v0.46.0: documentosIncluidos dá os documentos da inclusão na ordem da árvore', () => {
+  const { documentosIncluidos } = require('../comum/sei.js')
+  // só novos (salvos nulos ou sem link): ordem da árvore
+  assert.deepEqual(documentosIncluidos([null, { id: '' }], ['5'], ['5', '9', '7']), ['9', '7'])
+  // ordem da árvore diferente da ordem do número interno
+  assert.deepEqual(documentosIncluidos([{ id: '7', link: 'x' }, { id: '9', link: 'y' }], ['5'], ['5', '9', '7']), ['9', '7'])
+  // novo mais existente que recebeu arquivo
+  assert.deepEqual(documentosIncluidos([{ id: '5', alterado: true, link: 'x' }, { id: '8', link: 'y' }], ['5'], ['5', '8']), ['5', '8'])
+  assert.deepEqual(documentosIncluidos([{ id: '5' }, null], ['5'], ['5', '8']), ['5', '8'])
+  // link de documento antigo, sem ter sido alterado: fora
+  assert.deepEqual(documentosIncluidos([{ id: '5', link: 'x' }, { id: '8', link: 'y' }], ['5'], ['5', '8', '9']), ['8', '9'])
+  // salvo que a árvore ainda não mostra (pasta fechada) vai no fim
+  assert.deepEqual(documentosIncluidos([{ id: '20', link: 'x' }, { id: '8', link: 'y' }], ['5'], ['5', '8']), ['8', '20'])
+  // um só = a chamadora não abre janela; nada incluído = vazio
+  assert.deepEqual(documentosIncluidos([{ id: '8', link: 'y' }], ['5'], ['5', '8']), ['8'])
+  assert.deepEqual(documentosIncluidos([], ['5'], ['5']), [])
+  assert.deepEqual(documentosIncluidos(undefined, undefined, undefined), [])
+})

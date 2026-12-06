@@ -4,6 +4,7 @@
 // fica guardado no navegador). v0.38.0 (#355): com tudo copiado, salva sozinho e o SEI abre o editor; o
 // documento externo é duplicado sem o arquivo (o clique em "Duplicar documento" é a confirmação).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Duplicar documento') // v0.49.0 (spec mensagens-console)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const { duplicarDocumento: regras, documentoExterno, menuDocumento, configuracoes, janela, seiPedidos } = globalThis.ExtensaoIFTO
@@ -38,12 +39,12 @@
     try {
       const salvo = await seiPedidos.duplicarExterno(lida, documento)
       // v0.42.1 (usuário, 03/12/2026): × durante o pedido: a cópia já foi criada, mas nada mais é aberto sozinho.
-      if (aberta.cancelada) return console.log('Extensão IFTO: duplicar documento externo: cancelado pela pessoa; a cópia já estava criada.')
+      if (aberta.cancelada) return log('duplicar documento externo: cancelado pela pessoa; a cópia já estava criada.')
       aberta.fechar()
       janela.mensagemRapida(`Cópia de ${documento.rotulo} criada, sem o arquivo.`)
       // v0.41.2 (usuário, 03/12/2026): se ligado nas configurações, abre a página de alterar a cópia.
       if (opcoes.duplicarExternoAlterar && salvo && salvo.id) await seiPedidos.abrirAlterarExterno(salvo.id)
-      else if (opcoes.duplicarExternoAlterar) console.warn('Extensão IFTO: duplicar documento externo: o SEI não informou o número da cópia; a página de alterar não foi aberta.')
+      else if (opcoes.duplicarExternoAlterar) log.erro('duplicar documento externo: o SEI não informou o número da cópia; a página de alterar não foi aberta.')
     } catch (erro) {
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])

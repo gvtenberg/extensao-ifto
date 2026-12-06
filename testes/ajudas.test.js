@@ -1,0 +1,70 @@
+// v0.43.3 (spec juntar-texto-do-html): os casos das 5 cópias antigas (conferir-documento, sicaf, todos-os-estilos,
+// compras-ifto, data-documento), agora em comum/ajudas.js, e um teste por diferença entre elas.
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { decodificar, textoDoHtml } = require('../comum/ajudas.js')
+
+test('decodificar: acentos, códigos com número, nomes; "&amp;" por último', () => {
+  assert.equal(decodificar('Licita&ccedil;&atilde;o &Ccedil;&Atilde;O &eacute; &ecirc;'), 'Licitação ÇÃO é ê')
+  assert.equal(decodificar('a &#x2013; b &#8212; c &#160;d'), 'a – b — c  d')
+  assert.equal(decodificar('n&ordm; &ordf; &deg; &sect; &hellip; &laquo;x&raquo; &ldquo;y&rdquo; &lsquo;z&rsquo; &apos;'), 'nº ª ° § … «x» “y” ‘z’ \'')
+  assert.equal(decodificar('&lt;b&gt; &quot;x&quot; P&amp;D &amp;lt;'), '<b> "x" P&D &lt;')
+  assert.equal(decodificar('&NBSP;x &desconhecido;'), ' x &desconhecido;')
+  assert.equal(decodificar(''), '')
+  assert.equal(decodificar(null), '')
+})
+
+test('textoDoHtml padrão (conferir documento, data): sem tags, códigos e invisíveis; <br> e <style> viram espaço', () => {
+  assert.equal(textoDoHtml('<p>Processo n&ordm;:&nbsp;<b>1</b>​</p>'), 'Processo nº: 1')
+  assert.equal(textoDoHtml('Refer&ecirc;ncia &Ccedil;&atilde;o'), 'Referência Ção')
+  assert.equal(textoDoHtml('<p>Palmas,<br>18 de mar&ccedil;o<style>.x{}</style>de 2026.</p>'), 'Palmas, 18 de março de 2026.')
+  assert.equal(textoDoHtml('<b>Pal</b>avra'), 'Palavra')
+  assert.equal(textoDoHtml('a⁠b﻿c‍'), 'abc')
+  assert.equal(textoDoHtml('<script>x()</script>Oi'), 'Oi')
+})
+
+test('textoDoHtml linhas (SICAF, ateste): uma linha por parágrafo/célula, etiqueta vira espaço, sem linhas vazias', () => {
+  const html = '<p>Empresa: HM</p><p></p><p>N&uacute;mero:<b>3</b>.626</p><table><tr><td>A</td><td>B</td></tr></table>Fim<br/>x'
+  assert.equal(textoDoHtml(html, { linhas: true }), 'Empresa: HM\nNúmero: 3 .626\nA\nB\nFim\nx')
+  assert.equal(textoDoHtml('<style>p{}</style><p>Valor: R$&nbsp;914,60</p>', { linhas: true }), 'Valor: R$ 914,60')
+})
+
+test('textoDoHtml colar (★ estilos): bloco, <br> e etiqueta somem sem espaço', () => {
+  assert.equal(textoDoHtml('<p><style>.x{}</style>Pal<b>a</b>vra<br>s &ndash; fim</p>', { colar: true }), 'Palavras – fim')
+  // Diferença com o padrão: lá o <br> e o bloco viram espaço.
+  assert.equal(textoDoHtml('Pal<style>.x{}</style>avra<br>s'), 'Pal avra s')
+})
+
+// v0.43.3 (spec juntar-ajudas): uma por ajuda.
+const { esperar, escapar, soDigitos, doisDigitos, semAcento } = require('../comum/ajudas.js')
+
+test('esperar devolve uma promessa que termina depois do tempo', async () => {
+  const antes = Date.now()
+  await esperar(20)
+  assert.ok(Date.now() - antes >= 15)
+})
+
+test('escapar: &, < e >; vazio para null/undefined (antes, sei.escapar dava "null")', () => {
+  assert.equal(escapar('a < b & c > d'), 'a &lt; b &amp; c &gt; d')
+  assert.equal(escapar(null), '')
+  assert.equal(escapar(undefined), '')
+  assert.equal(escapar(0), '0')
+})
+
+test('soDigitos: só os algarismos', () => {
+  assert.equal(soDigitos('14.159.957/0006-02'), '14159957000602')
+  assert.equal(soDigitos(null), '')
+  assert.equal(soDigitos(3626), '3626')
+})
+
+test('doisDigitos: zero à esquerda', () => {
+  assert.equal(doisDigitos(5), '05')
+  assert.equal(doisDigitos(12), '12')
+})
+
+test('semAcento: só tira os acentos (maiúsculas e espaços ficam)', () => {
+  assert.equal(semAcento('Ciência  Março'), 'Ciencia  Marco')
+  assert.equal(semAcento('ORDEM BANCÁRIA'), 'ORDEM BANCARIA')
+  assert.equal(semAcento('Nota_fiscal Solução'), 'Nota_fiscal Solucao')
+  assert.equal(semAcento(null), '')
+})

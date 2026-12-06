@@ -8,19 +8,11 @@
 // 3. Trocar o estilo do texto de uma célula não apaga mais a cor de fundo nem as bordas da célula (v0.25.3).
 (function (raiz) {
   const TIPO = 'application/x-extensao-ifto-trecho'
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
+  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => Boolean(editor.editing && editor.plugins))
   const regras = () => raiz.ExtensaoIFTO.tabelasEditor
 
-  async function acharEditor () {
-    const limite = Date.now() + 30000
-    while (Date.now() < limite) {
-      const infra = raiz.infraEditor
-      const editor = infra && infra.editor
-      if (editor && editor.model && editor.editing && editor.plugins) return editor
-      await esperar(300)
-    }
-    return null
-  }
 
   // Cópia de um pedaço do modelo do editor (o original pode ser colado de novo depois).
   function clonar (escritor, fragmento) {
@@ -123,7 +115,7 @@
         return { acima: lado('marginTop'), direita, abaixo: lado('marginBottom'), esquerda: lado('marginLeft') }
       }
     } catch (erro) {
-      console.warn('[extensão IFTO] Não consegui medir as margens da tabela:', erro.message)
+      console.warn('Extensão IFTO: editor, tabelas: não consegui medir as margens da tabela:', erro.message)
     }
     return guardadas
   }
@@ -287,12 +279,13 @@
   async function preparar (opcoes) {
     try {
       const editor = await acharEditor()
-      if (!editor) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, tabelas:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       const feito = editor.__extensaoIftoTabelas || (editor.__extensaoIftoTabelas = {})
       if (opcoes.mover && !feito.mover && editor.plugins.has('ClipboardPipeline')) { prepararMover(editor); feito.mover = true }
       if (opcoes.margens && !feito.margens) { prepararMargens(editor); prepararEstilo(editor); feito.margens = true }
       return { ok: true, erro: '' }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, tabelas: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

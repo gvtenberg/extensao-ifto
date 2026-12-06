@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (v0.43.3, after `specs/conferir-listas-carregamento.md`)
+- **Status:** done (v0.43.3, 05/12/2026)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 2 of the duplication review in `docs/melhorias-futuras.md`)
-- **Planned version:** 0.43.3, same round as `specs/bugs-editor-v0-43-3.md` (`rodada/v0.43.3`); if that round was already merged, last +1
+- **Planned version:** 0.43.3, same round as `specs/feitas/bugs-editor-v0-43-3.md` (`rodada/v0.43.3`); if that round was already merged, last +1
 
 ## 1. Goal (what for)
 
@@ -43,7 +43,7 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Add `UNIDADE_CGOC`, `UNIDADE_DA_FUNCAO` and `funcaoLigada` to `comum/sei.js`; switch the 5 callers in `sites/sei/` to `sei.funcaoLigada(opcoes, '<name>', unidade)`; remove the 6 copies and the duplicate constants; move the tests. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`; `grep -rn "function funcaoLigada" comum` finds only `sei.js`.
+- [x] Stage 1 – Add `UNIDADE_CGOC`, `UNIDADE_DA_FUNCAO` and `funcaoLigada` to `comum/sei.js`; switch the 5 callers in `sites/sei/` to `sei.funcaoLigada(opcoes, '<name>', unidade)`; remove the 6 copies and the duplicate constants; move the tests. Test: `npm test`, `npm run conferir`, `npm run testar-navegador`; `grep -rn "function funcaoLigada" comum` finds only `sei.js`.
 
 ## 7. Manual tests
 

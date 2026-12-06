@@ -3,6 +3,7 @@
 // Contrato salvo: abre a tela de cadastro dele no Contratos.gov.br; nenhum: abre o site e guarda o processo, para o
 // quadro "Salvar este contrato" (sites/contratos/instrumento-cobranca.js) sugerir o número (D40).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
@@ -58,7 +59,7 @@
       ])
     } catch (erro) {
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler as notas do processo. Atualize a página (F5) e tente de novo.' })])
-      console.warn('Extensão IFTO: Instrumento de Cobrança: não consegui ler as notas do processo:', erro.message)
+      log.erro('não consegui ler as notas do processo:', erro.message)
     } finally {
       ocupado = false
     }
@@ -85,10 +86,19 @@
     await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato], { cadastrar: false })
     // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
     let lido = null
-    try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { console.warn('Extensão IFTO: não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
-    const avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, cnpj), ...(lido ? lido.avisos : [])]
+    try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { log.erro('não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
+    // v0.49.0 (spec ateste-nao-confiavel, etapa 3): os avisos incluem a nota de empenho (D2); sem o PDF dela, o aviso amarelo e o
+    // campo do número SEI. Ao mudar o empenho, os avisos são refeitos (a janela e a busca no site continuam).
+    let avisos = []
+    const zonaDosAvisos = criar('div', {})
+    const desenharAvisos = () => {
+      avisos = [...(nota.avisos || []), ...regras.conferirContrato(contrato, nota.cnpj || cnpj), ...(lido ? lido.avisos : [])]
+      zonaDosAvisos.replaceChildren(...avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })), ...(!avisos.length && !nota.ic ? [criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' })] : []))
+    }
+    desenharAvisos()
+    const blocoDoEmpenho = nota.empenhoDados ? notas.blocoDoEmpenho(nota.empenhoDados, () => { notas.reconferir(nota); desenharAvisos() }) : null
     const titulo = `Nota ${nota.numeroIc || nota.numero || '?'} – ${nomeDoContrato(contrato)}`
-    const linhas = avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto }))
+    const linhas = [zonaDosAvisos, ...(blocoDoEmpenho ? [blocoDoEmpenho] : [])]
     if (nota.ic) {
       linhas.push(criar('p', { className: 'aviso vermelho', textContent: `Esta nota já tem Instrumento de Cobrança no Contratos.gov.br (nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}). Não cadastre de novo.` }), criar('p', {}, ['PDF da página "Visualizar": ', notas.linkDoPdf(nota.ic.bytes)]))
       const itens = itensDoAnexo(fornecedor, resultado.lida)
@@ -101,7 +111,6 @@
     }
     if (nota.icNenhum) linhas.push(criar('p', { className: 'aviso verde', textContent: 'A nota ainda não tem Instrumento de Cobrança no Contratos.gov.br.' }))
     else if (nota.icErro) linhas.push(criar('p', { className: 'aviso amarelo', textContent: `Não consegui conferir se a nota já tem Instrumento de Cobrança: ${nota.icErro} Confira na lista do site antes de cadastrar.` }))
-    if (!avisos.length) linhas.push(criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' }))
     const alerta = criar('p', { className: 'aviso vermelho', hidden: true })
     const lidos = lido && lido.linhas.length ? [criar('p', { className: 'apoio', textContent: 'O que li da nota para o cadastro:' }), criar('ul', {}, lido.linhas.map(([nome, valor]) => criar('li', { textContent: nome + ': ' + valor })))] : []
     aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, ...lidos, alerta])
@@ -140,7 +149,7 @@
 
   // v0.41.0: mesma abertura da janela das notas (sites/sei/sicaf.js): aba aberta no clique, dados da nota guardados.
   // v0.41.2 (usuário, 03/12/2026): fechar uma janela daqui (×, Esc, Fechar ou Cancelar) para o fluxo do Instrumento de Cobrança.
-  const cancelarIc = () => navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+  const cancelarIc = () => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
   const abrirCadastro = (contrato, nota = null, lida = null) => ExtensaoIFTO.notasDoProcesso
     ? ExtensaoIFTO.notasDoProcesso.abrirCadastroIc(contrato, nota, lida)
     : window.open(regras.enderecoCadastro(contrato.id), '_blank')
@@ -192,7 +201,7 @@
     const notas = ExtensaoIFTO.notasDoProcesso
     if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado))) return
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
-    mostrarSalvos().catch(erro => console.warn('Extensão IFTO: não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
+    mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
   const numeroDoRecado = recado => String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
   const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })

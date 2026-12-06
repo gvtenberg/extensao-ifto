@@ -24,7 +24,7 @@
   // ficaram sem estilo. v0.29.3 (T181): o editor do SEI joga fora as classes que não conhece ao abrir, então a
   // extensão lê o texto original que o SEI entregou ao editor (configuração "initialData") e devolve o estilo
   // a cada parágrafo de mesmo texto, na ordem. Sem o original, tenta pelo texto atual (versão antiga).
-  const textoDoParagrafo = paragrafo => regras().textoSimples([...paragrafo.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : ' ').join(''))
+  const textoDoParagrafo = paragrafo => globalThis.ExtensaoIFTO.ajudas.textoDoHtml([...paragrafo.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : ' ').join(''), { colar: true })
   function lerDeNovo (editor, extras, raizes) {
     const nomes = extras.map(extra => extra.nome)
     let original = null
@@ -165,8 +165,8 @@
   async function preparar (aprendidos) {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
-      if (!editor.plugins.has('EstiloEditing')) return { ok: false, erro: 'Este editor não tem lista de estilos.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, todos os estilos:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
+      if (!editor.plugins.has('EstiloEditing')) { console.warn('Extensão IFTO: editor, todos os estilos:', 'Este editor não tem lista de estilos.'); return { ok: false, erro: 'Este editor não tem lista de estilos.' } }
       const plugin = editor.plugins.get('EstiloEditing')
       const r = regras()
       const config = editor.config.get('infra.estilo') || {}
@@ -175,7 +175,7 @@
       const principal = document.querySelector('.infra-editor__secao-principal')
       const raizes = r.raizesDoTexto(Object.values(plugin.estilos), principal && principal.id)
         .filter(nome => editor.model.document.getRoot(nome))
-      if (!raizes.length) return { ok: false, erro: 'Não encontrei o texto principal do documento.' }
+      if (!raizes.length) { console.warn('Extensão IFTO: editor, todos os estilos:', 'Não encontrei o texto principal do documento.'); return { ok: false, erro: 'Não encontrei o texto principal do documento.' } }
       const todos = r.listaCompleta(aprendidos)
       const extras = r.estilosExtras(Object.keys(plugin.estilos), todos, raizes)
       for (const extra of extras) plugin.estilos[extra.nome] = extra
@@ -188,6 +188,7 @@
       atualizarBloco()
       return { ok: true, proprios, extras: extras.length }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, todos os estilos: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

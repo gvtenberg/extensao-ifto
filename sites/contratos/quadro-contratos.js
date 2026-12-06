@@ -3,7 +3,8 @@
 // duas janelas serem iguais (regra do usuário) sem copiar código. As duas listas são tabelas do mesmo tipo (#crudTable).
 (function (raiz) {
   const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos.filter(Boolean)); return el }
-  const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+  const log = raiz.ExtensaoIFTO.registro.criar('lista do Contratos.gov.br') // v0.49.0 (spec mensagens-console, etapa 2)
+  const { esperar } = raiz.ExtensaoIFTO.ajudas // v0.43.3 (spec juntar-ajudas)
   // v0.43.0 (spec quadro-unico-e-cores, etapa 5): o quadro (IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js;
   // aqui só o lugar e as peças de dentro. Os botões das escolhas ficam em coluna no corpo (.opcoes).
   const ESTILO = `
@@ -52,6 +53,7 @@
   async function esperarTabela (parado = () => false, limiteMs = 20000) {
     const fim = Date.now() + limiteMs
     while (Date.now() < fim && !parado()) { if (tabelaPronta()) return true; await esperar(300) }
+    if (!parado()) log.erro('a tabela da lista não ficou pronta em', Math.round(limiteMs / 1000), 's')
     return false
   }
   // Tira os filtros (escondem linhas; o botão "Remover filtros" só aparece com algum) e digita em "Pesquisar".
@@ -62,7 +64,8 @@
     if (remover && !remover.classList.contains('hidden')) { remover.click(); await esperar(1500); await esperarTabela(parado) }
     if (parado()) return 'parado'
     const campo = document.querySelector('#crudTable_filter input[type="search"]')
-    if (!campo) return 'sem-campo'
+    if (!campo) { log.erro('não achei o campo "Pesquisar" da lista'); return 'sem-campo' }
+    log('pesquisando na lista:', texto)
     campo.value = texto
     campo.dispatchEvent(new Event('input', { bubbles: true }))
     campo.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: '0' }))
@@ -72,7 +75,7 @@
   }
   // Destaque no botão ou opção do site que a pessoa deve clicar (F22: a extensão prepara, a pessoa clica).
   function destacar (el) {
-    if (!el) return false
+    if (!el) { log.erro('nada a destacar: o botão ou a opção do site não apareceu'); return false }
     el.style.outline = '3px solid #7A4B00' // v0.43.0: cor de alerta da lista única (comum/quadro.js)
     el.style.outlineOffset = '2px'
     el.scrollIntoView({ block: 'center' })

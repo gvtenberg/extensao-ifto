@@ -11,13 +11,6 @@ test('Compras IFTO: só o endereço do Render conta (D10)', () => {
   assert.equal(c.ehDoCompras('não é endereço'), false)
 })
 
-test('Compras IFTO: automática só na CCL (D7)', () => {
-  assert.equal(c.funcaoLigada('automatica', ' ccl/gac/dap/pal/rei/ifto '), true)
-  assert.equal(c.funcaoLigada('automatica', 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
-  assert.equal(c.funcaoLigada('sempre', 'CGOC/GAC/DAP/PAL/REI/IFTO'), true)
-  assert.equal(c.funcaoLigada('desligada', 'CCL/GAC/DAP/PAL/REI/IFTO'), false)
-})
-
 test('Compras IFTO: mensagem da página conferida, só com os campos esperados', () => {
   const { peca } = c.lerPeca(mensagem({ id: 'p1:tr', titulo: ' TERMO DE REFERÊNCIA ', fase: 'Termo de Referência', nup: '23236.000101/2026-11', html: '<p>Texto</p>', extra: 'x' }))
   assert.equal(peca.titulo, 'TERMO DE REFERÊNCIA')

@@ -11,6 +11,8 @@ Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `n
 | `fundo/busca-simples.js` | (v0.38.0, from fundo.js) Simples Nacional phase in the same tab (v0.17.2; head office when a branch is refused). |
 | `fundo/copia-downloads.js` | (v0.38.0, from fundo.js) Copy of a PDF in Downloads, only with its switch on (`copiaSicaf`, `copiaConsulta`). |
 | `fundo/compras-ifto.js` | (v0.38.0, from fundo.js; v0.19.0 to v0.21.0) Compras IFTO: injects the bridge (only with the permission), keeps the pieces (`comprasPeca`), opens the editor window and runs `editor-preencher.js` (`comprasPreencher`, task `comprasTarefa`), answers the SEI tab (`comprasResultado`). |
+| `fundo/titulo-vertical.js` | (v0.45.0) Injects `sites/compras/titulo-vertical.js` (world MAIN, with the window files) into the Compras document editor tab, when the switch is on and the Compras permission is given |
+| `sites/compras/titulo-vertical.js` | (v0.45.0) Page part: reads the cell (pieces and lines), draws the PNG on a canvas, converts and undoes, toolbar button in the CKEditor, "Selecione as células do título." window |
 | `fundo/impressao.js` | (v0.39.0) Print in landscape on other sites: with the optional permission `*://*/*`, injects `sites/impressao/paisagem.js` into each web page that finishes loading. |
 | `sites/contratos/instrumento-cobranca-preencher.js` | (v0.41.0) create page: when opened from the SEI button with a checked invoice (`icPreencher` in storage, 2 h), asks the background to fill the form, marks missing fields with a red border, shows the box "Cadastro preenchido (não salvo)"; keeps the user's item/empenho pick with the contract. Never saves |
 | `sites/contratos/ic-pagina.js` | (v0.41.0) the fill itself, injected in the page (world MAIN: site jQuery, select2, flatpickr) by `fundo/preencher-ic.js`; returns what was filled / missing |
@@ -29,6 +31,7 @@ Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `n
 | `bibliotecas/pdfjs/` | pdf.js 6.4.299 legacy build (Mozilla, Apache-2.0, unmodified copy from npm `pdfjs-dist`): reads PDF text |
 | `icones/` | Instituto Federal mark (v0.9.5): `icone.svg` (Firefox) and `icone-16/32/48/128.png` (Chrome; drawn pixel-aligned per size, 128 with a 16 px transparent border) |
 | `scripts/empacotar-chrome.js` | `npm run empacotar-chrome`: Chrome/Edge package (folder + `.zip` in `web-ext-artifacts/chrome/`, PNG icons, no Firefox keys) |
+| `scripts/conferir-api.js` | (v0.43.3) first step of `npm run conferir`: names in the `api` of a `comum/` file that no other file or test uses |
 | `scripts/conferir-cores.js` | `npm run conferir-cores`: colours written outside the list of `comum/quadro.js` (also a test in `npm test`); `fontes/`: IBM Plex Sans (SIL OFL) for the extension's own pages |
 | `testes/` | Automated tests (`npm test`) |
 | `.github/workflows/testes.yml` and `.github/scripts/` | Test cards on GitHub: one card per new test, closes resolved ones (`testes-para-cartoes.js`); `ler-resultados.js` summarizes what the user marked (for `/testes`); `testes-pendentes.js` reads the file |

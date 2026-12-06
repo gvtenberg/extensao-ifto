@@ -2,6 +2,7 @@
 // também a "Duplicar documento"). Cada função registra { nome, primeira, ligada(), opcoes(lida, documento) },
 // e opcoes devolve [{ texto, aoClicar }]. Só na página principal do SEI.
 (function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Menu do documento') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const funcoes = []
@@ -31,7 +32,7 @@
       const semEndereco = daPasta.find(doc => !doc.link)
       if (semEndereco) {
         const posicao = texto.indexOf('"' + semEndereco.id + '"')
-        console.warn(`Extensão IFTO: a pasta ${numero} veio sem o endereço do arquivo de "${semEndereco.rotulo}". Trecho da resposta do SEI:`, texto.slice(Math.max(0, posicao - 60), posicao + 900).replace(/infra_hash=\w+/g, 'infra_hash=…'))
+        log.erro(`a pasta ${numero} veio sem o endereço do arquivo de "${semEndereco.rotulo}". Trecho da resposta do SEI:`, texto.slice(Math.max(0, posicao - 60), posicao + 900).replace(/infra_hash=\w+/g, 'infra_hash=…'))
       }
       documentos = [...daPasta, ...documentos.filter(doc => !daPasta.some(outro => outro.id === doc.id))]
     }
@@ -87,7 +88,7 @@
     for (const funcao of novas) postas.add(funcao.nome)
     marcar()
     let encontrado = null
-    try { encontrado = await acharDocumento(achado[1]) } catch (erro) { console.warn('[extensão IFTO] Menu do documento:', erro.message) }
+    try { encontrado = await acharDocumento(achado[1]) } catch (erro) { log.erro('Menu do documento:', erro.message) }
     // Não deu para ler agora (SEI lento): tenta de novo na próxima vez que o menu abrir.
     if (!encontrado) {
       const agora = new Set((menu.dataset.extensaoIftoMenu || '').split(' ').filter(Boolean))

@@ -1,0 +1,59 @@
+// v0.43.3 (spec juntar-texto-do-html): pequenas ajudas usadas por muitos arquivos, sem depender de nenhum outro
+// (rodam sozinhas na página do editor, world MAIN, e no site do Compras IFTO). Antes, uma cópia em cada arquivo.
+(function (raiz) {
+  // Códigos do HTML que o SEI e os sites mandam no lugar das letras (&aacute;, &#x2013;, &ordm;…).
+  const MARCAS = { acute: '́', grave: '̀', circ: '̂', tilde: '̃', uml: '̈', cedil: '̧' }
+  const NOMES = {
+    nbsp: ' ', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—', ordm: 'º', ordf: 'ª', deg: '°',
+    laquo: '«', raquo: '»', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', sect: '§'
+  }
+  // Caracteres invisíveis que o editor deixa no texto.
+  const INVISIVEIS = /[​-‍⁠﻿]/g
+
+  // Só os códigos → letras; "&amp;" por último (assim "&amp;lt;" vira "&lt;", não "<").
+  function decodificar (texto) {
+    return String(texto || '')
+      .replace(/&([a-zA-Z])(acute|grave|circ|tilde|uml|cedil);/g, (_, letra, marca) => (letra + MARCAS[marca]).normalize('NFC'))
+      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+      .replace(/&([a-z]+);/gi, (tudo, nome) => NOMES[nome] !== undefined ? NOMES[nome] : NOMES[nome.toLowerCase()] !== undefined ? NOMES[nome.toLowerCase()] : tudo)
+      .replace(/&amp;/gi, '&')
+  }
+
+  // Texto de um trecho de HTML: sem <script>/<style>, sem etiquetas, códigos decodificados, espaços juntados.
+  // Cada chamador mantém o seu jeito (D2 da spec):
+  // - padrão (conferir documento, data): bloco e <br> viram espaço, etiqueta some ("<b>Pal</b>avra" = "Palavra");
+  // - linhas (SICAF, ateste): <br> e fim de parágrafo/célula viram quebra de linha, etiqueta vira espaço, sem linhas vazias;
+  // - colar (★ estilos): bloco, <br> e etiqueta somem (o texto fica igual ao do parágrafo no editor).
+  function textoDoHtml (html, { linhas = false, colar = false } = {}) {
+    let texto = String(html || '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, colar ? '' : ' ')
+    texto = linhas
+      ? texto.replace(/<br\s*\/?>|<\/(p|div|tr|td|th|li|h\d)>/gi, '\n').replace(/<[^>]*>/g, ' ')
+      : texto.replace(/<br\s*\/?>/gi, colar ? '' : ' ').replace(/<[^>]*>/g, '')
+    texto = decodificar(texto).replace(INVISIVEIS, '')
+    if (linhas) return texto.split('\n').map(linha => linha.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
+    return texto.replace(/\s+/g, ' ').trim()
+  }
+
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas que estavam copiadas em vários arquivos.
+  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const escapar = texto => String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const soDigitos = texto => String(texto == null ? '' : texto).replace(/\D/g, '')
+  const doisDigitos = numero => String(numero).padStart(2, '0')
+  // Só tira os acentos (maiúsculas, minúsculas e espaços ficam com quem chama).
+  const semAcento = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  // Editor do SEI 5 (CKEditor 5) pronto: espera a cada 300 ms até "pronto(editor)"; null depois do limite. Só no navegador.
+  async function acharEditor (pronto, limite = 30000) {
+    const fim = Date.now() + limite
+    while (Date.now() < fim) {
+      const editor = raiz.infraEditor && raiz.infraEditor.editor
+      if (editor && editor.model && pronto(editor)) return editor
+      await esperar(300)
+    }
+    return null
+  }
+
+  const api = { decodificar, textoDoHtml, esperar, escapar, soDigitos, doisDigitos, semAcento, acharEditor }
+  if (typeof module !== 'undefined' && module.exports) module.exports = api
+  else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
+})(globalThis)

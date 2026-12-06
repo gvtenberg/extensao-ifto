@@ -8,6 +8,7 @@
   const navegador = globalThis.browser || globalThis.chrome
   // v0.43.2 (teste no navegador): o Chrome novo também tem "browser"; o Firefox se reconhece pelo endereço moz-extension:.
   const paginaDoFirefox = navegador.runtime.getURL('').startsWith('moz-extension:') && !/-extension:$/.test(location.protocol)
+  const log = ExtensaoIFTO.registro.criar('leitura de PDF') // v0.49.0 (spec mensagens-console, etapa 3)
   let carregando = null
 
   function carregar () {
@@ -19,7 +20,7 @@
         pdfjs.GlobalWorkerOptions.workerSrc = endereco('pdf.worker.min.mjs')
         return pdfjs
       })()
-      carregando.catch(() => { carregando = null })
+      carregando.catch(erro => { log.erro('não consegui carregar o leitor de PDF:', erro && erro.message); carregando = null })
     }
     return carregando
   }
@@ -35,7 +36,8 @@
     if (paginaDoFirefox) {
       // v0.37.0: vai como texto (base64): os bytes chegavam à parte de fundo presos à página e o pdf.js parava
       // em "Permission denied to access property constructor" (nenhum PDF do processo abria).
-      const resposta = await navegador.runtime.sendMessage({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) })
+      const resposta = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) }) // v0.44.0: comum/recado-fundo.js
+      if (!resposta || typeof resposta.texto !== 'string') log.erro('o fundo não devolveu o texto do PDF:', (resposta && resposta.erro) || 'sem resposta')
       if (!resposta || typeof resposta.texto !== 'string') throw new Error((resposta && resposta.erro) || 'Sem resposta da extensão.')
       return { texto: resposta.texto, itens: resposta.itens || [] }
     }
@@ -58,9 +60,13 @@
           itens.push({ t: item.str, x: item.transform[4], y: item.transform[5], w: item.width || 0, h: item.height || Math.abs(item.transform[3]) || 0, p: numero })
         }
       }
+    } catch (erro) {
+      log.erro('o leitor de PDF parou:', erro && erro.message)
+      throw erro
     } finally {
       tarefa.destroy().catch(() => {})
     }
+    log('PDF lido:', texto.length, 'caracteres', texto.trim() ? '' : '(sem texto: PDF só com imagem?)')
     return { texto, itens }
   }
 

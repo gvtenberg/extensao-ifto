@@ -4,7 +4,8 @@
 // do documento (as regras em comum/ decidem onde falta espaço), "por" põe o bloco de estilo e "tirar" o tira
 // ("Desfazer"). Nunca salva: a pessoa confere e clica em Salvar.
 (function (raiz) {
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  // v0.43.3 (spec juntar-ajudas): esperar em comum/ajudas.js (injetado antes, no mesmo mundo).
+  const { esperar } = raiz.ExtensaoIFTO.ajudas
   const regras = () => raiz.ExtensaoIFTO.espacamentoDocumento
   const ajuda = () => raiz.ExtensaoIFTO.editorNumeracao
   const INVISIVEIS = /[\s ​-‍⁠﻿]/g
@@ -108,7 +109,7 @@
   async function medir () {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       if (document.fonts && document.fonts.ready) await document.fonts.ready
       await esperar(800)
       const blocos = []
@@ -126,6 +127,7 @@
       const atual = secoes(editor).map(secao => editor.getData({ rootName: secao.nome })).find(html => regras().temEspacamento(html)) || ''
       return { ok: true, jaTem: Boolean(atual), atual, documento: { blocos, outras } }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -153,7 +155,7 @@
   async function por (bloco, substituir) {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       // v0.33.0: "substituir" troca o bloco antigo pelo novo.
       if (substituir && jaTem(editor)) {
         const tirado = await tirar()
@@ -161,11 +163,12 @@
       }
       if (jaTem(editor)) return { ok: true, jaTinha: true }
       const alvo = lugarDoBloco(editor)
-      if (!alvo) return { ok: false, erro: 'Não encontrei uma parte do documento que possa ser editada.' }
+      if (!alvo) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei uma parte do documento que possa ser editada.'); return { ok: false, erro: 'Não encontrei uma parte do documento que possa ser editada.' } }
       ajuda().porBloco(editor, alvo, bloco)
-      if (!jaTem(editor)) return { ok: false, erro: 'O editor não aceitou o espaço.' }
+      if (!jaTem(editor)) { console.warn('Extensão IFTO: editor, espaçamento:', 'O editor não aceitou o espaço.'); return { ok: false, erro: 'O editor não aceitou o espaço.' } }
       return { ok: true }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -175,7 +178,7 @@
   async function porLinhas (linhas) {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       const todas = secoes(editor)
       const alvos = (linhas || []).map(linha => {
         const secao = todas[linha.raiz]
@@ -183,7 +186,7 @@
         const vista = dom && editor.editing.view.domConverter.mapDomToView(dom)
         return { linha, elemento: vista && editor.editing.mapper.toModelElement(vista) }
       })
-      if (!alvos.length || alvos.some(({ elemento }) => !elemento)) return { ok: false, erro: 'Não encontrei no editor o lugar da linha em branco.' }
+      if (!alvos.length || alvos.some(({ elemento }) => !elemento)) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei no editor o lugar da linha em branco.'); return { ok: false, erro: 'Não encontrei no editor o lugar da linha em branco.' } }
       editor.model.change(escritor => {
         for (const { linha, elemento } of alvos) {
           const estiloDoVizinho = elemento.getAttribute('estilo')
@@ -194,6 +197,7 @@
       })
       return { ok: true }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -201,7 +205,7 @@
   async function tirar () {
     try {
       const editor = await ajuda().acharEditor()
-      if (!editor) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       const mudancas = {}
       for (const secao of secoes(editor)) {
         const html = editor.getData({ rootName: secao.nome })
@@ -210,6 +214,7 @@
       if (Object.keys(mudancas).length) editor.data.set(mudancas, { batchType: { isUndoable: true } })
       return jaTem(editor) ? { ok: false, erro: 'O editor não tirou o espaço.' } : { ok: true }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

@@ -250,7 +250,7 @@
     return seletores.every(seletor => Math.abs(atuais.get(seletor) - novas.get(seletor)) <= 0.1)
   }
 
-  const api = { seletoresDoBloco, mesmoEspacamento, semFantasmas, MARCA, LIMITE, LINHA, temEspacamento, tirarEspacamento, escapar, seletorDe, acertos, linhasQueFaltam, planejarEspacamento }
+  const api = { seletoresDoBloco, mesmoEspacamento, MARCA, LIMITE, LINHA, temEspacamento, tirarEspacamento, escapar, seletorDe, acertos, linhasQueFaltam, planejarEspacamento }
   if (doNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { espacamentoDocumento: api })
 })(globalThis)

@@ -55,6 +55,7 @@ test('instrumento de cobrança: quando perguntar na tela de cadastro (D40)', () 
   assert.equal(ic.perguntaNaTela([RG], '144270', pendente, agora), null, 'já salvo para esse processo')
   assert.deepEqual(ic.perguntaNaTela([RG], '144270', { processo: '23236.000001/2026-00', quando: agora }, agora), { processo: '23236.000001/2026-00' })
   assert.deepEqual(ic.perguntaNaTela([], '144270', null, agora), { processo: '' }, 'sem clique no SEI: a pessoa digita')
+  assert.deepEqual(ic.perguntaNaTela([], '144270', { ...pendente, material: true }, agora), { processo: RG.processo, tipoLista: 'FORNECIMENTO DE BENS' }, 'D36: nota de material sugere Fornecimento de bens')
   assert.equal(ic.perguntaNaTela([RG], '144270', null, agora), null, 'salvo e sem clique: não pergunta')
   const velho = { processo: '23236.000001/2026-00', quando: agora - ic.VALIDADE_PENDENTE_MS - 1 }
   assert.equal(ic.perguntaNaTela([RG], '144270', velho, agora), null, 'clique antigo não vale')
@@ -838,26 +839,108 @@ test('instrumento de cobrança: DANFE com "SÉRIE : 1" (NOTA_12.pdf) e série pe
 })
 
 // Notas reais lidas com o pdf.js, como em sites/sei/pdf-texto.js (texto e pedaços com a posição); puladas sem os arquivos.
+const { lerPdf, pastaDasNotas } = require('./ler-pdf-como-no-navegador.js')
 test('instrumento de cobrança: NOTA_12.pdf (série 1) e NOTA_1_ATUALIZADA.pdf (série 91) lidas como no navegador', async () => {
   const path = require('node:path')
   const fs = require('node:fs')
-  const pasta = path.join(__dirname, '../ferramentas-de-teste/notas-fiscais')
-  if (!fs.existsSync(path.join(pasta, 'NOTA_12.pdf'))) return
-  const { pathToFileURL } = require('node:url')
-  globalThis.pdfjsWorker = await import(pathToFileURL(path.join(__dirname, '../bibliotecas/pdfjs/pdf.worker.min.mjs')).href)
-  const pdfjs = await import(pathToFileURL(path.join(__dirname, '../bibliotecas/pdfjs/pdf.min.mjs')).href)
+  const pasta = pastaDasNotas()
+  if (!pasta || !fs.existsSync(path.join(pasta, 'NOTA_12.pdf'))) return
   const ler = async arquivo => {
-    const documento = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(path.join(pasta, arquivo))), isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise
-    let texto = ''
-    const itens = []
-    for (let numero = 1; numero <= documento.numPages; numero++) {
-      const conteudo = await (await documento.getPage(numero)).getTextContent()
-      texto += conteudo.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('') + '\n'
-      for (const item of conteudo.items) if (String(item.str || '').trim() && item.transform) itens.push({ t: item.str, x: item.transform[4], y: item.transform[5], w: item.width || 0, h: item.height || Math.abs(item.transform[3]) || 0, p: numero })
-    }
+    const { texto, itens } = await lerPdf(arquivo, pasta)
     const nota = ic.lerNotaParaIc(texto, itens)
     return [nota.numero, nota.serie, nota.emissao, nota.valor]
   }
   assert.deepEqual(await ler('NOTA_12.pdf'), ['7600', '1', '26/11/2026', '15.974,15'])
   if (fs.existsSync(path.join(pasta, 'NOTA_1_ATUALIZADA.pdf'))) assert.deepEqual(await ler('NOTA_1_ATUALIZADA.pdf'), ['4', '91', '27/11/2026', '6.238,06'])
+})
+
+// v0.47.0 (spec ic-valor-bruto): tabela com o valor que cada nota salva deve dar (bruto) e o aviso de "valor maior".
+// valor, e se o texto tem valor maior (a nota deve avisar). Notas certas antes da mudança não podem mudar.
+const NOTAS_REAIS_VALOR = [
+  // Já certas (etapa 1)
+  ['NF_Volus_Servicos.pdf', '4.598,49', true], ['NF_Volus_Produtos.pdf', '6.663,50', true], ['NFSe_24___IFTO_PALMAS.pdf', '6.352,24', true],
+  ['fatura-agua-28942859.pdf', '29430,00', false], ['00_NF_16866_IFTO_PALMAS_MOT._AGO.pdf', '19.530,03', false],
+  ['Fatura_2094.pdf', '4.455,65', false], ['Fatura_2126.pdf', '3.259,44', false],
+  ['009852.pdf', '24.868,02', false], ['DANFE_16_10_A_15_11.pdf', '144.203,45', false], ['NOTA_12.pdf', '15.974,15', false], ['NOTA_1_ATUALIZADA.pdf', '6.238,06', false],
+  ['NOTA_1238___IFTO_PALMAS.pdf', '42.705,02', false], ['NF_IFTO_NOV2026.pdf', '3.589,00', false], ['NFe___63___CHC_Solucoes___Empenho_1.pdf', '1.995,00', false],
+  ['16___2026000001624___IFTO_PALMAS.pdf', '146.207,51', false], ['16___2026000001800___IFTO_PALMAS.pdf', '146.564,89', false],
+  ['NF_10.2026___IFTO_Palmas_03.pdf', '141.615,37', false], ['NF_10.2026___IFTO_Palmas_04.pdf', '29.899,60', false], ['NF_E_IFTO_PALMAS__1_.pdf', '2.492,96', false],
+  ['NF_IFTO_PALMAS_VALOR_RESTANTE_360_00.pdf', '360,00', false], ['Nota_Fiscal_Qualividros-pdf.pdf', '1.894,53', false],
+  // Novas (etapa 1)
+  ['nota-965.pdf', '344,12', false], ['CAMPUS_PALMAS__8_.pdf', '330,78', false],
+  ['NF_n__547022_Abastecimento_Outubro_2026.pdf', '10.369,32', false], ['NotaFiscal.pdf', '16.290,76', false], ['boleto-ciee.pdf', '782,10', false],
+  // Novas (etapa 2: pela posição)
+  ['5971_IF_PALMAS_TO.pdf', '1.708,00', false], ['fatura-energia-008.979.801.pdf', '158.468,19', false]
+]
+test('instrumento de cobrança (v0.47.0): valor bruto de cada nota real salva e aviso de valor maior', async () => {
+  const path = require('node:path')
+  const fs = require('node:fs')
+  const pasta = pastaDasNotas()
+  if (!pasta) return
+  for (const [arquivo, esperado, avisa] of NOTAS_REAIS_VALOR) {
+    if (!fs.existsSync(path.join(pasta, arquivo))) continue
+    const { texto, itens } = await lerPdf(arquivo, pasta)
+    const dados = ic.lerNotaParaIc(texto, itens)
+    assert.equal(dados.valor, esperado, arquivo)
+    const aviso = ic.resumoDaNota(dados, null).avisos.some(item => /^Confira o valor: a nota tem/.test(item.texto))
+    assert.equal(aviso, avisa, `${arquivo}: aviso de valor maior`)
+  }
+  // Os que não têm texto ou não são nota não avisam nada e não quebram.
+  if (fs.existsSync(path.join(pasta, '2026NE174.pdf'))) {
+    const { texto, itens } = await lerPdf('2026NE174.pdf', pasta)
+    assert.equal(ic.resumoDaNota(ic.lerNotaParaIc(texto, itens), null).avisos.some(item => /^Confira o valor/.test(item.texto)), false)
+  }
+})
+test('instrumento de cobrança (v0.47.0): ateste com o valor líquido não gera aviso de diferença (notas reais)', async () => {
+  const path = require('node:path')
+  const fs = require('node:fs')
+  const pasta = pastaDasNotas()
+  if (!pasta) return
+  for (const [arquivo, liquido] of [['NF_n__547022_Abastecimento_Outubro_2026.pdf', '9.996,02'], ['fatura-energia-008.979.801.pdf', '147.845,09'], ['NotaFiscal.pdf', '15.704,29']]) {
+    if (!fs.existsSync(path.join(pasta, arquivo))) continue
+    const { texto, itens } = await lerPdf(arquivo, pasta)
+    const dados = ic.lerNotaParaIc(texto, itens)
+    const diferente = valores => ic.resumoDaNota(dados, null, { valoresDoAteste: valores }).avisos.some(item => /diferente do ateste/.test(item.texto))
+    assert.equal(diferente([liquido]), false, arquivo)
+    assert.equal(diferente(['1,23']), true, arquivo)
+  }
+})
+
+// v0.47.0: as mesmas regras com textos curtos (rodam sem as notas salvas).
+test('instrumento de cobrança (v0.47.0): rótulos de valor bruto pelo texto', () => {
+  const nota = (modelo, resto) => ic.lerNotaParaIc(`${modelo} ${resto}`)
+  assert.equal(nota('NOTA FISCAL ELETRONICA DE SERVICOS', 'VL BRUTO R$ 10.369,32 - VL DESCONTO R$ 373,30 - VL LIQUIDO R$ 9.996,02 VALOR TOTAL DA NOTA 9.996,02').valor, '10.369,32')
+  assert.equal(nota('FATURA DE SERVIÇO', 'VL. BRUTO FATURA........R$ 19.530,03').valor, '19.530,03')
+  const fone = nota('FATURA DE SERVIÇO DE COMUNICAÇÃO', 'TOTAL A PAGAR: R$ 344,12 ITENS VALOR UNIT 0,16 VALOR TOTAL NF TOTAL BASE VALOR ICMS 344,12 0,00')
+  assert.deepEqual([fone.valor, fone.rotuloDoValor], ['344,12', 'VALOR TOTAL NF'])
+  // "VALOR TOTAL NFS-e" não é rótulo de bruto
+  assert.notEqual(nota('NFS-e', 'VALOR TOTAL NFS-e R$ 100,00').rotuloDoValor, 'VALOR TOTAL NF')
+  // Valor zero nunca vale
+  assert.equal(nota('NOTA FISCAL DE SERVIÇO', 'VL BRUTO R$ 0,00 VALOR DOS SERVIÇOS (R$) 50,00').valor, '50,00')
+})
+test('instrumento de cobrança (v0.47.0): boleto do CIEE é lido como fatura com o "Valor do Documento"', () => {
+  const boleto = ic.lerNotaParaIc('Banco Itaú Beneficiário (=) Valor do Documento REAL 782,10 Valor cobrado 782,10')
+  assert.deepEqual([boleto.modelo, boleto.tipoInstrumento, boleto.valor], ['fatura', 'Fatura', '782,10'])
+  // Fatura que também tem "(=)VALOR DO DOCUMENTO" (energia): o rótulo só vale no boleto
+  const energia = ic.lerNotaParaIc('FATURA DE ENERGIA TOTAL DA FATURA Nº 12 R$ 500,00 (=)VALOR DO DOCUMENTO 450,00')
+  assert.equal(energia.valor, '500,00')
+})
+test('instrumento de cobrança (v0.47.0): aviso de valor maior no resumo; ateste e valor normalizado', () => {
+  const nota = { modelo: 'nfse', tipoInstrumento: 'Nota Fiscal', numero: '5', valor: '4.598,49', maiorValor: '11.261,99', valoresLiquidos: [], faltando: [] }
+  const avisos = dados => ic.resumoDaNota(dados, null).avisos.map(item => item.texto)
+  assert.ok(avisos(nota).includes('Confira o valor: a nota tem R$ 11.261,99.'))
+  assert.deepEqual(avisos({ ...nota, maiorValor: '4.598,49' }), [])
+  assert.deepEqual(avisos({ ...nota, maiorValor: '' }), [])
+  // sem texto da nota (pelo SEI): nada a comparar
+  assert.deepEqual(avisos({ ...nota, valor: '', maiorValor: '' }), [])
+  // valor do ateste também é comparado
+  const doAteste = ic.resumoDaNota({ ...nota, valor: '' }, null, { valoresDoAteste: ['100,00'] })
+  assert.ok(doAteste.avisos.some(item => /Confira o valor: a nota tem R\$ 11\.261,99\./.test(item.texto)))
+  // ateste = valor líquido: sem aviso de diferença; outro valor: avisa
+  const bruto = { ...nota, valor: '10.369,32', maiorValor: '10.369,32', valoresLiquidos: ['9.996,02'] }
+  const diferente = valor => ic.resumoDaNota(bruto, null, { valoresDoAteste: [valor] }).avisos.some(item => /diferente do ateste/.test(item.texto))
+  assert.equal(diferente('9.996,02'), false)
+  assert.equal(diferente('5.000,00'), true)
+  // valor sem ponto de milhar aparece normalizado na linha do resumo
+  assert.deepEqual(ic.resumoDaNota({ ...nota, valor: '29430,00', maiorValor: '29.430,00' }, null).linhas.find(([nome]) => nome === 'Valor'), ['Valor', 'R$ 29.430,00'])
 })

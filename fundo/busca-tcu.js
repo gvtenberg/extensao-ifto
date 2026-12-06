@@ -8,7 +8,7 @@ let tcuCancelado = false
 function cancelarTcu () {
   tcuCancelado = true
   for (const controle of pedidosTcu) controle.abort()
-  console.log('Extensão IFTO: TCU: consulta cancelada pela pessoa.')
+  logFundo('TCU: consulta cancelada pela pessoa.')
   return { ok: true }
 }
 

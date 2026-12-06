@@ -220,7 +220,8 @@ function papeis () {
 }
 const comAtribuicao = ({ chefe, diretor }) => ({ direcaoAtribuir: true, direcaoChefeMatricula: chefe.matricula, direcaoChefeNome: chefe.nome, direcaoDiretorMatricula: diretor.matricula, direcaoDiretorNome: diretor.nome })
 const faltamAtribuir = () => faltam(PASTAS, ATRIBUIR) || (papeis().chefe ? false : 'falta página: Atribuir Processo da mesma pessoa do processo salvo')
-const dataDaqui = dias => new Date(Date.now() + dias * 864e5).toISOString().slice(0, 10)
+// Data local (não UTC): depois das 21h em Brasília o UTC já é o dia seguinte
+const dataDaqui = dias => { const d = new Date(Date.now() + dias * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 test('T238 – Escolher quem assina: substituto com data final; data passada volta ao diretor', { skip: faltamAtribuir() }, async () => {
   const r = await abrirNavegador()

@@ -2,6 +2,7 @@
 // um documento com o número do processo errado. Usada pela árvore do processo, pelo editor e pela lista de
 // assinaturas. Devolve 'assinar' ou 'nao'. Nunca assina: quem assina é o próprio SEI.
 (function (raiz) {
+  const log = raiz.ExtensaoIFTO.registro.criar('conferir antes de assinar') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4, D11): quadro de comum/quadro.js com a pergunta numa faixa amarela
   // dentro (antes: título laranja sem borda). v0.43.0: sem fundo escuro, à direita e movível.
   const ESTILO = `
@@ -18,7 +19,7 @@
   function perguntar (titulo, linhas, rotuloNao) {
     return new Promise(resolve => {
       let respondida = false
-      const responder = resposta => { if (respondida) return; respondida = true; resolve(resposta) }
+      const responder = resposta => { if (respondida) return; respondida = true; log(linhas.length, 'divergência(s); resposta da pessoa:', resposta); resolve(resposta) }
       const quadro = raiz.ExtensaoIFTO.quadro.criarQuadro({ titulo: 'Conferir antes de assinar', estilo: ESTILO, pai: null, aoFechar: () => responder('fechar') })
       quadro.hospedeiro.dataset.extensaoIfto = 'janela-assinar'
       quadro.janela.setAttribute('role', 'alertdialog')

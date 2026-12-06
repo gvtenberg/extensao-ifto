@@ -1,0 +1,27 @@
+# Shared helpers (read before planning or coding)
+
+Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and use the helper. A new shared helper adds its line here and its "only here" check to `testes/padroes.test.js` in the same commit. Detail of each file: `comum.md`, `sei-paginas.md`, `geral.md` (same folder).
+
+| Step | Use | File |
+| --- | --- | --- |
+| Console line (`Extensão IFTO: …`), kept for "Copiar diagnóstico" | `ExtensaoIFTO.registro.criar('assunto')` → `log()`, `log.erro()` | `comum/registro.js` |
+| Message from a page to the background | `recadoFundo.pedir`, `pedirOuNada` (failure = null), `avisar` (no wait); editor: `caixaEditor.pedirAoFundo` | `comum/recado-fundo.js` |
+| HTML to text, wait, escape, digits only, two digits, no accents, find the SEI editor | `ajudas.textoDoHtml`, `esperar`, `escapar`, `soDigitos`, `doisDigitos`, `semAcento`, `acharEditor` | `comum/ajudas.js` |
+| Feature on in this unit | `sei.funcaoLigada(opcoes, nome, unidade)` | `comum/sei.js` |
+| Open a process in the SEI (quick search) | `sei.pesquisaRapida(numero)`, `sei.temPesquisaRapida()` | `comum/sei.js` |
+| Open unit, process open on the page, Controle de Processos, tree name (50 letters) | `sei.unidadeAberta`, `processoAbertoNaPagina`, `ehControleDeProcessos`, `nomeNaArvore` | `comum/sei.js` |
+| Settings | `configuracoes.lerConfiguracoes`, `gravarConfiguracoes` | `comum/configuracoes.js` |
+| Window on the SEI page | `janela.abrir({ titulo, conteudo, botoes, aoCancelar })`, `janela.criar(tag, props, filhos)`, `mensagemRapida` | `sites/sei/sicaf-janela.js` |
+| Window on other sites | `quadro.criarQuadro(...)`; move and minimize: `janelaMovel.tornarMovel`, `botaoRecolher` | `comum/quadro.js`, `comum/janela-movel.js` |
+| Notice on SICAF, Simples, Contratos.gov.br during a search | injected `comum/aviso-do-site.js` | `comum/aviso-do-site.js` |
+| Button in the IFTO bar | `barra.botao(id, { texto, titulo, ordem, aoClicar })`, `barra.mostrar(id, visivel)` | `sites/sei/barra-extensao.js` |
+| Tree of the open process; wait for it; watch tree and right area reloads | `seiPedidos.arvoreAberta`, `arvoreDoProcesso`, `esperarArvore`, `vigiarQuadros`, `lerArvoreAtual`, `recarregarArvore` | `sites/sei/sei-pedidos.js` |
+| Tree with closed folders opened | `menuDocumento.arvoreCompleta(lida)` | `sites/sei/menu-documento.js` |
+| SEI page or file without a screen; send a form | `seiPedidos.pedir`, `baixar`, `baixarPdf`, `enviar`, `lerHtml` | `sites/sei/sei-pedidos.js` |
+| Add external documents (new or blank), with progress window | `seiPedidos.incluirExternos`, `anexarAoExterno`, `incluirNaJanela`; then `abrirIncluido`, `abrirDepoisDeAnexar` | `sites/sei/sei-pedidos.js` |
+| Reopen or conclude a process | `seiPedidos.alterarSituacao(lida, 'procedimento_reabrir' \| 'procedimento_concluir')`, `linkReabrirNaBarra` | `sites/sei/sei-pedidos.js` |
+| OB PDF dragged onto the tree or a blank document (reading, blank of the same NF, line for the list) | `arrastarOrdemBancaria.ler`, `avisoDoVazio`; rules `ordemBancaria.linhaArrastada`, `avisoDoVazio` | `sites/sei/arrastar-ordem-bancaria.js`, `comum/ordem-bancaria.js` |
+| Empenho PDF (SIAFI) of a note: read, latest version, compare with note and ateste; find it in the tree, notice and SEI number field | `notaEmpenho.lerNotaEmpenho`, `maisRecente`, `conferirComEmpenho`; `notaEmpenhoArvore.procurar`, `bloco` | `comum/nota-empenho.js`, `sites/sei/nota-empenho-arvore.js` |
+| PDF text | `pdfTexto.textoDoPdf(bytes)`, `lerPdf` | `sites/sei/pdf-texto.js` |
+| Background: inject scripts into a tab, hand a result to a tab | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente` | `fundo/base.js` |
+| Editor notice box, things to redo when the editor remounts | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural` | `sites/sei/caixa-editor.js` |

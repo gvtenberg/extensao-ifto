@@ -7,6 +7,7 @@
 // v0.26.10 (pedido de 19/11/2026, T62): nas outras unidades só "Incluir SICAF" (licitação não usa o Simples).
 // v0.40.0 (spec documentos-do-cnpj): um botão só, com os documentos escolhidos nas configurações (D1–D3).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('CNPJ selecionado') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
@@ -52,7 +53,7 @@
     botao.addEventListener('mousedown', evento => evento.preventDefault())
     botao.addEventListener('click', () => {
       esconder()
-      navegador.runtime.sendMessage({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() })
+      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() }) // v0.44.0: comum/recado-fundo.js
     })
     caixa.append(botao)
     const topo = Math.min(retangulo.bottom + 6, window.innerHeight - 34)
@@ -93,7 +94,7 @@
     let pagina = null
     try { pagina = window.top.document } catch (erro) { pagina = null }
     if (!ExtensaoIFTO.sei.processoAbertoNaPagina(pagina)) {
-      console.log('Extensão IFTO: CNPJ selecionado: o botão não aparece, porque não há processo aberto nesta unidade na página.')
+      log('o botão não aparece, porque não há processo aberto nesta unidade na página.')
       esconder()
       return
     }

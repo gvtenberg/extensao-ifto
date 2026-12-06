@@ -98,6 +98,29 @@
     botaoProcurar.disabled = false
   })
 
+  // v0.44.0 (spec mensagens-console, R6, R7): últimas linhas da extensão, com a versão e o navegador.
+  const { configuracoes, registro } = globalThis.ExtensaoIFTO
+  const botaoCopiar = document.getElementById('copiar-diagnostico')
+  const botaoApagar = document.getElementById('apagar-diagnostico')
+  const avisoDiagnostico = document.getElementById('diagnostico')
+  const mostrarDiagnostico = texto => { avisoDiagnostico.textContent = texto; avisoDiagnostico.hidden = false }
+  configuracoes.lerConfiguracoes().then(opcoes => { botaoCopiar.hidden = botaoApagar.hidden = !opcoes.diagnostico })
+  botaoCopiar.addEventListener('click', async () => {
+    const { [registro.CHAVE]: linhas = [] } = await navegador.storage.session.get(registro.CHAVE)
+    const nomeDoNavegador = navegador.runtime.getBrowserInfo ? 'Firefox' : 'Chrome'
+    try {
+      await navigator.clipboard.writeText(registro.textoDoDiagnostico(linhas, versaoInstalada, nomeDoNavegador))
+      mostrarDiagnostico(linhas.length ? 'Diagnóstico copiado.' : 'Diagnóstico copiado (vazio).')
+    } catch (erro) {
+      console.warn('Extensão IFTO: diagnóstico: não consegui copiar -', erro && erro.message)
+      mostrarDiagnostico('Não consegui copiar.')
+    }
+  })
+  botaoApagar.addEventListener('click', async () => {
+    await navegador.storage.session.remove(registro.CHAVE)
+    mostrarDiagnostico('Diagnóstico apagado.')
+  })
+
   botaoPagina.addEventListener('click', () => {
     navegador.tabs.create({ url: paginaDaVersao || atualizacao.ENDERECO_PAGINA_ULTIMA_VERSAO })
     window.close()

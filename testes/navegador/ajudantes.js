@@ -147,6 +147,33 @@ function idsNaArvore (rel, nome) {
   throw new Error('documento não encontrado na árvore salva: ' + nome)
 }
 
+// v0.49.0 (spec ateste-nao-confiavel): cópia de um processo salvo com nomes da árvore trocados, para pôr documentos que a
+// página salva não tem (ex.: uma nota de empenho). Copia só os .html (a página e os quadros), edita o quadro da árvore
+// (o que tem "infraArvoreNo") e devolve { rel, apagar }; apagar() remove a cópia. trocas: [[expressão, texto novo], …].
+function copiarProcesso (rel, sufixo, trocas) {
+  const base = rel.replace(/\.html?$/i, '')
+  const novo = `${base}-${sufixo}`
+  const principal = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
+  fs.writeFileSync(path.join(SALVOS, novo + '.html'), principal.split(path.basename(base) + '_files').join(path.basename(novo) + '_files'), 'latin1')
+  const copiar = (de, para) => {
+    for (const item of fs.readdirSync(de, { withFileTypes: true })) {
+      if (item.isDirectory()) { fs.mkdirSync(path.join(para, item.name), { recursive: true }); copiar(path.join(de, item.name), path.join(para, item.name)) } else if (/\.html?$/i.test(item.name)) fs.copyFileSync(path.join(de, item.name), path.join(para, item.name))
+    }
+  }
+  fs.mkdirSync(path.join(SALVOS, novo + '_files'), { recursive: true })
+  copiar(path.join(SALVOS, base + '_files'), path.join(SALVOS, novo + '_files'))
+  let mudou = false
+  for (const q of quadrosSoltos(novo + '.html')) {
+    const arquivo = path.join(SALVOS, q)
+    const html = fs.readFileSync(arquivo, 'latin1')
+    if (!/infraArvoreNo/.test(html)) continue
+    const editado = trocas.reduce((texto, [de, para]) => texto.replace(de, para), html)
+    if (editado !== html) { fs.writeFileSync(arquivo, editado, 'latin1'); mudou = true }
+  }
+  if (!mudou) { fs.rmSync(path.join(SALVOS, novo + '.html'), { force: true }); fs.rmSync(path.join(SALVOS, novo + '_files'), { recursive: true, force: true }); throw new Error('copiarProcesso: nenhuma troca valeu na árvore salva') }
+  return { rel: novo + '.html', apagar: () => { for (const arq of [novo + '.html', novo + '_files']) fs.rmSync(path.join(SALVOS, arq), { recursive: true, force: true }) } }
+}
+
 async function abrirSei (r, rel, { acao = 'procedimento_trabalhar', arquivos = {} } = {}) {
   r.soltos.clear()
   r.arquivos.clear()
@@ -343,6 +370,7 @@ async function copiado (r, pagina) {
 }
 
 module.exports = {
+  copiarProcesso,
   botoesDaBarra,
   configurar,
   abrirNavegador,

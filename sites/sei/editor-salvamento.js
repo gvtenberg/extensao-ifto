@@ -4,18 +4,11 @@
 // como na recuperação do documento 3384558 (destroy + montar). NUNCA salva: a pessoa clica em Salvar.
 (function (raiz) {
   if (raiz.ExtensaoIFTO && raiz.ExtensaoIFTO.editorSalvamento) return
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
+  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => typeof editor.getFullData === 'function')
   const estado = { editor: null, versaoModelo: -1, comentarios: '', vigiado: null }
 
-  async function acharEditor () {
-    const limite = Date.now() + 30000
-    while (Date.now() < limite) {
-      const infra = raiz.infraEditor
-      if (infra && infra.editor && infra.editor.model && typeof infra.editor.getFullData === 'function') return infra.editor
-      await esperar(300)
-    }
-    return null
-  }
 
   // Seções que a pessoa escreve (as de leitura, como título e número do processo, ficam as do SEI).
   const editaveis = editor => editor.model.document.getRoots()

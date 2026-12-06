@@ -164,7 +164,7 @@
   const mostrarDocumentosCnpj = () => {
     const semEscolha = !String(configuracoes.documentosCnpj || '').trim()
     avisoDocumentosCnpj.hidden = !semEscolha
-    const lista = semEscolha ? [] : regrasSicaf.documentosDoCnpj(configuracoes, regrasSicaf.UNIDADE_CGOC)
+    const lista = semEscolha ? [] : regrasSicaf.documentosDoCnpj(configuracoes, globalThis.ExtensaoIFTO.sei.UNIDADE_CGOC)
     for (const caixa of caixasCnpj) caixa.checked = lista.includes(caixa.dataset.documentoCnpj)
   }
   mostrarDocumentosCnpj()

@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** coded in v0.47.0 (awaiting manual tests T510–T515)
 - **Requested on:** 03/12/2026 · **Planned on:** 05/12/2026 (checked against 28 readable invoices and reviewed by an Opus agent the same day) · **Deadline or priority:** none given
 - **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups)
 
@@ -64,9 +64,9 @@ Code references: `comum/instrumento-cobranca.js` (`modeloDaNota` :331, `ROTULOS_
 
 ## 6. Stages
 
-- [ ] Stage 1 – Text and boleto cases: gross labels 1–3, the boleto model, the table test over every saved invoice (skipped without the files). Expected: the right ones unchanged (e.g. Volus Serviços 4.598,49, Volus Produtos 6.663,50, NFS 24 6.352,24, water 29.430,00, `00_NF_16866` 19.530,03, Corp Travel 4.455,65 / 3.259,44); new: phone 344,12 / 330,78, abastecimento 10.369,32 / 16.290,76, CIEE 782,10. Test: `npm test`.
-- [ ] Stage 2 – Position cases: 5971 → 1.708,00, energy → 158.468,19, added as rows to the same table test. Test: `npm test`.
-- [ ] Stage 3 – Warnings: `maiorValor` and the larger-value warning; net value and the ateste rule; normalised value in the summary; console lines. Test: `npm test` (the 3 accepted false alarms warn, no other invoice does; ateste with the net value = no warning), `npm run conferir`, manual tests in `TESTES-PENDENTES.md`.
+- [x] Stage 1 – Text and boleto cases: gross labels 1–3, the boleto model, the table test over every saved invoice (skipped without the files). Expected: the right ones unchanged (e.g. Volus Serviços 4.598,49, Volus Produtos 6.663,50, NFS 24 6.352,24, water 29.430,00, `00_NF_16866` 19.530,03, Corp Travel 4.455,65 / 3.259,44); new: phone 344,12 / 330,78, abastecimento 10.369,32 / 16.290,76, CIEE 782,10. Test: `npm test`.
+- [x] Stage 2 – Position cases: 5971 → 1.708,00, energy → 158.468,19, added as rows to the same table test. Test: `npm test`.
+- [x] Stage 3 – Warnings: `maiorValor` and the larger-value warning; net value and the ateste rule; normalised value in the summary; console lines. Test: `npm test` (the 3 accepted false alarms warn, no other invoice does; ateste with the net value = no warning), `npm run conferir`, manual tests in `TESTES-PENDENTES.md`.
 
 ## 7. Manual tests
 

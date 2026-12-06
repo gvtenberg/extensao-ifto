@@ -510,7 +510,7 @@ test('T181 T188 – estilo ★ num parágrafo com acentos continua ao abrir de n
 // Por último: recarrega a extensão (o fundo deste navegador deixa de existir).
 // No Chromium, depois de recarregar, runtime.sendMessage dá erro na hora (não devolve promessa rejeitada): v0.43.2,
 // pedirAoFundo pega esse erro também.
-test('T212 – extensão recarregada com o editor aberto: erro explicado, sem inglês', { skip: faltam(DESPACHO) }, async () => {
+test('T212 – extensão recarregada com o editor aberto: "⚠ Feche e abra o editor de novo.", sem inglês e sem clique', { skip: faltam(DESPACHO) }, async () => {
   await configurar(r, { salvamentoAutomatico: true })
   const p = await abrirEditor(DESPACHO, ID_DESPACHO)
   try {
@@ -519,13 +519,14 @@ test('T212 – extensão recarregada com o editor aberto: erro explicado, sem in
     await p.waitForTimeout(1500)
     await escrever(p, FRASE)
     await guardarAgora(p)
-    await esperar(p, async () => /erro/.test((await indicador(p))?.texto || ''), 60)
+    await esperar(p, async () => /Feche/.test((await indicador(p))?.texto || ''), 60)
     const ind = await indicador(p)
-    assert.strictEqual(ind && ind.texto, '⚠ Salvamento automático com erro (clique para ver)', comConsola(r, ind))
+    assert.strictEqual(ind && ind.texto, '⚠ Feche e abra o editor de novo.', comConsola(r, ind))
     let mensagem = ''
     p.once('dialog', d => { mensagem = d.message(); d.dismiss() })
-    await p.evaluate(() => document.querySelector('[data-extensao-ifto="copia"] > span').click())
-    await esperar(p, async () => Boolean(mensagem), 20)
-    assert.ok(/Feche esta janela do editor e abra de novo/.test(mensagem) && !/Could not|connection|context|invalidated|Error/i.test(mensagem), mensagem)
+    const cursor = await p.evaluate(() => { const t = document.querySelector('[data-extensao-ifto="copia"] > span'); t.click(); return t.style.cursor })
+    await p.waitForTimeout(500)
+    assert.strictEqual(mensagem, '', 'o clique abriu uma mensagem')
+    assert.strictEqual(cursor, '', 'o texto parece clicável')
   } finally { await p.close() }
 })

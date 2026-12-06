@@ -4,7 +4,7 @@
 async function preencherIc (remetente, recado) {
   if (!remetente.tab || !recado.plano) return { ok: false, erro: 'Pedido sem aba ou sem dados.' }
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
+  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
   const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (plano, arquivo) => globalThis.ExtensaoIFTO.icPagina.preencher(plano, arquivo), args: [recado.plano, recado.arquivo || null] })
   const resultado = execucao && execucao.result
   // v0.46.1 (usuário, 03/12/2026): sem resultado, mostra o motivo no console da página (o Firefox devolve o erro em
@@ -12,7 +12,7 @@ async function preencherIc (remetente, recado) {
   if (!resultado) {
     const erro = execucao && execucao.error
     const detalhe = erro ? String((erro && erro.message) || erro) : 'a página não devolveu resultado (recarregou ou fechou?)'
-    console.error('Extensão IFTO: preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
+    logFundo.erro('preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
     return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.', detalhe }
   }
   // v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a

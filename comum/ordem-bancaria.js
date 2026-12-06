@@ -2,6 +2,8 @@
 // da OB (texto como o pdf.js entrega), nome na árvore, OB repetida, documento em branco de mesma NF e quando
 // concluir o processo. Spec: docs/specs/ordens-bancarias.md (D3 a D15).
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
@@ -81,7 +83,7 @@
     const achado = /(\d+)\s*[ªºa°]?\s*PARCELA|PARCELA\s*(\d+)/i.exec(rotulo || '')
     return achado ? String(Number(achado[1] || achado[2])) : ''
   }
-  const ehOrdem = doc => String((doc && doc.rotulo) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().startsWith('ORDEM BANCARIA')
+  const ehOrdem = doc => semAcento((doc && doc.rotulo)).toUpperCase().startsWith('ORDEM BANCARIA')
 
   // D8: o documento é da mesma OB? Pela NF; sem NF, pela parcela, senão pelo número da OB.
   function mesmaOrdem (doc, dados) {
@@ -120,7 +122,9 @@
 
   // D7 a D11: decisão para uma OB. vazios: [{ doc, daUnidade }] na ordem da árvore (daUnidade de criadoPorEstaUnidade;
   // null = não deu para conferir: não é usado, para nunca pôr o PDF num documento de outra unidade).
-  // acao: 'naoEnviar' | 'anexar' (doc em branco) | 'criar'; perguntar: texto da pergunta do D11 (modo com confirmação).
+  // acao: 'naoEnviar' | 'anexar' (doc em branco) | 'criar'.
+  // v0.44.0 (spec ordens-bancarias-conclusao, D6): OB já no processo (com arquivo, mesma NF) = jaNoProcesso (número
+  // SEI) e docJaNoProcesso; a pessoa vê o documento e decide ("Incluir mesmo assim"). Antes: uma pergunta.
   function decidir ({ aberto, vazios = [], comArquivo = [] }, dados) {
     if (!aberto) return { acao: 'naoEnviar', motivo: 'O processo não está aberto nesta unidade.', avisos: [] }
     const avisos = []
@@ -132,24 +136,84 @@
       avisos.push(`Não consegui conferir qual unidade criou o documento vazio ${numeroSei(item.doc)}; por segurança, ele não será usado.`)
     }
     if (daUnidade.length > 1) avisos.push(`Há ${daUnidade.length} documentos vazios desta OB; usei o primeiro (${numeroSei(daUnidade[0].doc)}).`)
-    const referencia = dados && dados.nf ? `da NF ${dados.nf}` : `da OB ${obCurta(dados && dados.ob)}`
-    const perguntar = comArquivo.length ? `Já existe a Ordem Bancária ${referencia} com arquivo neste processo. Incluir mesmo assim?` : ''
-    if (daUnidade.length) return { acao: 'anexar', doc: daUnidade[0].doc, avisos, perguntar }
-    return { acao: 'criar', doc: null, avisos, perguntar }
+    const ja = comArquivo.length ? { jaNoProcesso: numeroSei(comArquivo[0]) || '?', docJaNoProcesso: comArquivo[0] } : { jaNoProcesso: '' }
+    if (daUnidade.length) return { acao: 'anexar', doc: daUnidade[0].doc, avisos, ...ja }
+    return { acao: 'criar', doc: null, avisos, ...ja }
   }
 
-  // D15: o processo só é concluído depois da última OB dele e se todas foram incluídas sem erro.
-  // paradas: [{ processo, ob, estado: 'pendente' | 'incluida' | 'erro' | 'pulada' }].
+  // v0.48.0 (spec ordens-bancarias-arrastar, A3 a A7): a OB do SIAFI arrastada para a árvore do processo aberto.
+  // processo: número do processo aberto; vazios e comArquivo: como em decidir; repetida: nota de semRepetidas ('' = não).
+  // Devolve a linha da lista: tipo, nome na árvore, acao ('anexar' no documento vazio | 'criar'), fora (desmarcada) e a nota.
+  const referenciaDaOb = dados => dados.nf ? `NF ${dados.nf}` : `OB ${obCurta(dados.ob)}`
+  function linhaArrastada ({ dados, processo = '', vazios = [], comArquivo = [], repetida = '' }) {
+    const notas = []
+    if (repetida) notas.push(repetida)
+    const outro = Boolean(dados.processo) && Boolean(processo) && !String(processo).includes(dados.processo)
+    if (outro) notas.push(`Esta OB é do processo ${dados.processo}.`)
+    // OB de outro processo: o documento vazio deste processo não é dela; vai como documento novo (se a pessoa marcar).
+    const decisao = outro ? { acao: 'criar', doc: null, avisos: [], jaNoProcesso: '' } : decidir({ aberto: true, vazios, comArquivo }, dados)
+    if (decisao.jaNoProcesso) notas.push(`Já existe a Ordem Bancária da ${referenciaDaOb(dados)} com arquivo neste processo.`)
+    return {
+      tipo: TIPO,
+      nomeArvore: nomeNaArvore(dados),
+      acao: decisao.acao,
+      doc: decisao.doc,
+      vaiPara: decisao.acao === 'anexar' ? `Vai para o documento vazio ${numeroSei(decisao.doc)}.` : '',
+      avisos: decisao.avisos,
+      fora: notas.length > 0,
+      nota: notas.join(' '),
+      processoOutro: outro ? dados.processo : ''
+    }
+  }
+
+  // v0.48.0 (A8): PDF de OB solto num documento em branco aberto: avisa se o processo ou a NF não combina. '' = nada a avisar.
+  function avisoDoVazio ({ dados, processo = '', rotulo = '' }) {
+    if (!dados) return ''
+    if (dados.processo && processo && !String(processo).includes(dados.processo)) return `Esta OB é do processo ${dados.processo}, não deste.`
+    if (!ehOrdem({ rotulo })) return 'Este PDF é uma Ordem Bancária, mas o documento em branco não é desse tipo.'
+    if (!mesmaOrdem({ rotulo }, dados)) return `Esta OB é da ${referenciaDaOb(dados)}, que não combina com o nome do documento em branco.`
+    return ''
+  }
+
+  // v0.44.0 (spec ordens-bancarias-conclusao, D2): OB pulada ou com erro não impede concluir; vira uma nota (a pessoa
+  // decide). Basta uma OB do processo incluída ou já no processo (D6); sem nenhuma, não conclui (D10).
+  // paradas: [{ processo, ob, estado: 'pendente' | 'incluida' | 'jaNoProcesso' | 'erro' | 'pulada' | 'naoEnviada' }].
+  const FEITA = ['incluida', 'jaNoProcesso']
   function podeConcluir (paradas, processo) {
     const doProcesso = (paradas || []).filter(parada => parada.processo === processo)
-    const faltam = doProcesso.filter(parada => parada.estado !== 'incluida')
-    return { pode: doProcesso.length > 0 && !faltam.length, faltam: faltam.map(parada => obCurta(parada.ob)) }
+    const faltam = doProcesso.filter(parada => !FEITA.includes(parada.estado))
+    return { pode: doProcesso.some(parada => FEITA.includes(parada.estado)), faltam: faltam.map(parada => obCurta(parada.ob)) }
   }
-  // Texto do botão quando ainda falta OB: "Falta incluir a OB 670 neste processo".
-  function textoFalta (faltam) {
+  // D2: "A OB 627 deste processo não foi incluída."
+  function textoNaoIncluidas (faltam) {
     if (!faltam || !faltam.length) return ''
-    if (faltam.length === 1) return `Falta incluir a OB ${faltam[0]} neste processo`
-    return `Falta incluir as OBs ${faltam.slice(0, -1).join(', ')} e ${faltam[faltam.length - 1]} neste processo`
+    if (faltam.length === 1) return `A OB ${faltam[0]} deste processo não foi incluída.`
+    return `As OBs ${faltam.slice(0, -1).join(', ')} e ${faltam[faltam.length - 1]} deste processo não foram incluídas.`
+  }
+
+  // D2: as OBs do mesmo processo ficam juntas, no lugar do primeiro arquivo do processo; o resto fica onde está.
+  function agruparPorProcesso (itens) {
+    const ordem = []
+    const grupos = new Map()
+    for (const item of itens || []) {
+      const chave = item.dados && item.dados.processo ? item.dados.processo : Symbol('sem processo')
+      if (!grupos.has(chave)) { grupos.set(chave, []); ordem.push(chave) }
+      grupos.get(chave).push(item)
+    }
+    return ordem.flatMap(chave => grupos.get(chave))
+  }
+  // D2: só a última parada de cada processo oferece "Concluir".
+  const ultimaDoProcesso = (itens, posicao) => !(itens || []).some((outro, i) => i > posicao && ehParada(outro) && outro.dados.processo === itens[posicao].dados.processo)
+
+  // D1 a D6: botões do meio e da direita de uma parada (a esquerda é sempre "Anterior").
+  // situacao: 'conferindo' | 'naoAbriu' | 'fechado' | 'incluir' | 'incluida' | 'jaNoProcesso'.
+  function botoesDaParada ({ situacao, ultimaDoProcesso, ultimaDaLista, concluido }) {
+    const direita = { texto: ultimaDaLista ? 'Ver o resumo' : 'Próximo', acao: 'seguir' }
+    let meio = null
+    if (situacao === 'fechado') meio = { texto: 'Reabrir e incluir', acao: 'reabrir' }
+    else if (situacao === 'incluir') meio = { texto: 'Incluir', acao: 'incluir' }
+    else if (FEITA.includes(situacao) && ultimaDoProcesso && !concluido) meio = { texto: ultimaDaLista ? 'Concluir e ver o resumo' : 'Concluir e próximo', acao: 'concluir' }
+    return { meio, direita }
   }
 
   // D13: paradas = OBs lidas com processo. Próxima (passo 1) ou anterior (-1) a partir de posicao; -1 se não houver.
@@ -166,11 +230,11 @@
     const quem = item.dados && item.dados.ob ? `OB ${obCurta(item.dados.ob)}` : item.arquivo
     if (item.erro) return { quem, situacao: 'Não enviada', nota: item.erro }
     if (item.fora) return { quem, situacao: 'Não enviada', nota: 'Desmarcada na lista' }
-    const textos = { incluida: item.resultado || 'Incluída', erro: 'Não enviada', naoEnviada: 'Não enviada', pulada: 'Pulada', pendente: 'Ainda não conferida' }
-    const motivo = ['erro', 'naoEnviada'].includes(item.estado) ? item.resultado : ''
+    const textos = { incluida: item.resultado || 'Incluída', jaNoProcesso: 'Já estava no processo', erro: 'Não enviada', naoEnviada: 'Não enviada', pulada: 'Pulada', pendente: 'Ainda não conferida' }
+    const motivo = ['erro', 'naoEnviada', 'jaNoProcesso'].includes(item.estado) ? item.resultado : ''
     return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, ehOrdemBancaria, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, soNumeros, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, podeConcluir, textoFalta }
+  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

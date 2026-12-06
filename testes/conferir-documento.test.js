@@ -27,11 +27,6 @@ const linha = num => '<div><p class="IFTO_padrao_Alin_Esquerda_sem_espa&ccedil;o
 const referencia = num => '<table><tbody><tr><td><strong>Refer&ecirc;ncia:</strong> Processo n&ordm; ' + num + '</td><td>SEI nº 3384977</td></tr></tbody></table>'
 const secoes = (num, ref) => [{ nome: 's1', html: cabecalho, editavel: false }, { nome: 's2', html: linha(num), editavel: true }, { nome: 's3', html: '<p>Cita o processo nº 99999.999999/2020-99.</p>', editavel: true }, { nome: 's4', html: referencia(ref), editavel: false }]
 
-test('v0.26.2: texto do HTML sem tags, entidades e caracteres invisíveis', () => {
-  assert.equal(c.textoDoHtml('<p>Processo n&ordm;:&nbsp;<b>1</b>​</p>'), 'Processo nº: 1')
-  assert.equal(c.textoDoHtml('Refer&ecirc;ncia &Ccedil;&atilde;o'), 'Referência Ção')
-})
-
 test('v0.26.2: número do processo certo e errado', () => {
   assert.deepEqual(c.conferirProcesso(secoes('23236.018761/2026-05', '23236.018761/2026-05')), { certo: true, processo: '23236.018761/2026-05', escrito: '23236.018761/2026-05', secao: 's2', editavel: true, link: false })
   const errado = c.conferirProcesso(secoes('23236.000001/2025-11', '23236.018761/2026-05'))

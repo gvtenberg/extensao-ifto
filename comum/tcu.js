@@ -37,7 +37,7 @@
   // Mesmo nome que o site dá ao arquivo baixado: ConsultaConsolidada_<CNPJ>_<d-m-aaaa>.pdf
   const nomeDoArquivo = (cnpj, agora = new Date()) => `ConsultaConsolidada_${soDigitos(cnpj)}_${agora.getDate()}-${agora.getMonth() + 1}-${agora.getFullYear()}.pdf`
 
-  const api = { SITE_TCU, ORIGENS_TCU, enderecoCertidao, CABECALHOS_PDF, LIMITE_TCU_MS, lerResultado, nomeDoArquivo }
+  const api = { ORIGENS_TCU, enderecoCertidao, CABECALHOS_PDF, LIMITE_TCU_MS, lerResultado, nomeDoArquivo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { tcu: api })
 })(globalThis)

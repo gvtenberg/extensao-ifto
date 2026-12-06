@@ -33,6 +33,7 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Documento externo já preenchido
 - Dados do processo
 - Arrastar arquivos para o processo
+- Conferir os documentos incluídos (Anterior/Próximo)
 - Senha reconhecida pelo navegador
 - Conferir o documento antes de assinar
 - Nome inteiro na árvore
@@ -50,6 +51,7 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Instrumento de Cobrança (CGOC, opcional)
 - CNPJ selecionado (qualquer unidade)
 - Folha de Encaminhamento (CGOC)
+- Nota de empenho como referência no pagamento (CGOC): [detalhes](docs/manual/nota-de-empenho.md)
 - Ordens Bancárias (Execução Financeira, CEF)
 - Peças do Compras IFTO (CCL)
 - Tabelas no editor do SEI (todas as unidades)
@@ -148,6 +150,7 @@ Para agilizar a análise de um erro, informe:
 - a versão da extensão (aparece na janela aberta pelo ícone da extensão);
 - o navegador utilizado (Firefox, Chrome ou Edge);
 - a página do SEI em que o erro ocorreu e o que estava sendo feito;
+- se puder, o diagnóstico: em Configurações › Avançado, ligue "Mostrar botão Copiar diagnóstico", repita o que deu erro, clique no ícone da extensão e em "Copiar diagnóstico", e cole na mensagem;
 - a mensagem exibida, se houver.
 
 Não envie senhas nem informações sigilosas de processos.

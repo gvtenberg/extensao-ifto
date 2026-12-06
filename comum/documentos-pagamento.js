@@ -1,15 +1,10 @@
 // v0.7.0: documentos do pagamento (spec documentos-pagamento): Sicaf, Consulta e Anexo em branco, para a CGOC.
 (function (raiz) {
   // v0.9.2: a leitura da árvore do processo é a mesma da lista de assinaturas (comum/sei.js).
-  const { lerArvore, ligadaNaUnidade } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
-  const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
+  const { lerArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Ordem em que os documentos externos são incluídos (nomes da lista "Tipo do Documento" do SEI).
   const TIPOS = Object.freeze(['Sicaf', 'Consulta', 'Anexo'])
 
-  // "automatica": só na CGOC; "sempre": qualquer unidade; "desligada": nunca.
-  function funcaoLigada (opcao, unidade) {
-    return ligadaNaUnidade(opcao, unidade, UNIDADE_CGOC)
-  }
 
   // "Sicaf (3600001)", "Sicaf 12 (3600001)": o rótulo começa com o nome do tipo.
   function ehDoTipo (rotulo, tipo) {
@@ -89,7 +84,7 @@
   const numeroObrigatorio = html => /<label[^>]*id="lblNumero"[^>]*class="[^"]*infraLabelObrigatorio/i.test(html || '') ||
     /<label[^>]*class="[^"]*infraLabelObrigatorio[^"]*"[^>]*id="lblNumero"/i.test(html || '')
 
-  const api = { UNIDADE_CGOC, TIPOS, funcaoLigada, lerArvore, ehDoTipo, documentosEmBranco, acharOpcao, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
+  const api = { TIPOS, lerArvore, documentosEmBranco, acharOpcao, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentosPagamento: api })
 })(globalThis)

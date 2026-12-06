@@ -5,7 +5,7 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "test": "node --test \"testes/**/*.test.js\"",
-    "conferir": "web-ext lint --self-hosted --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md",
+    "conferir": "node scripts/conferir-api.js && node scripts/conferir-registro.js && web-ext lint --self-hosted --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md",
     "rodar": "web-ext run --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\"",
     "rodar-sei": "web-ext run --firefox-profile ferramentas-de-teste/perfil-firefox-teste --profile-create-if-missing --keep-profile-changes --start-url https://sei.ifto.edu.br/sei/ --pref signon.rememberSignons=true --pref extensions.webextensions.keepStorageOnUninstall=true --pref extensions.webextensions.keepUuidOnUninstall=true --pref spellchecker.dictionary=pt-BR --pref spellchecker.dictionary_path=/usr/share/hunspell --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" --watch-ignored \"ferramentas-de-teste/**\" \"docs/**\" \"testes/**\" \".git/**\"",
     "conferir-mapa": "node scripts/conferir-mapa.js",
@@ -13,7 +13,7 @@
     "empacotar-chrome": "node scripts/empacotar-chrome.js",
     "empacotar": "web-ext build --overwrite-dest --ignore-files \"testes/**\" \"docs/**\" \"ferramentas-de-teste/**\" \".github/**\" \"scripts/**\" package.json package-lock.json AGENTS.md CLAUDE.md CONTRIBUTING.md TESTES-PENDENTES.md",
     "conferir-cores": "node scripts/conferir-cores.js --rigoroso",
-    "testar-navegador": "node --test --test-concurrency=4 --test-reporter=./testes/navegador/relatorio.js \"testes/navegador/**/*.navegador.js\"",
+    "testar-navegador": "node scripts/testar-navegador.js",
     "conferir-cartoes": "node scripts/conferir-cartoes.js"
   },
   "devDependencies": {

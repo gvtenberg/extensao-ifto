@@ -30,29 +30,15 @@
 
   const { doisDigitos } = regrasSei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   const dataCurta = data => doisDigitos(data.dia) + '/' + doisDigitos(data.mes) + '/' + data.ano
-  const dataPorExtenso = hoje => hoje.getDate() + ' de ' + MESES[hoje.getMonth()] + ' de ' + hoje.getFullYear()
 
   // ---- v0.26.9 (spec conferir-documento, etapa 8): conferir a data de todo documento ainda não assinado ----
   // Data do documento: a linha "Cidade, D de mês de AAAA." (no alto ou no fim do corpo, onde o setor a pôs) ou
   // o fim do título ("PORTARIA … nº 1/2026, de 18 de novembro de 2026", "EDITAL Nº 75/2026…, DE 18 DE …").
   // Datas citadas no corpo (leis, portarias) nunca entram.
-  const ACENTOS = { acute: '\u0301', grave: '\u0300', tilde: '\u0303', circ: '\u0302', uml: '\u0308', cedil: '\u0327' }
-  const ENTIDADES = { nbsp: ' ', ordm: 'º', deg: '°', amp: '&', quot: '"', apos: "'", ordf: 'ª' }
-  function textoDoParagrafo (html) {
-    return String(html || '')
-      // v0.26.11 (etapa 7): blocos de estilo escondidos (espaçamento, numeração, MINUTA) não são texto.
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<br\s*\/?>/gi, ' ')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
-      .replace(/&([a-z])(acute|grave|tilde|circ|uml|cedil);/gi, (_, letra, acento) => letra + ACENTOS[acento])
-      .replace(/&([a-z]+);/gi, (tudo, nome) => nome in ENTIDADES ? ENTIDADES[nome] : tudo)
-      .normalize('NFC')
-      .replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-  }
+  // v0.43.3 (spec juntar-texto-do-html): blocos de estilo escondidos (espaçamento, numeração, MINUTA) não são
+  // texto; tudo em comum/ajudas.js (antes, uma cópia dos códigos aqui).
+  const textoDoParagrafo = html => (typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html)
+
   const DATA_NO_TEXTO = '(\\d{1,2})\\s*(º|°|o)?\\s+de\\s+(' + MESES.join('|') + ')\\s+de\\s+(\\d{4})'
   const LINHA_DA_CIDADE = new RegExp("^[A-Za-zÀ-ÿ'’ .-]{2,40},\\s*" + DATA_NO_TEXTO + '\\s*(\\.?)$', 'i')
   const FIM_DO_TITULO = new RegExp('\\bn\\s*[º°o]\\.?\\s*\\S.*\\bde\\s+' + DATA_NO_TEXTO + '\\s*\\.?$', 'i')
@@ -165,7 +151,7 @@
     return null
   }
 
-  const api = { ehOficioOuPortaria, ehLinhaDaData, acharData, dataPassou, dataCurta, dataPorExtenso, textoDoParagrafo, datasDoDocumento, dataEscrita, conferirData, fraseAntesDeAssinar, corrigirData }
+  const api = { ehOficioOuPortaria, ehLinhaDaData, acharData, dataPassou, dataCurta, textoDoParagrafo, datasDoDocumento, conferirData, fraseAntesDeAssinar, corrigirData }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { dataDocumento: api })
 })(globalThis)

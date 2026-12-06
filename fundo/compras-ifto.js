@@ -8,7 +8,7 @@ async function porPonte (idDaAba) {
   // v0.39.0: só com a permissão do próprio Compras IFTO (não basta "todos os sites", da impressão).
   if (!(await globalThis.ExtensaoIFTO.impressao.temAcessoProprio(navegador, compras.ORIGENS_COMPRAS, 'comprasIfto'))) return
   try {
-    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/compras-ifto.js', 'sites/compras-ifto/ponte.js'] })
+    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/compras-ifto.js', 'sites/compras-ifto/ponte.js'] })
   } catch (erro) {
     // Sem permissão ou aba fechada: nada a fazer.
   }
@@ -22,7 +22,7 @@ if (navegador.permissions && navegador.permissions.onAdded) {
       const abas = await navegador.tabs.query({ url: compras.ORIGENS_COMPRAS })
       for (const aba of abas) porPonte(aba.id)
     } catch (erro) {
-      console.warn('[extensão IFTO] Não consegui preparar as abas do Compras IFTO:', erro.message)
+      logFundo.erro('Compras IFTO: não consegui preparar as abas:', erro.message)
     }
   })
 }
@@ -80,12 +80,14 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (resultado) concluirEditor(resultado, resultado.ok)
   } catch (erro) {
     // Página recarregada no meio do Salvar (editor antigo): o próximo "complete" conclui.
+    logFundo('Compras: a página do editor recarregou no meio do Salvar:', erro && erro.message)
   }
 })
 // Fecha a janela do editor só quando deu certo (com erro, a pessoa vê o editor e termina à mão).
 async function concluirEditor (resultado, fecharJanela) {
   const tarefa = await lerTarefaDoEditor()
   if (!tarefa) return
+  logFundo(resultado.ok ? 'Compras: texto escrito e salvo no editor' : 'Compras: o editor não terminou:', resultado.salvou || '', resultado.erro || '')
   await navegador.storage.local.remove(CHAVE_EDITOR)
   if (fecharJanela) { try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ } }
   await entregar(tarefa.idAbaSei, { tipo: 'comprasResultado', idDocumento: tarefa.idDocumento, resultado })
@@ -100,6 +102,6 @@ async function cancelarEditor () {
     await navegador.storage.local.remove(CHAVE_EDITOR)
     try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ }
   }
-  console.log('Extensão IFTO: Compras: preenchimento do editor cancelado pela pessoa.')
+  logFundo('Compras: preenchimento do editor cancelado pela pessoa.')
   return { ok: true }
 }

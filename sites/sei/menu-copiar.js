@@ -3,6 +3,7 @@
 // clique, na opção certa, não funciona) e fecha devagar. Aqui a extensão faz a cópia: todo clique copia (o
 // último vale), o menu fecha 1 segundo depois do último clique, e Esc ou um clique fora fecham na hora.
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('menu copiar') // v0.49.0 (spec mensagens-console, etapa 3)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const opcoes = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
   if (!opcoes.menuCopiar) return
@@ -30,7 +31,7 @@
     document.addEventListener('copy', ouvir)
     try { document.execCommand('copy') } catch (erro) { copiou = false }
     document.removeEventListener('copy', ouvir)
-    if (!copiou && navigator.clipboard) navigator.clipboard.writeText(texto).catch(() => {})
+    if (!copiou && navigator.clipboard) navigator.clipboard.writeText(texto).catch(erro => log.erro('o navegador não deixou copiar:', erro && erro.message))
   }
 
   // Mesma mensagem e mesmo lugar do SEI ("Texto copiado." ao lado da opção clicada).
@@ -56,6 +57,7 @@
     if (!opcao) return
     evento.preventDefault()
     evento.stopImmediatePropagation()
+    log('opção', opcao.getAttribute('tipo') || 'texto', 'copiada.')
     copiar(opcao.getAttribute('data-clipboard-text'))
     avisar(opcao)
     clearTimeout(fechamento)

@@ -144,24 +144,48 @@ test('decisão: usa o primeiro em branco da unidade, avisa os de outra unidade e
   assert.match(duas.avisos[0], /usei o primeiro \(11\)/)
   const jaTem = ob.decidir({ aberto: true, vazios: [], comArquivo: [doc('3', '13')] }, dados)
   assert.equal(jaTem.acao, 'criar')
-  assert.equal(jaTem.perguntar, 'Já existe a Ordem Bancária da NF 1301 com arquivo neste processo. Incluir mesmo assim?')
-  assert.equal(ob.decidir({ aberto: true }, dados).perguntar, '')
+  // v0.44.0 (D6): sem pergunta; o número SEI do documento que já está no processo.
+  assert.equal(jaTem.jaNoProcesso, '13')
+  assert.equal(jaTem.docJaNoProcesso.id, '3')
+  assert.equal(ob.decidir({ aberto: true }, dados).jaNoProcesso, '')
 })
 
-test('concluir só depois da última OB do processo, todas incluídas (D15)', () => {
+test('concluir: OB não incluída vira nota, não impede; sem nenhuma feita, não conclui (v0.44.0, D2, D10)', () => {
   const P = '23236.019425/2022-48'
   const paradas = [
     { processo: P, ob: '2026OB000627', estado: 'incluida' },
-    { processo: P, ob: '2026OB000670', estado: 'pendente' },
-    { processo: 'outro', ob: '2026OB000630', estado: 'incluida' }
+    { processo: P, ob: '2026OB000670', estado: 'pulada' },
+    { processo: 'outro', ob: '2026OB000630', estado: 'jaNoProcesso' },
+    { processo: 'nada', ob: '2026OB000631', estado: 'erro' }
   ]
-  assert.deepEqual(ob.podeConcluir(paradas, P), { pode: false, faltam: ['670'] })
-  assert.equal(ob.textoFalta(['670']), 'Falta incluir a OB 670 neste processo')
-  assert.equal(ob.textoFalta(['670', '671', '672']), 'Falta incluir as OBs 670, 671 e 672 neste processo')
+  assert.deepEqual(ob.podeConcluir(paradas, P), { pode: true, faltam: ['670'] })
+  assert.equal(ob.textoNaoIncluidas(['670']), 'A OB 670 deste processo não foi incluída.')
+  assert.equal(ob.textoNaoIncluidas(['670', '671', '672']), 'As OBs 670, 671 e 672 deste processo não foram incluídas.')
   assert.deepEqual(ob.podeConcluir(paradas, 'outro'), { pode: true, faltam: [] })
-  paradas[1].estado = 'erro'
-  assert.equal(ob.podeConcluir(paradas, P).pode, false)
+  assert.equal(ob.podeConcluir(paradas, 'nada').pode, false)
   assert.equal(ob.podeConcluir(paradas, 'nenhum').pode, false)
+})
+
+test('OBs do mesmo processo juntas, no lugar do primeiro arquivo; só a última do processo conclui (v0.44.0, D2)', () => {
+  const item = (processo, ob) => ({ dados: processo ? { processo, ob } : null, erro: processo ? '' : 'não é OB', arquivo: ob })
+  const itens = ob.agruparPorProcesso([item('A', '1'), item('B', '2'), item(null, 'x'), item('A', '3'), item('B', '4')])
+  assert.deepEqual(itens.map(i => i.arquivo), ['1', '3', '2', '4', 'x'])
+  assert.equal(ob.ultimaDoProcesso(itens, 0), false)
+  assert.equal(ob.ultimaDoProcesso(itens, 1), true)
+  assert.equal(ob.ultimaDoProcesso(itens, 3), true)
+})
+
+test('botões da parada: reabrir, incluir, concluir só na última do processo, resumo no fim (v0.44.0, D1 a D6)', () => {
+  const b = estado => ob.botoesDaParada({ ultimaDoProcesso: true, ultimaDaLista: false, concluido: false, ...estado })
+  assert.deepEqual(b({ situacao: 'fechado' }).meio, { texto: 'Reabrir e incluir', acao: 'reabrir' })
+  assert.deepEqual(b({ situacao: 'incluir' }).meio, { texto: 'Incluir', acao: 'incluir' })
+  assert.deepEqual(b({ situacao: 'incluida' }).meio, { texto: 'Concluir e próximo', acao: 'concluir' })
+  assert.deepEqual(b({ situacao: 'jaNoProcesso', ultimaDaLista: true }).meio, { texto: 'Concluir e ver o resumo', acao: 'concluir' })
+  assert.equal(b({ situacao: 'incluida', ultimaDoProcesso: false }).meio, null)
+  assert.equal(b({ situacao: 'incluida', concluido: true }).meio, null)
+  assert.equal(b({ situacao: 'naoAbriu' }).meio, null)
+  assert.equal(b({ situacao: 'incluir' }).direita.texto, 'Próximo')
+  assert.equal(b({ situacao: 'incluir', ultimaDaLista: true }).direita.texto, 'Ver o resumo')
 })
 
 test('PDFs de exemplo do SIAFI: processo, OB e nome na árvore (se existirem no computador)', async () => {
@@ -221,4 +245,60 @@ test('revisão: nome comprido perde letras da empresa, nunca a NF', () => {
   const nome = ob.nomeNaArvore({ favorecido: 'COMERCIAL DE ALIMENTOS E DISTRIBUIDORA DE PRODUTOS LTDA', nf: '123456' })
   assert.ok(nome.length <= 50)
   assert.match(nome, / - NF 123456$/)
+})
+
+// v0.48.0 (spec ordens-bancarias-arrastar, etapa 1): OB arrastada para a árvore.
+test('arrastar: OB da NF com documento vazio da unidade vai para ele; sem vazio, documento novo (A3, A4)', () => {
+  const dados = ob.lerOrdemBancaria(PDF_NF)
+  const c = ob.candidatos(arvore(true), dados)
+  const linha = ob.linhaArrastada({ dados, processo: dados.processo, vazios: c.vazios.map(doc => ({ doc, daUnidade: true })), comArquivo: c.comArquivo })
+  assert.equal(linha.tipo, 'Ordem Bancária')
+  assert.equal(linha.nomeArvore, 'C M S MATOS - NF 1299')
+  assert.equal(linha.acao, 'anexar')
+  assert.equal(linha.doc.id, '2')
+  assert.match(linha.vaiPara, /^Vai para o documento vazio \d+\.$/)
+  assert.equal(linha.fora, false)
+  const nova = ob.linhaArrastada({ dados, processo: dados.processo })
+  assert.equal(nova.acao, 'criar')
+  assert.equal(nova.vaiPara, '')
+  assert.equal(nova.fora, false)
+})
+
+test('arrastar: vazio de outra unidade = documento novo com aviso; vazio não conferido não é usado (A4)', () => {
+  const dados = ob.lerOrdemBancaria(PDF_NF)
+  const c = ob.candidatos(arvore(true), dados)
+  const linha = ob.linhaArrastada({ dados, processo: dados.processo, vazios: c.vazios.map(doc => ({ doc, daUnidade: false })) })
+  assert.equal(linha.acao, 'criar')
+  assert.match(linha.avisos[0], /criado por outra unidade; vou criar um novo/)
+  assert.equal(ob.linhaArrastada({ dados, processo: dados.processo, vazios: c.vazios.map(doc => ({ doc, daUnidade: null })) }).acao, 'criar')
+})
+
+test('arrastar: OB de outro processo, já com arquivo e repetida ficam desmarcadas com o motivo (A5 a A7)', () => {
+  const dados = ob.lerOrdemBancaria(PDF_NF)
+  const outro = ob.linhaArrastada({ dados, processo: '23236.000001/2026-11' })
+  assert.equal(outro.fora, true)
+  assert.equal(outro.acao, 'criar')
+  assert.equal(outro.processoOutro, '23236.019425/2022-48')
+  assert.equal(outro.nota, 'Esta OB é do processo 23236.019425/2022-48.')
+  const doProcesso = ob.candidatos(arvore(true), { nf: '1298' })
+  const ja = ob.linhaArrastada({ dados: { ...dados, nf: '1298' }, processo: dados.processo, vazios: [], comArquivo: doProcesso.comArquivo })
+  assert.equal(ja.fora, true)
+  assert.equal(ja.nota, 'Já existe a Ordem Bancária da NF 1298 com arquivo neste processo.')
+  const repetidas = ob.semRepetidas([{ arquivo: 'a.pdf', dados }, { arquivo: 'b.pdf', dados }])
+  const copia = ob.linhaArrastada({ dados, processo: dados.processo, repetida: repetidas[1].nota })
+  assert.equal(copia.fora, true)
+  assert.match(copia.nota, /Mesma OB do arquivo "a.pdf"/)
+  assert.equal(repetidas[0].fora, undefined)
+  // sem NF: a referência é a OB
+  assert.match(ob.linhaArrastada({ dados: { ...dados, nf: '' }, processo: dados.processo, comArquivo: [{ rotulo: 'x (1)' }] }).nota, /da OB 627 com arquivo/)
+})
+
+test('arrastar: PDF de OB solto num documento em branco avisa processo ou NF diferente (A8)', () => {
+  const dados = ob.lerOrdemBancaria(PDF_NF)
+  const aviso = rotulo => ob.avisoDoVazio({ dados, processo: dados.processo, rotulo })
+  assert.equal(aviso('Ordem Bancária C M S MATOS - NF 1299 (3400572)'), '')
+  assert.match(aviso('Ordem Bancária C M S MATOS - NF 1300 (3400572)'), /Esta OB é da NF 1299/)
+  assert.match(aviso('Anexo (3400572)'), /não é desse tipo/)
+  assert.match(ob.avisoDoVazio({ dados, processo: '23236.000001/2026-11', rotulo: 'Ordem Bancária NF 1299 (1)' }), /do processo 23236.019425\/2022-48, não deste/)
+  assert.equal(ob.avisoDoVazio({ dados: null, processo: 'x', rotulo: 'x' }), '')
 })

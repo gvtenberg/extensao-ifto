@@ -7,6 +7,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 **Geral (todas as unidades)**
 
 - **Preencher documento novo** (ligada de início): data de hoje, formato e nível de acesso ao incluir um documento externo (os valores ficam em Documentos do SEI).
+- **Título vertical no editor do Compras** (ligado de início): mostra o botão "Título vertical" no editor de documentos do Compras.gov.br. Funciona depois de permitir o acesso ao Compras.gov.br (grupo SICAF e Simples). Recarregue a página depois de mudar.
 - **Imprimir em paisagem** (ligada de início): libera Retrato/Paisagem ao imprimir nos sites do sistema.gov.br (contratos, atas e compras). O botão **Liberar em todos os sites** pede ao navegador a permissão para fazer o mesmo em qualquer site (a extensão só muda o tamanho do papel da impressão; não lê nem guarda nada das páginas).
 - **Navegador reconhece o campo de senha** (ligada de início): faz o navegador voltar a oferecer a senha guardada no SEI.
 - **Desativar a extensão no SEI** / **Ativar de novo:** desliga (ou liga de novo) todas as funções da extensão no SEI, por exemplo depois do aviso de versão nova do SEI.
@@ -25,6 +26,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 - **Editor do SEI:** tabelas inteiras ao recortar e colar, margens da tabela, números longos nos itens de edital, **Todos os estilos em todos os documentos** (ligada de início), **Salvamento automático** e os botões **Copiar conteúdo** / **Colar conteúdo** (desligados de início).
 - **Documento externo novo:** nível de acesso (Público, ou Restrito com a hipótese legal), formato (Nato-digital, ou Digitalizado com o tipo de conferência).
 - **Ao escolher o arquivo:** regras próprias para o tipo (uma por linha, como "SICAF = Sicaf"), tipo padrão, Nome na Árvore com o nome do arquivo e troca do "#" por "_" (as duas últimas ligadas de início). O tipo só é escolhido se você ainda não escolheu um.
+- **Conferir os documentos incluídos** (ligada de início): depois de incluir dois ou mais documentos de uma vez, abre uma janela com "Anterior" e "Próximo" para ver cada um. Desligada, só o primeiro é aberto.
 - **Arrastar arquivos para o processo** (ligada de início) e **Usar a data do arquivo** (desligada de início: o documento fica com a data de hoje).
 
 **Minhas unidades**
@@ -49,3 +51,7 @@ Cada função abaixo tem três opções: **Automática** (liga só na unidade in
 - **PDF no Firefox como no Chrome:** quatro ajustes no Firefox para o PDF anexado no SEI aparecer na página sem ser salvo e o link de baixar perguntar o nome e a pasta, sem abrir outra aba.
 - **Só a senha do SEI na assinatura (Firefox):** o Firefox passa a oferecer no SEI só a senha do SEI, e não as do SUAP, Moodle etc.
 - **PDF grande demais para o SEI** (limite de 10 MB): dois sites para diminuir o PDF: ilovepdf.com (mais rápido) e pdf24.org (diminui mais).
+
+**Avançado**
+
+- **Mostrar botão Copiar diagnóstico** (desligada de início): a janela do ícone da extensão ganha "Copiar diagnóstico" (copia o que a extensão fez por último, com a versão e o navegador, para enviar a quem cuida dela) e "Apagar diagnóstico".

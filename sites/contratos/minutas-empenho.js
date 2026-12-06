@@ -17,12 +17,12 @@
   const { criar, abrirQuadro, pesquisar, destacar, esperar } = quadroContratos
   const q = abrirQuadro('minutas-empenho', async () => {
     await navegador.storage.local.remove(['icProcessoPendente'])
-    navegador.runtime.sendMessage({ tipo: 'icCancelar' }).catch(() => null)
+    globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
     console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.')
   }, 'Minutas de empenho')
   const { mostrar, aviso } = q
   const parado = () => q.parado
-  const log = (...partes) => console.log('Extensão IFTO: minutas de empenho:', ...partes)
+  const log = globalThis.ExtensaoIFTO.registro.criar('minutas de empenho') // v0.44.0 (spec mensagens-console)
 
   function renovarPendente (mudanca) { return regras.renovarPendente(navegador, mudanca) } // v0.43.2: versão comum
   async function voltarALista (mudanca = {}) {

@@ -1,0 +1,51 @@
+// v0.44.0 (regra do usuário, 05/12/2026): os padrões do código são conferidos aqui, não pela memória de quem programa.
+// 1) Passos que já têm ajuda comum só podem aparecer no arquivo dela (lista em docs/arquitetura/ajudas.md).
+// 2) Nenhum arquivo de código passa de 800 linhas (exceções só com a spec que o divide).
+// Ajuda comum nova: uma linha em docs/arquitetura/ajudas.md e, aqui, a linha "padrão → só neste arquivo".
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const RAIZ = path.join(__dirname, '..')
+const PASTAS = ['comum', 'sites', 'fundo', 'configuracoes', 'janela']
+function arquivos (pasta) {
+  return fs.readdirSync(path.join(RAIZ, pasta), { withFileTypes: true }).flatMap(item => {
+    const rel = pasta + '/' + item.name
+    if (item.isDirectory()) return arquivos(rel)
+    return item.name.endsWith('.js') ? [rel] : []
+  })
+}
+const CODIGO = PASTAS.flatMap(arquivos)
+const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
+
+const SO_AQUI = [
+  { padrao: /lerNotaEmpenho\(/, onde: ['comum/nota-empenho.js', 'sites/sei/nota-empenho-arvore.js'], use: 'notaEmpenhoArvore.procurar (sites/sei/nota-empenho-arvore.js) ou notaEmpenho.lerNotaEmpenho (comum/nota-empenho.js)' },
+  { padrao: /runtime\.sendMessage\(/, onde: ['comum/recado-fundo.js', 'comum/registro.js'], use: 'ExtensaoIFTO.recadoFundo.pedir, pedirOuNada ou avisar (comum/recado-fundo.js)' },
+  { padrao: /frmProtocoloPesquisaRapida|txtPesquisaRapida/, onde: ['comum/sei.js'], use: 'sei.pesquisaRapida ou sei.temPesquisaRapida (comum/sei.js)' },
+  { padrao: /ordemBancaria\.(linhaArrastada|avisoDoVazio)\(|regras\.linhaArrastada\(/, onde: ['sites/sei/arrastar-ordem-bancaria.js'], use: 'arrastarOrdemBancaria.ler ou avisoDoVazio (sites/sei/arrastar-ordem-bancaria.js)' },
+  // sites/compras/titulo-vertical.js roda no mundo MAIN da página (v0.45.0): lá não existe ExtensaoIFTO.registro.
+  { padrao: /const log = \(/, onde: ['comum/registro.js', 'sites/compras/titulo-vertical.js'], use: 'ExtensaoIFTO.registro.criar(\'assunto\') (comum/registro.js)' },
+  // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
+  // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
+  { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }
+]
+
+test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arquitetura/ajudas.md)', () => {
+  const fora = []
+  for (const { padrao, onde, use } of SO_AQUI) {
+    for (const rel of CODIGO) if (!onde.includes(rel) && padrao.test(ler(rel))) fora.push(`${rel}: use ${use}`)
+  }
+  assert.deepEqual(fora, [])
+})
+
+const LIMITE = 800
+const GRANDES = {
+  'comum/sicaf.js': 'docs/specs/dividir-sicaf-comum.md',
+  'comum/instrumento-cobranca.js': 'docs/specs/dividir-instrumento-cobranca.md'
+}
+test(`padrões: nenhum arquivo de código passa de ${LIMITE} linhas (exceção só com a spec que o divide)`, () => {
+  const grandes = CODIGO.filter(rel => ler(rel).split('\n').length > LIMITE)
+  const semSpec = grandes.filter(rel => !GRANDES[rel] || !fs.existsSync(path.join(RAIZ, GRANDES[rel])))
+  assert.deepEqual(semSpec, [], 'divida o arquivo (ou planeje a divisão numa spec e ponha aqui)')
+})

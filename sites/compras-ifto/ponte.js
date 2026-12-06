@@ -8,7 +8,9 @@
   const regras = globalThis.ExtensaoIFTO.comprasIfto
   if (!regras.ehDoCompras(location.href)) return
 
+  const log = globalThis.ExtensaoIFTO.registro.criar('Compras IFTO') // v0.49.0 (spec mensagens-console, etapa 2)
   const versao = navegador.runtime.getManifest().version
+  log('ponte pronta, versão', versao)
   const avisarPagina = mensagem => window.postMessage({ origem: 'extensao-ifto', ...mensagem }, regras.ORIGEM_COMPRAS)
   document.documentElement.setAttribute('data-extensao-ifto', versao)
   avisarPagina({ tipo: 'pronta', versao })
@@ -22,12 +24,14 @@
     if (dados.tipo !== 'enviar-ao-sei') return
     const lida = regras.lerPeca(dados)
     const id = lida.peca ? lida.peca.id : (dados.peca && dados.peca.id) || ''
-    if (lida.erro) { avisarPagina({ tipo: 'peca-recebida', id, ok: false, erro: lida.erro }); return }
+    if (lida.erro) { log.erro('peça recusada:', lida.erro); avisarPagina({ tipo: 'peca-recebida', id, ok: false, erro: lida.erro }); return }
     try {
-      const resposta = await navegador.runtime.sendMessage({ tipo: 'comprasPeca', peca: lida.peca })
+      const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'comprasPeca', peca: lida.peca }) // v0.44.0: comum/recado-fundo.js
       if (!resposta || resposta.erro) throw new Error((resposta && resposta.erro) || 'a extensão não respondeu')
+      log('peça', id, 'enviada ao SEI; total na lista', resposta.total)
       avisarPagina({ tipo: 'peca-recebida', id, ok: true, total: resposta.total })
     } catch (erro) {
+      log.erro('peça', id, 'não chegou à extensão:', erro.message)
       avisarPagina({ tipo: 'peca-recebida', id, ok: false, erro: erro.message })
     }
   })

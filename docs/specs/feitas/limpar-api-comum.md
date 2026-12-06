@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code, last of round v0.43.3 (after `specs/juntar-funcao-ligada.md`, `specs/juntar-texto-do-html.md` and `specs/juntar-ajudas.md`)
+- **Status:** done (v0.43.3, 05/12/2026)
 - **Requested on:** 05/12/2026 · **Deadline or priority:** code cleanup (item 3 of the duplication review in `docs/melhorias-futuras.md`)
 - **Planned version:** 0.43.3 (`rodada/v0.43.3`); if that round was already merged, last +1
 
@@ -30,7 +30,7 @@ None open.
 - A name leaves the `api` only; its code stays when the file itself uses it. Deleted only when nothing uses it (D1's 3, plus any new one found by the new scan).
 - `scripts/conferir-api.js`: reads `const api = { … }` of each `comum/*.js`, prints `arquivo: nome` for each unused name and exits with an error; `"conferir": "node scripts/conferir-api.js && web-ext lint …"` in `package.json`. Base: the scan script of 05/12/2026 (planning session).
 
-- Review 05/12/2026 (Opus): keep the pass-through names promised by `specs/juntar-ajudas.md` D1 (`sei.esperar`, `sei.escapar`, `sei.doisDigitos`) while any file uses them; the scan counts the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`) and `configuracoes/index.js` as users.
+- Review 05/12/2026 (Opus): keep the pass-through names promised by `specs/feitas/juntar-ajudas.md` D1 (`sei.esperar`, `sei.escapar`, `sei.doisDigitos`) while any file uses them; the scan counts the extension pages `configuracoes/index.html` and `janela/index.html` (they load `comum/` files with `<script src>`) and `configuracoes/index.js` as users.
 
 ## 5. What changes
 
@@ -41,7 +41,9 @@ None open.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Write `scripts/conferir-api.js`, run it (list in the chat), remove the names and the dead code, add it to `npm run conferir`, note it in `docs/comandos.md`. Test: `npm test`, `npm run conferir` (passes, and fails if a test name is added back by hand), `npm run testar-navegador`.
+- [x] Stage 1 – Write `scripts/conferir-api.js`, run it (list in the chat), remove the names and the dead code, add it to `npm run conferir`, note it in `docs/comandos.md`. Test: `npm test`, `npm run conferir` (passes, and fails if a test name is added back by hand), `npm run testar-navegador`.
+
+- Done 05/12/2026: 37 names left the `api` (the 34 of the plan plus `UNIDADE_DA_FUNCAO`, `UNIDADE_CCL`, `UNIDADE_CEF` of `comum/sei.js`, unused outside it after `juntar-funcao-ligada`); dead code deleted: `ENDERECO_ANDAMENTO`, `dataPorExtenso`, `ENDERECO_MINUTAS`.
 
 ## 7. Manual tests
 

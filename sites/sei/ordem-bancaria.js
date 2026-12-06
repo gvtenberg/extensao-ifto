@@ -31,11 +31,10 @@
   if (!campoUnidade || !barra || !regras) return
   const unidade = campoUnidade.textContent.trim()
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!sei.ligadaNaUnidade(opcoes.ordensBancarias, unidade, sei.UNIDADE_CEF)) return
+  if (!sei.funcaoLigada(opcoes, 'ordensBancarias', unidade)) return
 
-  const log = (...partes) => console.log('Extensão IFTO: Ordens Bancárias:', ...partes)
-  const avisoLog = (...partes) => console.warn('Extensão IFTO: Ordens Bancárias:', ...partes)
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const log = ExtensaoIFTO.registro.criar('Ordens Bancárias') // v0.44.0 (spec mensagens-console): também guarda a linha
+  const avisoLog = log.erro
 
   // ---------- Estado guardado (D13: a janela continua depois de a página recarregar) ----------
   // { fase: 'lista' | 'conferir' | 'resumo', itens: [{ arquivo, base64, dados, nome, nota, erro, estado, resultado, idDocumento }], posicao, abrindo }
@@ -152,7 +151,8 @@
       if (estado !== lista || !aberta) return
     }
     const antes = estado.itens
-    estado.itens = regras.semRepetidas([...antes, ...lidos])
+    // v0.44.0 (spec ordens-bancarias-conclusao, D2): as OBs do mesmo processo ficam juntas.
+    estado.itens = regras.agruparPorProcesso(regras.semRepetidas([...antes, ...lidos]))
     try {
       await gravar()
     } catch (erro) {
@@ -199,12 +199,23 @@
       ...itens.filter(item => item.erro).map(linhaDaLista)
     ]
     if (itens.length) conteudo.splice(1, 0, criar('p', { className: 'apoio', textContent: 'Pode juntar mais arquivos antes de começar.' }))
+    // v0.44.0 (spec ordens-bancarias-conclusao, D9, D10): com "Incluir sem pedir confirmação", "Incluir todas" e a
+    // caixa "Concluir os processos" (desmarcada no início).
+    const caixa = criar('input', { type: 'checkbox' })
+    if (opcoes.ordensBancariasSemConfirmar) conteudo.push(criar('label', { className: 'escolha' }, [caixa, 'Concluir os processos']))
     aberta.trocarConteudo(conteudo)
     const validas = itens.filter(regras.ehParada).length
-    aberta.trocarBotoes([
-      { texto: 'Cancelar', aoClicar: () => aberta.cancelar() },
-      { texto: validas ? `Começar (${validas})` : 'Começar', tipo: 'principal', aoClicar: seguro(comecar) }
-    ])
+    if (opcoes.ordensBancariasSemConfirmar) {
+      aberta.trocarBotoes([
+        { texto: 'Cancelar', aoClicar: () => aberta.cancelar() },
+        { texto: validas ? `Incluir todas (${validas})` : 'Incluir todas', tipo: 'principal', aoClicar: seguro(() => incluirTodas(caixa.checked)) }
+      ])
+    } else {
+      aberta.trocarBotoes([
+        { texto: 'Cancelar', aoClicar: () => aberta.cancelar() },
+        { texto: validas ? `Começar (${validas})` : 'Começar', tipo: 'principal', aoClicar: seguro(comecar) }
+      ])
+    }
     aberta.botoes[1].disabled = !validas
   }
   function soltarArquivos (corpo) {
@@ -257,22 +268,25 @@
       mostrarErro('Não encontrei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.')
     }
   }
-  // Espera a árvore do processo pedido (até 20 s, a página acabou de abrir).
-  async function arvoreDoProcesso (processo, continua) {
-    const fim = Date.now() + 20000
-    while (Date.now() < fim && continua()) {
-      const lida = seiPedidos.arvoreAberta()
-      if (lida && lida.numero === processo) return lida
-      await esperar(500)
-    }
-    return null
-  }
+  // Espera a árvore do processo pedido (até 20 s, a página acabou de abrir). v0.44.0: de sei-pedidos.js.
+  const arvoreDoProcesso = (processo, continua) => seiPedidos.esperarArvore(processo, { esperar: 20000, continua })
 
-  // D7 a D11: o que fazer com a OB da vez (só leitura).
-  async function conferirParada (arvoreAtual = null) {
+  // v0.44.0: documento da árvore aberto na área da direita (para a pessoa conferir), sem recarregar a árvore.
+  const abrirNaArvore = id => document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + id)?.click()
+
+  // D7 a D11: o que fazer com a OB da vez (só leitura). v0.44.0: no "Incluir todas" segue sozinha (passoAutomatico),
+  // menos quando quem chamou continua o trabalho (semPasso).
+  async function conferirParada (arvoreAtual = null, { semPasso = false } = {}) {
     const lista = estado
     const item = itemDaVez()
-    if (item.estado === 'incluida') { conferencia = null; desenharParada(); return }
+    if (item.estado === 'incluida') {
+      conferencia = null
+      desenharParada()
+      if (estado.automatico && !semPasso) return passoAutomatico()
+      // D11: depois do "Incluir todas", Anterior e Próximo mostram cada documento incluído.
+      if (item.idDocumento && await arvoreDoProcesso(item.dados.processo, () => estado === lista && itemDaVez() === item)) abrirNaArvore(item.idDocumento)
+      return
+    }
     const leituraAtual = conferencia = { carregando: true }
     const continua = () => estado === lista && itemDaVez() === item && conferencia === leituraAtual && aberta
     desenharParada()
@@ -281,7 +295,8 @@
     if (!lida) {
       log('processo não abriu:', item.dados.processo)
       conferencia = { lida: null, decisao: { acao: 'naoEnviar', motivo: `Não encontrei o processo ${item.dados.processo} no SEI (ou ele não abriu a tempo).`, avisos: [] } }
-      return desenharParada()
+      desenharParada()
+      return estado.automatico && !semPasso ? passoAutomatico() : undefined
     }
     if (estado.abrindo) { estado.abrindo = ''; await gravar() }
     if (!continua()) return
@@ -306,33 +321,31 @@
     const decisao = regras.decidir({ aberto: candidatos.aberto, vazios, comArquivo: candidatos.comArquivo }, item.dados)
     log('conferência:', JSON.stringify({ processo: item.dados.processo, ob: item.dados.ob, nf: item.dados.nf, aberto: candidatos.aberto, documentos: completa.documentos.length, vazios: vazios.map(v => ({ documento: numeroSei(v.doc), daUnidade: v.daUnidade })), comArquivo: candidatos.comArquivo.map(numeroSei), acao: decisao.acao }))
     if (!continua()) return
+    // v0.44.0 (D6, D12): OB já no processo: não entra (a pessoa decide com "Incluir mesmo assim"); o documento abre.
+    if (decisao.jaNoProcesso && !item.forcar) {
+      item.estado = 'jaNoProcesso'
+      item.resultado = `Esta OB já está no processo (${decisao.jaNoProcesso}).`
+      await gravar()
+      if (!estado.automatico) abrirNaArvore(decisao.docJaNoProcesso.id)
+    } else if (item.estado === 'jaNoProcesso') {
+      item.estado = 'pendente'
+      item.resultado = ''
+    }
     conferencia = { lida, decisao }
     desenharParada()
+    if (estado.automatico && !semPasso) return passoAutomatico()
   }
 
-  // v0.43.2: o SEI pode reabrir pela área da direita sem renovar o quadro da árvore.
+  // v0.43.2: o SEI pode reabrir pela área da direita sem renovar o quadro da árvore. v0.44.0: de sei-pedidos.js.
   function vigiarQuadros (signal) {
-    const vistos = new WeakSet()
-    function vigiar (quadro, visualizacao = false) {
-      if (!quadro || vistos.has(quadro)) return
-      vistos.add(quadro)
-      quadro.addEventListener('load', () => {
-        if (visualizacao) vigiarDentro(quadro)
-        acompanharProcesso(visualizacao).catch(erro => avisoLog('não consegui atualizar a situação do processo:', erro.message))
-      }, { signal })
-    }
-    function vigiarDentro (quadro) {
-      vigiar(quadro.contentDocument?.getElementById('ifrVisualizacao'), true)
-    }
-    const visualizacao = document.getElementById('ifrConteudoVisualizacao')
-    vigiar(document.getElementById('ifrArvore'))
-    vigiar(document.getElementById('ifrVisualizacao'), true)
-    vigiar(visualizacao, true)
-    if (visualizacao) vigiarDentro(visualizacao)
+    seiPedidos.vigiarQuadros(({ visualizacao }) => {
+      acompanharProcesso(visualizacao).catch(erro => avisoLog('não consegui atualizar a situação do processo:', erro.message))
+    }, { signal })
   }
 
   async function acompanharProcesso (visualizacao) {
-    if (ocupado || consultandoArvore || estado?.fase !== 'conferir' || conferencia?.decisao?.acao !== 'naoEnviar') return
+    // v0.44.0: no "Incluir todas" quem segue é o passoAutomatico (sem conferir duas vezes).
+    if (ocupado || consultandoArvore || estado?.fase !== 'conferir' || estado.automatico || conferencia?.decisao?.acao !== 'naoEnviar') return
     const anterior = conferencia
     const lida = seiPedidos.arvoreAberta()
     if (!lida || lida.numero !== itemDaVez().dados.processo) return
@@ -353,39 +366,12 @@
     return regras.podeConcluir(paradas, item.dados.processo)
   }
 
-  async function alterarSituacao (lida, acao) {
-    const link = acao === 'procedimento_concluir' ? lida.linkConcluir : lida.linkReabrir
-    if (!link) throw new Error('O SEI não mostrou o botão para esta ação.')
-    const endereco = new URL(link, location.href)
-    if (endereco.origin !== location.origin || endereco.pathname !== '/sei/controlador.php' ||
-        endereco.searchParams.get('acao') !== acao || endereco.searchParams.get('id_procedimento') !== lida.idProcesso) {
-      throw new Error('O SEI não mostrou a ação esperada para este processo.')
-    }
-    log('solicitando ao SEI:', acao, lida.numero)
-    const resposta = await seiPedidos.pedir(endereco.href)
-    log('o SEI respondeu à ação:', acao, lida.numero)
-    const atual = await seiPedidos.lerArvoreAtual(lida)
-    log('situação depois da ação:', lida.numero, atual?.processoAberto)
-    if (!atual || atual.processoAberto !== (acao === 'procedimento_reabrir')) {
-      const texto = seiPedidos.lerHtml(resposta.html).querySelector('.infraExcecao, .infraErro')?.textContent.trim()
-      throw new Error(texto || 'Não consegui confirmar a situação do processo. Confira no SEI.')
-    }
-    return atual
-  }
+  // v0.44.0: reabrir e concluir pelo SEI ficam em sei-pedidos.js (servem a outras funções).
+  const { alterarSituacao, linkReabrirNaBarra } = seiPedidos
 
-  function linkReabrirNaBarra (idProcesso) {
-    const visualizacao = document.getElementById('ifrConteudoVisualizacao')?.contentDocument
-    const interna = visualizacao?.getElementById('ifrVisualizacao')?.contentDocument
-    for (const pagina of [interna, visualizacao]) {
-      for (const link of pagina?.querySelectorAll('a[href*="acao=procedimento_reabrir"]') || []) {
-        const endereco = new URL(link.href)
-        if (endereco.searchParams.get('id_procedimento') === idProcesso) return endereco.href
-      }
-    }
-    return ''
-  }
-
-  async function reabrir () {
+  // v0.44.0 (spec ordens-bancarias-conclusao, D4, D9): "Reabrir e incluir": uma confirmação (nenhuma no "Incluir
+  // todas"), reabre, lê a árvore de novo (documento vazio e OB já no processo dependem do processo aberto) e inclui.
+  async function reabrirEIncluir (semPerguntar = false) {
     const lista = estado
     const item = itemDaVez()
     const lida = seiPedidos.arvoreAberta()
@@ -393,64 +379,97 @@
     if (!lida || lida.numero !== item.dados.processo) return irPara(estado.posicao)
     ocupado = true
     desenharParada()
+    let reaberta = null
     try {
       const atual = await seiPedidos.lerArvoreAtual(lida)
       if (estado !== lista || !aberta) return
       if (!atual) throw new Error('Não consegui conferir a situação do processo. Tente de novo.')
-      if (atual.processoAberto) return await conferirParada(atual)
-      atual.linkReabrir ||= linkReabrirNaBarra(atual.idProcesso)
-      if (!atual.linkReabrir) {
-        log('o SEI não mostrou a ação Reabrir Processo:', lida.numero)
-        document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + lida.idProcesso)?.click()
-        conferencia.ajuda = 'Se “Reabrir Processo” aparecer na barra do SEI, use esse botão ou clique em “Reabrir processo” aqui novamente.'
-        return
+      if (atual.processoAberto) reaberta = atual
+      else {
+        atual.linkReabrir ||= linkReabrirNaBarra(atual.idProcesso)
+        if (!atual.linkReabrir) {
+          log('o SEI não mostrou a ação Reabrir Processo:', lida.numero)
+          document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + lida.idProcesso)?.click()
+          conferencia.ajuda = 'Se “Reabrir Processo” aparecer na barra do SEI, use esse botão ou clique em “Reabrir e incluir” aqui novamente.'
+          return
+        }
+        if (!semPerguntar && !window.confirm(`Reabrir o processo ${lida.numero} nesta unidade e incluir a OB?`)) return
+        reaberta = await alterarSituacao(atual, 'procedimento_reabrir')
+        if (estado !== lista || !aberta) return
+        lista.reabertos ||= []
+        if (!lista.reabertos.includes(item.dados.processo)) lista.reabertos.push(item.dados.processo)
+        await gravar()
+        seiPedidos.recarregarArvore()
       }
-      if (!window.confirm(`Reabrir o processo ${lida.numero} nesta unidade?`)) return
-      const reaberta = await alterarSituacao(atual, 'procedimento_reabrir')
-      if (estado !== lista || !aberta) return
-      seiPedidos.recarregarArvore()
-      await conferirParada(reaberta)
     } finally {
       ocupado = false
-      if (estado === lista && aberta) desenharParada()
     }
+    await conferirParada(reaberta, { semPasso: true })
+    if (estado !== lista || !aberta) return
+    if (situacaoDaParada(item) === 'incluir') await incluir()
+    else desenharParada()
   }
 
-  async function concluir (item, lista) {
-    if (estado !== lista || !aberta || !situacaoParaConcluir(item).pode) return
-    if (lista.concluidos?.includes(item.dados.processo)) return
+  // D1, D7: conclui o processo da parada nesta unidade. Devolve true quando concluiu (ou já estava fechado).
+  // forcar: a pergunta do D5 (o processo foi reaberto pela extensão e a pessoa escolheu concluir).
+  async function concluir (item, lista, forcar = false) {
+    if (estado !== lista || !aberta || (!forcar && !situacaoParaConcluir(item).pode)) return false
+    if (lista.concluidos?.includes(item.dados.processo)) return true
     const lida = seiPedidos.arvoreAberta()
     try {
       if (!lida || lida.numero !== item.dados.processo) throw new Error('Abra o processo desta Ordem Bancária no SEI.')
       const atual = await seiPedidos.lerArvoreAtual(lida)
-      if (estado !== lista || !aberta) return
+      if (estado !== lista || !aberta) return false
       if (!atual) throw new Error('Não consegui conferir se o processo está aberto nesta unidade.')
       if (atual.processoAberto) await alterarSituacao(atual, 'procedimento_concluir')
       else log('o processo já estava fechado nesta unidade:', lida.numero)
-      if (estado !== lista || !aberta) return
+      if (estado !== lista || !aberta) return false
       lista.concluidos ||= []
       lista.concluidos.push(item.dados.processo)
       delete item.erroConclusao
+      log('processo concluído nesta unidade:', item.dados.processo)
       await gravar()
       seiPedidos.recarregarArvore()
+      return true
     } catch (erro) {
-      if (estado !== lista || !aberta) return
-      avisoLog('não consegui concluir o processo:', item.dados.processo, erro.message)
+      if (estado !== lista || !aberta) return false
+      log.erro('não consegui concluir o processo:', item.dados.processo, erro.message)
       item.erroConclusao = erro.message
       await gravar()
+      return false
     }
   }
 
-  async function concluirPeloBotao () {
+  // D1, D3: "Concluir e próximo" / "Concluir e ver o resumo"; o SEI recusou (D7): fica no processo.
+  async function concluirEProximo () {
     const lista = estado
     const item = itemDaVez()
-    if (ocupado || !window.confirm(`Concluir o processo ${item.dados.processo} nesta unidade?`)) return
+    if (ocupado) return
     ocupado = true
     desenharParada()
-    try { await concluir(item, lista) } finally {
-      ocupado = false
-      if (estado === lista && aberta) desenharParada()
-    }
+    let feito = false
+    try { feito = await concluir(item, lista) } finally { ocupado = false }
+    if (estado !== lista || !aberta) return
+    if (!feito) return desenharParada()
+    const proxima = regras.outraParada(estado.itens, estado.posicao, 1)
+    return proxima < 0 ? mostrarResumo() : irPara(proxima)
+  }
+
+  // D5: a extensão reabriu o processo e a pessoa sai dele sem concluir: pergunta antes (× e Esc não perguntam).
+  function deixaAberto (destino) {
+    const processo = itemDaVez().dados.processo
+    const proximoProcesso = destino >= 0 ? estado.itens[destino].dados.processo : ''
+    return estado.reabertos?.includes(processo) && !estado.concluidos?.includes(processo) && proximoProcesso !== processo
+  }
+  function sair (destino, seguir) {
+    if (!deixaAberto(destino)) return seguir()
+    const lista = estado
+    const item = itemDaVez()
+    aberta.trocarConteudo([criar('section', { className: 'parada' }, [criar('p', { textContent: 'O processo continua aberto nesta unidade. Concluir antes de seguir?' })])])
+    aberta.trocarBotoes([
+      { texto: 'Seguir sem concluir', aoClicar: seguro(seguir) },
+      { texto: 'Concluir', tipo: 'principal', aoClicar: seguro(async () => { if (await concluir(item, lista, true)) return seguir(); if (estado === lista && aberta) desenharParada() }) }
+    ])
   }
 
   const numeroSei = regras.numeroSei
@@ -460,30 +479,36 @@
     if (decisao.acao === 'anexar') return criar('p', { textContent: `Vou pôr o PDF no documento vazio ${numeroSei(decisao.doc)} (${decisao.doc.rotulo.replace(/\s*\(\d+\)\s*$/, '')}); o nome e a data dele ficam como estão.` })
     return criar('p', { textContent: 'Não há documento vazio desta OB: vou criar um documento externo "Ordem Bancária" com a data de hoje.' })
   }
+  // v0.44.0 (D1 a D6): situação da parada, que decide os botões (regras.botoesDaParada).
+  function situacaoDaParada (item) {
+    if (item.estado === 'incluida') return 'incluida'
+    if (!conferencia || conferencia.carregando) return 'conferindo'
+    const { decisao, lida } = conferencia
+    if (decisao.acao === 'naoEnviar') return lida ? 'fechado' : 'naoAbriu'
+    if (decisao.jaNoProcesso && !item.forcar) return 'jaNoProcesso'
+    return 'incluir'
+  }
   function desenharParada () {
+    if (estado.automatico) return desenharAutomatico()
     const item = itemDaVez()
     const dados = item.dados
     const paradas = estado.itens.filter(regras.ehParada)
     const numero = paradas.indexOf(item) + 1
+    const situacao = situacaoDaParada(item)
+    const proxima = regras.outraParada(estado.itens, estado.posicao, 1)
+    const anterior = regras.outraParada(estado.itens, estado.posicao, -1)
+    const ultimaDoProcesso = regras.ultimaDoProcesso(estado.itens, estado.posicao)
+    const concluido = Boolean(estado.concluidos?.includes(dados.processo))
     const conteudo = [
       criar('p', { className: 'apoio', textContent: `OB ${numero} de ${paradas.length} · processo ${dados.processo}` }),
       criar('h2', { textContent: regras.nomeDaEmpresa(dados.favorecido) || dados.favorecido }),
       criar('p', { className: 'detalhe', textContent: [`OB ${dados.ob}`, dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') })
     ]
-    const botoes = [
-      { texto: 'Anterior', aoClicar: seguro(() => irPara(regras.outraParada(estado.itens, estado.posicao, -1))) }
-    ]
-    const proxima = regras.outraParada(estado.itens, estado.posicao, 1)
-    if (item.estado === 'incluida') {
-      conteudo.push(criar('p', { className: 'aviso verde', textContent: `Pronto: ${item.resultado}.` }))
-      if (estado.concluidos?.includes(dados.processo)) {
-        conteudo.push(criar('p', { className: 'apoio', textContent: 'Processo concluído nesta unidade.' }))
-      } else if (situacaoParaConcluir(item).pode) {
-        if (item.erroConclusao) conteudo.push(criar('p', { className: 'aviso vermelho', textContent: `O PDF foi incluído. Conclusão: ${item.erroConclusao}` }))
-        botoes.push({ texto: 'Concluir processo', tipo: 'principal', aoClicar: seguro(concluirPeloBotao) })
-      }
-    } else if (!conferencia || conferencia.carregando) {
-      conteudo.push(criar('p', { textContent: estado.abrindo ? 'Abrindo o processo…' : 'Conferindo a árvore do processo…' }))
+    if (situacao === 'incluida') conteudo.push(criar('p', { className: 'aviso verde', textContent: `Pronto: ${item.resultado}.` }))
+    else if (situacao === 'conferindo') conteudo.push(criar('p', { textContent: estado.abrindo ? 'Abrindo o processo…' : 'Conferindo a árvore do processo…' }))
+    else if (situacao === 'jaNoProcesso') {
+      conteudo.push(criar('p', { className: 'aviso amarelo', textContent: item.resultado }))
+      conteudo.push(criar('p', {}, [criar('button', { type: 'button', className: 'pequeno', textContent: 'Incluir mesmo assim', onclick: seguro(async () => { item.forcar = true; item.estado = 'pendente'; item.resultado = ''; await gravar(); desenharParada() }) })]))
     } else {
       const { decisao } = conferencia
       if (decisao.acao !== 'naoEnviar') {
@@ -493,33 +518,34 @@
       }
       conteudo.push(textoDaDecisao(decisao))
       for (const aviso of decisao.avisos) conteudo.push(criar('p', { className: 'aviso amarelo', textContent: aviso }))
-      if (decisao.perguntar) conteudo.push(criar('p', { className: 'aviso amarelo', textContent: decisao.perguntar.replace(/ Incluir mesmo assim\?$/, '') }))
       if (item.estado === 'erro') conteudo.push(criar('p', { className: 'aviso vermelho', textContent: `Da última vez: ${item.resultado}` }))
-      if (decisao.acao === 'naoEnviar') {
-        if (conferencia.lida) botoes.push({ texto: 'Reabrir processo', tipo: 'principal', aoClicar: seguro(reabrir) })
-        if (conferencia.ajuda) conteudo.push(criar('p', { className: 'apoio', textContent: conferencia.ajuda }))
-      } else {
-        const situacao = situacaoParaConcluir(item, true)
-        const junto = opcoes.ordensBancariasConcluir && situacao.pode
-        if (opcoes.ordensBancariasConcluir && !junto) conteudo.push(criar('p', { className: 'apoio', textContent: regras.textoFalta(situacao.faltam) }))
-        botoes.push({ texto: junto ? 'Incluir e concluir processo' : 'Incluir', tipo: 'principal', aoClicar: seguro(() => incluir(junto)) })
-      }
+      if (conferencia.ajuda) conteudo.push(criar('p', { className: 'apoio', textContent: conferencia.ajuda }))
     }
-    botoes.push({ texto: proxima < 0 ? 'Ver o resumo' : 'Próximo', aoClicar: seguro(() => avancar(proxima)) })
+    if (concluido) conteudo.push(criar('p', { className: 'apoio', textContent: 'Processo concluído nesta unidade.' }))
+    else if (item.erroConclusao) conteudo.push(criar('p', { className: 'aviso vermelho', textContent: `Não concluído: ${item.erroConclusao}` }))
+    const botoes = regras.botoesDaParada({ situacao, ultimaDoProcesso, ultimaDaLista: proxima < 0, concluido })
+    if (botoes.meio && botoes.meio.acao === 'concluir') {
+      const faltam = regras.textoNaoIncluidas(situacaoParaConcluir(item).faltam.filter(ob => ob !== regras.obCurta(dados.ob)))
+      if (faltam) conteudo.push(criar('p', { className: 'aviso amarelo', textContent: faltam }))
+    }
     if (item.nota) conteudo.push(criar('p', { className: 'aviso amarelo', textContent: item.nota }))
     if (ocupado) conteudo.push(criar('p', { className: 'apoio', textContent: 'Aguardando o SEI…' }))
+    const acoes = { reabrir: () => reabrirEIncluir(), incluir: () => incluir(), concluir: concluirEProximo }
+    const lista = [{ texto: 'Anterior', aoClicar: seguro(() => sair(anterior, () => irPara(anterior))) }]
+    if (botoes.meio) lista.push({ texto: botoes.meio.texto, tipo: 'principal', aoClicar: seguro(acoes[botoes.meio.acao]) })
+    lista.push({ texto: botoes.direita.texto, aoClicar: seguro(() => sair(proxima, () => avancar(proxima))) })
     aberta.trocarConteudo([criar('section', { className: 'parada' }, conteudo)])
-    aberta.trocarBotoes(botoes)
-    aberta.botoes[0].disabled = regras.outraParada(estado.itens, estado.posicao, -1) < 0
+    aberta.trocarBotoes(lista)
+    aberta.botoes[0].disabled = anterior < 0
     if (ocupado) for (const botao of aberta.botoes) botao.disabled = true
   }
   async function avancar (proxima) {
     const item = itemDaVez()
     const decisao = conferencia?.decisao
-    if (item.estado !== 'incluida' && decisao?.acao === 'naoEnviar') {
+    if (['incluida', 'jaNoProcesso'].includes(item.estado)) { /* fica como está */ } else if (decisao?.acao === 'naoEnviar') {
       item.estado = 'naoEnviada'
       item.resultado = decisao.motivo
-    } else if (item.estado !== 'incluida') {
+    } else {
       item.estado = 'pulada'
       log('pulada:', item.dados.ob)
     }
@@ -528,25 +554,26 @@
   }
 
   // ---------- Fase 3: incluir (D11, D12) ----------
-  async function incluir (junto) {
+  async function incluir () {
     if (ocupado) return
     const lista = estado
     const item = itemDaVez()
     ocupado = true
-    try { await incluirAgora(item, lista, junto) } finally {
+    try { await incluirAgora(item, lista) } finally {
       ocupado = false
       if (estado === lista && aberta) desenharParada()
     }
   }
 
-  async function incluirAgora (item, lista, junto) {
+  async function incluirAgora (item, lista) {
     const { lida, decisao } = conferencia || {}
     if (!lida || !decisao || decisao.acao === 'naoEnviar') return
-    if (decisao.perguntar && !window.confirm(decisao.perguntar)) return
     const atual = seiPedidos.arvoreAberta()
     if (!atual || atual.idProcesso !== lida.idProcesso) throw new Error('Abra o processo desta Ordem Bancária no SEI antes de incluir.')
-    aberta.trocarConteudo([criar('p', { className: 'parada', textContent: `Incluindo a OB ${regras.obCurta(item.dados.ob)}… Fechar a janela agora não desfaz o que já foi enviado ao SEI.` })])
-    for (const botao of aberta.botoes) botao.disabled = true
+    if (!estado.automatico) {
+      aberta.trocarConteudo([criar('p', { className: 'parada', textContent: `Incluindo a OB ${regras.obCurta(item.dados.ob)}… Fechar a janela agora não desfaz o que já foi enviado ao SEI.` })])
+      for (const botao of aberta.botoes) botao.disabled = true
+    }
     const anexar = decisao.acao === 'anexar'
     const documento = {
       tipo: regras.TIPO,
@@ -565,7 +592,6 @@
       item.estado = 'erro'
       item.resultado = erro && erro.message ? erro.message : 'erro no SEI'
       await gravar()
-      if (estado && aberta) desenharParada()
       return
     }
     if (estado !== lista || !aberta) { log('janela fechada durante a inclusão; o SEI já recebeu a OB', item.dados.ob); return }
@@ -574,7 +600,7 @@
     item.resultado = anexar ? `incluída no documento vazio ${numeroSei(decisao.doc)}` : 'criada'
     await gravar()
     log('incluída:', JSON.stringify({ ob: item.dados.ob, documento: item.idDocumento, resultado: item.resultado }))
-    if (estado !== lista || !aberta) return
+    if (estado !== lista || !aberta || estado.automatico) return
     desenharParada()
     // Fica no processo mostrando o documento (D13).
     try {
@@ -586,7 +612,76 @@
       const doc = ((seiPedidos.arvoreAberta() || {}).documentos || []).find(outro => outro.id === item.idDocumento)
       if (doc && numeroSei(doc)) { item.resultado = `criada (${numeroSei(doc)})`; await gravar() }
     }
-    if (junto) await concluir(item, lista)
+  }
+
+  // ---------- Modo automático: "Incluir todas" (v0.44.0, D9 a D12) ----------
+  // estado.automatico = { concluir, parar, so }: a extensão abre cada processo sozinha (pesquisa rápida), inclui e
+  // segue; "Parar" termina depois da OB da vez. so = posição de uma OB só (botão "Incluir" do resumo, D12).
+  async function incluirTodas (concluirProcessos) {
+    const primeira = regras.primeiraParada(estado.itens)
+    if (primeira < 0) return
+    estado.automatico = { concluir: concluirProcessos, parar: false }
+    estado.concluirProcessos = concluirProcessos
+    estado.fase = 'conferir'
+    log('incluir todas:', JSON.stringify({ paradas: estado.itens.filter(regras.ehParada).length, concluir: concluirProcessos }))
+    await irPara(primeira)
+  }
+  async function passoAutomatico () {
+    const lista = estado
+    const auto = estado.automatico
+    const item = itemDaVez()
+    const situacao = situacaoDaParada(item)
+    log('incluir todas: parada', estado.posicao, situacao, item.dados.ob)
+    if (situacao === 'fechado') {
+      try { await reabrirEIncluir(true) } catch (erro) {
+        log.erro('incluir todas: não consegui reabrir', item.dados.processo, erro.message)
+        item.estado = 'erro'
+        item.resultado = erro.message
+      }
+      if (estado !== lista || !aberta) return
+      if (!['incluida', 'jaNoProcesso', 'erro'].includes(item.estado)) { item.estado = 'naoEnviada'; item.resultado = 'Não consegui reabrir o processo.' }
+    } else if (situacao === 'incluir') {
+      ocupado = true
+      try { await incluirAgora(item, lista) } finally { ocupado = false }
+      if (estado !== lista || !aberta) return
+    } else if (situacao === 'naoAbriu') {
+      item.estado = 'naoEnviada'
+      item.resultado = conferencia.decisao.motivo
+    }
+    // D10: conclui depois da última OB do processo, só se alguma OB dele entrou agora (não só "já no processo").
+    const doProcesso = estado.itens.filter(outro => regras.ehParada(outro) && outro.dados.processo === item.dados.processo)
+    if (auto.concluir && regras.ultimaDoProcesso(estado.itens, estado.posicao) && doProcesso.some(outro => outro.estado === 'incluida')) await concluir(item, lista)
+    if (estado !== lista || !aberta) return
+    await gravar()
+    const proxima = auto.so == null ? regras.outraParada(estado.itens, estado.posicao, 1) : -1
+    if (proxima < 0 || auto.parar) {
+      log('incluir todas: fim', auto.parar ? '(parado pela pessoa)' : '')
+      delete estado.automatico
+      return mostrarResumo()
+    }
+    return irPara(proxima)
+  }
+  function desenharAutomatico () {
+    const paradas = estado.itens.filter(regras.ehParada)
+    const linhas = paradas.map(item => {
+      const { quem, situacao, nota } = regras.detalheDoResumo(item)
+      const vez = item === itemDaVez()
+      return criar('li', {}, [criar('strong', { textContent: quem }), ' · ', item.dados.processo, ' · ', criar('span', { className: item.estado === 'incluida' ? 'incluida' : '', textContent: vez && item.estado === 'pendente' ? 'Incluindo…' : situacao }), nota ? criar('p', { className: 'apoio', textContent: nota }) : null])
+    })
+    const texto = estado.automatico.parar ? 'Parando depois desta OB…' : `OB ${paradas.indexOf(itemDaVez()) + 1} de ${paradas.length}`
+    aberta.trocarConteudo([criar('p', { className: 'apoio', textContent: texto }), criar('ul', { className: 'resumo-itens' }, linhas)])
+    aberta.trocarBotoes([{ texto: 'Parar', aoClicar: seguro(async () => { estado.automatico.parar = true; await gravar(); desenharAutomatico() }) }])
+    aberta.botoes[0].disabled = Boolean(estado.automatico.parar)
+  }
+  // D12: "Incluir" no resumo: inclui esta OB (como o "Incluir" normal) e conclui o processo se D10 foi marcado.
+  async function incluirDoResumo (posicao) {
+    const item = estado.itens[posicao]
+    item.forcar = true
+    item.estado = 'pendente'
+    item.resultado = ''
+    estado.automatico = { concluir: Boolean(estado.concluirProcessos), parar: false, so: posicao }
+    estado.fase = 'conferir'
+    await irPara(posicao)
   }
 
   // ---------- Resumo (D16) ----------
@@ -613,19 +708,28 @@
       const linhas = itens.map(item => {
         const { quem, situacao, nota } = regras.detalheDoResumo(item)
         const classe = item.estado === 'incluida' ? 'incluida' : 'erro'
+        // D12: OB já no processo: abrir o processo para conferir ou incluir com um clique.
+        const acoes = item.estado === 'jaNoProcesso'
+          ? criar('p', {}, [
+            criar('button', { type: 'button', className: 'pequeno', textContent: 'Abrir o processo', onclick: () => sei.pesquisaRapida(processo) }), ' ',
+            criar('button', { type: 'button', className: 'pequeno', textContent: 'Incluir', onclick: seguro(() => incluirDoResumo(estado.itens.indexOf(item))) })
+          ])
+          : null
         return criar('li', {}, [
           criar('strong', { textContent: quem }), ' · ',
           criar('span', { className: classe, textContent: situacao }),
-          nota ? criar('p', { className: 'apoio', textContent: nota }) : null
+          nota ? criar('p', { className: 'apoio', textContent: nota }) : null,
+          acoes
         ])
       })
       const concluido = estado.concluidos?.includes(processo)
       const falha = itens.find(item => item.erroConclusao)
-      const status = concluido ? criar('p', { className: 'apoio', textContent: 'Processo concluído nesta unidade.' }) : null
-      const aviso = !concluido && falha ? criar('p', { className: 'aviso vermelho', textContent: `Conclusão: ${falha.erroConclusao}` }) : null
+      const textoDoProcesso = concluido ? 'Processo concluído nesta unidade.' : estado.reabertos?.includes(processo) ? 'Processo reaberto; continua aberto nesta unidade.' : ''
+      const status = textoDoProcesso ? criar('p', { className: 'apoio', textContent: textoDoProcesso }) : null
+      const aviso = !concluido && falha ? criar('p', { className: 'aviso vermelho', textContent: `Não concluído: ${falha.erroConclusao}` }) : null
       conteudo.push(criar('section', { className: 'cartao compacto' }, [criar('h2', {}, [titulo]), status, aviso, criar('ul', { className: 'resumo-itens' }, linhas)]))
     }
-    log('resumo:', { total, incluidas, processosConcluidos: estado.concluidos?.length || 0 })
+    log('resumo:', { total, incluidas, processosConcluidos: estado.concluidos?.length || 0, reabertos: estado.reabertos?.length || 0 })
     aberta.trocarConteudo(conteudo)
     aberta.trocarBotoes([
       { texto: 'Voltar', aoClicar: seguro(async () => { estado.fase = 'conferir'; await irPara(estado.posicao) }) },

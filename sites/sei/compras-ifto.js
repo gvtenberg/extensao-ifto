@@ -2,6 +2,7 @@
 // barra mostra "N peças do Compras IFTO"; cada peça abre a janela de confirmação (processo, NUP, tipo do
 // documento, nível de acesso, prévia). Nunca assina (D1).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Compras') // v0.49.0 (spec mensagens-console)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
@@ -16,7 +17,7 @@
   const ID = 'compras-ifto'
 
   let opcoes = await configuracoes.lerConfiguracoes()
-  const ligada = () => regras.funcaoLigada(opcoes.comprasIfto, unidade)
+  const ligada = () => ExtensaoIFTO.sei.funcaoLigada(opcoes, 'comprasIfto', unidade)
   const lerPecas = async () => (await navegador.storage.local.get('pecasCompras')).pecasCompras || []
   const gravarPecas = pecasCompras => navegador.storage.local.set({ pecasCompras })
 
@@ -256,7 +257,7 @@
   // Janela de andamento e resultado.
   async function criarESalvar ({ peca, html, tipo, lida, restrito, hipotese, hoje }) {
     // v0.42.1 (usuário, 03/12/2026): × para o fluxo: o fundo fecha a janela do editor e apaga a tarefa; depois de cada espera, confere andamento.cancelada.
-    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [], aoCancelar: () => navegador.runtime.sendMessage({ tipo: 'comprasCancelar' }).catch(() => null) })
+    const andamento = janela.abrir({ titulo: 'Incluindo: ' + peca.titulo, conteudo: [criar('p', { textContent: `Criando o documento "${tipo.nome}" no processo ${lida.numero}…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [], aoCancelar: () => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'comprasCancelar' }) })
     let criado
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
@@ -267,14 +268,14 @@
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')
-    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
+    if (andamento.cancelada) return log('inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
     await navegador.storage.local.set({ comprasCriados: regras.lembrarCriado(comprasCriados, { idProcesso: lida.idProcesso, idTipo: tipo.id, data: hoje }) })
     const nome = criado.rotulo || `${tipo.nome} (novo)`
     const terminar = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
     // v0.43.0 (usuário, 04/12/2026: todo documento que a extensão inclui no SEI abre à direita): abre o criado.
     const abrirCriado = () => {
-      console.log('Extensão IFTO: Compras: abrir o documento criado:', criado.idDocumento || '(sem número; só recarrego a árvore)')
-      if (criado.idDocumento) seiPedidos.abrirDepoisDeAnexar(criado.idDocumento).catch(erro => console.warn('Extensão IFTO: Compras: não abri o documento criado:', erro && erro.message))
+      log('abrir o documento criado:', criado.idDocumento || '(sem número; só recarrego a árvore)')
+      if (criado.idDocumento) seiPedidos.abrirDepoisDeAnexar(criado.idDocumento).catch(erro => log.erro('não abri o documento criado:', erro && erro.message))
       else seiPedidos.recarregarArvore()
     }
     const aMao = 'Abra o documento na árvore, clique em "Editar Conteúdo", cole o texto (use "Copiar para o SEI" no Compras IFTO) e salve. A peça continua na lista.'
@@ -292,7 +293,7 @@
     } catch (erro) {
       resultado = { ok: false, erro: erro.message }
     }
-    if (andamento.cancelada) return console.log('Extensão IFTO: Compras: inclusão cancelada pela pessoa no editor.')
+    if (andamento.cancelada) return log('inclusão cancelada pela pessoa no editor.')
     const sobreOEditor = resultado.editor ? criar('p', { className: 'apoio', textContent: `Editor do SEI: ${resultado.editor}; seções: ${(resultado.secoes || []).join(', ') || '—'}${resultado.corpo ? '; texto posto em: ' + resultado.corpo : ''}.` }) : null
     if (!resultado.ok) {
       terminar([
@@ -339,7 +340,8 @@
       const chave = String(idDocumento || '')
       const relogio = setTimeout(() => { esperandoEditor.delete(chave); resolver({ ok: false, erro: 'O editor do SEI demorou demais para responder.' }) }, 150000)
       esperandoEditor.set(chave, resultado => { clearTimeout(relogio); esperandoEditor.delete(chave); resolver(resultado) })
-      navegador.runtime.sendMessage({ tipo: 'comprasPreencher', urlEditor, idDocumento: chave, html }).then(resposta => {
+      // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha chega como { erro }.
+      globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'comprasPreencher', urlEditor, idDocumento: chave, html }).then(resposta => {
         if (!resposta || resposta.erro) { clearTimeout(relogio); esperandoEditor.delete(chave); rejeitar(new Error((resposta && resposta.erro) || 'A extensão não abriu o editor.')) }
       }, erro => { clearTimeout(relogio); esperandoEditor.delete(chave); rejeitar(erro) })
     })

@@ -5,7 +5,8 @@
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { listaAssinaturas: regras, configuracoes, barra: barraExtensao, sei } = globalThis.ExtensaoIFTO
+  const { listaAssinaturas: regras, configuracoes, barra: barraExtensao, sei, seiPedidos } = globalThis.ExtensaoIFTO
+  const log = globalThis.ExtensaoIFTO.registro.criar('lista de assinaturas') // v0.49.0 (spec mensagens-console, etapa 3): só números de documento, sem senha
   const navegador = globalThis.browser || globalThis.chrome
   const CHAVE = 'listaAssinaturas'
 
@@ -110,6 +111,7 @@
   }
   async function irPara (posicao) {
     estado.posicao = regras.limitarPosicao(posicao, estado.itens.length)
+    log('abrindo o item', estado.posicao + 1, 'de', estado.itens.length)
     aviso = ''
     await gravarEstado()
     desenhar()
@@ -155,7 +157,7 @@
   // por eles hoje. "Não": a janela de cada documento aparece de novo ao assinar. Documento que não deu para
   // ler (SEI lento) fica de fora: nunca trava a lista.
   async function conferirProcessosDoIntervalo (novos, documentos) {
-    const { conferirDocumento: conferir, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
+    const { conferirDocumento: conferir, janelaAssinar } = globalThis.ExtensaoIFTO
     if (!conferir || !conferir.confereAoAssinar(opcoes) || !janelaAssinar || !seiPedidos) return
     const numeros = new Set(novos.map(novo => novo.documento))
     const errados = []
@@ -168,7 +170,7 @@
         const problemas = conferir.problemasParaAssinar(html, opcoes, new Date(), unidade)
         if (problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas })
       } catch (erro) {
-        console.warn('[extensão IFTO] Não consegui conferir o documento da lista:', erro.message)
+        log.erro('não consegui conferir o documento', numero, 'da lista:', erro.message)
       }
     }
     if (!errados.length) return
@@ -251,6 +253,7 @@
       return
     }
     if (erros.length && !ignorarErros) { desenhar(); return }
+    log('lista começada:', lida.itens.length, 'item(ns)', erros.length ? '(' + erros.length + ' linha(s) com erro ignoradas)' : '')
     estado = { itens: lida.itens, posicao: 0, painel: estado ? estado.painel : null }
     modo = 'navegar'
     erros = []
@@ -357,6 +360,7 @@
   function clicarBotaoDoSei (titulo) {
     const botao = acharBotaoDoSei(titulo)
     if (!botao) {
+      log.erro('não encontrei o botão', titulo, 'do SEI neste documento')
       if (estado.pendente) { delete estado.pendente; gravarEstado() }
       aviso = titulo === 'Ciência'
         ? 'Não encontrei o botão "Ciência" do SEI. Espere o documento abrir ou clique nele na árvore do processo.'
@@ -378,6 +382,7 @@
   // disso, a assinatura (ou a ciência) foi feita: marca o item e abre o próximo. Senha errada ou janela
   // fechada: a árvore não recarrega e o painel continua esperando (dá para cancelar a espera).
   async function agirEAvancar (tipo) {
+    log('clicando em', tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento', '- item', estado.posicao + 1)
     estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia' }
     await gravarEstado()
     clicarBotaoDoSei(tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento')
@@ -392,6 +397,7 @@
     const pendente = estado && estado.pendente
     if (!pendente) return
     if (Date.now() - pendente.desde > ESPERA_MAXIMA || pendente.posicao !== estado.posicao) {
+      log.erro('espera do SEI desistida: passaram-se mais de 3 minutos ou mudou o item')
       delete estado.pendente
       await gravarEstado()
       desenhar()
@@ -402,18 +408,15 @@
     await feitoEProximo()
   }
   // A árvore e o documento ficam em quadros da página principal; o SEI os recarrega depois de assinar.
+  // v0.44.0 (spec juntar-arvore-e-quadros, D2): seiPedidos.vigiarQuadros, que vigia também o quadro de dentro da
+  // área da direita.
   function vigiarQuadros () {
-    for (const id of ['ifrArvore', 'ifrConteudoVisualizacao', 'ifrVisualizacao']) {
-      const quadro = document.getElementById(id)
-      if (quadro && !quadro.dataset.extensaoIftoVigiado) {
-        quadro.dataset.extensaoIftoVigiado = '1'
-        quadro.addEventListener('load', () => { setTimeout(() => { conferirPendente(); if (id === 'ifrArvore') conferirIntervalo(false) }, 300) })
-      }
-    }
+    seiPedidos.vigiarQuadros(({ id }) => { setTimeout(() => { conferirPendente(); if (id === 'ifrArvore') conferirIntervalo(false) }, 300) })
   }
 
   async function feitoEProximo () {
     estado.itens[estado.posicao].feito = true
+    log('item', estado.posicao + 1, 'feito')
     const proximo = regras.proximoPendente(estado.itens, estado.posicao)
     if (proximo === -1) {
       aviso = ''
@@ -440,7 +443,7 @@
   // v0.3.0: atalhos Alt+→ (próximo) e Alt+← (anterior), também com o foco dentro do documento
   // (os quadros internos avisam por mensagem: sites/sei/lista-assinaturas-teclas.js).
   function atalho (acao) {
-    if (!estado || modo !== 'navegar' || !regras.funcaoLigada(opcoes.listaAssinaturas, unidade)) return false
+    if (!estado || modo !== 'navegar' || !sei.funcaoLigada(opcoes, 'listaAssinaturas', unidade)) return false
     if (acao === 'proximo' && estado.posicao < estado.itens.length - 1) irPara(estado.posicao + 1)
     else if (acao === 'anterior' && estado.posicao > 0) irPara(estado.posicao - 1)
     return true
@@ -479,7 +482,7 @@
   }
 
   function desenhar () {
-    const ligada = regras.funcaoLigada(opcoes.listaAssinaturas, unidade)
+    const ligada = sei.funcaoLigada(opcoes, 'listaAssinaturas', unidade)
     hospedeiro.style.display = ligada ? '' : 'none'
     if (modo === 'navegar' && !estado) modo = 'fechado'
     if (barraExtensao) barraExtensao.mostrar('lista-assinaturas', ligada && modo === 'fechado')

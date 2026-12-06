@@ -142,19 +142,20 @@
   async function preparar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'O editor do SEI não abriu a tempo.' }
+      if (!ed) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
       if (!ed.__extensaoIftoAgu) {
         ed.__extensaoIftoAgu = true
         let espera = null
         ed.model.document.on('change:data', () => {
           clearTimeout(espera)
-          espera = setTimeout(() => { try { avisar(contar(mapear(ed))) } catch (erro) { console.warn('extensao-ifto: formatação da AGU', erro) } }, 1500)
+          espera = setTimeout(() => { try { avisar(contar(mapear(ed))) } catch (erro) { console.warn('Extensão IFTO: editor, formatação da AGU: não consegui contar:', erro && erro.message) } }, 1500)
         })
       }
       const resultado = contar(mapear(ed))
       avisar(resultado)
       return { ok: true, erro: '', ...resultado }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -163,7 +164,7 @@
   async function listar () {
     try {
       const ed = await editor()
-      if (!ed) return { ok: false, erro: 'Não encontrei o editor do SEI.' }
+      if (!ed) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
       lista = mapear(ed)
       const r = regras()
       const itens = []
@@ -181,6 +182,7 @@
       }
       return { ok: true, erro: '', itens, ...contar(lista) }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -188,17 +190,18 @@
   async function irPara (id) {
     try {
       const ed = await editor()
-      if (!ed || !lista) return { ok: false, erro: 'Abra a lista de novo.' }
+      if (!ed || !lista) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Abra a lista de novo.'); return { ok: false, erro: 'Abra a lista de novo.' } }
       if (GRUPOS.includes(id)) {
         const primeiro = lista.grupos[id][0]
         return primeiro ? caixas().destacar(ed, primeiro.bloco) : { ok: false, erro: 'Não sobrou nenhum.' }
       }
       const item = lista.itens.get(id)
-      if (!item) return { ok: false, erro: 'Esse trecho não está mais no texto.' }
+      if (!item) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Esse trecho não está mais no texto.'); return { ok: false, erro: 'Esse trecho não está mais no texto.' } }
       if (item.tipo === 'balao') return caixas().destacar(ed, item.marcador.getRange())
       if (item.tipo === 'riscado') return caixas().destacar(ed, ed.model.createRange(ed.model.createPositionAt(item.bloco, item.inicio), ed.model.createPositionAt(item.bloco, item.fim)))
       return caixas().destacar(ed, item.bloco)
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }
@@ -244,10 +247,10 @@
   async function remover (ids) {
     try {
       const ed = await editor()
-      if (!ed || !lista) return { ok: false, erro: 'Abra a lista de novo.' }
+      if (!ed || !lista) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Abra a lista de novo.'); return { ok: false, erro: 'Abra a lista de novo.' } }
       const escolhidos = new Set(ids || [])
       const nova = mapear(ed)
-      if (!mesmaLista(lista, nova, [...escolhidos])) return { ok: false, erro: 'O texto mudou depois que a lista abriu. Feche a lista e clique de novo em "Remover Formatação da AGU".' }
+      if (!mesmaLista(lista, nova, [...escolhidos])) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'O texto mudou depois que a lista abriu. Feche a lista e clique de novo em "Remover Formatação da AGU".'); return { ok: false, erro: 'O texto mudou depois que a lista abriu. Feche a lista e clique de novo em "Remover Formatação da AGU".' } }
       let mexeu = false
       const feito = { riscados: 0, justificativas: 0, paragrafos: 0, cores: 0, brancos: 0, marcas: 0, word: 0, baloes: 0 }
       try {
@@ -288,6 +291,7 @@
       lista = null
       return { ok: true, erro: '', feito, ...contar(mapear(ed)) }
     } catch (erro) {
+      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
       return { ok: false, erro: erro.message }
     }
   }

@@ -7,6 +7,7 @@
 // configurações; ao escolher o arquivo: tipo e "Nome na Árvore" pelo nome do arquivo (D14, D7), "#" do
 // nome trocado por "_" (D9) e aviso de tamanho com as dicas para diminuir (D10 a D13).
 (async function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('documento externo') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const { documentoExterno: regras, configuracoes } = globalThis.ExtensaoIFTO
@@ -21,6 +22,7 @@
     const niveis = ['optPublico', 'optRestrito', 'optSigiloso'].map(id => document.getElementById(id)).filter(Boolean)
     if (!publico || publico.disabled || niveis.some(opcao => opcao.checked)) return
     publico.click()
+    log('nível Público marcado.')
     avisar('Nível de acesso Público marcado pela extensão: confira antes de salvar.')
     return
   }
@@ -64,6 +66,7 @@
         escolherHipoteseLegal()
       } else publico.click()
     }
+    log('preenchido - data', falta.data, ', formato', falta.formato, ', nível', falta.nivel)
     avisar('Preenchido pela extensão: confira a data, o formato e o nível de acesso.')
   }
 
@@ -90,6 +93,7 @@
       if (escolherNaLista('selHipoteseLegal', opcoes.externoHipoteseLegal, false)) return clearInterval(vez)
       if (Date.now() - inicio < 10000) return
       clearInterval(vez)
+      log.erro('a hipótese legal escolhida nas configurações não está na lista do SEI.')
       avisar(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
     }, 400)
   }
@@ -104,6 +108,7 @@
     // Acima do limite o SEI recusa: a extensão não deixa enviar e mostra as dicas.
     const avisos = regras.avisosDoArquivo({ nome: arquivo.name, tamanho: arquivo.size })
     for (const aviso of avisos) avisar(aviso.partes, aviso.nivel, 'documento-externo-arquivo')
+    log('tamanho', arquivo.size, 'bytes;', avisos.length, 'aviso(s)')
     if (avisos.some(aviso => aviso.nivel === 'erro')) {
       evento.stopImmediatePropagation()
       campo.value = ''
@@ -156,6 +161,7 @@
     if ((!lista.value || lista.value === 'null') && achado.sugestoes) {
       avisar(`Escolha o tipo do documento. Os que combinam com o nome do arquivo: ${achado.sugestoes.join('; ')}.`, 'dica', 'documento-externo-arquivo')
     }
+    log('tipo e nome pelo nome do arquivo -', feito.length ? 'escolhidos ' + feito.length : 'nada escolhido')
     if (feito.length) avisar(`Pelo nome do arquivo, a extensão escolheu ${feito.join(' e ')}: confira antes de salvar.`, 'feito', 'documento-externo-arquivo')
   }
 

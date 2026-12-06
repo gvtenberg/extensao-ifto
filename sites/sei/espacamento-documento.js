@@ -10,6 +10,7 @@
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.espacamentoDocumento) return
 
+  const log = globalThis.ExtensaoIFTO.registro.criar('espaçamento do documento') // v0.49.0 (spec mensagens-console, etapa 4)
   const curto = texto => texto.length > 60 ? texto.slice(0, 57) + '…' : texto
   // v0.37.0 (T272): o clique em "Adicionar" espera o espaço automático terminar; antes, clicando cedo, o espaço
   // antigo era posto depois da linha nova e os dois somavam.
@@ -33,6 +34,7 @@
       const linhas = agora && agora.ok ? regras.linhasQueFaltam(agora.documento) : []
       if (agora && agora.ok && !linhas.length) return caixa.mostrar('ok', 'As linhas em branco já estão no documento.')
       const posto = agora && agora.ok ? await caixaEditor.pedirAoFundo('espacamentoLinhas', { linhas }) : agora
+      if (!posto || !posto.ok) { log.erro('não consegui adicionar as linhas em branco:', posto && posto.erro) }
       if (!posto || !posto.ok) return caixa.mostrar('erro', 'Não consegui adicionar. ' + ((posto && posto.erro) || '') + ' Nada foi salvo.')
       const depois = await caixaEditor.pedirAoFundo('espacamentoMedir')
       if (depois && depois.ok && depois.jaTem) {
@@ -40,6 +42,7 @@
         if (!novo.lacunas.length) await caixaEditor.pedirAoFundo('espacamentoDesfazer')
         else if (!regras.mesmoEspacamento(depois.atual, novo)) await caixaEditor.pedirAoFundo('espacamentoPor', { bloco: novo.bloco, substituir: true })
       }
+      log('linhas em branco adicionadas perto de quem assina')
       caixa.mostrar('ok', 'Linha em branco adicionada. Confira e clique em Salvar no editor. Para desfazer, apague a linha ou feche o editor sem salvar.')
     })
   }
@@ -48,14 +51,16 @@
   // v0.33.0: o documento que já tem o espaço é conferido de novo; se o espaço novo for diferente (lacunas que
   // faltavam, como depois do cabeçalho e antes do destinatário), o bloco antigo é trocado pelo novo.
   const medido = await caixaEditor.pedirAoFundo('espacamentoMedir')
-  if (!medido || !medido.ok || !medido.documento) return
+  if (!medido || !medido.ok || !medido.documento) { log.erro('não consegui medir o documento:', medido && medido.erro); return }
   oferecerLinhas(regras.linhasQueFaltam(medido.documento))
   const plano = regras.planejarEspacamento(medido.documento)
   if (medido.jaTem ? regras.mesmoEspacamento(medido.atual, plano) : !plano.lacunas.length) return
   if (medido.jaTem && !plano.lacunas.length) return
   automatico = caixaEditor.pedirAoFundo('espacamentoPor', { bloco: plano.bloco, substituir: medido.jaTem })
   const posto = await automatico
-  if (!posto || !posto.ok || posto.jaTinha) return
+  if (!posto || !posto.ok) { log.erro('não consegui pôr o espaçamento automático:', posto && posto.erro); return }
+  if (posto.jaTinha) return
+  log('espaçamento automático posto antes de', plano.lacunas.length, 'seção(ões)')
 
   const frase = medido.jaTem
     ? 'A extensão atualizou o espaçamento entre as seções do documento. Agora há uma linha de espaço antes de:'
@@ -71,6 +76,7 @@
     caixa.botao.textContent = 'Desfazendo…'
     const resultado = await caixaEditor.pedirAoFundo('espacamentoDesfazer')
     if (!resultado || !resultado.ok) {
+      log.erro('não consegui desfazer o espaçamento:', resultado && resultado.erro)
       caixa.mostrar('erro', 'Não consegui desfazer. ' + ((resultado && resultado.erro) || '') + ' Use Ctrl+Z ou feche o editor sem salvar.')
       return
     }

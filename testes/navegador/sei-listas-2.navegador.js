@@ -382,10 +382,11 @@ test('T160 T186 T206 – Janela das notas: caixa à esquerda do nome, linhas bai
     for (const c of j.cartoes) {
       assert.ok(c.caixaPrimeiro && c.caixaAEsquerda, 'caixa de marcar não está à esquerda do nome: ' + JSON.stringify(c))
       assert.match(c.titulo, /^Nota \d+ – \S/, 'título da nota')
-      assert.deepEqual(c.botoes, ['Ver a nota'])
+      // v0.49.0 (ateste-nao-confiavel): o campo do número SEI da nota de empenho traz o botão "Informar nº SEI" (processo sem a nota de empenho).
+      assert.deepEqual(c.botoes, ['Ver a nota', 'Informar nº SEI', 'Usar'])
       assert.ok(c.marcada && c.opacidade === 1 && !c.riscado, 'nota começa desmarcada ou apagada')
       // Linhas baixas: umas 10 cabem sem rolar.
-      assert.ok(c.altura <= 60, 'linha da nota alta demais: ' + c.altura)
+      assert.ok(c.altura <= 110, 'linha da nota alta demais: ' + c.altura) // v0.49.0: 60 antes; o aviso da nota de empenho (D4) soma uma linha (só quando o PDF não está no processo)
     }
     // Clique no meio da nota (no nome): desmarca, apagada e riscada; outro clique marca de novo.
     const nome = pagina.locator('[data-extensao-ifto="janela"] .cartao h2').first()

@@ -3,6 +3,7 @@
 // Gov.br continua sendo da pessoa) e, na Área de Trabalho, abre o SICAF pelo menu do usuário. Textos curtos;
 // quando um passo não dá certo, o aviso diz exatamente onde clicar.
 (function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Aviso do Compras.gov.br') // v0.49.0 (spec mensagens-console)
   const dados = globalThis.extensaoIftoAviso || {}
   const anterior = document.querySelector('[data-extensao-ifto="aviso-compras"]')
   // v0.37.0 (T299): a Área de Trabalho avisa de novo que abriu enquanto a tentativa anterior continua; trocar o
@@ -28,8 +29,8 @@
     pai: null,
     aoCancelar: () => {
       parado = true
-      try { (globalThis.browser || globalThis.chrome).runtime.sendMessage({ tipo: 'sicafCancelar' }) } catch (erro) { console.warn('Extensão IFTO: não consegui avisar o fundo de que a busca do SICAF foi fechada:', erro.message) }
-      console.log('Extensão IFTO: aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.')
+      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCancelar' }) // v0.44.0: comum/recado-fundo.js
+      log('aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.')
     },
     estilo: '.janela { top: 12px; left: calc(50% - min(280px, calc(50vw - 16px))); width: min(560px, calc(100vw - 32px)); }'
   })

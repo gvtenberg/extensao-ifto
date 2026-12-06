@@ -2,12 +2,14 @@
 // navegador e no Node). Os documentos da licitação voltam da AGU com texto riscado, colorido, marcado e com os
 // parágrafos "Justificativa Modificação Item(ns)"; aqui fica só o que decide o que sai e como o texto se junta.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // Caractere que o editor usa no lugar de um objeto (imagem, quebra de linha) ao montar o texto do parágrafo.
   const OBJETO = '￼'
 
   // Sem acento, minúsculas, espaços (inclusive o "&nbsp;") juntos num só.
   function normalizar (texto) {
-    return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase()
+    return semAcento(texto).replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase()
   }
 
   // D6 (a): parágrafo cujo texto inteiro é "Justificativa Modificação Item(ns)" (espaços, maiúsculas e acentos
@@ -98,13 +100,7 @@
     return { antes: inicio, riscado: curto, depois: fim }
   }
 
-  // D2: "automatica" = só na CCL (mesma unidade das peças do Compras IFTO), "sempre" ou "desligada".
-  function funcaoLigada (opcao, unidade) {
-    const regrasSei = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
-    return regrasSei.ligadaNaUnidade(opcao, unidade, regrasSei.UNIDADE_CCL)
-  }
-
-  const api = { funcaoLigada, OBJETO, normalizar, ehJustificativa, ehLinkComentarioWord, textoDoLinkSai, lerCor, tipoDaCor, espacoAoJuntar, ficouSemTexto, trechoComVolta }
+  const api = { OBJETO, normalizar, ehJustificativa, ehLinkComentarioWord, textoDoLinkSai, tipoDaCor, espacoAoJuntar, ficouSemTexto, trechoComVolta }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { formatacaoAgu: api })
 })(globalThis)

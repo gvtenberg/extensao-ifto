@@ -5,8 +5,8 @@
   if (globalThis.extensaoIftoSicafRodando) return
   globalThis.extensaoIftoSicafRodando = true
   const regras = globalThis.ExtensaoIFTO.sicaf
-  const navegador = globalThis.browser || globalThis.chrome
-  const enviar = recado => navegador.runtime.sendMessage(recado)
+  // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
+  const enviar = recado => globalThis.ExtensaoIFTO.recadoFundo.pedir(recado).then(resposta => { if (resposta && resposta.recadoFalhou) throw new Error(resposta.erro); return resposta })
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
 
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })

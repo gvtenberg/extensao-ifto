@@ -20,6 +20,8 @@ Spec: `specs/feitas/folha-encaminhamento.md` (decisions D1 to D10).
 - Company name written in capitals (as in the sample). "Comprovante SUAP" column (materials): left empty with a notice (not done yet).
 - SEI links: `<a class="ancora_sei" id="lnkSei<id>">number</a>`; the text `#{id|number}#` only works when pasted.
 
+- **Empenho PDF (v0.49.0, D9 of `ateste-nao-confiavel`):** company or empenho number that differ between the empenho PDF and the ateste appear in the window with a choice per field (PDF pre-selected); the choice is what gets written. Rules: `nota-empenho.md`.
+
 ## Where the code is
 
 - `comum/folha-encaminhamento.js`: pure rules (read the Folha table by text, build rows, competência, task) with tests in `testes/folha-encaminhamento.test.js` (sample page `ferramentas-de-teste/paginas-sei/Folha-de-encaminhamento.html`, not in git; those tests skip without it).

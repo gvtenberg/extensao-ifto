@@ -2,23 +2,18 @@
 // da página (testáveis no computador): endereço do Compras IFTO, conferência da mensagem que a página manda,
 // lista de peças esperando, sugestão do tipo de documento do SEI, NUP, documento repetido e limpeza do HTML.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const ajudas = () => typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, escapar } = ajudas()
   // D10: só o endereço do Render (permissão opcional, pedida nas configurações).
   const ORIGEM_COMPRAS = 'https://compras-ifto-teste-v1-mbro.onrender.com'
   const ORIGENS_COMPRAS = [ORIGEM_COMPRAS + '/*']
-  // D7: "Automática" liga a função só nesta unidade (equipe de licitação).
-  const UNIDADE_CCL = 'CCL/GAC/DAP/PAL/REI/IFTO'
   // Limites: a minuta da AGU tem até 350 KB; a lista fica no navegador (storage.local).
   const MAXIMO_HTML = 1500000
   const MAXIMO_PECAS = 20
 
   const ehDoCompras = endereco => {
     try { return new URL(endereco).origin === ORIGEM_COMPRAS } catch (erro) { return false }
-  }
-
-  function funcaoLigada (opcao, unidadeAberta) {
-    if (opcao === 'sempre') return true
-    if (opcao === 'desligada') return false
-    return String(unidadeAberta || '').trim().toUpperCase() === UNIDADE_CCL
   }
 
   const textoCurto = (valor, maximo) => typeof valor === 'string' ? valor.trim().slice(0, maximo) : ''
@@ -57,7 +52,7 @@
   // Texto comparável: sem acento, minúsculo, só letras e números.
   const PALAVRAS_VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os', 'para', 'ao', 'aos', 'na', 'no', 'em', 'com', 'por'])
   function palavras (texto) {
-    return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    return semAcento(texto).toLowerCase()
       .split(/[^a-z0-9]+/).filter(palavra => palavra && !PALAVRAS_VAZIAS.has(palavra))
   }
 
@@ -91,15 +86,9 @@
     return escolhido
   }
 
-  // Entidades do HTML do SEI (&ecirc;, &#231;…) viram letras.
-  const ACENTOS = { acute: '́', grave: '̀', circ: '̂', tilde: '̃', uml: '̈', cedil: '̧' }
-  function decodificar (texto) {
-    return String(texto || '')
-      .replace(/&([a-zA-Z])(acute|grave|circ|tilde|uml|cedil);/g, (todo, letra, acento) => (letra + ACENTOS[acento]).normalize('NFC'))
-      .replace(/&#x([0-9a-f]+);/gi, (todo, numero) => String.fromCodePoint(parseInt(numero, 16)))
-      .replace(/&#(\d+);/g, (todo, numero) => String.fromCodePoint(Number(numero)))
-      .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-  }
+  // Entidades do HTML do SEI (&ecirc;, &#231;…) viram letras. v0.43.3: comum/ajudas.js (antes, uma cópia aqui).
+  const decodificar = texto => ajudas().decodificar(texto)
+
 
   // Tipos de documento da página "Incluir Documento" do SEI: escolher(<id>) seguido do nome. O externo
   // (escolher(-1)) fica de fora; cada id uma vez, em ordem alfabética.
@@ -156,7 +145,6 @@
   }
   // Percorre o documento lido pelo navegador (DOMParser) e devolve o HTML limpo.
   function limparHtml (documento) {
-    const escapar = texto => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     const escaparAtributo = texto => escapar(texto).replace(/"/g, '&quot;')
     function noParaHtml (no) {
       if (no.nodeType === 3) return escapar(no.nodeValue)
@@ -192,8 +180,8 @@
   const contemTrecho = (texto, trecho) => !trecho || palavras(decodificar(String(texto || '').replace(/<[^>]*>/g, ' '))).join(' ').includes(trecho)
 
   const api = {
-    ORIGEM_COMPRAS, ORIGENS_COMPRAS, UNIDADE_CCL, MAXIMO_HTML, MAXIMO_PECAS,
-    ehDoCompras, funcaoLigada, decodificar, lerPeca, juntarPeca, tirarPeca, palavras, sugerirTipo, lerTipos, compararNup,
+    ORIGEM_COMPRAS, ORIGENS_COMPRAS, MAXIMO_HTML, MAXIMO_PECAS,
+    ehDoCompras, lerPeca, juntarPeca, tirarPeca, palavras, sugerirTipo, lerTipos, compararNup,
     repetidos, lembrarCriado, linksDoDocumento, filtrarEstilo, atributoPermitido, limparHtml, trechoParaConferir, contemTrecho
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

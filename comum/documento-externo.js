@@ -1,5 +1,7 @@
 // v0.6.0: regras do documento externo do SEI (spec documentos-pagamento), sem depender da página.
 (function (raiz) {
+  // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // v0.27.0: "Nome na Árvore" de até 50 letras (mesma regra do SICAF).
   const { nomeNaArvore, doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Documento externo NOVO: página "documento_receber". O que já existe (com ou sem arquivo) abre em
@@ -81,7 +83,7 @@
 
   // Comparação sem acentos, maiúsculas, "_" e espaços repetidos ("Nota_fiscal" = "nota fiscal").
   function semAcento (texto) {
-    return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
+    return ajudas.semAcento(texto).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
   }
 
   // Regras próprias da pessoa ("contém SICAF → Sicaf"): uma por linha, "palavra = Tipo".
@@ -268,7 +270,7 @@
     return { id, sei, rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
   }
 
-  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, dataDeHoje, oQuePreencher, semAcento, LIMITE_SEI, DICA_PDF_ACIMA, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
+  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, dataDeHoje, oQuePreencher, semAcento, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentoExterno: api })
 })(globalThis)

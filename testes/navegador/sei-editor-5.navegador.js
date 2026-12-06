@@ -300,7 +300,7 @@ test('T251 T252 – guardar o timbre e o rodapé: a confirmação mostra o texto
   await outra.close()
 })
 
-test('T296 – corrigir o timbre faz sumir o botão de guardá-lo como padrão', { skip: faltam(DESPACHO_COM_ESPACO, PASTA_EDITOR) }, async () => {
+test('T481 – corrigir o timbre faz sumir o botão de guardá-lo como padrão', { skip: faltam(DESPACHO_COM_ESPACO, PASTA_EDITOR) }, async () => {
   await configurar(r, { unidades: [{ sigla: 'PAL/REI/IFTO', linhas: ['Diretoria Guardada Antes'] }] })
   const pagina = await abrirEditor(r, DESPACHO_COM_ESPACO)
   const a = await esperarAviso(pagina, 'conferir-cabecalho')

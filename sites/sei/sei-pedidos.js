@@ -269,7 +269,9 @@
   // sem procurar na árvore. O link do SEI já abre a pasta e escolhe o documento; se a página dele não abrir à
   // direita, clica no nome na árvore (espera o SEI terminar a escolha que ele mesmo faz, 300 ms depois).
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
-  async function abrirIncluido (lida, salvos) {
+  // v0.46.0 (spec conferir-incluidos): com 2 ou mais documentos e a opção ligada, abre também a janela de conferência
+  // (comum a todo caminho que inclui vários). naoConferir(): o fluxo que chamou desistiu (ex.: Folha de Encaminhamento).
+  async function abrirIncluido (lida, salvos, { naoConferir } = {}) {
     const quadro = document.getElementById('ifrArvore')
     let velha = null
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
@@ -288,7 +290,31 @@
     console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
     if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null), !peloLink)
+    let arvoreNova = null
+    let aberto = null
+    await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => {
+      arvoreNova = nova
+      aberto = primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null)
+      return aberto
+    }, !peloLink)
+    if (arvoreNova) await conferirIncluidos(lida, salvos, antes, arvoreNova, aberto, naoConferir)
+  }
+
+  // v0.46.0: janela "Conferir os documentos incluídos" (sites/sei/conferir-incluidos.js).
+  async function conferirIncluidos (lida, salvos, antes, arvoreNova, aberto, naoConferir) {
+    const ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, arvoreNova.documentos.map(doc => doc.id))
+    if (ids.length < 2 || !ExtensaoIFTO.conferirIncluidos) return
+    const opcoes = await ExtensaoIFTO.configuracoes.lerConfiguracoes()
+    if (!opcoes.conferirIncluidos) { console.log('Extensão IFTO: conferir incluídos: desligado nas configurações.'); return }
+    if (naoConferir && naoConferir()) { console.log('Extensão IFTO: conferir incluídos: não abri a janela (o fluxo já seguiu para outro passo).'); return }
+    const quadro = document.getElementById('ifrArvore')
+    const nomeDe = id => { const doc = arvoreAberta()?.documentos.find(item => String(item.id) === String(id)); return doc ? doc.rotulo : '' }
+    ExtensaoIFTO.conferirIncluidos.abrir({
+      ids,
+      nomeDe,
+      jaAberto: aberto && aberto.id,
+      abrirDocumento: id => abrirNaArvoreNova(quadro, null, lida.idProcesso, () => ({ id: String(id) }), true)
+    })
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.
@@ -338,7 +364,7 @@
     // a função do SEI na página. No Firefox o clique funciona.
     if (navegador.runtime.getURL('').startsWith('moz-extension:')) pasta.click()
     else {
-      const resposta = await navegador.runtime.sendMessage({ tipo: 'abrirPastaSei', pasta: 'PASTA' + numero }).catch(erro => ({ erro: erro.message }))
+      const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'abrirPastaSei', pasta: 'PASTA' + numero }) // v0.44.0: comum/recado-fundo.js
       console.log('Extensão IFTO: abrir o documento incluído: pedi ao SEI para abrir a pasta', numero, JSON.stringify(resposta))
     }
     const fim = Date.now() + 15000
@@ -451,7 +477,7 @@
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
-    const andamento = { parar: false }
+    const andamento = { parar: false, semConferir: false }
     const incluidos = []
     const salvos = []
     const progresso = criar('p', { textContent: 'Incluindo…' })
@@ -468,7 +494,7 @@
     } catch (falha) {
       erro = falha
     }
-    if (incluidos.length) abrirIncluido(lida, salvos).catch(() => {})
+    if (incluidos.length) abrirIncluido(lida, salvos, { naoConferir: () => andamento.semConferir }).catch(() => {})
     const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.documentosPagamento.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
@@ -478,7 +504,7 @@
       aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
-        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { j.fechar(); passoFolha.abrir() } }
+        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() } }
       ])
       return
     }
@@ -494,5 +520,84 @@
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
-  ExtensaoIFTO.seiPedidos = { pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  // v0.44.0 (spec juntar-arvore-e-quadros): a árvore e os quadros do processo, num lugar só (antes, cópias em
+  // lista-direcao.js, lista-assinaturas.js e ordem-bancaria.js).
+  const log = ExtensaoIFTO.registro.criar('SEI')
+  // A árvore deste processo, se for a aberta; na hora, sem esperar (a lista da direção chama sem await).
+  function arvoreDoProcesso (processo) {
+    const lida = arvoreAberta()
+    return lida && lida.numero === processo ? lida : null
+  }
+  // A página acabou de abrir o processo: tenta a cada 0,5 s até "esperar" ms ou até continua() ficar falso.
+  async function esperarArvore (processo, { esperar = 20000, continua = () => true } = {}) {
+    const fim = Date.now() + esperar
+    while (Date.now() < fim && continua()) {
+      const lida = arvoreDoProcesso(processo)
+      if (lida) return lida
+      await ExtensaoIFTO.sei.esperar(500)
+    }
+    if (continua()) log.erro('o processo não abriu a tempo:', processo)
+    return null
+  }
+  // O SEI recarrega a árvore e a área da direita (que tem outro quadro dentro, v0.43.2) depois de assinar, reabrir…
+  // aoCarregar({ id, visualizacao }) a cada "load"; cada quadro é vigiado uma vez.
+  function vigiarQuadros (aoCarregar, { signal } = {}) {
+    const vistos = new WeakSet()
+    function vigiar (quadro, visualizacao = false) {
+      if (!quadro || vistos.has(quadro)) return
+      vistos.add(quadro)
+      log('vigiando o quadro', quadro.id)
+      quadro.addEventListener('load', () => {
+        if (visualizacao) vigiarDentro(quadro)
+        aoCarregar({ id: quadro.id, visualizacao })
+      }, { signal })
+    }
+    function vigiarDentro (quadro) {
+      let pagina = null
+      try { pagina = quadro.contentDocument } catch (erro) { /* outro endereço */ }
+      vigiar(pagina?.getElementById('ifrVisualizacao'), true)
+    }
+    const conteudo = document.getElementById('ifrConteudoVisualizacao')
+    vigiar(document.getElementById('ifrArvore'))
+    vigiar(document.getElementById('ifrVisualizacao'), true)
+    vigiar(conteudo, true)
+    if (conteudo) vigiarDentro(conteudo)
+  }
+
+  // v0.43.2 (Ordens Bancárias), v0.44.0 (aqui, para outras funções): reabrir ou concluir o processo pelo link do SEI
+  // (acao "procedimento_reabrir" ou "procedimento_concluir"), conferindo depois na árvore; recusa = a mensagem do SEI.
+  async function alterarSituacao (lida, acao) {
+    const link = acao === 'procedimento_concluir' ? lida.linkConcluir : lida.linkReabrir
+    if (!link) throw new Error('O SEI não mostrou o botão para esta ação.')
+    const endereco = new URL(link, location.href)
+    if (endereco.origin !== location.origin || endereco.pathname !== '/sei/controlador.php' ||
+        endereco.searchParams.get('acao') !== acao || endereco.searchParams.get('id_procedimento') !== lida.idProcesso) {
+      throw new Error('O SEI não mostrou a ação esperada para este processo.')
+    }
+    log('solicitando ao SEI:', acao, lida.numero)
+    const resposta = await pedir(endereco.href)
+    log('o SEI respondeu à ação:', acao, lida.numero)
+    const atual = await lerArvoreAtual(lida)
+    log('situação depois da ação:', lida.numero, atual?.processoAberto)
+    if (!atual || atual.processoAberto !== (acao === 'procedimento_reabrir')) {
+      const texto = lerHtml(resposta.html).querySelector('.infraExcecao, .infraErro')?.textContent.trim()
+      log.erro('o SEI não fez a ação:', acao, lida.numero, texto || 'sem mensagem')
+      throw new Error(texto || 'Não consegui confirmar a situação do processo. Confira no SEI.')
+    }
+    return atual
+  }
+
+  function linkReabrirNaBarra (idProcesso) {
+    const visualizacao = document.getElementById('ifrConteudoVisualizacao')?.contentDocument
+    const interna = visualizacao?.getElementById('ifrVisualizacao')?.contentDocument
+    for (const pagina of [interna, visualizacao]) {
+      for (const link of pagina?.querySelectorAll('a[href*="acao=procedimento_reabrir"]') || []) {
+        const endereco = new URL(link.href)
+        if (endereco.searchParams.get('id_procedimento') === idProcesso) return endereco.href
+      }
+    }
+    return ''
+  }
+
+  ExtensaoIFTO.seiPedidos = { alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

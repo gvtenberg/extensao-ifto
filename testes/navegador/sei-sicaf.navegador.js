@@ -3,7 +3,7 @@
 /* global chrome, ExtensaoIFTO */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 // O usuário salvou o processo com o ateste aberto: o documento em si é o quadro interno.
@@ -194,15 +194,114 @@ test('T306, T309 – Duas faturas da mesma empresa: um Instrumento de Cobrança 
   } finally { await r.fechar() }
 })
 
+// v0.49.0 (spec ateste-valores, etapa 2, V1): cópia editada do ateste salvo, com um valor só para as 2 faturas.
+test('T528 – Ateste com 2 notas e um valor só: aviso vermelho uma vez na janela das notas', { skip: SEM_FATURAS }, async () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const original = path.join(__dirname, '..', '..', 'ferramentas-de-teste', ATESTE_FATURAS)
+  const copia = ATESTE_FATURAS.replace('controlador_VP6-.html', 'controlador_VP6-um-valor.html')
+  const html = fs.readFileSync(original, 'latin1')
+  const editado = html.replace(/(Número da FATURA:<\/strong>&nbsp;<strong>\s*&nbsp;2094&nbsp;<\/strong><\/p>)/, '$1<p>Valor: R$ 1.000,00</p>')
+  assert.notEqual(editado, html, 'não achei onde pôr o valor no ateste salvo')
+  fs.writeFileSync(path.join(__dirname, '..', '..', 'ferramentas-de-teste', copia), editado, 'latin1')
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: { ...ARQUIVOS_FATURAS, 'Ateste Fatura Serviços 3388648': copia } })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarra(pagina, /– Buscar$/)
+    const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/)
+    assert.ok(janela, 'janela das notas não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
+    const avisos = janela.texto.match(/O ateste tem 2 notas e um valor só\. Peça para refazer o ateste com o valor de cada nota\./g) || []
+    assert.equal(avisos.length, 1, 'o aviso deve aparecer uma vez: ' + janela.texto)
+    assert.ok(janela.botoes.some(b => /Buscar SICAF e Simples/.test(b)), 'o aviso vermelho não bloqueia: ' + janela.botoes.join(', '))
+  } finally {
+    await r.fechar()
+    fs.rmSync(path.join(__dirname, '..', '..', 'ferramentas-de-teste', copia), { force: true })
+  }
+})
+
+// v0.49.0 (spec ateste-nao-confiavel, etapa 2): cópia do processo das duas faturas em que o documento "Ordem Bancária … NF 2059"
+// da árvore passa a se chamar "Empenho 2026NE196" (o PDF dele é a nota de empenho salva) e o ateste cita o empenho 2026NE196
+// para a fatura 2094. A fatura 2126 continua com o empenho 2026NE120, que não está no processo. Apagada no fim do teste.
+const EMPENHO_PDF = 'paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf'
+const SEM_EMPENHO = faltam(DUAS_FATURAS, ATESTE_FATURAS, EMPENHO_PDF, ARQUIVOS_FATURAS['Fatura nº 2094'], ARQUIVOS_FATURAS['Fatura nº 2126'])
+function processoComEmpenho (sufixo, { atesteCom = '2026NE000196' } = {}) {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const salvos = path.join(__dirname, '..', '..', 'ferramentas-de-teste')
+  const processo = copiarProcesso(DUAS_FATURAS, sufixo, [[/Ordem Banc.ria CORP TRAVEL - NF 2059 \(3365992\)/g, 'Empenho 2026NE196 (3365992)']])
+  const copiaAteste = ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`)
+  const ateste = fs.readFileSync(path.join(salvos, ATESTE_FATURAS), 'latin1')
+  const atesteEditado = ateste.replace('1583362026NE000020', atesteCom).replace('1583362026NE000120', '2026NE000120')
+  assert.notEqual(atesteEditado, ateste, 'não achei o empenho do ateste')
+  fs.writeFileSync(path.join(salvos, copiaAteste), atesteEditado, 'latin1')
+  return {
+    rel: processo.rel,
+    arquivos: { ...ARQUIVOS_FATURAS, 'Ateste Fatura Serviços 3388648': copiaAteste, 'Empenho 2026NE196': EMPENHO_PDF },
+    apagar: () => { processo.apagar(); fs.rmSync(path.join(salvos, copiaAteste), { force: true }) }
+  }
+}
+
+test('T531 – Nota de empenho no processo: achada pelo nome na árvore; a que falta mostra o aviso e o campo do número SEI', { skip: SEM_EMPENHO }, async () => {
+  const copia = processoComEmpenho('empenho-a')
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirSei(r, copia.rel, { arquivos: copia.arquivos })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarra(pagina, /– Buscar$/)
+    const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/)
+    assert.ok(janela, 'janela das notas não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
+    const avisos = janela.texto.match(/Não encontrei a nota de empenho no processo\./g) || []
+    assert.equal(avisos.length, 1, 'o aviso só da fatura 2126 (o empenho dela não está no processo): ' + janela.texto + ' Console: ' + r.consola.filter(l => /empenho|PDF/i.test(l)).join(' / '))
+    assert.ok(janela.texto.includes('Informar nº SEI'), 'botão do número SEI: ' + janela.texto)
+    assert.ok(r.consola.some(linha => /nota de empenho: lida .*Empenho 2026NE196/.test(linha)), 'console sem a leitura do empenho: ' + r.consola.join(' | '))
+    // Número que não está no processo: aviso amarelo; o fluxo segue.
+    await pagina.evaluate(() => {
+      const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
+      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Informar nº SEI').click()
+      const campo = raiz.querySelector('input[placeholder="Nº SEI da nota de empenho"]')
+      campo.value = '1234567'
+      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Usar' && b.checkVisibility()).click()
+    })
+    const outra = await esperarJanela(pagina, /Não encontrei este documento no processo\./)
+    assert.ok(outra.janela, 'sem o aviso do número que não está no processo: ' + JSON.stringify(outra.janelas.map(j => j.texto)))
+    assert.ok(outra.janela.botoes.some(b => /Buscar SICAF e Simples/.test(b)), 'o aviso não bloqueia: ' + outra.janela.botoes.join(', '))
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI')
+  } finally { await r.fechar(); copia.apagar() }
+})
+
+// v0.49.0 (spec ateste-nao-confiavel, etapa 3, D2): o CNPJ do PDF do empenho (L. DE NARDIN) difere do da fatura (CORP TRAVEL):
+// vermelho com os dois CNPJs, o do empenho vem escolhido ("da nota de empenho") e a pessoa ainda pode escolher o da nota.
+test('T533 – Janela das notas: CNPJ diferente da nota de empenho em vermelho, com o CNPJ do empenho escolhido e a escolha da pessoa', { skip: SEM_EMPENHO }, async () => {
+  const copia = processoComEmpenho('empenho-c')
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirSei(r, copia.rel, { arquivos: copia.arquivos })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarra(pagina, /– Buscar$/)
+    const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/)
+    assert.ok(janela, 'janela das notas não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
+    assert.match(janela.texto, /CNPJ diferente da nota de empenho: nota 05\.929\.934\/0001-26, empenho 47\.363\.565\/0001-05\./)
+    assert.match(janela.texto, /47\.363\.565\/0001-05 \(da nota de empenho\)/)
+    assert.match(janela.texto, /05\.929\.934\/0001-26 \(da nota\)/)
+    // O CNPJ do empenho já vem escolhido; o vermelho pede confirmação antes de buscar.
+    const escolhido = await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="radio"]')].filter(c => c.checked).map(c => c.value))
+    assert.ok(escolhido.length && escolhido.every(v => v === '47363565000105'), 'CNPJ escolhido: ' + escolhido.join(', '))
+    await clicarNaJanela(pagina, janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b)))
+    const confirmar = await esperarJanela(pagina, /Há diferenças em vermelho/)
+    assert.ok(confirmar.janela && confirmar.janela.botoes.includes('Continuar mesmo assim'), 'sem pedir confirmação: ' + JSON.stringify(confirmar.janelas.map(j => j.botoes)))
+  } finally { await r.fechar(); copia.apagar() }
+})
+
 // Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (levarParaOSei,
 // o mesmo caminho do clique no menu, que o teste não consegue abrir).
-async function menuDoCnpj (r, texto) {
-  await r.fundo.evaluate(async texto => {
+async function menuDoCnpj (r, texto, textoDoDocumento = '') {
+  await r.fundo.evaluate(async ([texto, textoDoDocumento]) => {
     const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
     const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
     // eslint-disable-next-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url }, aba)
-  }, texto)
+    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento }, aba)
+  }, [texto, textoDoDocumento])
 }
 
 test('T345 – Mesma janela no botão "Incluir SICAF" da barra e no menu do CNPJ: campo do CNPJ e caixas dos documentos', { skip: faltam(DUAS_FATURAS) }, async () => {
@@ -231,6 +330,30 @@ test('T345 – Mesma janela no botão "Incluir SICAF" da barra e no menu do CNPJ
     const so = (await esperarJanela(pagina, /CNPJ da empresa/)).janela
     assert.ok(so && so.campos.length === 1 && so.caixas.length === 0, 'um documento só: ' + JSON.stringify(so))
   } finally { await r.fechar() }
+})
+
+// v0.49.0 (spec ateste-nao-confiavel, etapa 2, D2): na janela do CNPJ, a nota de empenho (PDF) vale mais que a nota fiscal.
+test('T532 – Janela do CNPJ: "CNPJ conferido com a nota de empenho." ou a diferença, com o CNPJ do PDF do empenho', { skip: SEM_EMPENHO }, async () => {
+  const copia = processoComEmpenho('empenho-b')
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: 'sicaf' })
+    const pagina = await abrirSei(r, copia.rel, { arquivos: copia.arquivos })
+    await esperarBotao(pagina, /^Incluir SICAF$/)
+    const ateste = 'Empresa: CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA\nCNPJ: 05.929.934/0001-26\nNúmero da FATURA: 2094\nEmpenho nº 2026NE000196\n'
+    await menuDoCnpj(r, '05.929.934/0001-26', ateste)
+    const diferente = await esperarJanela(pagina, /CNPJ diferente da nota de empenho \(47\.363\.565\/0001-05\)\./)
+    assert.ok(diferente.janela, 'sem a diferença com o empenho: ' + JSON.stringify(diferente.janelas.map(j => j.texto)) + ' Console: ' + r.consola.filter(l => /empenho|CNPJ/i.test(l)).join(' / '))
+    // Digita o CNPJ do empenho: confere (verde).
+    await pagina.evaluate(() => {
+      const campo = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelector('input[type="text"]')
+      campo.value = '47.363.565/0001-05'
+      campo.dispatchEvent(new Event('input'))
+    })
+    const igual = await esperarJanela(pagina, /CNPJ conferido com a nota de empenho\./)
+    assert.ok(igual.janela, 'sem "CNPJ conferido com a nota de empenho.": ' + JSON.stringify(igual.janelas.map(j => j.texto)))
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI')
+  } finally { await r.fechar(); copia.apagar() }
 })
 
 const CAPA_ERRADA = 'paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm'

@@ -3,6 +3,7 @@
 // v0.17.3: a janela não bloqueia mais o SEI (sem fundo escuro): dá para clicar na árvore e ver a nota com ela
 // aberta. Fica à direita, arrasta pelo título e o "–" a recolhe até só o título (v0.43.0: quadro de comum/quadro.js).
 (function () {
+  const log = globalThis.ExtensaoIFTO.registro.criar('Janela da busca') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { CORES } = ExtensaoIFTO.quadro
@@ -32,6 +33,9 @@
     .cartao.compacto button.pequeno { min-height: 22px; padding: 0 8px; font-size: 12px; }
     /* v0.29.3 (T160): caixa de marcar maior e o CNPJ numa linha só */
     .cartao.compacto input.marcar { width: 18px; height: 18px; margin: 0; flex: none; cursor: pointer; accent-color: var(--marca); }
+    .cartao.compacto .linha.empenho { flex-wrap: wrap; gap: 4px 10px; justify-content: flex-start; }
+    .cartao.compacto .linha.empenho .aviso { margin: 0; }
+    .cartao.compacto .linha.empenho input[type="text"] { padding: 2px 6px; font-size: 13px; width: 24ch; }
     .cartao.compacto .linha.cnpj { flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
     .cartao.compacto .linha.cnpj input[type="text"] { padding: 2px 6px; font-size: 13px; width: 19ch; }
     .corpo:has(> .cartao.compacto) { gap: 5px; }
@@ -120,7 +124,7 @@
         let jaTemPrincipal = false
         api.botoes = lista.map(({ texto, aoClicar, tipo }) => {
           if (tipo === 'principal') {
-            if (jaTemPrincipal) { console.warn('Extensão IFTO: janela "' + titulo + '" com dois botões principais; "' + texto + '" fica como botão comum.'); tipo = '' }
+            if (jaTemPrincipal) { log.erro('janela "' + titulo + '" com dois botões principais; "' + texto + '" fica como botão comum.'); tipo = '' }
             jaTemPrincipal = true
           }
           const botao = criar('button', { className: 'acao' + (tipo ? ' ' + tipo : ''), textContent: texto, type: 'button' })

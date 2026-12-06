@@ -4,8 +4,9 @@
 const impressao = globalThis.ExtensaoIFTO.impressao
 async function liberarImpressao (idDaAba) {
   try {
-    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/configuracoes.js', 'comum/impressao.js', 'sites/impressao/paisagem.js'] })
+    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: ['comum/registro.js', 'comum/ajudas.js', 'comum/configuracoes.js', 'comum/impressao.js', 'sites/impressao/paisagem.js'] })
   } catch (erro) {
+    logFundo('impressão em paisagem não entrou na aba', idDaAba, '-', erro && erro.message)
     // Sem permissão, página do navegador ou aba fechada: nada a fazer.
   }
 }

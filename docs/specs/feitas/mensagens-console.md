@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done (stage 1 in v0.44.0, T485; stages 2–5 in v0.49.0, T523–T527; the 20 page files that still used `console.*` moved to `registro.criar` in v0.49.0, T540). `editor-*`, `ic-pagina.js` and `titulo-vertical.js` run in world MAIN and keep `console.*` (review 05/12/2026)
 - **Requested on:** 03/12/2026 (planned 05/12/2026) · **Deadline or priority:** urgent
 - **Planned version:** stage 1 = 0.44.0 (with the cleanups, `rodada/v0.44.0`); stages 2–5 = 0.45.0 (own round `rodada/v0.45.0`, after v0.44.0 is merged; user, 05/12/2026). Order in round v0.44.0 (05/12/2026, user): 1) `dividir-sicaf-sei`; 2) `mensagens-console` stage 1 (`comum/registro.js`); 3) `juntar-pedir-ao-fundo`; 4) `ordens-bancarias-conclusao` (moved into this round by the review); 5) `juntar-arvore-e-quadros`; then round v0.45.0 (user, 05/12/2026): `mensagens-console` stages 2–5, after v0.44.0 is merged. Start only after round v0.43.3 is merged (it also changes `sites/sei/sicaf.js` and `caixa-editor.js`).
 
@@ -45,11 +45,11 @@ None open (all answered in the chat on 05/12/2026).
 
 Each stage: `npm test`, `npm run conferir`, `npm run testar-navegador`; stage 1 = 0.44.0, stages 2–5 = 0.45.0 (one round = one version, `AGENTS.md`).
 
-- [ ] Stage 1 – Helper `comum/registro.js`, keeping the last 200 lines (R5), setting + "Copiar diagnóstico"/"Apagar diagnóstico" (R6, R7); the existing `const log` files move to the helper. Test: turn the checkbox on, use Ordens Bancárias or Mudar UG, copy and paste.
-- [ ] Stage 2 – External sites: `fundo/busca-sicaf.js`, `busca-simples.js`, `copia-downloads.js`, `fundo.js`, `sites/compras-ifto/ponte.js`, `sites/contratos/quadro-contratos.js`, `sites/impressao/paisagem.js`, and the results of the rules they call (SICAF, Simples, TCU, IC). Test: one SICAF and one Simples search, lines in the console and in the copy.
-- [ ] Stage 3 – SEI features that create, sign or move documents: `documento-externo`, `documento-visualizar`, `lista-direcao` (+ `-atribuir`), `assinar-conferir`, `assinar-e-proximo`, `janela-assinar`, `lista-assinaturas-teclas`, `bloco-assinatura`, `botao-blocos-internos`, `dados-processo`, `data-documento`, `menu-copiar`, `pdf-texto`, `arvore-nomes`, `campo-senha` (no password in the lines). Test: include an external document and sign one in the list.
-- [ ] Stage 4 – SEI editor: `editor-*` (agu, caixas, digitacao, espacamento, estilos, numeracao, preencher, tabelas), `caixa-editor`, `salvamento-automatico`, `numeracao-caixas`, `numeracao-edital`, `minuta-edital`, `formatacao-agu`, `espacamento-documento`, `todos-os-estilos`, `tabelas`, `digitacao`. Test: open a document in the editor, auto-save and AGU formatting.
-- [ ] Stage 5 – The rest (`barra-extensao`, `todas-as-paginas`, any file left) and the guard in `npm run conferir` (R8); update `docs/convencoes.md` (point to the helper). Test: `npm run conferir` fails on a test file with no line.
+- [x] Stage 1 – Helper `comum/registro.js`, keeping the last 200 lines (R5), setting + "Copiar diagnóstico"/"Apagar diagnóstico" (R6, R7); the existing `const log` files move to the helper. Test: turn the checkbox on, use Ordens Bancárias or Mudar UG, copy and paste.
+- [x] Stage 2 – External sites: `fundo/busca-sicaf.js`, `busca-simples.js`, `copia-downloads.js`, `fundo.js`, `sites/compras-ifto/ponte.js`, `sites/contratos/quadro-contratos.js`, `sites/impressao/paisagem.js`, and the results of the rules they call (SICAF, Simples, TCU, IC). Test: one SICAF and one Simples search, lines in the console and in the copy.
+- [x] Stage 3 – SEI features that create, sign or move documents: `documento-externo`, `documento-visualizar`, `lista-direcao` (+ `-atribuir`), `assinar-conferir`, `assinar-e-proximo`, `janela-assinar`, `lista-assinaturas-teclas`, `bloco-assinatura`, `botao-blocos-internos`, `dados-processo`, `data-documento`, `menu-copiar`, `pdf-texto`, `arvore-nomes`, `campo-senha` (no password in the lines). Test: include an external document and sign one in the list.
+- [x] Stage 4 – SEI editor: `editor-*` (agu, caixas, digitacao, espacamento, estilos, numeracao, preencher, tabelas), `caixa-editor`, `salvamento-automatico`, `numeracao-caixas`, `numeracao-edital`, `minuta-edital`, `formatacao-agu`, `espacamento-documento`, `todos-os-estilos`, `tabelas`, `digitacao`. Test: open a document in the editor, auto-save and AGU formatting.
+- [x] Stage 5 – The rest (`barra-extensao`, `todas-as-paginas`, any file left) and the guard in `npm run conferir` (R8); update `docs/convencoes.md` (point to the helper). Test: `npm run conferir` fails on a test file with no line.
 
 ## 7. Manual tests
 
