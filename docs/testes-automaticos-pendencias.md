@@ -37,6 +37,8 @@ T31, T64, T85, T124, T141, T143, T156, T227, T236, T249 (ambiguous E:), T253, T2
 
 ## Files still missing
 
+**Warning (06/12/2026):** most of these files already exist; the documents are inside the frames of the process pages. Check with the `procurar` mode (`specs/testes-fracos-corrigir.md`, stage 2) before asking the user to save anything.
+
 Save with Ctrl+S, "Página web completa", into `ferramentas-de-teste/paginas-sei/` (PDFs into `notas-fiscais/`):
 
 - T313, T372, T364: PDFs of notes 9853 and 4492 (process 23236.017252/2025-76); ateste 3406272 (process 23236.003685/2025-44); process 23236.021969/2024-31 with the old folders open and note 1800 (PDF 3398462). T366 needs the same process (old folders).

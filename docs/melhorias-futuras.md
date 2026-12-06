@@ -15,7 +15,9 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Fix the `todo` browser tests (`specs/testes-todo-corrigir.md`, planned 06/12/2026, no open decisions, 4 stages):** T365 (notice text after the contract is saved), T391 (date of the copied Folha), T227 (spacing box comes back). Same round as `specs/ic-total-danfe-sem-ponto.md` (T432). T392 (only skipped test) left out: missing saved page.
+- **Fix the possible bugs found by browser tests (`specs/testes-todo-corrigir.md`, planned 06/12/2026, 8 stages):** T365, T391, T227, T71/T404, T439, T525, T461, T515. Same round as `specs/ic-total-danfe-sem-ponto.md` (T432). T392 left out: missing saved page.
+- **Browser tests: right files and full checks (`specs/testes-fracos-corrigir.md`, planned 06/12/2026, 7 stages):** search mode `procurar`, test→file map, `npm test` check; T356/T406 use another process than the card; ~50 weak tests.
+- **Out-of-date test cards (`specs/cartoes-desatualizados.md`, planned 06/12/2026, 2 stages):** ~22 cards and T346.
 - **Coded, waiting for tests (05/12/2026):** "Título vertical" button in the Compras document editor, all 3 stages in v0.45.0 (branch `rodada/v0.45.0`), T490–T493; then the spec goes to `specs/feitas/`. Prototype and restore script in `ferramentas-de-teste/pagina-compras/`.
 - **Check the added documents (`specs/conferir-incluidos.md`, planned 05/12/2026):** after adding 2+ documents at once (drag, Sicaf/Consulta/Anexo, IC; not OB), a movable window "1 de N" with Anterior/Próximo opens each on the right; setting on by default; reviewed by Opus; no open decisions; 3 stages.
 - **Ready to code (26/11/2026):** "Título vertical" button in the Compras document editor, `specs/titulo-vertical-compras.md` (3 stages, no open decisions (D1 05/12/2026: the click is the confirmation); version: next free number). Prototype and restore script in `ferramentas-de-teste/pagina-compras/`.
