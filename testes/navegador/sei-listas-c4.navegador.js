@@ -10,7 +10,7 @@ const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
 const OBS = ['OB 2026OB000627 - C M S MATOS LTDA.pdf', 'OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf', 'OB 2026OB000667 - BANCO DO BRASIL SA.pdf', 'OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf']
 const SEM_OBS = faltam(CONTROLE, ...OBS.map(o => 'documentos-externos-sei/' + o))
 
-test('T461 – Janela das Ordens Bancárias se ajusta quando a altura da tela diminui: título e botões ficam na tela, abaixo da barra IFTO', { skip: SEM_OBS }, async () => {
+test('T461 – Janela das Ordens Bancárias se ajusta quando a altura da tela diminui: título e botões ficam na tela, sem cobrir a barra IFTO (com pouca altura a janela vai para o lado dela)', { skip: SEM_OBS }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { ordensBancarias: 'sempre' })
@@ -24,12 +24,17 @@ test('T461 – Janela das Ordens Bancárias se ajusta quando a altura da tela di
     const medir = () => pagina.evaluate(() => {
       const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
       const barra = Math.max(...[...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.getBoundingClientRect().bottom))
-      return { barra, topo: raiz.querySelector('.topo').getBoundingClientRect().top, botoes: raiz.querySelector('.botoes').getBoundingClientRect().bottom, alturaTela: innerHeight }
+      // Os dois quadros fixos (a barra IFTO e a janela): se um cobre parte do outro.
+      const quadro = raizDe => [...document.querySelector(raizDe).shadowRoot.children].find(f => f.tagName !== 'STYLE' && getComputedStyle(f).position === 'fixed').getBoundingClientRect()
+      const [b, j] = [quadro('[data-extensao-ifto="barra"]'), quadro('[data-extensao-ifto="janela"]')]
+      const sobrepoe = b.left < j.right && j.left < b.right && b.top < j.bottom && j.top < b.bottom
+      return { sobrepoe, barra, topo: raiz.querySelector('.topo').getBoundingClientRect().top, botoes: raiz.querySelector('.botoes').getBoundingClientRect().bottom, alturaTela: innerHeight }
     })
     for (const altura of [900, 520, 420]) {
       await pagina.setViewportSize({ width: 1400, height: altura })
       await pagina.waitForTimeout(1200)
       const m = await medir()
+      assert.ok(!m.sobrepoe, `a janela cobre a barra IFTO com altura ${altura}: ` + JSON.stringify(m))
       if (altura === 900) assert.ok(m.topo >= m.barra - 1, 'a janela cobre a barra IFTO: ' + JSON.stringify(m))
       assert.ok(m.topo >= 0, `título fora da tela com altura ${altura}: ` + JSON.stringify(m))
       assert.ok(m.botoes <= m.alturaTela + 1, `botões fora da tela com altura ${altura}: ` + JSON.stringify(m))
