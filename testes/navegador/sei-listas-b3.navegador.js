@@ -1,9 +1,11 @@
 // Spec testes-no-navegador (etapa 5, grupo B, parte 1): lista de assinaturas (barra, "Assinar e próximo" com divergência,
 // data errada no Bloco), lista para a direção e o primeiro documento incluído do SICAF que abre.
 /* global chrome, Event */
+const fs = require('node:fs')
+const path = require('node:path')
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, esperar, esperarEmQuadro, faltam, comConsola, lerSalvo, respostaHtml, SEI, ate, documentoAberto, fingirPermissao, seiFalso } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, esperar, esperarEmQuadro, faltam, comConsola, lerSalvo, respostaHtml, SALVOS, SEI, ate, documentoAberto, fingirPermissao, seiFalso } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Despacho-3392797-arvore.html'
 const CAPA_ERRADA = 'paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm'
@@ -146,6 +148,112 @@ test('T156 – Bloco de assinatura com documento de data errada: a janela mostra
   } finally { await r.fechar() }
 })
 
+// T156, segunda parte do cartão: "Assinar e próximo" da lista da extensão. A frase "da lista" do cartão é do caminho de vários
+// documentos marcados (lista-assinaturas.js); aqui, com um documento aberto, a pergunta é a do documento.
+test('T156 – Lista de assinaturas com documento de data errada: "Este documento tem uma possível divergência. Assinar mesmo assim?", data do texto e os dois botões; "Assinar mesmo assim" segue para a assinatura', { skip: faltam(DESPACHO, ATESTE_DATA_PAGINA) || (MES_HOJE === 11 && ANO_HOJE === 2026 && 'a data do Ateste é deste mês') }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await servirDocumento(r, ATESTE_DATA_PAGINA)
+    await pegarPesquisa(r)
+    await configurar(r, { listaAssinaturas: 'sempre', conferirData: true, conferirProcesso: false, conferirCargo: false })
+    const pagina = await abrirSei(r, DESPACHO)
+    pagina.on('dialog', d => d.accept())
+    await colar(r, pagina, '23236.023277/2026-90 - 3392797')
+    await esperar(pagina, async () => Boolean(await lerPainel(pagina)))
+    const quadro = await quadroDoDocumento(pagina)
+    await noPainel(pagina, 'Assinar e próximo')
+    let p = null
+    await esperar(pagina, async () => { p = await perguntaDaLista(pagina); return Boolean(p) }, 100)
+    assert.ok(p, comConsola(r, 'sem a pergunta antes da assinatura'))
+    assert.match(p.texto, /Este documento tem uma possível divergência\. Assinar mesmo assim\?/, p.texto)
+    assert.match(p.texto, /Data: o texto diz 27 de novembro de 2026, mas hoje é/, p.texto)
+    assert.ok(p.botoes.includes('Assinar mesmo assim') && p.botoes.includes('Não, corrigir antes'), p.botoes.join(', '))
+    assert.deepEqual(await quadro.evaluate(() => window.cliques), [], 'assinou antes de perguntar')
+    await clicarNaPergunta(pagina, 'Assinar mesmo assim')
+    await pagina.waitForTimeout(600)
+    assert.deepEqual(await quadro.evaluate(() => window.cliques), ['assinar'], '"Assinar mesmo assim" não seguiu para a assinatura')
+  } finally { await r.fechar() }
+})
+
+// T246, outras telas do cartão: "Assinar e próximo" da lista (na PAL/REI/IFTO) com o cargo da diretora-geral errado.
+// O documento é uma página mínima escrita na pasta de teste e apagada no fim.
+test('T246 – Lista de assinaturas na PAL/REI/IFTO com o cargo da diretora-geral errado: "Assinar e próximo" pergunta "Assinar mesmo assim?" com o cargo; "Não, corrigir antes" não assina', { skip: faltam(DESPACHO) }, async () => {
+  const copia = 'paginas-sei/cargo-errado-t246.html'
+  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  const r = await abrirNavegador()
+  try {
+    await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
+    await servirDocumento(r, copia)
+    await pegarPesquisa(r)
+    await configurar(r, { listaAssinaturas: 'sempre', conferirCargo: true, conferirData: false, conferirProcesso: false })
+    const pagina = await abrirSei(r, DESPACHO)
+    pagina.on('dialog', d => d.accept())
+    await colar(r, pagina, '23236.023277/2026-90 - 3392797')
+    await esperar(pagina, async () => Boolean(await lerPainel(pagina)))
+    const quadro = await quadroDoDocumento(pagina)
+    await noPainel(pagina, 'Assinar e próximo')
+    let p = null
+    await esperar(pagina, async () => { p = await perguntaDaLista(pagina); return Boolean(p) }, 100)
+    assert.ok(p, comConsola(r, 'sem a pergunta antes da assinatura'))
+    assert.match(p.texto, /Assinar mesmo assim\?/)
+    assert.match(p.texto, /Diretora-geral do Campus Palmas|Diretora-Geral do Campus Palmas/, 'a pergunta cita o cargo: ' + p.texto)
+    assert.deepEqual(await quadro.evaluate(() => window.cliques), [], 'assinou antes de perguntar')
+    await clicarNaPergunta(pagina, 'Não, corrigir antes')
+    await pagina.waitForTimeout(600)
+    assert.deepEqual(await quadro.evaluate(() => window.cliques), ['editar'], '"Não, corrigir antes" assinou ou não abriu o editor')
+  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+})
+
+// T246, botão "Assinar Documento" da árvore (processo aberto, sem a lista) com o cargo errado.
+test('T246 – Árvore na PAL/REI/IFTO com o cargo da diretora-geral errado: "Assinar Documento" pergunta "Assinar mesmo assim?" com o cargo; "Não, corrigir antes" não assina', { skip: faltam(DESPACHO) }, async () => {
+  const copia = 'paginas-sei/cargo-errado-arvore-t246.html'
+  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  const r = await abrirNavegador()
+  try {
+    await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
+    await servirDocumento(r, copia)
+    await configurar(r, { conferirCargo: true, conferirData: false, conferirProcesso: false })
+    const pagina = await abrirSei(r, DESPACHO)
+    const quadro = await quadroDoDocumento(pagina)
+    await pagina.waitForTimeout(2500)
+    await quadro.locator('#divArvoreAcoes a > img[title="Assinar Documento"]').click()
+    let p = null
+    await esperar(pagina, async () => { p = await perguntaDaLista(pagina); return Boolean(p) }, 100)
+    assert.ok(p, comConsola(r, 'sem a pergunta antes da assinatura'))
+    assert.match(p.texto, /Diretora-geral do Campus Palmas|Diretora-Geral do Campus Palmas/, 'a pergunta cita o cargo: ' + p.texto)
+    assert.deepEqual(await quadro.evaluate(() => window.cliques), [], 'assinou antes de perguntar')
+    await clicarNaPergunta(pagina, 'Não, corrigir antes')
+    await pagina.waitForTimeout(600)
+    assert.deepEqual(await quadro.evaluate(() => window.cliques), ['editar'], '"Não, corrigir antes" assinou ou não abriu o editor')
+  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+})
+
+// T246, Bloco de assinatura (mesma tela do T156) na PAL/REI/IFTO com o cargo errado.
+test('T246 – Bloco de assinatura na PAL/REI/IFTO com o cargo da diretora-geral errado: a pergunta cita o cargo; "Não, corrigir antes" não assina', { skip: faltam(BLOCOS, DOCS_BLOCO) }, async () => {
+  const copia = 'paginas-sei/cargo-errado-bloco-t246.html'
+  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  const r = await abrirNavegador()
+  try {
+    await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
+    await configurar(r, { conferirData: false, conferirProcesso: false, conferirCargo: true })
+    await r.contexto.route(u => u.searchParams.get('acao') === 'documento_visualizar' && u.searchParams.get('id_documento') === '3533633', rota => rota.fulfill(respostaHtml(lerSalvo(copia))))
+    await r.contexto.route(u => u.searchParams.get('acao') === 'rel_bloco_protocolo_listar' && !u.searchParams.get('salvo') && u.searchParams.get('id_bloco') === '173213', rota => rota.fulfill(respostaHtml(lerSalvo(DOCS_BLOCO))))
+    const dentro = await abrirSei(r, DOCS_BLOCO, { acao: 'rel_bloco_protocolo_listar' })
+    await dentro.waitForTimeout(1500)
+    await anotarAssinar(dentro)
+    await dentro.locator('a[onclick*="acaoAssinar(\'3533633-173213\')"]').first().click()
+    let p = null
+    for (let i = 0; i < 30 && !p; i++) { await dentro.waitForTimeout(200); p = await perguntaDaLista(dentro) }
+    assert.ok(p, comConsola(r, 'sem a pergunta no ícone do documento'))
+    assert.match(p.texto, /Assinar mesmo assim\?/)
+    assert.match(p.texto, /Diretora-geral do Campus Palmas|Diretora-Geral do Campus Palmas/, 'a pergunta cita o cargo: ' + p.texto)
+    assert.deepEqual(await dentro.evaluate(() => window.cliques), [], 'assinou antes de responder')
+    await clicarNaPergunta(dentro, 'Não, corrigir antes')
+    await dentro.waitForTimeout(400)
+    assert.deepEqual(await dentro.evaluate(() => window.cliques), [], '"Não, corrigir antes" assinou')
+  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+})
+
 // ---------- Lista para a direção copiada e colada na Lista de assinaturas (T236) ----------
 // O processo salvo é de outra unidade: o nome da unidade aberta é trocado antes de a extensão ler.
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
@@ -196,6 +304,16 @@ test('T236 – Lista para a direção: comentário e ▲ ▼ valem na cópia par
     await pagina.waitForTimeout(800)
     painel = await painelDaDirecao(pagina)
     assert.deepEqual(painel.itens.map(i => i.match(/Folha de Encaminhamento \d+/)[0]), ['Folha de Encaminhamento 278', 'Folha de Encaminhamento 281'], 'ordem depois do ▼: ' + painel.itens.join(' | '))
+    // ▲ no segundo item devolve a ordem; ▼ de novo deixa como no resto do teste.
+    const mexer = titulo => pagina.evaluate(titulo => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('button')].find(b => b.title === titulo && !b.disabled).click(), titulo)
+    await mexer('Subir o documento')
+    await pagina.waitForTimeout(800)
+    painel = await painelDaDirecao(pagina)
+    assert.deepEqual(painel.itens.map(i => i.match(/Folha de Encaminhamento \d+/)[0]), ['Folha de Encaminhamento 281', 'Folha de Encaminhamento 278'], 'ordem depois do ▲: ' + painel.itens.join(' | '))
+    await mexer('Descer o documento')
+    await pagina.waitForTimeout(800)
+    painel = await painelDaDirecao(pagina)
+    assert.deepEqual(painel.itens.map(i => i.match(/Folha de Encaminhamento \d+/)[0]), ['Folha de Encaminhamento 278', 'Folha de Encaminhamento 281'], 'ordem depois do ▼ de novo: ' + painel.itens.join(' | '))
     await pagina.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Copiar para o WhatsApp').click())
     await pagina.waitForTimeout(800)
     const texto = await pagina.evaluate(() => navigator.clipboard.readText())

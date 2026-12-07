@@ -131,6 +131,47 @@ test('T349 – Filial sem SICAF: o cartão mostra o erro e "Buscar a matriz"; a 
   } finally { await r.fechar() }
 })
 
+// T349, janela das notas: a nota 3626 da HM é de uma filial (14.159.957/0006-02) que fica sem SICAF; a matriz é 14.159.957/0001-90.
+// Mesmo processo e mesma árvore do T71 (sei-listas-h3.navegador.js).
+const PROCESSO_HM = 'paginas-sei/SEI - 23236.023830_2025-11.html'
+const ARQUIVOS_HM = { 'Nota fiscal nº 3.626': 'paginas-sei/Nota-HM-3626.pdf', 'Ateste Fatura Materiais 3384848': 'paginas-sei/ateste-nota-HM-3384848.html' }
+const SEM_SICAF_HM = [
+  ['Sicaf HM COMERCIO IMPORTACAO E EXPORTACAO (3385629)', 'Outro 3385629'],
+  ['Consulta Simples Nacional HM COMERCIO IMPORTACAO E (3385630)', 'Outro 3385630'],
+  ['Anexo Instrumento de Cobrança NF nº 3626 HM COMERCIO (3385631)', 'Outro 3385631'],
+  ['Folha de Encaminhamento 278 (3400027)', 'Outro 3400027'],
+  ['Folha de Encaminhamento 281 (3400095)', 'Outro 3400095'],
+  ['Nota fiscal nº 002.195 ARNOU ARAUJO ROCHA (3387366)', 'Outro 3387366'],
+  ['Nota fiscal nº 002.190 ARNOU ARAUJO ROCHA (3387376)', 'Outro 3387376']
+]
+test('T349 – Filial sem SICAF pela janela das notas: o cartão da nota mostra o erro e "Buscar a matriz 14.159.957/0001-90"; a matriz volta com o PDF e aviso amarelo, sem buscar o Simples de novo', { skip: SEM_PAGINAS || faltam(PROCESSO_HM, ...Object.values(ARQUIVOS_HM)) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { incluirSicaf: 'automatica', documentosCnpj: 'sicaf,simples', instrumentoCobranca: false, copiaSicaf: false, copiaConsulta: false })
+    const s = await sitesFalsos(r, { semSicaf: ['14159957000602'], nome: 'HM COMERCIO IMPORTACAO E EXPORTACAO LTDA' })
+    const pag = await abrirProcesso(r, PROCESSO_HM, { arquivos: ARQUIVOS_HM, trocas: SEM_SICAF_HM })
+    await esperarBotao(pag, /– Buscar$/, 30000)
+    await clicarNaBarra(pag, /– Buscar$/)
+    let { janela, janelas } = await esperarJanela(pag, /Buscar SICAF e Simples/)
+    assert.ok(janela, comConsola(r, janelas))
+    await clicarNaJanela(pag, janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b.texto)).texto)
+    ;({ janela, janelas } = await esperarJanela(pag, /Buscar a matriz/, 90000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /14\.159\.957\/0006-02 SICAF: Nenhum fornecedor encontrado/, janela.texto)
+    assert.ok(janela.botoes.some(b => b.texto === 'Buscar a matriz 14.159.957/0001-90'), JSON.stringify(janela.botoes))
+    const simplesAntes = s.pedidos.filter(p => p.site === 'simples' && p.metodo === 'POST').length
+    await clicarNaJanela(pag, 'Buscar a matriz 14.159.957/0001-90')
+    ;({ janela, janelas } = await esperarJanela(pag, /SICAF da matriz 14\.159\.957\/0001-90: a filial não tem SICAF próprio/, 90000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(!janela.botoes.some(b => /Buscar a matriz/.test(b.texto)), 'o botão da matriz continuou: ' + janela.texto)
+    assert.match(janela.texto, /Sicaf HM COMERCIO IMPORTACAO E EXPORTACAO LTDA \(com o PDF\)/, 'o Sicaf continuou sem PDF: ' + janela.texto)
+    const amarelos = await pag.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].flatMap(q => [...q.shadowRoot.querySelectorAll('.aviso.amarelo')].filter(a => !a.hidden).map(a => a.textContent.trim())))
+    assert.ok(amarelos.some(a => /SICAF da matriz 14\.159\.957\/0001-90/.test(a)), 'aviso amarelo: ' + JSON.stringify(amarelos))
+    assert.equal(s.pedidos.filter(p => p.site === 'simples' && p.metodo === 'POST').length, simplesAntes, 'o Simples foi buscado de novo')
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI sem confirmação')
+  } finally { await r.fechar() }
+})
+
 // ---------- Processo de serviço da Telecomunicações Brasília (23236.003685/2025-44): nota 5971 com Sicaf e Consulta, sem Instrumento ----------
 const TELECOM = 'paginas-sei/SEI - 23236.003685_2025-44.html'
 const NOTA_5971 = 'notas-fiscais/5971_IF_PALMAS_TO.pdf'
@@ -252,6 +293,36 @@ test('T394 – Sicaf, Consulta e Anexo incluídos: depois de "Pronto." a janela 
     // A Folha lê a árvore de novo e já lista os dois documentos novos (números SEI do Sicaf e da Consulta).
     assert.match(janela.texto, /Sicaf 3409574 · simples nacional 3409575/, comConsola(r, janela.texto))
     assert.ok(!/não encontrei o Sicaf|não encontrei a Consulta/.test(janela.texto), janela.texto)
+  } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
+})
+
+test('T394 – Pela janela do CNPJ (CNPJ selecionado no ateste): Sicaf e Consulta incluídos; depois de "Pronto." a janela mostra "Criar Folha de Encaminhamento" e a Folha já lista os dois', { skip: SEM_PAGINAS || SEM_TELECOM || faltam(FOLHA_MODELO) }, async () => {
+  const ateste = atesteDaNota5971()
+  const pdfs = pdfsDoProcesso()
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ...OPCOES_5971, incluirSicaf: 'sempre', documentosCnpj: 'sicaf,simples', instrumentoCobranca: false })
+    await sitesFalsos(r, { cnpjPdf: '18.843.645/0001-51', nome: 'TELECOMUNICACOES BRASILIA LTDA' })
+    await seiFalso(r, { processo: 2891560 })
+    const trocas = [...SEM_OS_TRES]
+    const pag = await abrirProcesso(r, TELECOM, { arquivos: { ...comSicafEConsulta(ateste.copia, pdfs), 'Folha de Encaminhamento 268 (3376780)': FOLHA_MODELO }, trocas })
+    await esperarBotao(pag, /^Incluir SICAF$/, 30000)
+    await menuDoCnpj(r, '18.843.645/0001-51')
+    let { janela, janelas } = await esperarJanela(pag, /CNPJ da empresa/)
+    assert.ok(janela, comConsola(r, janelas))
+    await clicarNaJanela(pag, 'Incluir')
+    ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 90000))
+    assert.ok(janela, comConsola(r, janelas))
+    trocas.length = 0
+    trocas.push(...SEM_IC_5971.slice(1))
+    await clicarNaJanela(pag, janela.botoes.find(b => /^Incluir no processo/.test(b.texto)).texto)
+    ;({ janela, janelas } = await esperarJanela(pag, /Pronto\./, 90000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(janela.botoes.some(b => b.texto === 'Criar Folha de Encaminhamento'), JSON.stringify(janela.botoes))
+    await clicarNaJanela(pag, 'Criar Folha de Encaminhamento')
+    ;({ janela, janelas } = await esperarJanela(pag, /Sicaf \d+ · .*Criar Folha de Encaminhamento/, 60000))
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /Sicaf 3409574 · simples nacional 3409575/, janela.texto)
   } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
 })
 

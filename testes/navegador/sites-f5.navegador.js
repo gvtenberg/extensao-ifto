@@ -89,6 +89,24 @@ test('T443 – Notas e arquivos arrastados em lista simples: um embaixo do outro
   } finally { await r.fechar() }
 })
 
+// T443, terceira janela do cartão: a lista de peças do Compras IFTO (duas peças) no mesmo desenho.
+test('T443 – Peças do Compras IFTO em lista simples: uma embaixo da outra, só uma linha fina entre elas, sem moldura', { skip: faltam(DUAS_FATURAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { comprasIfto: 'sempre' })
+    const peca = fase => ({ id: '1-' + fase, titulo: fase + ' – Pregão 90001/2026', fase, processo: '90001/2026', nup: '23236.000808/2025-95', html: '<p>Texto</p>', chegou: Date.now() })
+    await r.fundo.evaluate(p => chrome.storage.local.set({ pecasCompras: p }), [peca('Termo de Referência'), peca('Edital')]) // eslint-disable-line no-undef
+    const pagina = await abrirSei(r, DUAS_FATURAS)
+    await esperar(pagina, async () => (await botoesDaBarra(pagina)).some(b => /peças? do Compras IFTO/.test(b)), 80)
+    await clicarNaBarra(pagina, /peças? do Compras IFTO/)
+    assert.ok(await esperarJanela(pagina, j => /Escolha a peça/.test(j.texto) && j.cartoes.length === 2, 80), comConsola(r, 'lista de peças'))
+    const pecas = await estiloDosCartoes(pagina)
+    assert.equal(pecas.length, 2, 'duas peças')
+    assert.ok(semMoldura(pecas), 'moldura em volta das peças: ' + JSON.stringify(pecas))
+    assert.ok(umEmbaixoDoOutro(pecas), 'peças lado a lado: ' + JSON.stringify(pecas))
+  } finally { await r.fechar() }
+})
+
 // T472: roda no Chromium do Playwright (o mesmo motor do Chrome), não no Chrome do usuário.
 test('T472 – Nota fiscal em PDF lida no Chromium: a janela das notas não mostra "Não consegui ler a nota" (CNPJ e valor conferidos)', { skip: faltam(DUAS_FATURAS) }, async () => {
   const r = await abrirNavegador()
