@@ -8,9 +8,9 @@
   "permissions": ["storage", "contextMenus", "scripting"],
   "optional_permissions": ["downloads"],
   "host_permissions": ["*://sei.ifto.edu.br/*controlador.php?acao=*", "*://sei.ifto.edu.br/*login.php*"],
-  "optional_host_permissions": ["*://www3.comprasnet.gov.br/*", "*://comprasnet.gov.br/*", "*://www.comprasnet.gov.br/*", "*://cnetmobile.estaleiro.serpro.gov.br/*", "*://consopt.www8.receita.fazenda.gov.br/*", "https://compras-ifto-teste-v1-mbro.onrender.com/*", "https://sso.acesso.gov.br/*", "*://*/*"],
+  "optional_host_permissions": ["*://www3.comprasnet.gov.br/*", "*://comprasnet.gov.br/*", "*://www.comprasnet.gov.br/*", "*://cnetmobile.estaleiro.serpro.gov.br/*", "*://consopt.www8.receita.fazenda.gov.br/*", "https://compras-ifto-teste-v1-mbro.onrender.com/*", "https://sso.acesso.gov.br/*", "*://*/*", "https://www.nfe.fazenda.gov.br/*"],
   "background": {
-    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
+    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/busca-nota.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
   },
   "action": {
     "default_icon": "icones/icone.svg",
@@ -72,14 +72,14 @@
         "comum/simples-nacional.js",
         "comum/compras-ifto.js",
         "comum/conferir-documento.js",
-        "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js",
+        "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js",
         "comum/folha-encaminhamento.js",
         "comum/nota-empenho.js",
         "comum/ordem-bancaria.js",
         "sites/sei/todas-as-paginas.js",
         "sites/sei/barra-extensao.js",
         "sites/sei/sei-pedidos.js",
-        "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js",
+        "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/nota-imagem.js",
         "sites/sei/sicaf-janela.js",
         "sites/sei/nota-empenho-arvore.js",
         "sites/sei/sicaf-notas.js",

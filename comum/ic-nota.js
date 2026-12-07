@@ -187,8 +187,16 @@
 
   // Lê a nota. Devolve só o que achou; `faltando` lista o que a pessoa terá de preencher.
   // itens (opcional): pedaços do PDF com a posição; quando vêm, valem antes das regras do texto corrido.
-  function lerNotaParaIc (texto, itens = null) {
+  // v0.54.0 (spec nota-imagem, etapa 2, D2): nota só em imagem (sem texto): o que a chave de acesso já diz, sem aviso (o dígito
+  // verificador confere): modelo, número, série, mês e ano. O dia da emissão e o valor a chave não traz (etapas 3 a 5).
+  function notaDaChave (campos) {
+    const nfe = campos.tipo === 'nfe'
+    return { modelo: campos.tipo, tipoInstrumento: TIPO_DO_INSTRUMENTO[campos.tipo], emissao: '', numero: campos.numero, serie: nfe ? campos.serie : '', chave: nfe ? campos.chave : '', chaveNfse: nfe ? '' : campos.chave, referencia: { mes: campos.mes, ano: campos.ano, origem: 'chave' }, valor: '', origemDoValor: 'total', rotuloDoValor: '', maiorValor: '', valoresLiquidos: [], cnpjDaChave: campos.cnpj || '', daChave: true, faltando: ['data de emissão', 'valor'] }
+  }
+  // daImagem (opcional): campos da chave lida da imagem (chaveNota.camposDaChave); só vale quando o PDF não tem texto.
+  function lerNotaParaIc (texto, itens = null, daImagem = null) {
     const modelo = modeloDaNota(texto)
+    if (!modelo && daImagem && !String(texto || '').trim()) return notaDaChave(daImagem)
     if (!modelo) return { modelo: null, faltando: ['modelo da nota'] }
     const posicao = lerPelaPosicao(itens, modelo)
     const chave = chaveDaNota(texto, modelo)

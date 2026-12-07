@@ -1,6 +1,6 @@
 // v0.44.0 (spec juntar-pedir-ao-fundo): recados das páginas para o fundo da extensão, todos do mesmo jeito (antes,
 // cada arquivo com o seu sendMessage e só o editor tratava a extensão recarregada, T212).
-// pedir(recado): espera até 45 s (D4: icPreencher, tcuBuscar, lerPdf e comprasPreencher sem limite); "sem ligação"
+// pedir(recado): espera até 45 s (D4: icPreencher, tcuBuscar, lerPdf, comprasPreencher e portalConferir sem limite); "sem ligação"
 // tenta de novo uma vez depois de 1,5 s; falha = { ok: false, erro, recadoFalhou: true } (+ semExtensao quando a
 // extensão foi atualizada com a página aberta; "recadoFalhou" e não "semResposta", que já é do andamento do SICAF). pedirOuNada: o mesmo, mas a falha vira null (quem já esperava null).
 // avisar(recado): manda sem esperar e nunca dá erro. Toda falha vai para o console (comum/registro.js).
@@ -8,7 +8,7 @@
   const registro = typeof module !== 'undefined' && module.exports ? require('./registro.js') : raiz.ExtensaoIFTO.registro
   const log = registro.criar('recado ao fundo')
   const LIMITE_MS = 45000
-  const SEM_LIMITE = new Set(['icPreencher', 'tcuBuscar', 'lerPdf', 'comprasPreencher'])
+  const SEM_LIMITE = new Set(['icPreencher', 'tcuBuscar', 'lerPdf', 'comprasPreencher', 'portalConferir'])
   const ESPERA_NOVA_TENTATIVA_MS = 1500
   // D3: textos KISS; o editor do SEI passa os dele (fechar e abrir o editor, F5 ali pode perder o texto).
   const TEXTOS = { semExtensao: 'A extensão foi atualizada. Aperte F5.', demorou: 'demorou demais para responder' }

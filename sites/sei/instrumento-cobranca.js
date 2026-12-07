@@ -69,7 +69,14 @@
     const notas = ExtensaoIFTO.notasDoProcesso
     aberta.trocarConteudo([criar('p', { textContent: `Conferindo a nota ${nota.numeroIc || nota.numero || '?'} com o ateste…` })])
     aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
-    const conferida = await notas.conferir(nota)
+    let conferida
+    try {
+      conferida = await notas.conferir(nota)
+    } catch (erro) {
+      // v0.54.0 (spec nota-imagem, etapa 3): a pessoa fechou a aba do Portal da NF-e: o fluxo para e a janela fecha.
+      if (erro && erro.cancelado) { log('conferência no Portal da NF-e cancelada pela pessoa; a janela fecha.'); aberta.fechar(); return }
+      throw erro
+    }
     const cnpj = conferida.cnpj || nota.cnpj
     const doCnpj = regras.contratosDaNota(opcoes.contratosIc, resultado.lida.numero, cnpj)
     const seguir = contrato => mostrarConferencia(conferida, cnpj, contrato, resultado, aberta)

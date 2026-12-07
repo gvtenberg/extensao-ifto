@@ -193,7 +193,33 @@
   // opções para escolher e os avisos: vermelho (precisa de "Continuar mesmo assim") ou amarelo (só aviso).
   // v0.17.3: naoLeu = o PDF da nota não abriu (erro ao baixar ou ler); antes isso aparecia como "imagem".
   // v0.29.3 (T160): avisos curtos; o botão "Ver a nota" já fica na linha da nota.
-  function conferirNota (texto, ateste, { naoLeu = false } = {}) {
+  // v0.54.0 (spec nota-imagem, etapa 2, D2): nota só em imagem com chave de acesso lida (dígito verificador conferido): o CNPJ do
+  // fornecedor e o número vêm da chave e são conferidos com o ateste, sem o aviso de "imagem". Valor e tomador a chave não traz.
+  function conferirPelaChave (chave, ateste) {
+    const avisos = []
+    const doAteste = ateste && ateste.cnpj ? ateste.cnpj : ''
+    const daChave = chave.cnpj || ''
+    const opcoes = [...new Set([daChave, doAteste].filter(Boolean))]
+    let escolher = opcoes.length !== 1
+    if (!ateste) {
+      avisos.push({ nivel: 'amarelo', texto: 'Não encontrei o ateste desta nota (depois da última Folha de Encaminhamento).' })
+      return { cnpj: daChave || null, escolher, opcoes, avisos }
+    }
+    if (daChave && doAteste && daChave !== doAteste) {
+      avisos.push({ nivel: 'vermelho', texto: `CNPJ diferente: nota ${formatarCnpj(daChave)}, ateste ${formatarCnpj(doAteste)}.`, duplo: true })
+      escolher = true
+    }
+    if (!doAteste) avisos.push({ nivel: 'amarelo', texto: 'O ateste não tem o CNPJ da empresa.' })
+    const semZeros = numero => String(numero).replace(/^0+(?=\d)/, '')
+    const bate = numero => semZeros(numero) === chave.numero
+    const naoBateu = ateste.notas.filter(numero => !bate(numero) && !(ateste.comAno || []).includes(numero))
+    if (naoBateu.length && ateste.notas.length === 1) avisos.push({ nivel: 'vermelho', texto: `Número da nota do ateste (${ateste.notas[0]}) não é o da nota (${chave.numero}).` })
+    if (ateste.notas.length > 1 && naoBateu.length === ateste.notas.length) avisos.push({ nivel: 'vermelho', texto: `Nenhum número de nota do ateste (${ateste.notas.join(', ')}) é o da nota (${chave.numero}).` })
+    if (ateste.notas.length > 1 && ateste.valores.length === 1) avisos.push({ nivel: 'vermelho', texto: `O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.` })
+    return { cnpj: daChave || doAteste || null, escolher, opcoes, avisos }
+  }
+
+  function conferirNota (texto, ateste, { naoLeu = false, chave = null } = {}) {
     const avisos = []
     // v0.40.0 (spec instrumento-cobranca, D14, D15): CNPJ ou valor diferente pede duas confirmações ("duplo").
     const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
@@ -206,6 +232,7 @@
       amarelo('Não consegui ler a nota: confira o CNPJ.')
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
     }
+    if (semTexto && chave && !naoLeu) return conferirPelaChave(chave, ateste)
     if (semTexto) {
       amarelo('A nota é uma imagem: confira o CNPJ.')
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }

@@ -105,6 +105,15 @@
   botaoSicaf.addEventListener('click', () => {
     navegador.permissions.request(pedidoSicaf).then(mostrarPermissao)
   })
+  // v0.54.0 (spec nota-imagem, etapa 3, D12): permissão do Portal da NF-e (opcional; o pedido sai direto do clique).
+  const pedidoNotaSite = { origins: globalThis.ExtensaoIFTO.portalNfe.ORIGENS_PORTAL }
+  const botaoNotaSite = document.getElementById('permitirNotaSite')
+  const notaSitePermitido = document.getElementById('notaSitePermitido')
+  const mostrarNotaSite = sim => { botaoNotaSite.hidden = sim; notaSitePermitido.hidden = !sim }
+  navegador.permissions.contains(pedidoNotaSite).then(mostrarNotaSite)
+  botaoNotaSite.addEventListener('click', () => {
+    navegador.permissions.request(pedidoNotaSite).then(mostrarNotaSite).catch(erro => console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message))
+  })
   // v0.19.0: permissão do Compras IFTO (só quem usa o Compras IFTO pede; D2 da spec compras-ifto-no-sei).
   const pedidoCompras = { origins: globalThis.ExtensaoIFTO.comprasIfto.ORIGENS_COMPRAS }
   const botaoCompras = document.getElementById('permitirCompras')

@@ -54,6 +54,11 @@
     copiaConsulta: true,
     // v0.19.0: peças do Compras IFTO no SEI: "automatica" (só na CCL), "sempre" ou "desligada".
     comprasIfto: 'automatica',
+    // v0.54.0 (spec nota-imagem, D11): "automatica" (só na CGOC), "sempre" ou "desligada". Conferir a nota no site oficial: ligada
+    // para todos; ler nota em imagem (OCR) e conferir a nota com o ateste: automáticas.
+    conferirNotaSite: 'sempre',
+    lerNotaImagem: 'automatica',
+    conferirNotaAteste: 'automatica',
     // v0.21.3: clicar sozinho em SerproID na entrada do Gov.br (SICAF sem login). Desligada: precisa do
     // acesso opcional à página de login do Gov.br, que a pessoa dá ao ligar a opção.
     entrarComSerproId: false,

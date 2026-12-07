@@ -1515,3 +1515,41 @@ E: A árvore fica onde estava (não rola para o lado e as pastas continuam à vi
 ### T555 – Dois Instrumentos de Cobrança do mesmo contrato, um de cada vez (v0.53.0) (Crítico)
 F: Num processo com duas notas do mesmo contrato sem Instrumento de Cobrança (23236.010366/2024-12: notas 798 e 965), selecione o CNPJ no ateste, marque o Instrumento de Cobrança e inclua. Confira o cadastro que abre, salve no site, volte ao SEI e depois confira o próximo. Repita fazendo o site recusar o salvamento (por exemplo, apagando um campo obrigatório).
 E: Só abre o cadastro de uma nota; o título da janela diz "Instrumento de Cobrança – Nota 798" e os valores (Referência, Empenho, item) são os dessa nota. A nota 965 só abre depois de salvar a 798 e o PDF dela chegar ao SEI (na janela do SEI ela aparece "Abro o cadastro dela depois que você salvar o da nota 798", com "Abrir o cadastro agora"). Salvamento recusado: a janela diz "Não salvei a nota 798: …" e o cadastro da 965 não abre sozinho.
+
+## Notas fiscais em imagem (v0.54.0)
+
+### T556 – Nota só em imagem: o Instrumento de Cobrança vem com número e mês (v0.54.0)
+F: Num processo com nota fiscal que é só imagem (PDF sem texto, com código de barras ou QR, por exemplo a nota 2195), clique no botão da extensão ("– Buscar"), marque o Instrumento de Cobrança e inclua; veja o cadastro que abre no Contratos.gov.br.
+E: Número, série (DANFE) e mês de referência já vêm preenchidos e não aparece "A nota é uma imagem" nem aviso do mês; só a data de emissão fica em branco (aviso amarelo) e o valor vem do ateste.
+
+### T557 – Nota em imagem: CNPJ e número conferidos com o ateste (v0.54.0)
+F: Na janela das notas de um processo, olhe uma nota só em imagem cujo ateste tem o mesmo CNPJ e o mesmo número da nota, e outra cujo ateste tem número ou CNPJ diferente.
+E: A primeira não tem aviso. A segunda mostra o aviso vermelho com os dois valores ("CNPJ diferente: nota …, ateste …" ou "Número da nota do ateste (…) não é o da nota (…)").
+
+### T558 – Opção "Conferir a nota com o ateste" (v0.54.0)
+F: Em Configurações > Notas fiscais, ponha "Conferir a nota com o ateste" em "Desligada" e abra de novo a janela das notas de um processo que tinha aviso de CNPJ ou valor diferente do ateste; depois volte para "Automática" (na CGOC).
+E: Desligada: nenhum aviso dessa conferência. Automática na CGOC (ou "Sempre ligada"): os avisos voltam. As outras duas opções da seção ("Conferir a nota no site oficial" e "Ler nota em imagem") aparecem com as três escolhas.
+
+### T559 – NF-e conferida no Portal da NF-e: nota igual (v0.54.0)
+F: Em Configurações > Notas fiscais, clique em "Permitir acesso ao Portal da NF-e". Abra um processo com uma NF-e (DANFE, por exemplo a nota 9852) e clique no botão da extensão ("– Buscar"). Na aba do Portal que abrir, resolva o desafio e clique em "Continuar".
+E: A aba do Portal abre com a chave já escrita e um aviso para resolver o desafio; depois do resultado ela fecha sozinha e volta ao SEI. A janela das notas não mostra aviso de diferença. No Instrumento de Cobrança, emissão, número e valor vêm do Portal.
+
+### T560 – NF-e diferente da nota no Portal (v0.54.0)
+F: Num processo com NF-e cujo PDF tenha valor, número ou CNPJ diferente do Portal (ou use uma nota de teste mexida), faça o mesmo que no T559.
+E: Aviso vermelho: "A nota do processo é diferente da nota no Portal da NF-e: valor total (nota: R$ …; Portal: R$ …). Devolva o processo ao fiscal para corrigir." Valor ou CNPJ diferente pede duas confirmações para continuar; número, série e data pedem uma.
+
+### T561 – NF-e cancelada: aviso vermelho (v0.54.0) (Crítico)
+F: Faça o T559 com uma NF-e cancelada pelo emitente (por exemplo a nota 3510, chave 17260945778439000188550010000035101243789800, ou uma nota que o Portal mostre como CANCELADA).
+E: Aviso vermelho "Nota fiscal cancelada pelo emitente em 25/09/2026." (data do evento do Portal); o Instrumento de Cobrança não segue sem as duas confirmações.
+
+### T562 – Fechar a aba do Portal para o fluxo (v0.54.0)
+F: Faça o T559, mas feche a aba do Portal (ou o aviso na aba) antes de resolver o desafio.
+E: A aba fecha, a janela das notas não abre e não aparece mensagem de erro; a barra volta ao normal.
+
+### T563 – Portal fora do ar ou sem resposta (v0.54.0)
+F: Faça o T559 sem resolver o desafio e espere 2 minutos (ou com o Portal fora do ar).
+E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (a pessoa decide se segue).
+
+### T564 – Sem permissão para o Portal (v0.54.0)
+F: Sem clicar em "Permitir acesso ao Portal da NF-e" nas Configurações (ou tirando o acesso da extensão no navegador), abra a janela das notas de um processo com NF-e.
+E: Nenhuma aba abre; a janela das notas mostra o aviso amarelo "Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais"." Com "Conferir a nota no site oficial" em "Desligada" não aparece nem esse aviso.

@@ -73,3 +73,60 @@ test('código de barras: página em branco ou só com linhas não tem faixa; rec
   assert.equal(recorte.cinza[0], 255)
   assert.equal(recorte.cinza[recorte.largura * 10 + 10], 0)
 })
+
+// ---------- Etapa 2: o que a chave faz no IC e na conferência com o ateste ----------
+const ic = require('../comum/instrumento-cobranca.js')
+const sicafAteste = require('../comum/sicaf-ateste.js')
+const notaEmpenho = require('../comum/nota-empenho.js')
+
+test('IC: nota só em imagem com a chave vem com modelo, número, série, mês e ano, sem aviso de mês; falta só emissão e valor', () => {
+  const nota = ic.lerNotaParaIc('', [], chave.camposDaChave(NFE))
+  assert.equal(nota.modelo, 'nfe')
+  assert.equal(nota.numero, '2195')
+  assert.equal(nota.serie, '1')
+  assert.equal(nota.chave, NFE)
+  assert.deepEqual(nota.referencia, { mes: 10, ano: 2026, origem: 'chave' })
+  assert.deepEqual(nota.faltando, ['data de emissão', 'valor'])
+  const resumo = ic.resumoDaNota(nota, { valor: 'Não', origem: 'consulta' }, { valoresDoAteste: ['440,96'] })
+  assert.equal(resumo.nota.valor, '440,96', 'o valor vem do ateste, como antes')
+  assert.ok(!resumo.avisos.some(a => /período|mês da emissão/.test(a.texto)), 'sem aviso de mês de referência')
+  assert.deepEqual(resumo.avisos.map(a => a.texto), ['Não consegui ler a data de emissão: vai ficar em branco no cadastro.'])
+})
+
+test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; PDF com texto continua lendo o texto (chave é ignorada)', () => {
+  const nfse = ic.lerNotaParaIc('', [], chave.camposDaChave(NFSE))
+  assert.equal(nfse.modelo, 'nfse')
+  assert.equal(nfse.numero, '403')
+  assert.equal(nfse.chaveNfse, NFSE)
+  assert.equal(nfse.chave, '')
+  const comTexto = ic.lerNotaParaIc('DANFE Nº 12 Série 1 EMISSÃO 12/10/2026', [], chave.camposDaChave(NFE))
+  assert.equal(comTexto.daChave, undefined)
+  assert.equal(ic.lerNotaParaIc('', [], null).modelo, null, 'sem chave nem texto: como antes')
+})
+
+const ATESTE = { cnpj: '29524989000114', notas: ['2195'], comAno: [], valores: ['440,96'], seis: [] }
+test('ateste: nota em imagem com chave confere CNPJ e número, sem o aviso de imagem', () => {
+  const r = sicafAteste.conferirNota('', ATESTE, { chave: chave.camposDaChave(NFE) })
+  assert.deepEqual(r.avisos, [])
+  assert.equal(r.cnpj, '29524989000114')
+  assert.equal(r.escolher, false)
+  const semChave = sicafAteste.conferirNota('', ATESTE, {})
+  assert.match(semChave.avisos[0].texto, /imagem/, 'sem chave: o aviso de antes')
+})
+
+test('ateste: CNPJ ou número diferentes da chave viram aviso vermelho (CNPJ pede as duas confirmações)', () => {
+  const outroCnpj = sicafAteste.conferirNota('', { ...ATESTE, cnpj: '11222333000181' }, { chave: chave.camposDaChave(NFE) })
+  assert.equal(outroCnpj.avisos[0].nivel, 'vermelho')
+  assert.equal(outroCnpj.avisos[0].duplo, true)
+  assert.match(outroCnpj.avisos[0].texto, /CNPJ diferente: nota 29\.524\.989\/0001-14, ateste 11\.222\.333\/0001-81/)
+  assert.equal(outroCnpj.escolher, true)
+  const outroNumero = sicafAteste.conferirNota('', { ...ATESTE, notas: ['2190'] }, { chave: chave.camposDaChave(NFE) })
+  assert.match(outroNumero.avisos[0].texto, /Número da nota do ateste \(2190\) não é o da nota \(2195\)/)
+})
+
+test('empenho: nota em imagem com chave não troca o aviso de imagem pelo do empenho (não há aviso de imagem)', () => {
+  const empenho = { numero: '2026NE000103', cnpj: '29524989000114', empresa: 'AA ROCHA', valor: '440,96' }
+  const r = notaEmpenho.conferirNotaComEmpenho('', ATESTE, empenho, { chave: chave.camposDaChave(NFE), numeroNota: '2195' })
+  assert.ok(!r.avisos.some(a => /Nota em imagem/.test(a.texto)))
+  assert.equal(r.cnpj, '29524989000114')
+})

@@ -27,7 +27,7 @@ const SO_AQUI = [
   { padrao: /frmProtocoloPesquisaRapida|txtPesquisaRapida/, onde: ['comum/sei.js'], use: 'sei.pesquisaRapida ou sei.temPesquisaRapida (comum/sei.js)' },
   { padrao: /ordemBancaria\.(linhaArrastada|avisoDoVazio)\(|regras\.linhaArrastada\(/, onde: ['sites/sei/arrastar-ordem-bancaria.js'], use: 'arrastarOrdemBancaria.ler ou avisoDoVazio (sites/sei/arrastar-ordem-bancaria.js)' },
   // v0.54.0 (spec nota-imagem): a chave de acesso (dígito verificador, campos) e o ZXing têm um lugar só.
-  { padrao: /digitoVerificador\(|chaveValida\(/, onde: ['comum/chave-nota.js'], use: 'chaveNota.chaveNoTexto ou camposDaChave (comum/chave-nota.js)' },
+  { padrao: /digitoVerificador\(/, onde: ['comum/chave-nota.js'], use: 'chaveNota.chaveValida, chaveNoTexto ou camposDaChave (comum/chave-nota.js)' },
   { padrao: /globalThis\.ZXing|new Z\.|ZXing\./, onde: ['sites/sei/chave-imagem.js'], use: 'chaveImagem.lerChave (sites/sei/chave-imagem.js)' },
   // sites/compras/titulo-vertical.js roda no mundo MAIN da página (v0.45.0): lá não existe ExtensaoIFTO.registro.
   { padrao: /const log = \(/, onde: ['comum/registro.js', 'sites/compras/titulo-vertical.js'], use: 'ExtensaoIFTO.registro.criar(\'assunto\') (comum/registro.js)' },
