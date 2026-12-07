@@ -108,12 +108,14 @@ test('T439 – Ordens Bancárias: a OB 670 (NF 1301) vai para o documento vazio 
   } finally { await r.fechar() }
 })
 
-test('T487 – "Incluir todas": abre cada processo sozinha, inclui ; a OB que já estava no processo não entra e o resumo oferece "Abrir o processo" e "Incluir"', { skip: SEM_OBS || SEM_PAGINAS }, async () => {
+test('T487 – "Incluir todas": abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e o resumo oferece "Abrir o processo" e "Incluir"', { skip: SEM_OBS || SEM_PAGINAS }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { ordensBancarias: 'sempre', ordensBancariasSemConfirmar: true })
     await pesquisaFalsa(r)
     await seiFalso(r, { processo: 3636010 })
+    r.concluidos = []
+    await responderAcao(r, 'procedimento_concluir', p => { r.concluidos.push(new URL(p.url()).searchParams.get('id_procedimento')); return '<html><body></body></html>' })
     await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
     const pagina = await abrirOrdens(r)
     await escolherObs(pagina, ['627', '672'])
@@ -126,10 +128,13 @@ test('T487 – "Incluir todas": abre cada processo sozinha, inclui ; a OB que j�
     assert.match(janela.texto, /OB 627 · Já estava no processo Esta OB já está no processo \(3366159\)\./)
     assert.ok(['Abrir o processo', 'Incluir'].every(t => janela.botoes.some(b => b.texto === t)), 'botões da OB que já estava: ' + janela.botoes.map(b => b.texto))
     assert.deepEqual(r.salvos.map(s => s.txtNomeArvore), ['BANCO DO BRASIL - NF 28942859'], 'só a OB 672 entrou')
+    assert.equal(r.concluidos.length, 1, 'concluiu o processo da OB que entrou (e só ele): ' + JSON.stringify(r.concluidos))
     // "Incluir" do resumo põe a OB 627 no processo.
     await clicarNaJanela(pagina, 'Incluir')
     await esperar(pagina, async () => r.salvos.length === 2, 100)
     assert.deepEqual(r.salvos.map(s => s.txtNomeArvore).sort(), ['BANCO DO BRASIL - NF 28942859', 'C M S MATOS - NF 1299'])
+    await pagina.waitForTimeout(1500)
+    assert.deepEqual(r.concluidos, ['2627266', '1898415'], 'cada processo é concluído depois da sua OB (o da OB 627 só depois de "Incluir")')
   } finally { await r.fechar() }
 })
 

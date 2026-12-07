@@ -24,8 +24,8 @@ async function soltarReais (quadro, arquivos) {
     document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: dados, bubbles: true, cancelable: true }))
   }, lista)
 }
-async function arrastar (r, arquivos, { rel = PROCESSO } = {}) {
-  await configurar(r, { ordensBancarias: 'sempre' })
+async function arrastar (r, arquivos, { rel = PROCESSO, config = { ordensBancarias: 'sempre' } } = {}) {
+  await configurar(r, config)
   await seiFalso(r, { processo: 3584328 })
   await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
   const pagina = await abrirSei(r, rel)
@@ -92,6 +92,18 @@ test('T521 – OB arrastada desmarcada com o motivo (já no processo, de outro p
     await pagina.waitForTimeout(1500)
     assert.deepEqual([...r.enviados].sort(), ['Nota Fiscal 123.pdf', 'OB 2026OB000672 - BANCO DO BRASIL SA.pdf'], 'só o arquivo comum e a OB marcada entram: ' + comConsola(r, r.enviados))
     assert.ok(r.salvos.some(s => /BANCO DO BRASIL - NF/.test(s.txtNomeArvore)) && r.salvos.length === 2, JSON.stringify(r.salvos.map(s => s.txtNomeArvore)))
+  } finally { await r.fechar() }
+})
+
+test('T521 – "Ordens Bancárias" desligada: a OB arrastada é um arquivo como os outros (nenhum aviso de OB nem "Incluir mesmo assim")', { skip: SEM }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const { janela } = await arrastar(r, [{ rel: obPdf('627') }, { rel: obPdf('672') }], { config: { ordensBancarias: 'desligada' } })
+    assert.ok(janela && janela.cartoes.length === 2, comConsola(r, janela))
+    for (const c of janela.cartoes) {
+      assert.ok(!/Incluir mesmo assim|Já existe a Ordem Bancária|Esta OB é do processo|Mesma OB do arquivo/.test(c.texto), 'tratou como OB: ' + c.texto)
+      assert.match(c.texto, /Tipo do documento/, 'sem a escolha do tipo do arquivo: ' + c.texto)
+    }
   } finally { await r.fechar() }
 })
 
