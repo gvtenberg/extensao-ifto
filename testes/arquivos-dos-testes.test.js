@@ -19,7 +19,8 @@ for (const linha of fs.readFileSync(path.join(raiz, 'TESTES-PENDENTES.md'), 'utf
   if (atual) cartoes[atual] += linha + '\n'
 }
 
-test('mapa-testes.json: "arquivos" de cada teste é o que o teste declara (rode: node scripts/arquivos-dos-testes.js --gravar)', () => {
+// v0.54.0: os testes das Ordens Bancárias listam os PDFs da pasta ferramentas-de-teste/; sem ela (GitHub Actions) a lista sai diferente.
+test('mapa-testes.json: "arquivos" de cada teste é o que o teste declara (rode: node scripts/arquivos-dos-testes.js --gravar)', { skip: !fs.existsSync(path.join(raiz, 'ferramentas-de-teste')) && 'sem ferramentas-de-teste/' }, () => {
   const declarados = JSON.parse(execFileSync('node', [path.join(raiz, 'scripts', 'arquivos-dos-testes.js')], { encoding: 'utf8' }))
   const diferentes = Object.keys(declarados).filter(t => JSON.stringify((mapa[t] || {}).arquivos) !== JSON.stringify(declarados[t]))
   assert.deepEqual(diferentes, [], 'mapa desatualizado nestes testes')
