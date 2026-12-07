@@ -7,6 +7,7 @@ Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open 
 ## How it works
 
 - `testes/navegador/mapa-testes.json`: per test, the stage (3 tree and process, 4 editor, 5 lists, windows, settings and the SICAF/CNPJ window in SEI, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU sites) and, when needed, `situacao`: `manual` (with the reason), `não programado` (feature not in the code today: no test, user 05/12/2026) or `pergunta`.
+- **Right file for each test** (06/12/2026, `npm test` checks it, `testes/arquivos-dos-testes.test.js`): `arquivos` in the map lists the saved files the test declares in `faltam(...)`; refresh it with `node scripts/arquivos-dos-testes.js --gravar`. Every process number of the test's card (`TESTES-PENDENTES.md`) must be in the name of one of those files, or the test has `outroArquivo` (the reason why, in Portuguese). A file is called "missing" only after `node scripts/ler-arquivo.js procurar <number>` found none of the card's numbers (the documents are inside the frames `_files/controlador_*.html`, not in the file names).
 - A test counts as automated when a `test('…')` name in `testes/navegador/*.navegador.js` cites its number (e.g. `'T30 – …'`). Cite a number only when the test checks what its "E:" line says.
 - Stage split is by keywords in the title; a stage moves a test to the right stage or to `manual`/`não programado` when it reads the test.
 
@@ -32,15 +33,17 @@ Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open 
 | Situation | Tests |
 |---|---|
 | pergunta | 4 |
-| manual | 34 |
-| automático | 303 |
+| manual | 46 |
+| automático | 442 |
 | não programado | 13 |
-| a automatizar | 119 |
+| a automatizar | 16 |
 
-Manual only: T01 (outra extensão (SEI++)) · T02 (outra extensão (SEI++)) · T06 (pesquisa sobre o SEI real) · T07 (pesquisa sobre o SEI real) · T11 (instalar pelo GitHub) · T12 (atualização pelo GitHub) · T16 (troca real de unidade no SEI) · T22 (atualização pelo GitHub) · T26 (senhas salvas do Firefox) · T27 (instalar no Chrome) · T38 (atualização pelo GitHub) · T43 (ícone na barra do navegador) · T46 (atualização pelo GitHub) · T50 (menu do leitor de PDF do navegador) · T66 (atualização pelo GitHub) · T72 (login real no Gov.br) · T83 (instalar pela página do GitHub) · T87 (senhas salvas do Firefox) · T104 (certificado SerproID real) · T105 (certificado SerproID real) · T106 (certificado SerproID real) · T107 (certificado SerproID real) · T108 (login real no Gov.br) · T275 (o SEI real recusar o salvamento) · T300 (dois monitores) · T311 (leitor de PDF do Firefox) · T312 (só se o T311 (Firefox) falhar) · T357 (PDF gerado pelo site real) · T360 (login real no Gov.br) · T361 (login real no Gov.br) · T381 (o site real oferece mais UASGs) · T454 (julgamento visual (margens e cantos)) · T459 (julgamento visual (textos maiores)) · T467 (a rolagem para o lado não acontece no Chromium).
+Manual only: T01 (outra extensão (SEI++)) · T02 (outra extensão (SEI++)) · T06 (pesquisa sobre o SEI real) · T07 (pesquisa sobre o SEI real) · T11 (instalar pelo GitHub) · T12 (atualização pelo GitHub) · T16 (troca real de unidade no SEI) · T22 (atualização pelo GitHub) · T26 (senhas salvas do Firefox) · T27 (instalar no Chrome) · T38 (atualização pelo GitHub) · T43 (ícone na barra do navegador) · T46 (atualização pelo GitHub) · T50 (menu do leitor de PDF do navegador) · T66 (atualização pelo GitHub) · T72 (login real no Gov.br) · T83 (instalar pela página do GitHub) · T87 (senhas salvas do Firefox) · T100 (precisa do editor real aberto em janela do navegador; o ajudante não serve essa janela) · T104 (certificado SerproID real) · T105 (certificado SerproID real) · T106 (certificado SerproID real) · T107 (certificado SerproID real) · T108 (login real no Gov.br) · T253 (cartão desatualizado: a duplicação hoje cria o documento sozinha (já coberto por T254, T258 e T315); o resto depende do SEI real) · T275 (o SEI real recusar o salvamento) · T300 (dois monitores) · T311 (leitor de PDF do Firefox) · T312 (só se o T311 (Firefox) falhar) · T326 (depende do pedido de permissão do navegador) · T327 (depende do pedido de permissão do navegador) · T353 (o preenchimento depende do jQuery e do select2 do site real do Contratos.gov.br) · T357 (PDF gerado pelo site real) · T358 (o preenchimento depende do jQuery e do select2 do site real do Contratos.gov.br) · T360 (login real no Gov.br) · T361 (login real no Gov.br) · T381 (o site real oferece mais UASGs) · T454 (julgamento visual (margens e cantos)) · T459 (julgamento visual (textos maiores)) · T467 (a rolagem para o lado não acontece no Chromium) · T490 (gerar o PDF em retrato depende do site e da permissão do Compras) · T491 (Ctrl+Z do CKEditor do Compras depende do site real) · T493 (o botão só é injetado com a permissão do site do Compras, que o Chromium de teste não dá) · T501 (inclusão do Sicaf com PDFs buscados em sites externos e a Folha no editor) · T502 (clique em Parar no meio de uma inclusão real) · T505 (sair do processo no SEI real).
 <!-- /inventario -->
 
 ## Pages to save
+
+**06/12/2026:** the list of files still missing, the possible extension bugs, the tests that need a fix and the out-of-date cards are in `docs/testes-automaticos-pendencias.md`. Files saved by the user on 06/12/2026 (all used): `SEI - 23236.021491_2026-10.html`, `ateste-3400587.html`, `NOTA_1-SEI-3400582.pdf` (T431), `SEI_IFTO - 3412700 - Folha de Encaminhamento.html` (T392), `Nota-HM-3626.pdf`, `ateste-nota-HM-3384848.html` (T71, T404, T63). New test files of the round: `sei-editor-a*`, `sei-listas-b*`, `c*`, `g*`, `h*`, `contratos-ic-d*`, `e*`, `h*`, `sites-f*`, `sei-editor-h2` (letter = group of the agent).
 
 Pages the automated tests need and that are not in `ferramentas-de-teste/` (the tests are skipped until they exist). Each stage adds its lines: site, click path, file name.
 

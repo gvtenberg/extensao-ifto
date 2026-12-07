@@ -177,6 +177,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         ? criar('p', {}, [`Instrumento de Cobrança da nota ${nota.numeroIc}: nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}. `, linkDoPdf(nota.ic.bytes)])
         : nota.icSemContrato ? avisoSemContrato(nota)
         : nota.icCadastroAberto ? avisoCadastroAberto(nota)
+        : nota.icNaFila ? avisoNaFila(nota)
         : nota.icNenhum && (nota.icContratos || []).length ? avisoCadastrar(nota)
         : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` })))
     }
@@ -209,25 +210,63 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // v0.41.0 (usuário, 02/12/2026): nota sem Instrumento de Cobrança no site = a extensão já abre o cadastro dele,
     // preenchido, numa aba nova (o site recusa duas vezes a mesma nota). A aba é aberta pelo fundo, que não esbarra no
     // bloqueio de janelas. Com mais de um contrato possível, fica o botão para a pessoa escolher.
+    // v0.53.0 (spec documentos-vazios-ic, R6): um Instrumento de Cobrança de cada vez. Duas notas do mesmo contrato abertas
+    // juntas levavam os dados trocados (cada aba pegava "o pacote mais antigo do contrato"). Abre só o cadastro da primeira;
+    // as outras esperam na fila e abrem uma a uma, quando o anterior foi salvo no site e o PDF dele chegou ao SEI
+    // (abrirProximoIc, chamado por sites/sei/instrumento-cobranca.js).
+    const fila = []
+    // Abre o cadastro de uma nota: dados guardados (só os dela), aviso para a tela do site e a aba. true = a aba abriu.
+    async function abrirCadastroDaNota (nota, lida, ativa, aba) {
+      try {
+        const contrato = nota.icContratos[0]
+        let pacote = null
+        let motivo = lida ? '' : 'não consegui ler a árvore do processo'
+        if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
+        if (pacote) await guardarPacote(pacote)
+        await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
+        log('abri o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '(contrato', contrato.id + ', valor ' + (pacote ? pacote.nota.valor || '?' : 'sem dados') + ')')
+        const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa, aba })
+        if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; nota.icNaFila = false; return true }
+      } catch (erro) {
+        log.erro('não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
+      }
+      return false
+    }
     async function cadastrarFaltantes (notas) {
       const faltam = notas.filter(nota => nota.icNenhum && (nota.icContratos || []).length === 1)
+      fila.length = 0
       if (!faltam.length) { if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null; return }
       const lida = await arvoreDoTrecho()
-      let primeira = true
-      for (const nota of faltam) {
-        try {
-          const contrato = nota.icContratos[0]
-          let pacote = null
-          let motivo = lida ? '' : 'não consegui ler a árvore do processo'
-          if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
-          if (pacote) await guardarPacote(pacote)
-          await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
-          const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa: primeira, aba: primeira ? abaLivreIc : null })
-          if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; primeira = false; abaLivreIc = null }
-        } catch (erro) {
-          log.erro('não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
-        }
-      }
+      const [primeira, ...resto] = faltam
+      if (await abrirCadastroDaNota(primeira, lida, true, abaLivreIc)) abaLivreIc = null
+      for (const nota of resto) { nota.icNaFila = true; nota.icDepoisDe = primeira.numeroIc; fila.push(nota) }
+      if (resto.length) log('na fila para o cadastro, um de cada vez:', resto.map(nota => nota.numeroIc).join(', '), '(abre depois de salvar a nota', primeira.numeroIc + ')')
+    }
+    // Abre o cadastro da próxima nota da fila (nota anterior salva e com o PDF no SEI). false = não havia próxima.
+    async function abrirProximoIc (depoisDe = '') {
+      const nota = fila.shift()
+      if (!nota) return false
+      log('abrindo o cadastro da próxima nota, a', nota.numeroIc, depoisDe ? '(depois de ' + depoisDe + ')' : '')
+      await abrirCadastroDaNota(nota, await arvoreDoTrecho(), true, null)
+      return true
+    }
+    // × ou Cancelar na janela do resultado: a fila de notas esperando para cadastrar acaba.
+    function limparFila () {
+      if (!fila.length) return
+      log('fila de cadastros esvaziada:', fila.map(nota => nota.numeroIc).join(', '))
+      for (const nota of fila) nota.icNaFila = false
+      fila.length = 0
+    }
+    // Nota esperando a vez: diz de quem espera e deixa abrir agora (a pessoa decide).
+    function avisoNaFila (nota) {
+      const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Abrir o cadastro agora' })
+      botao.addEventListener('click', async () => {
+        const posicao = fila.indexOf(nota)
+        if (posicao >= 0) fila.splice(posicao, 1)
+        botao.disabled = true
+        await abrirCadastroDaNota(nota, await arvoreDoTrecho(), true, null)
+      })
+      return criar('p', { className: 'aviso amarelo' }, [`Nota ${nota.numeroIc || nota.numero || '?'}: ainda não tinha Instrumento de Cobrança. Abro o cadastro dela depois que você salvar o da nota ${nota.icDepoisDe}. `, botao])
     }
     // Abre o cadastro do Instrumento de Cobrança do contrato. A aba abre já no clique (aberta depois de esperar a
     // leitura da nota, o navegador a bloquearia como janela indesejada); com a nota, os dados dela ficam guardados
@@ -314,7 +353,10 @@ globalThis.ExtensaoIFTO.sicafIc = {
         if (area !== 'local' || !mudancas.configuracoes) return
         const contratos = regrasIc.contratosDaNota((mudancas.configuracoes.newValue || {}).contratosIc, processo, cnpj)
         if (!contratos.length || botao.disabled) return
-        texto.textContent = `Nota ${nota.numeroIc || nota.numero || '?'}: contrato salvo. Clique para procurar a nota nele e abrir o cadastro do Instrumento de Cobrança. `
+        // v0.53.1: `texto` é uma lista de nós; troca os nós do parágrafo (mantém campo, botão e aviso de erro).
+        const primeiroFixo = campoEmpenho || botao
+        for (const no of [...paragrafo.childNodes]) if (no !== campoEmpenho && no !== botao && no !== erroEmpenho && !(campoEmpenho && no.nodeType === 3 && no.previousSibling === campoEmpenho)) no.remove()
+        paragrafo.insertBefore(document.createTextNode(`Nota ${nota.numeroIc || nota.numero || '?'}: contrato salvo. Clique para procurar a nota nele e abrir o cadastro do Instrumento de Cobrança. `), primeiroFixo)
         botao.textContent = 'Procurar a nota no contrato'
       }
       navegador.storage.onChanged.addListener(aoMudar)
@@ -322,6 +364,6 @@ globalThis.ExtensaoIFTO.sicafIc = {
       return paragrafo
     }
 
-    return { buscarIcs, linhasDoIc, guardarPacote, abrirCadastroIc, icPronto, esperandoEmpenho, chaveDoEmpenho }
+    return { buscarIcs, linhasDoIc, guardarPacote, abrirProximoIc, limparFila, abrirCadastroIc, icPronto, esperandoEmpenho, chaveDoEmpenho }
   }
 }

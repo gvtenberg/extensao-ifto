@@ -4,7 +4,8 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const path = require('path')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, SALVOS, SEI } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, processoAberto, botoesDaBarra, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, SALVOS, SEI } = require('./ajudantes.js')
+const { clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
 const PASTA_OB = 'documentos-externos-sei'
@@ -32,29 +33,8 @@ async function janelasAbertas (pagina) {
     }
   }))
 }
-async function esperarJanela (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pagina)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pagina.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-// Clica num botão de janela da extensão pelo texto (o × do topo: '×').
-async function clicarNaJanela (pagina, texto) {
-  const ok = await pagina.evaluate(texto => {
-    for (const q of document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pagina)))
-}
+function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas) }
 async function esperarBotao (pagina, padrao, tempo = 10000) {
   const fim = Date.now() + tempo
   let lista = []
@@ -64,15 +44,6 @@ async function esperarBotao (pagina, padrao, tempo = 10000) {
     await pagina.waitForTimeout(250)
   }
   return lista
-}
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && new RegExp(fonte).test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
 }
 
 // ---------- Ordens Bancárias ----------
@@ -166,8 +137,8 @@ test('T436 – Ordens Bancárias: "Automática" esconde o botão na CGOC, "Sempr
 const PROCESSOS = {
   '23236.019425/2022-48': 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html',
   '23236.003685/2025-44': 'paginas-sei/SEI - 23236.003685_2025-44.html',
-  '23236.021969/2024-31': 'paginas-sei/SEI - 23236.021969_2024-31.html',
-  '23236.012601/2024-82': 'paginas-sei/SEI - 23236.012601_2024-82.html'
+  '23236.021969/2024-31': processoAberto('paginas-sei/SEI - 23236.021969_2024-31.html'),
+  '23236.012601/2024-82': processoAberto('paginas-sei/SEI - 23236.012601_2024-82.html')
 }
 const VAZIO_CEF = 'paginas-sei/documento-externo-criado-por-outra-unidade.html'
 async function pesquisaFalsa (r, mapa = PROCESSOS) {
@@ -381,7 +352,7 @@ async function selecionarCnpj (r, pagina, quer = /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{
   return { cnpj, botao: clicou, quadro }
 }
 
-const PROC_SANEATINS = 'paginas-sei/SEI - 23236.012601_2024-82.html'
+const PROC_SANEATINS = processoAberto('paginas-sei/SEI - 23236.012601_2024-82.html')
 const ATESTE_SANEATINS = 'paginas-sei/SEI - 23236.012601_2024-82_files/controlador_data/controlador_WrrR.html'
 // A árvore do SEI recarrega a área da direita ao abrir, e o teste não tem essas respostas: depois disso, o documento
 // salvo (ateste) é posto à direita, no endereço que o SEI usaria (com o id_documento).

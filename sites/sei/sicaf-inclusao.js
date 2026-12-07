@@ -69,8 +69,10 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         fornecedor.temPdf = Boolean(fornecedor.bytes) && !fornecedor.jaTemSicaf
         fornecedor.temSimples = Boolean(fornecedor.simplesBytes) && !fornecedor.jaTemConsulta
         // v0.18.6 (spec sicaf-em-branco): Sicaf/Consulta sem PDF já no processo, deste fornecedor.
-        fornecedor.sicafSemPdf = existentes ? regras.doFornecedor(existentes.nomeados, 'sicaf', fornecedor, existentes.cnpjsDosVizinhos) : null
-        fornecedor.consultaSemPdf = existentes ? regras.doFornecedor(existentes.nomeados, 'consulta', fornecedor, existentes.cnpjsDosVizinhos) : null
+        // v0.53.0 (spec documentos-vazios-ic, R2): "Criar documento novo" marcado = o vazio fica como está.
+        const novos = (pedido && pedido.oQue && pedido.oQue.novos) || {}
+        fornecedor.sicafSemPdf = existentes && !novos.sicaf ? regras.doFornecedor(existentes.nomeados, 'sicaf', fornecedor, existentes.cnpjsDosVizinhos) : null
+        fornecedor.consultaSemPdf = existentes && !novos.simples ? regras.doFornecedor(existentes.nomeados, 'consulta', fornecedor, existentes.cnpjsDosVizinhos) : null
         fornecedor.outraUnidade = [fornecedor.sicafSemPdf, fornecedor.consultaSemPdf].some(achado => achado && achado.outraUnidade)
         // v0.38.0: Consulta Consolidada TCU deste fornecedor já no trecho do processo (pelo nome na árvore).
         const nomesDele = [fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
@@ -82,10 +84,14 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
       // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
       const oQue = (pedido && pedido.oQue) ? { ...pedido.oQue, ordem: true } : { sicaf: quais !== 'simples', simples: quais !== 'sicaf', anexo: quais === 'tudo' }
-      const paraIncluir = regras.documentosParaIncluir(fornecedores, oQue)
+      const novos = oQue.novos || {}
+      for (const fornecedor of fornecedores) fornecedor.notas = regras.notasSemVazio(fornecedor.notas, novos)
+      const paraIncluir = regras.marcarNovos(regras.documentosParaIncluir(fornecedores, oQue), novos)
+      for (const item of paraIncluir) if (item.novo) log('documento novo escolhido pela pessoa:', regras.nomeDoItem(item))
       for (const item of paraIncluir) {
         const fornecedor = fornecedores.find(outro => outro.cnpj === item.cnpj)
         item.semPdfDoProcesso = null
+        if (item.novo) continue
         if (item.tipo === 'Sicaf') item.semPdfDoProcesso = fornecedor.sicafSemPdf
         if (item.tipo === 'Consulta') item.semPdfDoProcesso = fornecedor.consultaSemPdf
       }
@@ -139,7 +145,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       if (semDono.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + semDono.map(doc => doc.rotulo).join(', ') + ' para ver de qual fornecedor é. Confira na árvore antes de incluir.' }))
       const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
       // v0.41.2 (usuário, 03/12/2026): fechar a janela (×, Esc, Fechar ou Cancelar) para o Instrumento de Cobrança que ela abriu.
-      const aoCancelar = () => pedirAoFundo({ tipo: 'icCancelar' })
+      const aoCancelar = () => { partes.ic.limparFila(); pedirAoFundo({ tipo: 'icCancelar' }) } // v0.53.0 (R6): a fila de cadastros acaba junto
       if (!lida) {
         janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar, aoCancelar })
         return

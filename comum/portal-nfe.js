@@ -1,0 +1,105 @@
+// v0.54.0 (spec nota-imagem, etapa 3, D3–D5): lê a página de resultado do Portal da NF-e (texto da página, como vem de
+// ajudas.textoDoHtml) e compara com a nota do SEI. Os dados do Portal valem mais que o PDF (D4); só o Portal diz se a nota
+// foi cancelada (D5a) ou tem carta de correção (D5b). Só regras, sem página (navegador e Node).
+(function (raiz) {
+  const noNode = typeof module !== 'undefined' && module.exports
+  const { soDigitos } = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  // centavos e valorDeCentavos só são precisos na comparação com a nota do SEI: a página do Portal carrega só o resto.
+  const valores = () => noNode ? { ...require('./ic-contratos.js'), ...require('./ic-nota.js') } : { ...raiz.ExtensaoIFTO.icContratos, ...raiz.ExtensaoIFTO.icNota }
+
+  const ENDERECO_PORTAL = 'https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g='
+  const ORIGENS_PORTAL = Object.freeze(['https://www.nfe.fazenda.gov.br/*'])
+  const LIMITE_PORTAL_MS = 120000 // D7: sem resposta em 2 minutos o site falhou
+  const CODIGO_CANCELAMENTO = '110111'
+  const CODIGO_CARTA = '110110'
+
+  // O Portal mostra 3 casas ("24.868,020"): vale o valor com 2.
+  function valorDoPortal (texto) {
+    const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\d?/.exec(String(texto || ''))
+    return achado ? `${achado[1]},${achado[2]}` : ''
+  }
+  // Eventos: { codigo, nome, data } na ordem em que aparecem. A data vem antes do tipo no bloco de cada evento.
+  function eventosDoPortal (texto) {
+    const achados = []
+    const regra = /Data Evento\s*(\d{2}\/\d{2}\/\d{4})(?:(?!Data Evento)[\s\S]){0,200}?Tipo de Evento\s*(\d{6})\s*-\s*(.*?)\s*Sequencial/g
+    for (const m of String(texto || '').matchAll(regra)) {
+      const depois = String(texto).slice(m.index + m[0].length, m.index + m[0].length + 3000)
+      const proximo = depois.search(/Data Evento\s*\d{2}\/\d{2}\/\d{4}/)
+      achados.push({ data: m[1], codigo: m[2], nome: m[3].trim(), detalhe: proximo < 0 ? depois : depois.slice(0, proximo) })
+    }
+    return achados
+  }
+  // Texto da correção de uma carta (rótulo "Correção" do evento 110110); vazio se o layout for outro.
+  function textoDaCarta (detalhe) {
+    const achado = /Corre[çc][ãa]o\s*(.+?)\s*Condi[çc][õo]es de Uso/i.exec(String(detalhe || '').replace(/Descri[çc][ãa]o do Evento\s*Carta de Corre[çc][ãa]o/i, ''))
+    return achado ? achado[1].trim() : ''
+  }
+
+  // Dados da NF-e do Portal ou null (a página não é um resultado). { chave, modelo, serie, numero, emissao, valor, cnpjEmitente,
+  // documentoDestinatario, situacao, cancelada, canceladaEm, cartas: [{ data, texto }] }
+  function lerPortal (texto) {
+    const t = String(texto || '')
+    const geral = /Dados da NF-e:?\s*(\d{44})\s*Modelo\s*(\d+)\s*S[ée]rie\s*(\d+)\s*N[úu]mero\s*(\d+)\s*Data de Emiss[ãa]o\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t)
+    if (!geral) return null
+    const depois = t.slice(geral.index + geral[0].length)
+    const valor = valorDoPortal((/Valor Total da Nota Fiscal\s*([\d.,]+)/i.exec(depois) || [])[1])
+    const emitente = /Emitente\s*(?:CNPJ|CPF)\s*([\d./-]{11,18})/i.exec(depois)
+    const destinatario = /Destinat[áa]rio\s*(?:CNPJ|CPF)\s*([\d./-]{11,18})/i.exec(depois)
+    const situacao = ((/Situa[çc][ãa]o Atual:?\s*([A-ZÇÃÕÉ ]+?)\s*\(/.exec(depois) || [])[1] || '').trim()
+    const eventos = eventosDoPortal(depois)
+    const cancelamento = eventos.find(e => e.codigo === CODIGO_CANCELAMENTO)
+    return {
+      chave: geral[1], modelo: geral[2], serie: geral[3].replace(/^0+(?=\d)/, ''), numero: geral[4].replace(/^0+(?=\d)/, ''), emissao: geral[5],
+      valor, cnpjEmitente: emitente ? soDigitos(emitente[1]) : '', documentoDestinatario: destinatario ? soDigitos(destinatario[1]) : '',
+      situacao, cancelada: /CANCELAD/.test(situacao) || Boolean(cancelamento), canceladaEm: cancelamento ? cancelamento.data : '',
+      cartas: eventos.filter(e => e.codigo === CODIGO_CARTA).map(e => ({ data: e.data, texto: textoDaCarta(e.detalhe) }))
+    }
+  }
+
+  // Página do Portal que não é resultado: o site avisou que não está funcionando (D7). Devolve o motivo ou ''.
+  function falhaDoPortal (texto) {
+    const t = String(texto || '')
+    if (/Sistema temporariamente indispon[íi]vel/i.test(t)) return 'O Portal da NF-e está fora do ar.'
+    if (/(?:NF-e|Nota Fiscal)[^.]{0,40}n[ãa]o (?:encontrada|localizada)|n[ãa]o foi poss[íi]vel (?:localizar|consultar)/i.test(t)) return 'O Portal da NF-e não encontrou esta nota.'
+    return ''
+  }
+
+  const formatarData = data => String(data || '')
+  // Diferenças entre o Portal e a nota do SEI. sei: { numero, serie, emissao, valor, cnpjs (só números, do texto do PDF) }.
+  // Só compara o que a nota do SEI tem. [{ campo, sei, portal, grave }]; grave = CNPJ ou valor (duas confirmações).
+  function diferencas (portal, sei) {
+    const lista = []
+    const { centavos, valorDeCentavos } = valores()
+    const s = sei || {}
+    const semZeros = n => String(n || '').replace(/^0+(?=\d)/, '')
+    if (s.valor && portal.valor && centavos(s.valor) !== centavos(portal.valor)) lista.push({ campo: 'valor total', sei: 'R$ ' + valorDeCentavos(centavos(s.valor)), portal: 'R$ ' + valorDeCentavos(centavos(portal.valor)), grave: true })
+    for (const [campo, doPortal] of [['CNPJ do emitente', portal.cnpjEmitente], ['CNPJ do destinatário', portal.documentoDestinatario]]) {
+      if (s.cnpjs && s.cnpjs.length && doPortal && !s.cnpjs.includes(doPortal)) lista.push({ campo, sei: 'não consta na nota', portal: doPortal, grave: true })
+    }
+    if (s.numero && semZeros(s.numero) !== portal.numero) lista.push({ campo: 'número', sei: semZeros(s.numero), portal: portal.numero, grave: false })
+    if (s.serie && semZeros(s.serie) !== portal.serie) lista.push({ campo: 'série', sei: semZeros(s.serie), portal: portal.serie, grave: false })
+    if (s.emissao && s.emissao !== portal.emissao) lista.push({ campo: 'data de emissão', sei: formatarData(s.emissao), portal: formatarData(portal.emissao), grave: false })
+    return lista
+  }
+
+  // Avisos da conferência (D5, D5a, D5b) no formato da janela das notas: { nivel, texto, duplo? }.
+  // resultado: { portal } (lido), { falhou: 'motivo' } ou { semPermissao: true }.
+  function avisosDoPortal (resultado, sei) {
+    const avisos = []
+    if (!resultado || resultado.semPermissao) return [{ nivel: 'amarelo', texto: 'Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais".' }]
+    if (!resultado.portal) return [{ nivel: 'vermelho', texto: 'Não consegui conferir no Portal da NF-e se a nota foi cancelada.' }]
+    const portal = resultado.portal
+    if (portal.cancelada) avisos.push({ nivel: 'vermelho', texto: `Nota fiscal cancelada pelo emitente${portal.canceladaEm ? ' em ' + portal.canceladaEm : ''}.`, duplo: true })
+    const diferentes = diferencas(portal, sei)
+    if (diferentes.length) {
+      const partes = diferentes.map(d => `${d.campo} (nota: ${d.sei}; Portal: ${d.portal})`)
+      avisos.push({ nivel: 'vermelho', texto: `A nota do processo é diferente da nota no Portal da NF-e: ${partes.join('; ')}. Devolva o processo ao fiscal para corrigir.`, duplo: diferentes.some(d => d.grave) })
+    }
+    for (const carta of portal.cartas) avisos.push({ nivel: 'amarelo', texto: `Nota com carta de correção em ${carta.data}${carta.texto ? ': ' + carta.texto.replace(/\.$/, '') : ''}.` })
+    return avisos
+  }
+
+  const api = { ENDERECO_PORTAL, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, falhaDoPortal, diferencas, avisosDoPortal }
+  if (typeof module !== 'undefined' && module.exports) module.exports = api
+  else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfe: api })
+})(globalThis)

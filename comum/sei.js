@@ -295,7 +295,10 @@
     minutaEdital: UNIDADE_DIRECAO_GERAL,
     formatacaoAgu: UNIDADE_CCL,
     comprasIfto: UNIDADE_CCL,
-    ordensBancarias: UNIDADE_CEF
+    ordensBancarias: UNIDADE_CEF,
+    conferirNotaSite: UNIDADE_CGOC,
+    lerNotaImagem: UNIDADE_CGOC,
+    conferirNotaAteste: UNIDADE_CGOC
   })
   // "sempre", "desligada" ou "automatica" (só na unidade da função).
   const funcaoLigada = (opcoes, nome, unidade) => ligadaNaUnidade((opcoes || {})[nome], unidade, UNIDADE_DA_FUNCAO[nome])

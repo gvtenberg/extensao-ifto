@@ -6,6 +6,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { abrirNavegador, abrirSei, botoesDaBarra, faltam, configurar, fingirPermissao, SALVOS, seiFalso, comConsola, hoje, documentoAberto } = require('./ajudantes.js')
+const { esperarBotao, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -17,27 +18,6 @@ const ARQUIVOS_FATURAS = {
 const SEM_FATURAS = faltam(DUAS_FATURAS, ATESTE_FATURAS, ARQUIVOS_FATURAS['Fatura nº 2094'], ARQUIVOS_FATURAS['Fatura nº 2126'])
 const CNPJ = '05929934000126'
 
-async function esperarBotao (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pagina)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pagina.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
-    const re = new RegExp(fonte)
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
-}
 async function janelasAbertas (pagina) {
   return pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].map(q => {
     const raiz = q.shadowRoot || q
@@ -53,28 +33,8 @@ async function janelasAbertas (pagina) {
     }
   }))
 }
-async function esperarJanela (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pagina)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pagina.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
-async function clicarNaJanela (pagina, texto) {
-  const ok = await pagina.evaluate(texto => {
-    for (const q of [...document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')].reverse()) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pagina)))
-}
+function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
+function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas, true) }
 
 const tarefaDoSicaf = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('sicafTarefa')).sicafTarefa || null)
 
@@ -193,10 +153,11 @@ test('T54 – Nota escaneada (só imagem): aviso (vermelho sem nota de empenho) 
   try {
     await fingirPermissao(r)
     const { janela } = await abrirJanelaDasNotas(r, DUAS_FATURAS, { ...ARQUIVOS_FATURAS, 'Fatura nº 2094': 'notas-fiscais/nfifto29_09.pdf' })
-    // v0.49.0 (ateste-nao-confiavel, D10): sem a nota de empenho no processo, a nota em imagem tem aviso vermelho.
-    assert.deepEqual(janela.notas[0].avisos, ['vermelho: Nota em imagem e sem nota de empenho: CNPJ só do ateste.', 'amarelo: Não encontrei a nota de empenho no processo.'], comConsola(r, janela.notas[0]))
+    // v0.54.0 (nota-imagem, D2): a nota em imagem tem código de barras: o CNPJ e o número vêm da chave de acesso e são conferidos
+    // com o ateste (esta nota é de outra empresa e de outro número: vermelho); não há mais o aviso "Nota em imagem".
+    assert.deepEqual(janela.notas[0].avisos, ['vermelho: CNPJ diferente: nota 29.524.989/0001-14, ateste 05.929.934/0001-26.', 'vermelho: Nenhum número de nota do ateste (2094, 2126) é o da nota (2190).', 'amarelo: Não encontrei a nota de empenho no processo.'], comConsola(r, janela.notas[0]))
     assert.equal(janela.campos[0], '', 'campo "outro CNPJ" para digitar') // os outros campos são o do número SEI da nota de empenho (v0.49.0)
-    assert.match(janela.notas[0].texto, /05\.929\.934\/0001-26 \(da nota\)/, 'CNPJ do ateste como opção')
+    assert.match(janela.notas[0].texto, /05\.929\.934\/0001-26 \(do ateste\)/, 'CNPJ do ateste como opção')
   } finally { await r.fechar() }
 })
 

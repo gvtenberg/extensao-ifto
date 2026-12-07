@@ -854,6 +854,20 @@ test('instrumento de cobrança: NOTA_12.pdf (série 1) e NOTA_1_ATUALIZADA.pdf (
   if (fs.existsSync(path.join(pasta, 'NOTA_1_ATUALIZADA.pdf'))) assert.deepEqual(await ler('NOTA_1_ATUALIZADA.pdf'), ['4', '91', '27/11/2026', '6.238,06'])
 })
 
+// v0.51.1 (spec ic-total-danfe-sem-ponto, T432): DANFE com os valores do quadro antes do título "CÁLCULO DO IMPOSTO" e
+// cabeçalhos "VLR UNIT." / "VLR TOT" + "AL": total 4391,80 (sem ponto) e 2 produtos que somam o total.
+test('instrumento de cobrança: NOTA_1-SEI-3400582.pdf (valores antes do título) dá o total e os 2 produtos', async () => {
+  const path = require('node:path')
+  const fs = require('node:fs')
+  const pasta = pastaDasNotas()
+  if (!pasta || !fs.existsSync(path.join(pasta, 'NOTA_1-SEI-3400582.pdf'))) return
+  const { texto, itens } = await lerPdf('NOTA_1-SEI-3400582.pdf', pasta)
+  const nota = ic.lerNotaParaIc(texto, itens)
+  assert.equal(ic.valorNoSite(nota.valor), '4.391,80')
+  const produtos = require('../comum/ic-preencher.js').produtosDaNota(itens)
+  assert.deepEqual(produtos.map(p => [p.quantidade, p.unitario, p.total]), [['260,00', '9,53', '2477,80'], ['200,00', '9,57', '1914,00']])
+})
+
 // v0.47.0 (spec ic-valor-bruto): tabela com o valor que cada nota salva deve dar (bruto) e o aviso de "valor maior".
 // valor, e se o texto tem valor maior (a nota deve avisar). Notas certas antes da mudança não podem mudar.
 const NOTAS_REAIS_VALOR = [
@@ -943,4 +957,33 @@ test('instrumento de cobrança (v0.47.0): aviso de valor maior no resumo; ateste
   assert.equal(diferente('5.000,00'), true)
   // valor sem ponto de milhar aparece normalizado na linha do resumo
   assert.deepEqual(ic.resumoDaNota({ ...nota, valor: '29430,00', maiorValor: '29.430,00' }, null).linhas.find(([nome]) => nome === 'Valor'), ['Valor', 'R$ 29.430,00'])
+})
+
+test('divisão (v0.50.1): as partes não repetem nome e a fachada junta todas', () => {
+  const partes = [require('../comum/ic-contratos.js'), require('../comum/ic-nota.js'), require('../comum/ic-preencher.js')]
+  const nomes = partes.flatMap(parte => Object.keys(parte))
+  assert.deepEqual(nomes.filter((nome, i) => nomes.indexOf(nome) !== i), [])
+  for (const nome of nomes) assert.ok(nome in ic, nome)
+})
+
+// v0.53.0 (spec documentos-vazios-ic, R6): duas notas do mesmo contrato (798 e 965): a tela aberta leva só os dados da nota dela.
+test('instrumento de cobrança (R6): duas notas do mesmo contrato não ficam guardadas juntas; a aba leva a nota da vez', () => {
+  const agora = 5000000
+  const nota = (numero, valor) => ({ ...ic.lerNotaParaIc(NFSE_PALMAS), numero, valor })
+  const n798 = ic.montarPacote({ processo: '23236.010366/2024-12', contratoId: '77', nota: nota('798', '330,78'), agora })
+  const n965 = ic.montarPacote({ processo: '23236.010366/2024-12', contratoId: '77', nota: nota('965', '344,12'), agora: agora + 10 })
+  // A 965 guardada antes de a 798 abrir (o jeito antigo) trocava os dados: agora o pacote novo troca o do contrato.
+  let lista = ic.juntarPacote([], n965, agora + 10)
+  lista = ic.juntarPacote(lista, n798, agora + 20)
+  assert.equal(lista.length, 1)
+  const { pacote, resto } = ic.tirarPacote(lista, '77', agora + 30)
+  assert.equal(pacote.nota.numero, '798')
+  assert.equal(pacote.nota.valor, '330,78')
+  assert.deepEqual(resto, [])
+  // A 965 só é guardada depois de a 798 ter sido tirada (salva); ganha a vez sem misturar.
+  const depois = ic.juntarPacote(resto, n965, agora + 40)
+  assert.equal(ic.tirarPacote(depois, '77', agora + 50).pacote.nota.numero, '965')
+  // Contrato de outra nota não é tocado.
+  const outro = ic.montarPacote({ processo: '23236.010366/2024-12', contratoId: '88', nota: nota('1', '1,00'), agora })
+  assert.equal(ic.juntarPacote([outro], n798, agora).length, 2)
 })

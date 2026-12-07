@@ -42,6 +42,10 @@ test('v0.18.2: cópia em Downloads de cada PDF ligada por padrão', () => {
 
 test('peças do Compras IFTO começam automáticas (só na CCL) (v0.19.0)', () => {
   assert.equal(PADROES.comprasIfto, 'automatica')
+  // v0.54.0 (spec nota-imagem, D11)
+  assert.equal(PADROES.conferirNotaSite, 'sempre')
+  assert.equal(PADROES.lerNotaImagem, 'automatica')
+  assert.equal(PADROES.conferirNotaAteste, 'automatica')
   assert.equal(comPadroes({ comprasIfto: 'desligada' }).comprasIfto, 'desligada')
 })
 

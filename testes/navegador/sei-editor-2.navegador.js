@@ -231,6 +231,9 @@ test('T192 T208 T211 T193 T209 T194 – cópia neste computador, restaurar, Salv
     // T192/T208/T211: texto curto ao lado do Salvar, com a hora; a frase inteira no title.
     assert.ok(ind && /^Salvo neste computador hoje às \d/.test(ind.texto) && ind.frase === ind.texto && ind.junto, comConsola(r, ind))
     assert.ok(!/não respondeu/.test(ind.frase))
+    // T525: o salvamento automático escreve a linha de diagnóstico (só número de seções, nunca o texto).
+    assert.ok(r.consola.some(l => /^Extensão IFTO: salvamento automático: cópia guardada neste computador: \d+ seção/.test(l)), comConsola(r, 'sem a linha do salvamento automático'))
+    assert.ok(!r.consola.some(l => l.includes(FRASE)), 'o texto do documento apareceu no console')
   } finally { await p.close() }
   // T193: aberto de novo, o aviso mostra a hora e restaurar traz a frase de volta, conferida.
   p = await abrirEditor(DESPACHO, ID_DESPACHO)

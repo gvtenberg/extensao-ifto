@@ -139,7 +139,11 @@
       if (!guardado) { log('imagem sem o conteúdo guardado, pulada'); continue }
       const tabela = celula.closest('table')
       const indice = celulasDaTabela(tabela).indexOf(celula)
-      celula.innerHTML = guardado.html
+      // v0.52.0: o HTML guardado é lido como página inerte, limpo (regras.limparNo) e só então vai para a célula.
+      const lido = new DOMParser().parseFromString(guardado.html, 'text/html')
+      const tirados = regras.limparNo(lido.body)
+      if (tirados) log(`${tirados} item(ns) perigoso(s) tirado(s) do conteúdo guardado`)
+      celula.replaceChildren(...lido.body.childNodes)
       if (guardado.estilo === null || guardado.estilo === undefined) celula.removeAttribute('style')
       else celula.setAttribute('style', guardado.estilo)
       const largura = ((guardado.larguras && guardado.larguras.celulas) || []).find(c => c.i === indice)

@@ -92,6 +92,29 @@
     return null
   }
 
+  // ---------- Limpeza do HTML guardado no PNG ----------
+  // v0.52.0 (spec avisos-mozilla): o HTML lido de volta do PNG pode vir de fora; antes de entrar na célula
+  // perde script, iframe, object, embed, atributos on... e endereços javascript:. Tabelas, texto, formatação
+  // e imagens ficam. Trabalha numa árvore já lida pelo DOMParser (ou igual: tagName, attributes, children).
+  const TAGS_PROIBIDAS = ['script', 'iframe', 'object', 'embed']
+  const ATRIBUTOS_DE_ENDERECO = ['href', 'src', 'action', 'formaction', 'xlink:href', 'srcdoc']
+  function limparNo (no) {
+    let tirados = 0
+    for (const filho of [...(no.children || [])]) {
+      if (TAGS_PROIBIDAS.includes(String(filho.tagName).toLowerCase())) { filho.remove(); tirados++; continue }
+      for (const atributo of [...(filho.attributes || [])]) {
+        const nome = String(atributo.name).toLowerCase()
+        const valor = String(atributo.value).replace(/[\u0000-\u0020\u007f-\u009f]/g, '').toLowerCase()
+        if (nome.startsWith('on') || nome === 'srcdoc' || (ATRIBUTOS_DE_ENDERECO.includes(nome) && valor.startsWith('javascript:'))) {
+          filho.removeAttribute(atributo.name)
+          tirados++
+        }
+      }
+      tirados += limparNo(filho)
+    }
+    return tirados
+  }
+
   // ---------- Linhas e pedaços ----------
   // itens: o texto da célula em ordem: { texto, estilo } ou { quebra: true } (Enter, Shift+Enter, parágrafo).
   // Cada quebra separa uma linha; sem quebra, uma linha só (a extensão nunca divide sozinha). Espaços repetidos
@@ -135,7 +158,7 @@
   }
   const MOTIVOS = Object.freeze({ vazia: 'célula vazia', ignorar: 'imagem de outra origem ou célula misturada' })
 
-  const api = { ORIGENS_EDITOR, ehEditorDoCompras, crc32, esconderNoPng, lerDoPng, montarLinhas, textoDasLinhas, classificarCelula, decidirAcao, MOTIVOS }
+  const api = { ORIGENS_EDITOR, ehEditorDoCompras, crc32, esconderNoPng, lerDoPng, limparNo, montarLinhas, textoDasLinhas, classificarCelula, decidirAcao, MOTIVOS }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { tituloVertical: api })
 })(globalThis)

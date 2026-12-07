@@ -256,7 +256,7 @@ test('resultado guardado do SICAF: linha do fornecedor (se existir no computador
 
 test('manifest: acesso opcional ao Compras, ao Simples Nacional e ao Compras IFTO (v0.19.0) igual às origens das regras', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'))
-  assert.deepEqual(manifest.optional_host_permissions, [...sicaf.ORIGENS_COMPRAS, ...require('../comum/simples-nacional.js').ORIGENS_SIMPLES, ...require('../comum/compras-ifto.js').ORIGENS_COMPRAS, ...sicaf.ORIGENS_GOVBR, ...require('../comum/impressao.js').ORIGENS_TODOS])
+  assert.deepEqual(manifest.optional_host_permissions, [...sicaf.ORIGENS_COMPRAS, ...require('../comum/simples-nacional.js').ORIGENS_SIMPLES, ...require('../comum/compras-ifto.js').ORIGENS_COMPRAS, ...sicaf.ORIGENS_GOVBR, ...require('../comum/impressao.js').ORIGENS_TODOS, ...require('../comum/portal-nfe.js').ORIGENS_PORTAL])
   assert.deepEqual(manifest.optional_permissions, ['downloads'])
 })
 
@@ -875,4 +875,76 @@ test('processo 23236.021490/2026-67: Anexo vazio com o nome da nota, não o do a
   const nota = documentos.find(doc => sicaf.numeroSei(doc.rotulo) === '3400627')
   const outra = [...documentos.filter(doc => sicaf.numeroSei(doc.rotulo) !== '3400884'), { id: 'x', rotulo: 'Anexo Instrumento de Cobrança NF nº 4 EMPRESA BETA LTDA (3400999)', temArquivo: false, feitoNoSei: false }]
   assert.equal(sicaf.anexosDaNota(outra, '4', 'ASSOCIACAO DOS PRODUTORES RURAIS', nota).anexoSemPdf, null)
+})
+
+// v0.53.0 (spec documentos-vazios-ic, R1 e R2)
+test('jaTemNoTrecho com soComPdf: o Sicaf e a Consulta vazios não contam como "já tem" (R1)', () => {
+  const arvore = [
+    { id: '1', rotulo: 'Fatura nº 798 BRIGHT TELECOM LTDA (3403054)', temArquivo: true },
+    { id: '2', rotulo: 'Ateste de Nota Fiscal (3403060)', feitoNoSei: true },
+    { id: '3', rotulo: 'Sicaf BRIGHT TELECOM LTDA (3412490)', temArquivo: false },
+    { id: '4', rotulo: 'Consulta Simples Nacional BRIGHT TELECOM LTDA (3412491)', temArquivo: true },
+    { id: '5', rotulo: 'Consulta Consolidada TCU BRIGHT TELECOM LTDA (3412493)', temArquivo: false }
+  ]
+  const selecao = { tipo: 'ateste', doc: arvore[1], nome: 'BRIGHT TELECOM LTDA' }
+  const comPdf = sicaf.jaTemNoTrecho(arvore, selecao, { soComPdf: true })
+  assert.equal(comPdf.sicaf, null)
+  assert.equal(comPdf.simples.id, '4')
+  assert.equal(comPdf.tcu, null)
+  // Sem a opção (Folha de Encaminhamento): como antes, o vazio com o nome conta.
+  assert.equal(sicaf.jaTemNoTrecho(arvore, selecao).sicaf.id, '3')
+})
+
+test('destinosNoProcesso: Sicaf vazio com nome vai para o vazio; com "novo" vai para documento novo e o vazio fica (R2)', () => {
+  const docs = [
+    { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true },
+    { id: '3', rotulo: 'Sicaf BRIGHT TELECOM LTDA (3412490)', temArquivo: false, linkAlterar: 'a' },
+    { id: '4', rotulo: 'Consulta (3412491)', temArquivo: false, linkAlterar: 'b' }
+  ]
+  const selecao = { cnpj: '06144922000159', nome: 'BRIGHT TELECOM LTDA', notas: [] }
+  const padrao = sicaf.destinosNoProcesso(docs, selecao, ['sicaf', 'simples'])
+  assert.deepEqual(padrao.sicaf, { vazio: '3412490' })
+  assert.deepEqual(padrao.simples, { vazio: '3412491' })
+  const novo = sicaf.destinosNoProcesso(docs, selecao, ['sicaf', 'simples'], { sicaf: true })
+  assert.deepEqual(novo.sicaf, { novo: true })
+  assert.deepEqual(novo.simples, { vazio: '3412491' })
+})
+
+test('destinosNoProcesso: Sicaf vazio de outra empresa não é aproveitado (R2, documento novo sem caixa)', () => {
+  const docs = [
+    { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true },
+    { id: '3', rotulo: 'Sicaf OUTRA EMPRESA SA (3412490)', temArquivo: false, linkAlterar: 'a' }
+  ]
+  const destinos = sicaf.destinosNoProcesso(docs, { cnpj: '06144922000159', nome: 'BRIGHT TELECOM LTDA', notas: [] }, ['sicaf'])
+  assert.deepEqual(destinos.sicaf, { novo: true })
+})
+
+test('destinosNoProcesso: Anexo vazio sem nome; "novo" por nota deixa o vazio (R2, R3)', () => {
+  const docs = [
+    { id: '1', rotulo: 'Nota fiscal nº 798 BRIGHT TELECOM (3403054)', temArquivo: true },
+    { id: '2', rotulo: 'Nota fiscal nº 965 BRIGHT TELECOM (3403055)', temArquivo: true },
+    { id: '3', rotulo: 'Anexo (3412492)', temArquivo: false, linkAlterar: 'a' }
+  ]
+  const notas = [{ id: '1', numero: '798', fornecedor: 'BRIGHT TELECOM', rotulo: docs[0].rotulo }, { id: '2', numero: '965', fornecedor: 'BRIGHT TELECOM', rotulo: docs[1].rotulo }]
+  const selecao = { cnpj: '06144922000159', nome: 'BRIGHT TELECOM', notas }
+  const padrao = sicaf.destinosNoProcesso(docs, selecao, ['ic'])
+  assert.deepEqual(padrao.ic['1'], { vazio: '3412492' })
+  assert.deepEqual(padrao.ic['2'], { novo: true })
+  const novo = sicaf.destinosNoProcesso(docs, selecao, ['ic'], { ic: { 1: true } })
+  assert.deepEqual(novo.ic['1'], { novo: true })
+  assert.deepEqual(novo.ic['2'], { vazio: '3412492' })
+  // O nome do documento novo vem da mesma regra que o cria.
+  const [item] = sicaf.marcarNovos(sicaf.documentosParaIncluir([{ cnpj: selecao.cnpj, notas: sicaf.notasSemVazio([{ ...notas[0], ic: true, anexoSemPdf: { id: '3', rotulo: 'Anexo (3412492)', linkAlterar: 'a' } }], { ic: { 1: true } }) }], { sicaf: false, simples: false, anexo: true }), { ic: { 1: true } })
+  assert.equal(item.novo, true)
+  assert.equal(sicaf.nomeDoItem(item), 'Anexo Instrumento de Cobrança NF nº 798 BRIGHT TELECOM')
+})
+
+test('textoDaNotaNoCnpj: vazio ou documento novo com o nome (R3)', () => {
+  const nota = { id: '1', numero: '798', numeroIc: '798', fornecedor: 'BRIGHT TELECOM', rotulo: 'Nota fiscal 798 (3403054)' }
+  assert.equal(sicaf.textoDaNotaNoCnpj(nota, { vazio: '3412492' }, false), 'Nota 798 → vai para o Anexo vazio 3412492')
+  assert.equal(sicaf.textoDaNotaNoCnpj(nota, { vazio: '3412492' }, true), 'Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 BRIGHT TELECOM"')
+  assert.equal(sicaf.textoDaNotaNoCnpj(nota, { novo: true }, false), 'Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 BRIGHT TELECOM"')
+  assert.equal(sicaf.textoDaNotaNoCnpj({ ...nota, anexoSemPdf: { rotulo: 'Anexo Instrumento de Cobrança NF nº 798 (3412500)' } }, undefined, false), 'Nota 798 → vai para o Anexo vazio 3412500')
+  assert.equal(sicaf.textoDaNotaNoCnpj({ ...nota, anexoFeito: true }, { jaTem: true }, false), 'Nota 798 – o Instrumento de Cobrança já está no processo')
+  assert.equal(sicaf.textoDaNotaNoCnpj(nota, undefined, false, false), 'Nota 798')
 })

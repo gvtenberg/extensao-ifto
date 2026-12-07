@@ -25,3 +25,6 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | PDF text | `pdfTexto.textoDoPdf(bytes)`, `lerPdf` | `sites/sei/pdf-texto.js` |
 | Background: inject scripts into a tab, hand a result to a tab | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente` | `fundo/base.js` |
 | Editor notice box, things to redo when the editor remounts | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural` | `sites/sei/caixa-editor.js` |
+| Tree keeps its sideways position when the extension opens a document | `lerRolagemLateral`, `manterRolagemLateral` (inside `abrirNaArvoreNova`) | `sites/sei/sei-pedidos.js` |
+| "Criar documento novo" choice (skip the empty document); invoice line in the CNPJ window | `marcarNovos`, `notasSemVazio`, `destinosNoProcesso(…, novos)`, `textoDaNotaNoCnpj` | `comum/sicaf-inclusao.js` |
+| Access key of an invoice (check digit, find it in a text, number/CNPJ/month from it); key of an image-only invoice from its barcode or QR | `chaveNota.chaveNoTexto`, `chaveValida`, `camposDaChave`; `chaveImagem.lerChave(bytes)` | `comum/chave-nota.js`, `sites/sei/chave-imagem.js` |

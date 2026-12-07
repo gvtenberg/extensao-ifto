@@ -22,8 +22,13 @@ const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 const SO_AQUI = [
   { padrao: /lerNotaEmpenho\(/, onde: ['comum/nota-empenho.js', 'sites/sei/nota-empenho-arvore.js'], use: 'notaEmpenhoArvore.procurar (sites/sei/nota-empenho-arvore.js) ou notaEmpenho.lerNotaEmpenho (comum/nota-empenho.js)' },
   { padrao: /runtime\.sendMessage\(/, onde: ['comum/recado-fundo.js', 'comum/registro.js'], use: 'ExtensaoIFTO.recadoFundo.pedir, pedirOuNada ou avisar (comum/recado-fundo.js)' },
+  { padrao: /\.scrollLeft\s*=[^=]/, onde: ['sites/sei/sei-pedidos.js'], use: 'seiPedidos.manterRolagemLateral (sites/sei/sei-pedidos.js)' },
+  { padrao: /anexoSemPdf: null/, onde: ['comum/sicaf-inclusao.js'], use: 'sicafInclusao.notasSemVazio (comum/sicaf-inclusao.js)' },
   { padrao: /frmProtocoloPesquisaRapida|txtPesquisaRapida/, onde: ['comum/sei.js'], use: 'sei.pesquisaRapida ou sei.temPesquisaRapida (comum/sei.js)' },
   { padrao: /ordemBancaria\.(linhaArrastada|avisoDoVazio)\(|regras\.linhaArrastada\(/, onde: ['sites/sei/arrastar-ordem-bancaria.js'], use: 'arrastarOrdemBancaria.ler ou avisoDoVazio (sites/sei/arrastar-ordem-bancaria.js)' },
+  // v0.54.0 (spec nota-imagem): a chave de acesso (dígito verificador, campos) e o ZXing têm um lugar só.
+  { padrao: /digitoVerificador\(/, onde: ['comum/chave-nota.js'], use: 'chaveNota.chaveValida, chaveNoTexto ou camposDaChave (comum/chave-nota.js)' },
+  { padrao: /globalThis\.ZXing|new Z\.|ZXing\./, onde: ['sites/sei/chave-imagem.js'], use: 'chaveImagem.lerChave (sites/sei/chave-imagem.js)' },
   // sites/compras/titulo-vertical.js roda no mundo MAIN da página (v0.45.0): lá não existe ExtensaoIFTO.registro.
   { padrao: /const log = \(/, onde: ['comum/registro.js', 'sites/compras/titulo-vertical.js'], use: 'ExtensaoIFTO.registro.criar(\'assunto\') (comum/registro.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
@@ -40,10 +45,8 @@ test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arq
 })
 
 const LIMITE = 800
-const GRANDES = {
-  'comum/sicaf.js': 'docs/specs/dividir-sicaf-comum.md',
-  'comum/instrumento-cobranca.js': 'docs/specs/dividir-instrumento-cobranca.md'
-}
+// v0.51.0: sem exceções (sicaf.js e instrumento-cobranca.js foram divididos).
+const GRANDES = {}
 test(`padrões: nenhum arquivo de código passa de ${LIMITE} linhas (exceção só com a spec que o divide)`, () => {
   const grandes = CODIGO.filter(rel => ler(rel).split('\n').length > LIMITE)
   const semSpec = grandes.filter(rel => !GRANDES[rel] || !fs.existsSync(path.join(RAIZ, GRANDES[rel])))

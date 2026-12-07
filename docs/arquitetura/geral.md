@@ -29,6 +29,7 @@ Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `n
 | `janela/` | Icon window: extension version, recognized SEI, Settings and Check for update buttons (the latter hidden in Chrome) |
 | `configuracoes/` | Settings page (each choice is saved immediately); v0.26.0: side menu, one group at a time (address `#sicaf`, `#compras`…), "Minhas unidades" list; base-e-sei: text fields `data-config` (stage 2), "Cópia das configurações" group to download and load the settings file (stage 5; browser permissions are not copied, SerproID stays off without the Gov.br permission) |
 | `bibliotecas/pdfjs/` | pdf.js 6.4.299 legacy build (Mozilla, Apache-2.0, unmodified copy from npm `pdfjs-dist`): reads PDF text |
+| `bibliotecas/zxing/` | ZXing 0.21.3 (MIT, unmodified npm `@zxing/library` UMD build): reads barcode (DANFE) and QR (DANFSe) from the invoice image (v0.54.0) |
 | `icones/` | Instituto Federal mark (v0.9.5): `icone.svg` (Firefox) and `icone-16/32/48/128.png` (Chrome; drawn pixel-aligned per size, 128 with a 16 px transparent border) |
 | `scripts/empacotar-chrome.js` | `npm run empacotar-chrome`: Chrome/Edge package (folder + `.zip` in `web-ext-artifacts/chrome/`, PNG icons, no Firefox keys) |
 | `scripts/conferir-api.js` | (v0.43.3) first step of `npm run conferir`: names in the `api` of a `comum/` file that no other file or test uses |

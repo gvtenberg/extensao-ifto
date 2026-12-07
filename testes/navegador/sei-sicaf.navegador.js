@@ -3,7 +3,9 @@
 /* global chrome, ExtensaoIFTO */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, copiarProcesso, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
+const { menuDoCnpj } = require('./ajudantes.js')
+const { esperarBotao, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 // O usuário salvou o processo com o ateste aberto: o documento em si é o quadro interno.
@@ -12,31 +14,6 @@ const ARQUIVOS_FATURAS = {
   'Ateste Fatura Serviços 3388648': ATESTE_FATURAS,
   'Fatura nº 2094': 'notas-fiscais/Fatura_2094.pdf',
   'Fatura nº 2126': 'notas-fiscais/Fatura_2126.pdf'
-}
-
-// Espera um botão da barra que combine com o padrão (a extensão lê a árvore, o ateste e as notas antes).
-async function esperarBotao (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let lista = []
-  while (Date.now() < fim) {
-    lista = await botoesDaBarra(pagina)
-    const achado = lista.find(b => padrao.test(b))
-    if (achado) return { achado, lista }
-    await pagina.waitForTimeout(250)
-  }
-  return { achado: null, lista }
-}
-
-// Clica num botão da barra (dentro do shadow DOM) pelo texto.
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
-    const re = new RegExp(fonte)
-    const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
-    if (b) b.click()
-    return Boolean(b)
-  }, padrao.source)
-  assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
 }
 
 // Janelas da extensão (shadow DOM) na página principal: título, textos, botões visíveis e caixas das notas.
@@ -55,30 +32,9 @@ async function janelasAbertas (pagina) {
   }))
 }
 
-async function esperarJanela (pagina, padrao, tempo = 15000) {
-  const fim = Date.now() + tempo
-  let janelas = []
-  while (Date.now() < fim) {
-    janelas = await janelasAbertas(pagina)
-    const j = janelas.find(j => padrao.test(j.texto))
-    if (j) return { janela: j, janelas }
-    await pagina.waitForTimeout(250)
-  }
-  return { janela: null, janelas }
-}
+function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
 
-// Clica num botão (ou na caixa de uma nota) de uma janela da extensão, pelo texto.
-async function clicarNaJanela (pagina, texto) {
-  const ok = await pagina.evaluate(texto => {
-    for (const q of document.querySelectorAll('[data-extensao-ifto="janela"], [data-extensao-ifto="quadro"]')) {
-      const raiz = q.shadowRoot || q
-      const b = [...raiz.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === texto)
-      if (b) { b.click(); return true }
-    }
-    return false
-  }, texto)
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await janelasAbertas(pagina)))
-}
+function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas) }
 async function desmarcarNota (pagina, numero) {
   const ok = await pagina.evaluate(numero => {
     for (const q of document.querySelectorAll('[data-extensao-ifto="janela"]')) {
@@ -88,18 +44,6 @@ async function desmarcarNota (pagina, numero) {
     return false
   }, numero)
   assert.ok(ok, 'nota ' + numero + ' não encontrada na janela')
-}
-
-// Caixas "Incluir no processo:" da janela das notas: { 'SICAF': false, 'Instrumento de Cobrança': true }.
-async function marcarCaixas (pagina, valores) {
-  await pagina.evaluate(valores => {
-    const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
-    for (const l of raiz.querySelectorAll('label.escolha')) {
-      const c = l.querySelector('input')
-      const nome = l.textContent.trim()
-      if (nome in valores && c.checked !== valores[nome]) c.click()
-    }
-  }, valores)
 }
 
 // Espera um item da extensão (em qualquer quadro) cujo texto combine com o padrão.
@@ -292,17 +236,6 @@ test('T533 – Janela das notas: CNPJ diferente da nota de empenho em vermelho, 
     assert.ok(confirmar.janela && confirmar.janela.botoes.includes('Continuar mesmo assim'), 'sem pedir confirmação: ' + JSON.stringify(confirmar.janelas.map(j => j.botoes)))
   } finally { await r.fechar(); copia.apagar() }
 })
-
-// Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (levarParaOSei,
-// o mesmo caminho do clique no menu, que o teste não consegue abrir).
-async function menuDoCnpj (r, texto, textoDoDocumento = '') {
-  await r.fundo.evaluate(async ([texto, textoDoDocumento]) => {
-    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(texto)
-    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })
-    // eslint-disable-next-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto, origem: 'menu', endereco: aba.url, textoDoDocumento }, aba)
-  }, [texto, textoDoDocumento])
-}
 
 test('T345 – Mesma janela no botão "Incluir SICAF" da barra e no menu do CNPJ: campo do CNPJ e caixas dos documentos', { skip: faltam(DUAS_FATURAS) }, async () => {
   const r = await abrirNavegador()

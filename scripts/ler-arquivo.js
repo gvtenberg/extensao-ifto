@@ -8,6 +8,8 @@
 //   node scripts/ler-arquivo.js tabela <arquivo> [id]      tabelas: títulos das colunas e células de cada linha
 //   node scripts/ler-arquivo.js campos <arquivo>           campos de formulário: nome, tipo, valor, opção escolhida
 //   node scripts/ler-arquivo.js pdf-info <arquivo.pdf> [...] por PDF, 1 linha: tem texto ou é só imagem, páginas, programa
+//   node scripts/ler-arquivo.js procurar <número> [pasta]  acha o número (processo, documento, nota, empenho) em todo .html e PDF da pasta
+//                                                          (padrão ferramentas-de-teste/), frames e PDFs incluídos; diz em que arquivos está
 // O termo não diferencia maiúsculas nem acentos. Limite de saída: LIMITE=8000 (caracteres) no ambiente.
 'use strict'
 const fs = require('fs')
@@ -106,7 +108,28 @@ if (modo === 'texto') {
     const imagens = (bruto.match(/\/Subtype\s*\/Image\b/g) || []).length
     console.log(`${caminho}\t${letras ? 'TEM TEXTO (' + letras + ' letras)' : 'SÓ IMAGEM (sem texto)'}\t${paginas} pág.\t${imagens} imagem(ns)\tprograma: ${produtor}`)
   }
+} else if (modo === 'procurar') {
+  // v0.53.1: um arquivo só é "faltando" depois que isto não achou nenhum dos números do cartão.
+  // Processo "23236.001586/2022-85" também vale como "23236.001586_2022-85" (nome dos arquivos salvos).
+  const pasta = extra || 'ferramentas-de-teste'
+  const alvos = [...new Set([arquivo, arquivo.replace(/\//g, '_')].map(semAcento))]
+  const lerBusca = caminho => /\.pdf$/i.test(caminho)
+    ? (() => { try { return execFileSync('pdftotext', ['-layout', caminho, '-'], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }) } catch (erro) { return '' } })()
+    : entidades(limpo(lerTexto(caminho)))
+  const achados = []
+  const andar = dir => {
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      const caminho = require('path').join(dir, item.name)
+      if (item.isDirectory()) { andar(caminho); continue }
+      const nome = semAcento(item.name)
+      const vezes = /\.(html?|pdf)$/i.test(item.name) ? alvos.reduce((n, a) => n + semAcento(lerBusca(caminho)).split(a).length - 1, 0) : 0
+      if (vezes || alvos.some(a => nome.includes(a))) achados.push(`${caminho}\t${vezes}x`)
+    }
+  }
+  if (!fs.existsSync(pasta)) { console.log(`Pasta "${pasta}" não existe.`); process.exit(1) }
+  andar(pasta)
+  sair(achados.length ? achados.join('\n') : `"${arquivo}" não aparece em nenhum arquivo de ${pasta}.`)
 } else {
-  console.log('Modo desconhecido. Use texto, arvore, tabela, campos ou pdf-info.')
+  console.log('Modo desconhecido. Use texto, arvore, acoes, tabela, campos, pdf-info ou procurar.')
   process.exit(1)
 }

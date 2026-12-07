@@ -38,7 +38,8 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
 
     // v0.43.0: console com o que a extensão usou para achar o Sicaf e a Consulta já no processo (nome, documento, achados).
     function comJaTem (selecao, documentos, leitura) {
-      const jaTem = regras.jaTemNoTrecho(documentos, selecao)
+      // v0.53.0 (spec documentos-vazios-ic, R1): só conta o documento com PDF; o vazio vai para "vai para o documento vazio".
+      const jaTem = regras.jaTemNoTrecho(documentos, selecao, { soComPdf: true })
       const rotulo = doc => doc ? doc.rotulo : 'não encontrei'
       for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) log.erro(`a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
       for (const nota of selecao.notas || []) if (!nota.link) log.erro(`a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
@@ -142,17 +143,33 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
           log('janela do CNPJ: para onde vai cada PDF:', JSON.stringify(destinos))
         } catch (erro) { log.erro('janela do CNPJ: não consegui ver os documentos vazios do processo:', erro && erro.message) }
       }
-      const textoDoDestino = destino => !destino ? '' : destino.vazio ? ` (documento vazio ${destino.vazio})` : destino.novo ? ' (novo documento externo)' : ''
-      const destinoDoIc = () => {
-        const lista = Object.values((destinos && destinos.ic) || {}).filter(destino => !destino.jaTem)
-        if (!lista.length) return ''
-        if (lista.every(destino => destino.vazio)) return ` (documento vazio ${lista.map(destino => destino.vazio).join(', ')})`
-        return lista.every(destino => destino.novo) ? ' (novo documento externo)' : ' (veja cada nota abaixo)'
-      }
+      // v0.53.0 (spec documentos-vazios-ic, R2): "Criar documento novo" por documento (Sicaf, Simples, cada nota do Instrumento).
+      // Desmarcado = o PDF vai para o documento vazio do processo; marcado = documento externo novo, o vazio fica como está.
+      const novos = { sicaf: false, simples: false, ic: {}, ...(contexto.novos || {}) }
+      const temVazio = destino => Boolean(destino) && destino.vazio !== undefined
+      const textoDoDestino = (destino, novo) => !destino ? '' : destino.vazio !== undefined && !novo ? ` (documento vazio ${destino.vazio})` : destino.novo || novo ? ' (novo documento externo)' : ''
       const rotuloDaCaixa = documento => {
         if (jaTem[documento]) return ' – já tem: ' + jaTem[documento].rotulo
-        if (!destinos) return ''
-        return documento === 'ic' ? destinoDoIc() : textoDoDestino(destinos[documento])
+        if (!destinos || documento === 'ic') return ''
+        return textoDoDestino(destinos[documento], novos[documento])
+      }
+      // Caixa "Criar documento novo" (recuada) sob um documento que iria para um vazio.
+      const caixaDoNovo = (valor, aoMudar) => {
+        const caixa = criar('input', { type: 'checkbox', checked: Boolean(valor) })
+        caixa.addEventListener('change', () => aoMudar(caixa.checked))
+        const linha = criar('label', { className: 'escolha' }, [caixa, ' Criar documento novo'])
+        linha.style.marginLeft = '24px'
+        return linha
+      }
+      const linhasDaCaixa = ([documento, caixa]) => {
+        const texto = criar('span', {})
+        const atualizar = () => { texto.textContent = ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento] + rotuloDaCaixa(documento) }
+        atualizar()
+        const linhas = [criar('label', { className: 'escolha' }, [caixa, texto])]
+        if ((documento === 'sicaf' || documento === 'simples') && !jaTem[documento] && destinos && temVazio(destinos[documento])) {
+          linhas.push(caixaDoNovo(novos[documento], marcado => { novos[documento] = marcado; atualizar(); log('janela do CNPJ:', documento, marcado ? 'vai para um documento novo' : 'vai para o documento vazio ' + destinos[documento].vazio) }))
+        }
+        return linhas
       }
       const conteudo = [criar('label', {}, ['CNPJ da empresa (digite ou cole)', campo]), aviso, avisosDaNota, blocoDoEmpenho]
       // Etapa 3 (D12): nome da empresa, do ateste ou do nome da nota na árvore.
@@ -160,7 +177,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       if (caixas.length) {
         conteudo.push(
           criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }),
-          ...caixas.map(([documento, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento] + rotuloDaCaixa(documento)])),
+          ...caixas.flatMap(linhasDaCaixa),
           avisoCaixas
         )
       }
@@ -170,16 +187,19 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       const caixasNotas = selecao.notas.map(nota => [nota, criar('input', { type: 'checkbox', checked: true })])
       const campoSei = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
       const avisoNotas = criar('p', { className: 'aviso vermelho', hidden: true })
-      const destinoDaNota = nota => {
-        if (nota.anexoFeito) return ' – o Instrumento de Cobrança já está no processo'
-        const destino = destinos && destinos.ic[nota.id]
-        if (destino && destino.vazio) return ` – vai para o Anexo vazio ${destino.vazio}`
-        if (nota.anexoSemPdf) return ` – vai para o Anexo vazio ${regras.numeroSei(nota.anexoSemPdf.rotulo) || ''}`
-        return destino && destino.novo ? ' – novo documento externo' : ''
+      // v0.53.0 (R3): texto da nota na janela (regra em comum/sicaf-inclusao.js, testada à parte).
+      const vazioDaNota = nota => regras.anexoVazioDaNota(nota, destinos && destinos.ic[nota.id])
+      const textoDaNota = nota => regras.textoDaNotaNoCnpj(nota, destinos && destinos.ic[nota.id], Boolean(novos.ic[nota.id]), Boolean(destinos))
+      const linhasDaNota = ([nota, caixa]) => {
+        const texto = criar('span', {})
+        const atualizar = () => { texto.textContent = ' ' + textoDaNota(nota) }
+        atualizar()
+        const linhas = [criar('label', { className: 'escolha' }, [caixa, texto])]
+        if (!nota.anexoFeito && vazioDaNota(nota)) linhas.push(caixaDoNovo(novos.ic[nota.id], marcado => { novos.ic[nota.id] = marcado; atualizar(); log('janela do CNPJ: nota', nota.numeroIc || nota.numero, marcado ? 'vai para um documento novo' : 'vai para o Anexo vazio ' + vazioDaNota(nota)) }))
+        return linhas
       }
-      const textoDaNota = nota => `Nota ${nota.numeroIc || nota.numero || '?'}` + (nota.sei ? ` (${nota.sei})` : '') + destinoDaNota(nota)
       const blocoIc = criar('div', {}, caixasNotas.length
-        ? [criar('p', { className: 'apoio', textContent: 'Instrumento de Cobrança destas notas:' }), ...caixasNotas.map(([nota, caixa]) => criar('label', { className: 'escolha' }, [caixa, ' ' + textoDaNota(nota)])), avisoNotas]
+        ? [criar('p', { className: 'apoio', textContent: 'PDF do Instrumento de Cobrança (Contratos.gov.br):' }), ...caixasNotas.flatMap(linhasDaNota), avisoNotas]
         : [criar('label', {}, ['Número SEI da nota ou fatura (para o Instrumento de Cobrança)', campoSei]), avisoNotas])
       const caixaIc = caixas.find(([documento]) => documento === 'ic')
       if (documentos.includes('ic')) {
@@ -220,7 +240,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
               const notas = lista.includes('ic') ? await notasEscolhidas() : []
               // D14: caixa "já tem" marcada de novo = inclui outra vez.
               const forcar = { sicaf: lista.includes('sicaf') && Boolean(jaTem.sicaf), simples: lista.includes('simples') && Boolean(jaTem.simples), tcu: lista.includes('tcu') && Boolean(jaTem.tcu) }
-              if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar })
+              if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar, novos: { sicaf: lista.includes('sicaf') && novos.sicaf, simples: lista.includes('simples') && novos.simples, ic: novos.ic } })
             }
           }
         ]
@@ -242,10 +262,13 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       // confirmação antes de pôr o PDF num Anexo que já está no processo.
       if (oQue.anexo) oQue = { ...oQue, notasEscolhidas: true, confirmarAnexo: true }
       const selecao = contexto.selecao || {}
-      const grupo = { cnpj, nome: selecao.nome || '', notas: oQue.anexo ? (contexto.notas || []) : [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
+      // v0.53.0 (R2): documentos que a pessoa mandou para "novo" (o vazio do processo fica como está).
+      const novos = contexto.novos || {}
+      const grupo = { cnpj, nome: selecao.nome || '', notas: oQue.anexo ? regras.notasSemVazio(contexto.notas, novos) : [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
       // Etapa 3 (D14): o que a pessoa marcou de novo mesmo com "já tem" é buscado e incluído outra vez.
       const forcar = contexto.forcar || {}
-      oQue = { ...oQue, forcarSicaf: Boolean(forcar.sicaf), forcarSimples: Boolean(forcar.simples), forcarTcu: Boolean(forcar.tcu) }
+      if (novos.sicaf || novos.simples || Object.values(novos.ic || {}).some(Boolean)) log('documentos novos escolhidos:', JSON.stringify(novos))
+      oQue = { ...oQue, novos, forcarSicaf: Boolean(forcar.sicaf), forcarSimples: Boolean(forcar.simples), forcarTcu: Boolean(forcar.tcu) }
       const lida = await arvoreDoTrecho()
       if (lida && ((oQue.sicaf && !forcar.sicaf) || (oQue.simples && !forcar.simples))) {
         aberta.trocarConteudo([criar('p', { textContent: 'Conferindo o que já está no processo…' })])

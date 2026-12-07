@@ -1,6 +1,6 @@
 # SICAF: selected CNPJ
 
-**Sections**: Selected CNPJ
+**Sections**: Selected CNPJ · Empty documents and one IC at a time (v0.53.0)
 
 Continuation of `sicaf.md` (moved on 03/12/2026 to keep files small).
 
@@ -17,3 +17,13 @@ Spec `specs/feitas/documentos-do-cnpj.md` (v0.40.0; D1–D16 there).
 - **CNPJ message (v0.43.2, user 05/12/2026):** "CNPJ válido." (check digits); then the CNPJ is compared with the CNPJs in the PDF of the invoice(s) of the selection (`cnpjsDaNota`): same = "CNPJ conferido com a nota fiscal.", different = red "CNPJ diferente do da nota fiscal (…)"; invoice not read = stays "CNPJ válido.". With the ateste, the window also runs `conferirNota` (the invoices-window check: CNPJ, company name, invoice number, value, empenho, Campus Palmas as buyer) and shows its warnings: the ateste is typed by a person, the invoice is more reliable. (v0.43.2, process 23236.021490/2026-67) An empty Anexo whose name is similar to the invoice's own name in the tree also counts, even when the ateste has another company name (the name warning shows).
 - SICAF, Simples and TCU go to the end of the process (same order and blank rules as "Adding to the SEI").
 - **Branch without SICAF (every SICAF search: this window and the invoices window):** when the SICAF returns no PDF for a CNPJ not ending in 0001-xx, the card shows "Buscar a matriz <CNPJ>" (same 8 digits + 0001 + recalculated check digits). The head office SICAF comes back into the same result window, in place of the missing one, with a yellow note; nothing else is searched again.
+
+## Empty documents and one IC at a time (v0.53.0)
+
+Spec `specs/feitas/documentos-vazios-ic.md` (R1–R6).
+- **"Já tem" only with the PDF (R1):** in the CNPJ window an empty Sicaf/Consulta (no file) is not "já tem": its box is ticked and says "(documento vazio NNN)" (`jaTemNoTrecho(…, { soComPdf: true })`). The Folha de Encaminhamento keeps the old rule.
+- **"Criar documento novo" (R2):** under each Sicaf, Simples and invoice whose PDF goes to an empty document, an unticked box; ticked = a new external document, the empty one stays (`novos` → `marcarNovos`, `notasSemVazio`). An empty document of another company is never used: the text already says "novo documento externo", no box.
+- **Invoice line (R3):** "Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 EMPRESA"" or "Nota 965 → vai para o Anexo vazio 3412492" (`textoDaNotaNoCnpj`; the name comes from `nomeDoAnexo`).
+- **Bar (R4):** the red "Sem PDF: …" notice is the last button (`ordem: 46`).
+- **Tree (R5):** the extension notes the tree's sideways position before opening a document and puts it back during 3 s (`manterRolagemLateral`); console lines "árvore: posição para o lado …".
+- **One IC at a time (R6):** several invoices without IC: only the first cadastro opens; the next opens when the previous IC is saved on the site and its PDF reached the SEI (`abrirProximoIc`). One data package per contract (`juntarPacote`). The site's window title shows the note. A save the site refuses stops the flow with "Não salvei a nota N: …"; "Abrir o cadastro agora" in the SEI window opens a waiting note by hand; closing the window clears the queue.

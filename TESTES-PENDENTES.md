@@ -158,7 +158,7 @@ E: Nas duas vezes o SICAF e o Simples Nacional abrem e buscam de novo; o nome do
 
 ### T85 – Não incluir de novo o Sicaf e a Consulta que já estão no processo (v0.18.2)
 F: Num processo onde a extensão já incluiu o Sicaf e a Consulta da nota, recarregue a página (F5); depois selecione o CNPJ do fornecedor, clique em "Incluir documentos" e em "Incluir".
-E: Depois do F5, o aviso "… sem SICAF ou Simples" não aparece para essa nota; com o CNPJ selecionado, os sites não abrem e a janela diz que o Sicaf e a Consulta já estão no processo e não serão incluídos de novo.
+E: Depois do F5, o aviso "… sem SICAF ou Simples" não aparece para essa nota; com o CNPJ selecionado, a janela mostra "SICAF – já tem: …" e "Simples Nacional – já tem: …", com as duas caixas desmarcadas; ao clicar em "Incluir", pede "Marque pelo menos um documento" e nenhum site abre.
 ## SICAF: escolher as notas e site fora do ar (v0.18.5)
 > antes de testar: um processo da CGOC com duas ou mais notas fiscais depois da última Folha de Encaminhamento.
 ### T88 – Escolher as notas que serão consultadas (v0.18.5)
@@ -314,7 +314,7 @@ E: Nenhum aviso sobre a data.
 
 ### T156 – Lista de assinaturas e Bloco com data errada (v0.26.9)
 F: Ponha um documento com data errada num Bloco de assinatura (ou na lista de assinaturas da extensão) e clique em assinar.
-E: A janela mostra o documento com "Data errada: …" e pergunta se quer assinar mesmo assim.
+E: A janela pergunta "Este documento do bloco tem possíveis divergências. Assinar mesmo assim?" (na lista da extensão: "da lista") e mostra "Data: o texto diz …, mas hoje é …"; os botões são "Assinar mesmo assim" e "Não, corrigir antes".
 
 ### T157 – Desligar a conferência da data (v0.26.9)
 F: Nas configurações > Documentos do SEI, desmarque "Data do documento" e abra um documento com data errada.
@@ -456,7 +456,7 @@ F: Com a internet lenta ou o SEI demorando, clique no número do processo.
 E: Depois de até 20 segundos aparece, em cinza, "Não consegui ler os dados do processo agora…"; a página do SEI continua funcionando.
 ### T227 – Espaço depois do timbre e do número (v0.34.2)
 F: Abra no editor a Notificação 3394735 (ou outro documento não assinado), confira a caixa do espaço, clique em Salvar, veja o documento e abra o editor de novo.
-E: Há uma linha e meia entre o timbre e o número e uma linha entre o número e "Assunto:"; os outros espaços continuam; na segunda vez a caixa do espaço não aparece.
+E: Há uma linha e meia entre o timbre e o número e uma linha entre o número e "Assunto:"; os outros espaços continuam; na segunda vez a caixa "A extensão atualizou o espaçamento entre as seções do documento…" não aparece.
 ### T228 – Data que já passou em qualquer documento (v0.34.2)
 F: Abra no editor a Notificação 3394735, com "Palmas, 10 de novembro de 2026." no fim, e clique em "Corrigir para …".
 E: A caixa diz que a data já passou e o botão troca só essa data pela de hoje; as outras datas do texto não mudam.
@@ -479,7 +479,7 @@ F: Adicione um documento que já está na lista, um de uma lista já enviada e u
 E: O primeiro não entra de novo; os outros dois perguntam antes de entrar.
 ### T236 – Copiar e abrir no painel da direção (v0.35.0)
 F: Escreva um comentário, mude a ordem com ▲ e ▼, clique em "Copiar para o WhatsApp" e cole o texto na "Lista de assinaturas".
-E: Uma linha por processo, com os documentos e o comentário; a Lista de assinaturas abre os mesmos itens, sem linha em vermelho.
+E: No painel, ▼ troca a ordem dos dois documentos; o texto copiado tem uma linha por documento com comentário diferente ("processo - documento comentário", ex.: "… - 3400095 urgente"); colado na Lista de assinaturas, abre os mesmos itens, sem linha em vermelho.
 ### T237 – Já enviei e listas enviadas (v0.35.0)
 F: Clique em "Já enviei, começar outra" e depois em "Listas enviadas" > "Copiar de novo".
 E: A lista fica vazia e a enviada aparece com data, hora e quantidade; o texto copiado é o mesmo.
@@ -511,8 +511,8 @@ F: Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor,
 E: Aparece "Assinar mesmo assim?" com o cargo errado. Só a falta de itálico em outras partes do texto não pergunta.
 ## Espaço, linhas em branco e padrão da unidade (v0.35.3)
 ### T249 – Espaço antes da data na Solicitação de nota de empenho (v0.35.3)
-F: Na DAP/PAL/REI/IFTO, abra no editor uma Solicitação de nota de empenho não assinada, clique em Salvar e veja o documento na árvore.
-E: Há uma linha de espaço entre "Ordenador de Despesas" e a data.
+F: Na DAP/PAL/REI/IFTO, abra no editor uma Solicitação de nota de empenho não assinada com duas pessoas que assinam. Se aparecer a caixa "Falta linha em branco perto de quem assina:", clique em "Adicionar linha em branco perto de quem assina"; depois clique em Salvar e veja o documento na árvore.
+E: Há uma linha em branco entre o nome do último que assina ("Ordenador de despesa") e o rodapé, sem somar com o espaço automático; a caixa só lista onde falta.
 ## Documentos externos e linhas de quem assina (v0.36.1)
 > Entre no SEI com a extensão na versão 0.36.1 e abra um processo de teste da sua unidade.
 ### T261 – Mensagem ao anexar em documento em branco e erro na inclusão (v0.36.1)
@@ -699,7 +699,7 @@ F: Logo depois do T329, no Contratos.gov.br abra o contrato, "Instrumentos de co
 E: O quadro mostra o contrato e a empresa certos, com o número do processo do SEI; depois de salvar, o contrato aparece na lista "Contratos salvos" das configurações. Abrir a tela de novo não mostra mais o quadro.
 ### T331 – Botão no SEI com contrato salvo (v0.40.0)
 F: Depois do T330, recarregue o processo no SEI (F5) e clique em "Instrumento de Cobrança".
-E: Abre direto a tela "Cadastrar instrumento de cobrança" do contrato salvo, em outra aba.
+E: Abre a janela "Nota … – Contrato …" (nota conferida com o ateste); ao clicar em "Abrir o cadastro", abre em outra aba a tela "Cadastrar instrumento de cobrança" do contrato salvo. Com duas ou mais notas sem Instrumento, antes pede "Escolha a nota do Instrumento de Cobrança (uma de cada vez):".
 ### T332 – Aviso de nota sem Instrumento de Cobrança (v0.40.0)
 F: Com a opção do Instrumento de Cobrança ligada, abra na CGOC um processo cuja nota já tem Sicaf e Consulta, mas o "Anexo Instrumento de Cobrança" está sem PDF (ex.: 23236.010039/2022-91). Depois desligue a opção nas configurações.
 E: Ligada: a barra mostra "1 nota sem Instrumento de Cobrança – Buscar". Desligada: o aviso some.
@@ -746,7 +746,7 @@ E: A janela mostra o CNPJ e uma caixa para cada documento, todas marcadas. Depoi
 F: Com "Sempre ligada", clique em "Incluir SICAF" na barra da extensão. Depois, num PDF aberto no navegador, selecione um CNPJ, clique com o botão direito e escolha "Incluir documentos deste CNPJ".
 E: As duas abrem a janela com o campo do CNPJ e as caixas dos documentos marcados nas configurações (só o campo, se houver um só documento).
 ### T346 – Instrumento de Cobrança pelo CNPJ do ateste antigo (v0.40.0) (Crítico)
-F: Com "Instrumento de Cobrança" marcado em "Ao selecionar um CNPJ no SEI, mostrar" e o contrato salvo, abra o processo 23236.012601/2024-82, abra o ateste da Fatura (antes da última Folha), selecione o CNPJ e clique em "Incluir documentos". Deixe marcados só "Instrumento de Cobrança" e a nota, clique em "Incluir"; na janela final, clique em "Incluir no processo" e depois em "Sim, incluir".
+F: Com "Instrumento de Cobrança" marcado em "Ao selecionar um CNPJ no SEI, mostrar" e o contrato salvo, abra o processo 23236.023830/2025-11, abra o ateste da Fatura (antes da última Folha), selecione o CNPJ e clique em "Incluir documentos". Deixe marcados só "Instrumento de Cobrança" e a nota, clique em "Incluir"; na janela final, clique em "Incluir no processo" e depois em "Sim, incluir".
 E: A janela lista a nota do ateste ("Nota 3626 (3384844) – vai para o Anexo vazio …"), marcada. A extensão busca o Instrumento no Contratos.gov.br; a janela final pergunta "Colocar o PDF no Anexo Instrumento de Cobrança … (nº SEI)?" e só depois do "Sim, incluir" o PDF entra nesse Anexo vazio (mesmo antes da Folha), sem criar outro.
 ### T347 – Instrumento de Cobrança pelo número SEI da nota (v0.40.0)
 F: Clique em "Incluir SICAF" na barra (ou selecione um CNPJ num documento que não é ateste nem nota), deixe marcado "Instrumento de Cobrança" e digite o número SEI de uma nota do processo; tente também um número que não é de nota.
@@ -930,8 +930,8 @@ F: Na CGOC, abra um processo de serviço que tenha, depois da última Folha, a n
 E: A janela lista a nota (número, empresa em maiúsculas, data de emissão), o ateste, o Sicaf, a Consulta e o empenho, com os números SEI certos; avisos amarelos só para o que faltar. Nada é criado. A janela se move; ×, Esc e Cancelar fecham sem deixar nada. No Console há "Extensão IFTO: Folha de Encaminhamento: dados lidos".
 
 ### T391 – Criar a Folha: cópia da última com a tabela nova, sem salvar (v0.44.0) (Crítico)
-F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela e a data. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
-E: O SEI cria a cópia e abre o editor; aparece "Folha preenchida pela extensão" e a tabela tem uma linha por nota: empresa em negrito + "Executado:" + data, número da nota (nota longa como 2026000001800 vira 2026-1800) com o link da nota, competência, links do ateste, Sicaf e Consulta e o empenho. Os links aparecem como links do SEI e continuam links depois de Salvar. A data é a de hoje e o Assunto é o da Folha antiga. Nada foi salvo nem assinado pela extensão. Ctrl+Z desfaz.
+F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
+E: O SEI cria a cópia e abre o editor; aparece "Folha preenchida pela extensão" e a tabela tem uma linha por nota: empresa em negrito + "Executado:" + data, número da nota (nota longa como 2026000001800 vira 2026-1800) com o link da nota, competência, links do ateste, Sicaf e Consulta e o empenho. Os links aparecem como links do SEI e continuam links depois de Salvar. O Assunto é o da Folha antiga e a linha da data (travada no SEI) não é mexida pela extensão. Nada foi salvo nem assinado pela extensão. Ctrl+Z desfaz.
 
 ### T392 – Competência, empenho e cabeçalho da Consulta (v0.44.0)
 F: Repita o T391 em três casos: (a) empresa igual à da última Folha; (b) empresa diferente; (c) empenho diferente do da última Folha; (d) processo com Consulta do TCU em vez do Simples.
@@ -967,11 +967,11 @@ E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes
 
 ### T400 – Número da fatura cujo nome no SEI parece um ano (v0.47.1)
 F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126) e clique para cadastrar o Instrumento de Cobrança.
-E: A lista mostra "Nota 2094" e "Nota 2126" (antes mostrava "Nota 1" para a 2094), sem aviso amarelo de número diferente do nome no SEI.
+E: A lista "Escolha a nota do Instrumento de Cobrança (uma de cada vez):" mostra "Nota 2094" e "Nota 2126" (antes mostrava "Nota 1" para a 2094); na janela de cada nota, "Número: 2094" (ou 2126) e nenhum aviso de número diferente do nome no SEI.
 
 ### T401 – Valor bruto da fatura de passagens aéreas (v0.47.2)
 F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126), abra o console (F12 > Console) e clique para cadastrar o Instrumento de Cobrança de cada fatura. Não salve.
-E: O valor é o "Bruto s/imp." da fatura: 4.455,65 na 2094 e 3.259,44 na 2126 (antes vinham 4.299,28 e 3.145,02). O console mostra "Extensão IFTO: Instrumento de Cobrança, nota 2094 - número 2094 , valor 4.455,65 (Bruto s/imp., antes dos impostos)".
+E: O valor é o "Bruto s/imp." da fatura: "Valor: R$ 4.455,65" na 2094 e "R$ 3.259,44" na 2126 (antes vinham 4.299,28 e 3.145,02). O console mostra "Extensão IFTO: Instrumento de Cobrança: valor da nota 2094 - rótulo: Bruto s/imp. , valor lido: 4.455,65 , …".
 
 ### T402 – Cópia das configurações dentro de Geral (v0.47.3)
 F: Clique no ícone da extensão > Configurações. Veja o menu da esquerda e o grupo Geral. Em "Cópia das configurações", clique em "Baixar cópia das configurações" e depois em "Escolher o arquivo…" e carregue o arquivo baixado.
@@ -979,7 +979,7 @@ E: O menu não tem mais "Cópia das configurações". No fim de Geral, logo ante
 
 ### T403 – CNPJ selecionado no ateste de materiais procura o empenho no Contratos (v0.42.1)
 F: No SEI, abra o processo 23236.023830/2025-11 e o documento "Ateste Fatura Materiais 3384848". Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no texto do ateste e, na janela da extensão, clique no botão para abrir o Contratos.gov.br.
-E: O aviso diz "Nota 3626 (material): … procura o contrato do tipo Empenho 2026NE174 …". No Contratos.gov.br, a extensão pesquisa 2026NE000174 (não o CNPJ). O console mostra "Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar o empenho 2026NE174 (nota de material)".
+E: O aviso diz "Nota fiscal 3626 (material)", "Empenho 2026NE174, tirado do ateste" e "A extensão procura este empenho no Contratos.gov.br e você confirma." No Contratos.gov.br, a extensão pesquisa 2026NE000174 (não o CNPJ). O console mostra "Extensão IFTO: Instrumento de Cobrança: abrindo a lista de contratos para procurar o empenho 2026NE174 (nota de material)".
 
 ### T404 – Chave da NF-e e Consulta do Simples em pasta fechada (v0.42.1)
 F: No SEI, abra o processo 23236.023830/2025-11 (nota 3.626 da HM, ateste 3384848 na Pasta IX). Abra o console (F12 > Console). Selecione o CNPJ 14.159.957/0006-02 no ateste e siga até a tela do Instrumento de Cobrança no Contratos.gov.br. Não salve.
@@ -1052,11 +1052,11 @@ E: A janela mostra que o Sicaf e a Consulta do Simples já estão no processo ("
 
 ### T420 – Ateste com duas notas: cada nota procura o seu empenho (v0.43.0)
 F: No processo 23236.023830/2025-11, abra o "Ateste Fatura Materiais 3388446" e selecione o CNPJ 29.524.989/0001-14.
-E: A janela mostra "Nota 2195 (material): … contrato do tipo Empenho 2026NE167 …" e "Nota 2190 (material): … contrato do tipo Empenho 2026NE171 …". Ao clicar em "Abrir Contratos.gov.br" da nota 2190, a extensão pesquisa 2026NE171.
+E: A janela mostra "Nota fiscal 2195 (material)" com "Empenho 2026NE167" e "Nota fiscal 2190 (material)" com "Empenho 2026NE171". Ao clicar em "Abrir Contratos.gov.br" da nota 2190, a extensão pesquisa 2026NE171.
 
 ### T421 – Ateste e nota de material sem empenho: a janela pede o empenho (v0.43.0)
 F: Num processo com um "Ateste Fatura Materiais" sem a linha "Nota de Empenho" e uma nota de material (DANFE) que também não traz o empenho, selecione o CNPJ da empresa no ateste. Abra o console (F12 > Console). (Se não houver um caso real, marque como não testado.)
-E: O aviso da nota diz que nem o ateste nem a nota trazem o empenho e mostra um campo "Empenho (ex.: 2026NE167)" antes de "Abrir Contratos.gov.br". Sem digitar, ou digitando algo fora do formato, aparece em vermelho "Digite o empenho no formato 2026NE167." e nada abre. Com o empenho certo, o Contratos.gov.br abre e procura esse empenho. Nota de serviço (NFS-e) ou ateste de serviço continuam procurando pelo CNPJ, sem o campo.
+E: O aviso da nota diz "Nem o ateste nem a nota fiscal trazem o empenho." e mostra um campo "Empenho (ex.: 2026NE167)" antes de "Abrir Contratos.gov.br". Sem digitar, ou digitando algo fora do formato, aparece em vermelho "Digite o empenho no formato 2026NE167." e nada abre. Com o empenho certo, o Contratos.gov.br abre e procura esse empenho. Nota de serviço (NFS-e) ou ateste de serviço continuam procurando pelo CNPJ, sem o campo.
 
 ### T422 – IC de nota de material em PDF só com imagem (Crítico) (v0.43.0)
 F: No processo 23236.023830/2025-11, selecione o CNPJ no "Ateste Fatura Materiais" 3388446 (notas 2195 e 2190, PDFs só com imagem) e siga até o cadastro do Instrumento de Cobrança da nota 2195. Abra o console nas duas páginas (F12 > Console). Não salve o cadastro.
@@ -1088,7 +1088,7 @@ E: O aviso amarelo termina com "A nota é do CNPJ 19.444.651/0001-07 – K.S. AR
 
 ### T430 – Aviso do Instrumento de Cobrança: empenho em negrito, de onde veio e se foi conferido na nota fiscal (v0.43.0)
 F: Selecione o CNPJ 19.444.651/0001-07 e peça o Instrumento de Cobrança da nota 9853 (o ateste não traz o empenho; a nota traz o 2026NE104). Abra o console (F12 > Console). Depois, uma nota de material cujo ateste traz o empenho (e, se houver, uma em que o ateste e a nota fiscal trazem empenhos diferentes).
-E: Aviso em linhas curtas, com negrito: "Nota fiscal **9853** (material)" / "Empenho **2026NE104**, tirado **da nota fiscal**" / "**Não conferido**: o ateste não traz o empenho." / "A extensão procura este empenho no Contratos.gov.br e você confirma." e o botão. Ateste e nota iguais: "tirado **do ateste**" e "**Conferido**: a nota fiscal traz o mesmo empenho." Diferentes: "**Atenção**: a nota fiscal traz outro empenho: **…**. Confira qual é o certo antes de seguir." O console mostra "empenho no ateste: … · empenhos na nota: … · conferido: …".
+E: Aviso em linhas curtas, com negrito: "Nota fiscal **9853** (material)" / "Empenho **2026NE104**, tirado **da nota fiscal**" / "**Não conferido**: o ateste não traz o empenho." / "A extensão procura este empenho no Contratos.gov.br e você confirma." e o botão. Ateste e nota iguais: "tirado **do ateste**" e "**Conferido**: a nota fiscal traz o mesmo empenho." Diferentes: "**Atenção**: a nota fiscal traz outro empenho: **…**. Confira qual é o certo antes de seguir." O console mostra "Extensão IFTO: Instrumento de Cobrança: nota … · empenho no ateste: … · modelo da nota: … · empenhos na nota: … · conferido: …".
 
 ### T431 – Instrumento de Cobrança lê a nota com outro número no nome do SEI (v0.43.0)
 F: No processo 23236.021491/2026-10, selecione o CNPJ no "Ateste Fatura Materiais 3400587" e peça o Instrumento de Cobrança da nota 7.921.421 (no SEI o nome da nota está "Nota fiscal Nº: 007.921.42"). Abra o console (F12 > Console).
@@ -1324,10 +1324,12 @@ F: Na lista de assinaturas, cole um intervalo "<número> a <número>" de um proc
 E: O ateste entra na lista como um item.
 
 ### T472 – Nota fiscal lida no Chrome (v0.43.2)
+> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
 F: No Chrome, num processo da CGOC com nota fiscal em PDF, clique no botão do SICAF na barra.
 E: A janela mostra as notas sem "Não consegui ler a nota" (o CNPJ e o valor são conferidos).
 
 ### T473 – Documento numa pasta fechada abre no Chrome (v0.43.2)
+> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
 F: No Chrome, num processo com pastas, arraste um PDF para um documento em branco que fica numa pasta fechada da árvore.
 E: A pasta abre sozinha e o documento aparece à direita.
 
@@ -1398,8 +1400,8 @@ F: No processo da nota 5971 (IF Palmas TO), prepare o Instrumento de Cobrança.
 E: O resumo mostra "Valor R$ 1.708,00".
 
 ### T515 – Aviso amarelo quando a nota tem valor maior (v0.47.0)
-F: No processo das notas Volus (Serviços), prepare o Instrumento de Cobrança.
-E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99."; nas outras notas o aviso não aparece.
+F: No processo das notas Volus (Serviços e Produtos), prepare o Instrumento de Cobrança.
+E: O valor lido é "R$ 4.598,49" e aparece o aviso amarelo "Confira o valor: a nota tem R$ 11.261,99." (na nota de Produtos o valor lido é R$ 6.663,50 e o aviso é o mesmo); nas notas de outros processos o aviso não aparece.
 
 ## Diagnóstico em todos os recursos (v0.49.0)
 > antes: em "Avançado" das configurações, ligue "Mostrar botão Copiar diagnóstico".
@@ -1410,7 +1412,7 @@ E: O texto traz linhas "busca no SICAF", "consulta do Simples Nacional" e "cópi
 
 ### T524 – Diagnóstico da lista da direção e dos avisos do documento (v0.49.0)
 F: No SEI, adicione um documento à lista da direção e abra um documento ainda não assinado. Depois copie o diagnóstico.
-E: Aparecem linhas "lista da direção", "documento aberto" e "leitura de PDF" com número de processo e documento; sem nomes de pessoas.
+E: Aparecem linhas "hora site assunto: …": "lista da direção: adicionando 1 documento(s) do processo 23236…", "documento aberto: …" e "leitura de PDF: …" (estas sem número de documento); sem nomes de pessoas.
 
 ### T525 – Diagnóstico do editor do SEI (v0.49.0)
 F: Abra um documento no editor, espere o salvamento automático e use "Remover formatação da AGU" e a numeração das caixas. Copie o diagnóstico e olhe o Console (F12).
@@ -1418,7 +1420,7 @@ E: O diagnóstico traz linhas "salvamento automático", "formatação da AGU", "
 
 ### T526 – Diagnóstico: assinatura, bloco, documento novo e barra (v0.49.0)
 F: No SEI, assine um documento pela lista de assinaturas, crie um documento externo novo com um arquivo e feche a barra da extensão. Copie o diagnóstico.
-E: Aparecem linhas "lista de assinaturas", "barra da extensão" e "busca no SICAF (SEI)" sem senha, CPF ou nomes de pessoas; o Console (F12) mostra as linhas "Extensão IFTO: documento externo novo …", "assinar e próximo …" e "bloco de assinatura …".
+E: Aparecem linhas "lista de assinaturas: …", "barra da extensão: …" e "busca no SICAF (SEI): …" sem senha, CPF ou nomes de pessoas; o Console (F12) mostra linhas que começam com "Extensão IFTO: documento externo:", "Extensão IFTO: assinar e próximo:" e "Extensão IFTO: bloco de assinatura:".
 
 ### T527 – Conferência de arquivo sem linha no console (v0.49.0)
 F: No terminal, na pasta da extensão, digite npm run conferir.
@@ -1478,4 +1480,76 @@ E: A caixa "Salvar este contrato?" já vem com "FORNECIMENTO DE BENS" em Tipo Li
 
 ### T540 – Diagnóstico: as outras telas (v0.49.0)
 F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Use o SICAF no SEI (clique num CNPJ), o Instrumento de Cobrança (abrir o cadastro no Contratos.gov.br) e arrastar um arquivo para a árvore. Clique no ícone da extensão > "Copiar diagnóstico" e cole num bloco de notas.
-E: O texto traz a versão e o navegador e linhas com hora e site dessas telas (ex.: "Instrumento de Cobrança: …", "Arrastar arquivos: …"); sem senhas nem CPF. As telas funcionam como antes.
+E: O texto traz a versão e o navegador e linhas "hora site assunto: …" dessas telas ("SICAF no SEI: …", "Arrastar arquivos: …" e, ao abrir o cadastro no Contratos.gov.br, "Instrumento de Cobrança: …"); sem senhas nem CPF. As telas funcionam como antes.
+
+### T541 – Margens da tabela no editor do SEI (v0.52.0)
+F: No editor do SEI, insira uma tabela, clique com o botão direito nela > Propriedades da tabela e olhe a caixa "Margens, em pixels (px)".
+E: Aparecem os 4 campos (Acima, Direita, Abaixo, Esquerda) com os valores de antes; o último botão de Alinhamento preenche 10, 0, 10 e 28; digitar e clicar em OK aplica as margens como antes.
+
+### T542 – Título vertical: voltar ao texto (v0.52.0)
+F: No editor do Compras (TR), selecione uma célula com texto e imagem, clique em "Título vertical" e depois clique de novo para desfazer.
+E: A célula volta ao conteúdo de antes (texto, formatação, imagens e tabelas), como antes da mudança.
+
+### T543 – Leitura de PDF no Firefox e avisos da Mozilla (v0.52.0)
+F: No Firefox (`npm run rodar-sei`), abra um processo de pagamento e clique em "– Buscar" na barra para ler a nota fiscal em PDF; depois rode `npm run conferir` no terminal.
+E: A janela das notas lê o PDF sem "Não consegui ler a nota"; o `conferir` termina sem erro e mostra "Avisos da Mozilla: só os aceitos.".
+
+## Documentos vazios, Instrumento de Cobrança e árvore (v0.53.0)
+
+### T551 – Documento vazio não é "já tem" e dá para criar um novo (v0.53.0)
+F: No processo 23236.010366/2024-12 (ou outro com Sicaf e Consulta vazios da empresa, sem PDF), selecione o CNPJ no ateste e clique no botão da extensão.
+E: Sicaf e Simples Nacional vêm marcados, com "(documento vazio NNN)" e, embaixo de cada um, a caixa "Criar documento novo" desmarcada; nenhum diz "já tem". Marcar a caixa muda o texto para "(novo documento externo)"; ao incluir, o PDF vai para um documento novo e o vazio fica como estava.
+
+### T552 – Instrumento de Cobrança: texto com o nome do documento (v0.53.0)
+F: Na mesma janela do CNPJ, olhe a parte do Instrumento de Cobrança com duas notas, uma com Anexo vazio e outra sem.
+E: Título "PDF do Instrumento de Cobrança (Contratos.gov.br):"; a nota com Anexo vazio diz "Nota 965 → vai para o Anexo vazio 3412492" e tem a caixa "Criar documento novo"; a outra diz "Nota 798 → novo documento "Anexo Instrumento de Cobrança NF nº 798 EMPRESA"". Marcar a caixa troca o texto para o documento novo.
+
+### T553 – Aviso "Sem PDF" no fim da barra (v0.53.0)
+F: Abra um processo com Sicaf ou Consulta sem PDF antes da última Folha de Encaminhamento.
+E: O aviso vermelho é o último botão da barra, depois de "Ordens Bancárias", com "Sem PDF: Consulta EMPRESA" (um documento) ou "Sem PDF: 2 documentos"; ao clicar, aparece como anexar o PDF.
+
+### T554 – A árvore não anda para o lado ao abrir documento (v0.53.0)
+F: Num processo com nome de documento comprido, inclua um documento pela extensão (por exemplo, o PDF no Anexo vazio) e veja a árvore à esquerda quando o documento abre.
+E: A árvore fica onde estava (não rola para o lado e as pastas continuam à vista). Se rolar, ligue "Copiar diagnóstico" e mande as linhas "árvore: posição para o lado …".
+
+### T555 – Dois Instrumentos de Cobrança do mesmo contrato, um de cada vez (v0.53.0) (Crítico)
+F: Num processo com duas notas do mesmo contrato sem Instrumento de Cobrança (23236.010366/2024-12: notas 798 e 965), selecione o CNPJ no ateste, marque o Instrumento de Cobrança e inclua. Confira o cadastro que abre, salve no site, volte ao SEI e depois confira o próximo. Repita fazendo o site recusar o salvamento (por exemplo, apagando um campo obrigatório).
+E: Só abre o cadastro de uma nota; o título da janela diz "Instrumento de Cobrança – Nota 798" e os valores (Referência, Empenho, item) são os dessa nota. A nota 965 só abre depois de salvar a 798 e o PDF dela chegar ao SEI (na janela do SEI ela aparece "Abro o cadastro dela depois que você salvar o da nota 798", com "Abrir o cadastro agora"). Salvamento recusado: a janela diz "Não salvei a nota 798: …" e o cadastro da 965 não abre sozinho.
+
+## Notas fiscais em imagem (v0.54.0)
+
+### T556 – Nota só em imagem: o Instrumento de Cobrança vem com número e mês (v0.54.0)
+F: Num processo com nota fiscal que é só imagem (PDF sem texto, com código de barras ou QR, por exemplo a nota 2195), clique no botão da extensão ("– Buscar"), marque o Instrumento de Cobrança e inclua; veja o cadastro que abre no Contratos.gov.br.
+E: Número, série (DANFE) e mês de referência já vêm preenchidos e não aparece "A nota é uma imagem" nem aviso do mês; só a data de emissão fica em branco (aviso amarelo) e o valor vem do ateste.
+
+### T557 – Nota em imagem: CNPJ e número conferidos com o ateste (v0.54.0)
+F: Na janela das notas de um processo, olhe uma nota só em imagem cujo ateste tem o mesmo CNPJ e o mesmo número da nota, e outra cujo ateste tem número ou CNPJ diferente.
+E: A primeira não tem aviso. A segunda mostra o aviso vermelho com os dois valores ("CNPJ diferente: nota …, ateste …" ou "Número da nota do ateste (…) não é o da nota (…)").
+
+### T558 – Opção "Conferir a nota com o ateste" (v0.54.0)
+F: Em Configurações > Notas fiscais, ponha "Conferir a nota com o ateste" em "Desligada" e abra de novo a janela das notas de um processo que tinha aviso de CNPJ ou valor diferente do ateste; depois volte para "Automática" (na CGOC).
+E: Desligada: nenhum aviso dessa conferência. Automática na CGOC (ou "Sempre ligada"): os avisos voltam. As outras duas opções da seção ("Conferir a nota no site oficial" e "Ler nota em imagem") aparecem com as três escolhas.
+
+### T559 – NF-e conferida no Portal da NF-e: nota igual (v0.54.0)
+F: Em Configurações > Notas fiscais, clique em "Permitir acesso ao Portal da NF-e". Abra um processo com uma NF-e (DANFE, por exemplo a nota 9852) e clique no botão da extensão ("– Buscar"). Na aba do Portal que abrir, resolva o desafio e clique em "Continuar".
+E: A aba do Portal abre com a chave já escrita e um aviso para resolver o desafio; depois do resultado ela fecha sozinha e volta ao SEI. A janela das notas não mostra aviso de diferença. No Instrumento de Cobrança, emissão, número e valor vêm do Portal.
+
+### T560 – NF-e diferente da nota no Portal (v0.54.0)
+F: Num processo com NF-e cujo PDF tenha valor, número ou CNPJ diferente do Portal (ou use uma nota de teste mexida), faça o mesmo que no T559.
+E: Aviso vermelho: "A nota do processo é diferente da nota no Portal da NF-e: valor total (nota: R$ …; Portal: R$ …). Devolva o processo ao fiscal para corrigir." Valor ou CNPJ diferente pede duas confirmações para continuar; número, série e data pedem uma.
+
+### T561 – NF-e cancelada: aviso vermelho (v0.54.0) (Crítico)
+F: Faça o T559 com uma NF-e cancelada pelo emitente (por exemplo a nota 3510, chave 17260945778439000188550010000035101243789800, ou uma nota que o Portal mostre como CANCELADA).
+E: Aviso vermelho "Nota fiscal cancelada pelo emitente em 25/09/2026." (data do evento do Portal); o Instrumento de Cobrança não segue sem as duas confirmações.
+
+### T562 – Fechar a aba do Portal para o fluxo (v0.54.0)
+F: Faça o T559, mas feche a aba do Portal (ou o aviso na aba) antes de resolver o desafio.
+E: A aba fecha, a janela das notas não abre e não aparece mensagem de erro; a barra volta ao normal.
+
+### T563 – Portal fora do ar ou sem resposta (v0.54.0)
+F: Faça o T559 sem resolver o desafio e espere 2 minutos (ou com o Portal fora do ar).
+E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (a pessoa decide se segue).
+
+### T564 – Sem permissão para o Portal (v0.54.0)
+F: Sem clicar em "Permitir acesso ao Portal da NF-e" nas Configurações (ou tirando o acesso da extensão no navegador), abra a janela das notas de um processo com NF-e.
+E: Nenhuma aba abre; a janela das notas mostra o aviso amarelo "Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais"." Com "Conferir a nota no site oficial" em "Desligada" não aparece nem esse aviso.
