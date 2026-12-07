@@ -26,7 +26,8 @@
 "motivo": "outra extensão (SEI++)"
 },
 "T03": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/formulario-documento.html"]
 },
 "T04": {
 "etapa": 3,
@@ -49,13 +50,16 @@
 "motivo": "pesquisa sobre o SEI real"
 },
 "T08": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/Pagina Inicial SEI.html"]
 },
 "T09": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI_IFTO - 3388682 - Ateste Fatura Serviços_files/controlador_OuJc.htm"]
 },
 "T10": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/Pagina Inicial SEI.html"]
 },
 "T11": {
 "situacao": "manual",
@@ -66,13 +70,16 @@
 "motivo": "atualização pelo GitHub"
 },
 "T13": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T14": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T15": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T16": {
 "etapa": 3,
@@ -80,32 +87,40 @@
 "motivo": "troca real de unidade no SEI"
 },
 "T17": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T18": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T19": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T20": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html","paginas-sei/SEI_IFTO - 3388682 - Ateste Fatura Serviços_files/controlador_OuJc.htm"]
 },
 "T21": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/formulario-documento.html"]
 },
 "T22": {
 "situacao": "manual",
 "motivo": "atualização pelo GitHub"
 },
 "T23": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html","paginas-sei/SEI_IFTO - 3388682 - Ateste Fatura Serviços_files/controlador_OuJc.htm"]
 },
 "T24": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html","paginas-sei/SEI_IFTO - 3388682 - Ateste Fatura Serviços_files/controlador_OuJc.htm"]
 },
 "T25": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-documento-outra-unidade.html"]
 },
 "T26": {
 "etapa": 3,
@@ -117,19 +132,24 @@
 "motivo": "instalar no Chrome"
 },
 "T28": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T29": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/pagina-consultar-alterar-documento-externo.html"]
 },
 "T30": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T31": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.022473_2026-47.html"]
 },
 "T32": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T33": {
 "etapa": 5,
@@ -161,39 +181,48 @@
 "motivo": "atualização pelo GitHub"
 },
 "T39": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T40": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T41": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-documento-outra-unidade.html","paginas-sei/Despacho-3392797-arvore.html"]
 },
 "T42": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T43": {
 "situacao": "manual",
 "motivo": "ícone na barra do navegador"
 },
 "T44": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T45": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.022473_2026-47.html"]
 },
 "T46": {
 "situacao": "manual",
 "motivo": "atualização pelo GitHub"
 },
 "T47": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T48": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T49": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T50": {
 "etapa": 5,
@@ -201,19 +230,24 @@
 "motivo": "menu do leitor de PDF do navegador"
 },
 "T51": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T52": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T53": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T54": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T55": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T56": {
 "etapa": 5,
@@ -221,13 +255,16 @@
 "motivo": "os PDFs são sempre buscados de novo (v0.18.2)"
 },
 "T57": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T58": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T59": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T60": {
 "etapa": 5,
@@ -235,26 +272,32 @@
 "motivo": "botão \"Incluir Sicaf, Consulta e Anexo\" saiu"
 },
 "T61": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T62": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T63": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/Nota-HM-3626.pdf","paginas-sei/ateste-nota-HM-3384848.html"]
 },
 "T64": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T65": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T66": {
 "situacao": "manual",
 "motivo": "atualização pelo GitHub"
 },
 "T67": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T68": {
 "etapa": 5,
@@ -262,47 +305,60 @@
 "motivo": "os PDFs são sempre buscados de novo (v0.18.2)"
 },
 "T69": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T70": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T71": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/Nota-HM-3626.pdf","paginas-sei/ateste-nota-HM-3384848.html"]
 },
 "T72": {
 "situacao": "manual",
 "motivo": "login real no Gov.br"
 },
 "T73": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T74": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T75": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T76": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T77": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/formulario-documento.html"]
 },
 "T78": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html"]
 },
 "T79": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T80": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T81": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T82": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T83": {
 "etapa": 3,
@@ -310,13 +366,16 @@
 "motivo": "instalar pela página do GitHub"
 },
 "T84": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T85": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html"]
 },
 "T86": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T87": {
 "etapa": 4,
@@ -324,40 +383,52 @@
 "motivo": "senhas salvas do Firefox"
 },
 "T88": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T89": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T90": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T91": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T92": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T93": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T94": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.003379_2026-99.html"]
 },
 "T95": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.003379_2026-99.html"]
 },
 "T96": {
-"etapa": 7
+"etapa": 7,
+"arquivos": []
 },
 "T97": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T98": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T99": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T100": {
 "etapa": 5,
@@ -365,13 +436,16 @@
 "motivo": "precisa do editor real aberto em janela do navegador; o ajudante não serve essa janela"
 },
 "T101": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T102": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T103": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T104": {
 "situacao": "manual",
@@ -394,55 +468,69 @@
 "motivo": "login real no Gov.br"
 },
 "T109": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T110": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T111": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T112": {
 "etapa": 4
 },
 "T113": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/pagina-sei-adicionar-edital-gabinete.html"]
 },
 "T114": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T115": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3390422 - Portaria de Pessoal.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T116": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Oficio.html"]
 },
 "T117": {
 "etapa": 4
 },
 "T118": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm"]
 },
 "T119": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm"]
 },
 "T120": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T121": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T122": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T123": {
 "etapa": 4
 },
 "T124": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html"]
 },
 "T125": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T126": {
 "etapa": 4
@@ -454,73 +542,94 @@
 "etapa": 4
 },
 "T129": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm"]
 },
 "T130": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T131": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T132": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-assinado-sem-extensao_files/controlador_data/controlador_B27S.html"]
 },
 "T133": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
 },
 "T134": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T135": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T136": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
 },
 "T137": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T138": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html","paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T139": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html","paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T140": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3390422 - Portaria de Pessoal.html","paginas-sei/documento-assinado-sem-extensao_files/controlador_data/controlador_B27S.html"]
 },
 "T141": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412517 - Ofício.html"]
 },
 "T142": {
 "etapa": 4
 },
 "T143": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412518 - Notificação.html"]
 },
 "T144": {
 "etapa": 4
 },
 "T145": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Blocos de Assinatura.html","paginas-sei/SEI - Documentos do Bloco de Assinatura 173213.html","paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
 },
 "T146": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Blocos de Assinatura.html","paginas-sei/SEI - Documentos do Bloco de Assinatura 173213.html","paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
 },
 "T147": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T148": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T149": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T150": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3391318 - Despacho.html"]
 },
 "T151": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T152": {
 "etapa": 4,
@@ -528,37 +637,47 @@
 "motivo": "dia com zero à esquerda agora vale (v0.43.0)"
 },
 "T153": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta.html","paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta-iframe.html"]
 },
 "T154": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta.html","paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta-iframe.html"]
 },
 "T155": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/documento-assinado-sem-extensao_files/controlador_data/controlador_B27S.html"]
 },
 "T156": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Blocos de Assinatura.html","paginas-sei/SEI - Documentos do Bloco de Assinatura 173213.html","paginas-sei/SEI_IFTO - 3412529 - Ateste Fatura Materiais-data-incorreta-iframe.html"]
 },
 "T157": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T158": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T159": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T160": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T161": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T162": {
 "etapa": 4
 },
 "T163": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412517 - Ofício.html"]
 },
 "T164": {
 "etapa": 5,
@@ -566,151 +685,198 @@
 "motivo": "coberto por T184 e T162"
 },
 "T165": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T166": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T167": {
 "etapa": 4
 },
 "T168": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T169": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T170": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T171": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T172": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T173": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T174": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T175": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T176": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/Pagina Assinatura de Documento.html"]
 },
 "T177": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T178": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T179": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T180": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T181": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T182": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3390422 - Portaria de Pessoal.html","paginas-sei/Despacho-3392797-editor.html"]
 },
 "T183": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T184": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T185": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T186": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T187": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T188": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T189": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T190": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T191": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T192": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T193": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T194": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T195": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T196": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T197": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T198": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T199": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T200": {
 "etapa": 4
 },
 "T201": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T202": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T203": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T204": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T205": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T206": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T207": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T208": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T209": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T210": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T211": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T212": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T213": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T214": {
 "etapa": 3,
@@ -718,118 +884,155 @@
 "motivo": "trocado pela lista de escolha (T303)"
 },
 "T215": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html"]
 },
 "T216": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T217": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/Novo-processo-sei.html"]
 },
 "T218": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.012523_2026-88_files/controlador_002_uiXL.html"]
 },
 "T219": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.012523_2026-88_files/controlador_002_uiXL.html"]
 },
 "T220": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T221": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T222": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T223": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T224": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.012523_2026-88_files/controlador_002_uiXL.html"]
 },
 "T225": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html"]
 },
 "T226": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.012523_2026-88_files/controlador_002_uiXL.html"]
 },
 "T227": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412518 - Notificação.html"]
 },
 "T228": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T229": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
 },
 "T230": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
 },
 "T231": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm"]
 },
 "T232": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T233": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T234": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T235": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T236": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T237": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T238": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - Atribuir Processo.html"]
 },
 "T239": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - Atribuir Processo.html"]
 },
 "T240": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - Atribuir Processo.html"]
 },
 "T241": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - Atribuir Processo.html"]
 },
 "T242": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - Atribuir Processo.html"]
 },
 "T243": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T244": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3390422 - Portaria de Pessoal.html"]
 },
 "T245": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Edital-3399512-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T246": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T247": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T248": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-T266-antes.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T249": {
 "etapa": 6
 },
 "T250": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T251": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-T266-antes.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T252": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-T266-antes.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T253": {
 "etapa": 4,
@@ -837,67 +1040,88 @@
 "motivo": "cartão desatualizado: a duplicação hoje cria o documento sozinha (já coberto por T254, T258 e T315); o resto depende do SEI real"
 },
 "T254": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/pagina-sei-adicionar-edital-gabinete.html"]
 },
 "T255": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/incluir-documento-restrito.html"]
 },
 "T256": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-documento-outra-unidade.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/incluir-documento-restrito.html"]
 },
 "T257": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
 },
 "T258": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/pagina-sei-adicionar-edital-gabinete.html"]
 },
 "T259": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/depois-de-salvar-documento-externo.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T260": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/depois-de-salvar-documento-externo.html","paginas-sei/depois-de-salvar-documento-externo_files/controlador_rTXW.html"]
 },
 "T261": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T262": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T263": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T264": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T265": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T266": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-T266-antes.html"]
 },
 "T267": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T268": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Edital-3399512-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T269": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T270": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T271": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T272": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412516 - Despacho.html"]
 },
 "T273": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T274": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T275": {
 "etapa": 4,
@@ -905,95 +1129,123 @@
 "motivo": "o SEI real recusar o salvamento"
 },
 "T281": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T282": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/TR-3399516-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T283": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/TR-3399516-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T284": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T285": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T286": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T287": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T288": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T289": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Edital-3399512-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T290": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Edital-3399512-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T291": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Edital-3399512-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T292": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/minuta-contrato-3399534-formatacao-agu.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T293": {
 "etapa": 4
 },
 "T294": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files","paginas-sei/Edital-3399512-formatacao-agu.html"]
 },
 "T295": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm","paginas-sei/Despacho-3392797-editor.html"]
 },
 "T296": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412517 - Ofício.html","paginas-sei/SEI_IFTO - 3412518 - Notificação.html"]
 },
 "T297": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T298": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T299": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T300": {
 "situacao": "manual",
 "motivo": "dois monitores"
 },
 "T301": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T302": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T303": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T304": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T305": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T306": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T307": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T308": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T309": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T310": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T311": {
 "situacao": "manual",
@@ -1008,40 +1260,52 @@
 "etapa": 5
 },
 "T314": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
 },
 "T315": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/pagina-sei-adicionar-edital-gabinete.html"]
 },
 "T316": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/depois-de-salvar-documento-externo.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/pagina-consultar-alterar-documento-externo.html"]
 },
 "T317": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T318": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html","paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm"]
 },
 "T319": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html"]
 },
 "T320": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T321": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T322": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T323": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html","paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files","paginas-sei/Edital-3399512-formatacao-agu.html"]
 },
 "T324": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["pagina-adesao-ata/Visualizar Solicitar adesão __ Contratos.gov.br.html"]
 },
 "T325": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["pagina-adesao-ata/Visualizar Solicitar adesão __ Contratos.gov.br.html"]
 },
 "T326": {
 "etapa": 7,
@@ -1054,79 +1318,102 @@
 "motivo": "depende do pedido de permissão do navegador"
 },
 "T328": {
-"etapa": 6
+"etapa": 6,
+"arquivos": []
 },
 "T329": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html"]
 },
 "T330": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T331": {
 "etapa": 6
 },
 "T332": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T333": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf"]
 },
 "T334": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T335": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.003685_2025-44.html","notas-fiscais/5971_IF_PALMAS_TO.pdf","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T336": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T337": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T338": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T339": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T340": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T341": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T342": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","paginas-sei/SEI - 23236.012601_2024-82-aberto.html","paginas-sei/SEI - 23236.012601_2024-82_files/controlador_data/controlador_WrrR.html"]
 },
 "T343": {
-"etapa": 6
+"etapa": 6,
+"arquivos": []
 },
 "T344": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T345": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T346": {
 "etapa": 6
 },
 "T347": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html"]
 },
 "T348": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.012601_2024-82-aberto.html","paginas-sei/SEI - 23236.012601_2024-82_files/controlador_data/controlador_WrrR.html"]
 },
 "T349": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T350": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html"]
 },
 "T351": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
 },
 "T352": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T353": {
 "etapa": 6,
@@ -1134,13 +1421,16 @@
 "motivo": "o preenchimento depende do jQuery e do select2 do site real do Contratos.gov.br"
 },
 "T354": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T355": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T356": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T357": {
 "situacao": "manual",
@@ -1152,7 +1442,8 @@
 "motivo": "o preenchimento depende do jQuery e do select2 do site real do Contratos.gov.br"
 },
 "T359": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T360": {
 "situacao": "manual",
@@ -1163,58 +1454,73 @@
 "motivo": "login real no Gov.br"
 },
 "T362": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T363": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T364": {
 "etapa": 5
 },
 "T365": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
 },
 "T366": {
 "etapa": 6
 },
 "T367": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI - 23236.016496_2023-70-documento-externo-completo.html","paginas-sei/SEI - 23236.016496_2023-70-documento-externo-editor.html"]
 },
 "T368": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","paginas-sei/ateste-3403068.html","notas-fiscais/nota-965.pdf"]
 },
 "T369": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","paginas-sei/ateste-3403068.html","notas-fiscais/nota-965.pdf"]
 },
 "T370": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T371": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T372": {
 "etapa": 5
 },
 "T373": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T374": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/depois-de-salvar-documento-externo.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/pagina-consultar-alterar-documento-externo.html"]
 },
 "T375": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/depois-de-salvar-documento-externo.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/pagina-consultar-alterar-documento-externo.html"]
 },
 "T376": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T377": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T378": {
-"etapa": 6
+"etapa": 6,
+"arquivos": []
 },
 "T380": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
 },
 "T381": {
 "etapa": 6,
@@ -1222,217 +1528,285 @@
 "motivo": "o site real oferece mais UASGs"
 },
 "T382": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html","paginas-contratos-ic-2026-12/Contratos-mudar-ug.gov.br.html"]
 },
 "T383": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html","paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
 },
 "T384": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T385": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T386": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/pagina-sei-adicionar-edital-gabinete.html"]
 },
 "T387": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T388": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
 },
 "T389": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
 },
 "T390": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-folha-pendente.html","paginas-sei/processo-sem-folha.html","paginas-sei/empenho-2026NE195.pdf","paginas-sei/ateste-materiais.html","notas-fiscais/NOTA_1.pdf"]
 },
 "T391": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412522 - Folha de Encaminhamento.html"]
 },
 "T392": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI_IFTO - 3412700 - Folha de Encaminhamento.html","paginas-sei/SEI_IFTO - 3412522 - Folha de Encaminhamento.html"]
 },
 "T393": {
 "etapa": 3
 },
 "T394": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T395": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-folha-pendente.html","paginas-sei/processo-sem-folha.html","paginas-sei/empenho-2026NE195.pdf","paginas-sei/ateste-materiais.html","notas-fiscais/NOTA_1.pdf"]
 },
 "T396": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf"]
 },
 "T397": {
 "etapa": 5
 },
 "T398": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/DANFE_16_10_A_15_11.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T399": {
 "etapa": 5
 },
 "T400": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T401": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T402": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T403": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
 },
 "T404": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/Nota-HM-3626.pdf","paginas-sei/ateste-nota-HM-3384848.html","simples-nacional/exemplo-ConsultaOptantes_14159957000190_2026-11-13.pdf","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html"]
 },
 "T405": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T406": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T407": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html"]
 },
 "T408": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T409": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T410": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html"]
 },
 "T411": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html"]
 },
 "T412": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T413": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T414": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T415": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-empenho-empresa-incorporada-alteracao-cnpj.html"]
 },
 "T416": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html"]
 },
 "T417": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
 },
 "T418": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf"]
 },
 "T419": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/ateste-sei-3388446.html"]
 },
 "T420": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
 },
 "T421": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
 },
 "T422": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T423": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T424": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
 },
 "T425": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
 },
 "T426": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-empenho-empresa-incorporada-alteracao-cnpj.html"]
 },
 "T427": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T429": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-empenho-empresa-incorporada-alteracao-cnpj.html"]
 },
 "T430": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
 },
 "T431": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","paginas-sei/SEI - 23236.021491_2026-10.html","paginas-sei/ateste-3400587.html","notas-fiscais/NOTA_1-SEI-3400582.pdf"]
 },
 "T432": {
-"etapa": 6
+"etapa": 6,
+"arquivos": []
 },
 "T433": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T434": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T435": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T436": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T437": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T438": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T439": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf","paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html","paginas-sei/SEI - 23236.003685_2025-44.html","paginas-sei/SEI - 23236.021969_2024-31-aberto.html","paginas-sei/SEI - 23236.012601_2024-82-aberto.html","paginas-sei/documento-externo-criado-por-outra-unidade.html"]
 },
 "T440": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T441": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T442": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T443": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T444": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
 },
 "T445": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm"]
 },
 "T446": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T447": {
-"etapa": 7
+"etapa": 7,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T448": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
 },
 "T449": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T450": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T451": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.022473_2026-47.html"]
 },
 "T452": {
-"etapa": 4
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
 "T453": {
-"etapa": 5
+"etapa": 5,
+"arquivos": []
 },
 "T454": {
 "etapa": 5,
@@ -1440,16 +1814,20 @@
 "motivo": "julgamento visual (margens e cantos)"
 },
 "T455": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T456": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T457": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T458": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T459": {
 "etapa": 5,
@@ -1457,25 +1835,30 @@
 "motivo": "julgamento visual (textos maiores)"
 },
 "T460": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
 },
 "T461": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf"]
 },
 "T462": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI - 23236.019425_2022-48.html","paginas-sei/SEI - Controle de Processos.html","paginas-sei/SEI - Pesquisa.html"]
 },
 "T463": {
 "etapa": 5
 },
 "T464": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf"]
 },
 "T465": {
 "etapa": 5
 },
 "T466": {
-"etapa": 6
+"etapa": 6,
+"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T467": {
 "etapa": 3,
@@ -1486,7 +1869,8 @@
 "etapa": 5
 },
 "T500": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T501": {
 "etapa": 3,
@@ -1499,10 +1883,12 @@
 "motivo": "clique em Parar no meio de uma inclusão real"
 },
 "T503": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T504": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"]
 },
 "T505": {
 "etapa": 3,
@@ -1523,6 +1909,147 @@
 "etapa": 4,
 "situacao": "manual",
 "motivo": "o botão só é injetado com a permissão do site do Compras, que o Chromium de teste não dá"
+},
+"T510": {
+"arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","notas-fiscais/nota-965.pdf","notas-fiscais/CAMPUS_PALMAS__8_.pdf"]
+},
+"T511": {
+"arquivos": ["paginas-sei/SEI - 23236.024751_2023-58.html","paginas-sei/ateste-3403068.html","notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf"]
+},
+"T512": {
+"arquivos": ["paginas-sei/SEI - 23236.012593_2024-74.html","notas-fiscais/fatura-energia-008.979.801.pdf"]
+},
+"T513": {
+"arquivos": ["paginas-sei/SEI - 23236.010555_2024-87.html","notas-fiscais/boleto-ciee.pdf"]
+},
+"T514": {
+"arquivos": ["paginas-sei/SEI - 23236.003685_2025-44.html","notas-fiscais/5971_IF_PALMAS_TO.pdf"]
+},
+"T515": {
+"arquivos": ["paginas-sei/SEI - 23236.024744_2023-56.html","notas-fiscais/NF_Volus_Servicos.pdf","notas-fiscais/NF_Volus_Produtos.pdf"]
+},
+"T538": {
+"arquivos": ["paginas-sei/processo-folha-pendente.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","paginas-sei/ateste-materiais.html","notas-fiscais/NOTA_1.pdf"]
+},
+"T482": {
+"arquivos": ["paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html","paginas-sei/Despacho-3392797-editor_files"]
+},
+"T479": {
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files"]
+},
+"T480": {
+"arquivos": ["paginas-sei/Despacho-T266-antes.html","paginas-sei/Despacho-3392797-editor_files"]
+},
+"T481": {
+"arquivos": ["paginas-sei/Despacho-T266-antes.html","paginas-sei/Despacho-3392797-editor_files"]
+},
+"T492": {
+"arquivos": []
+},
+"T477": {
+"arquivos": ["paginas-sei/SEI - Blocos de Assinatura.html","paginas-sei/SEI - Documentos do Bloco de Assinatura 173213.html","paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html"]
+},
+"T486": {
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
+},
+"T487": {
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
+},
+"T520": {
+"arquivos": ["paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html","paginas-sei/documento-externo-criado-por-outra-unidade.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf"]
+},
+"T521": {
+"arquivos": ["paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html","paginas-sei/documento-externo-criado-por-outra-unidade.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf"]
+},
+"T522": {
+"arquivos": ["paginas-sei/documento-externo-branco.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf"]
+},
+"T528": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T531": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T533": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T532": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T551": {
+"arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","paginas-sei/ateste-3403068.html","notas-fiscais/nota-965.pdf"]
+},
+"T470": {
+"arquivos": ["paginas-sei/Novo-processo-sei.html"]
+},
+"T474": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+},
+"T475": {
+"arquivos": ["paginas-sei/processo-folha-pendente.html","paginas-sei/SEI - 23236.019425_2022-48.html"]
+},
+"T478": {
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
+},
+"T483": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+},
+"T523": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+},
+"T484": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+},
+"T485": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+},
+"T536": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T534": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T529": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T535": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T537": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T530": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+},
+"T539": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
+},
+"T471": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+},
+"T527": {
+"arquivos": []
+},
+"T472": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+},
+"T525": {
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files","paginas-sei/Edital-3399512-formatacao-agu.html"]
+},
+"T540": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","notas-fiscais/Fatura_2094.pdf"]
+},
+"T526": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+},
+"T524": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
+},
+"T473": {
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
+},
+"T469": {
+"arquivos": []
 }
 }
 }
