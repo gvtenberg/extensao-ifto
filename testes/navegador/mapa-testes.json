@@ -1626,8 +1626,7 @@
 },
 "T406": {
 "etapa": 6,
-"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"],
-"outroArquivo": "o teste começa na tela de cadastro do Contratos.gov.br (página salva \"Adicionar Instrumentos de cobrança\"); o processo do SEI não é aberto"
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T407": {
 "etapa": 6,
@@ -2059,7 +2058,7 @@
 "arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T469": {
-"arquivos": []
+"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 }
 }
 }

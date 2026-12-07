@@ -1324,10 +1324,12 @@ F: Na lista de assinaturas, cole um intervalo "<número> a <número>" de um proc
 E: O ateste entra na lista como um item.
 
 ### T472 – Nota fiscal lida no Chrome (v0.43.2)
+> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
 F: No Chrome, num processo da CGOC com nota fiscal em PDF, clique no botão do SICAF na barra.
 E: A janela mostra as notas sem "Não consegui ler a nota" (o CNPJ e o valor são conferidos).
 
 ### T473 – Documento numa pasta fechada abre no Chrome (v0.43.2)
+> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
 F: No Chrome, num processo com pastas, arraste um PDF para um documento em branco que fica numa pasta fechada da árvore.
 E: A pasta abre sozinha e o documento aparece à direita.
 

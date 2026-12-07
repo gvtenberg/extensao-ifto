@@ -7,7 +7,7 @@ const assert = require('node:assert')
 require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, configurar, comConsola, esperar } = require('./ajudantes.js')
 
-test('Aviso "procurando o Instrumento de Cobrança" na aba do Contratos.gov.br: no topo, centralizado (parte do T469; a janela "Cadastro preenchido" embaixo à esquerda não foi testada)', async () => {
+test('T469 – Aviso "procurando o Instrumento de Cobrança" na aba do Contratos.gov.br: no topo, centralizado (a janela "Cadastro preenchido" embaixo à esquerda é conferida no T396/T466/T469 de contratos-ic-e4)', async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { instrumentoCobranca: true })

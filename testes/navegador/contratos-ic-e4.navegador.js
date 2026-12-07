@@ -201,7 +201,7 @@ test('T398 – Nota com 2 produtos: a aba Itens tem 2 linhas (2859 × 20,05 e 72
   } finally { await r.fechar(); copia.apagar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
 })
 
-test('T396, T466 – Cadastro da nota 7600 (NOTA_12): número 7600, série 1 e valor 15.974,15; preenche até o fim; o quadro aparece desde o início no canto esquerdo de baixo', { skip: faltam(P7600, ATESTE_7600, 'notas-fiscais/NOTA_12.pdf', CADASTRO) }, async () => {
+test('T396, T466, T469 – Cadastro da nota 7600 (NOTA_12): número 7600, série 1 e valor 15.974,15; preenche até o fim; o quadro aparece desde o início no canto esquerdo de baixo', { skip: faltam(P7600, ATESTE_7600, 'notas-fiscais/NOTA_12.pdf', CADASTRO) }, async () => {
   const copia = copiarProcesso(P7600, 'e4-' + process.pid, SEM_ANEXO_E_FOLHA)
   const r = await abrirNavegador()
   try {
@@ -215,6 +215,9 @@ test('T396, T466 – Cadastro da nota 7600 (NOTA_12): número 7600, série 1 e v
     assert.ok(onde.esquerda < onde.largura / 2 && onde.baixo < onde.altura / 2, 'quadro fora do canto esquerdo de baixo: ' + JSON.stringify(onde))
     const q = await esperarFim(aba)
     assert.match(q.texto, /Cadastro preenchido \(não salvo\)/, q.texto)
+    // T469: a janela "Cadastro preenchido" continua embaixo, à esquerda (o aviso "procurando…" é que fica no topo, no centro).
+    const fim = await aba.evaluate(() => { const b = document.querySelector('[data-extensao-ifto="preencher-ic"]').shadowRoot.querySelector('.janela').getBoundingClientRect(); return { esquerda: b.left, baixo: window.innerHeight - b.bottom, largura: window.innerWidth, altura: window.innerHeight } })
+    assert.ok(fim.esquerda < fim.largura / 2 && fim.baixo < fim.altura / 2, 'janela final fora do canto esquerdo de baixo: ' + JSON.stringify(fim))
     assert.ok(r.consola.some(l => /preenchimento do Instrumento de Cobrança levou \d+ s/.test(l)), comConsola(r, 'tempo'))
     const v = await valores(aba)
     assert.deepEqual([v.numero, v.serie], ['7600', '1'])
@@ -293,6 +296,83 @@ test('T387 – Nota de material com contrato do tipo Empenho: o aviso fala do em
     assert.match(f.texto, /Cadastro preenchido \(não salvo\)/, f.texto)
     assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
   } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+})
+
+// ---------- T406: o mesmo caminho do T387, mas o contrato do tipo Empenho (1086787) ainda sem a UG 158336 ----------
+// Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
+async function cadastroDeMaterialSemUg (r) {
+  const ateste = atesteHm()
+  await servirCadastro(r, { temUg: false })
+  r.estado.paginas['/gescon/contrato'] = LISTA_174
+  r.estado.respostas.itens = [ITENS[0]]
+  const abas = []
+  r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
+  const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': HM }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo Outro ']] })
+  await sei.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
+  await esperar(sei, async () => abas.some(a => /gescon\/contrato/.test(a.url())), 100)
+  const lista = abas.find(a => /gescon\/contrato/.test(a.url()))
+  assert.ok(lista, comConsola(r, 'a lista de contratos não abriu'))
+  // Sem a UG no contrato, a extensão lê o cadastro e avisa na própria lista (não abre o cadastro sozinha).
+  return { aba: lista, ateste }
+}
+const SEM_UG = { skip: faltam(P2195, ARVORE_2195, LISTA_174, HM, CADASTRO) }
+
+// A janela da lista de contratos (antes do cadastro): texto, botões e links.
+const janelaDaLista = aba => aba.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="lista-contratos"]')
+  if (!h) return null
+  const raiz = h.shadowRoot
+  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()) }
+}).catch(() => null)
+async function esperarAvisoDaUg (aba) {
+  let j = null
+  for (let i = 0; i < 150 && !(j && /Falta a UG no contrato/.test(j.texto)); i++) { await aba.waitForTimeout(200); j = await janelaDaLista(aba) }
+  return j
+}
+
+test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicionar" envia a UG 9298, depois a extensão abre o cadastro e o preenche, com a unidade na lista', SEM_UG, async () => {
+  const r = await abrirNavegador()
+  let ateste
+  try {
+    const aberto = await cadastroDeMaterialSemUg(r)
+    const aba = aberto.aba
+    ateste = aberto.ateste
+    const j = await esperarAvisoDaUg(aba)
+    assert.ok(j, comConsola(r, 'o aviso da UG não apareceu'))
+    assert.match(j.texto, /UASG 158336 não é unidade descentralizada deste contrato/, j.texto)
+    assert.ok(j.links.some(l => /Ver as unidades descentralizadas do contrato/.test(l)), j.links.join(' | '))
+    assert.ok(j.botoes.some(b => b.startsWith('Adicionar a UG 158336')), j.botoes.join(' | '))
+    assert.deepEqual(r.enviados, [], 'enviou ao site antes do clique')
+    assert.ok(!r.consola.some(l => /preenchimento do Instrumento de Cobrança levou/.test(l)), comConsola(r, 'preencheu antes do clique'))
+    await aba.evaluate(() => [...document.querySelector('[data-extensao-ifto="lista-contratos"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('Adicionar a UG 158336')).click())
+    await esperar(aba, async () => r.enviados.some(e => e.metodo === 'POST'), 100)
+    const post = r.enviados.find(e => e.metodo === 'POST')
+    assert.ok(post, comConsola(r, 'nenhum envio'))
+    const campos = new URLSearchParams(post.dados)
+    assert.deepEqual([campos.get('unidades[]'), campos.get('save_action')], ['9298', 'save_and_back'], post.dados)
+    await esperar(aba, async () => /instrumento-cobranca\/create/.test(aba.url()), 150)
+    assert.match(aba.url(), /instrumento-cobranca\/create/, comConsola(r, 'não abriu o cadastro depois de adicionar a UG'))
+    const f = await esperarFim(aba, 300)
+    assert.ok(f, comConsola(r, 'o cadastro não foi preenchido depois de adicionar a UG'))
+    assert.match(f.texto, /Cadastro preenchido \(não salvo\)/, f.texto)
+    assert.ok(r.consola.some(l => /unidade descentralizada: .*9298/.test(l)) && r.consola.some(l => /está na lista Unidade/.test(l)), comConsola(r, 'linhas do console'))
+  } finally { await r.fechar(); if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+})
+
+test('T406 – "×" no aviso da UG: a janela some e a extensão não faz mais nada (nada preenchido, nada enviado)', SEM_UG, async () => {
+  const r = await abrirNavegador()
+  let ateste
+  try {
+    const aberto = await cadastroDeMaterialSemUg(r)
+    const aba = aberto.aba
+    ateste = aberto.ateste
+    assert.ok(await esperarAvisoDaUg(aba), comConsola(r, 'o aviso da UG não apareceu'))
+    await aba.evaluate(() => { const raiz = document.querySelector('[data-extensao-ifto="lista-contratos"]').shadowRoot; [...raiz.querySelectorAll('button')].find(b => b.textContent.trim() === '×' || /fechar/i.test(b.getAttribute('aria-label') || b.title || '')).click() })
+    await aba.waitForTimeout(2500)
+    assert.equal(await janelaDaLista(aba), null, 'a janela continuou aberta')
+    assert.deepEqual(r.enviados, [], 'enviou ao site')
+    assert.ok(!r.consola.some(l => /preenchimento do Instrumento de Cobrança levou/.test(l)), comConsola(r, 'preencheu depois de fechar'))
+  } finally { await r.fechar(); if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
 })
 
 test('T422 – Nota de material em PDF só com imagem (nota 2195): aviso no console; cadastro com valor do ateste, quantidade e valor unitário do site (aviso amarelo), país para escolher, datas em vermelho; nada é salvo', { skip: faltam(P2195, ARVORE_2195, ATESTE_2195, IMG, LISTA_174, CADASTRO) }, async () => {
