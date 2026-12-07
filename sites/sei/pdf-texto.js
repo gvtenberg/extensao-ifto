@@ -70,5 +70,6 @@
     return { texto, itens }
   }
 
-  ExtensaoIFTO.pdfTexto = { textoDoPdf, lerPdf }
+  // v0.54.0 (spec nota-imagem): chave-imagem.js usa o mesmo carregamento e o mesmo caminho (fundo no Firefox).
+  ExtensaoIFTO.pdfTexto = { textoDoPdf, lerPdf, carregar, viaFundo: paginaDoFirefox }
 })()

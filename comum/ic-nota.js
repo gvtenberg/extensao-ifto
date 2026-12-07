@@ -2,6 +2,7 @@
 // referência, valor, optante pelo Simples e o resumo para a janela do SEI), sem página. Só mudou de lugar.
 (function (raiz) {
   const { soDigitos, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { chaveDaNota, numeroDaChaveNfse } = typeof module !== 'undefined' && module.exports ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota // v0.54.0: mudou para comum/chave-nota.js
   const { simples, semZeros, centavos } = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
 
   // ---------- Etapa 4a (v0.41.0, spec instrumento-cobranca-preencher): dados da nota para preencher o cadastro ----------
@@ -21,21 +22,6 @@
     // v0.47.0 (usuário, 05/12/2026): boleto (CIEE) lido como fatura; o valor vem de "Valor do Documento".
     if (/VALOR DO DOCUMENTO/.test(t)) return 'fatura'
     return null
-  }
-  // Chave de acesso: NF-e = 44 números (impressos em grupos de 4); NFS-e nacional = 50 números seguidos.
-  function chaveDaNota (texto, modelo) {
-    if (modelo === 'nfse') return (/(?<!\d)\d{50}(?!\d)/.exec(String(texto || '')) || [''])[0]
-    if (modelo !== 'nfe') return ''
-    // v0.42.1 (correção, usuário 03/12/2026, DANFE 3.626 da HM): o pdf.js pode separar os grupos com até 3 espaços.
-    const achado = /(?<!\d)(?:\d{4}\s{0,3}){10}\d{4}(?!\d)/.exec(String(texto || ''))
-    return achado ? soDigitos(achado[0]) : ''
-  }
-  // Número da NFS-e nacional: posições 24 a 36 da chave (13 números). Palmas põe o ano antes ("2026000001238" = nº 1238).
-  function numeroDaChaveNfse (chave) {
-    const treze = String(chave || '').slice(23, 36)
-    if (treze.length !== 13) return ''
-    const comAno = /^20\d{2}(\d{9})$/.exec(treze)
-    return semZeros(comAno ? comAno[1] : treze)
   }
   function primeiraDataDepois (texto, rotulo) {
     const achado = new RegExp(rotulo + SEM_DATA + DATA, 'i').exec(String(texto || ''))

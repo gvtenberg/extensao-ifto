@@ -1,9 +1,10 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.54.0 (06/12/2026): image-only invoices (spec `nota-imagem`): access key read from the barcode/QR (stage 1; see `historico/v0.54.md`).
 - v0.53.1 (06/12/2026): IC notice changes to "contrato salvo" when the contract is saved with the window open (T365); browser tests fixed (T391, T227, T71/T404, T461, T515) and no `todo` left: 355 pass, 1 skipped (spec `testes-todo-corrigir`).
 - v0.53.0 (06/12/2026): CNPJ window: empty Sicaf/Consulta/Anexo are not "já tem", box "Criar documento novo" per document, IC lines with the document name; "Sem PDF" notice last in the bar; tree keeps its sideways position; one IC cadastro at a time (spec `documentos-vazios-ic`). T551–T555.
 - v0.52.0 (06/12/2026): Mozilla validation warnings fixed (minimum Firefox 140, no `innerHTML` in the margin box and the "Título vertical" undo, fixed `import()` address for pdf.js); `npm run conferir` fails on a warning not accepted (spec `avisos-mozilla`). T541–T543.

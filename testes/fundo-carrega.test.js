@@ -23,8 +23,8 @@ test('fundo: todas as partes carregam juntas e cada recado tem a sua função', 
   contexto.globalThis = contexto
   contexto.browser = navegadorDeMentira()
   vm.createContext(contexto)
-  // pdf-texto.js precisa do pdf.js, que não roda no Node: fica de fora.
-  for (const arquivo of manifest.background.scripts.filter(nome => !nome.includes('pdf-texto'))) {
+  // pdf-texto.js precisa do pdf.js e o ZXing (v0.54.0) do BigInt: não rodam neste navegador de mentira, ficam de fora.
+  for (const arquivo of manifest.background.scripts.filter(nome => !nome.includes('pdf-texto') && !nome.includes('zxing'))) {
     vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), 'utf8'), contexto, { filename: arquivo })
   }
   const fundo = fs.readFileSync(path.join(raiz, 'fundo/fundo.js'), 'utf8')

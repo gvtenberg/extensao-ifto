@@ -1,0 +1,4 @@
+ZXing para JavaScript (@zxing/library 0.21.3, licença MIT), cópia sem alteração de
+node_modules/@zxing/library/umd/index.min.js (renomeada para zxing.min.js).
+Lê código de barras (Code 128 do DANFE) e QR Code (DANFSe) da imagem da nota (v0.54.0, spec nota-imagem).
+Fonte: https://www.npmjs.com/package/@zxing/library
