@@ -32,18 +32,16 @@ Weak or partial (cover only part of the card's E: line; the name has "parte do" 
 
 ## Files still missing
 
-**Warning (06/12/2026):** most of these files already exist; the documents are inside the frames of the process pages. Check with the `procurar` mode (`specs/testes-fracos-corrigir.md`, stage 2) before asking the user to save anything.
+Checked with `node scripts/ler-arquivo.js procurar <number>` on 06/12/2026 (spec `testes-fracos-corrigir`, stage 2). **Found: the file exists, the test can be coded** (the documents are inside the `_files/controlador_*.html` frames):
 
-Save with Ctrl+S, "Página web completa", into `ferramentas-de-teste/paginas-sei/` (PDFs into `notas-fiscais/`):
+- T313, T372, T364, T366: process 23236.017252/2025-76 (`SEI - 23236.017252_2025-76.html`); ateste 3406272 in `SEI - 23236.003685_2025-44_files`; process 23236.021969/2024-31 (and its `-aberto` copy); note 1800 in `notas-fiscais/16___2026000001800___IFTO_PALMAS.pdf` and `ateste-nota-fiscal-servico-2026-1800.html`; note 9852 in `notas-fiscais/009852.pdf`.
+- T463, T465, T468: processes 23236.021490/2026-67 (ateste 3400637 in its frames) and 23236.021489/2026-32 (ateste 3400591, Sicaf 3400868, Consulta 3400869).
+- T397, T399: process 23236.024744/2023-56 (ateste 3380631 in its frame).
+- T535, T529, T530: process 23236.023830/2025-11 (empenhos 2026NE167/171 in the ateste 3388446; note PDFs 002.195/002.190 not found by number: check the file names).
+- T356: process 23236.001586/2022-85 exists; **truly missing:** the "Visualizar" pages of Instrumentos 9583 and 9584 (no `Instrumentos de cobrança 9583` page).
+- T406: process 23236.023830/2025-11 and contract 1086787 pages exist; the test starts at the cadastro page (`outroArquivo` in the map).
 
-- T313, T372, T364: PDFs of notes 9853 and 4492 (process 23236.017252/2025-76); ateste 3406272 (process 23236.003685/2025-44); process 23236.021969/2024-31 with the old folders open and note 1800 (PDF 3398462). T366 needs the same process (old folders).
-- T463, T465, T468: process 23236.021490/2026-67 with ateste 3400637 and its note; open tree of 23236.021489/2026-32 with a readable note name.
-- T397, T399: process 23236.024744/2023-56 (Volus) saved from the unit's tree (with "Incluir Documento") and the ateste 3380631.
-- T293: editor of a document with comments (yours and from another person). T391, T393: CGOC process with a Folha and notes after it, with all folders open, and the "Incluir Documento" page that lists "Folha de Encaminhamento".
-- T356: "Visualizar" pages of Instrumentos 9583 and 9584 (contract of process 23236.001586/2022-85). T423, T353: the Contratos.gov.br cadastro page with items and empenho filled. T352: processes of an NF-e (DANFE) and a fatura with contract.
-- T535 (real): process 23236.023830/2025-11 with notes 002.195 and 002.190 and empenhos 2026NE167 and 2026NE171; T529, T530: a DANFE with a wrong sum; T534: an empenho of a service (natureza 339039).
-- T386: CCL process with pending Compras IFTO pieces; process with an external document to duplicate. T525: editor page with the SEI "Salvar" button.
-- T371: Contratos.gov.br lists without an empenho of the campus (2026, 2025, 2024).
+**Not checked yet** (still ask the user to save only after `procurar` finds nothing): T293 (editor with comments), T391/T393 (CGOC process with a Folha and all folders open), T423/T353 (cadastro page with items and empenho filled), T352 (NF-e/DANFE process with contract), T534 (empenho of a service), T386, T525 (editor page with "Salvar"), T371 (Contratos.gov.br lists without an empenho of the campus).
 
 ## Manual only
 

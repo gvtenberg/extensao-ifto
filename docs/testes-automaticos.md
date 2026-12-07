@@ -7,6 +7,7 @@ Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open 
 ## How it works
 
 - `testes/navegador/mapa-testes.json`: per test, the stage (3 tree and process, 4 editor, 5 lists, windows, settings and the SICAF/CNPJ window in SEI, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU sites) and, when needed, `situacao`: `manual` (with the reason), `não programado` (feature not in the code today: no test, user 05/12/2026) or `pergunta`.
+- **Right file for each test** (06/12/2026, `npm test` checks it, `testes/arquivos-dos-testes.test.js`): `arquivos` in the map lists the saved files the test declares in `faltam(...)`; refresh it with `node scripts/arquivos-dos-testes.js --gravar`. Every process number of the test's card (`TESTES-PENDENTES.md`) must be in the name of one of those files, or the test has `outroArquivo` (the reason why, in Portuguese). A file is called "missing" only after `node scripts/ler-arquivo.js procurar <number>` found none of the card's numbers (the documents are inside the frames `_files/controlador_*.html`, not in the file names).
 - A test counts as automated when a `test('…')` name in `testes/navegador/*.navegador.js` cites its number (e.g. `'T30 – …'`). Cite a number only when the test checks what its "E:" line says.
 - Stage split is by keywords in the title; a stage moves a test to the right stage or to `manual`/`não programado` when it reads the test.
 

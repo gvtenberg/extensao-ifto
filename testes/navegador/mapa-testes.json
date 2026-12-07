@@ -1,5 +1,5 @@
 {
-"_leia": "Spec testes-no-navegador. Por teste: etapa (3 árvore e processo, 4 editor, 5 listas e janelas, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU); situacao: manual (motivo), \"não programado\" ou pergunta. Sem situacao = a automatizar; com teste em testes/navegador/ = automático.",
+"_leia": "Spec testes-no-navegador. Por teste: etapa (3 árvore e processo, 4 editor, 5 listas e janelas, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU); situacao: manual (motivo), \"não programado\" ou pergunta. Sem situacao = a automatizar; com teste em testes/navegador/ = automático. arquivos = páginas e PDFs salvos que o teste usa (node scripts/arquivos-dos-testes.js --gravar); outroArquivo = por que o teste não usa o arquivo do cartão.",
 "testes": {
 "P1": {
 "situacao": "pergunta",
@@ -182,7 +182,8 @@
 },
 "T39": {
 "etapa": 5,
-"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"]
+"arquivos": ["paginas-sei/Despacho-3392797-arvore.html"],
+"outroArquivo": "o cartão dá um exemplo (processo 23236.022730/2026-41); não existe página salva dele, o teste usa o processo salvo com os documentos 3391581-3392797"
 },
 "T40": {
 "etapa": 5,
@@ -202,7 +203,8 @@
 },
 "T44": {
 "etapa": 3,
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"],
+"outroArquivo": "o cartão dá um exemplo (processo 23236.022824/2026-10); não existe página salva dele, o teste usa o processo salvo com os documentos 3391581-3392797"
 },
 "T45": {
 "etapa": 5,
@@ -1430,7 +1432,8 @@
 },
 "T356": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"],
+"outroArquivo": "faltam as páginas \"Visualizar\" dos Instrumentos 9583 e 9584 do processo 23236.001586/2022-85 (o procurar não achou); o teste cobre o resto do cartão (salvar, aviso, janela, PDF no Anexo) no processo 23236.010039/2022-91, nota 1238"
 },
 "T357": {
 "situacao": "manual",
@@ -1485,7 +1488,8 @@
 },
 "T370": {
 "etapa": 5,
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"],
+"outroArquivo": "o cartão só confere o estilo das janelas; vale qualquer processo salvo com faturas (processo das duas faturas)"
 },
 "T371": {
 "etapa": 6,
@@ -1622,7 +1626,8 @@
 },
 "T406": {
 "etapa": 6,
-"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"],
+"outroArquivo": "o teste começa na tela de cadastro do Contratos.gov.br (página salva \"Adicionar Instrumentos de cobrança\"); o processo do SEI não é aberto"
 },
 "T407": {
 "etapa": 6,
@@ -1730,11 +1735,13 @@
 },
 "T434": {
 "etapa": 7,
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"],
+"outroArquivo": "o teste monta uma cópia do processo das duas faturas com o Sicaf e a Consulta TCU depois do ateste, para trocar o nome da empresa; trocar pelo arquivo salvo 23236.021489/2026-32 quando o teste ler a pasta I carregada"
 },
 "T435": {
 "etapa": 5,
-"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"],
+"outroArquivo": "o processo 23236.019425/2022-48 está escrito dentro dos PDFs das Ordens Bancárias (documentos-externos-sei/), não no nome dos arquivos"
 },
 "T436": {
 "etapa": 5,
@@ -1742,11 +1749,13 @@
 },
 "T437": {
 "etapa": 5,
-"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"],
+"outroArquivo": "o processo 23236.019425/2022-48 está escrito dentro dos PDFs das Ordens Bancárias (documentos-externos-sei/), não no nome dos arquivos"
 },
 "T438": {
 "etapa": 5,
-"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"],
+"outroArquivo": "o processo 23236.019425/2022-48 está escrito dentro dos PDFs das Ordens Bancárias (documentos-externos-sei/), não no nome dos arquivos"
 },
 "T439": {
 "etapa": 5,
@@ -1754,7 +1763,8 @@
 },
 "T440": {
 "etapa": 5,
-"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"]
+"arquivos": ["paginas-sei/SEI - Controle de Processos.html","documentos-externos-sei/OB 2026OB000627 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000630 - TELECOMUNICACOES BRASILIA LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA.pdf","documentos-externos-sei/OB 2026OB000638 - JING SOLUCOES EM SERVICOS LTDA (2).pdf","documentos-externos-sei/OB 2026OB000667 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000669 - PRIMASOFT INFORMATICA LTDA.pdf","documentos-externos-sei/OB 2026OB000670 - C M S MATOS LTDA.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L.pdf","documentos-externos-sei/OB 2026OB000671 - FENIX ASSESSORIA & GESTAO EMPRESARIAL L (2).pdf","documentos-externos-sei/OB 2026OB000672 - BANCO DO BRASIL SA.pdf","documentos-externos-sei/OB 2026OB000673 - BANCO DO BRASIL SA.pdf"],
+"outroArquivo": "o processo 23236.019425/2022-48 está escrito dentro dos PDFs das Ordens Bancárias (documentos-externos-sei/), não no nome dos arquivos"
 },
 "T441": {
 "etapa": 5,

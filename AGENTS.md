@@ -57,6 +57,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Tests
 
 - Manual tests: `TESTES-PENDENTES.md` (Portuguese), source of the GitHub cards; format, cards and early closing in `docs/testes.md` (read before writing or reading tests). New number at the end, never reused; never delete a test without "Passou" on the card.
+- **Browser test = the card's file** (user, 06/12/2026): a test uses the saved file of its card's `F:` line, listed in `arquivos` of `testes/navegador/mapa-testes.json` (else `outroArquivo` with the reason); "missing file" only after `node scripts/ler-arquivo.js procurar <number>` found nothing (`docs/testes-automaticos.md`).
 - Automated tests at every stage: `npm test` and `npm run conferir`. The user tests the whole improvement at the end; stop earlier only for a **critical** test ("(Crítico)"). **Never test with screenshots** without the user's request.
 
 ## Version and git
