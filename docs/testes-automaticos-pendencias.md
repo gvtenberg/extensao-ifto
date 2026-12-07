@@ -22,13 +22,20 @@ Processes 23236.012601/2024-82 and 23236.021969/2024-31 were saved again as "clo
 
 ## Tests that need a fix in the test
 
-Weak or partial (cover only part of the card's E: line; the name has "parte do" or the check is thin):
+Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the card's `E:` line (`node scripts/inventario-testes.js texto Txxx`).
 
-- Signing, lists, windows: T31, T63 (critical, only the main part), T85, T94, T99, T101, T137, T156 (skipped when the ateste date is no longer wrong), T173, T183, T236, T246, T308, T349 and T394 (enter through the CNPJ window, not the notes window), T443 (not the Compras IFTO list), T461.
-- Instrumento de Cobrança: T352 (only NFS-e), T354 (only UASG), T355 (values), T356 (notes 9583/9584), T362 (only an expired session), T365 (second half), T373 (SEI side only), T403 and T430 (not the site search), T404 (`optante_simples` check is weak), T421, T423 (only that the note is a service, value 42.705,02), T431 (part 1 only; the Simples error part is missing), T464 (last line), T469 (not the "Cadastro preenchido" window), T487 (conclusion), T521 (OB off).
-- Diagnostic and others: T386 (only b and c), T524, T525, T526, T540, T530, T537, T539 (only one side).
-- Scenario built in the test instead of a real file: T420, T430 (substitute PDFs), T511 (temporary ateste), T513 (boleto renamed to "Fatura"), T529, T530 and T535 (synthetic PDFs), T439 (OB 3400572 simulated).
-- Run in Chromium, not in the user's Chrome: T472, T473.
+**Completed:** T156 (list of signatures), T246 (list, tree, Bloco; editor was done), T236 (▲ too), T349 (notes window, HM filial), T394 (CNPJ window; no Anexo there), T443 (Compras IFTO list), T487 (processes are concluded), T521 (Ordens Bancárias off).
+
+**Checked, nothing missing in the test:** T31, T85, T94, T137, T173, T183, T308. T99 and T101: the rest of the card (new document in the tree, key icon, model header) is the real SEI's work; the fake SEI only shows what the extension sends. T461: fixed in v0.53.1.
+
+**Waiting for the card:** T63 (critical): the button "Incluir Sicaf, Consulta e Anexo" no longer exists (v0.18.0); the test covers the window and the three documents filled (`cartoes-desatualizados`).
+
+**Still weak (not done in this round):**
+
+- Instrumento de Cobrança: T352 (only NFS-e; NF-e and fatura processes), T354 (only UASG), T355 (values), T356 (needs the "Visualizar" pages of 9583/9584), T362 (only an expired session), T365 (second half), T373 (SEI side only), T403 and T430 (not the site search), T404 (`optante_simples` check), T421, T423 (the site fills quantity, unit value and country with scripts the saved pages do not have), T431 (Simples error part), T464 (last line needs the saved "Visualizar" page of the new Instrumento), T469 ("Cadastro preenchido" window).
+- Diagnostic and others: T386, T524, T525, T526, T530, T537, T539, T540.
+- Scenario built in the test instead of a real file: T420, T430 (substitute PDFs), T511 (temporary ateste), T513 (boleto renamed to "Fatura"), T529, T530 and T535 (synthetic PDFs), T439 (OB 3400572 simulated), T434 (copy of the two-faturas process; the real 23236.021489/2026-32 exists, see `outroArquivo`).
+- Run in Chromium, not in the user's Chrome: T472, T473 (the cards already say "No Chrome"; the final check is manual).
 
 ## Files still missing
 
