@@ -34,6 +34,7 @@ Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `n
 | `scripts/empacotar-chrome.js` | `npm run empacotar-chrome`: Chrome/Edge package (folder + `.zip` in `web-ext-artifacts/chrome/`, PNG icons, no Firefox keys) |
 | `scripts/conferir-api.js` | (v0.43.3) first step of `npm run conferir`: names in the `api` of a `comum/` file that no other file or test uses |
 | `scripts/conferir-cores.js` | `npm run conferir-cores`: colours written outside the list of `comum/quadro.js` (also a test in `npm test`); `fontes/`: IBM Plex Sans (SIL OFL) for the extension's own pages |
+| `scripts/limpar-branches.js` | Lists (no argument) or deletes (`--apagar`) branches already 100% inside `origin/master`, local and remote; never `master`, the current branch, worktree branches or `docs/acumulado`; writes `.git/desfazer-limpeza-<date>.sh` to recreate them. A branch merged by squash is not detected (check the pull request, delete by hand) |
 | `testes/` | Automated tests (`npm test`) |
 | `.github/workflows/testes.yml` and `.github/scripts/` | Test cards on GitHub: one card per new test, closes resolved ones (`testes-para-cartoes.js`); `ler-resultados.js` summarizes what the user marked (for `/testes`); `testes-pendentes.js` reads the file |
 | `.github/scripts/baixar-assinada.js` | When Mozilla answers "Version X already exists", downloads that version's already-signed `.xpi` (AMO API v5, waits up to 30 min) so `assinar.yml` publishes the Release anyway (12/11/2026) |
