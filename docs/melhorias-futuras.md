@@ -21,6 +21,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Pending
 
+- **Pending (security review of 08/12/2026, not fixed yet):** (a) sender check table in `fundo/fundo.js`: each message type lists which pages may send it (needs a spec); (b) manifest match patterns `*://` to `https://` only (changes the Mozilla review and the tests; ask first); (c) GitHub Actions hardening: `contents: write` only where needed, check script not run from the PR commit, protect `master`, pin actions by commit, step outputs not used directly in `run:`; (d) the trusted Compras origin on a free `onrender.com` host (move to an own domain or document the risk); (e) how long `interessados` names stay in `storage.local`; (f) `fundo/compras-ifto.js` 120 s timer is lost if the background page sleeps (mitigated by the SEI page 150 s timer; a fix needs the `alarms` permission).
 - **Idea to test (always show when the user asks what is pending; user, 26/11/2026):** code review by "2 judges" with free AIs (`ideias.md`, first line of "Ideas").
 - **Pending (future improvement, user, 04/12/2026):** download SEI internal documents (made in the SEI editor) as an `.html` file, with a button on the document; Settings option to turn it off (`ideias.md`). No spec yet; plan it with `/planejar`.
 - **Pending (future improvement, user, 05/12/2026):** limit the `*://*/*` optional permission (landscape printing). It broke the SEI printing, so the user uses landscape printing only on the Compras page. Analyse later.

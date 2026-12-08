@@ -15,6 +15,13 @@
   if (!pendente || pendente.tipo !== 'assinar' || pendente.enviado) return
   if (Date.now() - pendente.desde > 60 * 1000) { log('o pedido da lista tem mais de 1 minuto; não clico em Assinar.'); return }
 
+  // v0.54.6 (revisão de segurança): se a janela é de outro documento que o do pedido, não clica em Assinar.
+  const documentoDaJanela = new URL(location.href).searchParams.get('id_documento')
+  if (pendente.documento && documentoDaJanela && pendente.documento !== documentoDaJanela) {
+    log.erro('a janela de assinatura é de outro documento que o do pedido; não clico em Assinar.')
+    return
+  }
+
   async function marcarEnviado () {
     const { [CHAVE]: atual } = await navegador.storage.local.get(CHAVE)
     if (!atual || !atual.pendente || atual.pendente.enviado) return
