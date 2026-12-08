@@ -3,7 +3,9 @@
 // à aba do SEI. Sem resposta em 2 minutos, ou com o site fora do ar, a conferência falha (D7); fechar a aba ou o aviso para tudo.
 const portalNfe = globalThis.ExtensaoIFTO.portalNfe
 const logPortal = globalThis.ExtensaoIFTO.registro.criar('Portal da NF-e')
-const ARQUIVOS_PORTAL = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'comum/portal-nfe.js', 'sites/portal-nfe/leitura.js']
+const BASE_PORTAL = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/portal-nfe.js']
+// v0.54.1 (etapa 4): chave de 50 números = NFS-e Nacional (site e leitor próprios); 44 = NF-e (Portal da NF-e).
+const ehNfse = chave => String(chave).length === 50
 
 // Uma conferência por vez: { chave, idAbaPortal, idAbaOrigem, resolver, relogio }.
 let conferenciaDoPortal = null
@@ -23,7 +25,7 @@ function terminarPortal (resultado) {
 async function conferirNoPortal (chave, aba) {
   if (!await navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL })) return { semPermissao: true }
   if (conferenciaDoPortal) return { falhou: 'Já há uma conferência no Portal da NF-e em andamento.' }
-  const nova = await navegador.tabs.create({ url: portalNfe.ENDERECO_PORTAL, active: true })
+  const nova = await navegador.tabs.create({ url: ehNfse(chave) ? portalNfe.ENDERECO_NFSE + chave : portalNfe.ENDERECO_PORTAL, active: true })
   logPortal('aba do Portal aberta para a chave de', String(chave).length, 'números')
   return new Promise(resolver => {
     conferenciaDoPortal = { chave, idAbaPortal: nova.id, idAbaOrigem: aba ? aba.id : null, resolver, relogio: setTimeout(() => terminarPortal({ falhou: 'O Portal da NF-e não respondeu em 2 minutos.' }), portalNfe.LIMITE_PORTAL_MS) }
@@ -33,7 +35,7 @@ async function conferirNoPortal (chave, aba) {
 // Cada vez que a aba do Portal termina de carregar (o formulário e, depois do desafio, o resultado) o leitor entra nela.
 navegador.tabs.onUpdated.addListener((idDaAba, mudanca) => {
   if (!conferenciaDoPortal || idDaAba !== conferenciaDoPortal.idAbaPortal || mudanca.status !== 'complete') return
-  injetar(idDaAba, ARQUIVOS_PORTAL, { chave: conferenciaDoPortal.chave })
+  injetar(idDaAba, [...BASE_PORTAL, ehNfse(conferenciaDoPortal.chave) ? 'sites/portal-nfse/leitura.js' : 'sites/portal-nfe/leitura.js'], { chave: conferenciaDoPortal.chave })
 })
 navegador.tabs.onRemoved.addListener(idDaAba => {
   if (conferenciaDoPortal && idDaAba === conferenciaDoPortal.idAbaPortal) {

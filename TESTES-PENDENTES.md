@@ -1553,3 +1553,12 @@ E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho 
 ### T564 – Sem permissão para o Portal (v0.54.0)
 F: Sem clicar em "Permitir acesso ao Portal da NF-e" nas Configurações (ou tirando o acesso da extensão no navegador), abra a janela das notas de um processo com NF-e.
 E: Nenhuma aba abre; a janela das notas mostra o aviso amarelo "Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais"." Com "Conferir a nota no site oficial" em "Desligada" não aparece nem esse aviso.
+
+### T565 – NFS-e em imagem conferida no site da NFS-e (v0.54.1)
+F: Num processo com nota de serviço (NFS-e Nacional) cujo PDF é só imagem, abra a janela das notas ou o Instrumento de Cobrança. Na aba que abre (nfse.gov.br), resolva o desafio e clique em "Consultar".
+E: A aba fecha sozinha e volta ao SEI. Nota igual à do processo: sem aviso vermelho e o Instrumento de Cobrança vem com a data de emissão, o número e o valor do site. Nota diferente: aviso vermelho "diferente da nota no site da NFS-e", com os dois valores.
+
+### T566 – Sem permissão para o site da NFS-e (v0.54.1)
+F: Sem clicar em "Permitir acesso aos sites das notas" nas Configurações, abra a janela das notas de um processo com NFS-e em imagem.
+E: Nenhuma aba abre; aparece o aviso amarelo "Não conferi a nota no site da NFS-e: libere o site em Configurações, "Notas fiscais"."
+
