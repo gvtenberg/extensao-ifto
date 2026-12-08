@@ -12,6 +12,8 @@ const PASTA = path.join(RAIZ, 'ferramentas-de-teste', 'notas-fiscais')
 const FORMULARIO = path.join(PASTA, 'NFS-e _ Consulta Pública de NFS-e-somente-html.html')
 const RESULTADO = path.join(PASTA, 'NFS-e _ Consulta Pública de NFS-e-depois-pesquisa-somente-html.html')
 const CHAVE = '41024061215014790000131000000000958326111234567899'
+const MEUDANFE = path.join(PASTA, 'Meu Danfe-somente-html.html')
+const CHAVE_NFE = '31261106003551000195550010000372031398157958'
 const OUTRA = '17260945778439000188550010000035101243789800'
 const SCRIPTS = ['comum/registro.js', 'comum/ajudas.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'comum/recado-fundo.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/portal-nfe.js']
 
@@ -57,6 +59,24 @@ test('NFS-e: no resultado a nota lida é entregue (nota 9583)', { skip: pular(RE
   assert.strictEqual(r.recados[0].tipo, 'portalLido')
   assert.strictEqual(r.recados[0].portal.numero, '9583')
   assert.strictEqual(r.recados[0].portal.valor, '141.615,37')
+})
+
+test('meudanfe: o leitor escreve a chave em #searchTxt e mostra o aviso, sem clicar em BUSCAR', { skip: pular(MEUDANFE) }, async () => {
+  const pagina = await navegador.newPage()
+  await pagina.route('**/*', rota => new URL(rota.request().url()).hostname === 'meudanfe.teste' && new URL(rota.request().url()).pathname === '/'
+    ? rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(MEUDANFE) }) : rota.abort())
+  await pagina.goto('http://meudanfe.teste/', { waitUntil: 'domcontentloaded' })
+  await pagina.evaluate(chave => {
+    globalThis.browser = { runtime: { getURL: p => '/' + p, sendMessage: recado => { (globalThis.__recados = globalThis.__recados || []).push(recado); return Promise.resolve({}) } } }
+    globalThis.extensaoIftoAviso = { chave }
+  }, CHAVE_NFE)
+  for (const script of [...SCRIPTS, 'sites/meudanfe/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
+  await pagina.waitForTimeout(300)
+  const r = await pagina.evaluate(() => ({ campo: document.querySelector('#searchTxt').value, aviso: Boolean(document.querySelector('[data-extensao-ifto="meudanfe"]')), recados: (globalThis.__recados || []).filter(x => x.tipo !== 'registroLinha') }))
+  await pagina.close()
+  assert.strictEqual(r.campo, CHAVE_NFE)
+  assert.strictEqual(r.aviso, true)
+  assert.deepStrictEqual(r.recados, [])
 })
 
 test('NFS-e: resultado de outra chave é ignorado', { skip: pular(RESULTADO) }, async () => {

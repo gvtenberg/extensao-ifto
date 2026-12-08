@@ -6,14 +6,17 @@ const logPortal = globalThis.ExtensaoIFTO.registro.criar('Portal da NF-e')
 const BASE_PORTAL = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/portal-nfe.js']
 // v0.54.1 (etapa 4): chave de 50 números = NFS-e Nacional (site e leitor próprios); 44 = NF-e (Portal da NF-e).
 const ehNfse = chave => String(chave).length === 50
+// v0.54.4 (etapa 4, D3): Portal da NF-e fora do ar ou sem resposta: plano B, o meudanfe (XML da nota).
+const SONDA_MEUDANFE_MS = 1500
 
 // Uma conferência por vez: { chave, idAbaPortal, idAbaOrigem, resolver, relogio }.
 let conferenciaDoPortal = null
 
 function terminarPortal (resultado) {
   if (!conferenciaDoPortal) return
-  const { idAbaPortal, idAbaOrigem, resolver, relogio } = conferenciaDoPortal
+  const { idAbaPortal, idAbaOrigem, resolver, relogio, sonda } = conferenciaDoPortal
   clearTimeout(relogio)
+  clearInterval(sonda)
   conferenciaDoPortal = null
   logPortal('conferência terminada:', resultado.portal ? 'nota lida' : resultado.cancelado ? 'cancelada pela pessoa' : resultado.falhou || 'sem motivo')
   navegador.tabs.remove(idAbaPortal).catch(() => {})
@@ -21,21 +24,58 @@ function terminarPortal (resultado) {
   resolver(resultado)
 }
 
+// Uma conferência num site: via 'portal' (Portal da NF-e ou NFS-e Nacional, pela chave) ou 'meudanfe' (plano B da NF-e).
 // Devolve { portal } (nota lida), { semPermissao }, { cancelado } (a pessoa fechou) ou { falhou: 'motivo' }.
-async function conferirNoPortal (chave, aba) {
+async function abrirConferencia (chave, aba, via) {
   if (!await navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL })) return { semPermissao: true }
   if (conferenciaDoPortal) return { falhou: 'Já há uma conferência no Portal da NF-e em andamento.' }
-  const nova = await navegador.tabs.create({ url: ehNfse(chave) ? portalNfe.ENDERECO_NFSE + chave : portalNfe.ENDERECO_PORTAL, active: true })
-  logPortal('aba do Portal aberta para a chave de', String(chave).length, 'números')
+  const endereco = via === 'meudanfe' ? portalNfe.ENDERECO_MEUDANFE : ehNfse(chave) ? portalNfe.ENDERECO_NFSE + chave : portalNfe.ENDERECO_PORTAL
+  const nova = await navegador.tabs.create({ url: endereco, active: true })
+  logPortal('aba do', via === 'meudanfe' ? 'meudanfe' : 'Portal', 'aberta para a chave de', String(chave).length, 'números')
   return new Promise(resolver => {
-    conferenciaDoPortal = { chave, idAbaPortal: nova.id, idAbaOrigem: aba ? aba.id : null, resolver, relogio: setTimeout(() => terminarPortal({ falhou: 'O Portal da NF-e não respondeu em 2 minutos.' }), portalNfe.LIMITE_PORTAL_MS) }
+    conferenciaDoPortal = { chave, via, idAbaPortal: nova.id, idAbaOrigem: aba ? aba.id : null, resolver, relogio: setTimeout(() => terminarPortal({ falhou: 'O site da nota não respondeu em 2 minutos.' }), portalNfe.LIMITE_PORTAL_MS) }
+    if (via === 'meudanfe') conferenciaDoPortal.sonda = setInterval(() => sondarMeudanfe(conferenciaDoPortal), SONDA_MEUDANFE_MS)
   })
+}
+
+async function conferirNoPortal (chave, aba) {
+  const primeiro = await abrirConferencia(chave, aba, 'portal')
+  if (!primeiro.falhou || ehNfse(chave)) return primeiro
+  logPortal('Portal da NF-e falhou (', primeiro.falhou, '): tento o meudanfe')
+  const segundo = await abrirConferencia(chave, aba, 'meudanfe')
+  if (segundo.portal || segundo.cancelado) return segundo
+  logPortal('meudanfe também falhou:', segundo.falhou || 'sem motivo')
+  return primeiro
+}
+
+// v0.54.4 (etapa 4, D3): o meudanfe guarda o código da busca (searchId) numa variável da página assim que a pessoa resolve o
+// desafio e clica em BUSCAR. Com ele, o XML vem de ws.meudanfe.com.br/v2/fd/get/xml/<código> (evidência: aba Rede, 07/12/2026).
+async function sondarMeudanfe (conferencia) {
+  if (!conferencia || conferencia.sondando || conferenciaDoPortal !== conferencia) return
+  conferencia.sondando = true
+  try {
+    const [execucao] = await navegador.scripting.executeScript({ target: { tabId: conferencia.idAbaPortal }, world: 'MAIN', func: () => { try { return typeof searchId === 'string' ? searchId : '' } catch (erro) { return '' } } })
+    const codigo = execucao && execucao.result
+    if (!codigo || !/^[0-9a-f-]{20,}$/i.test(codigo)) return
+    logPortal('meudanfe: busca feita; baixando o XML')
+    const resposta = await fetch(portalNfe.ENDERECO_XML_MEUDANFE + codigo)
+    if (!resposta.ok) throw new Error('o meudanfe respondeu ' + resposta.status)
+    const { data } = await resposta.json()
+    const nota = globalThis.ExtensaoIFTO.xmlNfe.lerXmlNfe(data)
+    if (!nota || nota.chave !== conferencia.chave) throw new Error('o XML do meudanfe não é desta nota')
+    terminarPortal({ portal: nota })
+  } catch (erro) {
+    // a aba ainda carrega (sem a variável) ou a busca não terminou: segue sondando; erro de verdade é anotado
+    if (!/Missing host permission|Cannot access|No tab|Frame with ID|error page/i.test(String(erro && erro.message))) logPortal.erro('meudanfe:', erro && erro.message)
+  } finally {
+    conferencia.sondando = false
+  }
 }
 
 // Cada vez que a aba do Portal termina de carregar (o formulário e, depois do desafio, o resultado) o leitor entra nela.
 navegador.tabs.onUpdated.addListener((idDaAba, mudanca) => {
   if (!conferenciaDoPortal || idDaAba !== conferenciaDoPortal.idAbaPortal || mudanca.status !== 'complete') return
-  injetar(idDaAba, [...BASE_PORTAL, ehNfse(conferenciaDoPortal.chave) ? 'sites/portal-nfse/leitura.js' : 'sites/portal-nfe/leitura.js'], { chave: conferenciaDoPortal.chave })
+  injetar(idDaAba, [...BASE_PORTAL, conferenciaDoPortal.via === 'meudanfe' ? 'sites/meudanfe/leitura.js' : ehNfse(conferenciaDoPortal.chave) ? 'sites/portal-nfse/leitura.js' : 'sites/portal-nfe/leitura.js'], { chave: conferenciaDoPortal.chave })
 })
 navegador.tabs.onRemoved.addListener(idDaAba => {
   if (conferenciaDoPortal && idDaAba === conferenciaDoPortal.idAbaPortal) {

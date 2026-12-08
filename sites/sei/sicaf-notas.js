@@ -42,8 +42,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     async function conferirNoSite (nota, leitura) {
       if (!funcaoLigada('conferirNotaSite') || !leitura) return null
       const dados = regrasIc.lerNotaParaIc(leitura.texto, leitura.itens, leitura.chaveDaImagem)
-      // v0.54.1 (etapa 4, D9): NFS-e só vai ao site da NFS-e Nacional quando o PDF é imagem (a de texto fica para a etapa 7).
-      const nfse = dados.modelo === 'nfse' && !String(leitura.texto || '').trim()
+      // v0.54.4 (etapa 7, usuário 07/12/2026): toda NFS-e Nacional (com chave de 50 números), de texto ou imagem, é conferida no site da NFS-e.
+      const nfse = dados.modelo === 'nfse'
       const chave = dados.modelo === 'nfe' ? dados.chave : (nfse ? dados.chaveNfse : '')
       if (!chave || !ExtensaoIFTO.chaveNota.chaveValida(chave)) return null
       const site = nfse ? 'site da NFS-e' : 'Portal da NF-e'

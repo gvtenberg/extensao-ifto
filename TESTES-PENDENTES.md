@@ -1570,3 +1570,11 @@ E: A janela demora alguns segundos a mais; o console mostra "chave lida pelo OCR
 F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma fatura ou nota só em imagem que não tem código de barras nem chave legível (ex.: fatura de água ou energia escaneada).
 E: A janela demora alguns segundos; o cadastro vem com emissão, número, valor e mês lidos da imagem e o aviso amarelo "Lido da imagem: pode estar errado. Confira." Um valor que o OCR não leu com segurança fica em branco ("Não consegui ler o valor").
 
+### T569 – Portal da NF-e sem resposta: a nota é conferida pelo meudanfe (v0.54.4)
+F: Abra a janela das notas de um processo com NF-e. Na aba do Portal da NF-e não resolva o desafio e espere 2 minutos (ou o Portal estar fora do ar). Abre a aba do meudanfe: resolva o desafio e clique em BUSCAR.
+E: A aba fecha sozinha e volta ao SEI. A janela das notas mostra o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (pede confirmação) e compara a nota com o XML: nota diferente ganha o aviso vermelho com os valores. Fechar a aba do meudanfe para o fluxo.
+
+### T570 – NFS-e com texto no PDF conferida no site da NFS-e (v0.54.4)
+F: Abra a janela das notas de um processo com NFS-e Nacional (chave de 50 números) com texto no PDF. Na aba da NFS-e, resolva o desafio e clique em "Consultar".
+E: A aba fecha sozinha e a nota é comparada com o site (valor, CNPJ, número, data): igual, sem aviso; diferente, aviso vermelho "diferente da nota no site da NFS-e".
+

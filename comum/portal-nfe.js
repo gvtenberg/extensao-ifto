@@ -10,7 +10,10 @@
   const ENDERECO_PORTAL = 'https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g='
   // v0.54.1 (etapa 4): a consulta pública da NFS-e Nacional usa a mesma permissão opcional do Portal da NF-e.
   const ENDERECO_NFSE = 'https://www.nfse.gov.br/ConsultaPublica?tpc=1&chave='
-  const ORIGENS_PORTAL = Object.freeze(['https://www.nfe.fazenda.gov.br/*', 'https://www.nfse.gov.br/*'])
+  // v0.54.4 (etapa 4): o meudanfe (plano B da NF-e) usa a mesma permissão.
+  const ENDERECO_MEUDANFE = 'https://meudanfe.com.br/'
+  const ENDERECO_XML_MEUDANFE = 'https://ws.meudanfe.com.br/v2/fd/get/xml/'
+  const ORIGENS_PORTAL = Object.freeze(['https://www.nfe.fazenda.gov.br/*', 'https://www.nfse.gov.br/*', 'https://meudanfe.com.br/*', 'https://www.meudanfe.com.br/*', 'https://ws.meudanfe.com.br/*'])
   const LIMITE_PORTAL_MS = 120000 // D7: sem resposta em 2 minutos o site falhou
   const CODIGO_CANCELAMENTO = '110111'
   const CODIGO_CARTA = '110110'
@@ -120,6 +123,8 @@
     if (!resultado || resultado.semPermissao) return [{ nivel: 'amarelo', texto: `Não conferi a nota no ${site}: libere o site em Configurações, "Notas fiscais".` }]
     if (!resultado.portal) return [{ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.` }]
     const portal = resultado.portal
+    // D5a: o XML do meudanfe nunca diz que a nota foi cancelada depois; sem o Portal, a pessoa tem de confirmar.
+    if (portal.origem === 'meudanfe') avisos.push({ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.`, duplo: true })
     if (portal.cancelada) avisos.push({ nivel: 'vermelho', texto: `Nota fiscal cancelada pelo emitente${portal.canceladaEm ? ' em ' + portal.canceladaEm : ''}.`, duplo: true })
     const diferentes = diferencas(portal, sei)
     if (diferentes.length) {
@@ -131,7 +136,7 @@
     return avisos
   }
 
-  const api = { ENDERECO_PORTAL, ENDERECO_NFSE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencas, avisosDoPortal }
+  const api = { ENDERECO_PORTAL, ENDERECO_NFSE, ENDERECO_MEUDANFE, ENDERECO_XML_MEUDANFE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencas, avisosDoPortal }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfe: api })
 })(globalThis)

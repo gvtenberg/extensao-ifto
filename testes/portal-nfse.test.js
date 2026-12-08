@@ -47,3 +47,18 @@ test('resumo da nota: aviso "Lido da imagem" só quando veio do OCR', () => {
   assert.ok(textos({ ...nota, doOcr: true }).includes('Lido da imagem: pode estar errado. Confira.'))
   assert.ok(!textos(nota).includes('Lido da imagem: pode estar errado. Confira.'))
 })
+
+// v0.54.4 (spec nota-imagem, etapa 4, D5a): nota lida só pelo XML do meudanfe: o cancelamento não foi conferido, a pessoa confirma.
+test('meudanfe: aviso vermelho de cancelamento não conferido, com duas confirmações, e a comparação com o SEI continua', () => {
+  const { lerXmlNfe } = require('../comum/xml-nfe.js')
+  const arquivo = path.join(pasta, 'NFE-31261106003551000195550010000372031398157958.xml')
+  if (!fs.existsSync(arquivo)) return
+  const portal = lerXmlNfe(fs.readFileSync(arquivo, 'utf8'))
+  const avisos = portalNfe.avisosDoPortal({ portal }, { numero: '37203', valor: '1.894,53' })
+  assert.strictEqual(avisos.length, 1)
+  assert.strictEqual(avisos[0].nivel, 'vermelho')
+  assert.strictEqual(avisos[0].duplo, true)
+  assert.match(avisos[0].texto, /Não consegui conferir no Portal da NF-e se a nota foi cancelada/)
+  const diferente = portalNfe.avisosDoPortal({ portal }, { numero: '37203', valor: '100,00' })
+  assert.strictEqual(diferente.length, 2)
+})
