@@ -7,12 +7,26 @@
   const { chave } = globalThis.extensaoIftoAviso || {}
   const texto = ExtensaoIFTO.ajudas.textoDoHtml(document.documentElement.outerHTML)
   const nota = ExtensaoIFTO.portalNfe.lerNfse(texto)
+  async function baixarDanfse () {
+    try {
+      const link = document.querySelector('a[href*="/ConsultaPublica/Download/DANFSe"]')
+      if (!link) { log('sem link do DANFSe na página'); return '' }
+      const resposta = await fetch(link.href, { credentials: 'include' })
+      const bytes = new Uint8Array(await resposta.arrayBuffer())
+      if (!resposta.ok || String.fromCharCode(...bytes.slice(0, 4)) !== '%PDF') { log.erro('o download do DANFSe não deu um PDF (resposta', resposta.status + ')'); return '' }
+      let texto = ''
+      for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+      log('DANFSe baixado:', bytes.length, 'bytes')
+      return btoa(texto)
+    } catch (erro) { log.erro('não baixei o DANFSe:', erro && erro.message); return '' }
+  }
   const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criar({ nome: 'portal-nfse', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }
 
   if (nota) {
     log('resultado lido: NFS-e', nota.numero, '- situação', nota.situacao || '(não lida)')
     if (nota.chave !== chave) { log.erro('o resultado é de outra chave; ignorado'); return }
-    ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalLido', portal: nota })
+    // v0.54.5 (etapa 4, D4): o PDF oficial (DANFSe) vai junto, para o cadastro usar quando o PDF do SEI for só imagem.
+    baixarDanfse().then(pdfBase64 => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalLido', portal: pdfBase64 ? { ...nota, pdfBase64 } : nota }))
     return
   }
   const falha = ExtensaoIFTO.portalNfe.falhaDaNfse(texto)

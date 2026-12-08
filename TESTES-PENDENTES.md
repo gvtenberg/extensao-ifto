@@ -1578,3 +1578,15 @@ E: A aba fecha sozinha e volta ao SEI. A janela das notas mostra o aviso vermelh
 F: Abra a janela das notas de um processo com NFS-e Nacional (chave de 50 números) com texto no PDF. Na aba da NFS-e, resolva o desafio e clique em "Consultar".
 E: A aba fecha sozinha e a nota é comparada com o site (valor, CNPJ, número, data): igual, sem aviso; diferente, aviso vermelho "diferente da nota no site da NFS-e".
 
+### T571 – Cadastro com o PDF do site oficial quando o PDF do SEI é só imagem (v0.54.5)
+F: Abra o Instrumento de Cobrança de uma NFS-e Nacional só em imagem e confira a nota no site da NFS-e (resolva o desafio). No cadastro do contratos.gov.br, veja o arquivo anexado.
+E: O arquivo anexado é o PDF da NFS-e (DANFSe) do site, com texto, e não a imagem do SEI. Se o PDF do SEI tem texto, continua o do SEI.
+
+### T572 – Site oficial sem resposta: o OCR lê a nota que tem chave (v0.54.5)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma NF-e só em imagem com código de barras legível, mas deixe o Portal e o meudanfe sem resposta (feche as abas não; espere 2 minutos em cada, ou tire o acesso aos sites em Configurações).
+E: O cadastro vem com os dados da chave e, do OCR, emissão e valor, com o aviso amarelo "Lido da imagem: pode estar errado. Confira.". Sem o OCR (opção desligada) emissão e valor ficam para você.
+
+### T573 – OCR no Chrome (v0.54.5)
+F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensions, modo desenvolvedor), com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem sem código de barras legível.
+E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
+

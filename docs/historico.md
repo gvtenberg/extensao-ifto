@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.54.5 (07/12/2026): OCR also in Chrome (hidden page), OCR when the key exists but the site failed, and the site's PDF (DANFSe / meudanfe) attached to the IC when the SEI PDF is only an image (spec `nota-imagem`, stages 4 and 5); see `historico/v0.54.md`.
 - v0.54.4 (07/12/2026): meudanfe as plan B when the Portal da NF-e fails (XML of the note) and every NFS-e Nacional checked on its site (spec `nota-imagem`, stages 4 and 7); see `historico/v0.54.md`.
 - v0.54.3 (07/12/2026): image-only notes without a key: date, value and number read by OCR with the yellow "Lido da imagem" notice (spec `nota-imagem`, stage 5); see `historico/v0.54.md`.
 - v0.54.2 (07/12/2026): image-only notes: key read by OCR when the barcode/QR fails, Firefox only (spec `nota-imagem`, stage 5, part); see `historico/v0.54.md`.

@@ -27,6 +27,7 @@ async function rodar (arquivo, chave) {
   await pagina.route('**/*', rota => {
     const url = new URL(rota.request().url())
     if (url.hostname === 'nfse.teste' && url.pathname === '/') return rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(arquivo) })
+    if (url.hostname === 'nfse.teste' && url.pathname.startsWith('/ConsultaPublica/Download/DANFSe')) return rota.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4 teste' })
     return rota.abort()
   })
   await pagina.goto('http://nfse.teste/', { waitUntil: 'domcontentloaded' })
@@ -59,6 +60,8 @@ test('NFS-e: no resultado a nota lida é entregue (nota 9583)', { skip: pular(RE
   assert.strictEqual(r.recados[0].tipo, 'portalLido')
   assert.strictEqual(r.recados[0].portal.numero, '9583')
   assert.strictEqual(r.recados[0].portal.valor, '141.615,37')
+  // D4: o DANFSe do site vai junto (PDF de verdade tem %PDF no começo)
+  assert.strictEqual(Buffer.from(r.recados[0].portal.pdfBase64, 'base64').toString().slice(0, 4), '%PDF')
 })
 
 test('meudanfe: o leitor escreve a chave em #searchTxt e mostra o aviso, sem clicar em BUSCAR', { skip: pular(MEUDANFE) }, async () => {

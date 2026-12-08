@@ -38,9 +38,12 @@
 
   // v0.54.2 (etapa 5, D1 passo 2): sem código de barras nem QR, o OCR lê a página e a chave impressa só vale se passar no
   // dígito verificador. Só onde o OCR existe (Firefox, parte de fundo) e com a opção ligada.
+  // v0.54.5: no Chrome a página lê o PDF e manda a imagem (PNG) ao fundo, que usa a página escondida do OCR.
+  const ocrDaPagina = { lerTexto: tela => ExtensaoIFTO.recadoFundo.pedir({ tipo: 'ocrImagem', base64: tela.toDataURL('image/png').split(',')[1] }) }
+  const temOcr = () => Boolean(ExtensaoIFTO.ocrNota || (ExtensaoIFTO.pdfTexto && !ExtensaoIFTO.pdfTexto.viaFundo && ExtensaoIFTO.recadoFundo))
   async function lerPeloOcr (pagina) {
     const { tela } = await desenharPagina(pagina, 3)
-    const { texto, confiavel } = await ExtensaoIFTO.ocrNota.lerTexto(tela)
+    const { texto, confiavel } = await (ExtensaoIFTO.ocrNota || ocrDaPagina).lerTexto(tela)
     const chave = ExtensaoIFTO.chaveNota.chaveNoTexto(texto)
     log(chave ? 'chave lida pelo OCR (' + chave.length + ' números)' : 'o OCR não achou uma chave válida: o texto lido segue para os dados da nota')
     // v0.54.3 (etapa 5, D1 passo 4, D6): sem chave, o texto das palavras seguras é o que a nota tem (textoOcr).
@@ -76,10 +79,39 @@
         }
         log('escala', escala, ': sem chave;', faixas.length, 'faixa(s) com barras')
       }
-      if (ocr && ExtensaoIFTO.ocrNota) return await lerPeloOcr(pagina).catch(erro => { log.erro('OCR falhou:', erro && erro.message); return null })
+      if (ocr && temOcr()) return await lerPeloOcr(pagina).catch(erro => { log.erro('OCR falhou:', erro && erro.message); return null })
       return null
     } finally {
       tarefa.destroy().catch(() => {})
+    }
+  }
+
+  // v0.54.5 (etapa 5, D1 passo 4): texto da página 1 pelo OCR (só as palavras seguras), para a nota que tem chave mas cujo site
+  // oficial falhou. Roda onde o pdf.js roda (Firefox: fundo; Chrome: página, que manda a imagem ao fundo).
+  async function lerTextoLocal (bytes) {
+    if (!temOcr()) return ''
+    const pdfjs = await ExtensaoIFTO.pdfTexto.carregar()
+    const dados = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0))
+    const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false })
+    try {
+      const { tela } = await desenharPagina(await (await tarefa.promise).getPage(1), 3)
+      return (await (ExtensaoIFTO.ocrNota || ocrDaPagina).lerTexto(tela)).confiavel || ''
+    } finally {
+      tarefa.destroy().catch(() => {})
+    }
+  }
+  // Nunca falha: sem OCR ou com erro devolve ''.
+  async function lerTextoOcr (bytes) {
+    try {
+      const resposta = ExtensaoIFTO.pdfTexto.viaFundo
+        ? await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerTextoImagem', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) })
+        : { texto: await lerTextoLocal(bytes) }
+      if (resposta && resposta.erro) throw new Error(resposta.erro)
+      log('texto lido pelo OCR:', ((resposta && resposta.texto) || '').length, 'letras')
+      return (resposta && resposta.texto) || ''
+    } catch (erro) {
+      log.erro('não consegui ler o texto da imagem:', erro && erro.message)
+      return ''
     }
   }
 
@@ -99,5 +131,5 @@
     }
   }
 
-  ExtensaoIFTO.chaveImagem = { lerChave, lerLocal }
+  ExtensaoIFTO.chaveImagem = { lerChave, lerLocal, lerTextoOcr, lerTextoLocal }
 })()

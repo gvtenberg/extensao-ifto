@@ -50,6 +50,20 @@ async function conferirNoPortal (chave, aba) {
 
 // v0.54.4 (etapa 4, D3): o meudanfe guarda o código da busca (searchId) numa variável da página assim que a pessoa resolve o
 // desafio e clica em BUSCAR. Com ele, o XML vem de ws.meudanfe.com.br/v2/fd/get/xml/<código> (evidência: aba Rede, 07/12/2026).
+async function baixarPdfMeudanfe (codigo) {
+  try {
+    const resposta = await fetch(portalNfe.ENDERECO_XML_MEUDANFE.replace('/xml/', '/da/') + codigo)
+    if (!resposta.ok) throw new Error('o meudanfe respondeu ' + resposta.status)
+    const { data } = await resposta.json()
+    if (!/^JVBER/.test(String(data || ''))) throw new Error('a resposta não é um PDF em base64') // "%PDF" em base64 começa com JVBER
+    logPortal('meudanfe: PDF da nota baixado')
+    return data
+  } catch (erro) {
+    logPortal.erro('meudanfe: não baixei o PDF:', erro && erro.message)
+    return ''
+  }
+}
+
 async function sondarMeudanfe (conferencia) {
   if (!conferencia || conferencia.sondando || conferenciaDoPortal !== conferencia) return
   conferencia.sondando = true
@@ -63,6 +77,8 @@ async function sondarMeudanfe (conferencia) {
     const { data } = await resposta.json()
     const nota = globalThis.ExtensaoIFTO.xmlNfe.lerXmlNfe(data)
     if (!nota || nota.chave !== conferencia.chave) throw new Error('o XML do meudanfe não é desta nota')
+    // v0.54.5 (etapa 4, D4): o PDF do meudanfe (texto) vai junto, para o cadastro usar quando o PDF do SEI for só imagem.
+    nota.pdfBase64 = await baixarPdfMeudanfe(codigo)
     terminarPortal({ portal: nota })
   } catch (erro) {
     // a aba ainda carrega (sem a variável) ou a busca não terminou: segue sondando; erro de verdade é anotado
