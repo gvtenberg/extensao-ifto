@@ -5,6 +5,7 @@
 // Só lê o GitHub (gh issue list). Uso:
 //   node scripts/inventario-testes.js            totais por situação e por etapa
 //   node scripts/inventario-testes.js lista [situação|etapa]   uma linha por teste: número, situação, etapa, título
+//   node scripts/inventario-testes.js lista fraco   os testes marcados "fraco" no mapa (confere menos que o cartão)
 //   node scripts/inventario-testes.js md         reescreve as tabelas de docs/testes-automaticos.md
 //   node scripts/inventario-testes.js texto T12 T30 …   o que fazer (F) e o que deve acontecer (E) de cada teste
 'use strict'
@@ -80,12 +81,12 @@ const feitos = automatizados()
 const todos = testes().map(t => {
   const m = mapa.testes[t.n] || {}
   const situacao = feitos.has(t.n) ? 'automático' : (m.situacao || 'a automatizar')
-  return { ...t, situacao, etapa: m.etapa || '', motivo: m.motivo || (feitos.get(t.n) || '') }
+  return { ...t, situacao, fraco: m.fraco || '', etapa: m.etapa || '', motivo: m.motivo || (feitos.get(t.n) || '') }
 })
 
 const contar = (lista, chave) => lista.reduce((o, t) => { o[t[chave] || '-'] = (o[t[chave] || '-'] || 0) + 1; return o }, {})
 if (modo === 'lista') {
-  for (const t of todos.filter(t => !filtro || t.situacao === filtro || String(t.etapa) === filtro)) console.log([t.n, t.situacao, t.etapa, t.cartao, t.titulo + (t.motivo ? ' — ' + t.motivo : '')].join('\t'))
+  for (const t of todos.filter(t => !filtro || (filtro === 'fraco' ? t.fraco : t.situacao === filtro) || String(t.etapa) === filtro)) console.log([t.n, t.situacao, t.etapa, t.cartao, t.titulo + (t.motivo ? ' — ' + t.motivo : '') + (t.fraco ? ' [FRACO: ' + t.fraco + ']' : '')].join('\t'))
 } else if (modo === 'md') {
   const arq = path.join(raiz, 'docs', 'testes-automaticos.md')
   const texto = fs.readFileSync(arq, 'utf8')
@@ -97,5 +98,6 @@ if (modo === 'lista') {
 } else {
   console.log('Testes: ' + todos.length)
   console.log('Por situação: ' + JSON.stringify(contar(todos, 'situacao')))
+  console.log('Fracos (automático que confere menos que o cartão): ' + todos.filter(t => t.fraco).length + '  (lista fraco)')
   console.log('A automatizar por etapa: ' + JSON.stringify(contar(todos.filter(t => t.situacao === 'a automatizar'), 'etapa')))
 }

@@ -6,7 +6,7 @@ State after the round that wrote about 120 new browser tests (7 + 4 agents, bran
 
 ## Status
 
-- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **22 still to automate** (T313, T372, T393, T468 done on 07/12/2026) (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, T442 was flaky under load (fixed 07/12/2026, 6 of 6 runs pass under load), 1 skipped (T392, missing file).
+- 547 tests (inventory of 08/12/2026, `node scripts/inventario-testes.js`): **458 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **26 still to automate**; 26 automated ones are marked "fraco" in the map (`lista fraco`: the test checks less than the card). Done on 08/12/2026: T552, T553, T554 (part of the T427 test), T559, T561 (new `portal-no-sei.navegador.js`). Still open of the critical ones: T555, T346. (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, T442 was flaky under load (fixed 07/12/2026, 6 of 6 runs pass under load), 1 skipped (T392, missing file).
 - Suite: `npm test` 539 pass; `npm run testar-navegador` 355 pass, 0 fail, 0 todo, 1 skipped (T392) (v0.53.1).
 
 ## Possible extension bugs (fixed in v0.53.1, spec `feitas/testes-todo-corrigir`)

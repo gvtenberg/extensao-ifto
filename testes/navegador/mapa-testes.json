@@ -1,5 +1,5 @@
 {
-"_leia": "Spec testes-no-navegador. Por teste: etapa (3 árvore e processo, 4 editor, 5 listas e janelas, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU); situacao: manual (motivo), \"não programado\" ou pergunta. Sem situacao = a automatizar; com teste em testes/navegador/ = automático. arquivos = páginas e PDFs salvos que o teste usa (node scripts/arquivos-dos-testes.js --gravar); outroArquivo = por que o teste não usa o arquivo do cartão.",
+"_leia": "Spec testes-no-navegador. Por teste: etapa (3 árvore e processo, 4 editor, 5 listas e janelas, 6 Contratos.gov.br/IC, 7 SICAF, Simples, Compras, TCU); situacao: manual (motivo), \"não programado\" ou pergunta. Sem situacao = a automatizar; com teste em testes/navegador/ = automático. arquivos = páginas e PDFs salvos que o teste usa (node scripts/arquivos-dos-testes.js --gravar); outroArquivo = por que o teste não usa o arquivo do cartão. fraco = texto curto: o teste automático existe mas confere menos que o cartão (node scripts/inventario-testes.js lista fraco).",
 "testes": {
 "P1": {
 "situacao": "pergunta",
@@ -1426,7 +1426,8 @@
 },
 "T354": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"],
+"fraco": "só a UASG"
 },
 "T355": {
 "etapa": 6,
@@ -1460,7 +1461,8 @@
 },
 "T362": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"],
+"fraco": "só sessão expirada"
 },
 "T363": {
 "etapa": 6,
@@ -1472,7 +1474,8 @@
 },
 "T365": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"]
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"],
+"fraco": "só a primeira metade"
 },
 "T366": {
 "etapa": 6,
@@ -1505,7 +1508,8 @@
 },
 "T373": {
 "etapa": 6,
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"],
+"fraco": "só o lado do SEI"
 },
 "T374": {
 "etapa": 3,
@@ -1554,7 +1558,8 @@
 },
 "T386": {
 "etapa": 7,
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/pagina-sei-adicionar-edital-gabinete.html"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023277_2026-90.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/formulario-documento.html","paginas-sei/pagina-sei-adicionar-edital-gabinete.html"],
+"fraco": "itens a e b com documento externo não codificados"
 },
 "T387": {
 "etapa": 6,
@@ -1621,11 +1626,13 @@
 },
 "T403": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"],
+"fraco": "não testa a busca no site"
 },
 "T404": {
 "etapa": 7,
-"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/Nota-HM-3626.pdf","paginas-sei/ateste-nota-HM-3384848.html","simples-nacional/exemplo-ConsultaOptantes_14159957000190_2026-11-13.pdf","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html"]
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/Nota-HM-3626.pdf","paginas-sei/ateste-nota-HM-3384848.html","simples-nacional/exemplo-ConsultaOptantes_14159957000190_2026-11-13.pdf","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html"],
+"fraco": "falta a checagem de optante_simples"
 },
 "T405": {
 "etapa": 6,
@@ -1702,11 +1709,13 @@
 },
 "T420": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"],
+"fraco": "PDF substituto"
 },
 "T421": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"],
+"fraco": "parte do cartão"
 },
 "T422": {
 "etapa": 6,
@@ -1714,7 +1723,8 @@
 },
 "T423": {
 "etapa": 5,
-"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"],
+"fraco": "o site preenche quantidade, valor e país com scripts que a página salva não tem"
 },
 "T424": {
 "etapa": 6,
@@ -1738,11 +1748,13 @@
 },
 "T430": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-sei/ateste-sei-3388446.html","notas-fiscais/Nota_Fiscal_Qualividros-img.pdf"],
+"fraco": "não testa a busca no site; PDF substituto"
 },
 "T431": {
 "etapa": 6,
-"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","paginas-sei/SEI - 23236.021491_2026-10.html","paginas-sei/ateste-3400587.html","notas-fiscais/NOTA_1-SEI-3400582.pdf"]
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","paginas-sei/SEI - 23236.021491_2026-10.html","paginas-sei/ateste-3400587.html","notas-fiscais/NOTA_1-SEI-3400582.pdf"],
+"fraco": "falta a parte do erro do Simples"
 },
 "T432": {
 "etapa": 6,
@@ -1755,7 +1767,8 @@
 "T434": {
 "etapa": 7,
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"],
-"outroArquivo": "o teste monta uma cópia do processo das duas faturas com o Sicaf e a Consulta TCU depois do ateste, para trocar o nome da empresa; trocar pelo arquivo salvo 23236.021489/2026-32 quando o teste ler a pasta I carregada"
+"outroArquivo": "o teste monta uma cópia do processo das duas faturas com o Sicaf e a Consulta TCU depois do ateste, para trocar o nome da empresa; trocar pelo arquivo salvo 23236.021489/2026-32 quando o teste ler a pasta I carregada",
+"fraco": "cópia do processo de duas faturas"
 },
 "T435": {
 "etapa": 5,
@@ -1881,7 +1894,8 @@
 },
 "T464": {
 "etapa": 6,
-"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf"],
+"fraco": "última linha precisa da página Visualizar do novo Instrumento"
 },
 "T465": {
 "etapa": 5,
@@ -1946,13 +1960,15 @@
 "arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","notas-fiscais/nota-965.pdf","notas-fiscais/CAMPUS_PALMAS__8_.pdf"]
 },
 "T511": {
-"arquivos": ["paginas-sei/SEI - 23236.024751_2023-58.html","paginas-sei/ateste-3403068.html","notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.024751_2023-58.html","paginas-sei/ateste-3403068.html","notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf"],
+"fraco": "ateste temporário"
 },
 "T512": {
 "arquivos": ["paginas-sei/SEI - 23236.012593_2024-74.html","notas-fiscais/fatura-energia-008.979.801.pdf"]
 },
 "T513": {
-"arquivos": ["paginas-sei/SEI - 23236.010555_2024-87.html","notas-fiscais/boleto-ciee.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.010555_2024-87.html","notas-fiscais/boleto-ciee.pdf"],
+"fraco": "boleto renomeado para Fatura"
 },
 "T514": {
 "arquivos": ["paginas-sei/SEI - 23236.003685_2025-44.html","notas-fiscais/5971_IF_PALMAS_TO.pdf"]
@@ -2042,19 +2058,24 @@
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
 },
 "T529": {
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"],
+"fraco": "PDF sintético"
 },
 "T535": {
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","notas-fiscais/Nota-2195.pdf","notas-fiscais/Nota-2190.pdf","paginas-sei/ateste-sei-3388446.html","notas-fiscais/2026NE167.pdf","notas-fiscais/2026NE171.pdf","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","notas-fiscais/Nota-2195.pdf","notas-fiscais/Nota-2190.pdf","paginas-sei/ateste-sei-3388446.html","notas-fiscais/2026NE167.pdf","notas-fiscais/2026NE171.pdf","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"],
+"fraco": "PDF sintético (já há teste com a nota real)"
 },
 "T537": {
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"],
+"fraco": "parte do cartão"
 },
 "T530": {
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"],
+"fraco": "PDF sintético"
 },
 "T539": {
-"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"],
+"fraco": "parte do cartão"
 },
 "T471": {
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
@@ -2066,25 +2087,45 @@
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
 },
 "T525": {
-"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files","paginas-sei/Edital-3399512-formatacao-agu.html"]
+"arquivos": ["paginas-sei/Tela-edicao-documento-SEI.html","paginas-sei/Despacho-3392797-editor_files","paginas-sei/Edital-3399512-formatacao-agu.html"],
+"fraco": "salvamento automático não roda no editor falso"
 },
 "T540": {
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","notas-fiscais/Fatura_2094.pdf"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","notas-fiscais/Fatura_2094.pdf"],
+"fraco": "parte do cartão"
 },
 "T526": {
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"]
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"],
+"fraco": "parte do cartão"
 },
 "T524": {
-"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"]
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html"],
+"fraco": "parte do cartão"
 },
 "T473": {
 "arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html"]
 },
 "T469": {
-"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
+"arquivos": ["paginas-sei/SEI - 23236.021489_2026-32.html","paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html","notas-fiscais/NOTA_12.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"],
+"fraco": "falta a janela Cadastro preenchido"
 },
 "T542": {
 "arquivos": []
+},
+"T559": {
+"arquivos": ["paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","paginas-sei/3398441.html","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html","paginas-sei/Portal da Nota Fiscal Eletronica-nota-cancelada-somente-html.html"]
+},
+"T561": {
+"arquivos": ["paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","paginas-sei/3398441.html","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html","paginas-sei/Portal da Nota Fiscal Eletronica-nota-cancelada-somente-html.html"]
+},
+"T554": {
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"]
+},
+"T552": {
+"arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","paginas-sei/ateste-3403068.html","notas-fiscais/nota-965.pdf"]
+},
+"T553": {
+"arquivos": ["paginas-sei/SEI - 23236.010366_2024-12.html","paginas-sei/ateste-3403068.html","notas-fiscais/nota-965.pdf"]
 }
 }
 }
