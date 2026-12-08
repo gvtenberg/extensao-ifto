@@ -1,0 +1,56 @@
+// Spec testes-fracos-corrigir: janela do CNPJ no processo 23236.021489/2026-32 (T463, T465).
+const test = require('node:test')
+const assert = require('node:assert')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola, fingirPermissao, esperarJanela } = require('./ajudantes.js')
+const { P7600, ATESTE_7600, NOTA_12, corpoDaJanela, cnpjDoAteste7600, copiaDoProcesso7600 } = require('./ic-7600.js')
+
+async function abrirJanelaDoCnpj (r) {
+  await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'sicaf,simples,tcu,ic' })
+  await fingirPermissao(r)
+  const copia = copiaDoProcesso7600('e7')
+  const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': NOTA_12, 'Ateste Fatura Materiais 3400591': ATESTE_7600 } })
+  await pag.waitForTimeout(3000)
+  await cnpjDoAteste7600(r)
+  assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
+  return { pag, copia }
+}
+
+const caixas = pag => pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); return [...h.shadowRoot.querySelectorAll('label')].map(l => l.textContent.replace(/\s+/g, ' ').trim()) })
+const comJanelaDoCnpj = async fazer => {
+  const r2 = await abrirNavegador()
+  let copia
+  try {
+    const j = await abrirJanelaDoCnpj(r2)
+    copia = j.copia
+    await fazer(r2, j.pag)
+  } finally { await r2.fechar(); if (copia) copia.apagar() }
+}
+const SKIP = { skip: faltam(P7600, ATESTE_7600, NOTA_12) }
+
+test('T463 – Janela do CNPJ: caixas dos documentos novos e a nota 7600 vai para o Anexo vazio 3400870 (processo 021489, ateste 3400591)', SKIP, async () => {
+  await comJanelaDoCnpj(async (r, pag) => {
+    const lista = await caixas(pag)
+    for (const nome of ['SICAF', 'Simples Nacional', 'Consulta TCU']) assert.ok(lista.includes(nome + ' (novo documento externo)'), nome + ' sem "(novo documento externo)": ' + lista.join(' | '))
+    assert.ok(lista.includes('Nota 7600 → vai para o Anexo vazio 3400870'), 'linha da nota 7600: ' + lista.join(' | '))
+    assert.ok(lista.includes('Instrumento de Cobrança'), 'caixa do Instrumento de Cobrança: ' + lista.join(' | '))
+    // v0.43.2: o aviso da conferência dos dígitos do CNPJ ficou só em "CNPJ conferido com a nota fiscal." (cartão desatualizado, spec cartoes-desatualizados).
+    assert.match(await corpoDaJanela(pag), /CNPJ conferido com a nota fiscal\./, 'sem a conferência com a nota')
+  })
+})
+
+test('T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal." e, com o CNPJ de outra empresa, o aviso vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."', SKIP, async () => {
+  await comJanelaDoCnpj(async (r, pag) => {
+    assert.match(await corpoDaJanela(pag), /CNPJ conferido com a nota fiscal\./, 'sem a conferência com a nota')
+    // Troca o número no campo da janela por um CNPJ válido de outra empresa.
+    await pag.evaluate(() => {
+      const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop()
+      const campo = h.shadowRoot.querySelector('input[type="text"]')
+      campo.value = '11.222.333/0001-81'
+      campo.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await pag.waitForTimeout(1500)
+    const corpo = await corpoDaJanela(pag)
+    assert.match(corpo, /CNPJ diferente do da nota fiscal \(06\.144\.922\/0001-59\)\./, comConsola(r, corpo))
+    assert.ok(!/CNPJ conferido com a nota fiscal/.test(corpo), 'ainda diz que conferiu: ' + corpo)
+  })
+})
