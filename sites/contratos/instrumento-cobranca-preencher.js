@@ -13,7 +13,7 @@
   if (!opcoes.instrumentoCobranca) { log('cadastro do contrato', id + ': não preencho, porque o Instrumento de Cobrança está desligado nas configurações.'); return }
   // v0.41.0: lista de pacotes (uma nota por aba); esta aba leva o do seu contrato e deixa os outros.
   const { icPreencher: guardados } = await navegador.storage.local.get('icPreencher')
-  const { pacote, resto } = regras.tirarPacote(guardados, id)
+  const { pacote } = regras.tirarPacote(guardados, id)
   // Aberta pela extensão há menos de 3 minutos, mas sem os dados da nota: diz o motivo (antes ficava em branco).
   const { icAbrindo } = await navegador.storage.local.get('icAbrindo')
   const abertaAgora = icAbrindo && String(icAbrindo.id) === String(id) && Date.now() - (icAbrindo.quando || 0) < 3 * 60 * 1000
@@ -150,7 +150,8 @@
     clearInterval(acordar)
     log(`preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
-  if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: resto })
+  // v0.54.6 (revisão): relê a lista (outra nota pode ter sido guardada durante o preenchimento) e tira só este pacote.
+  if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: regras.semPacote((await navegador.storage.local.get('icPreencher')).icPreencher, pacote) })
   if (!resposta || !resposta.ok) {
     mostrar('Não consegui preencher', [criar('p', { className: 'falta', textContent: 'Algo deu errado ao preencher o cadastro: ' + ((resposta && resposta.erro) || 'sem resposta') + '. Preencha à mão; nada foi salvo.' }), criar('p', { textContent: 'O processo, a nota e o valor estão no SEI.' })])
     log.erro('Preenchimento do Instrumento de Cobrança:', resposta)

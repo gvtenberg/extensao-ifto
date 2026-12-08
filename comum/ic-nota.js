@@ -252,6 +252,10 @@
   function optanteDaNota (texto) {
     const t = String(texto || '').replace(/\s+/g, ' ')
     if (/N[ÃA]O\s+optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Não'
+    // v0.54.6 (revisão): campo "Optante pelo Simples Nacional: Não" (ou "( ) Sim (X) Não") não é "Sim".
+    const campo = /optante\s+(?:do|pelo)\s+simples(?:\s+nacional)?\s*:\s*(sim|n[ãa]o)(?![a-zà-ú])/i.exec(t)
+    if (campo) return /^n/i.test(campo[1]) ? 'Não' : 'Sim'
+    if (/optante\s+(?:do|pelo)\s+simples(?:\s+nacional)?\s*:\s*[(\[]/i.test(t)) return null
     if (/optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Sim'
     const nacional = /Simples Nacional na Data de Compet[êe]ncia\s*:?\s*(N[ãa]o\s+Optante|Optante)/i.exec(t)
     if (nacional) return /^N/i.test(nacional[1]) ? 'Não' : 'Sim'

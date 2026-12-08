@@ -1602,3 +1602,7 @@ E: Não aparece janela da extensão e o console tem a linha "cadastro do contrat
 ### T576 – Diagnóstico dos bugs de 07/12: IC não preenchido e janela da unidade que não aparece (v0.54.6, não é de passar ou falhar)
 F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Repita o caso de 07/12: nota em imagem de material, empenho virado em contrato à mão no Compras.gov, "Abrir Contratos.gov.br" na nota e o clique que leva ao cadastro. Quando o cadastro abrir (preenchido ou não), clique no ícone da extensão > "Copiar diagnóstico" e cole o texto no chat.
 E: O texto copiado mostra, em ordem: a lista de contratos (UASG e unidade conferida), o recado ao SEI, os dados da nota preparados (PDF, valor, avisos), a abertura do cadastro e, na tela do cadastro, se havia dados guardados. Com esse texto o spec planeja a etapa 3.
+
+### T577 – Configurações abertas não desfazem o que o SEI gravou (v0.54.6)
+F: Abra as Configurações da extensão e deixe a página aberta. No editor de um documento do SEI, desligue "Todos os estilos em todos os documentos" nas Configurações, e então, no editor, clique em "Ligar de novo os estilos com ★". Volte à página de Configurações (sem recarregar) e mude qualquer outra opção, por exemplo uma caixa de "Conferir o documento".
+E: Recarregue as Configurações: "Todos os estilos em todos os documentos" continua ligada (a mudança de outra opção não a desligou).

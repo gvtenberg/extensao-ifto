@@ -1683,6 +1683,10 @@
 "situacao": "manual",
 "motivo": "diagnóstico do caso real de 07/12 (SEI, Compras.gov e cadastro juntos); o texto copiado vai ao spec"
 },
+"T577": {
+"etapa": 6,
+"arquivos": []
+},
 "T574": {
 "etapa": 6,
 "arquivos": ["paginas-contratos-ic-2026-12/contratos-empenho-empresa-incorporada-alteracao-cnpj.html"]

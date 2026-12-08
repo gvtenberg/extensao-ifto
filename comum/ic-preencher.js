@@ -41,6 +41,10 @@
     const outros = listaDePacotes(guardados, agora).filter(item => item.contratoId !== pacote.contratoId)
     return [...outros, pacote]
   }
+  // v0.54.6 (revisão): a lista guardada agora, sem o pacote já usado (a lida na abertura da tela ficava velha durante o preenchimento).
+  function semPacote (guardados, pacote, agora = Date.now()) {
+    return listaDePacotes(guardados, agora).filter(item => !(pacote && item.contratoId === pacote.contratoId && item.quando === pacote.quando))
+  }
   // O pacote da tela de cadastro aberta (o mais antigo daquele contrato) e o que sobra para as outras abas.
   function tirarPacote (guardados, id, agora = Date.now()) {
     const lista = listaDePacotes(guardados, agora)
@@ -331,7 +335,7 @@
     return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
   }
 
-  const api = { ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
+  const api = { semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPreencher: api })
 })(globalThis)

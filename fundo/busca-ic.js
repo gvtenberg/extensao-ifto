@@ -60,6 +60,7 @@ async function icSalvoNaLista (recado, aba) {
     try { resposta = await navegador.tabs.sendMessage(abaSei.id, { tipo: 'icSalvo', processo: espera.processo, contratoId: espera.contratoId, numero: espera.numero, ic: achado }, { frameId: 0 }) } catch (erro) { /* aba sem a extensão */ }
     if (resposta && resposta.recebido) {
       await tirarEsperaIc(aba.id)
+      await navegador.storage.local.remove('icSubmetido') // v0.54.6 (revisão): salvou; sem isto a próxima nota do contrato mostrava "Não salvei"
       await trazerAbaParaFrente(abaSei.id)
       return { levado: true }
     }

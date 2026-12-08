@@ -727,3 +727,23 @@ test('T273 – Lista de assinaturas: botões de sempre para assinar, ciência, i
     }
   } finally { await r.fechar() }
 })
+
+// v0.54.6 (revisão de código): a página aberta não desfaz o que outra aba gravou nas configurações.
+test('T577 – Configurações abertas: o que o SEI grava com a página aberta (ex.: "Todos os estilos") não é desfeito ao mudar outra opção', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirDaExtensao(r, 'configuracoes/index.html')
+    const antes = await r.fundo.evaluate(async () => (await chrome.storage.local.get('configuracoes')).configuracoes || {})
+    const outro = !antes.todosOsEstilos
+    // Outra aba (o editor do SEI) grava uma opção com a página aberta.
+    await r.fundo.evaluate(async valor => { const { configuracoes } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...(configuracoes || {}), todosOsEstilos: valor } }) }, outro)
+    await pagina.waitForTimeout(300)
+    await pagina.click('nav a[href="#documentos"]')
+    const antesDaCaixa = await marcada(pagina, 'conferirData')
+    await pagina.click('label:has(#conferirData), #conferirData')
+    await pagina.waitForTimeout(500)
+    const guardado = await lerGuardado(r, 'configuracoes')
+    assert.equal(guardado.conferirData, !antesDaCaixa, 'a opção mudada nesta página não ficou guardada')
+    assert.equal(guardado.todosOsEstilos, outro, 'a página desfez o que a outra aba gravou')
+  } finally { await r.fechar() }
+})

@@ -728,6 +728,9 @@ test('sicaf: valor diferente mostra o do ateste e o da nota, com a diferença', 
   const ateste = { empresa: '', cnpj: '38292523000121', notas: ['965'], seis: [], empenhos: [], valores: ['334,12'] }
   const aviso = sicaf.conferirNota(texto, ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(aviso.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).')
+  // v0.54.6 (revisão): "20,0500" (preço unitário) não vira o valor "20,05" do ateste.
+  const unitario = sicaf.conferirNota('NOTA FISCAL Nº 965 38.292.523/0001-21 preço unitário 20,0500 VALOR TOTAL NF 344,12', { ...ateste, valores: ['20,05'] }).avisos.find(item => /^Valor diferente/.test(item.texto))
+  assert.ok(unitario, 'o valor do ateste não pode ser achado dentro de 20,0500')
   const semTotal = sicaf.conferirNota(texto.replace(/TOTAL A PAGAR|VALOR TOTAL NF/g, 'X'), ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não encontrei o valor total.')
 })

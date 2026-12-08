@@ -2,6 +2,16 @@
 (async function () {
   const { lerConfiguracoes, gravarConfiguracoes } = globalThis.ExtensaoIFTO.configuracoes
   const configuracoes = await lerConfiguracoes()
+  // v0.54.6 (revisão): grava só o que ESTA página mudou, sobre o que está guardado agora; antes gravava a cópia inteira
+  // lida na abertura e desfazia o que o SEI ou outra aba tinha gravado com esta página aberta (ex.: "Ligar de novo os estilos").
+  let base = JSON.parse(JSON.stringify(configuracoes))
+  async function gravar () {
+    const instantaneo = JSON.parse(JSON.stringify(configuracoes))
+    const guardado = await lerConfiguracoes()
+    for (const chave of Object.keys(instantaneo)) if (JSON.stringify(instantaneo[chave]) !== JSON.stringify(base[chave])) guardado[chave] = instantaneo[chave]
+    await gravarConfiguracoes(guardado)
+    base = instantaneo
+  }
   const aviso = document.getElementById('gravado')
 
   // v0.28.0 (spec aviso-versao-sei, D2): SEI numa versão não testada: estado e botão para desativar ou ativar
@@ -59,7 +69,7 @@
       return unidade
     })
     configuracoes.unidades = limparUnidades(unidades)
-    await gravarConfiguracoes(configuracoes)
+    await gravar()
     mostrarAviso()
   }
   function mostrarUnidade (unidade) {
@@ -89,7 +99,7 @@
     escolha.addEventListener('change', async () => {
       if (!escolha.checked) return
       configuracoes[escolha.name] = escolha.value
-      await gravarConfiguracoes(configuracoes)
+      await gravar()
       mostrarAviso()
     })
   }
@@ -154,7 +164,7 @@
     await anotarAcessoProprio(navegador, 'govBr', ligar)
     caixaSerpro.checked = ligar
     configuracoes.entrarComSerproId = ligar
-    await gravarConfiguracoes(configuracoes)
+    await gravar()
     mostrarAviso()
   })
 
@@ -196,13 +206,13 @@
       // D5: marcar o Instrumento de Cobrança aqui liga também a função dele.
       if (caixa.dataset.documentoCnpj === 'ic' && caixa.checked && !configuracoes.instrumentoCobranca) caixa.checked = await ligarIc(true)
       gravarDocumentosCnpj()
-      await gravarConfiguracoes(configuracoes)
+      await gravar()
       mostrarAviso()
     })
   }
   caixaIc.addEventListener('change', async () => {
     await ligarIc(caixaIc.checked)
-    await gravarConfiguracoes(configuracoes)
+    await gravar()
     mostrarAviso()
   })
 
@@ -210,7 +220,7 @@
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked
-      await gravarConfiguracoes(configuracoes)
+      await gravar()
       mostrarAviso()
     })
   }
@@ -232,7 +242,7 @@
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
       configuracoes[chave] = listas[chave] ? listas[chave][1](campo.value) : campo.value.trim()
-      await gravarConfiguracoes(configuracoes)
+      await gravar()
       mostrarAviso()
     })
   }

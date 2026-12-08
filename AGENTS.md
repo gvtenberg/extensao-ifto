@@ -49,7 +49,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Tests
 
 - Manual tests: `TESTES-PENDENTES.md` (Portuguese), source of the GitHub cards; format and cards in `docs/testes.md` (read before writing or reading tests). New number at the end, never reused; never delete a test without "Passou" on the card.
-- **Browser test = the card's file** (06/12/2026): uses the saved file of its card's `F:` line (`arquivos` in `testes/navegador/mapa-testes.json`, else `outroArquivo`). **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (07/12/2026, angry); when asking, say the exact name, format and SEI number.
+- **Browser test = the card's file** (06/12/2026): uses the saved file of its card's `F:` line (`arquivos` in `testes/navegador/mapa-testes.json`, else `outroArquivo`). **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (07/12/2026); when asking, say the exact name, format and SEI number.
 - A test that reads `ferramentas-de-teste/` skips when it does not exist (not in git): `{ skip: !fs.existsSync(…) && 'sem ferramentas-de-teste/' }`.
 - **New SEI feature = browser test first** (05/12/2026): write it in `testes/navegador/`, then the manual card. At every stage run `npm test` and `npm run conferir`; stop earlier only for a **critical** test. **Never test with screenshots** without the user's request. Full rules: `docs/testes.md`.
 

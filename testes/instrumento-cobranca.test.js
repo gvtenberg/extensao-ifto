@@ -435,6 +435,10 @@ test('instrumento de cobrança (4a): optante pelo Simples: Consulta primeiro, de
   assert.equal(ic.optanteDaNota('Optante do Simples Nacional.Trib. aprox. R$ 1.043,44'), 'Sim')
   assert.equal(ic.optanteDaNota('DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL'), 'Sim')
   assert.equal(ic.optanteDaNota('Simples Nacional na Data de Competência Não Optante'), 'Não')
+  // v0.54.6 (revisão): o campo com a resposta ao lado vale a resposta.
+  assert.equal(ic.optanteDaNota('Optante pelo Simples Nacional: Não'), 'Não')
+  assert.equal(ic.optanteDaNota('Optante pelo Simples Nacional : Sim'), 'Sim')
+  assert.equal(ic.optanteDaNota('Optante do Simples: ( ) Sim (X) Não'), null, 'caixas de marcar: não dá para saber')
   assert.deepEqual(ic.optanteDoPagamento(nao, 'Optante do Simples Nacional'), { valor: 'Não', origem: 'consulta' })
   assert.deepEqual(ic.optanteDoPagamento('', 'Optante do Simples Nacional'), { valor: 'Sim', origem: 'nota' })
   assert.deepEqual(ic.optanteDoPagamento('', NFSE_PALMAS), { valor: 'Não', origem: 'nenhuma' })
@@ -545,6 +549,10 @@ test('instrumento de cobrança (4b): vários pacotes guardados, um por nota; cad
   assert.equal(pacote, dois)
   assert.deepEqual(resto, [um])
   assert.equal(ic.tirarPacote(resto, '2', agora).pacote, null)
+  // v0.54.6 (revisão): a lista é lida de novo no fim do preenchimento e só o pacote usado sai; o que foi guardado no meio fica.
+  const durante = ic.juntarPacote(lista, ic.montarPacote({ processo: '23236.010039/2022-91', contratoId: '3', nota: nota('30'), agora: agora + 5 }), agora)
+  assert.deepEqual(ic.semPacote(durante, dois, agora).map(item => item.contratoId), ['1', '3'])
+  assert.equal(ic.semPacote(durante, null, agora).length, 3)
 })
 
 // v0.41.0 (correção): pedaços reais da Fatura Agrupada da Saneatins como o pdf.js entrega (fora de ordem no texto).
@@ -625,7 +633,7 @@ test('cnpjPendente só vale por 10 minutos e a lista de recados a apagar cobre o
   const clique = { processo: '23236.010039/2022-91', cnpj: '13019295000270', quando: 1000 }
   assert.equal(ic.cnpjPendente(clique, 1000 + 5 * 60 * 1000), '13019295000270')
   assert.equal(ic.cnpjPendente(clique, 1000 + ic.VALIDADE_BUSCA_CNPJ_MS + 1), '', 'depois de 10 minutos não procura mais')
-  for (const chave of ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']) assert.ok(ic.CHAVES_PENDENTES_IC.includes(chave), chave)
+  for (const chave of ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar', 'icSubmetido']) assert.ok(ic.CHAVES_PENDENTES_IC.includes(chave), chave)
 })
 
 // v0.45.0 (etapas 4d1–4d3, F15, F22–F25): nota de material e contrato do tipo Empenho
