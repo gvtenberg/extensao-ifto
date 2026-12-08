@@ -178,7 +178,7 @@ function escreverAteste (cnpj, numero, sei, valor) {
   fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
   return nome
 }
-test('T398 – Nota com 2 produtos: a aba Itens tem 2 linhas (2859 × 20,05 e 7210 × 12,05, País "Não se aplica"), soma R$ 144.203,45; janela com "Item: 2 linha(s)" e o aviso do valor unitário menor; nada é salvo', { skip: faltam(P7600, ATESTE_7600, 'notas-fiscais/DANFE_16_10_A_15_11.pdf', CADASTRO) }, async () => {
+test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do DANFE" com as contas): a aba Itens tem 2 linhas (2859 × 20,05 e 7210 × 12,05, País "Não se aplica"), soma R$ 144.203,45; janela com "Item: 2 linha(s)" e o aviso do valor unitário menor; nada é salvo', { skip: faltam(P7600, ATESTE_7600, 'notas-fiscais/DANFE_16_10_A_15_11.pdf', CADASTRO) }, async () => {
   // O processo 021489 (de contrato) serve de base: a nota dele é trocada pelo DANFE de 2 produtos e o ateste (escrito só durante o teste) combina com ele.
   const copia = copiarProcesso(P7600, 'e4-' + process.pid, [...SEM_ANEXO_E_FOLHA, [/000\.007\.600/g, '000.001.301']])
   const ateste = escreverAteste('34.779.102/0001-79', '1.301', '3679154', 'R$ 144.203,45')
@@ -192,6 +192,7 @@ test('T398 – Nota com 2 produtos: a aba Itens tem 2 linhas (2859 × 20,05 e 72
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
     const v = await valores(aba)
     const linha = n => ['valorunitario_faturado', 'quantidade_faturado', 'valortotal_faturado', 'paisfabricacao_id'].map(c => v[`contratofaturasitem[${n}][${c}]`])
+    assert.ok(r.consola.some(l => /nota de material \S+: 2 produto\(s\) lido\(s\) do DANFE – 2\.859,00 × 20,05 = 57\.322,95; 7\.210,00 × 12,05 = 86\.880,50; contrato comum/.test(l)), comConsola(r, 'linha dos 2 produtos lidos do DANFE (T397)'))
     assert.deepEqual(linha(0), ['20,05', '2859', '57.322,95', 'Não se aplica'])
     assert.deepEqual(linha(1), ['12,05', '7210', '86.880,50', 'Não se aplica'])
     assert.equal(v['contratofaturasitem[2][valortotal_faturado]'], undefined, 'mais de 2 linhas')
@@ -294,6 +295,12 @@ test('T387 – Nota de material com contrato do tipo Empenho: o aviso fala do em
     assert.ok(f, comConsola(r, 'o cadastro não foi preenchido'))
     assert.equal(await lista.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="salvar-contrato"]'))), false, 'apareceu "Salvar este contrato?"')
     assert.match(f.texto, /Cadastro preenchido \(não salvo\)/, f.texto)
+    // T399 (a): contrato do tipo Empenho fica com uma linha só, quantidade 1 e o valor da nota, como antes.
+    const v = await valores(lista)
+    assert.equal(v['contratofaturasitem[0][quantidade_faturado]'], '1.00000000000000000', 'quantidade')
+    assert.equal(v['contratofaturasitem[0][valortotal_faturado]'], '42.705,02', 'valor da linha')
+    assert.equal(v['contratofaturasitem[1][valortotal_faturado]'], undefined, 'mais de uma linha')
+    assert.ok(r.consola.some(l => /nota de material 3626: 0 produto\(s\) lido\(s\) do DANFE; contrato do tipo Empenho \(uma linha, como antes\)/.test(l)), comConsola(r, 'linha do contrato do tipo Empenho'))
     assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
   } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
 })
