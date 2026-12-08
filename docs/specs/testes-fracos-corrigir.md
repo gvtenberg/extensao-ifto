@@ -53,7 +53,7 @@ Each: `npm test`, only the changed browser tests, commit locally.
 - [~] Stage 4 (done in v0.53.1 and 07/12/2026; the rest waits for files, see `testes-automaticos-pendencias.md`) – Weak tests: signing, lists, windows (T63 first: critical).
 - [~] Stage 5 (partly: T352, T355, T364, T366, T397, T399 a; the rest waits for files or card fixes) – Weak tests: Instrumento de Cobrança.
 - [~] Stage 6 (not done: needs the saved files listed in the pendências file) – Weak tests: diagnostic and others; fake scenarios → real files; T472/T473 card note.
-- [ ] Stage 7 – Whole `npm run testar-navegador` and `npm test`; update numbers in `testes-automaticos-pendencias.md` and `testes-automaticos.md`.
+- [x] Stage 7 (07/12/2026: 377 passed, 1 failed T442 flaky under load, 1 skipped T392; 448 automated) – Whole `npm run testar-navegador` and `npm test`; update numbers in `testes-automaticos-pendencias.md` and `testes-automaticos.md`.
 
 ## 7. Manual tests
 

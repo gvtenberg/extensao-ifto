@@ -6,7 +6,7 @@ State after the round that wrote about 120 new browser tests (7 + 4 agents, bran
 
 ## Status
 
-- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **27 still to automate** (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0).
+- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **27 still to automate** (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, 1 failed (T442, flaky under load, passes alone), 1 skipped (T392, missing file).
 - Suite: `npm test` 539 pass; `npm run testar-navegador` 355 pass, 0 fail, 0 todo, 1 skipped (T392) (v0.53.1).
 
 ## Possible extension bugs (fixed in v0.53.1, spec `feitas/testes-todo-corrigir`)
