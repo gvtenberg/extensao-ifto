@@ -142,7 +142,8 @@ async function responder (rota, r) {
 // arquivos: { 'nome na árvore': 'notas-fiscais/x.pdf' }: o PDF (ou a página HTML salva, como o ateste) que o SEI
 // devolveria para esse documento.
 function idsNaArvore (rel, nome) {
-  for (const q of [rel, ...quadrosSoltos(rel)]) {
+  // A cópia "-aberto" (processoAberto) usa os quadros da pasta _files do processo original.
+  for (const q of [rel, ...quadrosSoltos(rel.replace(/-aberto(\.html?)$/i, '$1'))]) {
     const html = fs.readFileSync(path.join(SALVOS, q), 'latin1')
     for (const m of html.matchAll(/Nos\[(\d+)\]\s*=\s*new infraArvoreNo\(([^;]*)\);/g)) {
       if (!m[2].includes(nome)) continue

@@ -111,3 +111,16 @@ test('T515 – Notas Volus (Serviços e Produtos): valor lido R$ 4.598,49 (Produ
   assert.equal(valorDoResumo(produtos.texto), 'R$ 6.663,50', produtos.texto)
   assert.match(produtos.texto, /Confira o valor: a nota tem R\$ 11\.261,99\./, produtos.texto)
 })
+
+// T355 (valores da fatura): a janela diz o que leu da fatura de água 28942859 (SANEATINS, processo 012601).
+const P355 = 'SEI - 23236.012601_2024-82'
+test('T355 – Fatura de água 28942859: "O que li da nota" traz Tipo Fatura, número 28942859, emissão 26/11/2026, referência 11/2026 e valor R$ 29.430,00', { skip: faltam(pasta + P355 + '.html', 'notas-fiscais/fatura-agua-28942859.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: P355, processo: '23236.012601/2024-82', arquivos: { 'Fatura nº 28942859': 'notas-fiscais/fatura-agua-28942859.pdf' }, nota: '28942859' })
+  assert.match(texto, /Tipo: Fatura Emissão: 26\/11\/2026 Número: 28942859 Mês de referência: 11\/2026 Valor: R\$ 29\.430,00/, texto)
+})
+
+// T352 (NF-e): o resumo da NF-e (DANFE) traz Série e Chave sem espaços (processo 021489, nota 7600).
+test('T352 – NF-e (DANFE 7600): "O que li da nota" traz Tipo Nota Fiscal Eletrônica, Número, Série e Chave de 44 números sem espaços', { skip: faltam(pasta + 'SEI - 23236.021489_2026-32.html', 'notas-fiscais/NOTA_12.pdf') }, async () => {
+  const { texto } = await resumoDaNota({ arquivo: 'SEI - 23236.021489_2026-32', processo: '23236.021489/2026-32', arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': 'notas-fiscais/NOTA_12.pdf' }, nota: '7600' })
+  assert.match(texto, /Tipo: Nota Fiscal Eletrônica Emissão: 26\/11\/2026 Número: 7600 Série: 1 Chave: 17261106144922000159550010000076001000076011 Mês de referência: 11\/2026 Valor: R\$ 15\.974,15/, texto)
+})
