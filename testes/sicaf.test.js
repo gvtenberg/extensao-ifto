@@ -865,7 +865,7 @@ test('processo de contrato: só "Gestão de Contrato: Processo de Pagamento" (v0
 
 // v0.43.2 (usuário, 05/12/2026): página salva real; o Anexo traz o nome da nota ("AGRIC. FAMILIAR DO") e o ateste outro.
 test('processo 23236.021490/2026-67: Anexo vazio com o nome da nota, não o do ateste', () => {
-  const caminho = path.join(PASTA, 'paginas-sei/SEI - 23236.021490_2026-67_files/controlador_data/controlador_002_uEWh.html')
+  const caminho = path.join(PASTA, 'paginas-sei/SEI - 23236.021490_2026-67_files/controlador_data/controlador_002_i5oA.html')
   if (!fs.existsSync(caminho)) return
   const { documentos } = lerArvore(fs.readFileSync(caminho, 'latin1'))
   const ateste = documentos.find(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')

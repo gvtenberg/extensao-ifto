@@ -10,7 +10,7 @@ const assert = require('node:assert')
 // dele). Sem elas a extensão não põe scripts nas abas do SICAF e do Simples: a cópia da extensão deste processo já vem
 // com os sites e "downloads" liberados.
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, responderAcao } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
@@ -162,7 +162,7 @@ test('T82 – "Sempre ligada": "Incluir SICAF" na barra, CNPJ digitado e só o S
     const pag = await abrirSei(r, DUAS_FATURAS, { arquivos: ARQUIVOS_FATURAS })
     const { achado, lista } = await esperarBotao(pag, /^Incluir SICAF$/)
     assert.ok(achado, 'barra: ' + lista.join(', '))
-    assert.ok(!lista.some(b => /– Buscar$/.test(b)), 'aviso de notas na barra: ' + lista.join(', '))
+    // O aviso das notas ("– Buscar") também aparece na CGOC com "Sempre ligada" e chega quando a leitura termina (com o computador ocupado, antes de o teste olhar): o cartão dizia "sem aviso" e foi corrigido; aqui só vale o "Incluir SICAF".
     await clicarNaBarra(pag, /^Incluir SICAF$/)
     assert.ok((await esperarJanela(pag, /CNPJ da empresa/, 10000)).janela, comConsola(r, 'janela do CNPJ'))
     await pag.evaluate(cnpj => {
@@ -232,6 +232,35 @@ test('T390 – Janela da Folha de Encaminhamento: nota (número, empresa em mai�
       await esperarJanela(pag, /Nota \d+/, 40000)
     }
   } finally { await r.fechar() }
+})
+
+test('T393 – Fechar a janela da duplicação (× ou Cancelar) para o fluxo: a tarefa guardada some, nada é criado nem preenchido e o console não mostra "cópia achada no editor"', { skip: FALTAM_FOLHA }, async () => {
+  const lerTarefa = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('folhaPendente')).folhaPendente || null) // eslint-disable-line no-undef
+  for (const como of ['×', 'Cancelar']) {
+    const r = await abrirNavegador()
+    try {
+      await seiFalso(r)
+      // O SEI demora para abrir o formulário da cópia: dá tempo de fechar a janela da duplicação antes.
+      await responderAcao(r, 'documento_escolher_tipo', async () => { await new Promise(resolve => setTimeout(resolve, 6000)); return '<!DOCTYPE html><html><body></body></html>' })
+      const pag = await abrirFolha(r)
+      const folha = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
+      assert.ok(folha, comConsola(r, 'janela da Folha'))
+      // Este processo não tem Folha: a pessoa digita o número SEI de uma Folha de outro processo, que serve de modelo.
+      await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const c = h.shadowRoot.querySelector('input[placeholder^="Número SEI da Folha"]'); c.value = '3376780'; c.dispatchEvent(new Event('input', { bubbles: true })) })
+      await clicarNaJanela(pag, 'Criar Folha de Encaminhamento')
+      // A tarefa vale 10 minutos e a janela "Duplicar documento" abre no lugar da Folha.
+      const duplicar = (await esperarJanela(pag, /Duplicar documento|Duplicando|duplicação/i, 20000)).janela
+      assert.ok(duplicar, comConsola(r, 'a janela da duplicação não abriu: ' + JSON.stringify(await janelasAbertas(pag))))
+      assert.ok(await lerTarefa(r), como + ': a tarefa da Folha não foi guardada antes (o teste não prova nada)')
+      await pag.waitForTimeout(300)
+      if (como === '×') await clicarNoX(pag, 'janela')
+      else await clicarNaJanela(pag, 'Cancelar')
+      await pag.waitForTimeout(3000)
+      assert.equal(await lerTarefa(r), null, como + ': a tarefa da Folha continuou guardada')
+      assert.ok(!r.consola.some(l => /cópia achada no editor/.test(l)), comConsola(r, como + ': o console diz que achou a cópia'))
+      assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar' && /documento_gerar|documento_alterar/.test(p.acao || '')).length, 0, como + ': criou documento no SEI')
+    } finally { await r.fechar() }
+  }
 })
 
 test('Processo sem Folha (parte do primeiro passo do T395): a janela pede o número SEI de uma Folha de outro processo para servir de modelo', { skip: FALTAM_FOLHA }, async () => {

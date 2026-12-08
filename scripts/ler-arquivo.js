@@ -123,7 +123,9 @@ if (modo === 'texto') {
       if (item.isDirectory()) { andar(caminho); continue }
       const nome = semAcento(item.name)
       const vezes = /\.(html?|pdf)$/i.test(item.name) ? alvos.reduce((n, a) => n + semAcento(lerBusca(caminho)).split(a).length - 1, 0) : 0
-      if (vezes || alvos.some(a => nome.includes(a))) achados.push(`${caminho}\t${vezes}x`)
+      // v0.54.1: página do SEI salva só com a moldura (o texto do documento fica num quadro que o navegador não salva) não conta como arquivo.
+      const moldura = vezes && /\.html?$/i.test(item.name) && /id="ifrVisualizacao"/.test(fs.readFileSync(caminho, 'latin1')) && (soTexto(lerTexto(caminho)).match(/\p{L}/gu) || []).length < 3000
+      if (vezes || alvos.some(a => nome.includes(a))) achados.push(`${caminho}\t${vezes}x${moldura ? '\t(SÓ A MOLDURA DO SEI, sem o texto do documento: não serve como arquivo salvo)' : ''}`)
     }
   }
   if (!fs.existsSync(pasta)) { console.log(`Pasta "${pasta}" não existe.`); process.exit(1) }

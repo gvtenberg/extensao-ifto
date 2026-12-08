@@ -6,7 +6,7 @@ State after the round that wrote about 120 new browser tests (7 + 4 agents, bran
 
 ## Status
 
-- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **27 still to automate** (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, 1 failed (T442, flaky under load, passes alone), 1 skipped (T392, missing file).
+- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **22 still to automate** (T313, T372, T393, T468 done on 07/12/2026) (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, T442 was flaky under load (fixed 07/12/2026, 6 of 6 runs pass under load), 1 skipped (T392, missing file).
 - Suite: `npm test` 539 pass; `npm run testar-navegador` 355 pass, 0 fail, 0 todo, 1 skipped (T392) (v0.53.1).
 
 ## Possible extension bugs (fixed in v0.53.1, spec `feitas/testes-todo-corrigir`)
@@ -41,16 +41,19 @@ Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the car
 
 ## Files still missing
 
-Checked with `node scripts/ler-arquivo.js procurar <number>` on 07/12/2026. For each: what to save from the real SEI (or site) so the test can be coded. Saved pages go in `ferramentas-de-teste/paginas-sei/` (SEI) unless said otherwise; always save with the document open (Ctrl+S, "Web Page, complete").
+**Single list. Checked again on 07/12/2026 (night), after the user saved the files.** Never ask the user to save a file that is not below; check first with `node scripts/ler-arquivo.js procurar <number>`. Since v0.54.1 it marks a page that is only the SEI frame ("SÓ A MOLDURA DO SEI": the number is there but not the document text): that page does **not** count as saved.
 
-- **T313:** in process 23236.017252/2025-76 open (and save) the three atestes 3398441, 3398447 and 3399129 (Ateste Fatura Materiais) and save the PDFs of the notes 9853 and 4492 (G A DA COSTA) in `notas-fiscais/` (only 9852 exists).
-- **T372:** in process 23236.003685/2025-44 open and save the ateste 3406272 (Ateste Fatura Serviços, fatura 5971; today only its tree line exists).
-- **T356:** "Visualizar" pages of the Instrumentos de Cobrança 9583 and 9584 of process 23236.001586/2022-85 (Contratos.gov.br, `paginas-contratos-instrumento-cobranca/`).
-- **T468:** process 23236.021490/2026-67: the closed folder I (documents are loaded by the SEI when the folder opens): save the page with folder I open, plus the ateste 3400637 and its note PDF.
-- **T399 (b):** the card text is old (since v0.47.0 a note with several products fills one line per product); ask for the card to be fixed (`cartoes-desatualizados`). (a) and (c) are covered by T387 and T422.
-- **T529, T530, T535:** process 23236.023830/2025-11: note PDFs of the empenhos 2026NE167/171 (nota 2195 and 2190, ateste 3388446; `procurar` finds the ateste but not the PDFs).
+**Saved now, tests coded (07/12/2026, `sei-listas-i1.navegador.js`):** T313 (atestes 3398441, 3398447, 3399129; notes 9852, 9853, 4492; process 017252) and T372 (ateste 3406272, fatura 5971). T442 (flaky) fixed in the test: under load a second window opens below the first and the extension refuses to overlap them, so the test now tries other drag directions.
+
+**Still missing (the only ones; each with the exact thing to save):**
+
+- **T293:** no saved editor page has a comment (checked 07/12/2026, night: Edital 3399512 final and "formatação AGU", Minuta de Edital 3384558, Termo de Referência 3399829, Edital Gabinete 3390039 and the Despacho have only the comment screen of the editor, no comment data: no `authorName`, no `capabilities`, no `comentario:<id>`). Needed: open a document in the editor, write a comment on a passage (yours; and, if possible, another person's), click Salvar, open the editor again and save the page (Ctrl+S, "Web Page, complete") as `paginas-sei/editor-com-comentario.html`.
+- **T535 with real files (07/12/2026): not possible yet.** `nota-2195.pdf` and `nota-2190.pdf` are image-only (the extension reads only the key/CNPJ from them, not the empenho), and the saved `Ateste Fatura Materiais 3388446.html` / `ateste-sei-3388446.html` have no ateste text (SEI frame only). Needed: the ateste 3388446 opened alone (the document view, not the process page), saved as `paginas-sei/ateste-3388446-texto.html`. The empenhos 2026NE167/171 are saved. Unit tests already cover the real case (`nota-empenho.test.js:226`).
+
+**Done on 07/12/2026 (night), nothing missing:** T468 (process 021490 with folder I: the folder comes from `controlador_data/controlador_002_i5oA.html`; the card was old: the window says "Nota 4 → vai para o Anexo vazio 3400884"), T393 (cancel the duplication window), T356 (card rewritten for the process 021490; the old text spoke of NFS-e numbers 9583/9584 as if they were Instrumentos), T399 (b) (card text), T465 and T82 (flaky under load; T82's card exists only on GitHub: it says "sem aviso de notas", but the notice also shows in CGOC with "Sempre ligada").
+**Old copy of process 021490** (folder names `uEWh`): moved to `ferramentas-de-teste/_antigos/021490-nomes-uEWh/` after the user saved the process again (the folder names inside `_files` change on every save; `testes/sicaf.test.js` now points to `i5oA`). To undo: move the files back.
+- **Checked, nothing to save:** T391, T534, T371 (already automated); T353 (manual, reason in the map); T423 (service note part automated; the rest depends on the real site); T525 ("salvamento automático" does not run in the fake editor; the rest is automated); T386 (items b and c automated; item a, Compras IFTO ×, and b with an external document are not coded).
 - **T397/T398 (real process):** done on the process 021489 base; the card process (C M S MATOS, 23236.019425/2022-48) is saved but its note is already covered.
-- **Not checked yet:** T293 (editor with comments), T391/T393 (CGOC process with a Folha and all folders open), T423/T353 (cadastro page with items and empenho filled), T352 (NFS-e/DANFE of the card's process), T534 (empenho of a service), T386, T525 (editor page with "Salvar"), T371 (Contratos.gov.br lists without an empenho of the campus).
 
 ## Manual only
 

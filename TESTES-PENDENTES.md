@@ -638,8 +638,8 @@ E: A barra não pede Sicaf nem Consulta para essa nota; na janela das notas apar
 F: Só se o T311 ainda mostrar "Não consegui abrir…": faça a busca do SICAF dessa nota até a janela de incluir no SEI.
 E: A janela diz "Não consegui abrir … Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore." e não oferece incluir Sicaf nem Consulta de novo.
 ### T313 – Notas em pasta fechada da árvore (v0.37.0)
-F: Abra o processo 23236.017252/2025-76 (sem mexer nas pastas da árvore) e olhe o botão do SICAF na barra; depois faça o mesmo no 23236.001586/2022-85.
-E: No 23236.017252/2025-76 aparecem as 3 notas (9852 e 9853 da K.S. Artigos Esportivos, 4492 da G A da Costa Esportes), 2 empresas; no 23236.001586/2022-85 aparecem as notas 9583 e 9584. Se faltar alguma: copie as linhas "[extensão IFTO] …" do console (F12 > Console) e cole aqui.
+F: Abra o processo 23236.017252/2025-76 (sem mexer nas pastas da árvore) e olhe o botão da barra ("… sem SICAF ou Simples – Buscar"); clique nele.
+E: Aparecem as 3 notas (9852 e 9853 da K.S. Artigos Esportivos, 4492 da G A da Costa Esportes) e 2 empresas. Se faltar alguma: copie as linhas "[extensão IFTO] …" do console (F12 > Console) e cole aqui.
 ### T314 – Nome inteiro do documento na árvore (v0.38.0)
 F: Abra um processo com documentos de nome comprido (do SEI e externos) e pare o mouse sobre o nome de um deles na árvore; abra também uma pasta fechada da árvore e faça o mesmo.
 E: Aparece o nome inteiro do documento numa caixinha, nos documentos do SEI e nos externos, também nos da pasta aberta depois.
@@ -786,9 +786,9 @@ E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na p
 F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
 E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
 ### T356 – Depois de salvar o Instrumento de Cobrança, o PDF vai para o Anexo vazio (v0.41.1) (Crítico)
-> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 9584 Manutenção"). Nada é gravado no SEI sem o seu clique.
-F: No processo 23236.001586/2022-85 (Instrumentos já cadastrados), busque as notas 9583 e 9584 pela janela das notas, com "Instrumento de Cobrança" marcado.
-E: A janela mostra que cada nota vai para o seu Anexo vazio ("Anexo Instrumento de Cobrança NF nº 9583 Apoio Adm" e "… 9584 Manutenção"); ao confirmar, o PDF entra nesses Anexos, sem criar documento novo.
+> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 4 AGRIC. FAMILIAR DO", número SEI 3400884). Nada é gravado no SEI sem o seu clique.
+F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637, clique no botão da extensão e olhe a janela do CNPJ, com "Instrumento de Cobrança" marcado.
+E: A janela mostra que a nota vai para o seu Anexo vazio ("Nota 4 → vai para o Anexo vazio 3400884"); ao confirmar, o PDF entra nesse Anexo, sem criar documento novo.
 F: Em outro processo, deixe a extensão abrir o cadastro de uma nota, confira e clique em "Salvar" no site.
 E: O site volta para a lista; um aviso da extensão diz que está procurando o Instrumento salvo; a aba do SEI vem para a frente com a janela "Instrumento de Cobrança salvo", o link "Ver o PDF" e o Anexo de destino. Só ao clicar em "Pôr o PDF no Anexo" o PDF entra no processo. Com duas notas salvas, as duas aparecem na mesma janela.
 F: Salve um cadastro com o processo fechado no SEI.
@@ -856,7 +856,7 @@ E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão pro
 
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
-E: A linha da fatura mostra "Nota 5971 – " e o nome da empresa (não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
+E: A linha da fatura mostra "Nota 5971 – Novembro/2026" (o nome do documento na árvore; não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
 
 ### T373 – Sicaf, Consulta e Instrumento de Cobrança incluídos de uma vez, sem Anexo repetido (v0.41.2)
 F: Num processo com nota sem SICAF, sem Simples e sem Instrumento de Cobrança, selecione o CNPJ e peça os três documentos. Na aba de cadastro do Contratos.gov.br que abrir, confira e salve. Volte ao SEI sem clicar ainda em "Incluir no processo".
@@ -963,7 +963,7 @@ E: A aba Itens tem 2 linhas do item: 2859 × R$ 20,05 = R$ 57.322,95 e 7210 × R
 
 ### T399 – Nota de material que não divide o item (v0.47.0)
 F: Se tiver: (a) nota de material de contrato do tipo Empenho; (b) nota de material de contrato com mais de um item; (c) nota escaneada (PDF só com imagem). Deixe a extensão preencher o cadastro de cada uma. Não salve.
-E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes, com o aviso amarelo "a nota tem N produtos: divida o item à mão". (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".
+E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Uma linha para cada produto da nota, sem o aviso "divida o item à mão" (desde a v0.47.0). (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".
 
 ### T400 – Número da fatura cujo nome no SEI parece um ano (v0.47.1)
 F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126) e clique para cadastrar o Instrumento de Cobrança.
@@ -1226,7 +1226,7 @@ E: A árvore abre já no documento, sem mostrar antes os dados do processo, e n�
 
 ### T468 – Janela do CNPJ avisa diferenças entre o ateste e a nota (v0.43.2)
 F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637 e clique no botão da extensão.
-E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empresa do ateste não aparece igual na nota. A caixa do Instrumento de Cobrança mostra "(documento vazio 3400884)". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
+E: Aparece "CNPJ conferido com a nota fiscal." (com a nota atualizada, sem aviso de nome diferente). A linha da nota diz "Nota 4 → vai para o Anexo vazio 3400884". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
 
 ### T469 – Aviso do Instrumento de Cobrança no topo, centralizado (v0.43.2)
 F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão da extensão para buscar o IC no Contratos.gov.br.

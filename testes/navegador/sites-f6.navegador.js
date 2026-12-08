@@ -45,7 +45,7 @@ const avisos = pagina => pagina.evaluate(() => {
   if (!h) return []
   return [...h.shadowRoot.querySelectorAll('.aviso-item')].map(i => ({ nome: i.dataset.nome, texto: i.querySelector('.corpo').textContent, botoes: [...i.querySelectorAll('.corpo button')].map(b => b.textContent) }))
 })
-async function esperarAviso (pagina, nome, vezes = 80) {
+async function esperarAviso (pagina, nome, vezes = 300) {
   let achado = null
   await esperar(pagina, async () => { achado = (await avisos(pagina)).find(a => a.nome === nome); return achado }, vezes)
   return achado
