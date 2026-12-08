@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–3 done, 4–6 partly done (waiting for saved files), 7 at the end; after `feitas/testes-todo-corrigir` (done) (same test files)
+- **Status (07/12/2026):** stages 1–3 and 7 done; 4–6 done except what waits for saved files (T293 comment page, T392, see `testes-automaticos-pendencias.md`); after `feitas/testes-todo-corrigir` (done) (same test files)
 - **Requested on:** 06/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none (only `testes/`, `scripts/` and docs; no extension code). If a stage finds an extension bug, it goes to `testes-todo-corrigir`.
 
