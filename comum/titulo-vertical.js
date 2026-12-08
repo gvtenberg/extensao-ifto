@@ -96,7 +96,7 @@
   // v0.52.0 (spec avisos-mozilla): o HTML lido de volta do PNG pode vir de fora; antes de entrar na célula
   // perde script, iframe, object, embed, atributos on... e endereços javascript:. Tabelas, texto, formatação
   // e imagens ficam. Trabalha numa árvore já lida pelo DOMParser (ou igual: tagName, attributes, children).
-  const TAGS_PROIBIDAS = ['script', 'iframe', 'object', 'embed']
+  const TAGS_PROIBIDAS = ['script', 'iframe', 'object', 'embed', 'frame', 'frameset', 'applet', 'base', 'form', 'link', 'meta', 'style']
   const ATRIBUTOS_DE_ENDERECO = ['href', 'src', 'action', 'formaction', 'xlink:href', 'srcdoc']
   function limparNo (no) {
     let tirados = 0
@@ -105,7 +105,7 @@
       for (const atributo of [...(filho.attributes || [])]) {
         const nome = String(atributo.name).toLowerCase()
         const valor = String(atributo.value).replace(/[\u0000-\u0020\u007f-\u009f]/g, '').toLowerCase()
-        if (nome.startsWith('on') || nome === 'srcdoc' || (ATRIBUTOS_DE_ENDERECO.includes(nome) && valor.startsWith('javascript:'))) {
+        if (nome.startsWith('on') || nome === 'srcdoc' || (ATRIBUTOS_DE_ENDERECO.includes(nome) && (valor.startsWith('javascript:') || (nome !== 'src' && valor.startsWith('data:'))))) {
           filho.removeAttribute(atributo.name)
           tirados++
         }

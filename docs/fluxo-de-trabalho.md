@@ -12,3 +12,11 @@ Detail of `AGENTS.md`, "How we work" (moved here on 03/12/2026 to keep `AGENTS.m
 - Small fixes and test fixes do not need a spec.
 - **Several specs at the same time:** the user opens one chat per spec, each in its own worktree; do not start background agents for this.
 - **Manual tests** (`/testes`): the user answers on the GitHub cards.
+- **Browser test first** (05/12/2026): a new or changed SEI feature gets its test in `testes/navegador/` (`npm run testar-navegador`) in the same stage, before the manual card; `/etapa` runs the changed files and the whole run at the end of the improvement. Detail: `docs/testes.md`.
+
+## Rules that were in AGENTS.md (full text, moved 07/12/2026)
+
+- New improvement: `/planejar <improvement>` creates `docs/specs/<name>.md` from `_modelo.md` with small stages; `/etapa <spec> <n>` codes one stage. Never code with a `[ ]` decision that affects the stage, never decide alone; every doubt is asked in the chat at once (choice window, up to 4 questions, suggestion first). Small fixes need no spec.
+- Model per phase (user, 01/12/2026): plan and review with Opus, program with Sonnet, medium effort; each command checks the model first and stops on the wrong one (no subagent).
+- Several specs at once: one chat and one worktree each, no background agents. **Every agent leaves everything committed when it finishes** (user, 03/12/2026): no loose edits in any folder, so the next agent or the user never finds changes that nobody owns; in a worktree, merge into the round branch and remove the worktree. Manual tests: `/testes`.
+- Detail: `docs/fluxo-de-trabalho.md`.

@@ -157,7 +157,7 @@
   // Valores "914,60" e "3.589,00" (sem os pontos de milhar).
   const valorLimpo = valor => String(valor || '').replace(/\./g, '').trim()
   function valoresDoTexto (texto) {
-    return new Set([...String(texto || '').matchAll(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g)].map(achado => valorLimpo(achado[0])))
+    return new Set([...String(texto || '').matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?!\d)/g)].map(achado => valorLimpo(achado[0])))
   }
   // v0.41.1 (usuário, 02/12/2026, nota 965 do 23236.010366/2024-12): valor total da nota, para o aviso mostrar os
   // dois valores lado a lado. O primeiro valor depois do rótulo do total, na ordem; sem rótulo conhecido: ''.

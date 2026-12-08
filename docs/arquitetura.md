@@ -9,7 +9,9 @@ To find a file: `grep -rn "file-name" docs/arquitetura/`.
 | Map | What is there |
 | --- | --- |
 | `arquitetura/ajudas.md` | Shared helpers: read before planning or coding |
-| `arquitetura/comum.md` | Pure rules (`comum/`) |
+| `arquitetura/comum.md` | Pure rules (`comum/`): base, windows, settings, SEI |
+| `arquitetura/comum-notas.md` | Pure rules: invoices, SICAF, Instrumento de Cobrança, OCR |
+| `arquitetura/comum-editor.md` | Pure rules: SEI editor and document text |
 | `arquitetura/sei-editor.md` | SEI editor and document checks (`sites/sei/`) |
 | `arquitetura/sei-paginas.md` | SEI pages (`sites/sei/`) |
 | `arquitetura/geral.md` | Background, other sites, screens, scripts and GitHub |

@@ -177,3 +177,40 @@ test('T415 – Empenho e empresa só em contrato de outra unidade: "Mostrar cont
     assert.equal((await lerLocal(r, 'icProcessoPendente') || {}).semModal, true, 'recado sem "semModal"')
   } finally { await r.fechar() }
 })
+
+// ---------- v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 1): unidade não lida = sempre há caminho ----------
+
+test('T574 – Lista de contratos sem a coluna da unidade: os contratos continuam como opção, com o aviso, e há sempre "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente"', { skip: faltam(LISTA_103) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    // Cópia da lista sem o título da coluna: a unidade de origem não pode ser lida e o site não oferece ligá-la.
+    r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_103).split('Unidade Gestora Origem do Contrato').join('Outra coluna'))
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '09.664.031/0001-11', empenho: '2026NE103' })
+    const pagina = await abrirContratos(r, LISTA)
+    const q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir Minutas de empenho'), 150)
+    assert.ok(q && q.botoes.includes('Abrir Minutas de empenho'), comConsola(r, q))
+    assert.ok(q.botoes.includes('Trocar UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
+    assert.ok(q.botoes.some(b => /^Empenho 2026NE000103 – A A COSTA/.test(b)), 'o contrato com unidade não lida sumiu: ' + q.botoes.join(' | '))
+    assert.match(q.avisos.join(' '), /Não consegui ver a unidade de origem/, q.avisos.join(' | '))
+    assert.ok(r.consola.some(l => /não apareceu: tentando mais uma vez/.test(l)), comConsola(r, 'linha da segunda tentativa'))
+  } finally { await r.fechar() }
+})
+
+test('T575 – Tela de cadastro do Instrumento de Cobrança aberta sem nota da extensão: não preenche e o console diz por quê (dados da nota, contratos guardados, abertura anotada)', { skip: faltam(PASTA + 'contratos-pesquisa-empenho.html') }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos['/meus-contratos/144270/instrumento-cobranca/create'] = () => respostaHtml('<!DOCTYPE html><html><body><p>Cadastro</p></body></html>')
+    const pagina = await abrirContratos(r, '/meus-contratos/144270/instrumento-cobranca/create', { host: 'contratos.sistema.gov.br' })
+    await esperar(pagina, async () => r.consola.some(l => /não preencho, esta tela não veio de uma nota da extensão/.test(l)), 80)
+    const linha = r.consola.find(l => /não preencho, esta tela não veio de uma nota da extensão/.test(l))
+    assert.ok(linha, comConsola(r, 'linha de por que não preencheu'))
+    assert.match(linha, /contrato 144270/, linha)
+    assert.match(linha, /Dados da nota guardados para este contrato: não/, linha)
+    assert.match(linha, /abertura anotada pela extensão: nenhuma/, linha)
+    assert.equal(await lerQuadro(pagina, 'preencher-ic'), null, 'abriu o quadro de preenchimento sem dados da nota')
+  } finally { await r.fechar() }
+})

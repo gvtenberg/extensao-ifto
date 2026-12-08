@@ -728,6 +728,9 @@ test('sicaf: valor diferente mostra o do ateste e o da nota, com a diferença', 
   const ateste = { empresa: '', cnpj: '38292523000121', notas: ['965'], seis: [], empenhos: [], valores: ['334,12'] }
   const aviso = sicaf.conferirNota(texto, ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(aviso.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).')
+  // v0.54.6 (revisão): "20,0500" (preço unitário) não vira o valor "20,05" do ateste.
+  const unitario = sicaf.conferirNota('NOTA FISCAL Nº 965 38.292.523/0001-21 preço unitário 20,0500 VALOR TOTAL NF 344,12', { ...ateste, valores: ['20,05'] }).avisos.find(item => /^Valor diferente/.test(item.texto))
+  assert.ok(unitario, 'o valor do ateste não pode ser achado dentro de 20,0500')
   const semTotal = sicaf.conferirNota(texto.replace(/TOTAL A PAGAR|VALOR TOTAL NF/g, 'X'), ateste).avisos.find(item => /^Valor diferente/.test(item.texto))
   assert.equal(semTotal.texto, 'Valor diferente – no ateste: R$ 334,12; na nota: não encontrei o valor total.')
 })
@@ -865,7 +868,7 @@ test('processo de contrato: só "Gestão de Contrato: Processo de Pagamento" (v0
 
 // v0.43.2 (usuário, 05/12/2026): página salva real; o Anexo traz o nome da nota ("AGRIC. FAMILIAR DO") e o ateste outro.
 test('processo 23236.021490/2026-67: Anexo vazio com o nome da nota, não o do ateste', () => {
-  const caminho = path.join(PASTA, 'paginas-sei/SEI - 23236.021490_2026-67_files/controlador_data/controlador_002_uEWh.html')
+  const caminho = path.join(PASTA, 'paginas-sei/SEI - 23236.021490_2026-67_files/controlador_data/controlador_002_i5oA.html')
   if (!fs.existsSync(caminho)) return
   const { documentos } = lerArvore(fs.readFileSync(caminho, 'latin1'))
   const ateste = documentos.find(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')

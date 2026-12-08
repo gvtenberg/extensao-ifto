@@ -47,7 +47,7 @@
     // processo aberto e a nota à espera) prepara os dados e abre o cadastro na aba da lista. Não salva o contrato.
     if (recado.tipo === 'icContratoEmpenho') {
       const nota = partes.ic.esperandoEmpenho.get(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
-      if (!nota) { responder({ recebido: false }); return }
+      if (!nota) { log('Instrumento de Cobrança: o contrato do tipo Empenho foi escolhido no site, mas esta aba do SEI não tem a nota à espera (processo', recado.processo, '· empenho', recado.empenho, '· notas à espera:', [...partes.ic.esperandoEmpenho.keys()].join(', ') || 'nenhuma', ')'); responder({ recebido: false }); return }
       responder({ recebido: true })
       partes.ic.esperandoEmpenho.delete(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
       partes.notas.cadastrarNoEmpenho(nota, recado.contrato, recado.aba)
@@ -179,7 +179,7 @@
   }
   // v0.54.0 (spec nota-imagem): PDF sem texto guarda os bytes, para a nota em imagem ter a chave lida (leituraDaNota).
   const leituraDoDocumento = doc => lerUmaVez('leitura' + doc.id, () => comEndereco(doc).then(comLink => seiPedidos.baixarPdf(comLink.link)).then(bytes => pdfTexto.lerPdf(bytes).then(leitura => leitura.texto.trim() ? leitura : { ...leitura, bytes })))
-  const leituraDaNota = doc => lerUmaVez('leituraNota' + doc.id, () => leituraDoDocumento(doc).then(leitura => ExtensaoIFTO.notaImagem.completar(leitura, doc)))
+  const leituraDaNota = doc => lerUmaVez('leituraNota' + doc.id, () => leituraDoDocumento(doc).then(leitura => ExtensaoIFTO.notaImagem.completar(leitura, doc, { ocr: ExtensaoIFTO.sei.funcaoLigada(opcoes, 'lerNotaImagem', unidade) })))
   const textoDoDocumento = doc => leituraDoDocumento(doc).then(leitura => leitura.texto)
   // CNPJs dentro do PDF do Sicaf ou da Consulta; null quando não abriu (aviso na janela).
   const cnpjsDoDocumento = doc => textoDoDocumento(doc).then(regras.acharCnpjs, erro => {

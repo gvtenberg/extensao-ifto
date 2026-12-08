@@ -7,6 +7,8 @@
   const log = ExtensaoIFTO.registro.criar('nota em imagem')
   const CHAVE_SESSAO = 'notaImagem'
   const naPagina = new Map()
+  const pdfsDoSite = new Map() // v0.54.5: PDF oficial (DANFSe ou meudanfe) em base64, só na memória
+  const pdfsDaPagina = new Map() // v0.54.5: bytes da nota em imagem, só na memória da página (D10: o PDF nunca vai para o storage)
 
   const ehNota = doc => /\b(nota|fatura|NFS?-?e?|DANFE)\b/i.test(String((doc && doc.rotulo) || ''))
   const numeroDoDocumento = doc => String((doc && (doc.sei || doc.id)) || '')
@@ -29,17 +31,23 @@
 
   // leitura: { texto, itens, bytes? } (bytes só vêm quando o PDF não tem texto). Devolve a leitura com `chaveDaImagem`
   // (campos da chave: chaveNota.camposDaChave) ou null quando não há chave; os bytes saem (só dados ficam guardados).
-  async function completar (leitura, doc) {
+  async function completar (leitura, doc, { ocr = false } = {}) {
     if (!leitura || String(leitura.texto || '').trim() || !leitura.bytes || !ehNota(doc)) return leitura
     const { bytes, ...resto } = leitura
+    resto.somenteImagem = true // v0.54.5: PDF sem texto
     const id = numeroDoDocumento(doc)
+    pdfsDaPagina.set(id, bytes)
     let achado = await guardado(id)
-    if (achado === undefined) {
-      const lido = await ExtensaoIFTO.chaveImagem.lerChave(bytes)
-      achado = lido ? { chave: lido.chave, origem: lido.origem } : { chave: '' }
+    // v0.54.2: chave não achada sem OCR e agora com OCR ligado: tenta de novo (o OCR é o plano B do código de barras).
+    if (achado === undefined || (!achado.chave && ocr && !achado.ocr)) {
+      const lido = await ExtensaoIFTO.chaveImagem.lerChave(bytes, { ocr })
+      achado = lido ? { chave: lido.chave, origem: lido.origem, texto: lido.textoOcr || '', ocr } : { chave: '', ocr }
       await guardar(id, achado)
     } else log('nota', id, 'já lida antes: chave', achado.chave ? 'guardada' : 'não achada')
-    return { ...resto, chaveDaImagem: achado.chave ? ExtensaoIFTO.chaveNota.camposDaChave(achado.chave) : null }
+    // v0.54.3 (etapa 5, D1 passo 4, D6, D8): sem chave e com OCR, o texto lido da imagem faz as vezes do texto do PDF (`doOcr`: aviso amarelo).
+    const doOcr = !achado.chave && Boolean(achado.texto && achado.texto.trim())
+    if (doOcr) log('nota', id, 'sem chave: uso o texto lido pelo OCR (', achado.texto.length, 'letras)')
+    return { ...resto, chaveDaImagem: achado.chave ? ExtensaoIFTO.chaveNota.camposDaChave(achado.chave) : null, ...(doOcr ? { texto: achado.texto, doOcr: true } : {}) }
   }
 
   // v0.54.0 (spec nota-imagem, etapa 3, D3, D10): a NF-e conferida no Portal da NF-e. Devolve { portal } (nota lida),
@@ -51,7 +59,12 @@
     let resposta
     try { resposta = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'portalConferir', chave }) } catch (erro) { resposta = { falhou: (erro && erro.message) || 'A extensão não respondeu.' } }
     if (!resposta) resposta = { falhou: 'A extensão não respondeu.' }
-    if (resposta.portal) await guardar(id, { portal: resposta.portal })
+    // D10: o PDF do site fica só na memória da página; o que vai para o storage são os dados.
+    if (resposta.portal) {
+      const { pdfBase64, ...dados } = resposta.portal
+      if (pdfBase64) pdfsDoSite.set(numeroDoDocumento(doc), pdfBase64)
+      await guardar(id, { portal: dados })
+    }
     log('nota', numeroDoDocumento(doc), 'no Portal da NF-e:', resposta.portal ? 'lida' : resposta.semPermissao ? 'sem permissão' : resposta.cancelado ? 'cancelada pela pessoa' : resposta.falhou)
     return resposta
   }
@@ -61,5 +74,22 @@
     return achado && achado.portal ? achado.portal : null
   }
 
-  ExtensaoIFTO.notaImagem = { completar, ehNota, conferirNoPortal, portalGuardado }
+  // v0.54.5 (etapa 5, D1 passo 4): a nota tem chave mas o site oficial falhou: o texto da imagem vem do OCR (uma vez por nota).
+  // Devolve o texto das palavras seguras ou '' (sem OCR, sem os bytes da nota ou nada lido).
+  async function textoPeloOcr (doc) {
+    const id = 'ocr:' + numeroDoDocumento(doc)
+    const antes = await guardado(id)
+    if (antes) return antes.texto
+    const bytes = pdfsDaPagina.get(numeroDoDocumento(doc))
+    if (!bytes) return ''
+    const texto = await ExtensaoIFTO.chaveImagem.lerTextoOcr(bytes)
+    if (texto) await guardar(id, { texto })
+    log('nota', numeroDoDocumento(doc), 'site oficial sem resposta: texto lido pelo OCR,', texto.length, 'letras')
+    return texto
+  }
+
+  // v0.54.5 (D4): o PDF oficial para anexar no lugar do PDF do SEI, só quando o do SEI é imagem. '' se não há.
+  const pdfDoSite = (doc, leitura) => (leitura && leitura.somenteImagem && pdfsDoSite.get(numeroDoDocumento(doc))) || ''
+
+  ExtensaoIFTO.notaImagem = { pdfDoSite, textoPeloOcr, completar, ehNota, conferirNoPortal, portalGuardado }
 })()

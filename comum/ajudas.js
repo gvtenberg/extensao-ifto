@@ -37,7 +37,7 @@
 
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas que estavam copiadas em vários arquivos.
   const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
-  const escapar = texto => String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const escapar = texto => String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
   const soDigitos = texto => String(texto == null ? '' : texto).replace(/\D/g, '')
   const doisDigitos = numero => String(numero).padStart(2, '0')
   // Só tira os acentos (maiúsculas, minúsculas e espaços ficam com quem chama).

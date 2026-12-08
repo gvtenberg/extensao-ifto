@@ -8,7 +8,12 @@
   const valores = () => noNode ? { ...require('./ic-contratos.js'), ...require('./ic-nota.js') } : { ...raiz.ExtensaoIFTO.icContratos, ...raiz.ExtensaoIFTO.icNota }
 
   const ENDERECO_PORTAL = 'https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g='
-  const ORIGENS_PORTAL = Object.freeze(['https://www.nfe.fazenda.gov.br/*'])
+  // v0.54.1 (etapa 4): a consulta pública da NFS-e Nacional usa a mesma permissão opcional do Portal da NF-e.
+  const ENDERECO_NFSE = 'https://www.nfse.gov.br/ConsultaPublica?tpc=1&chave='
+  // v0.54.4 (etapa 4): o meudanfe (plano B da NF-e) usa a mesma permissão.
+  const ENDERECO_MEUDANFE = 'https://meudanfe.com.br/'
+  const ENDERECO_XML_MEUDANFE = 'https://ws.meudanfe.com.br/v2/fd/get/xml/'
+  const ORIGENS_PORTAL = Object.freeze(['https://www.nfe.fazenda.gov.br/*', 'https://www.nfse.gov.br/*', 'https://meudanfe.com.br/*', 'https://www.meudanfe.com.br/*', 'https://ws.meudanfe.com.br/*'])
   const LIMITE_PORTAL_MS = 120000 // D7: sem resposta em 2 minutos o site falhou
   const CODIGO_CANCELAMENTO = '110111'
   const CODIGO_CARTA = '110110'
@@ -56,6 +61,35 @@
     }
   }
 
+  // v0.54.1 (spec nota-imagem, etapa 4, D3, D9): resultado da Consulta Pública da NFS-e Nacional (texto da página), nos mesmos
+  // campos de `lerPortal`. O número é o da NFS-e (da chave); o do DPS fica em `numeroDps`. Evidência: nota 9583 salva em 07/12/2026.
+  // Só "100 - NFS-e Gerada" é nota válida; qualquer outra situação aparece em `situacao` e conta como cancelada se disser isso.
+  function lerNfse (texto) {
+    const t = String(texto || '')
+    const chave = (/Chave de acesso\s*(\d{50})(?!\d)/i.exec(t) || [])[1]
+    if (!chave) return null
+    const dps = /Identifica[çc][ãa]o do DPS\s*N[úu]mero\s*(\d+)\s*S[ée]rie\s*(\d+)\s*Data de emiss[ãa]o\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t)
+    if (!dps) return null
+    const emitente = /Emitente\s*Raz[ãa]o Social[\s\S]{0,200}?(?:CNPJ|CPF)\s*([\d./-]{11,18})/i.exec(t)
+    const tomador = /Tomador\s*(?:CNPJ|CPF)\s*([\d./-]{11,18})/i.exec(t)
+    const situacao = ((/Situa[çc][ãa]o da NFS-e\s*(.+?)\s*(?:Tomador|$)/i.exec(t) || [])[1] || '').trim()
+    const campos = require_chave().camposDaChave(chave)
+    return {
+      chave, modelo: '', serie: '', numero: campos ? campos.numero : dps[1].replace(/^0+(?=\d)/, ''), numeroDps: dps[1].replace(/^0+(?=\d)/, ''), emissao: dps[3],
+      valor: valorDoPortal((/Valor do Servi[çc]o\s*R\$\s*([\d.,]+)/i.exec(t) || [])[1]), cnpjEmitente: emitente ? soDigitos(emitente[1]) : '',
+      documentoDestinatario: tomador ? soDigitos(tomador[1]) : '', situacao, cancelada: /cancelad/i.test(situacao), canceladaEm: '', cartas: [], origem: 'nfse'
+    }
+  }
+  const require_chave = () => noNode ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota
+  // Consulta Pública da NFS-e que não é resultado: o site avisou que não achou a nota ou está fora do ar (D7). Texto das mensagens
+  // ainda não visto numa página salva: o limite de 2 minutos cobre o resto.
+  function falhaDaNfse (texto) {
+    const t = String(texto || '')
+    if (/indispon[íi]vel|fora do ar/i.test(t)) return 'O site da NFS-e está fora do ar.'
+    if (/NFS-e n[ãa]o (?:encontrada|localizada)|n[ãa]o foi poss[íi]vel (?:localizar|consultar)/i.test(t)) return 'O site da NFS-e não encontrou esta nota.'
+    return ''
+  }
+
   // Página do Portal que não é resultado: o site avisou que não está funcionando (D7). Devolve o motivo ou ''.
   function falhaDoPortal (texto) {
     const t = String(texto || '')
@@ -84,22 +118,25 @@
 
   // Avisos da conferência (D5, D5a, D5b) no formato da janela das notas: { nivel, texto, duplo? }.
   // resultado: { portal } (lido), { falhou: 'motivo' } ou { semPermissao: true }.
-  function avisosDoPortal (resultado, sei) {
+  function avisosDoPortal (resultado, sei, site = 'Portal da NF-e') {
     const avisos = []
-    if (!resultado || resultado.semPermissao) return [{ nivel: 'amarelo', texto: 'Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais".' }]
-    if (!resultado.portal) return [{ nivel: 'vermelho', texto: 'Não consegui conferir no Portal da NF-e se a nota foi cancelada.' }]
+    if (!resultado || resultado.semPermissao) return [{ nivel: 'amarelo', texto: `Não conferi a nota no ${site}: libere o site em Configurações, "Notas fiscais".` }]
+    if (!resultado.portal) return [{ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.` }]
     const portal = resultado.portal
+    // D5a: o XML do meudanfe nunca diz que a nota foi cancelada depois; sem o Portal, a pessoa tem de confirmar.
+    if (portal.origem === 'meudanfe') avisos.push({ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.`, duplo: true })
     if (portal.cancelada) avisos.push({ nivel: 'vermelho', texto: `Nota fiscal cancelada pelo emitente${portal.canceladaEm ? ' em ' + portal.canceladaEm : ''}.`, duplo: true })
     const diferentes = diferencas(portal, sei)
     if (diferentes.length) {
-      const partes = diferentes.map(d => `${d.campo} (nota: ${d.sei}; Portal: ${d.portal})`)
-      avisos.push({ nivel: 'vermelho', texto: `A nota do processo é diferente da nota no Portal da NF-e: ${partes.join('; ')}. Devolva o processo ao fiscal para corrigir.`, duplo: diferentes.some(d => d.grave) })
+      const lado = site === 'Portal da NF-e' ? 'Portal' : 'site'
+      const partes = diferentes.map(d => `${d.campo} (nota: ${d.sei}; ${lado}: ${d.portal})`)
+      avisos.push({ nivel: 'vermelho', texto: `A nota do processo é diferente da nota no ${site}: ${partes.join('; ')}. Devolva o processo ao fiscal para corrigir.`, duplo: diferentes.some(d => d.grave) })
     }
     for (const carta of portal.cartas) avisos.push({ nivel: 'amarelo', texto: `Nota com carta de correção em ${carta.data}${carta.texto ? ': ' + carta.texto.replace(/\.$/, '') : ''}.` })
     return avisos
   }
 
-  const api = { ENDERECO_PORTAL, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, falhaDoPortal, diferencas, avisosDoPortal }
+  const api = { ENDERECO_PORTAL, ENDERECO_NFSE, ENDERECO_MEUDANFE, ENDERECO_XML_MEUDANFE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencas, avisosDoPortal }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfe: api })
 })(globalThis)

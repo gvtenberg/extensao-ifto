@@ -159,7 +159,7 @@ async function conferirNoEditor (remetente, recado) {
   const rodar = rodarNoEditor(remetente)
   // v0.33.0: Capa de Processo contra os dados do processo guardados pela tela do processo (dados-processo.js).
   const dadosProcesso = globalThis.ExtensaoIFTO.dadosProcesso
-  const guardados = opcoes.conferirProcesso ? ((await navegador.storage.local.get(dadosProcesso.CHAVE))[dadosProcesso.CHAVE] || {}) : {}
+  const guardados = opcoes.conferirProcesso ? dadosProcesso.recentes((await navegador.storage.local.get(dadosProcesso.CHAVE))[dadosProcesso.CHAVE]) : {}
   const capaDe = secoes => {
     const capa = dadosProcesso.lerCapa(secoes)
     const dados = capa && guardados[regras.processoDaReferencia(secoes)]

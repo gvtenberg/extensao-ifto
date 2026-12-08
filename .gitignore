@@ -23,3 +23,4 @@ ferramentas-de-teste/
 coverage/
 .eslintcache
 .claude/worktrees/
+.claude/settings.local.json

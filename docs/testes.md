@@ -1,5 +1,7 @@
 # Tests: file format and cards
 
+**Sections**: Rules moved from AGENTS.md (03/12/2026) · Rules that were in AGENTS.md (full text, moved 07/12/2026)
+
 Read only when writing, changing or reading manual tests.
 
 - `TESTES-PENDENTES.md` is the source of the GitHub cards and is also opened by the user through the link in the reply (19/11/2026), **in Portuguese**: compact, no instructions or result lines. Format: "## section", "> antes de testar" (optional, one line), "### Tnn – título (vX.Y.Z)" (+ " (Crítico)"), "F: o que fazer" and "E: o que deve acontecer" (one line each; summarized, only what the user and non-IT colleagues need: where to click and what should appear); question: "### Pn – título" and "?: pergunta". A test that depends on a file outside git: say in "> antes" that it is on the development computer.
@@ -8,6 +10,7 @@ Read only when writing, changing or reading manual tests.
 - **Tests that passed before the merge** (05/12/2026, user): never delete them; move them to the last section `## Testes que passaram` of `TESTES-PENDENTES.md`. At the merge their card is created with "Passou" ticked and closed at once; then `/testes` sees the closed card and removes the test from the file.
 - An uncommented test = it worked. Never delete a test without "Passou" on the card (or the user's request). Only append at the end and check that the count did not go down.
 - Improvement with several stages: each stage's tests go into the file, but the user tests everything together at the end. Only stop earlier for a **critical** test (writes to an official system – SEI, spreadsheet – or decides the direction of the next stage), marked "(Crítico)". Automated tests run at every stage.
+- **Browser tests** (05/12/2026, user; spec `feitas/testes-no-navegador`): `npm run testar-navegador` opens the saved pages of `ferramentas-de-teste/` in a hidden Chromium with the extension; no request leaves the browser, writes are caught. A new SEI feature gets its browser test first (`testes/navegador/<group>.navegador.js`, title starting with the card number `Txxx –`), then the manual card for the real SEI. Never "Passou" on a card because of an automated test; the user closes cards. Card → test map and what stays manual (with the reason): `docs/testes-automaticos.md`; files used by each test: `mapa-testes.json`. Only features that exist in the code get a test.
 - Minimum check: `npm test` and `npm run conferir`. **Never test with screenshots** (nor open the browser to see the screen) without the user's explicit request.
 
 ## Rules moved from AGENTS.md (03/12/2026)
@@ -17,3 +20,11 @@ Read only when writing, changing or reading manual tests.
 - **Close cards early** (27/11/2026, user): when reading the cards, a passed test with no comment is closed at once; a card with a comment is closed as soon as its fix is committed (or when nothing is needed). Each early close gets a short comment "corrigido em vX.Y.Z (commit …), entra no próximo merge" and the label `aguardando merge`, removed at the merge. A fix that fails in the next test: reopen the same card (no new card). Open cards = work not done yet.
 - Automated tests at every stage; the user tests the whole improvement at the end. Only stop earlier for a **critical** test (writes to an official system – SEI, spreadsheet – or decides the direction of the next stage), marked "(Crítico)".
 - Minimum check: `npm test` and `npm run conferir`. **Never test with screenshots** (nor open the browser to see the screen) without the user's explicit request.
+
+## Rules that were in AGENTS.md (full text, moved 07/12/2026)
+
+- Manual tests: `TESTES-PENDENTES.md` (Portuguese), source of the GitHub cards; format, cards and early closing in `docs/testes.md` (read before writing or reading tests). New number at the end, never reused; never delete a test without "Passou" on the card.
+- **A test that reads `ferramentas-de-teste/` skips when it does not exist** (user, 07/12/2026; not in git, so GitHub Actions never has it): `{ skip: !fs.existsSync(…) && 'sem ferramentas-de-teste/' }`.
+- **Browser test = the card's file** (user, 06/12/2026): a test uses the saved file of its card's `F:` line, listed in `arquivos` of `testes/navegador/mapa-testes.json` (else `outroArquivo` with the reason); "missing file" only after `node scripts/ler-arquivo.js procurar <number>` found nothing (`docs/testes-automaticos.md`). **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (user, 07/12/2026: saved files were asked again); update that list when files are saved.
+- **New SEI feature = browser test first** (user, 05/12/2026): write the test in `testes/navegador/` (saved pages, `npm run testar-navegador`), then the manual card; `/etapa` runs it. Detail: `docs/testes.md`.
+- Automated tests at every stage: `npm test` and `npm run conferir`. The user tests the whole improvement at the end; stop earlier only for a **critical** test ("(Crítico)"). **Never test with screenshots** without the user's request.

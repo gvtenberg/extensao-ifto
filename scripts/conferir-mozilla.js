@@ -11,7 +11,12 @@ const ACEITOS = [
   { codigo: 'DANGEROUS_EVAL', arquivo: 'bibliotecas/pdfjs/pdf.min.mjs', motivo: 'pdf.js (terceiros); isEvalSupported: false' },
   { codigo: 'UNSAFE_VAR_ASSIGNMENT', arquivo: 'bibliotecas/pdfjs/pdf.min.mjs', motivo: 'pdf.js (terceiros); isEvalSupported: false' },
   { codigo: 'DANGEROUS_EVAL', arquivo: 'bibliotecas/pdfjs/pdf.worker.min.mjs', motivo: 'pdf.js (terceiros); isEvalSupported: false' },
-  { codigo: 'UNSAFE_VAR_ASSIGNMENT', arquivo: 'bibliotecas/pdfjs/pdf.worker.min.mjs', motivo: 'pdf.js (terceiros); isEvalSupported: false' }
+  { codigo: 'UNSAFE_VAR_ASSIGNMENT', arquivo: 'bibliotecas/pdfjs/pdf.worker.min.mjs', motivo: 'pdf.js (terceiros); isEvalSupported: false' },
+  // v0.54.2 (spec nota-imagem, etapa 5): Tesseract.js é código de terceiros (D12), sem alteração; o aviso vem do regenerator-runtime e
+  // do carregador do worker (Function('return this')), não de texto vindo de fora.
+  { codigo: 'DANGEROUS_EVAL', arquivo: 'bibliotecas/tesseract/worker.min.js', motivo: 'Tesseract.js (terceiros), sem alteração' },
+  { codigo: 'UNSAFE_VAR_ASSIGNMENT', arquivo: 'bibliotecas/tesseract/worker.min.js', motivo: 'Tesseract.js (terceiros), sem alteração' },
+  { codigo: 'DANGEROUS_EVAL', arquivo: 'bibliotecas/tesseract/tesseract.min.js', motivo: 'Tesseract.js (terceiros), sem alteração' }
 ]
 const IGNORAR = ['testes/**', 'docs/**', 'ferramentas-de-teste/**', '.github/**', 'scripts/**', 'package.json', 'package-lock.json', 'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'TESTES-PENDENTES.md']
 

@@ -96,8 +96,8 @@ async function abrirNavegador () {
   // Ao instalar, o fundo grava as configurações padrão; esperar isso, senão ele apaga o que o teste mudou.
   for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(resolve => setTimeout(resolve, 100))
   await new Promise(resolve => setTimeout(resolve, 300))
-  // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção.
-  await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, conferirNotaSite: 'desligada' } }) })
+  // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
+  await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada' } }) })
   r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
@@ -142,7 +142,8 @@ async function responder (rota, r) {
 // arquivos: { 'nome na árvore': 'notas-fiscais/x.pdf' }: o PDF (ou a página HTML salva, como o ateste) que o SEI
 // devolveria para esse documento.
 function idsNaArvore (rel, nome) {
-  for (const q of [rel, ...quadrosSoltos(rel)]) {
+  // A cópia "-aberto" (processoAberto) usa os quadros da pasta _files do processo original.
+  for (const q of [rel, ...quadrosSoltos(rel.replace(/-aberto(\.html?)$/i, '$1'))]) {
     const html = fs.readFileSync(path.join(SALVOS, q), 'latin1')
     for (const m of html.matchAll(/Nos\[(\d+)\]\s*=\s*new infraArvoreNo\(([^;]*)\);/g)) {
       if (!m[2].includes(nome)) continue

@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules (moved) · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–3 coded (v0.54.0, branch `rodada/v0.54.0`); stages 4–7 pending (user stopped here on 06/12/2026)
+- **Status (07/12/2026):** stages 1–5 and 7 coded (v0.54.0 to v0.54.5, branch `rodada/v0.54.1`, local, no pull request yet); stage 6 (DANFE products by OCR) left for later; waits for the user's manual tests T559–T573 (real Portal and meudanfe runs not tested yet)
 - **Requested on:** 04/12/2026 (ideas `nota-imagem` and `conferir-nota-na-receita`, joined on 06/12/2026; reviewed 06/12/2026) · **Deadline or priority:** next after the code cleanup
 - **Planned version:** 0.54.0 (one round, one version, all stages)
 
@@ -12,7 +12,7 @@ An invoice PDF that is only an image (e.g. "Microsoft: Print To PDF", phone scan
 
 ## 2. Out of scope
 
-- Checking text NFS-e (service invoices) on the official site: pending stage 7, decided later (user, 06/12/2026).
+- (Decided 07/12/2026: text NFS-e is checked on the official site too, stage 7.)
 - Writing anything to the SEI (no official PDF is added to the process).
 - Municipal NFS-e systems other than the national one (no key → OCR like a fatura).
 - Paid services; sending the invoice image anywhere (OCR and barcode run inside the extension).
@@ -37,11 +37,17 @@ D1–D16: `nota-imagem-decisoes.md` (read it before coding any stage).
 - [x] Stage 1 (v0.54.0; the QR of the DANFSe holds the national query link `https://www.nfse.gov.br/ConsultaPublica?tpc=1&chave=<50 digits>`, so stage 4 can open it directly) – Key from the barcode/QR: bundle ZXing; render page 1 with pdf.js; read barcode (DANFE) or QR (DANFSe; check whether the QR holds the national query link with the key, which would open the query directly); `comum/chave-nota.js` (check digit, fields, D2). Firefox (background) and Chrome (inside the page): test both first. Tests: Node tests of the key rules; browser test with the 5 samples (`NFPALMAS12_10`, `NFS_402…`, `NF_3592_nov_26`, `nfifto29_09`, `Nota_Fiscal_Qualividros-img`) gives the right key (or records which one has no readable barcode).
 - [x] Stage 2 (v0.54.0) – Use the key everywhere: session cache per SEI document (D10); the 3 options (D11); IC, ateste/empenho checks and CNPJ use number, CNPJ, month and year from the key; console lines. Test: IC of an image invoice comes with number and month filled; day of issue and value still typed by hand until stage 3/4/5.
 - [x] Stage 3 (v0.54.0; real Portal run with captcha not tested yet: T559–T564) – NF-e on the Portal (every NF-e, D9): `comum/portal-nfe.js` reads the saved result page (Node tests: every field of 009852; the cancelled NF-e 3510 gives "cancelada" with the event date, D5a; a carta de correção gives the yellow notice, D5b); tab opened with the key, captcha by the person, read, compare with the SEI invoice (D4, D5), 2-minute limit (D7); IC filled with the Portal data, SEI PDF kept as attachment. Still to save before coding: the console lines of a real run.
-- [ ] Stage 4 – Fallbacks: meudanfe.com.br when the Portal fails (XML for the data, PDF attached when the SEI file is an image); NFS-e Nacional for image NFS-e (DANFSe attached, D4). Evidence and pages still to save: `nota-imagem-tecnico.md`.
-- [ ] Stage 5 – OCR (Tesseract, Firefox background + Chrome offscreen, WASM setting): first the key line when the barcode failed (D1 step 2), then full OCR as the last resort (site failed, no key, faturas D8): date, month, value, number; unsure = blank; yellow notice (D6).
+- [ ] Stage 4 (v0.54.1: NFS-e Nacional for image NFS-e done and tested on the saved note 9583 (T565, T566); `comum/xml-nfe.js` reads the meudanfe XML; meudanfe plan B done in v0.54.4 (T569); PDF of meudanfe / DANFSe attached to the IC in v0.54.5 (T571)) – Fallbacks: meudanfe.com.br when the Portal fails (XML for the data, PDF attached when the SEI file is an image); NFS-e Nacional for image NFS-e (DANFSe attached, D4). Evidence and pages still to save: `nota-imagem-tecnico.md`.
+- [ ] Stage 5 (v0.54.2–v0.54.3: key-line OCR and full OCR without a key done in Firefox, T567, T568; v0.54.5: OCR when the key exists but the site failed (T572) and Chrome offscreen OCR (T573) done) – OCR (Tesseract, Firefox background + Chrome offscreen, WASM setting): first the key line when the barcode failed (D1 step 2), then full OCR as the last resort (site failed, no key, faturas D8): date, month, value, number; unsure = blank; yellow notice (D6).
 - [ ] Stage 6 – DANFE products by OCR (D13): try on the samples; code only if the reading is good, otherwise record why and close.
-- [ ] Stage 7 – **Pending, decide later (user, 06/12/2026):** check text NFS-e (service invoices) on the national site too, like stage 3 does for every NF-e. Ask the user before planning it.
+- [x] Stage 7 (v0.54.4; user said yes on 07/12/2026) – every NFS-e Nacional with a 50-digit key, text or image, is checked on the national site like an NF-e. Municipal NFS-e without that key are not.
 
 ## 7. Manual tests
 
 Each stage's tests go to `TESTES-PENDENTES.md` (numbers T…, in Portuguese). Stage 3 and 4 tests are on the real sites, with a captcha. Stage 3 needs one test with a changed NF-e (SEI PDF different from the Portal: red notice) one with a matching NF-e, and one with a cancelled NF-e (red notice, D5a; **critical**).
+
+## Stage 4 blockers (updated 07/12/2026, night)
+
+- **NFS-e Nacional:** pages saved 07/12/2026 (`notas-fiscais/NFS-e _ Consulta Pública de NFS-e*.html`, note 9583): form `POST /consultapublica`, field `#ChaveAcesso`, hCaptcha, result with the data and a link `/ConsultaPublica/Download/DANFSe?chave=<token>`. Done (v0.54.1, DANFSe attached in v0.54.5). Still unknown: how a cancelled NFS-e looks (the user has no such note) and the site's error messages (the 2-minute limit covers it).
+- **meudanfe (user's Network tab, 07/12/2026):** `PUT https://ws.meudanfe.com.br/v2/fd/add/<key>` (after an OPTIONS) answers JSON with `id` (a UUID); then `GET /v2/fd/get/da/<id>` (PDF) and `GET /v2/fd/get/xml/<id>` (XML, JSON `{ name, data }`). The `PUT` carries the Turnstile token, so the person solves the captcha in the meudanfe tab. Done in v0.54.4 (the background reads the page variable `searchId` in world MAIN); not yet run on the real site (T569).
+- Stages 5 done (v0.54.2–v0.54.5). Stage 6 (DANFE products by OCR) left for later (user, 07/12/2026).

@@ -252,6 +252,10 @@
   function optanteDaNota (texto) {
     const t = String(texto || '').replace(/\s+/g, ' ')
     if (/N[ÃA]O\s+optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Não'
+    // v0.54.6 (revisão): campo "Optante pelo Simples Nacional: Não" (ou "( ) Sim (X) Não") não é "Sim".
+    const campo = /optante\s+(?:do|pelo)\s+simples(?:\s+nacional)?\s*:\s*(sim|n[ãa]o)(?![a-zà-ú])/i.exec(t)
+    if (campo) return /^n/i.test(campo[1]) ? 'Não' : 'Sim'
+    if (/optante\s+(?:do|pelo)\s+simples(?:\s+nacional)?\s*:\s*[(\[]/i.test(t)) return null
     if (/optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Sim'
     const nacional = /Simples Nacional na Data de Compet[êe]ncia\s*:?\s*(N[ãa]o\s+Optante|Optante)/i.exec(t)
     if (nacional) return /^N/i.test(nacional[1]) ? 'Não' : 'Sim'
@@ -284,6 +288,7 @@
     }
     // v0.47.0 (usuário, 05/12/2026, "o aviso de valor maior é sério"): a nota tem um valor maior que o lido? Só avisa; a pessoa decide.
     if (nota.valor && nota.maiorValor && (centavos(nota.maiorValor) || 0) > (centavos(nota.valor) || 0)) amarelo(`Confira o valor: a nota tem R$ ${nota.maiorValor}.`)
+    if (nota.doOcr) amarelo('Lido da imagem: pode estar errado. Confira.')
     const referencia = nota.referencia
     if (referencia && referencia.origem === 'competencia') amarelo('A nota não diz o período: usei a competência dela como mês de referência. Confira.')
     if (referencia && referencia.origem === 'emissao') amarelo('A nota não diz o período nem a competência: usei o mês da emissão como mês de referência. Confira.')

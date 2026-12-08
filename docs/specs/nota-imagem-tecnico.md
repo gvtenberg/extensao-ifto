@@ -34,3 +34,7 @@ Evidence (06/12/2026, `ferramentas-de-teste/notas-fiscais/`): meudanfe page befo
 
 - Stage 3: the console lines of a real run, and the Portal page of an NF-e with a Carta de Correção (event 110110: where the date and the correction text are; D5b).
 - Stage 4: meudanfe page after "BUSCAR", one downloaded XML, and the NFS-e Nacional query pages (before and after the captcha, with the DANFSe).
+
+## OCR test on the samples (07/12/2026, before stage 5)
+
+`tesseract.js` 5.1.1 + `@tesseract.js-data/por` 1.0.0 in Node, page 1 drawn at 200 dpi (`pdftoppm`), 4–10 s per page. Data files: `4.0.0_best_int/por.traineddata.gz` is only **1.4 MB** (the plain `4.0.0` is 6.7 MB): use the 1.4 MB one. Printed key line: **4 of 5** samples gave a key that passes the check digit (`NFPALMAS12_10`, `NF_3592_nov_26`, `nfifto29_09`, `Nota_Fiscal_Qualividros-img`); `NFS_402…` did not (the key came split and wrong). Full page: the total of `Nota_Fiscal_Qualividros-img` came out "1894,5)" (real 1.894,53), so a value must stay blank when it is not read cleanly (D6). Stage 6 (DANFE products) not tried yet.

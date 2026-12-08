@@ -14,7 +14,7 @@ Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, 
 1. Read only the spec. A `[ ]` decision for these stages, or a new doubt: ask in the choice window and wait; record the answer in the spec.
 2. Pending git changes: commit them first.
 3. Read only the code and `docs/regras/` parts the stage needs (saved SEI pages: `grep`, never whole).
-4. Code it, with tests for new rules; `npm test`, and `npm run conferir` at the end.
+4. Code it, with tests for new rules; a new or changed SEI feature gets a browser test (`testes/navegador/`) before its manual card; `npm test`, `npm run testar-navegador` (only the changed `.navegador.js` files with `node --test <file>`, the whole run at the end of the improvement) and `npm run conferir` at the end.
 5. Version, `historico.md`, stage checked, Status, manual tests at the end of `TESTES-PENDENTES.md`; commit on the branch.
 6. Range: go on without asking for tests; stop only for a critical test or a doubt only I can resolve.
 7. Last stage: rules to `docs/regras/`, line out of `ideias.md`/`ideias-plano.md`, spec to `docs/specs/feitas/`; commit on the local branch; **no push and no pull request** unless the user asks, after testing locally with `npm run rodar-sei` (AGENTS.md, "Version and git"); ask before the merge.

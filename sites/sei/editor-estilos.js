@@ -159,6 +159,8 @@
     const bloco = r.blocoDeEstilo(usados, todos)
     const alvo = bloco && lugarDoBloco(editor, raizes)
     if (alvo) ajuda().porBloco(editor, alvo, bloco)
+    // v0.54.6: o espaçamento do documento depende da classe dos parágrafos: avisa que os estilos mudaram.
+    document.dispatchEvent(new CustomEvent('extensao-ifto:estilos-mudaram'))
   }
 
   // aprendidos: { nome: [CSS] } guardados no navegador. Devolve os estilos do próprio editor (para aprender).

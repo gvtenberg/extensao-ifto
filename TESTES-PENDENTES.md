@@ -638,8 +638,8 @@ E: A barra não pede Sicaf nem Consulta para essa nota; na janela das notas apar
 F: Só se o T311 ainda mostrar "Não consegui abrir…": faça a busca do SICAF dessa nota até a janela de incluir no SEI.
 E: A janela diz "Não consegui abrir … Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore." e não oferece incluir Sicaf nem Consulta de novo.
 ### T313 – Notas em pasta fechada da árvore (v0.37.0)
-F: Abra o processo 23236.017252/2025-76 (sem mexer nas pastas da árvore) e olhe o botão do SICAF na barra; depois faça o mesmo no 23236.001586/2022-85.
-E: No 23236.017252/2025-76 aparecem as 3 notas (9852 e 9853 da K.S. Artigos Esportivos, 4492 da G A da Costa Esportes), 2 empresas; no 23236.001586/2022-85 aparecem as notas 9583 e 9584. Se faltar alguma: copie as linhas "[extensão IFTO] …" do console (F12 > Console) e cole aqui.
+F: Abra o processo 23236.017252/2025-76 (sem mexer nas pastas da árvore) e olhe o botão da barra ("… sem SICAF ou Simples – Buscar"); clique nele.
+E: Aparecem as 3 notas (9852 e 9853 da K.S. Artigos Esportivos, 4492 da G A da Costa Esportes) e 2 empresas. Se faltar alguma: copie as linhas "[extensão IFTO] …" do console (F12 > Console) e cole aqui.
 ### T314 – Nome inteiro do documento na árvore (v0.38.0)
 F: Abra um processo com documentos de nome comprido (do SEI e externos) e pare o mouse sobre o nome de um deles na árvore; abra também uma pasta fechada da árvore e faça o mesmo.
 E: Aparece o nome inteiro do documento numa caixinha, nos documentos do SEI e nos externos, também nos da pasta aberta depois.
@@ -786,9 +786,9 @@ E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na p
 F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
 E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
 ### T356 – Depois de salvar o Instrumento de Cobrança, o PDF vai para o Anexo vazio (v0.41.1) (Crítico)
-> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 9584 Manutenção"). Nada é gravado no SEI sem o seu clique.
-F: No processo 23236.001586/2022-85 (Instrumentos já cadastrados), busque as notas 9583 e 9584 pela janela das notas, com "Instrumento de Cobrança" marcado.
-E: A janela mostra que cada nota vai para o seu Anexo vazio ("Anexo Instrumento de Cobrança NF nº 9583 Apoio Adm" e "… 9584 Manutenção"); ao confirmar, o PDF entra nesses Anexos, sem criar documento novo.
+> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 4 AGRIC. FAMILIAR DO", número SEI 3400884). Nada é gravado no SEI sem o seu clique.
+F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637, clique no botão da extensão e olhe a janela do CNPJ, com "Instrumento de Cobrança" marcado.
+E: A janela mostra que a nota vai para o seu Anexo vazio ("Nota 4 → vai para o Anexo vazio 3400884"); ao confirmar, o PDF entra nesse Anexo, sem criar documento novo.
 F: Em outro processo, deixe a extensão abrir o cadastro de uma nota, confira e clique em "Salvar" no site.
 E: O site volta para a lista; um aviso da extensão diz que está procurando o Instrumento salvo; a aba do SEI vem para a frente com a janela "Instrumento de Cobrança salvo", o link "Ver o PDF" e o Anexo de destino. Só ao clicar em "Pôr o PDF no Anexo" o PDF entra no processo. Com duas notas salvas, as duas aparecem na mesma janela.
 F: Salve um cadastro com o processo fechado no SEI.
@@ -856,7 +856,7 @@ E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão pro
 
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
-E: A linha da fatura mostra "Nota 5971 – " e o nome da empresa (não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
+E: A linha da fatura mostra "Nota 5971 – Novembro/2026" (o nome do documento na árvore; não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
 
 ### T373 – Sicaf, Consulta e Instrumento de Cobrança incluídos de uma vez, sem Anexo repetido (v0.41.2)
 F: Num processo com nota sem SICAF, sem Simples e sem Instrumento de Cobrança, selecione o CNPJ e peça os três documentos. Na aba de cadastro do Contratos.gov.br que abrir, confira e salve. Volte ao SEI sem clicar ainda em "Incluir no processo".
@@ -963,7 +963,7 @@ E: A aba Itens tem 2 linhas do item: 2859 × R$ 20,05 = R$ 57.322,95 e 7210 × R
 
 ### T399 – Nota de material que não divide o item (v0.47.0)
 F: Se tiver: (a) nota de material de contrato do tipo Empenho; (b) nota de material de contrato com mais de um item; (c) nota escaneada (PDF só com imagem). Deixe a extensão preencher o cadastro de cada uma. Não salve.
-E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Como antes, com o aviso amarelo "a nota tem N produtos: divida o item à mão". (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".
+E: (a) Uma linha só, quantidade 1 e o valor da nota, como antes. (b) Uma linha para cada produto da nota, sem o aviso "divida o item à mão" (desde a v0.47.0). (c) Os valores do item ficam em branco e a janela mostra em vermelho "não consegui ler os produtos da nota: preencha o item à mão".
 
 ### T400 – Número da fatura cujo nome no SEI parece um ano (v0.47.1)
 F: No SEI, abra o processo 23236.000808/2025-95 (faturas da CORP TRAVEL nº 2094 e nº 2126) e clique para cadastrar o Instrumento de Cobrança.
@@ -1226,7 +1226,7 @@ E: A árvore abre já no documento, sem mostrar antes os dados do processo, e n�
 
 ### T468 – Janela do CNPJ avisa diferenças entre o ateste e a nota (v0.43.2)
 F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637 e clique no botão da extensão.
-E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empresa do ateste não aparece igual na nota. A caixa do Instrumento de Cobrança mostra "(documento vazio 3400884)". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
+E: Aparece "CNPJ conferido com a nota fiscal." (com a nota atualizada, sem aviso de nome diferente). A linha da nota diz "Nota 4 → vai para o Anexo vazio 3400884". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
 
 ### T469 – Aviso do Instrumento de Cobrança no topo, centralizado (v0.43.2)
 F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão da extensão para buscar o IC no Contratos.gov.br.
@@ -1458,9 +1458,9 @@ E: Aparece em vermelho "CNPJ diferente da nota de empenho: nota …, empenho …
 F: Num processo com a nota de empenho na árvore, use uma nota fiscal de valor maior que o valor do empenho: uma de material (empenho 339030) e uma de serviço.
 E: Material: vermelho "Nota … (R$ …) acima do empenho … (R$ …)." Serviço: amarelo com "precisa de reforço". Valor menor ou igual: nenhum aviso.
 
-### T535 – Empenhos trocados entre ateste e nota (ateste 3388446)
-F: Abra o processo do ateste 3388446 (notas 2195 e 2190, empenhos trocados) e clique em "Buscar" das notas.
-E: Cada nota mostra "Empenho diferente: ateste …, nota de empenho …."; quando a nota fiscal e o ateste citam empenhos diferentes, aparece a escolha entre os dois, com o que confere com o CNPJ e o valor marcado.
+### T535 – Empenhos e valores do ateste 3388446 (notas 2195 e 2190)
+F: Abra o processo 23236.023830/2025-11 (ateste 3388446, notas 2195 e 2190 da Arnou Araujo Rocha) e clique em "Buscar" das notas.
+E: A nota 2195 mostra "Nota 2195 (R$ 440,96) acima do empenho 2026NE167 (R$ 273,70)." (o ateste trocou os valores das duas notas); a nota 2190 não tem aviso de valor. O aviso "Empenho diferente" só aparece quando a nota fiscal cita um empenho diferente do ateste: esse caso é testado só no navegador, com notas de teste.
 
 ### T536 – Nota fiscal em imagem
 F: Num processo com nota fiscal só em imagem (sem texto), clique em "Buscar" das notas, uma vez com a nota de empenho no processo e outra sem ela.
@@ -1553,3 +1553,56 @@ E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho 
 ### T564 – Sem permissão para o Portal (v0.54.0)
 F: Sem clicar em "Permitir acesso ao Portal da NF-e" nas Configurações (ou tirando o acesso da extensão no navegador), abra a janela das notas de um processo com NF-e.
 E: Nenhuma aba abre; a janela das notas mostra o aviso amarelo "Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais"." Com "Conferir a nota no site oficial" em "Desligada" não aparece nem esse aviso.
+
+### T565 – NFS-e em imagem conferida no site da NFS-e (v0.54.1)
+F: Num processo com nota de serviço (NFS-e Nacional) cujo PDF é só imagem, abra a janela das notas ou o Instrumento de Cobrança. Na aba que abre (nfse.gov.br), resolva o desafio e clique em "Consultar".
+E: A aba fecha sozinha e volta ao SEI. Nota igual à do processo: sem aviso vermelho e o Instrumento de Cobrança vem com a data de emissão, o número e o valor do site. Nota diferente: aviso vermelho "diferente da nota no site da NFS-e", com os dois valores.
+
+### T566 – Sem permissão para o site da NFS-e (v0.54.1)
+F: Sem clicar em "Permitir acesso aos sites das notas" nas Configurações, abra a janela das notas de um processo com NFS-e em imagem.
+E: Nenhuma aba abre; aparece o aviso amarelo "Não conferi a nota no site da NFS-e: libere o site em Configurações, "Notas fiscais"."
+
+### T567 – Nota em imagem sem código de barras legível: a chave vem do OCR (v0.54.2)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem cujo código de barras não é lido (ex.: NFS_402…). Depois confira o console (F12) com o filtro "Extensão IFTO".
+E: A janela demora alguns segundos a mais; o console mostra "chave lida pelo OCR" (ou "o OCR não achou uma chave válida") e, achando, o Instrumento de Cobrança vem com número e mês. Com a opção "Desligada" não há OCR.
+
+### T568 – Nota em imagem sem chave: data, número e valor lidos da imagem (v0.54.3)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma fatura ou nota só em imagem que não tem código de barras nem chave legível (ex.: fatura de água ou energia escaneada).
+E: A janela demora alguns segundos; o cadastro vem com emissão, número, valor e mês lidos da imagem e o aviso amarelo "Lido da imagem: pode estar errado. Confira." Um valor que o OCR não leu com segurança fica em branco ("Não consegui ler o valor").
+
+### T569 – Portal da NF-e sem resposta: a nota é conferida pelo meudanfe (v0.54.4)
+F: Abra a janela das notas de um processo com NF-e. Na aba do Portal da NF-e não resolva o desafio e espere 2 minutos (ou o Portal estar fora do ar). Abre a aba do meudanfe: resolva o desafio e clique em BUSCAR.
+E: A aba fecha sozinha e volta ao SEI. A janela das notas mostra o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (pede confirmação) e compara a nota com o XML: nota diferente ganha o aviso vermelho com os valores. Fechar a aba do meudanfe para o fluxo.
+
+### T570 – NFS-e com texto no PDF conferida no site da NFS-e (v0.54.4)
+F: Abra a janela das notas de um processo com NFS-e Nacional (chave de 50 números) com texto no PDF. Na aba da NFS-e, resolva o desafio e clique em "Consultar".
+E: A aba fecha sozinha e a nota é comparada com o site (valor, CNPJ, número, data): igual, sem aviso; diferente, aviso vermelho "diferente da nota no site da NFS-e".
+
+### T571 – Cadastro com o PDF do site oficial quando o PDF do SEI é só imagem (v0.54.5)
+F: Abra o Instrumento de Cobrança de uma NFS-e Nacional só em imagem e confira a nota no site da NFS-e (resolva o desafio). No cadastro do contratos.gov.br, veja o arquivo anexado.
+E: O arquivo anexado é o PDF da NFS-e (DANFSe) do site, com texto, e não a imagem do SEI. Se o PDF do SEI tem texto, continua o do SEI.
+
+### T572 – Site oficial sem resposta: o OCR lê a nota que tem chave (v0.54.5)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma NF-e só em imagem com código de barras legível, mas deixe o Portal e o meudanfe sem resposta (feche as abas não; espere 2 minutos em cada, ou tire o acesso aos sites em Configurações).
+E: O cadastro vem com os dados da chave e, do OCR, emissão e valor, com o aviso amarelo "Lido da imagem: pode estar errado. Confira.". Sem o OCR (opção desligada) emissão e valor ficam para você.
+
+### T573 – OCR no Chrome (v0.54.5)
+F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensions, modo desenvolvedor), com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem sem código de barras legível.
+E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
+
+
+### T574 – Lista de contratos sem unidade lida: sempre há um caminho (v0.54.6)
+F: Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
+E: Os contratos achados continuam como botões, com o aviso "Não consegui ver a unidade de origem…". A janela sempre tem "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente". Com um único contrato claramente da UG 158336, o cadastro abre sozinho, como antes.
+
+### T575 – Cadastro do Instrumento de Cobrança aberto sem nota da extensão: o console diz por que não preencheu (v0.54.6)
+F: No Contratos.gov.br, abra à mão a tela "Adicionar instrumento de cobrança" de um contrato (sem clicar no botão da extensão no SEI). Abra o console (F12) e procure "Extensão IFTO".
+E: Não aparece janela da extensão e o console tem a linha "cadastro do contrato …: não preencho, esta tela não veio de uma nota da extensão", dizendo se há dados da nota guardados, quais contratos têm dados guardados e se a extensão anotou a abertura.
+
+### T576 – Diagnóstico dos bugs de 07/12: IC não preenchido e janela da unidade que não aparece (v0.54.6, não é de passar ou falhar)
+F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Repita o caso de 07/12: nota em imagem de material, empenho virado em contrato à mão no Compras.gov, "Abrir Contratos.gov.br" na nota e o clique que leva ao cadastro. Quando o cadastro abrir (preenchido ou não), clique no ícone da extensão > "Copiar diagnóstico" e cole o texto no chat.
+E: O texto copiado mostra, em ordem: a lista de contratos (UASG e unidade conferida), o recado ao SEI, os dados da nota preparados (PDF, valor, avisos), a abertura do cadastro e, na tela do cadastro, se havia dados guardados. Com esse texto o spec planeja a etapa 3.
+
+### T577 – Configurações abertas não desfazem o que o SEI gravou (v0.54.6)
+F: Abra as Configurações da extensão e deixe a página aberta. No editor de um documento do SEI, desligue "Todos os estilos em todos os documentos" nas Configurações, e então, no editor, clique em "Ligar de novo os estilos com ★". Volte à página de Configurações (sem recarregar) e mude qualquer outra opção, por exemplo uma caixa de "Conferir o documento".
+E: Recarregue as Configurações: "Todos os estilos em todos os documentos" continua ligada (a mudança de outra opção não a desligou).

@@ -90,7 +90,7 @@ async function anexarNoBranco (r, pagina) {
 
 // Clicar na pasta: no Chromium o clique da extensão no link "javascript:abrirFecharPasta(...)" do SEI é barrado pela
 // regra de segurança da extensão (console: "Running the JavaScript URL violates the following Content Security Policy").
-test('T427 – Anexo em branco numa pasta fechada: a extensão abre a pasta e mostra o Anexo à direita', { skip: faltam(...PAGINAS) }, async () => {
+test('T427 e T554 – Anexo em branco numa pasta fechada: a extensão abre a pasta e mostra o Anexo à direita, e a árvore não anda para o lado (rolagem igual antes e depois; nome comprido não simulado)', { skip: faltam(...PAGINAS) }, async () => {
   const r = await abrirNavegador()
   try {
     await trocarArvoreDepois(r, { pasta: true })

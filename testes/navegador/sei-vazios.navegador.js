@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, configurar, faltam, comConsola } = require('./ajudantes.js')
-const { esperarJanela, abrirProcesso, documentoADireita, selecionarCnpj } = require('./pecas-grupo-c.js')
+const { esperarJanela, esperarBotao, abrirProcesso, documentoADireita, selecionarCnpj } = require('./pecas-grupo-c.js')
 
 const BRIGHT = 'paginas-sei/SEI - 23236.010366_2024-12.html'
 const ATESTE = 'paginas-sei/ateste-3403068.html'
@@ -38,5 +38,41 @@ test('T551 – CNPJ: Sicaf e Consulta vazios não são "já tem"; cada um tem a 
     const depois = await esperarJanela(pagina, /SICAF \(novo documento externo\)/, 5000)
     assert.ok(depois.janela && /Simples Nacional \(documento vazio 3412491\)/.test(depois.janela.texto), comConsola(r, depois.janelas))
     assert.ok(r.consola.some(l => /para onde vai cada PDF: .*"sicaf":\{"vazio":"3412490"\}/.test(l)), comConsola(r, 'sem a linha do console com os destinos'))
+  } finally { await r.fechar() }
+})
+
+// Anexo vazio 3412492 (número do Anexo do cartão): a nota 965 vai para ele; a 798 não tem Anexo vazio.
+test('T552 – Instrumento de Cobrança: "PDF do Instrumento de Cobrança (Contratos.gov.br):", a nota 965 "vai para o Anexo vazio 3412492" com a caixa "Criar documento novo" e marcar a caixa troca para documento novo (a nota 798 do cartão não está neste ateste: só a 965 aparece)', { skip: SEM }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { documentosCnpj: 'sicaf,simples,ic', instrumentoCobranca: true })
+    const pagina = await abrirProcesso(r, BRIGHT, { arquivos: ARQUIVOS, trocas: VAZIOS })
+    await documentoADireita(pagina, ATESTE, '3682060')
+    await selecionarCnpj(r, pagina, /38\.292\.523\/0001-21/)
+    const { janela, janelas } = await esperarJanela(pagina, /PDF do Instrumento de Cobrança/, 25000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /PDF do Instrumento de Cobrança \(Contratos\.gov\.br\):/, janela.texto)
+    assert.match(janela.texto, /Nota 965 → vai para o Anexo vazio 3412492/, janela.texto)
+    assert.ok(janela.caixas.filter(c => c.texto === 'Criar documento novo').length >= 3, comConsola(r, janela.caixas))
+    await pagina.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const c = [...h.shadowRoot.querySelectorAll('label.escolha')].filter(l => l.textContent.trim() === 'Criar documento novo').pop(); c.querySelector('input').click() })
+    const depois = await esperarJanela(pagina, /Nota 965 → novo documento/, 5000)
+    assert.ok(depois.janela && !/Anexo vazio 3412492/.test(depois.janela.texto), comConsola(r, depois.janelas))
+  } finally { await r.fechar() }
+})
+
+// O Sicaf (3369246) está antes da última Folha (264): vira documento sem conteúdo (ícone e endereço do PDF trocados).
+const SEM_PDF = [
+  ['"Sicaf BRIGHT TELECOM LTDA (3369246)","Sicaf BRIGHT TELECOM LTDA (3369246)","svg/documento_pdf.svg?25","svg/documento_pdf.svg?25","svg/documento_pdf.svg?25"', '"Sicaf BRIGHT TELECOM LTDA (3369246)","Sicaf BRIGHT TELECOM LTDA (3369246)","svg/documento_sem_conteudo.svg?25","svg/documento_sem_conteudo.svg?25","svg/documento_sem_conteudo.svg?25"'],
+  ["Nos[215].src = 'controlador.php?acao=documento_download_anexo", "Nos[215].src = 'controlador.php?acao=arvore_visualizar"]
+]
+test('T553 – Sicaf sem PDF antes da última Folha: o aviso "Sem PDF: Sicaf …" é o último botão da barra (o clique não é testado)', { skip: SEM }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { documentosCnpj: 'sicaf,simples,ic', instrumentoCobranca: true })
+    const pagina = await abrirProcesso(r, BRIGHT, { arquivos: ARQUIVOS, trocas: SEM_PDF })
+    const barra = await esperarBotao(pagina, /Sem PDF/, 20000)
+    assert.match(barra[barra.length - 1], /^Sem PDF: Sicaf /, comConsola(r, barra))
+    const antes = barra.findIndex(b => /Ordens Banc/.test(b))
+    assert.ok(antes < 0 || antes < barra.length - 1, 'o aviso deve vir depois de Ordens Bancárias: ' + JSON.stringify(barra))
   } finally { await r.fechar() }
 })

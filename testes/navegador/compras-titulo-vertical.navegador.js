@@ -58,7 +58,7 @@ test('Título vertical: converte, desenha de baixo para cima, guarda o original 
   } finally { await navegador.close() }
 })
 
-test('Título vertical: seleção mista converte só o texto; depois desfaz mesmo recarregando o HTML', async () => {
+test('T542 – Título vertical: seleção mista converte só o texto; depois desfaz mesmo recarregando o HTML', async () => {
   const navegador = await chromium.launch()
   try {
     const p = await pagina(navegador)

@@ -259,6 +259,7 @@ test('T213 T261 T303 – Soltar arquivo num documento externo em branco: confere
     // T303: abre à direita o documento que recebeu o arquivo (o SEI abriria o último da árvore).
     await esperar(pagina, () => r.consola.some(l => /abrir o documento incluído: \d+ aberto/.test(l)))
     assert.ok(r.consola.some(l => l.includes('abrir o documento incluído: ' + EM_BRANCO + ' aberto pelo link da árvore')), 'Console: ' + r.consola.join(' | '))
+    await esperar(pagina, () => documentoAberto(pagina) === EM_BRANCO, 60) // o quadro da direita troca de página um pouco depois do log
     assert.equal(documentoAberto(pagina), EM_BRANCO, 'outro documento aberto à direita')
     // T261: a mensagem "Pronto" some sozinha.
     const temMensagem = () => pagina.evaluate(() => !!document.querySelector('[data-extensao-ifto="mensagem"]'))

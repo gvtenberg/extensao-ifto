@@ -26,7 +26,7 @@
   // SEI (antes valia 2 horas e continuava procurando sozinha quando a pessoa abria o site por conta própria).
   const VALIDADE_BUSCA_CNPJ_MS = 10 * 60 * 1000
   // Recados guardados pelo SEI para as telas do Contratos.gov.br; "parar o fluxo" apaga todos (também o fundo apaga as tarefas).
-  const CHAVES_PENDENTES_IC = ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar']
+  const CHAVES_PENDENTES_IC = ['icProcessoPendente', 'icAbrindo', 'icPreencher', 'icTarefa', 'icListaTarefa', 'icEsperaSalvar', 'icSubmetido']
 
   // v0.43.2 (refactor): renova o recado "icProcessoPendente" (mais tempo de validade e as mudanças pedidas), só se ele
   // ainda existir; usado pela lista de contratos e pelas minutas de empenho (antes, uma cópia em cada página).

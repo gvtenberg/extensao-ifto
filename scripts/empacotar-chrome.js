@@ -18,6 +18,8 @@ manifest.icons = PNG
 manifest.action.default_icon = PNG
 // v0.11.0: o Chrome usa um "service worker" (fundo/fundo.js carrega as regras com importScripts).
 manifest.background = { service_worker: 'fundo/fundo.js' }
+// v0.54.5 (spec nota-imagem, etapa 5): o OCR roda numa página escondida (offscreen), só no Chrome; sem aviso para quem usa.
+manifest.permissions = [...manifest.permissions, 'offscreen']
 
 // Os testes no navegador (testes/navegador/) usam a mesma pasta do Chrome, montada em outro lugar.
 function montarPasta (destino) {

@@ -265,7 +265,7 @@ const textoSecoes = async pagina => semTags(Object.values(await conteudo(pagina)
 const avisoDe = async (pagina, nome) => (await avisos(pagina)).find(a => a.nome === nome)
 
 test('T220 T223 – Capa com dados de outro processo: avisos do número e de cada dado; corrigir põe os do processo; espaço antes de "Processo:"', { skip: faltam(CAPA) }, async () => {
-  await r.fundo.evaluate(() => chrome.storage.local.set({ dadosDosProcessos: { '23236.023326/2026-94': { autuacao: '20/11/2026', tipo: 'Gestão de Contrato: Processo de Pagamento', especificacao: 'Contrato nº 99/2026 - EMPRESA CERTA LTDA', interessados: ['EMPRESA CERTA LTDA'] } } }))
+  await r.fundo.evaluate(() => chrome.storage.local.set({ dadosDosProcessos: { '23236.023326/2026-94': { autuacao: '20/11/2026', tipo: 'Gestão de Contrato: Processo de Pagamento', especificacao: 'Contrato nº 99/2026 - EMPRESA CERTA LTDA', interessados: ['EMPRESA CERTA LTDA'], em: new Date().toISOString() } } }))
   const p = await abrirEditorB(r, CAPA, { unidade: CGOC })
   try {
     assert.ok(await esperarAvisoB(p, 'conferir-processo'), comConsola(r, await avisos(p)))

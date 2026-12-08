@@ -7,7 +7,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá as permissões opcionais: a cópia da extensão já vem com sites e "downloads" liberados.
 //
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, textoSalvo, fingirPermissao, responderAcao, seiFalso, documentoAberto, copiarProcesso, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
 
 const botoesSei = pag => botoesDaBarra(pag)
 const clicarNaBarra = async (pag, padrao) => {
@@ -101,14 +101,20 @@ async function conferirQuadro (r, pag, nome) {
   assert.ok(a.cheios <= 1, nome + ': mais de um botão verde cheio: ' + a.cheios)
   // Arrasta pelo título.
   const antes = await posicao(pag)
-  const alvo = await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const m = h.shadowRoot.querySelector('.topo .marca').getBoundingClientRect(); return { x: m.x + m.width / 2, y: m.y + m.height / 2 } })
-  await pag.mouse.move(alvo.x, alvo.y)
-  await pag.mouse.down()
-  await pag.mouse.move(alvo.x - 150, alvo.y + 70, { steps: 15 })
-  await pag.mouse.up()
-  // Com o computador ocupado a janela demora a mexer: espera até 3 s.
-  let depois = await posicao(pag)
-  for (let i = 0; i < 30 && depois.x === antes.x && depois.y === antes.y; i++) { await pag.waitForTimeout(100); depois = await posicao(pag) }
+  // A extensão não deixa uma janela cobrir outra. Com o computador ocupado abre outra janela junto (aviso dos 45 s), então tenta
+  // vários sentidos até um estar livre.
+  let depois = antes
+  for (const [dx, dy] of [[-150, 70], [-150, -40], [-400, 0], [0, -60], [0, 150]]) {
+    const alvo = await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const m = h.shadowRoot.querySelector('.topo .marca').getBoundingClientRect(); return { x: m.x + m.width / 2, y: m.y + m.height / 2 } })
+    await pag.mouse.move(alvo.x, alvo.y)
+    await pag.mouse.down()
+    await pag.mouse.move(alvo.x + dx, alvo.y + dy, { steps: 15 })
+    await pag.mouse.up()
+    // Com o computador ocupado a janela demora a mexer: espera até 1 s.
+    depois = await posicao(pag)
+    for (let k = 0; k < 10 && depois.x === antes.x && depois.y === antes.y; k++) { await pag.waitForTimeout(100); depois = await posicao(pag) }
+    if (depois.x !== antes.x || depois.y !== antes.y) break
+  }
   assert.ok(depois.x !== antes.x || depois.y !== antes.y, nome + ': não arrastou ' + JSON.stringify({ antes, depois }))
   // "–" deixa só o título; clicar de novo traz tudo de volta.
   const clicar = simbolo => pag.evaluate(simbolo => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); h.shadowRoot.querySelector('.topo').querySelectorAll('button').forEach(b => { if (b.textContent.trim() === simbolo) b.click() }) }, simbolo)
@@ -161,32 +167,16 @@ test('T442 – Janelas do SICAF e do Instrumento de Cobrança: borda verde fina,
 
 
 // ---------- T464: IC no Anexo vazio "NF nº ?", sem contrato ligado ao processo (processo 021489, nota 7600) ----------
-const P7600 = 'paginas-sei/SEI - 23236.021489_2026-32.html'
-const ATESTE_7600 = 'paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html'
-const NOTA_12 = 'notas-fiscais/NOTA_12.pdf'
-const textoDoHtml = rel => textoSalvo(rel).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/(p|div|tr|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ')
-const corpoDaJanela = pag => pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); return h ? h.shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ') : '' })
-async function cnpjDoAteste7600 (r, pag, apenas) {
-  await r.fundo.evaluate(async ([cnpj, texto, id]) => {
-    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(cnpj) // eslint-disable-line no-undef
-    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' }) // eslint-disable-line no-undef
-    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: cnpj, origem: 'menu', endereco: 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_visualizar&id_documento=' + id, textoDoDocumento: texto }, aba) // eslint-disable-line no-undef
-  }, ['06.144.922/0001-59', textoDoHtml(ATESTE_7600), '3400591'])
-}
+const { P7600, ATESTE_7600, NOTA_12, corpoDaJanela, cnpjDoAteste7600, copiaDoProcesso7600 } = require('./ic-7600.js')
 test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o processo ainda não tem contrato ligado, "Abrir Contratos.gov.br" procura pelo CNPJ; a linha da nota diz "vai para o Anexo vazio 3400870" (primeira parte; depois de salvar o contrato fica para teste manual)', { skip: faltam(P7600, ATESTE_7600, NOTA_12) }, async () => {
-  // A árvore salva deste processo não tem "Incluir Documento" no nó do processo (como se estivesse fechado): a cópia ganha o link, como num processo aberto.
-  const copia = copiarProcesso(P7600, 'e5-' + process.pid, [[/Nos\[0\]\.acoes = '(?=<a href="controlador\.php\?acao=procedimento_escolher_tipo_relacionado)/, `Nos[0].acoes = '<a href="controlador.php?acao=documento_escolher_tipo&acao_origem=arvore_visualizar&id_procedimento=3636010&arvore=1" tabindex="451"><img alt="Incluir Documento" title="Incluir Documento"/></a>`], [/(Anexo Instrumento de Cobran.{1,2}a NF n.{1,2}) 7\.600/g, '$1 ?'],
-    // O Anexo 3400870 volta a ser um documento externo sem arquivo (o salvo já tem o PDF).
-    [/(Nos\[23\] = new infraArvoreNo\("DOCUMENTO","3679697"[^\n]*?)svg\/documento_pdf\.svg\?25","svg\/documento_pdf\.svg\?25","svg\/documento_pdf\.svg\?25"/, '$1svg/documento_externo.svg?25","svg/documento_externo.svg?25","svg/documento_externo.svg?25"'],
-    [/(Nos\[23\]\.acoes = '<a href="controlador\.php\?)acao=documento_consultar_recebido([^\n]*?)Consultar Documento Externo" title="Consultar Documento Externo"/, '$1acao=documento_alterar_recebido$2Alterar Documento Externo" title="Alterar Documento Externo"'],
-    [/(Nos\[23\]\.src = ')controlador\.php\?acao=documento_download_anexo[^']*/, '$1controlador.php?acao=documento_consultar_recebido']])
+  const copia = copiaDoProcesso7600('e5')
   const r = await abrirNavegador()
   try {
     await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })
     await fingirPermissao(r)
     const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': NOTA_12, 'Ateste Fatura Materiais 3400591': ATESTE_7600 } })
     await pag.waitForTimeout(3000)
-    await cnpjDoAteste7600(r, pag)
+    await cnpjDoAteste7600(r)
     assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
     const antes = await corpoDaJanela(pag)
     assert.match(antes, /Nota 7600 → vai para o Anexo vazio 3400870/, antes)

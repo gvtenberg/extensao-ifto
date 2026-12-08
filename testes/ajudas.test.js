@@ -46,6 +46,7 @@ test('esperar devolve uma promessa que termina depois do tempo', async () => {
 
 test('escapar: &, < e >; vazio para null/undefined (antes, sei.escapar dava "null")', () => {
   assert.equal(escapar('a < b & c > d'), 'a &lt; b &amp; c &gt; d')
+  assert.equal(escapar('a"b\'c'), 'a&quot;b&#39;c')
   assert.equal(escapar(null), '')
   assert.equal(escapar(undefined), '')
   assert.equal(escapar(0), '0')

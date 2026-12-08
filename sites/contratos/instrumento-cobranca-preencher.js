@@ -10,10 +10,10 @@
   const id = regras.idDaTelaDeCadastro(location.href)
   if (!id || document.querySelector('[data-extensao-ifto="preencher-ic"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!opcoes.instrumentoCobranca) return
+  if (!opcoes.instrumentoCobranca) { log('cadastro do contrato', id + ': não preencho, porque o Instrumento de Cobrança está desligado nas configurações.'); return }
   // v0.41.0: lista de pacotes (uma nota por aba); esta aba leva o do seu contrato e deixa os outros.
   const { icPreencher: guardados } = await navegador.storage.local.get('icPreencher')
-  const { pacote, resto } = regras.tirarPacote(guardados, id)
+  const { pacote } = regras.tirarPacote(guardados, id)
   // Aberta pela extensão há menos de 3 minutos, mas sem os dados da nota: diz o motivo (antes ficava em branco).
   const { icAbrindo } = await navegador.storage.local.get('icAbrindo')
   const abertaAgora = icAbrindo && String(icAbrindo.id) === String(id) && Date.now() - (icAbrindo.quando || 0) < 3 * 60 * 1000
@@ -21,7 +21,15 @@
   // a nota está anotada em icSubmetido; mostra o motivo e para por aqui (a próxima nota só abre depois de salvar esta).
   const { icSubmetido } = await navegador.storage.local.get('icSubmetido')
   const recusado = icSubmetido && String(icSubmetido.id) === String(id) && Date.now() - (icSubmetido.quando || 0) < 5 * 60 * 1000 && !pacote
-  if (!pacote && !abertaAgora && !recusado) return
+  // v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 2): esta saída era muda; agora diz por que não preenche.
+  if (!pacote && !abertaAgora && !recusado) {
+    const idadeS = icAbrindo && icAbrindo.quando ? Math.round((Date.now() - icAbrindo.quando) / 1000) : null
+    log('cadastro do contrato', id + ': não preencho, esta tela não veio de uma nota da extensão. Dados da nota guardados para este contrato:', pacote ? 'sim' : 'não',
+      '· outros contratos com dados guardados:', (guardados || []).map(item => item.contratoId).join(', ') || 'nenhum',
+      '· abertura anotada pela extensão:', icAbrindo ? `contrato ${icAbrindo.id}, há ${idadeS} s` : 'nenhuma', '· recusa do site anotada:', icSubmetido ? `contrato ${icSubmetido.id}` : 'nenhuma')
+    return
+  }
+  log('cadastro do contrato', id + ': dados da nota guardados:', pacote ? 'sim (nota ' + ((pacote.nota || {}).numero || '?') + ')' : 'não', '· aberta pela extensão há menos de 3 minutos:', abertaAgora ? 'sim' : 'não', '· recusado pelo site:', recusado ? 'sim' : 'não')
   if (icSubmetido) await navegador.storage.local.remove('icSubmetido')
   if (abertaAgora) await navegador.storage.local.remove('icAbrindo')
 
@@ -142,7 +150,8 @@
     clearInterval(acordar)
     log(`preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
-  if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: resto })
+  // v0.54.6 (revisão): relê a lista (outra nota pode ter sido guardada durante o preenchimento) e tira só este pacote.
+  if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: regras.semPacote((await navegador.storage.local.get('icPreencher')).icPreencher, pacote) })
   if (!resposta || !resposta.ok) {
     mostrar('Não consegui preencher', [criar('p', { className: 'falta', textContent: 'Algo deu errado ao preencher o cadastro: ' + ((resposta && resposta.erro) || 'sem resposta') + '. Preencha à mão; nada foi salvo.' }), criar('p', { textContent: 'O processo, a nota e o valor estão no SEI.' })])
     log.erro('Preenchimento do Instrumento de Cobrança:', resposta)
