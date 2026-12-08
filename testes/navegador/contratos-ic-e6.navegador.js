@@ -162,6 +162,3 @@ test('T373 – Com a janela "Incluir no processo" aberta, o Instrumento de Cobra
   } finally { await r.fechar() }
 })
 const semAcento = t => t.replace(/[^ -~]/g, '?')
-
-// ---------- Testes sem arquivo salvo (ver "ARQUIVOS QUE FALTAM" do relatório do grupo E) ----------
-test('T392 – Folha criada: competência (mês seguinte ou anterior), empenho com ou sem link e cabeçalho "CONSULTA TCU"', { skip: 'falta arquivo: página do editor (Alterar Documento) da cópia da Folha de Encaminhamento, com a tabela' }, () => {})
