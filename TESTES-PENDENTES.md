@@ -1562,3 +1562,7 @@ E: A aba fecha sozinha e volta ao SEI. Nota igual à do processo: sem aviso verm
 F: Sem clicar em "Permitir acesso aos sites das notas" nas Configurações, abra a janela das notas de um processo com NFS-e em imagem.
 E: Nenhuma aba abre; aparece o aviso amarelo "Não conferi a nota no site da NFS-e: libere o site em Configurações, "Notas fiscais"."
 
+### T567 – Nota em imagem sem código de barras legível: a chave vem do OCR (v0.54.2)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem cujo código de barras não é lido (ex.: NFS_402…). Depois confira o console (F12) com o filtro "Extensão IFTO".
+E: A janela demora alguns segundos a mais; o console mostra "chave lida pelo OCR" (ou "o OCR não achou uma chave válida") e, achando, o Instrumento de Cobrança vem com número e mês. Com a opção "Desligada" não há OCR.
+

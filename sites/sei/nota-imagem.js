@@ -29,14 +29,15 @@
 
   // leitura: { texto, itens, bytes? } (bytes só vêm quando o PDF não tem texto). Devolve a leitura com `chaveDaImagem`
   // (campos da chave: chaveNota.camposDaChave) ou null quando não há chave; os bytes saem (só dados ficam guardados).
-  async function completar (leitura, doc) {
+  async function completar (leitura, doc, { ocr = false } = {}) {
     if (!leitura || String(leitura.texto || '').trim() || !leitura.bytes || !ehNota(doc)) return leitura
     const { bytes, ...resto } = leitura
     const id = numeroDoDocumento(doc)
     let achado = await guardado(id)
-    if (achado === undefined) {
-      const lido = await ExtensaoIFTO.chaveImagem.lerChave(bytes)
-      achado = lido ? { chave: lido.chave, origem: lido.origem } : { chave: '' }
+    // v0.54.2: chave não achada sem OCR e agora com OCR ligado: tenta de novo (o OCR é o plano B do código de barras).
+    if (achado === undefined || (!achado.chave && ocr && !achado.ocr)) {
+      const lido = await ExtensaoIFTO.chaveImagem.lerChave(bytes, { ocr })
+      achado = lido ? { chave: lido.chave, origem: lido.origem } : { chave: '', ocr }
       await guardar(id, achado)
     } else log('nota', id, 'já lida antes: chave', achado.chave ? 'guardada' : 'não achada')
     return { ...resto, chaveDaImagem: achado.chave ? ExtensaoIFTO.chaveNota.camposDaChave(achado.chave) : null }

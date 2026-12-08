@@ -146,7 +146,7 @@ function tratarRecado (recado, remetente) {
     // v0.26.5 (D3): linhas do setor do cabeçalho aberto no editor, para "Usar este cabeçalho como padrão da unidade".
     case 'conferirLinhasDoSetor': return rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer).then(lido => lido.ok ? { ok: true, linhas: globalThis.ExtensaoIFTO.conferirDocumento.linhasDoSetor(lido.secoes) } : lido)
     // v0.54.0 (spec nota-imagem): chave de acesso pelo código de barras ou QR de uma nota em imagem (no Firefox só aqui).
-    case 'lerChaveImagem': return globalThis.ExtensaoIFTO.chaveImagem ? globalThis.ExtensaoIFTO.chaveImagem.lerLocal(globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64)).then(chave => ({ chave })).catch(erro => ({ erro: erro && erro.message })) : Promise.resolve({ erro: 'Leitura de código de barras indisponível.' })
+    case 'lerChaveImagem': return globalThis.ExtensaoIFTO.chaveImagem ? globalThis.ExtensaoIFTO.chaveImagem.lerLocal(globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64), { ocr: recado.ocr }).then(chave => ({ chave })).catch(erro => ({ erro: erro && erro.message })) : Promise.resolve({ erro: 'Leitura de código de barras indisponível.' })
     // v0.17.5: texto de um PDF pedido pela página do SEI (no Firefox o pdf.js só funciona aqui).
     case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.lerPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })
   }

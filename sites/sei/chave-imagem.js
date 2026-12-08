@@ -33,11 +33,21 @@
     const pixels = contexto.getImageData(0, 0, tela.width, tela.height).data
     const cinza = new Uint8ClampedArray(tela.width * tela.height)
     for (let i = 0; i < cinza.length; i++) cinza[i] = (pixels[i * 4] * 299 + pixels[i * 4 + 1] * 587 + pixels[i * 4 + 2] * 114) / 1000
-    return { cinza, largura: tela.width, altura: tela.height }
+    return { cinza, largura: tela.width, altura: tela.height, tela }
   }
 
-  // Lê a página 1 e devolve { chave, origem: 'qr' | 'barras', escala } ou null.
-  async function lerLocal (bytes) {
+  // v0.54.2 (etapa 5, D1 passo 2): sem código de barras nem QR, o OCR lê a página e a chave impressa só vale se passar no
+  // dígito verificador. Só onde o OCR existe (Firefox, parte de fundo) e com a opção ligada.
+  async function lerPeloOcr (pagina) {
+    const { tela } = await desenharPagina(pagina, 3)
+    const texto = await ExtensaoIFTO.ocrNota.lerTexto(tela)
+    const chave = ExtensaoIFTO.chaveNota.chaveNoTexto(texto)
+    log(chave ? 'chave lida pelo OCR (' + chave.length + ' números)' : 'o OCR não achou uma chave válida')
+    return chave ? { chave, origem: 'ocr', escala: 3 } : null
+  }
+
+  // Lê a página 1 e devolve { chave, origem: 'qr' | 'barras' | 'ocr', escala } ou null.
+  async function lerLocal (bytes, { ocr = false } = {}) {
     const { chaveNota, codigoBarras } = ExtensaoIFTO
     if (!globalThis.ZXing) { log.erro('o leitor de código de barras não foi carregado'); return null }
     const pdfjs = await ExtensaoIFTO.pdfTexto.carregar()
@@ -65,6 +75,7 @@
         }
         log('escala', escala, ': sem chave;', faixas.length, 'faixa(s) com barras')
       }
+      if (ocr && ExtensaoIFTO.ocrNota) return await lerPeloOcr(pagina).catch(erro => { log.erro('OCR falhou:', erro && erro.message); return null })
       return null
     } finally {
       tarefa.destroy().catch(() => {})
@@ -72,14 +83,14 @@
   }
 
   // bytes: ArrayBuffer ou Uint8Array do PDF. Nunca falha: sem chave devolve null (a nota segue para o OCR, etapa 5).
-  async function lerChave (bytes) {
+  async function lerChave (bytes, { ocr = false } = {}) {
     try {
       const resposta = ExtensaoIFTO.pdfTexto.viaFundo
-        ? await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerChaveImagem', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) })
-        : { chave: await lerLocal(bytes) }
+        ? await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerChaveImagem', base64: ExtensaoIFTO.sicaf.paraBase64(bytes), ocr })
+        : { chave: await lerLocal(bytes, { ocr }) }
       if (resposta && resposta.erro) throw new Error(resposta.erro)
       const achado = resposta && resposta.chave
-      log(achado ? 'chave lida do ' + (achado.origem === 'qr' ? 'QR' : 'código de barras') + ' (' + achado.chave.length + ' números)' : 'nenhuma chave no código de barras ou QR')
+      log(achado ? 'chave lida ' + ({ qr: 'do QR', ocr: 'pelo OCR' }[achado.origem] || 'do código de barras') + ' (' + achado.chave.length + ' números)' : 'nenhuma chave no código de barras ou QR')
       return achado || null
     } catch (erro) {
       log.erro('não consegui ler o código de barras:', erro && erro.message)
