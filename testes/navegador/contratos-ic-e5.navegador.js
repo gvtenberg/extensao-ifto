@@ -101,14 +101,20 @@ async function conferirQuadro (r, pag, nome) {
   assert.ok(a.cheios <= 1, nome + ': mais de um botão verde cheio: ' + a.cheios)
   // Arrasta pelo título.
   const antes = await posicao(pag)
-  const alvo = await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const m = h.shadowRoot.querySelector('.topo .marca').getBoundingClientRect(); return { x: m.x + m.width / 2, y: m.y + m.height / 2 } })
-  await pag.mouse.move(alvo.x, alvo.y)
-  await pag.mouse.down()
-  await pag.mouse.move(alvo.x - 150, alvo.y + 70, { steps: 15 })
-  await pag.mouse.up()
-  // Com o computador ocupado a janela demora a mexer: espera até 3 s.
-  let depois = await posicao(pag)
-  for (let i = 0; i < 30 && depois.x === antes.x && depois.y === antes.y; i++) { await pag.waitForTimeout(100); depois = await posicao(pag) }
+  // A extensão não deixa uma janela cobrir outra. Com o computador ocupado abre outra janela junto (aviso dos 45 s), então tenta
+  // vários sentidos até um estar livre.
+  let depois = antes
+  for (const [dx, dy] of [[-150, 70], [-150, -40], [-400, 0], [0, -60], [0, 150]]) {
+    const alvo = await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const m = h.shadowRoot.querySelector('.topo .marca').getBoundingClientRect(); return { x: m.x + m.width / 2, y: m.y + m.height / 2 } })
+    await pag.mouse.move(alvo.x, alvo.y)
+    await pag.mouse.down()
+    await pag.mouse.move(alvo.x + dx, alvo.y + dy, { steps: 15 })
+    await pag.mouse.up()
+    // Com o computador ocupado a janela demora a mexer: espera até 1 s.
+    depois = await posicao(pag)
+    for (let k = 0; k < 10 && depois.x === antes.x && depois.y === antes.y; k++) { await pag.waitForTimeout(100); depois = await posicao(pag) }
+    if (depois.x !== antes.x || depois.y !== antes.y) break
+  }
   assert.ok(depois.x !== antes.x || depois.y !== antes.y, nome + ': não arrastou ' + JSON.stringify({ antes, depois }))
   // "–" deixa só o título; clicar de novo traz tudo de volta.
   const clicar = simbolo => pag.evaluate(simbolo => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); h.shadowRoot.querySelector('.topo').querySelectorAll('button').forEach(b => { if (b.textContent.trim() === simbolo) b.click() }) }, simbolo)

@@ -1259,7 +1259,9 @@
 "motivo": "só se o T311 (Firefox) falhar"
 },
 "T313": {
-"etapa": 5
+"etapa": 5,
+"outroArquivo": "o cartão cita também o processo 23236.001586/2022-85 (notas 9583 e 9584), mas a árvore salva dele é de 2022 e não tem essas notas; o teste cobre o processo 23236.017252/2025-76",
+"arquivos": ["paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","notas-fiscais/nota-9853.pdf","notas-fiscais/nota-4492.pdf","paginas-sei/3398441.html","paginas-sei/3398447.html","paginas-sei/3399129.html"]
 },
 "T314": {
 "etapa": 3,
@@ -1498,7 +1500,8 @@
 "arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
 },
 "T372": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.003685_2025-44.html","notas-fiscais/5971_IF_PALMAS_TO.pdf","paginas-sei/3406272.html"]
 },
 "T373": {
 "etapa": 6,
