@@ -134,8 +134,8 @@
   }
   async function mostrarEmpenho () {
     let temColuna = await mostrarColunaUg()
-    // v0.54.6 (spec bugs-compras-ic-descentralizar, R3): a coluna da UG não apareceu = tenta mais uma vez antes de seguir.
-    if (!temColuna && !parado()) { logEmpenho('a coluna', TITULO_UG, 'não apareceu: tentando mais uma vez'); await esperar(1000); temColuna = await mostrarColunaUg() }
+    // v0.54.6 (spec bugs-compras-ic-descentralizar, R3): a coluna da UG não apareceu = espera um pouco e confere mais uma vez antes de seguir (sem repetir o clique no menu: a lista demorava).
+    if (!temColuna && !parado()) { logEmpenho('a coluna', TITULO_UG, 'não apareceu: tentando mais uma vez'); await esperar(1500); temColuna = titulos().includes(TITULO_UG) }
     if (parado()) return
     const daLista = linhas()
     const { doCampus, outros, semUg } = regras.separarPelaUg(regras.contratosDoEmpenhoNaLista(daLista, empenho, cnpj))
