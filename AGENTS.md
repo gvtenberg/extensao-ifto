@@ -8,6 +8,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Top rules (never forget)
 
+- **Never state a fact you did not check now** (user, 07/12/2026, furious: I said "frame only" and "image only" about files without reading them; the search term took `|` as plain text and a re-saved file had a new name, `Nota-2195.pdf`): before saying "not found", "missing" or "only a frame", read the real content, `ls` the folder (names differ by capital letters) and try a second way. Rule in `~/.claude/CLAUDE.md`.
 - **Code patterns are checked by `npm test`, not by memory** (user, 05/12/2026, after 10+ refactors): before planning or coding, read `docs/arquitetura/ajudas.md` (list of shared helpers) and use them; a new shared helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; `npm test` fails on a code file over 800 lines (only listed exceptions, each with its split spec).
 - **Every extension window or box over a page (the IFTO bar too) must be movable and have "–" (minimize) and "×" (close)** (user, 02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
 - **Every extension window must look alike, in a clean style** (user, 02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
