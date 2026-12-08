@@ -45,15 +45,16 @@ Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the car
 
 **Saved now, tests coded (07/12/2026, `sei-listas-i1.navegador.js`):** T313 (atestes 3398441, 3398447, 3399129; notes 9852, 9853, 4492; process 017252) and T372 (ateste 3406272, fatura 5971). T442 (flaky) fixed in the test: under load a second window opens below the first and the extension refuses to overlap them, so the test now tries other drag directions.
 
-**Still missing (the only ones):**
+**Still missing (the only ones; each with the exact thing to save):**
 
-- **T468:** `paginas-sei/3400637.html` is only the SEI frame. Save the ateste 3400637 of process 23236.021490/2026-67 with the document open on the right (text visible). The note PDF `NOTA_4_ATUALIZADA-ateste-3400637.pdf` exists.
-- **T356:** "Visualizar" pages of the Instrumentos de Cobrança 9583 and 9584 (process 23236.001586/2022-85, Contratos.gov.br). The ones saved are from another Instrumento.
-- **T529, T530, T535 (real files, optional):** PDFs of the notes 002.195 and 002.190 (ARNOU ARAUJO ROCHA, process 23236.023830/2025-11, tree 3387366 and 3387376). The tests exist with synthetic PDFs; the empenhos 2026NE167/171 are saved.
-- **T399 (b):** not a file: the card text is old (since v0.47.0 a note with several products fills one line per product). Fix the card (`cartoes-desatualizados`).
-- **meudanfe (stage 4 of `nota-imagem`):** the saved pages and the XML/PDF of key 31261106003551000195550010000372031398157958 exist (`notas-fiscais/Meu Danfe - tela-resultado-busca*.html`, `NFE-3126…xml`, `-simplified/-label/-retail.pdf`). Missing: console lines of a real run (see the spec) and a NFS-e Nacional page.
-- **Not verified one by one yet:** T293 (editor with comments), T391/T393 (CGOC process with a Folha and all folders open), T423/T353 (cadastro page with items and empenho filled), T534 (empenho of a service), T386, T525 (editor page with "Salvar"), T371 (Contratos.gov.br lists without an empenho of the campus). Check each with `procurar` before asking.
-- **T397/T398 (real process):** done on the process 021489 base; the card process (C M S MATOS, 23236.019425/2022-48) is saved but its note is already covered.
+- **T468:** ateste 3400637 is saved now (07/12/2026, night). Missing: the **process page 23236.021490/2026-67 saved with the folder I open** (today `SEI - 23236.021490_2026-67.html` has only 2 documents in the tree: the folder documents, among them the note 3400627 and the Anexo 3400884, are not in it). Save as "Web Page, complete" with folder I open.
+- **T529, T530, T535 (optional, real files):** the notes are documents **3387366 (nota 002.195) and 3387376 (nota 002.190)** of process 23236.023830/2025-11 (tree names "Nota fiscal nº 002.195 ARNOU ARAUJO ROCHA" and "… 002.190 …"). Open each and use "Save as PDF" of the note in `notas-fiscais/`. The tests exist with synthetic PDFs; the empenhos 2026NE167/171 are saved.
+- **T356:** the Visualizar PDFs saved (notes 1238 and 64) are not the process 001586 of the card; the card talks about the notes 9583 and 9584, which in 2026 are NFS-e numbers (files `NFS-e-9583*.pdf` exist). The card is old: it needs a rewrite (ask the user), not a file.
+- **T399 (b):** card text fixed (07/12/2026). Done.
+- **T293:** editor page saved **with a real comment balloon** (no saved editor has one). Needs: in a test document add a comment, save, open the editor and save that page (Ctrl+S).
+- **T393:** no file missing; the test is not coded (flow "Criar Folha de Encaminhamento" > cancel the "Duplicar documento" window; same setup as T394 in `sei-listas-g1.navegador.js`).
+- **Checked, nothing to save (07/12/2026):** T391, T534, T371 (already automated); T353 (manual, reason in the map); T423 (service note part automated; the rest depends on the real site); T525 ("salvamento automático" does not run in the fake editor; the rest is automated); T386 (items b and c automated; item a, Compras IFTO ×, and b with an external document are not coded).
+- **meudanfe and NFS-e Nacional (stage 4 of `nota-imagem`):** files and console lines are in; see "Stage 4 blockers" of the spec.
 
 ## Manual only
 

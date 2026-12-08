@@ -12,6 +12,8 @@ async function abrirJanelaDoCnpj (r) {
   await pag.waitForTimeout(3000)
   await cnpjDoAteste7600(r)
   assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
+  // A janela abre antes de a nota ser lida; com o computador ocupado a conferência demora: espera até 30 s.
+  for (let i = 0; i < 150 && !/CNPJ conferido com a nota fiscal\./.test(await corpoDaJanela(pag)); i++) await pag.waitForTimeout(200)
   return { pag, copia }
 }
 

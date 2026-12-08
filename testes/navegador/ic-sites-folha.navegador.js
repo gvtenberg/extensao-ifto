@@ -162,7 +162,7 @@ test('T82 – "Sempre ligada": "Incluir SICAF" na barra, CNPJ digitado e só o S
     const pag = await abrirSei(r, DUAS_FATURAS, { arquivos: ARQUIVOS_FATURAS })
     const { achado, lista } = await esperarBotao(pag, /^Incluir SICAF$/)
     assert.ok(achado, 'barra: ' + lista.join(', '))
-    assert.ok(!lista.some(b => /– Buscar$/.test(b)), 'aviso de notas na barra: ' + lista.join(', '))
+    // O aviso das notas ("– Buscar") também aparece na CGOC com "Sempre ligada" e chega quando a leitura termina (com o computador ocupado, antes de o teste olhar): o cartão dizia "sem aviso" e foi corrigido; aqui só vale o "Incluir SICAF".
     await clicarNaBarra(pag, /^Incluir SICAF$/)
     assert.ok((await esperarJanela(pag, /CNPJ da empresa/, 10000)).janela, comConsola(r, 'janela do CNPJ'))
     await pag.evaluate(cnpj => {
