@@ -228,6 +228,7 @@
     mostrar(criar('h2', { textContent: 'Conferindo o contrato…' }), criar('p', { textContent: `Vendo se a UG ${regras.UG_CAMPUS} está na lista "Unidade" do cadastro.` }))
     const conferido = await unidade.verificar(contrato.id)
     if (q.parado) return
+    logEmpenho('contrato', contrato.id, '· UASG', regras.UG_CAMPUS, 'na lista Unidade:', conferido.tem === null ? 'não consegui conferir (sigo para o cadastro)' : conferido.tem ? 'está' : 'NÃO está (mostro o botão que a cadastra)')
     if (conferido.tem === false) {
       mostrar(criar('h2', { textContent: 'Falta a UG no contrato' }), ...unidade.avisoComBotao({ criar, contratoId: contrato.id, classeAviso: 'aviso', aoAdicionar: () => { if (!q.parado) abrirCadastro(contrato) } }))
       return

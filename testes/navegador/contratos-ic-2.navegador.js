@@ -197,3 +197,20 @@ test('T574 – Lista de contratos sem a coluna da unidade: os contratos continua
     assert.ok(r.consola.some(l => /não apareceu: tentando mais uma vez/.test(l)), comConsola(r, 'linha da segunda tentativa'))
   } finally { await r.fechar() }
 })
+
+test('T575 – Tela de cadastro do Instrumento de Cobrança aberta sem nota da extensão: não preenche e o console diz por quê (dados da nota, contratos guardados, abertura anotada)', { skip: faltam(PASTA + 'contratos-pesquisa-empenho.html') }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos['/meus-contratos/144270/instrumento-cobranca/create'] = () => respostaHtml('<!DOCTYPE html><html><body><p>Cadastro</p></body></html>')
+    const pagina = await abrirContratos(r, '/meus-contratos/144270/instrumento-cobranca/create', { host: 'contratos.sistema.gov.br' })
+    await esperar(pagina, async () => r.consola.some(l => /não preencho, esta tela não veio de uma nota da extensão/.test(l)), 80)
+    const linha = r.consola.find(l => /não preencho, esta tela não veio de uma nota da extensão/.test(l))
+    assert.ok(linha, comConsola(r, 'linha de por que não preencheu'))
+    assert.match(linha, /contrato 144270/, linha)
+    assert.match(linha, /Dados da nota guardados para este contrato: não/, linha)
+    assert.match(linha, /abertura anotada pela extensão: nenhuma/, linha)
+    assert.equal(await lerQuadro(pagina, 'preencher-ic'), null, 'abriu o quadro de preenchimento sem dados da nota')
+  } finally { await r.fechar() }
+})

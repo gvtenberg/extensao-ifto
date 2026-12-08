@@ -1667,6 +1667,15 @@
 "etapa": 6,
 "arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
+"T575": {
+"etapa": 6,
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html"]
+},
+"T576": {
+"etapa": 6,
+"situacao": "manual",
+"motivo": "diagnóstico do caso real de 07/12 (SEI, Compras.gov e cadastro juntos); o texto copiado vai ao spec"
+},
 "T574": {
 "etapa": 6,
 "arquivos": ["paginas-contratos-ic-2026-12/contratos-empenho-empresa-incorporada-alteracao-cnpj.html"]

@@ -12,7 +12,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Bugs of 07/12/2026, seen in v0.54.0 (`specs/bugs-compras-ic-descentralizar.md`, planned 07/12/2026, 3 stages):** contract list with no way out when no contract is clearly from UG 158336 (stage 1 coded in v0.54.6, T574, waits for the user's test; stage 2 next); IC not filled and unit window missing: console lines first, the user repeats with "Copiar diagnóstico", then the fix (stages 2–3).
+- **Bugs of 07/12/2026, seen in v0.54.0 (`specs/bugs-compras-ic-descentralizar.md`, planned 07/12/2026, 3 stages):** contract list with no way out when no contract is clearly from UG 158336 (stages 1 and 2 coded in v0.54.6, T574–T576, wait for the user's tests; T576 asks for the copied diagnostic text, stage 3 is planned from it); IC not filled and unit window missing: console lines first, the user repeats with "Copiar diagnóstico", then the fix (stages 2–3).
 - **Image-only invoices, stage 6 (`specs/nota-imagem.md`, D13):** DANFE products by OCR; try on the samples and code only if the reading is good, otherwise record why and close.
 - **Browser tests: right files and full checks (`specs/testes-fracos-corrigir.md`, planned 06/12/2026, 7 stages; 07/12/2026: stages 1–3 and 7 done, 4–6 done except what waits for files):** search mode `procurar`, test→file map, `npm test` check; T442, T465, T82 flaky tests fixed; T313, T372, T393, T468 and T535 (real files) written; still missing: a saved editor page with a comment (T293), the editor page of the Folha copy (T392), see `testes-automaticos-pendencias.md`.
 - **Out-of-date test cards (`specs/feitas/cartoes-desatualizados.md`, planned 06/12/2026, 2 stages):** ~22 cards and T346.

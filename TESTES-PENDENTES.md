@@ -1594,3 +1594,11 @@ E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo.
 ### T574 – Lista de contratos sem unidade lida: sempre há um caminho (v0.54.6)
 F: Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
 E: Os contratos achados continuam como botões, com o aviso "Não consegui ver a unidade de origem…". A janela sempre tem "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente". Com um único contrato claramente da UG 158336, o cadastro abre sozinho, como antes.
+
+### T575 – Cadastro do Instrumento de Cobrança aberto sem nota da extensão: o console diz por que não preencheu (v0.54.6)
+F: No Contratos.gov.br, abra à mão a tela "Adicionar instrumento de cobrança" de um contrato (sem clicar no botão da extensão no SEI). Abra o console (F12) e procure "Extensão IFTO".
+E: Não aparece janela da extensão e o console tem a linha "cadastro do contrato …: não preencho, esta tela não veio de uma nota da extensão", dizendo se há dados da nota guardados, quais contratos têm dados guardados e se a extensão anotou a abertura.
+
+### T576 – Diagnóstico dos bugs de 07/12: IC não preenchido e janela da unidade que não aparece (v0.54.6, não é de passar ou falhar)
+F: Em Configurações > Avançado, ligue "Mostrar botão Copiar diagnóstico". Repita o caso de 07/12: nota em imagem de material, empenho virado em contrato à mão no Compras.gov, "Abrir Contratos.gov.br" na nota e o clique que leva ao cadastro. Quando o cadastro abrir (preenchido ou não), clique no ícone da extensão > "Copiar diagnóstico" e cole o texto no chat.
+E: O texto copiado mostra, em ordem: a lista de contratos (UASG e unidade conferida), o recado ao SEI, os dados da nota preparados (PDF, valor, avisos), a abertura do cadastro e, na tela do cadastro, se havia dados guardados. Com esse texto o spec planeja a etapa 3.

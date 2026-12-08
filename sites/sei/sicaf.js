@@ -47,7 +47,7 @@
     // processo aberto e a nota à espera) prepara os dados e abre o cadastro na aba da lista. Não salva o contrato.
     if (recado.tipo === 'icContratoEmpenho') {
       const nota = partes.ic.esperandoEmpenho.get(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
-      if (!nota) { responder({ recebido: false }); return }
+      if (!nota) { log('Instrumento de Cobrança: o contrato do tipo Empenho foi escolhido no site, mas esta aba do SEI não tem a nota à espera (processo', recado.processo, '· empenho', recado.empenho, '· notas à espera:', [...partes.ic.esperandoEmpenho.keys()].join(', ') || 'nenhuma', ')'); responder({ recebido: false }); return }
       responder({ recebido: true })
       partes.ic.esperandoEmpenho.delete(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
       partes.notas.cadastrarNoEmpenho(nota, recado.contrato, recado.aba)

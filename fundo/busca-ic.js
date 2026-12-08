@@ -259,6 +259,7 @@ async function cancelarFluxoIc () {
 async function levarContratoDoEmpenho (recado, aba) {
   if (!aba || !recado.contrato || !/^\d+$/.test(String(recado.contrato.id || ''))) return { ok: false, erro: 'Pedido sem contrato.' }
   const abasSei = await navegador.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+  logFundo('contrato do tipo Empenho', recado.empenho, 'escolhido no site (contrato', recado.contrato.id + '): procurando entre', abasSei.length, 'aba(s) do SEI a que tem a nota à espera')
   for (const abaSei of abasSei) {
     let resposta = null
     try { resposta = await navegador.tabs.sendMessage(abaSei.id, { tipo: 'icContratoEmpenho', processo: recado.processo, empenho: recado.empenho, contrato: recado.contrato, aba: aba.id }, { frameId: 0 }) } catch (erro) { /* aba sem a extensão */ }

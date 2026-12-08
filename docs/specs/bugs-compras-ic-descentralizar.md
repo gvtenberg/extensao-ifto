@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** in progress: stage 1 coded; stage 2 next; stage 3 waits for the evidence of stage 2
+- **Status:** in progress: stages 1 and 2 coded; the user repeats the case with the diagnostic (T576); stage 3 waits for that text
 - **Requested on:** 07/12/2026 (seen in v0.54.0) · **Deadline or priority:** high (payments)
 - **Planned version:** 0.54.6 (stage 1; bug fixes, last +1; master is 0.54.0)
 
@@ -40,7 +40,7 @@ None open. Stage 3 gets its decisions after the evidence of stage 2.
 ## 6. Stages
 
 - [x] Stage 1 (v0.54.6, T574) – Bug 1: R1–R3 in `mostrarEmpenho` (all exits of "no clear contract of UG 158336" show the two buttons; unknown-unit contracts with the reason). Browser test on the saved contract list with the unit column off and with only other-unit rows; `npm test`, `npm run conferir`.
-- [ ] Stage 2 – Bugs 2 and 3, evidence: console lines (no behaviour change) at each step: button clicked, `verificar` result and reason (`tem` true/false/null), `abrirCadastro` answer, SEI tab receiving `icContratoEmpenho` (invoice read: text, barcode or none; which fields are empty), IC page: what arrived to fill and why each field was skipped; and which extension page/tab closed and why. Manual test card: repeat the 07/12 case with "Copiar diagnóstico" on and send the text.
+- [x] Stage 2 (v0.54.6, T575, T576) – Bugs 2 and 3, evidence: console lines (no behaviour change) at each step: button clicked, `verificar` result and reason (`tem` true/false/null), `abrirCadastro` answer, SEI tab receiving `icContratoEmpenho` (invoice read: text, barcode or none; which fields are empty), IC page: what arrived to fill and why each field was skipped; and which extension page/tab closed and why. Manual test card: repeat the 07/12 case with "Copiar diagnóstico" on and send the text.
 - [ ] Stage 3 – Bugs 2 and 3, fix: planned from the stage 2 text (decisions asked then); browser test for each cause found.
 
 ## 7. Manual tests

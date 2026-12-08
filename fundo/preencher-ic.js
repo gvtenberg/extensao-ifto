@@ -24,14 +24,15 @@ async function preencherIc (remetente, recado) {
 // v0.41.0 (usuário, 02/12/2026): abre a tela de cadastro do contrato numa aba nova, a pedido do SEI, quando a busca
 // não achou o Instrumento de Cobrança da nota (o SEI já guardou os dados da nota para a tela se preencher).
 async function abrirCadastroIc (recado) {
-  if (!/^\d+$/.test(String(recado.id || ''))) return { ok: false, erro: 'Contrato sem ID.' }
+  if (!/^\d+$/.test(String(recado.id || ''))) { logFundo.erro('abrir o cadastro do Instrumento de Cobrança: pedido sem o ID do contrato'); return { ok: false, erro: 'Contrato sem ID.' } }
+  logFundo('abrir o cadastro do Instrumento de Cobrança: contrato', recado.id, '· aba da lista:', recado.aba != null ? recado.aba : 'nenhuma (abre outra)')
   const regrasIc = globalThis.ExtensaoIFTO.instrumentoCobranca
   const url = regrasIc.enderecoCadastro(recado.id)
   // A aba da busca, quando veio: vira a tela de cadastro (sem fechar e abrir outra).
   // v0.41.1 (usuário, 02/12/2026): a aba é acompanhada como a lista de contratos: se o site pedir a entrada (login),
   // a extensão clica e depois volta à tela de cadastro (acompanharEntrada, fundo/busca-ic.js).
   if (recado.aba != null) {
-    try { await acompanharEntrada(recado.aba, String(recado.id)); await navegador.tabs.update(recado.aba, { url, active: true }); return { ok: true } } catch (erro) { /* aba fechada: abre outra */ }
+    try { await acompanharEntrada(recado.aba, String(recado.id)); await navegador.tabs.update(recado.aba, { url, active: true }); return { ok: true } } catch (erro) { logFundo.erro('abrir o cadastro do Instrumento de Cobrança: não consegui usar a aba', recado.aba, '-', erro && erro.message, '- abro outra aba') }
   }
   await abrirAbaAnotada({ active: recado.ativa !== false }, url, idAba => acompanharEntrada(idAba, String(recado.id)))
   return { ok: true }

@@ -283,6 +283,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         if (!lida) throw new Error('não consegui ler a árvore do processo')
         pacote = await pacoteDoCadastro(nota, lida, { ...contrato, viaEmpenho: true })
       } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
+      // v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 2): o que foi preparado para a tela de cadastro (sem dados pessoais).
+      console.log('Extensão IFTO: Instrumento de Cobrança: dados da nota', nota.numeroIc || '?', pacote ? `preparados (nota ${(pacote.nota || {}).numero || '?'}, valor ${(pacote.nota || {}).valor || 'vazio'}, emissão ${(pacote.nota || {}).emissao || 'vazia'}, PDF ${pacote.arquivo ? 'sim' : 'não'}, ${(pacote.avisos || []).length} aviso(s), ${(pacote.avisosVermelhos || []).length} vermelho(s))` : 'NÃO preparados: ' + (motivo || 'sem motivo'))
       if (pacote) await guardarPacote(pacote)
       await avisarAbertura(contrato.id, motivo)
       const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, aba })

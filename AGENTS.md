@@ -57,7 +57,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - Not the owner: read `CONTRIBUTING.md` first. Version `0.MIDDLE.LAST` only in `manifest.json` plus a line in `docs/historico.md`, greater than **master's** (`git fetch origin` + `git show origin/master:manifest.json` before the first commit); docs, `.github/`, `testes/`, `package*.json` get no version.
 - **Never commit on or push to `master`. No push and no pull request unless the user asks** (03/12/2026). Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
-- One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits ("vX.Y.Z: type: summary"); nothing from `ferramentas-de-teste/`, keys or `.xpi`. Detail: `docs/versao-e-git.md`.
+- One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits ("vX.Y.Z: type: summary", X.Y.Z = `manifest.json` at that commit, never the branch name; `npm run conferir-commits`); nothing from `ferramentas-de-teste/`, keys or `.xpi`. Detail: `docs/versao-e-git.md`.
 
 ## Commands
 
