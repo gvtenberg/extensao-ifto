@@ -26,6 +26,12 @@ test('link da página dos dados: Alterar ou, sem permissão, Consultar', () => {
   assert.equal(d.linkDosDados('<a href="controlador.php?acao=documento_alterar">'), '')
 })
 
+test('dados com mais de 24 h somem (recentes e guardar)', () => {
+  const velho = { A: { processo: 'A', em: new Date(2026, 10, 1).toISOString() }, B: { processo: 'B', em: new Date(2026, 10, 2, 10).toISOString() } }
+  const agora = new Date(2026, 10, 2, 12)
+  assert.deepEqual(Object.keys(d.recentes(velho, agora)), ['B'])
+  assert.deepEqual(Object.keys(d.guardar(velho, { processo: 'C' }, agora)).sort(), ['B', 'C'])
+})
 test('guarda só os últimos processos vistos', () => {
   let guardados = {}
   for (let i = 0; i < d.GUARDADOS + 5; i++) guardados = d.guardar(guardados, { processo: 'P' + i }, new Date(2026, 10, 1, 0, i))

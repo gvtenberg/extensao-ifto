@@ -320,7 +320,7 @@ const noTexto = fn => texto => texto.replace(/(window\.INFRA_EDITOR_CONFIG = )(\
 })
 const guardarProcesso = (dados) => r.fundo.evaluate(async d => {
   const { dadosDosProcessos = {} } = await chrome.storage.local.get('dadosDosProcessos')
-  for (const p of ['23236.023326/2026-94', '23236.016968/2026-37']) dadosDosProcessos[p] = d
+  for (const p of ['23236.023326/2026-94', '23236.016968/2026-37']) dadosDosProcessos[p] = { ...d, em: new Date().toISOString() }
   await chrome.storage.local.set({ dadosDosProcessos })
 }, dados)
 const INTERESSADOS = ['Empresa Alfa Ltda', 'Empresa Beta S.A.', 'Empresa Gama ME']
