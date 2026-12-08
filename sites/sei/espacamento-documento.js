@@ -50,9 +50,14 @@
   // v0.26.11 (D22): com o editor aberto o documento nunca está assinado (o SEI tira a assinatura ao abrir).
   // v0.33.0: o documento que já tem o espaço é conferido de novo; se o espaço novo for diferente (lacunas que
   // faltavam, como depois do cabeçalho e antes do destinatário), o bloco antigo é trocado pelo novo.
+  // v0.54.6: roda ao abrir e de novo quando o estilo de um parágrafo muda (o espaço depende da classe dos parágrafos;
+  // sem isso o bloco salvo ficava velho e ligava o Salvar ao abrir de novo).
+  let desfeito = false
+  let rodando = Promise.resolve()
+  async function aplicar (primeira) {
   const medido = await caixaEditor.pedirAoFundo('espacamentoMedir')
   if (!medido || !medido.ok || !medido.documento) { log.erro('não consegui medir o documento:', medido && medido.erro); return }
-  oferecerLinhas(regras.linhasQueFaltam(medido.documento))
+  if (primeira) oferecerLinhas(regras.linhasQueFaltam(medido.documento))
   const plano = regras.planejarEspacamento(medido.documento)
   if (medido.jaTem ? regras.mesmoEspacamento(medido.atual, plano) : !plano.lacunas.length) return
   if (medido.jaTem && !plano.lacunas.length) return
@@ -80,6 +85,14 @@
       caixa.mostrar('erro', 'Não consegui desfazer. ' + ((resultado && resultado.erro) || '') + ' Use Ctrl+Z ou feche o editor sem salvar.')
       return
     }
+    desfeito = true
     caixa.mostrar('ok', 'Espaçamento automático desfeito. Clique em Salvar no editor para guardar assim.')
+  })
+  }
+  rodando = aplicar(true)
+  let espera = null
+  document.addEventListener('extensao-ifto:estilos-mudaram', () => {
+    clearTimeout(espera)
+    espera = setTimeout(() => { if (!desfeito) rodando = rodando.then(() => aplicar(false)) }, 200)
   })
 })()

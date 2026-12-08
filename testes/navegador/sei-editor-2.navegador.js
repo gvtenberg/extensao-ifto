@@ -281,6 +281,8 @@ async function escreverEGuardar (pagina, frase) {
 
 test('T196 T195 T197 – cópia apagada ao salvar e ao descartar, ver diferenças, outra janela e versão salva depois', { skip: faltam(DESPACHO) }, async () => {
   await configurar(r, { salvamentoAutomatico: true })
+  // A cópia do teste anterior (T192) pode ainda existir: começa sem cópia.
+  await r.fundo.evaluate(id => chrome.storage.local.remove('salvamentoAutomatico:' + id), ID_DESPACHO)
   await seiSalvaEditor()
   let p = await abrirEditor(DESPACHO, ID_DESPACHO)
   try {
@@ -455,7 +457,7 @@ test('T266 – linhas antes e depois de quem assina: salvas, e o aviso não volt
 
 // Aplica "★ Item_nivel_2_Edital" no parágrafo com "trecho", salva no SEI falso e abre o editor de novo. Devolve a página
 // aberta de novo (a pessoa fecha) e se o parágrafo voltou com o estilo.
-async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
+async function estiloDepoisDeAbrir (trecho, { escreverAntes = false, refazEspaco = false } = {}) {
   await configurar(r, { salvamentoAutomatico: false })
   await seiSalvaEditor()
   r.seiGuarda = true
@@ -476,6 +478,12 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
     const comCss = async () => Object.values(await conteudo(p)).some(h => /extensao-ifto: estilos extras: [^*]*Item_nivel_2_Edital/.test(h || ''))
     await esperar(p, comCss, 40)
     assert.ok(await comCss(), comConsola(r, 'o CSS do estilo ★ não entrou no texto'))
+    // v0.54.6: o espaçamento é refeito com a classe nova do parágrafo; espera o bloco novo antes de salvar.
+    const espacoNovo = async () => Object.values(await conteudo(p)).some(h => /extensao-ifto: espacamento[^]*Item_nivel_2_Edital\+/.test(h || ''))
+    if (refazEspaco) {
+      await esperar(p, espacoNovo, 40)
+      assert.ok(await espacoNovo(), comConsola(r, 'o espaçamento não foi refeito com o estilo novo'))
+    }
     await clicarSalvar(p)
   } finally { await p.close() }
   p = await abrirEditor(DESPACHO, ID_DESPACHO)
@@ -485,7 +493,7 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false } = {}) {
 
 test('T181 T188 T207 – parágrafo com estilo ★ continua depois de salvar e abrir de novo, sem pedir para salvar', { skip: faltam(DESPACHO) }, async () => {
   const TRECHO = 'Paragrafo simples do teste de estilos'
-  const { p, voltou } = await estiloDepoisDeAbrir(TRECHO, { escreverAntes: true })
+  const { p, voltou } = await estiloDepoisDeAbrir(TRECHO, { escreverAntes: true, refazEspaco: true })
   try {
     // T181/T188: o parágrafo continua com o estilo (com o CSS da extensão) e a lista mostra o nome.
     assert.ok(voltou, comConsola(r, 'estilo perdido ao abrir de novo'))

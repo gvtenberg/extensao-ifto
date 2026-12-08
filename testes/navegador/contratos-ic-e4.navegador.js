@@ -211,6 +211,7 @@ test('T396, T466, T469 – Cadastro da nota 7600 (NOTA_12): número 7600, série
     const contrato = { ...CONTRATO, processo: '23236.021489/2026-32', fornecedor: 'AGROINDUSTRIAIS' }
     const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': 'notas-fiscais/NOTA_12.pdf', 'Ateste Fatura Materiais 3400591': ATESTE_7600 }, nota: '7600' })
     // Posição do quadro assim que aparece (antes de acabar o preenchimento).
+    await esperarQuadro(aba, () => true, 50) // o quadro entra um pouco depois de a aba abrir
     const onde = await aba.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="preencher-ic"]'); const b = h && h.shadowRoot.querySelector('.janela').getBoundingClientRect(); return b && { esquerda: b.left, baixo: window.innerHeight - b.bottom, largura: window.innerWidth, altura: window.innerHeight } })
     assert.ok(onde, comConsola(r, 'o quadro não apareceu de início'))
     assert.ok(onde.esquerda < onde.largura / 2 && onde.baixo < onde.altura / 2, 'quadro fora do canto esquerdo de baixo: ' + JSON.stringify(onde))
