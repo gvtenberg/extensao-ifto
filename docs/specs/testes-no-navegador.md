@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** in progress
+- **Status:** done (the tests that wait for saved files are tracked in `docs/testes-automaticos-pendencias.md` and the spec `testes-fracos-corrigir`); move to `feitas/` after the user runs the command
 - **Requested on:** 05/12/2026 · **Deadline or priority:** after the current round (user suspects new bugs slip in)
 - **Planned version:** none (only `testes/`, `scripts/`, `package*.json` and docs: no version, see `AGENTS.md` "Version and git")
 
@@ -50,8 +50,8 @@ None open. Answered on 05/12/2026:
 - [x] Stage 1 – Base: install Playwright + Chromium (devDependency), `npm run testar-navegador`, helpers (extension loaded, `page.route` serving saved files for `sei.ifto.edu.br/...`, everything else blocked, writes caught and recorded), short output, skip when `ferramentas-de-teste/` is missing. One first test: the extension's buttons appear on a saved SEI process page. Test: the command passes, and fails when the button code is broken on purpose.
 - [x] Stage 2 – Inventory: script reads `TESTES-PENDENTES.md` and the GitHub cards (read only, `gh`) and writes `docs/testes-automaticos.md`: each test → automatable (subject, saved page) / missing page / not coded yet (no test) / manual only (why: only what truly cannot be automated). Ends with the list of pages for the user to save. Stages 3+ are refined from this list.
 - [x] Stage 3 – SEI tree and process (base-e-sei, include buttons, drag onto tree, external document). 05/12/2026.
-- [ ] Stages 4–7 – editor, lists and windows, Contratos.gov.br/IC, other sites. 05/12/2026: most written by parallel agents (about 290 manual tests now automated); left: tests waiting for pages (`testes-automaticos.md`, "Still to save") and some not reached (`node scripts/inventario-testes.js lista a automatizar`).
-- [ ] Stage 8 – Rule in the flow: `docs/testes.md`, `docs/fluxo-de-trabalho.md`, `AGENTS.md` (new SEI feature = browser test first; `/etapa` runs `npm run testar-navegador`); move rules to `docs/regras/`.
+- [x] Stages 4–7 (07/12/2026: 448 of 538 tests automated; the rest are manual by reason, not coded, or wait for saved files: `testes-automaticos-pendencias.md`) – editor, lists and windows, Contratos.gov.br/IC, other sites. 05/12/2026: most written by parallel agents (about 290 manual tests now automated); left: tests waiting for pages (`testes-automaticos.md`, "Still to save") and some not reached (`node scripts/inventario-testes.js lista a automatizar`).
+- [x] Stage 8 (07/12/2026: `AGENTS.md` "Tests", `docs/testes.md`, `docs/fluxo-de-trabalho.md`, `/etapa`) – Rule in the flow: `docs/testes.md`, `docs/fluxo-de-trabalho.md`, `AGENTS.md` (new SEI feature = browser test first; `/etapa` runs `npm run testar-navegador`); move rules to `docs/regras/`.
 
 Stages 3–7 may split if the inventory shows too many tests for one conversation.
 

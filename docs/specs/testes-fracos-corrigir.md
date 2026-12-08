@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (no open decisions); after `feitas/testes-todo-corrigir` (done) (same test files)
+- **Status:** stages 1–3 done, 4–6 partly done (waiting for saved files), 7 at the end; after `feitas/testes-todo-corrigir` (done) (same test files)
 - **Requested on:** 06/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none (only `testes/`, `scripts/` and docs; no extension code). If a stage finds an extension bug, it goes to `testes-todo-corrigir`.
 
@@ -47,12 +47,12 @@ None.
 
 Each: `npm test`, only the changed browser tests, commit locally.
 
-- [ ] Stage 1 – `procurar` mode + unit test with a small saved sample in `testes/`.
-- [ ] Stage 2 – Fill `arquivos` in `mapa-testes.json` for every browser test (script reads the paths each test file uses); check every "Files still missing" line with `procurar` and move the found ones to the tests; the list keeps only what is truly missing.
-- [ ] Stage 3 – The check in `npm test` + the rule in the docs; fix T356 and T406 to use their card's process (and every other test the check finds).
-- [ ] Stage 4 – Weak tests: signing, lists, windows (T63 first: critical).
-- [ ] Stage 5 – Weak tests: Instrumento de Cobrança.
-- [ ] Stage 6 – Weak tests: diagnostic and others; fake scenarios → real files; T472/T473 card note.
+- [x] Stage 1 (v0.53.1) – `procurar` mode + unit test with a small saved sample in `testes/`.
+- [x] Stage 2 (v0.53.1; 07/12/2026 re-checked) – Fill `arquivos` in `mapa-testes.json` for every browser test (script reads the paths each test file uses); check every "Files still missing" line with `procurar` and move the found ones to the tests; the list keeps only what is truly missing.
+- [x] Stage 3 (v0.53.1) – The check in `npm test` + the rule in the docs; fix T356 and T406 to use their card's process (and every other test the check finds).
+- [~] Stage 4 (done in v0.53.1 and 07/12/2026; the rest waits for files, see `testes-automaticos-pendencias.md`) – Weak tests: signing, lists, windows (T63 first: critical).
+- [~] Stage 5 (partly: T352, T355, T364, T366, T397, T399 a; the rest waits for files or card fixes) – Weak tests: Instrumento de Cobrança.
+- [~] Stage 6 (not done: needs the saved files listed in the pendências file) – Weak tests: diagnostic and others; fake scenarios → real files; T472/T473 card note.
 - [ ] Stage 7 – Whole `npm run testar-navegador` and `npm test`; update numbers in `testes-automaticos-pendencias.md` and `testes-automaticos.md`.
 
 ## 7. Manual tests

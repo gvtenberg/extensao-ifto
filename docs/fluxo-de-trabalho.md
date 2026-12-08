@@ -12,3 +12,4 @@ Detail of `AGENTS.md`, "How we work" (moved here on 03/12/2026 to keep `AGENTS.m
 - Small fixes and test fixes do not need a spec.
 - **Several specs at the same time:** the user opens one chat per spec, each in its own worktree; do not start background agents for this.
 - **Manual tests** (`/testes`): the user answers on the GitHub cards.
+- **Browser test first** (05/12/2026): a new or changed SEI feature gets its test in `testes/navegador/` (`npm run testar-navegador`) in the same stage, before the manual card; `/etapa` runs the changed files and the whole run at the end of the improvement. Detail: `docs/testes.md`.
