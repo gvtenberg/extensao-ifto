@@ -1553,3 +1553,40 @@ E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho 
 ### T564 – Sem permissão para o Portal (v0.54.0)
 F: Sem clicar em "Permitir acesso ao Portal da NF-e" nas Configurações (ou tirando o acesso da extensão no navegador), abra a janela das notas de um processo com NF-e.
 E: Nenhuma aba abre; a janela das notas mostra o aviso amarelo "Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais"." Com "Conferir a nota no site oficial" em "Desligada" não aparece nem esse aviso.
+
+### T565 – NFS-e em imagem conferida no site da NFS-e (v0.54.1)
+F: Num processo com nota de serviço (NFS-e Nacional) cujo PDF é só imagem, abra a janela das notas ou o Instrumento de Cobrança. Na aba que abre (nfse.gov.br), resolva o desafio e clique em "Consultar".
+E: A aba fecha sozinha e volta ao SEI. Nota igual à do processo: sem aviso vermelho e o Instrumento de Cobrança vem com a data de emissão, o número e o valor do site. Nota diferente: aviso vermelho "diferente da nota no site da NFS-e", com os dois valores.
+
+### T566 – Sem permissão para o site da NFS-e (v0.54.1)
+F: Sem clicar em "Permitir acesso aos sites das notas" nas Configurações, abra a janela das notas de um processo com NFS-e em imagem.
+E: Nenhuma aba abre; aparece o aviso amarelo "Não conferi a nota no site da NFS-e: libere o site em Configurações, "Notas fiscais"."
+
+### T567 – Nota em imagem sem código de barras legível: a chave vem do OCR (v0.54.2)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem cujo código de barras não é lido (ex.: NFS_402…). Depois confira o console (F12) com o filtro "Extensão IFTO".
+E: A janela demora alguns segundos a mais; o console mostra "chave lida pelo OCR" (ou "o OCR não achou uma chave válida") e, achando, o Instrumento de Cobrança vem com número e mês. Com a opção "Desligada" não há OCR.
+
+### T568 – Nota em imagem sem chave: data, número e valor lidos da imagem (v0.54.3)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma fatura ou nota só em imagem que não tem código de barras nem chave legível (ex.: fatura de água ou energia escaneada).
+E: A janela demora alguns segundos; o cadastro vem com emissão, número, valor e mês lidos da imagem e o aviso amarelo "Lido da imagem: pode estar errado. Confira." Um valor que o OCR não leu com segurança fica em branco ("Não consegui ler o valor").
+
+### T569 – Portal da NF-e sem resposta: a nota é conferida pelo meudanfe (v0.54.4)
+F: Abra a janela das notas de um processo com NF-e. Na aba do Portal da NF-e não resolva o desafio e espere 2 minutos (ou o Portal estar fora do ar). Abre a aba do meudanfe: resolva o desafio e clique em BUSCAR.
+E: A aba fecha sozinha e volta ao SEI. A janela das notas mostra o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (pede confirmação) e compara a nota com o XML: nota diferente ganha o aviso vermelho com os valores. Fechar a aba do meudanfe para o fluxo.
+
+### T570 – NFS-e com texto no PDF conferida no site da NFS-e (v0.54.4)
+F: Abra a janela das notas de um processo com NFS-e Nacional (chave de 50 números) com texto no PDF. Na aba da NFS-e, resolva o desafio e clique em "Consultar".
+E: A aba fecha sozinha e a nota é comparada com o site (valor, CNPJ, número, data): igual, sem aviso; diferente, aviso vermelho "diferente da nota no site da NFS-e".
+
+### T571 – Cadastro com o PDF do site oficial quando o PDF do SEI é só imagem (v0.54.5)
+F: Abra o Instrumento de Cobrança de uma NFS-e Nacional só em imagem e confira a nota no site da NFS-e (resolva o desafio). No cadastro do contratos.gov.br, veja o arquivo anexado.
+E: O arquivo anexado é o PDF da NFS-e (DANFSe) do site, com texto, e não a imagem do SEI. Se o PDF do SEI tem texto, continua o do SEI.
+
+### T572 – Site oficial sem resposta: o OCR lê a nota que tem chave (v0.54.5)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma NF-e só em imagem com código de barras legível, mas deixe o Portal e o meudanfe sem resposta (feche as abas não; espere 2 minutos em cada, ou tire o acesso aos sites em Configurações).
+E: O cadastro vem com os dados da chave e, do OCR, emissão e valor, com o aviso amarelo "Lido da imagem: pode estar errado. Confira.". Sem o OCR (opção desligada) emissão e valor ficam para você.
+
+### T573 – OCR no Chrome (v0.54.5)
+F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensions, modo desenvolvedor), com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem sem código de barras legível.
+E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
+

@@ -42,13 +42,16 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     async function conferirNoSite (nota, leitura) {
       if (!funcaoLigada('conferirNotaSite') || !leitura) return null
       const dados = regrasIc.lerNotaParaIc(leitura.texto, leitura.itens, leitura.chaveDaImagem)
-      const chave = dados.modelo === 'nfe' ? dados.chave : ''
+      // v0.54.4 (etapa 7, usuário 07/12/2026): toda NFS-e Nacional (com chave de 50 números), de texto ou imagem, é conferida no site da NFS-e.
+      const nfse = dados.modelo === 'nfse'
+      const chave = dados.modelo === 'nfe' ? dados.chave : (nfse ? dados.chaveNfse : '')
       if (!chave || !ExtensaoIFTO.chaveNota.chaveValida(chave)) return null
-      escreverNoBotao('Conferindo a nota no Portal da NF-e…')
+      const site = nfse ? 'site da NFS-e' : 'Portal da NF-e'
+      escreverNoBotao(`Conferindo a nota no ${site}…`)
       const resultado = await ExtensaoIFTO.notaImagem.conferirNoPortal(nota, chave)
       if (resultado.cancelado) throw Object.assign(new Error('Conferência no Portal da NF-e cancelada pela pessoa.'), { cancelado: true })
       const sei = { numero: dados.numero, serie: dados.serie, emissao: dados.emissao, valor: dados.daChave ? '' : dados.valor, cnpjs: leitura.texto ? regras.acharCnpjs(leitura.texto, { semPontos: true }) : [] }
-      return { resultado, avisos: ExtensaoIFTO.portalNfe.avisosDoPortal(resultado, sei) }
+      return { resultado, avisos: ExtensaoIFTO.portalNfe.avisosDoPortal(resultado, sei, site) }
     }
 
     // Texto do PDF da nota (vazio se for imagem) conferido com o ateste.
@@ -125,14 +128,27 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return desta ? [desta] : nota.ateste.valores
     }
     async function lerDadosDaNota (nota, lida) {
-      const { texto, itens, chaveDaImagem } = await leituraDaNota(nota)
+      let { texto, itens, chaveDaImagem, doOcr } = await leituraDaNota(nota)
+      // v0.54.5 (etapa 5, D1 passo 4): a nota tem chave mas o site oficial não deu os dados: o OCR lê a imagem (só com a opção ligada).
+      const doPortalAntes = nota.portal || await ExtensaoIFTO.notaImagem.portalGuardado(nota).catch(() => null)
+      const ocrComChave = !doPortalAntes && Boolean(chaveDaImagem) && !String(texto || '').trim() && funcaoLigada('lerNotaImagem')
+      if (ocrComChave) {
+        const lidoPorOcr = await ExtensaoIFTO.notaImagem.textoPeloOcr(nota)
+        if (lidoPorOcr) { texto = lidoPorOcr; doOcr = true }
+      }
       // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
       if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
-      const dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
+      let dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
+      if (ocrComChave && doOcr) {
+        // a chave (código de barras) vale mais que o texto do OCR: o que o OCR não leu vem dela; sem modelo no texto, tudo vem dela.
+        const daChave = regrasIc.lerNotaParaIc('', [], chaveDaImagem)
+        if (!dados.modelo) { dados = daChave; doOcr = false } else for (const campo of ['numero', 'serie', 'chave', 'chaveNfse']) if (!dados[campo]) dados[campo] = daChave[campo]
+      }
+      if (doOcr) dados.doOcr = true // v0.54.3: aviso amarelo "Lido da imagem" (resumoDaNota)
       // v0.54.0 (spec nota-imagem, etapa 3, D4): os dados do Portal da NF-e valem mais que o PDF (a empresa pode ter mexido nele).
-      const doPortal = nota.portal || await ExtensaoIFTO.notaImagem.portalGuardado(nota).catch(() => null)
-      if (doPortal && dados.chave && doPortal.chave === dados.chave) {
-        Object.assign(dados, { emissao: doPortal.emissao, numero: doPortal.numero, serie: doPortal.serie, valor: doPortal.valor, origemDoValor: 'portal', rotuloDoValor: 'Portal da NF-e', maiorValor: '', faltando: (dados.faltando || []).filter(item => !['data de emissão', 'número', 'valor'].includes(item)) })
+      const doPortal = doPortalAntes
+      if (doPortal && (dados.chave || dados.chaveNfse) && doPortal.chave === (dados.chave || dados.chaveNfse)) {
+        Object.assign(dados, { emissao: doPortal.emissao, numero: doPortal.numero, serie: doPortal.serie, valor: doPortal.valor, origemDoValor: 'portal', rotuloDoValor: doPortal.origem === 'nfse' ? 'site da NFS-e' : 'Portal da NF-e', maiorValor: '', faltando: (dados.faltando || []).filter(item => !['data de emissão', 'número', 'valor'].includes(item)) })
         console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- emissão, número, série e valor vieram do Portal da NF-e')
       }
       if (dados.daChave) console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- nota em imagem: número, série, mês e ano vieram da chave de acesso; data de emissão e valor ficam para a pessoa (ou o valor do ateste)')
@@ -234,6 +250,10 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         }
         console.log(`Extensão IFTO: Instrumento de Cobrança, nota de material ${nota.numeroIc || nota.numero || '?'}: ${produtos.length} produto(s) lido(s) do DANFE${produtos.length ? ' – ' + produtos.map(produto => `${produto.quantidade} × ${produto.unitario} = ${produto.total}${produto.desconto && produto.desconto !== '0,00' ? ' (desconto ' + produto.desconto + ')' : ''}`).join('; ') : ''}; contrato ${tipoEmpenho ? 'do tipo Empenho (uma linha, como antes)' : 'comum (uma linha por produto)'}`)
       }
+      // v0.54.5 (spec nota-imagem, etapa 4, D4): PDF só em imagem e o site oficial deu o PDF dele (DANFSe ou meudanfe, com texto): vai o do site.
+      const leituraDaImagem = await leituraDaNota(nota).catch(() => null)
+      const pdfDoSite = ExtensaoIFTO.notaImagem.pdfDoSite(nota, leituraDaImagem)
+      if (pdfDoSite) log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF do cadastro é o do site oficial (o do SEI é só imagem)')
       const pacote = regrasIc.montarPacote({
         material,
         tipoEmpenho,
@@ -245,7 +265,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         empenho,
         recebimento: nota.ateste ? nota.ateste.data : '',
         tipoLista: contrato.tipoLista,
-        arquivo: base64 ? { base64, nome: `Nota_${lido.nota.numero || 'fiscal'}.pdf` } : null
+        arquivo: (base64 || pdfDoSite) ? { base64: pdfDoSite || base64, nome: `Nota_${lido.nota.numero || 'fiscal'}.pdf` } : null
       })
       if (!pacote) throw new Error(`faltou o número do processo (${lida.numero || 'vazio'}) ou o ID do contrato`)
       pacote.avisos = avisos

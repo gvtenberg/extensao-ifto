@@ -4,6 +4,11 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.54.5 (07/12/2026): OCR also in Chrome (hidden page), OCR when the key exists but the site failed, and the site's PDF (DANFSe / meudanfe) attached to the IC when the SEI PDF is only an image (spec `nota-imagem`, stages 4 and 5); see `historico/v0.54.md`.
+- v0.54.4 (07/12/2026): meudanfe as plan B when the Portal da NF-e fails (XML of the note) and every NFS-e Nacional checked on its site (spec `nota-imagem`, stages 4 and 7); see `historico/v0.54.md`.
+- v0.54.3 (07/12/2026): image-only notes without a key: date, value and number read by OCR with the yellow "Lido da imagem" notice (spec `nota-imagem`, stage 5); see `historico/v0.54.md`.
+- v0.54.2 (07/12/2026): image-only notes: key read by OCR when the barcode/QR fails, Firefox only (spec `nota-imagem`, stage 5, part); see `historico/v0.54.md`.
+- v0.54.1 (07/12/2026): image-only NFS-e checked on the national query site (spec `nota-imagem`, stage 4: NFS-e part; meudanfe XML reader); see `historico/v0.54.md`.
 - v0.54.0 (06/12/2026): image-only invoices (spec `nota-imagem`): access key read from the barcode/QR (stages 1–3: key from barcode/QR, key used in the IC and checks, NF-e checked on the Portal da NF-e; see `historico/v0.54.md`).
 - v0.53.1 (06/12/2026): IC notice changes to "contrato salvo" when the contract is saved with the window open (T365); browser tests fixed (T391, T227, T71/T404, T461, T515) and no `todo` left: 355 pass, 1 skipped (spec `testes-todo-corrigir`).
 - v0.53.0 (06/12/2026): CNPJ window: empty Sicaf/Consulta/Anexo are not "já tem", box "Criar documento novo" per document, IC lines with the document name; "Sem PDF" notice last in the bar; tree keeps its sideways position; one IC cadastro at a time (spec `documentos-vazios-ic`). T551–T555.

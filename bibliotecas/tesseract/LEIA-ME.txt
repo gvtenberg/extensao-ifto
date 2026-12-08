@@ -1,0 +1,5 @@
+Tesseract.js 5.1.1 (Apache-2.0), cópias sem alteração (v0.54.2, spec nota-imagem, etapa 5). Lê o texto da imagem da nota (OCR).
+- tesseract.min.js, worker.min.js: node_modules/tesseract.js/dist/ (https://www.npmjs.com/package/tesseract.js)
+- tesseract-core-simd-lstm.wasm.js (+ LICENSE): tesseract.js-core 5.1.1, só a versão com SIMD e só LSTM (https://www.npmjs.com/package/tesseract.js-core)
+- por.traineddata.gz: @tesseract.js-data/por 1.0.0 (licença MIT), pasta 4.0.0_best_int, português (https://www.npmjs.com/package/@tesseract.js-data/por)
+Computador sem SIMD: o OCR não carrega e a nota segue sem ele. Roda só na parte de fundo do Firefox (fundo/ocr-nota.js).

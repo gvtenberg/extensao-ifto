@@ -21,7 +21,7 @@ const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
   { padrao: /lerNotaEmpenho\(/, onde: ['comum/nota-empenho.js', 'sites/sei/nota-empenho-arvore.js'], use: 'notaEmpenhoArvore.procurar (sites/sei/nota-empenho-arvore.js) ou notaEmpenho.lerNotaEmpenho (comum/nota-empenho.js)' },
-  { padrao: /runtime\.sendMessage\(/, onde: ['comum/recado-fundo.js', 'comum/registro.js'], use: 'ExtensaoIFTO.recadoFundo.pedir, pedirOuNada ou avisar (comum/recado-fundo.js)' },
+  { padrao: /runtime\.sendMessage\(/, onde: ['comum/recado-fundo.js', 'comum/registro.js', 'fundo/ocr-chrome.js'] /* v0.54.5: fundo -> página escondida do OCR (não é página -> fundo) */, use: 'ExtensaoIFTO.recadoFundo.pedir, pedirOuNada ou avisar (comum/recado-fundo.js)' },
   { padrao: /\.scrollLeft\s*=[^=]/, onde: ['sites/sei/sei-pedidos.js'], use: 'seiPedidos.manterRolagemLateral (sites/sei/sei-pedidos.js)' },
   { padrao: /anexoSemPdf: null/, onde: ['comum/sicaf-inclusao.js'], use: 'sicafInclusao.notasSemVazio (comum/sicaf-inclusao.js)' },
   { padrao: /frmProtocoloPesquisaRapida|txtPesquisaRapida/, onde: ['comum/sei.js'], use: 'sei.pesquisaRapida ou sei.temPesquisaRapida (comum/sei.js)' },
