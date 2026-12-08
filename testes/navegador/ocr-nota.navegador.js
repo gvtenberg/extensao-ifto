@@ -42,7 +42,10 @@ test('OCR: a chave impressa da nota em imagem é lida e confere', { skip: pular,
       tela.getContext('2d').drawImage(figura, 0, 0)
       return globalThis.ExtensaoIFTO.ocrNota.lerTexto(tela)
     }, png)
-    assert.strictEqual(chaveNota.chaveNoTexto(texto), CHAVE)
+    assert.strictEqual(chaveNota.chaveNoTexto(texto.texto), CHAVE)
+    // palavras inseguras ficam de fora (o total "1894,5)" da imagem tem confiança baixa)
+    assert.ok(!texto.confiavel.includes('1894,5)'))
+    assert.ok(texto.confiavel.length > 200)
   } finally {
     await navegador.close()
     fs.rmSync(pasta, { recursive: true, force: true })

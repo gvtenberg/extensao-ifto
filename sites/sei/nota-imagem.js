@@ -37,10 +37,13 @@
     // v0.54.2: chave não achada sem OCR e agora com OCR ligado: tenta de novo (o OCR é o plano B do código de barras).
     if (achado === undefined || (!achado.chave && ocr && !achado.ocr)) {
       const lido = await ExtensaoIFTO.chaveImagem.lerChave(bytes, { ocr })
-      achado = lido ? { chave: lido.chave, origem: lido.origem } : { chave: '', ocr }
+      achado = lido ? { chave: lido.chave, origem: lido.origem, texto: lido.textoOcr || '', ocr } : { chave: '', ocr }
       await guardar(id, achado)
     } else log('nota', id, 'já lida antes: chave', achado.chave ? 'guardada' : 'não achada')
-    return { ...resto, chaveDaImagem: achado.chave ? ExtensaoIFTO.chaveNota.camposDaChave(achado.chave) : null }
+    // v0.54.3 (etapa 5, D1 passo 4, D6, D8): sem chave e com OCR, o texto lido da imagem faz as vezes do texto do PDF (`doOcr`: aviso amarelo).
+    const doOcr = !achado.chave && Boolean(achado.texto && achado.texto.trim())
+    if (doOcr) log('nota', id, 'sem chave: uso o texto lido pelo OCR (', achado.texto.length, 'letras)')
+    return { ...resto, chaveDaImagem: achado.chave ? ExtensaoIFTO.chaveNota.camposDaChave(achado.chave) : null, ...(doOcr ? { texto: achado.texto, doOcr: true } : {}) }
   }
 
   // v0.54.0 (spec nota-imagem, etapa 3, D3, D10): a NF-e conferida no Portal da NF-e. Devolve { portal } (nota lida),

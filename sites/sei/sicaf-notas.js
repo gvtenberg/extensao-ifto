@@ -128,10 +128,11 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return desta ? [desta] : nota.ateste.valores
     }
     async function lerDadosDaNota (nota, lida) {
-      const { texto, itens, chaveDaImagem } = await leituraDaNota(nota)
+      const { texto, itens, chaveDaImagem, doOcr } = await leituraDaNota(nota)
       // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
       if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
       const dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
+      if (doOcr) dados.doOcr = true // v0.54.3: aviso amarelo "Lido da imagem" (resumoDaNota)
       // v0.54.0 (spec nota-imagem, etapa 3, D4): os dados do Portal da NF-e valem mais que o PDF (a empresa pode ter mexido nele).
       const doPortal = nota.portal || await ExtensaoIFTO.notaImagem.portalGuardado(nota).catch(() => null)
       if (doPortal && (dados.chave || dados.chaveNfse) && doPortal.chave === (dados.chave || dados.chaveNfse)) {

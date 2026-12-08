@@ -284,6 +284,7 @@
     }
     // v0.47.0 (usuário, 05/12/2026, "o aviso de valor maior é sério"): a nota tem um valor maior que o lido? Só avisa; a pessoa decide.
     if (nota.valor && nota.maiorValor && (centavos(nota.maiorValor) || 0) > (centavos(nota.valor) || 0)) amarelo(`Confira o valor: a nota tem R$ ${nota.maiorValor}.`)
+    if (nota.doOcr) amarelo('Lido da imagem: pode estar errado. Confira.')
     const referencia = nota.referencia
     if (referencia && referencia.origem === 'competencia') amarelo('A nota não diz o período: usei a competência dela como mês de referência. Confira.')
     if (referencia && referencia.origem === 'emissao') amarelo('A nota não diz o período nem a competência: usei o mês da emissão como mês de referência. Confira.')

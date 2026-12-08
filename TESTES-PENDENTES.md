@@ -1566,3 +1566,7 @@ E: Nenhuma aba abre; aparece o aviso amarelo "Não conferi a nota no site da NFS
 F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem cujo código de barras não é lido (ex.: NFS_402…). Depois confira o console (F12) com o filtro "Extensão IFTO".
 E: A janela demora alguns segundos a mais; o console mostra "chave lida pelo OCR" (ou "o OCR não achou uma chave válida") e, achando, o Instrumento de Cobrança vem com número e mês. Com a opção "Desligada" não há OCR.
 
+### T568 – Nota em imagem sem chave: data, número e valor lidos da imagem (v0.54.3)
+F: No Firefox, com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma fatura ou nota só em imagem que não tem código de barras nem chave legível (ex.: fatura de água ou energia escaneada).
+E: A janela demora alguns segundos; o cadastro vem com emissão, número, valor e mês lidos da imagem e o aviso amarelo "Lido da imagem: pode estar errado. Confira." Um valor que o OCR não leu com segurança fica em branco ("Não consegui ler o valor").
+

@@ -38,3 +38,12 @@ test('NFS-e: avisos citam o site da NFS-e e comparam com a nota do SEI', () => {
   assert.match(portalNfe.avisosDoPortal({ falhou: 'x' }, {}, 'site da NFS-e')[0].texto, /conferir no site da NFS-e se a nota foi cancelada/)
   assert.strictEqual(portalNfe.falhaDaNfse('Serviço indisponível no momento'), 'O site da NFS-e está fora do ar.')
 })
+
+// v0.54.3 (spec nota-imagem, etapa 5, D6): nota lida por OCR leva o aviso amarelo; nota normal, não.
+test('resumo da nota: aviso "Lido da imagem" só quando veio do OCR', () => {
+  const { resumoDaNota } = require('../comum/ic-nota.js')
+  const nota = { modelo: 'nfe', tipoInstrumento: 'Nota Fiscal', numero: '10', serie: '1', emissao: '12/10/2026', valor: '440,96', faltando: [], referencia: { mes: 10, ano: 2026, origem: 'periodo' } }
+  const textos = dados => resumoDaNota(dados, { valor: 'Não', origem: 'nota' }).avisos.map(a => a.texto)
+  assert.ok(textos({ ...nota, doOcr: true }).includes('Lido da imagem: pode estar errado. Confira.'))
+  assert.ok(!textos(nota).includes('Lido da imagem: pode estar errado. Confira.'))
+})

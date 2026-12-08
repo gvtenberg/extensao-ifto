@@ -40,10 +40,11 @@
   // dígito verificador. Só onde o OCR existe (Firefox, parte de fundo) e com a opção ligada.
   async function lerPeloOcr (pagina) {
     const { tela } = await desenharPagina(pagina, 3)
-    const texto = await ExtensaoIFTO.ocrNota.lerTexto(tela)
+    const { texto, confiavel } = await ExtensaoIFTO.ocrNota.lerTexto(tela)
     const chave = ExtensaoIFTO.chaveNota.chaveNoTexto(texto)
-    log(chave ? 'chave lida pelo OCR (' + chave.length + ' números)' : 'o OCR não achou uma chave válida')
-    return chave ? { chave, origem: 'ocr', escala: 3 } : null
+    log(chave ? 'chave lida pelo OCR (' + chave.length + ' números)' : 'o OCR não achou uma chave válida: o texto lido segue para os dados da nota')
+    // v0.54.3 (etapa 5, D1 passo 4, D6): sem chave, o texto das palavras seguras é o que a nota tem (textoOcr).
+    return chave ? { chave, origem: 'ocr', escala: 3, textoOcr: '' } : { chave: '', origem: '', escala: 3, textoOcr: confiavel }
   }
 
   // Lê a página 1 e devolve { chave, origem: 'qr' | 'barras' | 'ocr', escala } ou null.
@@ -90,7 +91,7 @@
         : { chave: await lerLocal(bytes, { ocr }) }
       if (resposta && resposta.erro) throw new Error(resposta.erro)
       const achado = resposta && resposta.chave
-      log(achado ? 'chave lida ' + ({ qr: 'do QR', ocr: 'pelo OCR' }[achado.origem] || 'do código de barras') + ' (' + achado.chave.length + ' números)' : 'nenhuma chave no código de barras ou QR')
+      log(achado && achado.chave ? 'chave lida ' + ({ qr: 'do QR', ocr: 'pelo OCR' }[achado.origem] || 'do código de barras') + ' (' + achado.chave.length + ' números)' : 'nenhuma chave no código de barras ou QR')
       return achado || null
     } catch (erro) {
       log.erro('não consegui ler o código de barras:', erro && erro.message)

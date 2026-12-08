@@ -6,6 +6,8 @@
   const navegador = globalThis.browser || globalThis.chrome
   const log = ExtensaoIFTO.registro.criar('OCR da nota')
   const PASTA = 'bibliotecas/tesseract'
+  // D6: palavra que o OCR não leu com segurança fica de fora (em branco), nunca chutada. 60 de 100: "1894,5)" deu 37.
+  const CONFIANCA_MINIMA = 60
   let fila = Promise.resolve()
 
   async function ler (imagem) {
@@ -19,12 +21,14 @@
     try {
       const { data } = await trabalhador.recognize(imagem)
       log('página lida em', Date.now() - inicio, 'ms;', data.text.length, 'letras; confiança', Math.round(data.confidence))
-      return data.text
+      // texto: tudo o que foi lido (a chave só vale pelo dígito verificador); confiavel: só as palavras seguras, linha a linha.
+      const confiavel = (data.lines || []).map(linha => linha.words.filter(p => p.confidence >= CONFIANCA_MINIMA).map(p => p.text).join(' ')).join('\n')
+      return { texto: data.text, confiavel }
     } finally {
       await trabalhador.terminate().catch(() => {})
     }
   }
-  // imagem: canvas (ou o que o Tesseract aceita). Devolve o texto lido.
+  // imagem: canvas (ou o que o Tesseract aceita). Devolve { texto, confiavel }.
   function lerTexto (imagem) {
     const vez = fila.then(() => ler(imagem))
     fila = vez.catch(() => {})
