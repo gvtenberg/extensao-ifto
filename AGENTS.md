@@ -1,6 +1,6 @@
 # Browser extension – IFTO Campus Palmas (UG 158336)
 
-**Sections**: Top rules · Language · Economical reading · Documentation · How we work · Who the user is · Reply after changing code · Tests · Version and git · Commands · How it works · Conventions
+**Sections**: Top rules · Language · Economical reading · Documentation · How we work · Reply after changing code · Tests · Version and git · Commands · How it works · Conventions
 
 Rules for any AI or person who works here (`CLAUDE.md` only imports this file). Programming, on the owner's computer: read `~/.claude/regras/programacao.md` once at the start of the session (general rules: pull requests, review, engineering, security; colleagues follow `CONTRIBUTING.md`). Where they differ, this file wins.
 
@@ -8,42 +8,38 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Top rules (never forget)
 
-- **Never state a fact you did not check now** (user, 07/12/2026, furious): before "not found", "missing" or "only a frame", read the real content, `ls` the folder (capital letters, new copies) and try a second way. A search with the wrong syntax proves nothing. Rule in `~/.claude/CLAUDE.md`.
-- **Code patterns are checked by `npm test`** (user, 05/12/2026): before coding read `docs/arquitetura/ajudas.md` (shared helpers) and use them; a new helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; a code file over 800 lines fails (only listed exceptions).
-- **Every extension window or box (the IFTO bar too) is movable, with "–" (minimize) and "×" (close)** (user, 02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
-- **All windows look alike, in a clean style** (user, 02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
-- **Never one window over another; all open on the right** (user, 04/12/2026): `evitarSobreposicao` in `comum/quadro.js`; a window with "Cancelar"/"Fechar" also has the ×.
-- **Closing a window stops its flow** (user, 03/12/2026): ×, Esc, "Fechar" and "Cancelar" stop what the window started and erase what it saved (`aoCancelar` in `janela.abrir`).
-- **Texts KISS, always** (user, 05/12/2026, angry): the shortest text with only what matters (e.g. "CNPJ válido."); never how the extension works inside. Review every new text before committing.
-- **The person always decides** (user, 04/12/2026): an item the extension thinks wrong or repeated is shown unchecked with the reason, never hidden.
+- **Never state a fact you did not check now** (07/12/2026): before "not found", "missing" or "only a frame", read the real content, `ls` the folder (capital letters, new copies) and try a second way. A search with the wrong syntax proves nothing. Rule in `~/.claude/CLAUDE.md`.
+- **Code patterns are checked by `npm test`** (05/12/2026): before coding read `docs/arquitetura/ajudas.md` (shared helpers) and use them; a new helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; a code file over 800 lines fails (only listed exceptions).
+- **Every extension window or box (the IFTO bar too) is movable, with "–" (minimize) and "×" (close)** (02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
+- **All windows look alike, in a clean style** (02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
+- **Never one window over another; all open on the right** (04/12/2026): `evitarSobreposicao` in `comum/quadro.js`; a window with "Cancelar"/"Fechar" also has the ×.
+- **Closing a window stops its flow** (03/12/2026): ×, Esc, "Fechar" and "Cancelar" stop what the window started and erase what it saved (`aoCancelar` in `janela.abrir`).
+- **Texts KISS, always** (05/12/2026): the shortest text with only what matters (e.g. "CNPJ válido."); never how the extension works inside. Review every new text before committing.
+- **The person always decides** (04/12/2026): an item the extension thinks wrong or repeated is shown unchecked with the reason, never hidden.
 
 ## Language (12/11/2026)
 
-- **Chat replies and all `.md` docs in English** (plain words: the user is not from IT), choice-window questions too.
+- **Chat replies and all `.md` docs in English** (plain words), choice-window questions too.
 - **Portuguese:** everything the extension shows, `TESTES-PENDENTES.md` (source of the GitHub test cards), `README.md`, `docs/manual/`, code comments and identifiers.
 
 ## Economical reading
 
 - First command of each session, only on the owner's computers (`git config user.name` is `gvtenberg`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
 - Do not read `docs/` or `TESTES-PENDENTES.md` at the start; read only the needed part, once. Files with several sections: "**Sections**" index on line 3 (read 5 lines, then search the title). `TESTES-PENDENTES.md`: search `### T12`; `docs/historico.md`: the version; to resume work: "Status" in `docs/melhorias-futuras.md`.
-- **Saved pages and PDFs (`ferramentas-de-teste/`): ALWAYS read with `node scripts/ler-arquivo.js`** (user, 03/12/2026): modes `texto` (plain term, no `|`), `arvore`, `tabela`, `campos`, `procurar`, `pdf-info`. Read a file directly only if the script fails, and then fix the script. Detail: `docs/comandos.md`.
+- **Saved pages and PDFs (`ferramentas-de-teste/`): ALWAYS read with `node scripts/ler-arquivo.js`** (03/12/2026): modes `texto` (plain term, no `|`), `arvore`, `tabela`, `campos`, `procurar`, `pdf-info`. Read a file directly only if the script fails, and then fix the script. Detail: `docs/comandos.md`.
 - Where things are: `docs/README.md`; `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`.
 
 ## Documentation
 
-- **Keep the `.md` files organized** (user, 03/12/2026, asked many times): one subject per file, up to ~1,500 words (`AGENTS.md` as short as possible: details go to `docs/` with a pointer), "**Sections**" index on line 3 when there are several `##` sections, `##` titles that work as search terms, nothing repeated. Check with `npm run conferir-md` whenever a `.md` changes; split or move at once when it grows.
+- **Keep the `.md` files organized** (03/12/2026, asked many times): one subject per file, up to ~1,500 words (`AGENTS.md` as short as possible: details go to `docs/` with a pointer), "**Sections**" index on line 3 when there are several `##` sections, `##` titles that work as search terms, nothing repeated. Check with `npm run conferir-md` whenever a `.md` changes; split or move at once when it grows.
 - All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`; pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`. **When the user asks what is pending** (06/12/2026): list "Status" and also `docs/ideias.md` and `docs/ideias-gerais.md`, the ideas in their own group.
 
 ## How we work (small specs)
 
+- Plain language, exact commands and click paths; ask when in doubt, with suggestions. Big, hard-to-undo change or writing to an official system: proposal + confirmation first. When the owner is away: do what is decided, plan the rest, questions in blocks at the end.
+- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md` (general SEI: `ideias-gerais.md`); new rules: `docs/regras/`. `README.md` + `docs/manual/` = user manual, updated when a feature, setting or install step changes.
 - New improvement: `/planejar <name>` creates `docs/specs/<name>.md` with small stages; `/etapa <spec> <n>` codes one stage. Never code with a `[ ]` decision that affects the stage; every doubt is asked at once (choice window, up to 4 questions, suggestion first). Small fixes need no spec.
 - Plan and review with Opus, program with Sonnet, medium effort (each command checks the model; no subagent). Several specs at once: one chat and one worktree each; **every agent leaves everything committed** (03/12/2026) and merges its worktree into the round branch. Manual tests: `/testes`. Detail: `docs/fluxo-de-trabalho.md`.
-
-## Who the user is
-
-- Head of CGOC, **not from IT**: plain language, exact commands and click paths. Ask when in doubt, with suggestions; often sends several requests in one message.
-- Big, hard-to-undo change or writing to an official system: proposal + confirmation first. When the user leaves: do what is decided, plan the rest, questions in blocks at the end.
-- New permanent instruction: propose adding it here. New ideas: one line in `docs/ideias.md` (general SEI: `ideias-gerais.md`); new rules: `docs/regras/`. `README.md` + `docs/manual/` = user manual, updated when a feature, setting or install step changes.
 
 ## Reply after changing code
 
