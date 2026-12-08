@@ -1,4 +1,4 @@
-// T535 com os arquivos reais (processo 23236.023830/2025-11, ateste 3388446, notas 2195 e 2190 da Arnou Araujo Rocha, empenhos 2026NE167 e 2026NE171).
+// T578 (antes T535) com os arquivos reais (processo 23236.023830/2025-11, ateste 3388446, notas 2195 e 2190 da Arnou Araujo Rocha, empenhos 2026NE167 e 2026NE171).
 const test = require('node:test')
 const assert = require('node:assert')
 require('./ajudantes.js').liberarPermissoesOpcionais()
@@ -25,7 +25,7 @@ const TROCAS = [
 const SKIP = faltam(P23830, ...Object.values(ARQ))
 
 // O ateste trocou os números: citou a nota 2195 com R$ 273,70 (NE167) e a 2190 com R$ 440,96 (NE171), mas no PDF a 2195 vale R$ 440,96 e a 2190, R$ 273,70.
-test('T535 (arquivos reais) – Ateste 3388446 com as notas 2195 e 2190: "Nota 2195 (R$ 440,96) acima do empenho 2026NE167 (R$ 273,70)"; a 2190 não tem aviso de valor; nada é gravado no SEI', { skip: SKIP }, async () => {
+test('T578 – Ateste 3388446 com as notas 2195 e 2190: "Nota 2195 (R$ 440,96) acima do empenho 2026NE167 (R$ 273,70)"; a 2190 não tem aviso de valor; nada é gravado no SEI', { skip: SKIP }, async () => {
   const r = await abrirNavegador()
   try {
     await fingirPermissao(r)
