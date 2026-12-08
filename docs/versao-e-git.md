@@ -1,6 +1,6 @@
 # Version and git
 
-**Sections**: Version number · Push and pull requests · Rounds and commits
+**Sections**: Version number · Push and pull requests · Rounds and commits · Rules that were in AGENTS.md
 
 Detail of `AGENTS.md`, "Version and git" (moved here on 03/12/2026 to keep `AGENTS.md` short; nothing was removed).
 
@@ -27,3 +27,11 @@ Detail of `AGENTS.md`, "Version and git" (moved here on 03/12/2026 to keep `AGEN
 - **No version, no signing:** what does not go into the extension: docs (`.md`, `docs/`, `.claude/`), `.github/`, `testes/`, `package.json` and `package-lock.json` (commit "docs: …", "ci: …", "test: …" or "chore: …").
 - **Few commits** (02/12/2026, user; replaces the rule of 25/11/2026 "commit after every change"): a new commit only for a **different feature or stage**, or when the previous commit **was already pushed** to GitHub. Fixes and adjustments to a feature whose commit was not pushed yet go into that same commit (`git commit --amend`, or fold them in before the push), with their docs and tests; never one commit per fix. Still commit (or amend) in the same reply, so nothing is lost, and commit pending changes before each stage or round.
 - Commit format **"vX.Y.Z: type: short summary"** (e.g. "v0.1.3: feat: procurar atualização na janela"); types in `programacao.md`. Check in `git status` that nothing from `ferramentas-de-teste/`, keys or `.xpi` got in.
+
+## Rules that were in AGENTS.md (full text, moved 07/12/2026)
+
+- Not the owner (`git config user.name` is not `gvtenberg`): read `CONTRIBUTING.md` first.
+- Version `0.MIDDLE.LAST`, only in `manifest.json` plus a line in `docs/historico.md`: greater than **master's**, usually the next one (skipping numbers is allowed since 04/12/2026; the pull request check only refuses a version not greater than master's) (`git fetch origin` + `git show origin/master:manifest.json` before the first commit of a round; a merged number is never reused). Middle +1 at the first stage of a new improvement, otherwise last +1. Docs, `.github/`, `testes/`, `package*.json` get no version.
+- **Never commit on or push to `master`.** **No push and no pull request unless the user asks** (03/12/2026, user; wins over `programacao.md` and the commands), after testing locally with `npm run rodar-sei`. Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
+- One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits: fixes to an unpushed commit go into it (`--amend`). Format "vX.Y.Z: type: short summary"; nothing from `ferramentas-de-teste/`, keys or `.xpi`.
+- Detail (forks, renumbering, before a pull request): `docs/versao-e-git.md`.
