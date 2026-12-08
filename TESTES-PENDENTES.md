@@ -1590,3 +1590,7 @@ E: O cadastro vem com os dados da chave e, do OCR, emissão e valor, com o aviso
 F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensions, modo desenvolvedor), com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem sem código de barras legível.
 E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
 
+
+### T574 – Lista de contratos sem unidade lida: sempre há um caminho (v0.54.6)
+F: Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
+E: Os contratos achados continuam como botões, com o aviso "Não consegui ver a unidade de origem…". A janela sempre tem "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente". Com um único contrato claramente da UG 158336, o cadastro abre sozinho, como antes.

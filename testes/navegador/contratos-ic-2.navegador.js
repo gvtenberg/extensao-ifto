@@ -177,3 +177,23 @@ test('T415 – Empenho e empresa só em contrato de outra unidade: "Mostrar cont
     assert.equal((await lerLocal(r, 'icProcessoPendente') || {}).semModal, true, 'recado sem "semModal"')
   } finally { await r.fechar() }
 })
+
+// ---------- v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 1): unidade não lida = sempre há caminho ----------
+
+test('T574 – Lista de contratos sem a coluna da unidade: os contratos continuam como opção, com o aviso, e há sempre "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente"', { skip: faltam(LISTA_103) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    // Cópia da lista sem o título da coluna: a unidade de origem não pode ser lida e o site não oferece ligá-la.
+    r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_103).split('Unidade Gestora Origem do Contrato').join('Outra coluna'))
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '09.664.031/0001-11', empenho: '2026NE103' })
+    const pagina = await abrirContratos(r, LISTA)
+    const q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir Minutas de empenho'), 150)
+    assert.ok(q && q.botoes.includes('Abrir Minutas de empenho'), comConsola(r, q))
+    assert.ok(q.botoes.includes('Trocar UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
+    assert.ok(q.botoes.some(b => /^Empenho 2026NE000103 – A A COSTA/.test(b)), 'o contrato com unidade não lida sumiu: ' + q.botoes.join(' | '))
+    assert.match(q.avisos.join(' '), /Não consegui ver a unidade de origem/, q.avisos.join(' | '))
+    assert.ok(r.consola.some(l => /não apareceu: tentando mais uma vez/.test(l)), comConsola(r, 'linha da segunda tentativa'))
+  } finally { await r.fechar() }
+})

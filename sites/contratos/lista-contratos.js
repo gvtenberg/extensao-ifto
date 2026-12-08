@@ -133,7 +133,9 @@
     return botao
   }
   async function mostrarEmpenho () {
-    const temColuna = await mostrarColunaUg()
+    let temColuna = await mostrarColunaUg()
+    // v0.54.6 (spec bugs-compras-ic-descentralizar, R3): a coluna da UG não apareceu = tenta mais uma vez antes de seguir.
+    if (!temColuna && !parado()) { logEmpenho('a coluna', TITULO_UG, 'não apareceu: tentando mais uma vez'); await esperar(1000); temColuna = await mostrarColunaUg() }
     if (parado()) return
     const daLista = linhas()
     const { doCampus, outros, semUg } = regras.separarPelaUg(regras.contratosDoEmpenhoNaLista(daLista, empenho, cnpj))
@@ -153,7 +155,8 @@
         criar('h2', { textContent: contratos.length === 1 ? 'Contrato do tipo Empenho encontrado' : 'Escolha o contrato do tipo Empenho' }),
         criar('p', { textContent: doCampus.length ? `Contrato da UG ${regras.UG_CAMPUS} (Campus Palmas). Confira e clique: a extensão abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O contrato não fica salvo no processo.` : 'Confira e clique no contrato: a extensão abre o cadastro do Instrumento de Cobrança, já preenchido com a nota. O contrato não fica salvo no processo.' }),
         ...(semUg.length ? [aviso(`Não consegui ver a unidade de origem${semUg.length > 1 ? ' destes contratos' : ' deste contrato'}. Confira na coluna "${TITULO_UG}" se é da UG ${regras.UG_CAMPUS}.`)] : []),
-        q.botoes([...contratos.map(contrato => botaoContrato(contrato, contratos.length === 1)), ...extra])
+        // v0.54.6 (R1, usuário, 07/12/2026): nenhum contrato claramente da UG do campus = sempre há um caminho (trocar a UASG, abrir as minutas).
+        q.botoes([...contratos.map(contrato => botaoContrato(contrato, contratos.length === 1)), ...extra, ...(doCampus.length ? [] : [q.botao('Abrir Minutas de empenho', abrirMinutas), botaoTrocar(), botaoDeNovo()])])
       )
       return
     }
