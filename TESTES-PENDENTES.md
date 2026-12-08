@@ -1458,7 +1458,7 @@ E: Aparece em vermelho "CNPJ diferente da nota de empenho: nota …, empenho …
 F: Num processo com a nota de empenho na árvore, use uma nota fiscal de valor maior que o valor do empenho: uma de material (empenho 339030) e uma de serviço.
 E: Material: vermelho "Nota … (R$ …) acima do empenho … (R$ …)." Serviço: amarelo com "precisa de reforço". Valor menor ou igual: nenhum aviso.
 
-### T535 – Empenhos e valores do ateste 3388446 (notas 2195 e 2190)
+### T578 – Empenhos e valores do ateste 3388446 (notas 2195 e 2190)
 F: Abra o processo 23236.023830/2025-11 (ateste 3388446, notas 2195 e 2190 da Arnou Araujo Rocha) e clique em "Buscar" das notas.
 E: A nota 2195 mostra "Nota 2195 (R$ 440,96) acima do empenho 2026NE167 (R$ 273,70)." (o ateste trocou os valores das duas notas); a nota 2190 não tem aviso de valor. O aviso "Empenho diferente" só aparece quando a nota fiscal cita um empenho diferente do ateste: esse caso é testado só no navegador, com notas de teste.
 
