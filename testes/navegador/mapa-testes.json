@@ -1435,7 +1435,7 @@
 "T356": {
 "etapa": 6,
 "arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","notas-fiscais/sicaf-3400098.pdf","notas-fiscais/consulta-3400099.pdf","paginas-sei/ateste-processo-23236.010039.2022-91.html","paginas-contratos-ic-2026-12/Instrumentos de cobrança 144270 todos __ Contratos.gov.br.html.html","pagina-adesao-ata/Visualizar Instrumentos de cobrança 1238 __ Contratos.gov.br.html"],
-"outroArquivo": "faltam as páginas \"Visualizar\" dos Instrumentos 9583 e 9584 do processo 23236.001586/2022-85 (o procurar não achou); o teste cobre o resto do cartão (salvar, aviso, janela, PDF no Anexo) no processo 23236.010039/2022-91, nota 1238"
+"outroArquivo": "o cartão cita o processo 23236.021490/2026-67 (Anexo vazio 3400884 da nota 4, conferido no T468); este teste cobre o resto (salvar, aviso, janela, PDF no Anexo) no processo 23236.010039/2022-91, nota 1238"
 },
 "T357": {
 "situacao": "manual",
@@ -1581,7 +1581,8 @@
 "arquivos": ["paginas-sei/SEI_IFTO - 3412700 - Folha de Encaminhamento.html","paginas-sei/SEI_IFTO - 3412522 - Folha de Encaminhamento.html"]
 },
 "T393": {
-"etapa": 3
+"etapa": 3,
+"arquivos": ["paginas-sei/processo-folha-pendente.html","paginas-sei/processo-sem-folha.html","paginas-sei/empenho-2026NE195.pdf","paginas-sei/ateste-materiais.html","notas-fiscais/NOTA_1.pdf"]
 },
 "T394": {
 "etapa": 5,
@@ -1883,7 +1884,8 @@
 "motivo": "a rolagem para o lado não acontece no Chromium"
 },
 "T468": {
-"etapa": 5
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.021490_2026-67.html","paginas-sei/3400637.html","notas-fiscais/NOTA_4_ATUALIZADA-ateste-3400637.pdf","paginas-sei/SEI - 23236.021490_2026-67_files/controlador_data/controlador_002_i5oA.html"]
 },
 "T500": {
 "etapa": 3,

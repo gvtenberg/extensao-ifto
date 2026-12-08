@@ -1,7 +1,9 @@
 // Spec testes-fracos-corrigir: janela do CNPJ no processo 23236.021489/2026-32 (T463, T465).
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, faltam, comConsola, fingirPermissao, esperarJanela } = require('./ajudantes.js')
+const fs = require('fs')
+const path = require('path')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola, fingirPermissao, esperarJanela, responderAcao, seiFalso, SALVOS } = require('./ajudantes.js')
 const { P7600, ATESTE_7600, NOTA_12, corpoDaJanela, cnpjDoAteste7600, copiaDoProcesso7600 } = require('./ic-7600.js')
 
 async function abrirJanelaDoCnpj (r) {
@@ -55,4 +57,33 @@ test('T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal." e, com o CNPJ
     assert.match(corpo, /CNPJ diferente do da nota fiscal \(06\.144\.922\/0001-59\)\./, comConsola(r, corpo))
     assert.ok(!/CNPJ conferido com a nota fiscal/.test(corpo), 'ainda diz que conferiu: ' + corpo)
   })
+})
+
+// ---------- T468: processo 23236.021490/2026-67 (ateste 3400637, nota 4 da Associação dos Produtores Rurais) ----------
+const { cnpjDoAteste } = require('./ic-7600.js')
+const P021490 = 'paginas-sei/SEI - 23236.021490_2026-67.html'
+const ATESTE_3400637 = 'paginas-sei/3400637.html'
+const NOTA_4 = 'notas-fiscais/NOTA_4_ATUALIZADA-ateste-3400637.pdf'
+// A pasta I vem do SEI quando abre (procedimento_paginar): a página salva dela está em controlador_data.
+const PASTA_I = 'paginas-sei/SEI - 23236.021490_2026-67_files/controlador_data/controlador_002_i5oA.html'
+const nosDaPasta = () => fs.readFileSync(path.join(SALVOS, PASTA_I), 'latin1').split('\n').filter(l => /^Nos\[/.test(l)).join('\n') + '\n'
+test('T468 – Janela do CNPJ: "CNPJ conferido com a nota fiscal." sem aviso de diferença e a nota 4 vai para o Anexo vazio 3400884 (processo 021490, ateste 3400637; a parte do aviso de nome/valor diferente fica para teste manual)', { skip: faltam(P021490, ATESTE_3400637, NOTA_4, PASTA_I) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'sicaf,simples,tcu,ic' })
+    await fingirPermissao(r)
+    await seiFalso(r, { processo: 3636021 })
+    await responderAcao(r, 'procedimento_paginar', nosDaPasta)
+    const pag = await abrirSei(r, P021490, { arquivos: { 'Nota fiscal No. 4': NOTA_4, 'Ateste Fatura Materiais 3400637': ATESTE_3400637 } })
+    await pag.waitForTimeout(3000)
+    await cnpjDoAteste(r, '15.362.151/0001-67', ATESTE_3400637, '3400637')
+    assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
+    for (let i = 0; i < 150 && !/CNPJ conferido com a nota fiscal\./.test(await corpoDaJanela(pag)); i++) await pag.waitForTimeout(200)
+    const corpo = await corpoDaJanela(pag)
+    const lista = await caixas(pag)
+    assert.match(corpo, /CNPJ conferido com a nota fiscal\./, comConsola(r, corpo))
+    // v0.43.2: o cartão dizia "(documento vazio 3400884)" e o nome diferente em amarelo; a nota salva já é a atualizada (mesmo nome do ateste) e a linha diz "vai para o Anexo vazio".
+    assert.ok(lista.includes('Nota 4 → vai para o Anexo vazio 3400884'), 'linha da nota 4: ' + lista.join(' | '))
+    assert.doesNotMatch(corpo, /nome da empresa|diferente/i, 'aviso de diferença com a nota certa: ' + corpo)
+  } finally { await r.fechar() }
 })

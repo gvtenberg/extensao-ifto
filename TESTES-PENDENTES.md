@@ -786,9 +786,9 @@ E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na p
 F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
 E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
 ### T356 – Depois de salvar o Instrumento de Cobrança, o PDF vai para o Anexo vazio (v0.41.1) (Crítico)
-> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 9584 Manutenção"). Nada é gravado no SEI sem o seu clique.
-F: No processo 23236.001586/2022-85 (Instrumentos já cadastrados), busque as notas 9583 e 9584 pela janela das notas, com "Instrumento de Cobrança" marcado.
-E: A janela mostra que cada nota vai para o seu Anexo vazio ("Anexo Instrumento de Cobrança NF nº 9583 Apoio Adm" e "… 9584 Manutenção"); ao confirmar, o PDF entra nesses Anexos, sem criar documento novo.
+> Antes: "Instrumento de Cobrança" ligado; processo aberto no SEI com o Anexo vazio da nota (ex.: "Anexo Instrumento de Cobrança NF nº 4 AGRIC. FAMILIAR DO", número SEI 3400884). Nada é gravado no SEI sem o seu clique.
+F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637, clique no botão da extensão e olhe a janela do CNPJ, com "Instrumento de Cobrança" marcado.
+E: A janela mostra que a nota vai para o seu Anexo vazio ("Nota 4 → vai para o Anexo vazio 3400884"); ao confirmar, o PDF entra nesse Anexo, sem criar documento novo.
 F: Em outro processo, deixe a extensão abrir o cadastro de uma nota, confira e clique em "Salvar" no site.
 E: O site volta para a lista; um aviso da extensão diz que está procurando o Instrumento salvo; a aba do SEI vem para a frente com a janela "Instrumento de Cobrança salvo", o link "Ver o PDF" e o Anexo de destino. Só ao clicar em "Pôr o PDF no Anexo" o PDF entra no processo. Com duas notas salvas, as duas aparecem na mesma janela.
 F: Salve um cadastro com o processo fechado no SEI.
@@ -1226,7 +1226,7 @@ E: A árvore abre já no documento, sem mostrar antes os dados do processo, e n�
 
 ### T468 – Janela do CNPJ avisa diferenças entre o ateste e a nota (v0.43.2)
 F: No processo 23236.021490/2026-67, selecione o CNPJ no ateste 3400637 e clique no botão da extensão.
-E: Aparece "CNPJ conferido com a nota fiscal." e, em amarelo, que o nome da empresa do ateste não aparece igual na nota. A caixa do Instrumento de Cobrança mostra "(documento vazio 3400884)". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
+E: Aparece "CNPJ conferido com a nota fiscal." (com a nota atualizada, sem aviso de nome diferente). A linha da nota diz "Nota 4 → vai para o Anexo vazio 3400884". Num ateste com número ou valor diferente da nota, aparece o aviso vermelho com os dois valores.
 
 ### T469 – Aviso do Instrumento de Cobrança no topo, centralizado (v0.43.2)
 F: Num processo com nota sem Instrumento de Cobrança no SEI, clique no botão da extensão para buscar o IC no Contratos.gov.br.

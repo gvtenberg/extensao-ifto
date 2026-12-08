@@ -6,7 +6,7 @@ State after the round that wrote about 120 new browser tests (7 + 4 agents, bran
 
 ## Status
 
-- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **25 still to automate** (T313, T372 done on 07/12/2026) (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, T442 was flaky under load (fixed 07/12/2026, 6 of 6 runs pass under load), 1 skipped (T392, missing file).
+- 538 manual tests: **448 automated**, 46 manual (reason in `testes/navegador/mapa-testes.json`), 13 not coded in the extension, 4 questions, **22 still to automate** (T313, T372, T393, T468 done on 07/12/2026) (the old ones need a saved file or a card fix, see below; T541–T564 are the newest cards, v0.52.0–v0.54.0). Last full browser run (07/12/2026): 377 passed, T442 was flaky under load (fixed 07/12/2026, 6 of 6 runs pass under load), 1 skipped (T392, missing file).
 - Suite: `npm test` 539 pass; `npm run testar-navegador` 355 pass, 0 fail, 0 todo, 1 skipped (T392) (v0.53.1).
 
 ## Possible extension bugs (fixed in v0.53.1, spec `feitas/testes-todo-corrigir`)
@@ -47,14 +47,14 @@ Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the car
 
 **Still missing (the only ones; each with the exact thing to save):**
 
-- **T468:** ateste 3400637 is saved now (07/12/2026, night). Missing: the **process page 23236.021490/2026-67 saved with the folder I open** (today `SEI - 23236.021490_2026-67.html` has only 2 documents in the tree: the folder documents, among them the note 3400627 and the Anexo 3400884, are not in it). Save as "Web Page, complete" with folder I open.
-- **T529, T530, T535 (optional, real files):** the notes are documents **3387366 (nota 002.195) and 3387376 (nota 002.190)** of process 23236.023830/2025-11 (tree names "Nota fiscal nº 002.195 ARNOU ARAUJO ROCHA" and "… 002.190 …"). Open each and use "Save as PDF" of the note in `notas-fiscais/`. The tests exist with synthetic PDFs; the empenhos 2026NE167/171 are saved.
-- **T356:** the Visualizar PDFs saved (notes 1238 and 64) are not the process 001586 of the card; the card talks about the notes 9583 and 9584, which in 2026 are NFS-e numbers (files `NFS-e-9583*.pdf` exist). The card is old: it needs a rewrite (ask the user), not a file.
-- **T399 (b):** card text fixed (07/12/2026). Done.
-- **T293:** editor page saved **with a real comment balloon** (no saved editor has one). Needs: in a test document add a comment, save, open the editor and save that page (Ctrl+S).
-- **T393:** no file missing; the test is not coded (flow "Criar Folha de Encaminhamento" > cancel the "Duplicar documento" window; same setup as T394 in `sei-listas-g1.navegador.js`).
-- **Checked, nothing to save (07/12/2026):** T391, T534, T371 (already automated); T353 (manual, reason in the map); T423 (service note part automated; the rest depends on the real site); T525 ("salvamento automático" does not run in the fake editor; the rest is automated); T386 (items b and c automated; item a, Compras IFTO ×, and b with an external document are not coded).
-- **meudanfe and NFS-e Nacional (stage 4 of `nota-imagem`):** files and console lines are in; see "Stage 4 blockers" of the spec.
+- **T293:** no saved editor page has a comment (checked 07/12/2026, night: Edital 3399512 final and "formatação AGU", Minuta de Edital 3384558, Termo de Referência 3399829, Edital Gabinete 3390039 and the Despacho have only the comment screen of the editor, no comment data: no `authorName`, no `capabilities`, no `comentario:<id>`). Needed: open a document in the editor, write a comment on a passage (yours; and, if possible, another person's), click Salvar, open the editor again and save the page (Ctrl+S, "Web Page, complete") as `paginas-sei/editor-com-comentario.html`.
+- **meudanfe (stage 4 of `nota-imagem`):** the **answer body** of the `PUT /v2/fd/add/<key>` call (see "Stage 4 blockers" of the spec).
+- **Optional (real files for T529, T530, T535):** `nota-2195.pdf` and `nota-2190.pdf` are saved now (07/12/2026); the tests still use synthetic PDFs. A real-file version of T535 needs the empenhos 2026NE167/171 (saved) and the process 23236.023830/2025-11 with the ateste 3388446.
+
+**Done on 07/12/2026 (night), nothing missing:** T468 (process 021490 with folder I: the folder comes from `controlador_data/controlador_002_i5oA.html`; the card was old: the window says "Nota 4 → vai para o Anexo vazio 3400884"), T393 (cancel the duplication window), T356 (card rewritten for the process 021490; the old text spoke of NFS-e numbers 9583/9584 as if they were Instrumentos), T399 (b) (card text), T465 and T82 (flaky under load; T82's card exists only on GitHub: it says "sem aviso de notas", but the notice also shows in CGOC with "Sempre ligada").
+**Old copy of process 021490** (folder names `uEWh`): moved to `ferramentas-de-teste/_antigos/021490-nomes-uEWh/` after the user saved the process again (the folder names inside `_files` change on every save; `testes/sicaf.test.js` now points to `i5oA`). To undo: move the files back.
+- **Checked, nothing to save:** T391, T534, T371 (already automated); T353 (manual, reason in the map); T423 (service note part automated; the rest depends on the real site); T525 ("salvamento automático" does not run in the fake editor; the rest is automated); T386 (items b and c automated; item a, Compras IFTO ×, and b with an external document are not coded).
+- **T397/T398 (real process):** done on the process 021489 base; the card process (C M S MATOS, 23236.019425/2022-48) is saved but its note is already covered.
 
 ## Manual only
 
