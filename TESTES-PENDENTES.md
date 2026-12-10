@@ -321,8 +321,8 @@ F: Nas configurações > Documentos do SEI, desmarque "Data do documento" e abra
 E: Nenhum aviso de data; ao marcar de novo, o aviso volta.
 
 ## SICAF: outras unidades e janela das notas (v0.26.10)
-### T158 – SICAF nas configurações: Automática e Desligada (v0.26.10, mudou na v0.55.0)
-F: Nas configurações da extensão, veja as opções de "SICAF e Simples Nacional". No SEI, entre numa unidade que não é a CGOC e veja a barra de botões.
+### T158 – Outras unidades: só "Incluir SICAF" (v0.26.10)
+F: (Mudou na v0.55.0.) Nas configurações da extensão, veja as opções de "SICAF e Simples Nacional". No SEI, entre numa unidade que não é a CGOC e veja a barra de botões.
 E: Só "Automática" e "Desligada", cada uma explica para quem serve. A barra não tem o botão "Incluir SICAF" (a janela abre pelo menu do CNPJ).
 ### T159 – Desligada (v0.26.10)
 F: Nas configurações da extensão, em "SICAF e Simples Nacional", marque "Desligada". No SEI, na CGOC, abra um processo com nota fiscal sem SICAF e selecione um CNPJ num documento.
@@ -837,8 +837,8 @@ E: A janela "Instrumento de Cobrança salvo" diz "vai para o Anexo vazio Anexo I
 F: Num processo, clique no ícone de um documento externo com data antiga, na árvore, e escolha "Duplicar documento".
 E: O documento novo aparece na árvore com o mesmo tipo e nome, mas com a data de hoje (confira em "Consultar/Alterar Documento Externo").
 
-### T368 – Aviso das notas sem SICAF na CGOC (v0.41.1, mudou na v0.55.0)
-F: No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
+### T368 – Aviso das notas sem SICAF com "Sempre ligada" na CGOC (v0.41.1)
+F: (Mudou na v0.55.0.) No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
 E: No alto da página aparece o aviso das notas (por exemplo "1 empresa sem SICAF ou Simples (2 notas) – Buscar") e nenhum botão "Incluir SICAF". Em outra unidade, nenhum dos dois.
 
 ### T369 – Aviso de valor diferente mostra os dois valores (v0.41.1)
