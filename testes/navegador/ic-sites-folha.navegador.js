@@ -153,17 +153,16 @@ test('T73, T80 – Incluir no processo depois da busca: Sicaf com PDF, Consulta 
   } finally { await r.fechar() }
 })
 
-test('T82 – "Sempre ligada": "Incluir SICAF" na barra, CNPJ digitado e só o Sicaf com o PDF é incluído, sem Consulta nem Anexo', { skip: FALTAM }, async () => {
+test('T82 – Menu do CNPJ sem CNPJ escolhido (v0.55.0: sem botão "Incluir SICAF" na barra): CNPJ digitado e só o Sicaf com o PDF é incluído, sem Consulta nem Anexo', { skip: FALTAM }, async () => {
   const r = await abrirNavegador()
   try {
-    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: 'sicaf', instrumentoCobranca: false, copiaSicaf: false })
+    await configurar(r, { documentosCnpj: 'sicaf', instrumentoCobranca: false, copiaSicaf: false })
     await sitesFalsos(r)
     await seiFalso(r)
     const pag = await abrirSei(r, DUAS_FATURAS, { arquivos: ARQUIVOS_FATURAS })
-    const { achado, lista } = await esperarBotao(pag, /^Incluir SICAF$/)
+    const { achado, lista } = await esperarBotao(pag, /– Buscar$/)
     assert.ok(achado, 'barra: ' + lista.join(', '))
-    // O aviso das notas ("– Buscar") também aparece na CGOC com "Sempre ligada" e chega quando a leitura termina (com o computador ocupado, antes de o teste olhar): o cartão dizia "sem aviso" e foi corrigido; aqui só vale o "Incluir SICAF".
-    await clicarNaBarra(pag, /^Incluir SICAF$/)
+    await require('./ajudantes.js').menuDoCnpj(r, '')
     assert.ok((await esperarJanela(pag, /CNPJ da empresa/, 10000)).janela, comConsola(r, 'janela do CNPJ'))
     await pag.evaluate(cnpj => {
       const campo = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('input[type="text"]')

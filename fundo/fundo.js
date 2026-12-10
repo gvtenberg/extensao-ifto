@@ -10,8 +10,8 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/titulo-vertical.js')
+  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-habilitacao.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/titulo-vertical.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -64,7 +64,7 @@ function tratarRecado (recado, remetente) {
       func: pasta => { if (typeof globalThis.abrirFecharPasta === 'function' && document.getElementById('anchor' + pasta)) { globalThis.abrirFecharPasta(pasta); return true } return false },
       args: [recado.pasta]
     }).then(resultados => ({ ok: resultados.some(r => r.result === true) }))
-    case 'abrirConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#sicaf') }).then(() => ({ ok: true }))
+    case 'abrirConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#' + (recado.grupo || 'sicaf')) }).then(() => ({ ok: true }))
     case 'sicafBuscar': return iniciarBusca(recado.cnpjs || [], aba, recado.cnpjsSimples, recado.pular)
     case 'sitesRespondem': return sitesRespondem(recado.sites || [])
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
@@ -97,6 +97,18 @@ function tratarRecado (recado, remetente) {
     case 'icAndamento': return andamentoIc()
     case 'contratosLer': return lerContratos(recado)
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
+    // v0.55.0 (spec consulta-habilitacao-licitacao): fila da consulta de habilitação, a janela dela e as páginas que ela abre.
+    case 'habilitacaoIniciar': return iniciarHabilitacao(recado, aba)
+    case 'habilitacaoEstado': return Promise.resolve(estadoDaHabilitacao())
+    case 'habilitacaoSalvar': return salvarHabilitacao(recado.acao)
+    case 'habilitacaoArquivos': return Promise.resolve(arquivosDaHabilitacao(recado.nomes))
+    case 'habilitacaoRepetir': return Promise.resolve(repetirHabilitacao(recado.ids))
+    case 'habilitacaoCancelar': return cancelarHabilitacao()
+    case 'habilitacaoQualPagina': return Promise.resolve(habilitacaoQualPagina(aba))
+    case 'habilitacaoPaginaPronta': return Promise.resolve(habilitacaoPaginaPronta(recado, aba))
+    case 'nivel1QualCnpj': return nivel1QualCnpj(aba)
+    case 'nivel1Pesquisei': return nivel1Pesquisei()
+    case 'nivel1Resultado': return nivel1Resultado(recado, aba)
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     case 'tcuCancelar': return cancelarTcu()
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba aberta pela extensão).

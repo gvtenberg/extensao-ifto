@@ -44,7 +44,7 @@ async function receberSimples (recado, aba) {
   logSimples(recado.arquivo ? 'consulta recebida' : 'consulta sem PDF', 'do CNPJ', recado.fornecedor, recado.arquivo ? '- situação: ' + (recado.situacao || '(não lida)') : '- ' + (recado.erro || 'sem motivo'))
   if (recado.arquivo) {
     const nomeDoArquivo = simples.nomeDoArquivo(recado.fornecedor)
-    const salvo = await salvarSeConfigurado('copiaConsulta', recado.arquivo, nomeDoArquivo)
+    const salvo = tarefa.habilitacao ? false : await salvarSeConfigurado('copiaConsulta', recado.arquivo, nomeDoArquivo) // v0.55.0: na habilitação, a janela salva no fim
     tarefa.consultas[recado.fornecedor] = { nome: recado.nome || '', situacao: recado.situacao || '', cnpjConsultado: recado.cnpj, arquivo: recado.arquivo, nomeDoArquivo, salvo }
   } else {
     tarefa.simplesErros[recado.fornecedor] = recado.erro || 'O Simples Nacional não respondeu.'

@@ -8,6 +8,9 @@
   // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
   const enviar = recado => globalThis.ExtensaoIFTO.recadoFundo.pedir(recado).then(resposta => { if (resposta && resposta.recadoFalhou) throw new Error(resposta.erro); return resposta })
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): captura do PDF em sites/sicaf/relatorio.js (a mesma dos outros relatórios e do Nível I).
+  const { textoDosErros, pegarPdf: capturar } = globalThis.ExtensaoIFTO.sicafRelatorio
+  const pegarPdf = (linha, limiteMs) => capturar(linha.link, limiteMs)
 
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
@@ -60,7 +63,9 @@
         if (!falha.deNovo || vez === ESPERAS.length - 1) throw falha
       }
     }
-    await enviar({ tipo: 'sicafPdf', cnpj, nome: linha.nome, arquivo: regras.paraBase64(bytes) })
+    // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): outros relatórios da mesma linha, só quando pedidos.
+    const relatorios = pedido.relatorios && pedido.relatorios.length ? await relatoriosExtras(pedido.relatorios) : undefined
+    await enviar({ tipo: 'sicafPdf', cnpj, nome: linha.nome, arquivo: regras.paraBase64(bytes), relatorios })
   } catch (erro) {
     await enviar({ tipo: 'sicafPdf', cnpj, erro: erro.message })
   } finally {
@@ -71,6 +76,32 @@
   if (proximo && !proximo.fim) location.href = regras.URL_CONSULTA_SICAF
 
   // ---------- Partes ----------
+  // v0.55.0: depois de "Situação do Fornecedor", a mesma linha mostra os outros relatórios (links com estes finais de id).
+  // Cada um tem o seu resultado ou erro: um que falha não derruba os outros.
+  const LINK_DO_RELATORIO = { 'sicaf-ativas': 'relatorioOcorrenciasLink', 'sicaf-impeditivas': 'relatorioOcorrenciasImpeditivasLicitarVigenteLink', 'sicaf-indiretos': 'impedimentosIndiretosLink' }
+  async function relatoriosExtras (ids) {
+    const resultados = {}
+    for (const id of ids) {
+      const sufixo = LINK_DO_RELATORIO[id]
+      try {
+        let link = null
+        for (let vez = 0; vez < 30 && !link && !saindo; vez++) { link = document.querySelector(`a[id$=":${sufixo}"]`); if (!link) await esperar(500) }
+        if (!link) throw new Error('Não achei este relatório na página do SICAF.')
+        let bytes = null
+        for (let tentativa = 0; tentativa < 3 && !bytes; tentativa++) {
+          await esperar(1000)
+          try { bytes = await pegarPdf({ link: document.querySelector(`a[id$=":${sufixo}"]`) || link }) } catch (falha) { if (!falha.deNovo || tentativa === 2) throw falha }
+        }
+        resultados[id] = { arquivo: regras.paraBase64(bytes) }
+        console.info('Extensão IFTO: habilitação SICAF:', id, 'recebido')
+      } catch (erro) {
+        console.warn('Extensão IFTO: habilitação SICAF:', id, 'falhou:', erro.message)
+        resultados[id] = { erro: erro.message }
+      }
+    }
+    return resultados
+  }
+
   // Linha do resultado com o CNPJ pedido: "14.159.957/0006-02 - NOME" e o link "Situação do Fornecedor".
   function linhaDoCnpj () {
     for (const tr of document.querySelectorAll('[id$="fornecedores_data"] tr')) {
@@ -81,14 +112,6 @@
       if (lida && lida.cnpj === cnpj && link) return { ...lida, link }
     }
     return null
-  }
-
-  function falhasDoSistema () {
-    return [...document.querySelectorAll('.ui-growl-error, .ui-messages-error')].filter(item => /falha do sistema/i.test(item.textContent)).length
-  }
-
-  function textoDosErros () {
-    return [...document.querySelectorAll('.ui-messages-error, .ui-message-error')].map(item => item.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ')
   }
 
   // Pessoa Jurídica, CNPJ no campo e Pesquisar (como a pessoa faria).
@@ -119,55 +142,6 @@
     if (regras.soDigitos(campo.value) !== cnpj) throw new Error('O campo CNPJ da página do SICAF não aceitou o número. Tente de novo; se repetir, pesquise à mão.')
     await enviar({ tipo: 'sicafPesquisei', cnpj })
     botao.click()
-  }
-
-  // Clica em "Situação do Fornecedor"; o SICAF prepara o relatório e aperta um botão escondido
-  // ("abrirRelatorio") que envia o formulário. A extensão segura esse envio e faz o mesmo pedido, para
-  // receber o PDF aqui.
-  function pegarPdf (linha) {
-    return new Promise((resolver, recusar) => {
-      const falhasAntes = falhasDoSistema()
-      const parar = () => { clearTimeout(tempo); clearInterval(vigia); document.removeEventListener('submit', aoEnviar, true) }
-      const tempo = setTimeout(() => {
-        parar()
-        recusar(new Error(textoDosErros() || 'O SICAF demorou para gerar o PDF. Tente de novo.'))
-      }, 90000)
-      // v0.37.0 (T274): aviso de "falha do sistema" do SICAF depois do clique: dá para tentar de novo.
-      const vigia = setInterval(() => {
-        if (falhasDoSistema() <= falhasAntes) return
-        parar()
-        recusar(Object.assign(new Error('O SICAF respondeu "falha do sistema" várias vezes. Espere um pouco e tente de novo.'), { deNovo: true }))
-      }, 500)
-      async function aoEnviar (evento) {
-        const botao = evento.submitter
-        if (!botao || !/abrirRelatorio$/.test(botao.id || '')) return
-        evento.preventDefault()
-        evento.stopImmediatePropagation()
-        parar()
-        try {
-          const formulario = evento.target
-          const corpo = new URLSearchParams(new FormData(formulario, botao)).toString()
-          const resposta = await pedirComoAPagina(formulario.action, corpo)
-          const bytes = new Uint8Array(await resposta.arrayBuffer())
-          const ehPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 // "%PDF"
-          if (!resposta.ok || !ehPdf) throw new Error('O SICAF não devolveu o PDF.')
-          resolver(bytes)
-        } catch (erro) {
-          recusar(erro)
-        }
-      }
-      document.addEventListener('submit', aoEnviar, true)
-      linha.link.click()
-    })
-  }
-
-  // Firefox: content.fetch faz o pedido como a própria página (mesmos cookies e origem); Chrome: fetch.
-  function pedirComoAPagina (endereco, corpo) {
-    const opcoes = { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: corpo }
-    if (globalThis.content && typeof globalThis.content.fetch === 'function' && typeof globalThis.cloneInto === 'function') {
-      return globalThis.content.fetch(endereco, globalThis.cloneInto(opcoes, window))
-    }
-    return fetch(endereco, opcoes)
   }
 
   function mostrarAviso (mensagem) {

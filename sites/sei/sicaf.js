@@ -130,22 +130,12 @@
   partes.inclusao = ExtensaoIFTO.sicafInclusao.criar({ regras, seiPedidos, janela, unidade, criar, comIc, partes, TITULOS, pedirAoFundo, buscarNoSicaf: (...args) => partes.busca.buscarNoSicaf(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), buscarTcu: (...args) => partes.busca.buscarTcu(...args), arvoreDoTrecho, jaNoProcesso, analisar })
 
   if (!quadroArvore) return
-  // v0.15.0: "Sempre ligada": botão "Incluir SICAF" em qualquer unidade, com um processo aberto (digitar ou
-  // colar o CNPJ). Fora da CGOC inclui só o Sicaf com o PDF; na CGOC, também Consulta e Anexo.
-  const ID_INCLUIR = 'incluir-sicaf'
-  barra.botao(ID_INCLUIR, { texto: 'Incluir SICAF', titulo: 'Buscar o SICAF de um CNPJ e incluir o PDF neste processo', ordem: 16, aoClicar: () => partes.cnpj.janelaDoCnpj('', documentosDaBarra()) })
-  // v0.40.0 (D7): a mesma janela da seleção; nada marcado nas configurações = só o SICAF, como antes.
-  const documentosDaBarra = () => { const lista = regras.documentosDoCnpj(opcoes, unidade); return lista.length ? lista : ['sicaf'] }
-  // v0.43.2 (usuário, 04/12/2026): só com o processo aberto nesta unidade (antes aparecia em qualquer página, até na
-  // Pesquisa; com o processo fechado o SEI não deixa incluir).
-  const desenharIncluir = () => barra.mostrar(ID_INCLUIR, opcoes.incluirSicaf === 'sempre' && ExtensaoIFTO.sei.processoAbertoNaPagina(document))
-
+  // v0.55.0 (spec consulta-habilitacao-licitacao, D2): o botão "Incluir SICAF" ("Sempre ligada") saiu; a equipe de licitação usa "Consultar habilitação".
   const ID = 'sicaf'
   const botao = barra.botao(ID, { texto: 'Notas sem SICAF', titulo: '', ordem: 15, aoClicar: () => partes.notas.clicou() })
   const escreverNoBotao = texto => { botao.lastChild.textContent = ' ' + texto }
-  // v0.18.0: o botão das notas só na CGOC com "Automática"; com "Sempre ligada" fica só o "Incluir SICAF".
-  // v0.41.1 (usuário, 02/12/2026): na CGOC, "Sempre ligada" também mostra o aviso das notas (além do "Incluir SICAF").
-  const avisoLigado = () => regras.ehCgoc(unidade) && ['automatica', 'sempre'].includes(opcoes.incluirSicaf)
+  // v0.18.0: o botão das notas só na CGOC com "Automática" (v0.55.0: "Sempre ligada" saiu, D2).
+  const avisoLigado = () => regras.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica'
 
   // ---------- Leitura do processo ----------
   // O que já foi lido não é lido de novo (o documento não muda depois de assinado ou incluído).
@@ -302,7 +292,7 @@
 
   // A árvore recarrega sozinha (documento incluído, processo trocado): lê de novo.
   let espera = null
-  const atualizarDepois = () => { clearTimeout(espera); espera = setTimeout(() => { desenharIncluir(); atualizar() }, 400) }
+  const atualizarDepois = () => { clearTimeout(espera); espera = setTimeout(atualizar, 400) }
   quadroArvore.addEventListener('load', atualizarDepois)
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 1): notas sem SICAF e preparo do Instrumento de Cobrança em sicaf-notas.js.
@@ -311,10 +301,8 @@
   navegador.storage.onChanged.addListener(async (mudancas, area) => {
     if (area !== 'local' || !mudancas.configuracoes) return
     opcoes = await configuracoes.lerConfiguracoes()
-    desenharIncluir()
     atualizarDepois()
   })
 
-  desenharIncluir()
   atualizarDepois()
 })()

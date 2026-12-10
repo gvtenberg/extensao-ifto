@@ -130,7 +130,7 @@ test('T57 – CNPJ selecionado vai ao SICAF: o SICAF desse CNPJ é buscado e o P
   } finally { await r.fechar() }
 })
 
-test('T81 – CNPJ selecionado: na CGOC o botão abre a janela com as caixas; em outra unidade "Sempre ligada" mostra "Incluir SICAF" e busca direto', { skip: faltam(DUAS_FATURAS) }, async () => {
+test('T81 – CNPJ selecionado: na CGOC o botão abre a janela com as caixas; em outra unidade, com só o SICAF marcado, o botão é "Incluir SICAF" e a busca começa direto', { skip: faltam(DUAS_FATURAS) }, async () => {
   const r = await abrirNavegador()
   try {
     await fingirPermissao(r)
@@ -143,9 +143,9 @@ test('T81 – CNPJ selecionado: na CGOC o botão abre a janela com as caixas; em
     const cgoc = await esperarJanela(pagina, /Incluir documentos do CNPJ/)
     assert.ok(cgoc.janela && cgoc.janela.caixas.length >= 2, 'janela das caixas na CGOC: ' + JSON.stringify(cgoc.janelas))
     await pagina.close()
-    // Outra unidade, "Sempre ligada": só "Incluir SICAF", e a busca começa direto.
+    // Outra unidade com só o SICAF marcado (v0.55.0: sem "Sempre ligada"): "Incluir SICAF", e a busca começa direto.
     await r.contexto.addInitScript(OUTRA_UNIDADE)
-    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: '' })
+    await configurar(r, { incluirSicaf: 'automatica', documentosCnpj: 'sicaf' })
     pagina = await abrirSei(r, DUAS_FATURAS)
     await pagina.waitForTimeout(2000)
     assert.match(await selecionar(pagina, CNPJ_FATURAS), /Incluir SICAF$/, comConsola(r, 'botão em outra unidade'))

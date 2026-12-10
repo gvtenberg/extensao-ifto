@@ -1,0 +1,3 @@
+pdf-lib 1.17.1 (licença MIT, arquivo LICENSE ao lado).
+Cópia sem alteração de dist/pdf-lib.min.js do pacote "pdf-lib" no npm (https://www.npmjs.com/package/pdf-lib).
+Usada em comum/pdf-relatorio.js para montar o PDF da Receita e do Portal da Transparência (spec consulta-habilitacao-licitacao, D13).

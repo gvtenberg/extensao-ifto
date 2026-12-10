@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.54.6",
+  "version": "0.55.0",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
@@ -11,7 +11,7 @@
   "optional_host_permissions": ["*://www3.comprasnet.gov.br/*", "*://comprasnet.gov.br/*", "*://www.comprasnet.gov.br/*", "*://cnetmobile.estaleiro.serpro.gov.br/*", "*://consopt.www8.receita.fazenda.gov.br/*", "https://compras-ifto-teste-v1-mbro.onrender.com/*", "https://sso.acesso.gov.br/*", "*://*/*", "https://www.nfe.fazenda.gov.br/*", "https://www.nfse.gov.br/*", "https://meudanfe.com.br/*", "https://www.meudanfe.com.br/*", "https://ws.meudanfe.com.br/*"],
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
   "background": {
-    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "comum/xml-nfe.js", "fundo/ocr-chrome.js", "fundo/busca-nota.js", "bibliotecas/tesseract/tesseract.min.js", "fundo/ocr-nota.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
+    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/habilitacao.js", "bibliotecas/pdf-lib/pdf-lib.min.js", "comum/pdf-relatorio.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/busca-habilitacao.js", "comum/xml-nfe.js", "fundo/ocr-chrome.js", "fundo/busca-nota.js", "bibliotecas/tesseract/tesseract.min.js", "fundo/ocr-nota.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
   },
   "action": {
     "default_icon": "icones/icone.svg",
@@ -71,6 +71,8 @@
         "comum/documentos-pagamento.js",
         "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js",
         "comum/simples-nacional.js",
+        "comum/habilitacao.js",
+        "comum/habilitacao-janela.js",
         "comum/compras-ifto.js",
         "comum/conferir-documento.js",
         "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js",
@@ -100,7 +102,8 @@
         "sites/sei/compras-ifto.js",
         "sites/sei/instrumento-cobranca.js",
         "sites/sei/folha-encaminhamento.js",
-        "sites/sei/ordem-bancaria.js"
+        "sites/sei/ordem-bancaria.js",
+        "sites/sei/habilitacao.js"
       ]
     },
     {

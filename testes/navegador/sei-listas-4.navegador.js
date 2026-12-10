@@ -5,7 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, botoesDaBarra, faltam, configurar, fingirPermissao, SALVOS, seiFalso, comConsola, hoje, documentoAberto } = require('./ajudantes.js')
+const { menuDoCnpj, abrirNavegador, abrirSei, botoesDaBarra, faltam, configurar, fingirPermissao, SALVOS, seiFalso, comConsola, hoje, documentoAberto } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -276,12 +276,12 @@ test('T51, T61 – Incluir SICAF em outra unidade: CNPJ errado em vermelho, CNPJ
     await fingirPermissao(r)
     await seiFalso(r)
     await r.contexto.addInitScript(OUTRA_UNIDADE)
-    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: 'sicaf' })
+    await configurar(r, { documentosCnpj: 'sicaf' })
     const pagina = await abrirSei(r, DUAS_FATURAS)
-    const { achado, lista } = await esperarBotao(pagina, /^Incluir SICAF$/)
-    assert.ok(achado, 'sem "Incluir SICAF": ' + lista.join(', '))
-    assert.ok(!lista.some(b => /– Buscar$/.test(b)), 'o aviso das notas aparece fora da CGOC (T48): ' + lista.join(', '))
-    await clicarNaBarra(pagina, /^Incluir SICAF$/)
+    await pagina.waitForTimeout(2500)
+    const lista = await botoesDaBarra(pagina)
+    assert.ok(!lista.some(b => /– Buscar$|Incluir SICAF/.test(b)), 'aviso das notas ou "Incluir SICAF" fora da CGOC (T48): ' + lista.join(', '))
+    await menuDoCnpj(r, '') // v0.55.0: a janela abre pelo menu do CNPJ
     let { janela } = await esperarJanela(pagina, /CNPJ da empresa/)
     assert.ok(janela, 'a janela do CNPJ não abriu')
     await digitarCnpj(pagina, '05929934000127')
@@ -311,11 +311,9 @@ test('T48 – Sem aviso das notas fora da CGOC e em processo sem notas', { skip:
   try {
     // Fora da CGOC o aviso não aparece, mesmo com notas sem SICAF.
     await r.contexto.addInitScript(OUTRA_UNIDADE)
-    await configurar(r, { incluirSicaf: 'sempre' })
     let pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: ARQUIVOS_FATURAS })
-    const { lista } = await esperarBotao(pagina, /^Incluir SICAF$/)
     await pagina.waitForTimeout(3000)
-    assert.ok(lista.length && !(await botoesDaBarra(pagina)).some(b => /– Buscar$/.test(b)), 'aviso fora da CGOC')
+    assert.ok(!(await botoesDaBarra(pagina)).some(b => /– Buscar$/.test(b)), 'aviso fora da CGOC')
     // Processo sem notas: nenhum aviso.
     pagina = await abrirSei(r, 'paginas-sei/SEI - 23236.005567_2026-51.html')
     await pagina.waitForTimeout(3000)

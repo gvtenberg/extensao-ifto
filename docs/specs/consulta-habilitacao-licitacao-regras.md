@@ -24,3 +24,11 @@ Rules D1–D20 of the spec `consulta-habilitacao-licitacao.md` (split out to kee
 - D18 – Failures (decided 10/12/2026): the extension waits up to 5 minutes for a captcha (CGU, Receita); after that, or when a site is down or answers with an error, it goes to the next check. At the end the window shows each check with "Salvo" or the reason it failed, and "Tentar de novo" for the failed ones. Nothing is hidden.
 - D19 – Closing the window (×, Esc, Cancelar) stops the queue in `fundo/busca-habilitacao.js`, closes the tabs it opened and discards the files held in memory (`aoCancelar`).
 - D20 – The new queue does not reuse the SICAF queue of `fundo/busca-sicaf.js`, which jumps to the Simples (`irParaOSimples`, line 241); it calls only the report capture of `sites/sicaf/consulta.js` and runs the Simples as one more item of its own list.
+
+## Decisions taken while coding (v0.55.0, 10/12/2026)
+
+- D20 changed: the SICAF step runs through `iniciarBusca` of `fundo/busca-sicaf.js` with an extra `habilitacao` field (reuse; the Simples jump is skipped when `tarefa.habilitacao` exists). The rest of the list is a separate queue in `fundo/busca-habilitacao.js`.
+- "Consultar habilitação" also works without an open process (it only saves on the computer); "Incluir no processo" appears only with an open process.
+- The window has a single job at a time; a second window gets "Já há uma consulta em andamento" and closing it does not stop the first.
+- Folder without a company name uses only the 14 digits of the CNPJ.
+- Test data uses invented CPFs only; real CPFs never go into the repository.

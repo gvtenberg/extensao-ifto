@@ -153,14 +153,14 @@ const ARQUIVOS_BRIGHT = {
   'Nota fiscal 965': 'notas-fiscais/nota-965.pdf', 'Nota fiscal 798': 'notas-fiscais/nota-965.pdf'
 }
 const SEM_BRIGHT = faltam(BRIGHT, ARQUIVOS_BRIGHT['Ateste Fatura Serviços 3403068'], ARQUIVOS_BRIGHT['Nota fiscal 965'])
-test('T368 – "Sempre ligada" na CGOC: os dois botões (aviso das notas e "Incluir SICAF"); em outra unidade, só "Incluir SICAF"', { skip: SEM_BRIGHT }, async () => {
+test('T368 – Aviso das notas sem SICAF na CGOC (v0.55.0: sem o botão "Incluir SICAF" da barra); em outra unidade, nenhum dos dois', { skip: SEM_BRIGHT }, async () => {
   const r = await abrirNavegador()
   try {
-    await configurar(r, { incluirSicaf: 'sempre' })
+    await configurar(r, { incluirSicaf: 'automatica' })
     let pagina = await abrirProcesso(r, BRIGHT, { arquivos: ARQUIVOS_BRIGHT })
     const barra = await esperarBotao(pagina, /– Buscar$/, 20000)
     assert.ok(barra.includes('1 empresa sem SICAF ou Simples (2 notas) – Buscar'), comConsola(r, barra))
-    assert.ok(barra.includes('Incluir SICAF'), comConsola(r, barra))
+    assert.ok(!barra.includes('Incluir SICAF'), comConsola(r, barra))
     await pagina.close()
     // Outra unidade: o nome da unidade aberta é trocado antes de a extensão ler (como em sei-arvore.navegador.js).
     await r.contexto.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
@@ -168,11 +168,10 @@ test('T368 – "Sempre ligada" na CGOC: os dois botões (aviso das notas e "Incl
       if (campo) campo.textContent = 'DAP/PAL/REI/IFTO'
     }, { once: true }))
     pagina = await abrirProcesso(r, BRIGHT, { arquivos: ARQUIVOS_BRIGHT })
-    await esperarBotao(pagina, /^Incluir SICAF$/, 20000)
-    await pagina.waitForTimeout(3000)
+    await pagina.waitForTimeout(5000)
     assert.ok(await pagina.evaluate(() => [...document.querySelectorAll('a')].some(a => a.textContent.trim() === 'DAP/PAL/REI/IFTO')), 'a unidade não foi trocada no teste')
     const fora = await botoesDaBarra(pagina)
-    assert.ok(fora.includes('Incluir SICAF'), comConsola(r, fora))
+    assert.ok(!fora.includes('Incluir SICAF'), comConsola(r, fora))
     assert.ok(!fora.some(b => /– Buscar$/.test(b)), 'aviso das notas fora da CGOC: ' + fora.join(', '))
   } finally { await r.fechar() }
 })

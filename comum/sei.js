@@ -295,6 +295,7 @@
     minutaEdital: UNIDADE_DIRECAO_GERAL,
     formatacaoAgu: UNIDADE_CCL,
     comprasIfto: UNIDADE_CCL,
+    consultarHabilitacao: UNIDADE_CCL, // v0.55.0
     ordensBancarias: UNIDADE_CEF,
     conferirNotaSite: UNIDADE_CGOC,
     lerNotaImagem: UNIDADE_CGOC,

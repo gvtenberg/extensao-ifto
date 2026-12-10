@@ -2065,6 +2065,13 @@
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf"],
 "fraco": "PDF sintético"
 },
+"T579": {
+"arquivos": []
+},
+"T580": {
+"etapa": 5,
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
+},
 "T578": {
 "arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","notas-fiscais/Nota-2195.pdf","notas-fiscais/Nota-2190.pdf","paginas-sei/ateste-sei-3388446.html","notas-fiscais/2026NE167.pdf","notas-fiscais/2026NE171.pdf"]
 },

@@ -363,8 +363,7 @@
         <h2>SICAF e Simples Nacional</h2>
         <div class="cartao">
           <!-- v0.26.10 (pedido de 19/11/2026, T62): texto mais claro; cada opção diz para quem é. -->
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="automatica"><span><strong>Automática</strong> – indicada para a CGOC (pagamento de notas fiscais e faturas). Com um processo aberto, o botão "1 empresa sem SICAF ou Simples – Buscar" aparece quando há notas ou faturas sem esses documentos. A busca é feita uma vez por empresa (CNPJ); após a sua confirmação, a extensão inclui no processo o SICAF e a consulta do Simples Nacional de cada empresa e um Instrumento de Cobrança em branco para cada nota ou fatura. Nas demais unidades, a função fica oculta.</span></label>
-          <label class="opcao"><input type="radio" name="incluirSicaf" value="sempre"><span><strong>Sempre ligada</strong> – indicada para as demais unidades (por exemplo, a licitação), sem depender de nota fiscal. Com um processo aberto, o botão "Incluir SICAF" aparece no alto da página: informe o CNPJ da empresa e a extensão inclui no processo os documentos marcados em "Ao selecionar um CNPJ no SEI, mostrar" (só o SICAF, se nenhum estiver marcado). Na CGOC, também aparece o botão das notas sem SICAF ou Simples, como na opção Automática.</span></label>
+          <label class="opcao"><input type="radio" name="incluirSicaf" value="automatica"><span><strong>Automática</strong> – indicada para a CGOC (pagamento de notas fiscais e faturas). Com um processo aberto, o botão "1 empresa sem SICAF ou Simples – Buscar" aparece quando há notas ou faturas sem esses documentos. A busca é feita uma vez por empresa (CNPJ); após a sua confirmação, a extensão inclui no processo o SICAF e a consulta do Simples Nacional de cada empresa e um Instrumento de Cobrança em branco para cada nota ou fatura. Nas demais unidades, a função fica oculta. Para consultar uma empresa em uma licitação, veja "Consultar habilitação" em "Licitação".</span></label>
           <label class="opcao"><input type="radio" name="incluirSicaf" value="desligada"><span><strong>Desligada</strong> – os botões acima não são exibidos.</span></label>
         </div>
         <div class="cartao">
@@ -380,7 +379,7 @@
         <div class="cartao">
           <!-- v0.18.2: cópia de cada PDF na pasta Downloads, uma opção por documento. -->
           <h3>Cópia na pasta Downloads</h3>
-          <p class="apoio">Os PDFs são incluídos diretamente no processo do SEI. Marque as opções abaixo se também quiser guardar uma cópia no computador:</p>
+          <p class="apoio">Os PDFs são incluídos diretamente no processo do SEI. Marque as opções abaixo se também quiser guardar uma cópia no computador. Valem para os documentos do CNPJ selecionado e para as notas; na janela "Consultar habilitação", quem decide é a caixa "Salvar no computador" dela.</p>
           <label class="opcao"><input type="checkbox" id="copiaSicaf"><span>PDF do SICAF</span></label>
           <label class="opcao"><input type="checkbox" id="copiaConsulta"><span>PDF da consulta do Simples Nacional</span></label>
         </div>
@@ -477,6 +476,19 @@
       <!-- v0.19.0: peças do Compras IFTO no SEI (spec compras-ifto-no-sei). -->
       <section class="grupo" id="compras">
         <h2>Licitação (CCL)</h2>
+        <!-- v0.55.0 (spec consulta-habilitacao-licitacao, D1, D5a, D6, D9a). -->
+        <div class="cartao" id="consultar-habilitacao">
+          <h3>Consultar habilitação</h3>
+          <p class="apoio">O botão "Consultar habilitação" aparece na barra do SEI e na página do pregão do Compras.gov.br (ao selecionar o CNPJ de um fornecedor). Ele consulta de uma vez, para uma empresa, o SICAF, o TCU, a CGU, a Receita e, se você marcar, o Simples Nacional, e guarda os PDFs numa pasta da empresa em Downloads. Você decide se a empresa está habilitada.</p>
+          <label class="opcao"><input type="radio" name="consultarHabilitacao" value="automatica"><span>Automática (só na CCL)</span></label>
+          <label class="opcao"><input type="radio" name="consultarHabilitacao" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
+          <label class="opcao"><input type="radio" name="consultarHabilitacao" value="desligada"><span>Desligada</span></label>
+          <label class="campo">Pasta dentro de Downloads onde ficam as pastas das empresas<input type="text" data-config="habilitacaoPasta" placeholder="Habilitação"></label>
+          <p class="apoio">Para consultar pelo CPF do responsável legal, a extensão lê o CPF dos responsáveis legais da empresa no SICAF e usa esse CPF na CGU. O CPF aparece no nome do arquivo e não fica guardado na extensão.</p>
+          <p class="apoio">Para consultar, a extensão precisa acessar o Compras.gov.br (SICAF), o Simples Nacional, o TCU, a CGU, o Portal da Transparência e a Receita, e salvar na pasta Downloads. O navegador pede essa permissão uma vez. Sem ela, a consulta não funciona.</p>
+          <p><button type="button" class="botao principal" id="permitirHabilitacao">Permitir acesso para a consulta de habilitação</button></p>
+          <div class="aviso sucesso" id="habilitacaoPermitido" hidden>Acesso para a consulta de habilitação permitido.</div>
+        </div>
         <div class="cartao">
           <h3>Peças do Compras IFTO</h3>
           <p class="apoio">No Compras IFTO, o botão "Enviar ao SEI" de cada fase manda a peça para a extensão. No SEI, com o processo aberto, aparece o botão "N peças do Compras IFTO": escolha a peça, confira o tipo de documento e o nível de acesso e clique em "Criar e salvar". A extensão cria o documento, coloca o texto e salva. Ela nunca assina.</p>
@@ -561,6 +573,7 @@
   <script src="../comum/sicaf.js"></script>
   <script src="../comum/simples-nacional.js"></script>
   <script src="../comum/tcu.js"></script>
+  <script src="../comum/habilitacao.js"></script>
   <script src="../comum/compras-ifto.js"></script>
   <script src="../comum/impressao.js"></script>
   <script src="../comum/ic-contratos.js"></script>

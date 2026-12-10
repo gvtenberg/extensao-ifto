@@ -38,15 +38,15 @@ In `consulta-habilitacao-licitacao-regras.md` (D1–D20).
 
 Every stage: browser test first in `testes/navegador/` with the card's saved file, then the T cards; `npm test` and `npm run conferir`.
 
-- [ ] Stage 1a – Settings: new option (D1), base folder, downloads permission and CPF notice (D5a, D9a); D2 removal and migration, with tests for the CGOC case that keeps working. Unit tests for `comum/configuracoes.js` and `comum/sicaf-cnpj.js`.
-- [ ] Stage 1b – The window in the SEI (D3–D5). "Consultar" runs what already exists (SICAF Situação, TCU CNPJ, Simples) and saves at the end in the company folder (D6–D8), with D18 and D19. Unit tests for `comum/habilitacao.js`; browser test with a saved SEI page.
-- [ ] Stage 2 – SICAF: the 3 other reports and Nível I (page and PDF), CPFs of every legal representative (D9). Files in the company folder (D6). Tested with one representative; 2 or more wait for section 8, item 2.
-- [ ] Stage 3 – PDF builder with pdf-lib (D13): a PDF from a table of data with address, date and time on top, accents checked. Tested on the saved Portal and Receita pages.
-- [ ] Stage 4 – CGU by CNPJ and by each CPF (D12), report PDF captured. Needs section 8, item 1.
-- [ ] Stage 5 – Portal da Transparência sanctions (D13, D17), only when the CGU shows a sanction link. First the direct-request test.
-- [ ] Stage 6 – Receita proof (D16).
-- [ ] Stage 7 – "Incluir no processo" (D5): list, confirm, `incluirExternos`.
-- [ ] Stage 8 – Compras page (D14), without "Incluir no processo".
+- [x] Stage 1a – Settings: new option (D1), base folder, downloads permission and CPF notice (D5a, D9a); D2 removal and migration, with tests for the CGOC case that keeps working. Unit tests for `comum/configuracoes.js` and `comum/sicaf-cnpj.js`.
+- [x] Stage 1b – The window in the SEI (D3–D5). "Consultar" runs what already exists (SICAF Situação, TCU CNPJ, Simples) and saves at the end in the company folder (D6–D8), with D18 and D19. Unit tests for `comum/habilitacao.js`; browser test with a saved SEI page.
+- [x] Stage 2 – SICAF: the 3 other reports and Nível I (page and PDF), CPFs of every legal representative (D9). Files in the company folder (D6). Tested with one representative; 2 or more wait for section 8, item 2.
+- [x] Stage 3 – PDF builder with pdf-lib (D13): a PDF from a table of data with address, date and time on top, accents checked. Tested on the saved Portal and Receita pages.
+- [x] Stage 4 – CGU by CNPJ and by each CPF (D12), report PDF captured. Needs section 8, item 1.
+- [x] Stage 5 – Portal da Transparência sanctions (D13, D17), only when the CGU shows a sanction link. First the direct-request test.
+- [x] Stage 6 – Receita proof (D16).
+- [x] Stage 7 – "Incluir no processo" (D5): list, confirm, `incluirExternos`.
+- [x] Stage 8 – Compras page (D14), without "Incluir no processo".
 - [ ] Stage 9 – CNJ by each CPF, and by CNPJ when the TCU says the CNJ is unavailable (pending: the site was down on 10/12/2026). Its form (`consultar_requerido.php`) is a plain POST without captcha; plan it when the site works and the result is saved.
 
 ## 7. Manual tests

@@ -3,12 +3,13 @@ const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, configurar, faltam, servirContratos, seiFalso, comConsola, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela } = require('./ic-d-comum.js')
 
+const { menuDoCnpj } = require('./ajudantes.js')
 const PROCESSO_ABERTO = 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html' // CGOC, nota 1.301 e Relatório depois da Folha
 const SKIP = faltam(PROCESSO_ABERTO)
 
 async function janelaDoCnpj (r, pag) {
-  await esperarBotao(pag, /^Incluir SICAF$/)
-  await clicarNaBarra(pag, /^Incluir SICAF$/)
+  await esperarBotao(pag, /Folha de Encaminhamento|Lista de assinaturas/)
+  await menuDoCnpj(r, '') // v0.55.0: sem o botão "Incluir SICAF"; a janela abre pelo menu do CNPJ
   const { janela, janelas } = await esperarJanela(pag, /CNPJ da empresa/)
   assert.ok(janela, comConsola(r, janelas))
   return janela
@@ -35,7 +36,7 @@ const escrever = (pag, sei) => pag.evaluate(sei => {
 test('T347 – "Incluir SICAF" com "Instrumento de Cobrança": número SEI de uma nota segue a busca; de outro documento: "não é uma nota fiscal nem uma fatura."; de número que não existe: "Não encontrei neste processo um documento com o número SEI …"', { skip: SKIP }, async () => {
   const r = await abrirNavegador()
   try {
-    await configurar(r, { instrumentoCobranca: true, incluirSicaf: 'sempre', documentosCnpj: 'sicaf,ic' })
+    await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'sicaf,ic' })
     await servirContratos(r)
     await seiFalso(r)
     const pag = await abrirSei(r, PROCESSO_ABERTO)
