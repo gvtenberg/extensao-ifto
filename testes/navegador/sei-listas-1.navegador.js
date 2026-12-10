@@ -433,7 +433,9 @@ test('T32, T42, T69, T86 – Configurações: Geral primeiro, unidades com Autom
     })
     assert.equal(v.grupos[0], 'Geral', 'Geral não é o primeiro: ' + v.grupos)
     assert.ok(v.grupos.some(g => /Direção-geral/.test(g)) && v.grupos.some(g => /SICAF/.test(g)), 'faltam os grupos das unidades: ' + v.grupos)
-    for (const lista of [v.lista, v.sicaf]) assert.deepEqual(lista.map(t => t.split(' ')[0]), ['Automática', 'Sempre', 'Desligada'], JSON.stringify(lista))
+    assert.deepEqual(v.lista.map(t => t.split(' ')[0]), ['Automática', 'Sempre', 'Desligada'], JSON.stringify(v.lista))
+    // v0.55.0: o SICAF não tem mais "Sempre ligada" (a janela abre pelo menu do CNPJ).
+    assert.deepEqual(v.sicaf.map(t => t.split(' ')[0]), ['Automática', 'Desligada'], JSON.stringify(v.sicaf))
     // T69: a página usa boa parte da tela (janela de 1400 px), sem rolagem para o lado.
     assert.ok(v.largura >= 700 && !v.cortado, 'página estreita ou cortada: ' + JSON.stringify({ largura: v.largura, cortado: v.cortado }))
     // T86: dicas da senha do SEI e de diminuir PDF, com links que abrem em outra aba.

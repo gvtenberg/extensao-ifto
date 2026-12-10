@@ -115,6 +115,16 @@
   botaoSicaf.addEventListener('click', () => {
     navegador.permissions.request(pedidoSicaf).then(mostrarPermissao)
   })
+  // v0.55.0 (spec consulta-habilitacao-licitacao, D5a): permissão da consulta de habilitação (os sites do SICAF, Simples e
+  // TCU, mais CGU, Portal da Transparência, Receita, CNJ e Downloads). O pedido sai direto do clique.
+  const pedidoHabilitacao = { origins: [...pedidoSicaf.origins, ...globalThis.ExtensaoIFTO.habilitacao.ORIGENS_HABILITACAO], permissions: ['downloads'] }
+  const botaoHabilitacao = document.getElementById('permitirHabilitacao')
+  const habilitacaoPermitido = document.getElementById('habilitacaoPermitido')
+  const mostrarHabilitacao = sim => { botaoHabilitacao.hidden = sim; habilitacaoPermitido.hidden = !sim }
+  navegador.permissions.contains(pedidoHabilitacao).then(mostrarHabilitacao)
+  botaoHabilitacao.addEventListener('click', () => {
+    navegador.permissions.request(pedidoHabilitacao).then(mostrarHabilitacao).catch(erro => console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message))
+  })
   // v0.54.0 (spec nota-imagem, etapa 3, D12): permissão do Portal da NF-e (opcional; o pedido sai direto do clique).
   const pedidoNotaSite = { origins: globalThis.ExtensaoIFTO.portalNfe.ORIGENS_PORTAL }
   const botaoNotaSite = document.getElementById('permitirNotaSite')

@@ -50,6 +50,8 @@
   // ---------- SICAF no Compras.gov.br (etapa 4) ----------
   // v0.13.0: endereços do SICAF e do Compras (acesso pedido só quando a opção é usada: permissão opcional).
   const URL_CONSULTA_SICAF = 'https://www3.comprasnet.gov.br/sicaf-web/private/geral/consultarSituacaoFornecedor.jsf'
+  // v0.55.0 (spec consulta-habilitacao-licitacao, D9): Consulta > Níveis de Cadastramento > Nível I - Credenciamento.
+  const URL_NIVEL1_SICAF = 'https://www3.comprasnet.gov.br/sicaf-web/private/consultas/consultarNivel1.jsf'
   // v0.21.6 (pedido do usuário em 18/11/2026): início do SICAF, aberto direto da Área de Trabalho na mesma aba.
   const URL_INICIO_SICAF = 'https://www3.comprasnet.gov.br/sicaf-web/private/index.jsf'
   const URL_LOGIN_COMPRAS = 'https://comprasnet.gov.br/seguro/loginPortalUASG.asp'
@@ -69,6 +71,7 @@
     if (url.hostname === 'www3.comprasnet.gov.br' && caminho.startsWith('/sicaf-web/')) {
       if (/acessonegado/.test(caminho)) return 'acessoNegado'
       if (/consultarsituacaofornecedor/.test(caminho)) return 'consulta'
+      if (/consultarnivel1/.test(caminho)) return 'nivel1'
       if (caminho.startsWith('/sicaf-web/private/')) return 'sicaf'
       return 'sicafPublico'
     }
@@ -422,7 +425,7 @@
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
-  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
+  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafInclusao: api })
 })(globalThis)

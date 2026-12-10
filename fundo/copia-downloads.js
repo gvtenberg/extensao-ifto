@@ -6,18 +6,32 @@ async function salvarSeConfigurado (opcao, base64, nomeDoArquivo) {
   if (!configuracoes[opcao]) { logDownloads('cópia desligada nas configurações (' + opcao + ')'); return false }
   return salvarEmDownloads(base64, nomeDoArquivo)
 }
-async function salvarEmDownloads (base64, nomeDoArquivo) {
+// v0.55.0 (spec consulta-habilitacao-licitacao, D6, D8): nomeDoArquivo pode levar pastas ("Habilitação/…/arquivo.pdf");
+// conflito = 'uniquify' (os dois ficam) ou 'overwrite' (substitui).
+async function salvarEmDownloads (base64, nomeDoArquivo, conflito = 'uniquify') {
   try {
     // Firefox (página de fundo): endereço "blob"; Chrome (service worker): endereço "data".
     const url = typeof URL.createObjectURL === 'function'
       ? URL.createObjectURL(new Blob([regras.deBase64(base64)], { type: 'application/pdf' }))
       : 'data:application/pdf;base64,' + base64
-    await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: 'uniquify' })
+    await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: conflito })
     logDownloads('PDF salvo em Downloads:', nomeDoArquivo)
     return true
   } catch (erro) {
     logDownloads.erro('não consegui salvar', nomeDoArquivo, 'em Downloads:', erro && erro.message)
     return false
     // Sem salvar em Downloads, o PDF ainda vai para o SEI.
+  }
+}
+
+// v0.55.0 (D8): caminhos completos dos arquivos já baixados que ainda existem na pasta da empresa (lista de downloads do
+// navegador; o que a extensão não salvou não aparece nem se sabe de quem é).
+async function arquivosJaSalvos (pasta) {
+  try {
+    const itens = await navegador.downloads.search({ filenameRegex: globalThis.ExtensaoIFTO.habilitacao.regexDaPasta(pasta), exists: true })
+    return itens.filter(item => item.exists !== false).map(item => item.filename)
+  } catch (erro) {
+    logDownloads.erro('não consegui olhar a lista de downloads:', erro && erro.message)
+    return []
   }
 }

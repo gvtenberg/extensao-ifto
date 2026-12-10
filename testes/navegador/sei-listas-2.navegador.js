@@ -4,7 +4,7 @@
 const fs = require('fs')
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI } = require('./ajudantes.js')
+const { menuDoCnpj, abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI } = require('./ajudantes.js')
 
 const ABERTO = 'paginas-sei/SEI - 23236.005567_2026-51.html' // processo aberto na GAC (nenhuma função na Automática)
 
@@ -276,22 +276,19 @@ async function selecionarCnpj (pagina, cnpj = '07.783.734/0001-33') {
 }
 const NOTAS_CGOC = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html' // CGOC, notas sem SICAF
 
-test('T158 – Outras unidades com "Sempre ligada": ao selecionar um CNPJ, só "Incluir SICAF"; as três opções explicam para quem servem', { skip: faltam(ABERTO) }, async () => {
+test('T158 – SICAF nas configurações: só "Automática" e "Desligada", cada uma explica para quem serve; fora da CGOC não há botão "Incluir SICAF" na barra', { skip: faltam(ABERTO) }, async () => {
   const r = await abrirNavegador()
   try {
     const config = await abrirDaExtensao(r, 'configuracoes/index.html#sicaf')
     const textos = await config.evaluate(() => [...document.querySelectorAll('input[name="incluirSicaf"]')].map(e => e.closest('label').textContent.replace(/\s+/g, ' ').trim()))
+    assert.equal(textos.length, 2, JSON.stringify(textos))
     assert.match(textos[0], /^Automática – indicada para a CGOC/)
-    assert.match(textos[1], /^Sempre ligada – indicada para as demais unidades/)
-    assert.match(textos[2], /^Desligada – /)
-    await config.check('input[name="incluirSicaf"][value="sempre"]')
-    await config.waitForTimeout(300)
-    // v0.40.0: instalação nova não mostra documento nenhum ao selecionar o CNPJ (documentosCnpj "nenhum"); sem escolha
-    // gravada (quem atualizou), "Sempre ligada" fora da CGOC dá só o SICAF, como diz o teste.
+    assert.match(textos[1], /^Desligada – /)
+    // v0.55.0: sem "Sempre ligada" e sem o botão da barra; a janela abre pelo menu do CNPJ.
     await configurar(r, { documentosCnpj: '' })
     const pagina = await abrirSei(r, ABERTO) // GAC: não é a CGOC
     await pagina.waitForTimeout(2000)
-    assert.deepEqual(await selecionarCnpj(pagina), ['IFTO Incluir SICAF'], 'botão ao selecionar o CNPJ. Console: ' + r.consola.join(' | '))
+    assert.ok(!(await botoesDaBarra(pagina)).includes('Incluir SICAF'), 'apareceu "Incluir SICAF" na barra')
   } finally { await r.fechar() }
 })
 
@@ -319,9 +316,10 @@ async function clicarNaBarra (pagina, texto) {
 test('T297 – CNPJ com máscara enquanto digita; com o número errado a janela avisa e não busca', { skip: faltam(NOTAS_CGOC) }, async () => {
   const r = await abrirNavegador()
   try {
-    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: 'sicaf' })
+    await configurar(r, { documentosCnpj: 'sicaf' })
     const pagina = await abrirSei(r, NOTAS_CGOC)
-    await clicarNaBarra(pagina, 'Incluir SICAF')
+    await pagina.waitForTimeout(1500)
+    await menuDoCnpj(r, '') // v0.55.0: a janela do CNPJ abre pelo menu, sem o botão da barra
     const campo = pagina.locator('[data-extensao-ifto="janela"] input[type="text"]').first()
     await campo.waitFor({ timeout: 8000 })
     const aviso = () => pagina.evaluate(() => { const a = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('p.aviso'); return a.hidden ? '' : a.textContent })
@@ -513,11 +511,12 @@ test('T301 – Lista de assinaturas e janela do SICAF abrem abaixo da barra de b
     await pagina.mouse.up()
     const depois = (await retangulos(pagina, 'lista-assinaturas')).janela
     assert.ok(Math.abs(depois.left - (janela.left - 150)) < 3 && Math.abs(depois.top - (janela.top + 100)) < 3, 'a janela não foi arrastada: ' + JSON.stringify({ janela, depois }))
-    // A janela do SICAF (botão "Incluir SICAF"), noutra página do mesmo processo.
-    await configurar(r, { listaAssinaturas: 'automatica', incluirSicaf: 'sempre', documentosCnpj: 'sicaf' })
+    // A janela do SICAF (menu do CNPJ), noutra página do mesmo processo.
+    await configurar(r, { listaAssinaturas: 'automatica', documentosCnpj: 'sicaf' })
+    await pagina.close() // o menu do CNPJ age na primeira aba do SEI
     const outra = await abrirSei(r, ABERTO)
     await outra.waitForTimeout(2500)
-    await clicarNaBarra(outra, 'Incluir SICAF')
+    await menuDoCnpj(r, '')
     await outra.waitForTimeout(600)
     const sicaf = await retangulos(outra, 'janela')
     assert.ok(sicaf.janela, 'a janela do SICAF não abriu. Console: ' + r.consola.join(' | '))

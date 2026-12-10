@@ -237,14 +237,13 @@ test('T533 – Janela das notas: CNPJ diferente da nota de empenho em vermelho, 
   } finally { await r.fechar(); copia.apagar() }
 })
 
-test('T345 – Mesma janela no botão "Incluir SICAF" da barra e no menu do CNPJ: campo do CNPJ e caixas dos documentos', { skip: faltam(DUAS_FATURAS) }, async () => {
+test('T345 – Janela do CNPJ pelo menu, com ou sem CNPJ escolhido: campo do CNPJ e caixas dos documentos', { skip: faltam(DUAS_FATURAS) }, async () => {
   const r = await abrirNavegador()
   try {
-    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: 'sicaf,simples' })
+    await configurar(r, { documentosCnpj: 'sicaf,simples' })
     const pagina = await abrirSei(r, DUAS_FATURAS)
-    const { achado, lista } = await esperarBotao(pagina, /^Incluir SICAF$/)
-    assert.ok(achado, 'sem "Incluir SICAF" com Sempre ligada: ' + lista.join(', '))
-    await clicarNaBarra(pagina, /^Incluir SICAF$/)
+    await pagina.waitForTimeout(2000)
+    await menuDoCnpj(r, '') // v0.55.0: sem o botão da barra, o menu abre a janela também sem CNPJ
     const barra = (await esperarJanela(pagina, /CNPJ da empresa/)).janela
     assert.ok(barra, 'a janela do CNPJ não abriu pela barra. Console: ' + r.consola.join(' | '))
     assert.equal(barra.campos.length, 1, 'campo do CNPJ')
@@ -259,7 +258,7 @@ test('T345 – Mesma janela no botão "Incluir SICAF" da barra e no menu do CNPJ
     // Um documento só nas configurações: só o campo, sem caixas.
     await configurar(r, { documentosCnpj: 'sicaf' })
     await pagina.waitForTimeout(500)
-    await clicarNaBarra(pagina, /^Incluir SICAF$/)
+    await menuDoCnpj(r, '')
     const so = (await esperarJanela(pagina, /CNPJ da empresa/)).janela
     assert.ok(so && so.campos.length === 1 && so.caixas.length === 0, 'um documento só: ' + JSON.stringify(so))
   } finally { await r.fechar() }
@@ -270,9 +269,9 @@ test('T532 – Janela do CNPJ: "CNPJ conferido com a nota de empenho." ou a dife
   const copia = processoComEmpenho('empenho-b')
   const r = await abrirNavegador()
   try {
-    await configurar(r, { incluirSicaf: 'sempre', documentosCnpj: 'sicaf' })
+    await configurar(r, { documentosCnpj: 'sicaf' })
     const pagina = await abrirSei(r, copia.rel, { arquivos: copia.arquivos })
-    await esperarBotao(pagina, /^Incluir SICAF$/)
+    await pagina.waitForTimeout(2000)
     const ateste = 'Empresa: CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA\nCNPJ: 05.929.934/0001-26\nNúmero da FATURA: 2094\nEmpenho nº 2026NE000196\n'
     await menuDoCnpj(r, '05.929.934/0001-26', ateste)
     const diferente = await esperarJanela(pagina, /CNPJ diferente da nota de empenho \(47\.363\.565\/0001-05\)\./)

@@ -31,7 +31,36 @@ test('documentos do pagamento começam automáticos (só na CGOC) (v0.7.0)', () 
 
 test('SICAF automático começa automático (só na CGOC) (v0.10.0)', () => {
   assert.equal(PADROES.incluirSicaf, 'automatica')
-  assert.equal(comPadroes({ incluirSicaf: 'sempre' }).incluirSicaf, 'sempre')
+  assert.equal(comPadroes({ incluirSicaf: 'desligada' }).incluirSicaf, 'desligada')
+})
+
+// v0.55.0 (spec consulta-habilitacao-licitacao, D1, D2, D6)
+test('consulta de habilitação: padrões e pasta base', () => {
+  assert.equal(PADROES.consultarHabilitacao, 'automatica')
+  assert.equal(PADROES.habilitacaoPasta, 'Habilitação')
+  assert.equal(comPadroes({ consultarHabilitacao: 'desligada' }).consultarHabilitacao, 'desligada')
+})
+
+test('"Sempre ligada" do SICAF vira "Automática" e a consulta de habilitação fica "Sempre ligada" (D2)', () => {
+  const migrada = comPadroes({ incluirSicaf: 'sempre' })
+  assert.equal(migrada.incluirSicaf, 'automatica')
+  assert.equal(migrada.consultarHabilitacao, 'sempre')
+  // Quem já escolheu a da consulta de habilitação mantém a escolha.
+  const escolhida = comPadroes({ incluirSicaf: 'sempre', consultarHabilitacao: 'desligada' })
+  assert.equal(escolhida.incluirSicaf, 'automatica')
+  assert.equal(escolhida.consultarHabilitacao, 'desligada')
+  // Gravar e ler de novo não muda mais nada.
+  assert.deepEqual(comPadroes(migrada), migrada)
+  // "Automática" e "Desligada" ficam como estão.
+  assert.equal(comPadroes({ incluirSicaf: 'desligada' }).consultarHabilitacao, 'automatica')
+})
+
+test('arquivo de configurações antigo com "Sempre ligada" também é migrado (D2)', () => {
+  const arquivo = JSON.stringify({ marca: 'extensao-ifto-configuracoes', configuracoes: { incluirSicaf: 'sempre' } })
+  const { doArquivo } = require('../comum/configuracoes.js')
+  const lida = doArquivo(arquivo).configuracoes
+  assert.equal(lida.incluirSicaf, 'automatica')
+  assert.equal(lida.consultarHabilitacao, 'sempre')
 })
 
 test('v0.18.2: cópia em Downloads de cada PDF ligada por padrão', () => {

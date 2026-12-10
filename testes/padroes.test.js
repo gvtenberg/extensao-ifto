@@ -31,9 +31,12 @@ const SO_AQUI = [
   { padrao: /globalThis\.ZXing|new Z\.|ZXing\./, onde: ['sites/sei/chave-imagem.js'], use: 'chaveImagem.lerChave (sites/sei/chave-imagem.js)' },
   // sites/compras/titulo-vertical.js roda no mundo MAIN da página (v0.45.0): lá não existe ExtensaoIFTO.registro.
   { padrao: /const log = \(/, onde: ['comum/registro.js', 'sites/compras/titulo-vertical.js'], use: 'ExtensaoIFTO.registro.criar(\'assunto\') (comum/registro.js)' },
+  // v0.55.0 (spec consulta-habilitacao-licitacao): PDF montado pela extensão (pdf-lib) e captura do PDF do SICAF têm um lugar só.
+  { padrao: /PDFDocument\.(create|load)|PDFLib\./, onde: ['comum/pdf-relatorio.js'], use: 'pdfRelatorio.montarPdf (comum/pdf-relatorio.js)' },
+  { padrao: /abrirRelatorio\$/, onde: ['sites/sicaf/relatorio.js'], use: 'sicafRelatorio.pegarPdf (sites/sicaf/relatorio.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
-  { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }
+  { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }
 ]
 
 test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arquitetura/ajudas.md)', () => {

@@ -49,6 +49,10 @@
     // em qualquer unidade) ou "desligada". v0.18.0: o botão "Incluir Sicaf, Consulta e Anexo" (documentos em
     // branco) saiu; o botão das notas faz tudo. "sempre" = só "Incluir SICAF" (equipe de licitação).
     incluirSicaf: 'automatica',
+    // v0.55.0 (spec consulta-habilitacao-licitacao, D1, D6): botão "Consultar habilitação" no SEI e no Compras:
+    // "automatica" (só na CCL), "sempre" ou "desligada"; pasta dentro de Downloads onde ficam as pastas das empresas.
+    consultarHabilitacao: 'automatica',
+    habilitacaoPasta: 'Habilitação',
     // v0.18.2: cópia de cada PDF buscado na pasta Downloads (o PDF vai para o SEI de qualquer jeito).
     copiaSicaf: true,
     copiaConsulta: true,
@@ -140,6 +144,12 @@
     const resultado = { ...PADROES }
     for (const [antigo, novo] of Object.entries(NOMES_ANTIGOS)) {
       if (gravadas && antigo in gravadas && !(novo in gravadas)) gravadas = { ...gravadas, [novo]: gravadas[antigo] }
+    }
+    // v0.55.0 (D2): "Sempre ligada" saiu do SICAF e Simples; quem tinha essa escolha passa para "Automática" e a
+    // consulta de habilitação (a mesma equipe) fica "Sempre ligada", se a pessoa ainda não escolheu a dela.
+    if (gravadas && gravadas.incluirSicaf === 'sempre') {
+      gravadas = { ...gravadas, incluirSicaf: 'automatica' }
+      if (!('consultarHabilitacao' in gravadas)) gravadas.consultarHabilitacao = 'sempre'
     }
     for (const chave of Object.keys(PADROES)) {
       if (gravadas && chave in gravadas) resultado[chave] = gravadas[chave]

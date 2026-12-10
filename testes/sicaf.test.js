@@ -512,7 +512,7 @@ test('caixas: nomes na árvore e texto do botão', () => {
 test('documentosDoCnpj: escolha das configurações vale em qualquer unidade', () => {
   const outra = 'GLIC/GAC/DAP/PAL/REI/IFTO'
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'tcu,sicaf', incluirSicaf: 'desligada' }, outra), ['sicaf', 'tcu'])
-  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'nenhum', incluirSicaf: 'sempre' }, outra), [])
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'nenhum', incluirSicaf: 'automatica' }, outra), [])
   // Instrumento de Cobrança só com a função ligada (D5).
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'sicaf,ic', instrumentoCobranca: false }, outra), ['sicaf'])
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: 'sicaf,ic', instrumentoCobranca: true }, outra), ['sicaf', 'ic'])
@@ -524,7 +524,8 @@ test('documentosDoCnpj: quem atualizou continua com os documentos de antes (D4)'
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica', instrumentoCobranca: true }, cgoc), ['sicaf', 'simples', 'ic'])
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica' }, cgoc), ['sicaf', 'simples'])
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'automatica' }, outra), [])
-  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'sempre' }, cgoc), ['sicaf'])
+  // v0.55.0 (D2): "Sempre ligada" não existe mais; fora da CGOC, sem escolha gravada, nada é oferecido.
+  assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'sempre' }, outra), [])
   assert.deepEqual(sicaf.documentosDoCnpj({ documentosCnpj: '', incluirSicaf: 'desligada' }, cgoc), [])
 })
 

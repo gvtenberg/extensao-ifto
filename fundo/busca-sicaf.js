@@ -22,7 +22,9 @@ async function gravarTarefa (tarefa) {
 // v0.17.6: SICAF e Simples Nacional podem ter listas diferentes (cnpjs = SICAF; cnpjsSimples = Simples;
 // sem cnpjsSimples, os mesmos do SICAF). Botões de um só ("Incluir SICAF", "Incluir Simples Nacional").
 // v0.36.2: "pular" = sites que não responderam e a pessoa mandou pular.
-async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular) {
+// v0.55.0 (spec consulta-habilitacao-licitacao, D20): "extra" = dados que a consulta de habilitação põe na tarefa
+// (tarefa.habilitacao); com ele, o fim da busca vai para a fila dela (busca-habilitacao.js), não para a aba do SEI.
+async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
   if (!await temPermissao()) { logSicaf.erro('sem a permissão dos sites do SICAF, Simples e downloads; busca não iniciada'); return { semPermissao: true } }
   const doSicaf = [...new Set(cnpjs.filter(regras.cnpjValido))]
   const doSimples = cnpjsSimples ? [...new Set(cnpjsSimples.filter(regras.cnpjValido))] : doSicaf
@@ -33,7 +35,8 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular) {
   const tarefa = {
     idAbaSei: abaSei.id, pedidos, doSicaf, doSimples, faltam, pdfs: {}, consultas: {}, posicao: 0, pesquisado: false, erros: {}, idAbaSicaf: null, foiAoLogin: false, cliqueiEntrar: false, idasAreaDeTrabalho: 0,
     // v0.17.2: Simples Nacional depois do SICAF ("fase"), com a matriz quando o site recusa a filial (D7).
-    fase: faltam.length ? 'sicaf' : 'simples', simplesFaltam, simplesPosicao: 0, simplesPesquisado: false, simplesMatriz: false, simplesErros: {}
+    fase: faltam.length ? 'sicaf' : 'simples', simplesFaltam, simplesPosicao: 0, simplesPesquisado: false, simplesMatriz: false, simplesErros: {},
+    ...(extra || {})
   }
   logSicaf('busca iniciada: SICAF', faltam.length, 'CNPJ(s); Simples Nacional', simplesFaltam.length, 'CNPJ(s); fase', tarefa.fase)
   if (!faltam.length && !simplesFaltam.length) return { ok: true, faltam: 0 }
@@ -141,6 +144,8 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (!pagina) return
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase === 'simples') return
+  // v0.55.0 (D9): no Nível I, só a página dele recebe o script (busca-habilitacao.js); as outras são ignoradas.
+  if (tarefa.fase === 'nivel1') { if (idDaAba === tarefa.idAbaSicaf && pagina === 'nivel1') await injetarNivel1(idDaAba); return }
   logSicaf('página do Compras/SICAF:', pagina, '(aba', idDaAba + ')')
   if (idDaAba !== tarefa.idAbaSicaf) {
     // v0.29.3 (T173, usuário 19/11/2026): durante a busca, a Área de Trabalho em qualquer aba também vai ao SICAF.
@@ -158,7 +163,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   // v0.37.0 (T299): até 60 segundos depois do clique no menu da Área de Trabalho, uma página pública do SICAF
   // pode ser a de entrada (ainda preparando a sessão): espera nela em vez de voltar ao login.
   if (pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000) {
-    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js'])
     return
   }
   if (pagina === 'acessoNegado' || pagina === 'sicafPublico') {
@@ -200,7 +205,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     // Página ainda carregando e o navegador recusou: tenta de novo quando ela terminar de abrir.
     if (!(await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
   } else {
-    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js'])
   }
 })
 
@@ -210,7 +215,7 @@ async function qualCnpj (aba) {
   if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.posicao >= tarefa.faltam.length) return { fim: true }
   // v0.37.0: espera na página de entrada do SICAF. v0.40.0 (pedido do usuário, 01/12/2026): 1 segundo, mais 1 a
   // cada "Sessão expirada" anterior (antes 3 e mais 3).
-  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 1 + (tarefa.idasAreaDeTrabalho || 0) }
+  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 1 + (tarefa.idasAreaDeTrabalho || 0), relatorios: tarefa.habilitacao ? tarefa.habilitacao.relatorios : undefined }
 }
 async function marcarPesquisa (cnpj) {
   const tarefa = await lerTarefa()
@@ -227,23 +232,34 @@ async function receberPdf (recado, aba) {
   logSicaf(recado.arquivo ? 'PDF do SICAF recebido' : 'SICAF sem PDF', 'do CNPJ', recado.cnpj, recado.arquivo ? '' : '- ' + (recado.erro || 'sem motivo'))
   if (recado.arquivo) {
     const nomeDoArquivo = regras.nomeDoArquivo(recado.cnpj)
-    const salvo = await salvarSeConfigurado('copiaSicaf', recado.arquivo, nomeDoArquivo)
+    // v0.55.0: na consulta de habilitação, quem salva é a janela dela (no fim, na pasta da empresa).
+    const salvo = tarefa.habilitacao ? false : await salvarSeConfigurado('copiaSicaf', recado.arquivo, nomeDoArquivo)
     tarefa.pdfs[recado.cnpj] = { nome: recado.nome || '', arquivo: recado.arquivo, nomeDoArquivo, salvo }
   } else {
     tarefa.erros[recado.cnpj] = recado.erro || 'O SICAF não devolveu o PDF.'
   }
+  // v0.55.0: relatórios a mais pedidos pela consulta de habilitação (Ocorrências…), um resultado ou erro de cada.
+  if (tarefa.habilitacao && recado.relatorios) tarefa.habilitacao.resultados = { ...(tarefa.habilitacao.resultados || {}), ...recado.relatorios }
   tarefa.posicao++
   tarefa.pesquisado = false
   if (tarefa.posicao < tarefa.faltam.length) {
     await gravarTarefa(tarefa)
     return { proximo: true }
   }
+  // v0.55.0 (D9): com CPF pedido, a mesma aba vai ao Nível I antes do fim (busca-habilitacao.js).
+  if (tarefa.habilitacao && tarefa.habilitacao.nivel1) { await irParaNivel1(tarefa, aba.id); return { fim: true } }
   await irParaOSimples(tarefa, aba.id)
   return { fim: true }
 }
 
 // Entrega os PDFs (os de hoje + erros) à aba do SEI e volta para ela.
 async function terminar (tarefa) {
+  if (tarefa.habilitacao) {
+    logSicaf('busca da consulta de habilitação terminada; entrego à fila dela')
+    await gravarTarefa(null)
+    await fecharAbaDaBusca(tarefa)
+    return habilitacaoSicafTerminou(tarefa)
+  }
   logSicaf('busca terminada: PDFs do SICAF', Object.keys(tarefa.pdfs || {}).length, '; consultas do Simples', Object.keys(tarefa.consultas || {}).length, '; erros', Object.keys(tarefa.erros || {}).length + Object.keys(tarefa.simplesErros || {}).length)
   await gravarTarefa(null)
   // v0.18.5: com algum CNPJ sem PDF (site fora do ar, pulado), a aba aberta pela extensão é fechada.

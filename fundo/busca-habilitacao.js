@@ -1,0 +1,399 @@
+// v0.55.0 (spec consulta-habilitacao-licitacao, etapas 1b a 9): fila da consulta de habilitação de uma empresa.
+// Roda cada verificação marcada (SICAF, TCU, CGU, Receita, Simples), guarda os PDFs na memória e, no fim, a janela
+// manda salvar tudo na pasta da empresa em Downloads (D6). Nada fica guardado no navegador: fechar a janela para
+// a fila e joga fora o que estava na memória (D19). O SICAF e o Simples usam a busca que já existe (busca-sicaf.js,
+// com tarefa.habilitacao); o TCU usa buscarTcu; CGU, Receita e Portal da Transparência abrem uma aba cada.
+const hab = globalThis.ExtensaoIFTO.habilitacao
+const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação')
+
+const LIMITE_SICAF_MS = 15 * 60 * 1000 // pode pedir o login da pessoa no Compras.gov.br
+const LIMITE_SIMPLES_MS = 5 * 60 * 1000
+const LIMITE_PORTAL_MS = 2 * 60 * 1000
+// Arquivos injetados nas páginas dos sites (CGU, Receita, Portal): as ajudas, o aviso de andamento e a regra.
+const ARQUIVOS_DA_PAGINA = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/habilitacao.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js']
+const SITES_DE_ABA = {
+  cgu: { url: 'https://certidoes.cgu.gov.br/consulta-certidao', script: 'sites/cgu/certidao.js', principal: true },
+  receita: { url: 'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/index.html', script: 'sites/receita/comprovante.js' },
+  portal: { script: 'sites/portal/sancoes.js' }
+}
+
+// Um trabalho por vez (uma empresa). Só na memória.
+let trabalho = null
+
+// ---------- Permissões e partida ----------
+function pedidoDePermissao () {
+  const origins = [...regras.ORIGENS_COMPRAS, ...simples.ORIGENS_SIMPLES, ...globalThis.ExtensaoIFTO.tcu.ORIGENS_TCU, ...hab.ORIGENS_HABILITACAO]
+  return { origins, permissions: ['downloads'] }
+}
+
+function novoTrabalho (recado, aba) {
+  const ids = hab.emOrdem(recado.ids)
+  return {
+    cnpj: String(recado.cnpj || '').replace(/\D/g, ''),
+    idAbaSei: aba.id, windowId: aba.windowId, indiceDaAba: aba.index,
+    ids,
+    linhas: ids.map(id => hab.linhaNova(id, hab.porId(id).rotulo)),
+    arquivos: new Map(), // nome do arquivo -> { base64, idDaLinha, salvo }
+    nomes: {}, // nome da empresa lido por cada site: sicaf, receita, cgu, tcu
+    cpfs: [], avisos: [],
+    abas: new Set(), passo: null, esperaSicaf: null,
+    cancelado: false, fim: false, rodando: false, pasta: ''
+  }
+}
+
+async function iniciarHabilitacao (recado, aba) {
+  if (!recado || !aba) return { erro: 'Não achei a aba.' }
+  if (!regras.cnpjValido(recado.cnpj)) return { erro: 'CNPJ inválido.' }
+  if (!hab.emOrdem(recado.ids).length) return { erro: 'Marque ao menos uma consulta.' }
+  if (!await navegador.permissions.contains(pedidoDePermissao())) { logHab.erro('sem a permissão dos sites da consulta de habilitação; não iniciei'); return { semPermissao: true } }
+  if (trabalho && !trabalho.fim) return { ocupado: true }
+  if (trabalho) await descartar()
+  trabalho = novoTrabalho(recado, aba)
+  logHab('consulta iniciada: CNPJ', trabalho.cnpj, '; verificações', trabalho.ids.join(', '))
+  rodarFila(trabalho, trabalho.ids)
+  return { ok: true }
+}
+
+// ---------- Fila ----------
+const linhaDe = (t, id) => t.linhas.find(linha => linha.id === id)
+function marcar (t, id, estado, motivo = '') {
+  const linha = linhaDe(t, id)
+  if (!linha) return
+  linha.estado = estado
+  linha.motivo = motivo
+  if (estado === 'erro') logHab.erro(linha.rotulo + ':', motivo)
+  else logHab(linha.rotulo + ':', estado)
+}
+function guardar (t, idDaLinha, nome, base64) {
+  t.arquivos.set(nome, { base64, idDaLinha, salvo: false })
+  const linha = linhaDe(t, idDaLinha)
+  if (linha && !linha.arquivos.includes(nome)) linha.arquivos.push(nome)
+}
+const comecar = (t, ids) => { for (const id of ids) { const linha = linhaDe(t, id); if (linha) Object.assign(linha, { estado: 'andando', motivo: '' }) } }
+const falharTodas = (t, ids, motivo) => { for (const id of ids) marcar(t, id, 'erro', motivo) }
+
+async function rodarFila (t, ids) {
+  t.rodando = true
+  t.fim = false
+  try {
+    const sicaf = ids.filter(id => (hab.porId(id) || {}).site === 'sicaf')
+    const precisaCpf = hab.precisaDeCpf(ids) && !t.cpfs.length
+    if (sicaf.length || precisaCpf) await passoSicaf(t, sicaf, precisaCpf)
+    if (ids.includes('tcu') && !t.cancelado) await passoTcu(t)
+    if (ids.some(id => id.startsWith('cgu')) && !t.cancelado) await passoCgu(t, ids.filter(id => id.startsWith('cgu')))
+    if (ids.includes('receita') && !t.cancelado) await passoReceita(t)
+    if (ids.includes('simples') && !t.cancelado) await passoSimples(t)
+  } catch (erro) {
+    logHab.erro('a fila parou por erro:', erro && erro.message)
+    for (const linha of t.linhas) if (linha.estado === 'andando' || linha.estado === 'espera') marcar(t, linha.id, 'erro', 'A consulta parou por um erro. Tente de novo.')
+  } finally {
+    t.rodando = false
+    t.fim = true
+    logHab('fila terminada:', JSON.stringify(hab.resumo(t.linhas)))
+  }
+}
+
+// ---------- SICAF (etapa 2) ----------
+// Mesma aba e mesmo script de captura da busca que já existe; o fim volta por habilitacaoSicafTerminou.
+async function passoSicaf (t, sicaf, precisaCpf) {
+  const relatorios = sicaf.filter(id => id !== 'sicaf-situacao')
+  comecar(t, sicaf)
+  if (precisaCpf) comecar(t, t.ids.filter(id => hab.porId(id).porCpf))
+  const aba = { id: t.idAbaSei, windowId: t.windowId, index: t.indiceDaAba }
+  const resposta = await iniciarBusca([t.cnpj], aba, [], null, { habilitacao: { relatorios, nivel1: precisaCpf, resultados: {} } })
+  if (resposta && resposta.semPermissao) return falharTodas(t, sicaf, 'Falta a permissão de acesso. Abra as configurações da extensão.')
+  const limite = new Promise(resolver => { t.esperaSicaf = resolver })
+  const relogio = setTimeout(() => { logHab.erro('o SICAF passou de', LIMITE_SICAF_MS / 60000, 'minutos; paro a busca'); cancelarBusca().then(() => t.esperaSicaf && t.esperaSicaf({ demorou: true })) }, LIMITE_SICAF_MS)
+  const resultado = await limite
+  clearTimeout(relogio)
+  t.esperaSicaf = null
+  aplicarSicaf(t, sicaf, precisaCpf, resultado)
+}
+
+// Chamada por terminar() (busca-sicaf.js) quando a tarefa é da consulta de habilitação.
+async function habilitacaoSicafTerminou (tarefa) {
+  if (!trabalho || !trabalho.esperaSicaf) return
+  trabalho.esperaSicaf({ tarefa })
+}
+
+function aplicarSicaf (t, sicaf, precisaCpf, { tarefa, demorou } = {}) {
+  const semResposta = demorou ? 'O SICAF não terminou a tempo.' : 'O SICAF não devolveu o PDF.'
+  if (!tarefa) { falharTodas(t, sicaf, semResposta); if (precisaCpf) falharCpf(t, semResposta); return }
+  const extras = (tarefa.habilitacao && tarefa.habilitacao.resultados) || {}
+  const situacao = (tarefa.pdfs || {})[t.cnpj]
+  if (situacao && situacao.nome) t.nomes.sicaf = situacao.nome
+  for (const id of sicaf) {
+    const achado = id === 'sicaf-situacao' ? (situacao ? { arquivo: situacao.arquivo } : { erro: (tarefa.erros || {})[t.cnpj] || semResposta }) : (extras[id] || { erro: semResposta })
+    if (achado.arquivo) { guardar(t, id, hab.nomeDoArquivo(id), achado.arquivo); marcar(t, id, 'salvo') } else marcar(t, id, 'erro', achado.erro || semResposta)
+  }
+  if (!precisaCpf) return
+  const nivel1 = tarefa.habilitacao && tarefa.habilitacao.nivel1Resultado
+  if (!nivel1 || nivel1.erro) { falharCpf(t, (nivel1 && nivel1.erro) || 'Não consegui ler o CPF do responsável legal no SICAF.'); return }
+  t.cpfs = nivel1.cpfs || []
+  logHab('CPFs do responsável legal lidos no SICAF:', t.cpfs.length, '-', t.cpfs.map(hab.cpfParaConsole).join(', '))
+  // O PDF do Nível I só é guardado quando há CPF a consultar (D9).
+  if (nivel1.arquivo) guardar(t, t.ids.find(id => hab.porId(id).porCpf), hab.nomeDoArquivo('nivel1'), nivel1.arquivo)
+  if (!t.cpfs.length) falharCpf(t, 'O SICAF não mostrou o CPF do responsável legal.')
+}
+// Linhas que dependem do CPF ficam com o motivo (a consulta por CNPJ não depende disso).
+function falharCpf (t, motivo) { for (const id of t.ids.filter(id => hab.porId(id).porCpf)) marcar(t, id, 'erro', motivo) }
+
+// ---------- Nível I do SICAF (D9) ----------
+// Depois dos relatórios, a mesma aba vai à página do Nível I; o script dela devolve os CPFs e o PDF.
+async function irParaNivel1 (tarefa, idDaAba) {
+  tarefa.fase = 'nivel1'
+  await gravarTarefa(tarefa)
+  logHab('indo ao Nível I do SICAF')
+  try { await navegador.tabs.update(idDaAba, { url: regras.URL_NIVEL1_SICAF }) } catch (erro) { logHab.erro('não consegui abrir o Nível I:', erro && erro.message); await terminar(tarefa) }
+}
+function injetarNivel1 (idDaAba) {
+  return injetar(idDaAba, [...ARQUIVOS_DA_PAGINA, 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/nivel1.js'])
+}
+async function nivel1QualCnpj (aba) {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  return { cnpj: tarefa.faltam[0], pesquisado: Boolean(tarefa.nivel1Pesquisado) }
+}
+async function nivel1Pesquisei () {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.fase !== 'nivel1') return { ok: false }
+  tarefa.nivel1Pesquisado = true
+  await gravarTarefa(tarefa)
+  return { ok: true }
+}
+async function nivel1Resultado (recado, aba) {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  tarefa.habilitacao.nivel1Resultado = recado.erro ? { erro: recado.erro } : { cpfs: recado.cpfs || [], arquivo: recado.arquivo || '' }
+  await terminar(tarefa)
+  return { fim: true }
+}
+
+// ---------- TCU (etapa 1b; D11) ----------
+async function passoTcu (t) {
+  comecar(t, ['tcu'])
+  const { semPermissao, resultados } = await buscarTcu([t.cnpj])
+  if (semPermissao) return marcar(t, 'tcu', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
+  const achado = resultados && resultados[t.cnpj]
+  if (!achado || achado.erro) return marcar(t, 'tcu', 'erro', (achado && achado.erro) || 'O site do TCU não respondeu.')
+  if (achado.razaoSocial) t.nomes.tcu = achado.razaoSocial
+  t.avisos.push(...(achado.avisos || []))
+  guardar(t, 'tcu', hab.nomeDoArquivo('tcu'), achado.arquivo)
+  marcar(t, 'tcu', 'salvo')
+}
+
+// ---------- Simples Nacional (D20) ----------
+async function passoSimples (t) {
+  comecar(t, ['simples'])
+  const aba = { id: t.idAbaSei, windowId: t.windowId, index: t.indiceDaAba }
+  const resposta = await iniciarBusca([], aba, [t.cnpj], null, { habilitacao: { soSimples: true } })
+  if (resposta && resposta.semPermissao) return marcar(t, 'simples', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
+  const limite = new Promise(resolver => { t.esperaSicaf = resolver })
+  const relogio = setTimeout(() => { cancelarBusca().then(() => t.esperaSicaf && t.esperaSicaf({ demorou: true })) }, LIMITE_SIMPLES_MS)
+  const { tarefa, demorou } = await limite
+  clearTimeout(relogio)
+  t.esperaSicaf = null
+  const consulta = tarefa && (tarefa.consultas || {})[t.cnpj]
+  if (!consulta) return marcar(t, 'simples', 'erro', (tarefa && (tarefa.simplesErros || {})[t.cnpj]) || (demorou ? 'O Simples Nacional não respondeu a tempo.' : 'A consulta do Simples Nacional não foi feita.'))
+  guardar(t, 'simples', hab.nomeDoArquivo('simples'), consulta.arquivo)
+  marcar(t, 'simples', 'salvo')
+}
+
+// ---------- Sites com aba: CGU, Receita, Portal da Transparência ----------
+// Abre a aba (à frente, para a pessoa resolver o captcha), injeta o script do site e espera o resultado dele.
+function emAba (t, site, { url, dados, limiteMs }) {
+  return new Promise(resolver => {
+    const passo = { site, dados, resolver, idAba: null, relogio: null }
+    const encerrar = resultado => {
+      if (t.passo !== passo) return
+      clearTimeout(passo.relogio)
+      t.passo = null
+      if (passo.idAba != null) { t.abas.delete(passo.idAba); navegador.tabs.remove(passo.idAba).catch(() => {}) }
+      trazerAbaParaFrente(t.idAbaSei)
+      resolver(resultado)
+    }
+    passo.encerrar = encerrar
+    passo.relogio = setTimeout(() => encerrar({ erro: 'Passou do tempo de espera (' + Math.round(limiteMs / 60000) + ' minutos).' }), limiteMs)
+    t.passo = passo
+    navegador.tabs.create({ url, windowId: t.windowId, index: t.indiceDaAba + 1, active: true }).then(aba => {
+      if (t.passo !== passo) { navegador.tabs.remove(aba.id).catch(() => {}); return }
+      passo.idAba = aba.id
+      t.abas.add(aba.id)
+      if (aba.status === 'complete') injetarDoPasso(passo)
+    }, erro => encerrar({ erro: 'Não consegui abrir o site: ' + (erro && erro.message) }))
+  })
+}
+async function injetarDoPasso (passo) {
+  const site = SITES_DE_ABA[passo.site]
+  // CGU: o capturador do PDF roda no mundo da própria página (world MAIN) antes do script da extensão.
+  if (passo.site === 'cgu') await navegador.scripting.executeScript({ target: { tabId: passo.idAba }, files: ['sites/cgu/captura-pdf.js'], world: 'MAIN' }).catch(erro => logHab.erro('capturador da CGU não entrou:', erro && erro.message))
+  if (!await injetar(passo.idAba, [...ARQUIVOS_DA_PAGINA, site.script])) {
+    logHab.erro('não consegui pôr o script do site', passo.site, 'na aba; falta a permissão?')
+    if (trabalho) trabalho.passo === passo && passo.encerrar({ erro: 'Não consegui abrir o site. Confira a permissão nas configurações da extensão.' })
+  }
+}
+navegador.tabs.onUpdated.addListener((idDaAba, mudanca) => {
+  const passo = trabalho && trabalho.passo
+  if (!passo || passo.idAba !== idDaAba || mudanca.status !== 'complete') return
+  injetarDoPasso(passo)
+})
+navegador.tabs.onRemoved.addListener(idDaAba => {
+  if (!trabalho) return
+  if (idDaAba === trabalho.idAbaSei) { logHab('a aba que pediu a consulta foi fechada; paro tudo'); cancelarHabilitacao(); return }
+  const passo = trabalho.passo
+  if (passo && passo.idAba === idDaAba) { passo.idAba = null; passo.encerrar({ erro: 'A aba do site foi fechada antes do fim.' }) }
+})
+// A página pergunta o que fazer (CNPJ ou CPF a consultar) e devolve o resultado.
+function habilitacaoQualPagina (aba) {
+  const passo = trabalho && trabalho.passo
+  if (!passo || !aba || passo.idAba !== aba.id) return { fim: true }
+  return { ...passo.dados, esperaMs: hab.ESPERA_CAPTCHA_MS }
+}
+function habilitacaoPaginaPronta (recado, aba) {
+  const passo = trabalho && trabalho.passo
+  if (!passo || !aba || passo.idAba !== aba.id) return { fim: true }
+  passo.encerrar(recado.resultado || { erro: 'O site não devolveu nada.' })
+  return { ok: true }
+}
+
+// PDF que o site entrega pronto (CGU) ou montado a partir dos dados lidos da página (Receita, Portal; D13).
+async function pdfDoResultado (resultado, titulo) {
+  if (resultado.arquivo) return resultado.arquivo
+  const { montarPdf, secoesDeTabela } = globalThis.ExtensaoIFTO.pdfRelatorio
+  const secoes = resultado.secoes || (resultado.tabela ? secoesDeTabela(resultado.tabela.cabecalhos, resultado.tabela.linhas, 'Sanção') : [{ titulo: 'Resultado', linhas: [resultado.vazio || 'Nenhum registro encontrado.'] }])
+  if (resultado.info) secoes.push({ titulo: '', linhas: [resultado.info] })
+  const bytes = await montarPdf({ titulo, endereco: resultado.endereco, quando: new Date(), secoes })
+  return regras.paraBase64(bytes)
+}
+
+// CGU (D12): uma consulta por documento (CNPJ e cada CPF). O link da sanção leva ao Portal (D13).
+async function passoCgu (t, ids) {
+  comecar(t, ids)
+  const trabalhos = []
+  if (ids.includes('cgu-cnpj')) trabalhos.push({ id: 'cgu-cnpj', documento: t.cnpj, arquivo: hab.nomeDoArquivo('cgu-cnpj') })
+  if (ids.includes('cgu-cpf') && linhaDe(t, 'cgu-cpf').estado !== 'erro') {
+    for (const cpf of t.cpfs) trabalhos.push({ id: 'cgu-cpf', documento: cpf, arquivo: hab.nomeDoArquivo('cgu-cpf', cpf) })
+  }
+  const falhas = {}
+  for (const item of trabalhos) {
+    if (t.cancelado) return
+    const r = await emAba(t, 'cgu', { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento: item.documento }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000 })
+    const cpf = item.id === 'cgu-cpf' ? hab.cpfParaConsole(item.documento) : ''
+    if (r.erro || !r.arquivo) { falhas[item.id] = (falhas[item.id] ? falhas[item.id] + ' ' : '') + (cpf ? cpf + ': ' : '') + (r.erro || 'A CGU não devolveu o PDF.'); continue }
+    if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
+    guardar(t, item.id, item.arquivo, r.arquivo)
+    if (r.links && r.links.length) await passoPortal(t, item.id, hab.portalDaSancao(r.links))
+  }
+  for (const id of ids) {
+    if (falhas[id]) marcar(t, id, 'erro', falhas[id])
+    else if (linhaDe(t, id).estado === 'andando') marcar(t, id, linhaDe(t, id).arquivos.length ? 'salvo' : 'erro', linhaDe(t, id).arquivos.length ? '' : 'Nada foi consultado.')
+  }
+}
+
+// Portal da Transparência (D13, D17): só quando a CGU mostra o link da sanção. Abre a aba e lê a tabela já preenchida.
+async function passoPortal (t, idDaLinhaCgu, sancao) {
+  if (!sancao || t.cancelado) return
+  const id = 'portal-' + sancao.documento
+  if (!linhaDe(t, id)) t.linhas.push({ ...hab.linhaNova(id, 'Portal da Transparência – sanções'), estado: 'andando' })
+  const r = await emAba(t, 'portal', { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, limiteMs: LIMITE_PORTAL_MS })
+  if (r.erro) return marcar(t, id, 'erro', r.erro)
+  guardar(t, id, hab.nomeDoPortal(sancao.documento), await pdfDoResultado(r, 'Portal da Transparência - Consulta de Sanções'))
+  marcar(t, id, 'salvo')
+}
+
+// Receita (D16): a pessoa resolve o captcha e clica em Consultar; a extensão monta o PDF da página do comprovante.
+async function passoReceita (t) {
+  comecar(t, ['receita'])
+  const r = await emAba(t, 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000 })
+  if (r.erro) return marcar(t, 'receita', 'erro', r.erro)
+  const dados = hab.dadosDoComprovante(r.secoes)
+  if (dados.nome) t.nomes.receita = dados.nome
+  if (dados.cnpj && dados.cnpj !== t.cnpj) return marcar(t, 'receita', 'erro', 'A Receita mostrou outro CNPJ.')
+  guardar(t, 'receita', hab.nomeDoArquivo('receita'), await pdfDoResultado(r, 'Comprovante de Inscrição e de Situação Cadastral'))
+  marcar(t, 'receita', 'salvo')
+}
+
+// ---------- Estado, arquivos, salvar, repetir, cancelar (a janela) ----------
+function estadoDaHabilitacao () {
+  const t = trabalho
+  if (!t) return { ativo: false }
+  const nome = hab.nomeDaEmpresa(t.nomes)
+  return { ativo: true, fim: t.fim, linhas: t.linhas, empresa: nome, avisos: t.avisos, cpfs: t.cpfs.length, arquivos: [...t.arquivos].map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.salvo })) }
+}
+
+// D6, D8: salva o que falta salvar na pasta da empresa; com arquivo igual que a extensão já salvou, pergunta antes.
+async function salvarHabilitacao (acao) {
+  const t = trabalho
+  if (!t || !t.fim) return { erro: 'A consulta ainda não terminou.' }
+  const { habilitacaoPasta } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
+  const pasta = hab.pastaDaEmpresa(habilitacaoPasta, t.cnpj, hab.nomeDaEmpresa(t.nomes))
+  const pendentes = [...t.arquivos].filter(([, arquivo]) => !arquivo.salvo)
+  if (!pendentes.length) return { pasta, salvos: 0, falhas: [] }
+  if (!acao) {
+    const conflitos = hab.conflitos(pendentes.map(([nome]) => `${pasta}/${nome}`), await arquivosJaSalvos(pasta))
+    if (conflitos.length) return { pasta, conflitos: conflitos.map(caminho => caminho.split('/').pop()) }
+  }
+  const falhas = []
+  let salvos = 0
+  for (const [nome, arquivo] of pendentes) {
+    const ok = await salvarEmDownloads(arquivo.base64, `${pasta}/${nome}`, acao === 'substituir' ? 'overwrite' : 'uniquify')
+    arquivo.salvo = ok
+    if (ok) salvos++; else falhas.push(nome)
+  }
+  t.pasta = pasta
+  return { pasta, salvos, falhas }
+}
+// "Incluir no processo" (D5): os PDFs que a pessoa marcou, em texto (base64), para a janela do SEI incluir.
+function arquivosDaHabilitacao (nomes) {
+  const t = trabalho
+  if (!t) return { arquivos: [] }
+  return { arquivos: (nomes || []).filter(nome => t.arquivos.has(nome)).map(nome => ({ nome, base64: t.arquivos.get(nome).base64 })) }
+}
+// "Tentar de novo" (D18): só as linhas com falha; o que já deu certo fica.
+function repetirHabilitacao (ids) {
+  const t = trabalho
+  if (!t || !t.fim) return { ok: false }
+  const refazer = hab.emOrdem(ids).filter(id => (linhaDe(t, id) || {}).estado === 'erro')
+  // Portal e outras linhas extras refazem junto com a CGU.
+  if (!refazer.length) return { ok: false }
+  for (const id of refazer) {
+    const linha = linhaDe(t, id)
+    for (const nome of linha.arquivos) t.arquivos.delete(nome)
+    Object.assign(linha, { estado: 'espera', motivo: '', arquivos: [] })
+  }
+  t.linhas = t.linhas.filter(linha => !linha.id.startsWith('portal-') || !refazer.some(id => id.startsWith('cgu')))
+  rodarFila(t, refazer)
+  return { ok: true }
+}
+async function descartar () {
+  const t = trabalho
+  trabalho = null
+  if (!t) return
+  t.cancelado = true
+  if (t.passo) t.passo.encerrar({ erro: 'Cancelado.' })
+  for (const idDaAba of [...t.abas]) navegador.tabs.remove(idDaAba).catch(() => {})
+  if (t.esperaSicaf) { await cancelarBusca(); t.esperaSicaf({ demorou: true }) }
+  cancelarTcu()
+}
+async function cancelarHabilitacao () {
+  logHab('consulta cancelada pela pessoa; arquivos descartados')
+  await descartar()
+  return { ok: true }
+}
+
+// ---------- Página do pregão no Compras.gov.br (D14, etapa 8) ----------
+// A cada página do pregão que termina de abrir (e logo depois da permissão), entra o botão que aparece ao selecionar
+// um CNPJ. "Automática" e "Sempre ligada" mostram sempre aqui; "Desligada" não (a janela é a mesma do SEI).
+async function porHabilitacaoNoCompras (idDaAba) {
+  try {
+    const { consultarHabilitacao } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
+    if (consultarHabilitacao === 'desligada') return
+    if (!(await navegador.permissions.contains({ origins: regras.ORIGENS_COMPRAS }))) return
+    await injetar(idDaAba, [...ARQUIVOS_DA_PAGINA.slice(0, -1), 'sites/sei/sicaf-janela.js', 'comum/habilitacao-janela.js', 'sites/compras/habilitacao.js'])
+  } catch (erro) {
+    logHab.erro('não consegui pôr o botão no Compras, aba', idDaAba, '-', erro && erro.message)
+  }
+}
+navegador.tabs.onUpdated.addListener((idDaAba, mudanca, aba) => {
+  if ((mudanca.status === 'complete' || mudanca.url) && aba.url && hab.ehPaginaDeSelecao(aba.url)) porHabilitacaoNoCompras(idDaAba)
+})

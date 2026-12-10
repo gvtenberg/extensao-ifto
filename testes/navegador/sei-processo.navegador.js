@@ -28,11 +28,12 @@ test('T30 – Barra só onde há função ligada: unidade sem função não tem 
   assert.ok(com.lista.includes('Lista de assinaturas'), 'sem "Lista de assinaturas" com Sempre ligada: ' + com.lista.join(', ') + ' Console: ' + com.consola.join(' | '))
 })
 
-const SEMPRE = { incluirSicaf: 'sempre', ordensBancarias: 'sempre' }
+const SEMPRE = { consultarHabilitacao: 'sempre', ordensBancarias: 'sempre' } // v0.55.0: o botão "Incluir SICAF" saiu
 test('T462 – Botões da extensão só no processo aberto na unidade', { skip: faltam(ABERTO, FECHADO, CONTROLE, PESQUISA) }, async () => {
   const incluir = /SICAF|Folha de Encaminhamento|Instrumento de Cobrança|Compras IFTO/
   const aberto = await botoes(ABERTO, 'procedimento_trabalhar', SEMPRE)
-  assert.ok(aberto.lista.some(b => incluir.test(b)), 'processo aberto sem botões de incluir: ' + aberto.lista.join(', '))
+  assert.ok(aberto.lista.some(b => incluir.test(b) || b === 'Consultar habilitação'), 'processo aberto sem botões de incluir: ' + aberto.lista.join(', '))
+  // v0.55.0: "Consultar habilitação" também funciona sem processo aberto (salva no computador), por isso fica de fora da regra dos fechados.
   const fechado = await botoes(FECHADO, 'procedimento_trabalhar', SEMPRE)
   assert.deepEqual(fechado.lista.filter(b => incluir.test(b) || /Ordens Bancárias/.test(b)), [], 'processo fechado com botões de incluir')
   const controle = await botoes(CONTROLE, 'procedimento_controlar', SEMPRE)

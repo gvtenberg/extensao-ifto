@@ -11,7 +11,8 @@
   // v0.40.0 (spec documentos-do-cnpj, D2–D5): documentos oferecidos ao selecionar um CNPJ no SEI, escolhidos nas
   // configurações em qualquer unidade. Gravado como texto ("sicaf,simples"; "nenhum" = nada; "" = ainda não
   // escolhido). Ainda não escolhido (quem atualizou, D4): os mesmos documentos de antes (CGOC com "Automática":
-  // SICAF, Simples e Instrumento de Cobrança se a função estiver ligada; "Sempre ligada": só o SICAF).
+  // SICAF, Simples e Instrumento de Cobrança se a função estiver ligada). v0.55.0 (spec consulta-habilitacao-licitacao,
+  // D2): "Sempre ligada" não existe mais; fora da CGOC a lista só vale se a pessoa a escolheu.
   // Instrumento de Cobrança só com a função dele ligada (D5).
   const DOCUMENTOS_CNPJ = ['sicaf', 'simples', 'tcu', 'ic']
   function documentosDoCnpj (opcoes, unidade) {
@@ -19,7 +20,6 @@
     let lista
     if (gravado) lista = gravado.split(',').map(item => item.trim())
     else if (opcoes && opcoes.incluirSicaf === 'automatica' && ehCgoc(unidade)) lista = ['sicaf', 'simples', 'ic']
-    else if (opcoes && opcoes.incluirSicaf === 'sempre') lista = ['sicaf']
     else lista = []
     return DOCUMENTOS_CNPJ.filter(item => lista.includes(item) && (item !== 'ic' || Boolean(opcoes.instrumentoCobranca)))
   }

@@ -72,7 +72,7 @@ E: Com um documento só, a busca começa direto; com vários, abre a janela "Inc
 F: Abra no SEI o PDF de uma nota fiscal, selecione o CNPJ do emitente, clique com o botão direito > "Incluir documentos deste CNPJ". Faça no Firefox e, se usar, no Chrome.
 E: A janela "Incluir documentos do CNPJ" (ou a busca direto, com um documento só) abre na página do SEI com esse CNPJ. Comente se o item não aparecer no menu do leitor de PDF.
 ### T51 – Colar ou digitar o CNPJ (v0.11.0)
-F: Abra a janela do CNPJ (T49, ou o botão "Incluir SICAF" da barra), apague o CNPJ e digite um errado (mude o último número); depois cole um certo e clique em "Incluir".
+F: Abra a janela do CNPJ (T49, ou o menu do botão direito sem CNPJ selecionado), apague o CNPJ e digite um errado (mude o último número); depois cole um certo e clique em "Incluir".
 E: Com o errado aparece em vermelho "CNPJ com número errado: confira os dois últimos dígitos."; com o certo, "CNPJ válido." e a busca começa.
 
 ## SICAF automático: conferência da nota com o ateste (v0.12.0)
@@ -149,7 +149,7 @@ F: na janela do T79, clique em "Incluir no processo".
 E: aparecem na árvore o Sicaf com o PDF, a "Consulta Simples Nacional NOME DA EMPRESA" com o PDF (dá para procurar o CNPJ com Ctrl+F) e o Anexo em branco de cada nota; o botão da barra some.
 
 ### T81 – CNPJ selecionado (v0.18.0)
-F: na CGOC, selecione um CNPJ num documento do SEI. Depois, em outra unidade com "Sempre ligada", faça o mesmo.
+F: na CGOC, selecione um CNPJ num documento do SEI. Depois, em outra unidade com só o SICAF marcado, faça o mesmo.
 E: na CGOC aparece "Incluir documentos" (janela com as caixas dos documentos marcados nas configurações); na outra unidade aparece "Incluir SICAF" e a busca começa direto.
 
 ### T84 – PDFs buscados na hora e cópia opcional (v0.18.2)
@@ -321,9 +321,9 @@ F: Nas configurações > Documentos do SEI, desmarque "Data do documento" e abra
 E: Nenhum aviso de data; ao marcar de novo, o aviso volta.
 
 ## SICAF: outras unidades e janela das notas (v0.26.10)
-### T158 – Outras unidades: só "Incluir SICAF" (v0.26.10)
-F: Nas configurações da extensão, em "SICAF e Simples Nacional", marque "Sempre ligada". No SEI, entre numa unidade que não é a CGOC, abra qualquer documento e selecione com o mouse um CNPJ.
-E: Aparece só o botão "Incluir SICAF" (sem "Incluir Simples Nacional"). As três opções das configurações explicam para quem cada uma serve.
+### T158 – SICAF nas configurações: Automática e Desligada (v0.26.10, mudou na v0.55.0)
+F: Nas configurações da extensão, veja as opções de "SICAF e Simples Nacional". No SEI, entre numa unidade que não é a CGOC e veja a barra de botões.
+E: Só "Automática" e "Desligada", cada uma explica para quem serve. A barra não tem o botão "Incluir SICAF" (a janela abre pelo menu do CNPJ).
 ### T159 – Desligada (v0.26.10)
 F: Nas configurações da extensão, em "SICAF e Simples Nacional", marque "Desligada". No SEI, na CGOC, abra um processo com nota fiscal sem SICAF e selecione um CNPJ num documento.
 E: Nenhum botão do SICAF aparece: nem o aviso das notas, nem o "Incluir SICAF" no alto, nem botão ao selecionar o CNPJ.
@@ -743,8 +743,8 @@ E: Ao marcar, o navegador pede o acesso ao Contratos.gov.br e a opção "Instrum
 F: Com SICAF, Simples e Consulta TCU marcados nas configurações, abra um ateste que está antes da última Folha de Encaminhamento, selecione o CNPJ da empresa e clique em "Incluir documentos". Desmarque "Consulta TCU" e clique em "Incluir".
 E: A janela mostra o CNPJ e uma caixa para cada documento, todas marcadas. Depois da busca, Sicaf e Consulta do Simples entram no fim do processo; a Consulta TCU não. Abrindo a janela de novo, as três caixas voltam marcadas.
 ### T345 – Mesma janela no botão da barra e no menu do PDF (v0.40.0)
-F: Com "Sempre ligada", clique em "Incluir SICAF" na barra da extensão. Depois, num PDF aberto no navegador, selecione um CNPJ, clique com o botão direito e escolha "Incluir documentos deste CNPJ".
-E: As duas abrem a janela com o campo do CNPJ e as caixas dos documentos marcados nas configurações (só o campo, se houver um só documento).
+F: Num documento do SEI, abra o menu do botão direito sem CNPJ selecionado e escolha incluir documentos do CNPJ. Depois, num PDF aberto no navegador, selecione um CNPJ, clique com o botão direito e escolha "Incluir documentos deste CNPJ".
+E: As duas formas abrem a janela com o campo do CNPJ e as caixas dos documentos marcados nas configurações (só o campo, se houver um só documento).
 ### T346 – Instrumento de Cobrança pelo CNPJ do ateste antigo (v0.40.0) (Crítico)
 F: Com "Instrumento de Cobrança" marcado em "Ao selecionar um CNPJ no SEI, mostrar" e o contrato salvo, abra o processo 23236.023830/2025-11, abra o ateste da Fatura (antes da última Folha), selecione o CNPJ e clique em "Incluir documentos". Deixe marcados só "Instrumento de Cobrança" e a nota, clique em "Incluir"; na janela final, clique em "Incluir no processo" e depois em "Sim, incluir".
 E: A janela lista a nota do ateste ("Nota 3626 (3384844) – vai para o Anexo vazio …"), marcada. A extensão busca o Instrumento no Contratos.gov.br; a janela final pergunta "Colocar o PDF no Anexo Instrumento de Cobrança … (nº SEI)?" e só depois do "Sim, incluir" o PDF entra nesse Anexo vazio (mesmo antes da Folha), sem criar outro.
@@ -837,9 +837,9 @@ E: A janela "Instrumento de Cobrança salvo" diz "vai para o Anexo vazio Anexo I
 F: Num processo, clique no ícone de um documento externo com data antiga, na árvore, e escolha "Duplicar documento".
 E: O documento novo aparece na árvore com o mesmo tipo e nome, mas com a data de hoje (confira em "Consultar/Alterar Documento Externo").
 
-### T368 – Aviso das notas sem SICAF com "Sempre ligada" na CGOC (v0.41.1)
-F: Nas configurações, em "SICAF e Simples Nacional", marque "Sempre ligada". No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
-E: No alto da página aparecem os dois botões: o aviso das notas (por exemplo "1 empresa sem SICAF ou Simples (2 notas) – Buscar") e o "Incluir SICAF". Em outra unidade, só o "Incluir SICAF".
+### T368 – Aviso das notas sem SICAF na CGOC (v0.41.1, mudou na v0.55.0)
+F: No SEI, na unidade da CGOC, abra o processo 23236.010366/2024-12 e aperte F5.
+E: No alto da página aparece o aviso das notas (por exemplo "1 empresa sem SICAF ou Simples (2 notas) – Buscar") e nenhum botão "Incluir SICAF". Em outra unidade, nenhum dos dois.
 
 ### T369 – Aviso de valor diferente mostra os dois valores (v0.41.1)
 F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar") e veja o cartão da nota 965.
@@ -1606,3 +1606,50 @@ E: O texto copiado mostra, em ordem: a lista de contratos (UASG e unidade confer
 ### T577 – Configurações abertas não desfazem o que o SEI gravou (v0.54.6)
 F: Abra as Configurações da extensão e deixe a página aberta. No editor de um documento do SEI, desligue "Todos os estilos em todos os documentos" nas Configurações, e então, no editor, clique em "Ligar de novo os estilos com ★". Volte à página de Configurações (sem recarregar) e mude qualquer outra opção, por exemplo uma caixa de "Conferir o documento".
 E: Recarregue as Configurações: "Todos os estilos em todos os documentos" continua ligada (a mudança de outra opção não a desligou).
+
+## Consulta de habilitação da empresa (v0.55.0)
+> Instale a versão nova e entre no SEI com a unidade CCL (Licitação). Em Configurações > Licitação, clique em "Permitir acesso para a consulta de habilitação". Entre no SICAF (Gov.br) quando a extensão pedir.
+
+### T579 – Configurações: "Sempre ligada" do SICAF saiu e a consulta de habilitação aparece (v0.55.0)
+F: Abra as Configurações. Em "SICAF e Simples" veja as opções. Em "Licitação", veja o cartão "Consultar habilitação" (opção, pasta, aviso do CPF e botão de permissão).
+E: "SICAF e Simples" só tem "Automática" e "Desligada". O cartão "Consultar habilitação" tem "Automática", "Sempre ligada", "Desligada", o campo "Pasta dentro de Downloads" (padrão "Habilitação") e o aviso do CPF. Quem tinha "Sempre ligada" no SICAF ficou com "Automática" no SICAF e "Sempre ligada" na consulta de habilitação.
+
+### T580 – Botão "Consultar habilitação" e a janela (v0.55.0)
+F: No SEI, na unidade CCL, veja a barra de botões. Clique em "Consultar habilitação". Digite um CNPJ errado e clique em "Consultar". Depois apague tudo e clique em "Consultar" com o CNPJ certo e nenhuma caixa marcada.
+E: O botão aparece. A janela tem o campo CNPJ e uma linha por consulta, tudo marcado, menos "Consulta do Simples Nacional". "Salvar no computador" vem marcado e "Incluir no processo" só aparece com processo aberto e vem desmarcado. CNPJ errado mostra "CNPJ inválido." e sem caixa marcada mostra "Marque ao menos uma consulta."
+
+### T581 – SICAF: os 4 relatórios, Nível I e CPF do responsável legal (v0.55.0)
+F: Abra a janela, digite o CNPJ de uma empresa cadastrada no SICAF, deixe tudo marcado e clique em "Consultar". Entre no Gov.br se a extensão pedir. Espere a aba do SICAF fechar.
+E: As quatro linhas do SICAF e a linha "CGU (CPF…)" ficam "Pronto" ou "Salvo". Na pasta Downloads/Habilitação/<8 primeiros números do CNPJ> <nome da empresa> estão os 4 PDFs do SICAF e "SICAF - Nível I.pdf". Com mais de um responsável legal, a CGU é consultada uma vez por CPF (teste com uma empresa de dois sócios, se tiver).
+
+### T582 – TCU e Simples Nacional na mesma janela (v0.55.0)
+F: Consulte uma empresa com a caixa do Simples Nacional marcada.
+E: "TCU (CNPJ)" e "Consulta do Simples Nacional" ficam "Pronto" ou "Salvo", com os arquivos "TCU - CNPJ.pdf" e "Simples Nacional.pdf" na pasta da empresa. Se o TCU disser que o CNJ está fora do ar, aparece o aviso amarelo com o link do CNJ.
+
+### T583 – CGU por CNPJ e por CPF, com o desafio (captcha) (v0.55.0)
+F: Consulte uma empresa. Quando a aba da CGU abrir, resolva o desafio (captcha). Repita para o CPF quando a próxima aba abrir.
+E: A extensão marca "Ente Privado", digita o número e clica em "Consultar" sozinha. Depois do desafio, o PDF é pego sem abrir download extra. Ficam "CGU - CNPJ.pdf" e "CGU - CPF <número>.pdf". Se o desafio não for resolvido em 5 minutos, a linha mostra o motivo e a consulta segue para a próxima.
+
+### T584 – Portal da Transparência quando a CGU mostra sanção (v0.55.0)
+F: Consulte uma empresa que tenha sanção no CEIS ou no CNEP (a CGU mostra "Link para a sanção").
+E: Aparece a linha "Portal da Transparência – sanções" e o arquivo "Portal - Sanções CNPJ.pdf" (ou "CPF …"), com o endereço e a hora da consulta no alto de cada folha, as sanções legíveis e o texto selecionável. Empresa sem sanção não abre o Portal.
+
+### T585 – Receita: comprovante com o CNPJ já digitado (v0.55.0)
+F: Consulte uma empresa. Na aba da Receita, confira o CNPJ no campo, resolva o desafio (captcha) e clique em "Consultar".
+E: O CNPJ já vem digitado. Ao aparecer o comprovante, a aba fecha e fica "Receita - Comprovante de Inscrição.pdf" legível (nome, porte, situação cadastral, endereço), com o endereço e a hora no alto. O porte (ME/EPP) você confere no arquivo.
+
+### T586 – Salvar, arquivo repetido e pasta da empresa (v0.55.0)
+F: Consulte a mesma empresa duas vezes seguidas, com "Salvar no computador" marcado. Na segunda vez, escolha "Substituir"; numa terceira, "Manter os dois".
+E: Todos os arquivos ficam na mesma pasta "Habilitação/<8 primeiros números> <nome>". Na segunda vez a janela lista os arquivos que já existem e pergunta "Substituir" ou "Manter os dois"; "Substituir" deixa um arquivo só, "Manter os dois" cria "(1)". Sem "Salvar no computador" nada vai para Downloads.
+
+### T587 – Falhas, "Tentar de novo" e fechar no meio (v0.55.0)
+F: Consulte uma empresa e feche a aba da CGU sem resolver o desafio. Quando a lista terminar, clique em "Tentar de novo". Numa outra consulta, feche a janela da extensão (×) no meio.
+E: A linha da CGU mostra o motivo e as outras seguem. "Tentar de novo" refaz só a linha que falhou. Fechar a janela no meio para a consulta, fecha as abas que a extensão abriu e não salva nada.
+
+### T588 – Incluir no processo (Crítico) (v0.55.0)
+F: Abra um processo da sua unidade, abra a janela, marque "Incluir no processo" e consulte uma empresa. Na lista final, desmarque um arquivo e clique em "Incluir no processo".
+E: Nada entra no SEI antes do clique. Depois do clique, os arquivos marcados entram no processo (SICAF como "Sicaf", os outros como "Consulta"), com o nome da empresa na árvore; o desmarcado não entra.
+
+### T589 – Página do pregão no Compras.gov.br (v0.55.0)
+F: Na página de um item de pregão em andamento no Compras.gov.br, selecione com o mouse o CNPJ de um fornecedor.
+E: Aparece o botão "Consultar habilitação" ao lado da seleção; ao clicar, abre a janela com o CNPJ e o nome da empresa já preenchidos e sem a caixa "Incluir no processo". Com a opção "Desligada" o botão não aparece.
