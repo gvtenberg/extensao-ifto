@@ -86,3 +86,25 @@ test('planoDosCartoes: número igual com outro título também ganha cartão; fe
   assert.deepEqual(criar.map(c => [c.item.numero, c.numeroRepetido]), [['T11', true], ['T12', false]])
   assert.deepEqual(fechar.map(c => c.title), ['T11 – Outro teste do dono (v1)', 'T09 – Saiu (v1)'])
 })
+
+// v0.55.0: o cartão do GitHub é ligado ao teste por número e título. Mudar o título de um número que já está no master
+// cria um cartão novo com o mesmo número e deixa a Action "Cartões de teste" vermelha (T158 e T368 na v0.55.0).
+// Para mudar o texto de um teste antigo, mexa só no F:/E: (ou ponha a mudança no começo do F:), nunca no título.
+test('TESTES-PENDENTES.md: título de um número que já está no master não muda', t => {
+  const { execFileSync } = require('node:child_process')
+  let historico
+  try {
+    // Todos os títulos que cada número já teve no master (voltar a um título antigo é permitido: é o conserto).
+    historico = execFileSync('git', ['log', 'origin/master', '-n', '400', '-p', '-G', '^### ', '--format=', '--', 'TESTES-PENDENTES.md'], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
+  } catch { return t.skip('sem origin/master') }
+  const jaTeve = new Map()
+  // Os títulos de agora e os de antes (o log só mostra os que mudaram em algum commit).
+  historico += '\n' + execFileSync('git', ['show', 'origin/master:TESTES-PENDENTES.md'], { encoding: 'utf8', maxBuffer: 1 << 28 }).replace(/^### /gm, '+### ')
+  for (const linha of historico.split('\n')) {
+    const achado = /^[-+ ]### ((?:T|P)\d+) – (.*)$/.exec(linha)
+    if (achado) jaTeve.set(achado[1], (jaTeve.get(achado[1]) || new Set()).add(achado[2]))
+  }
+  const meu = lerTestes(fs.readFileSync(path.join(__dirname, '..', 'TESTES-PENDENTES.md'), 'utf8'))
+  const mudados = meu.filter(i => jaTeve.has(i.numero) && !jaTeve.get(i.numero).has(i.titulo)).map(i => i.numero)
+  assert.deepEqual(mudados, [], `${mudados.join(', ')}: título novo para um número que já está no master (cria cartão repetido). Volte o título e conte a mudança no F:`)
+})
