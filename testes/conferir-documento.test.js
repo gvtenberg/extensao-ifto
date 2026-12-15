@@ -248,10 +248,12 @@ test('v0.35.2: corrigir o cabeçalho deixa Campus em itálico', () => {
 test('v0.35.2: cargo da diretora-geral, só na PAL/REI/IFTO', () => {
   const s = html => [{ nome: 'a', html }]
   const DG = 'PAL/REI/IFTO'
-  const nome = 'NOEMI BARRETO&nbsp;SALES ZUKOWSKI'
+  const CARGOS = [{ unidade: DG, nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }]
+  const conferir = (secoes, sigla) => c.conferirCargo(secoes, sigla, CARGOS)
+  const nome = 'MARIA EXEMPLO&nbsp;SOUZA'
   const certo = `<p>${nome}<br>Diretora-Geral do <i>Campus</i> Palmas</p>`
-  assert.equal(c.conferirCargo(s(certo), DG).certo, true)
-  assert.equal(c.conferirCargo(s(certo.replace('<br>', '</p><p>')), DG).certo, true)
+  assert.equal(conferir(s(certo), DG).certo, true)
+  assert.equal(conferir(s(certo.replace('<br>', '</p><p>')), DG).certo, true)
   const casos = [
     `<p>${nome}<br>Diretora-Geral <i>Pro Tempore</i></p>`,
     `<p>${nome}</p><p>Diretora-geral</p><p>&nbsp;</p>`,
@@ -262,20 +264,20 @@ test('v0.35.2: cargo da diretora-geral, só na PAL/REI/IFTO', () => {
     `<p>${nome}</p><p>Outra frase.</p>`
   ]
   for (const html of casos.filter(caso => !caso.includes('<em>'))) {
-    const errado = c.conferirCargo(s(html), DG)
+    const errado = conferir(s(html), DG)
     assert.equal(errado.certo, false, html)
     const novo = c.corrigirCargo(html, errado)
-    assert.equal(c.conferirCargo(s(novo), DG).certo, true, novo)
+    assert.equal(conferir(s(novo), DG).certo, true, novo)
     assert.equal(c.conferirItalico(s(novo)).certo, true, novo)
   }
-  assert.equal(c.corrigirCargo(casos[0], c.conferirCargo(s(casos[0]), DG)), certo)
-  assert.ok(c.corrigirCargo(casos[6], c.conferirCargo(s(casos[6]), DG)).endsWith('<p>Outra frase.</p>'))
+  assert.equal(c.corrigirCargo(casos[0], conferir(s(casos[0]), DG)), certo)
+  assert.ok(c.corrigirCargo(casos[6], conferir(s(casos[6]), DG)).endsWith('<p>Outra frase.</p>'))
   // Outra unidade, sem o nome ou nome no meio de uma frase: nada a conferir.
-  assert.equal(c.conferirCargo(s(casos[0]), 'CGOC/PAL/REI/IFTO'), null)
-  assert.equal(c.conferirCargo(s('<p>Outra Pessoa<br>Diretora-Geral</p>'), DG), null)
-  assert.equal(c.conferirCargo(s('<p>A Noemi Barreto Sales Zukowski, Diretora-Geral Pro Tempore</p>'), DG), null)
+  assert.equal(conferir(s(casos[0]), 'CGOC/PAL/REI/IFTO'), null)
+  assert.equal(conferir(s('<p>Outra Pessoa<br>Diretora-Geral</p>'), DG), null)
+  assert.equal(conferir(s('<p>A Maria Exemplo Souza, Diretora-Geral Pro Tempore</p>'), DG), null)
   // Antes de assinar: o cargo pergunta, o itálico não; assinado não confere.
-  const opcoes = { conferirCargo: true, conferirItalico: true }
+  const opcoes = { conferirCargo: true, conferirItalico: true, cargosPorUnidade: CARGOS }
   assert.equal(c.problemasParaAssinar(casos[0] + '<p>Campus</p>', opcoes, new Date(), DG).length, 1)
   assert.deepEqual(c.problemasParaAssinar(certo + '<p>Campus</p>', opcoes, new Date(), DG), [])
   assert.deepEqual(c.problemasParaAssinar(casos[0] + '<p>assinado eletronicamente por X</p>', opcoes, new Date(), DG), [])

@@ -1,4 +1,4 @@
-# Pacote do Chrome e do Edge (GitHub Actions), só no fork dcarvalho89/extensao-ifto (16/11/2026).
+# Pacote do Chrome e do Edge (GitHub Actions), só em forks (16/11/2026).
 # Não precisa de chave nenhuma (o Chrome e o Edge carregam o pacote sem assinatura, no Modo do desenvolvedor).
 # A cada envio (push) de qualquer branch: testes, conferência e o pacote, guardado como "artefato" da execução
 # (aba Actions > a execução > Artifacts; quem baixa precisa estar logado no GitHub; fica 30 dias).
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   pacote:
     # Só no fork: no repositório original o pacote já sai junto com a assinatura (assinar.yml).
-    if: github.repository == 'dcarvalho89/extensao-ifto'
+    if: github.event.repository.fork
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

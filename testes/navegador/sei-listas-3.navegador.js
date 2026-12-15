@@ -243,9 +243,9 @@ test('T310, T320, T402, T412, T449, T453 – Configurações: textos do SICAF, p
     const pagina = await abrirPaginaDaExtensao(r, 'configuracoes/index.html')
     const sicaf = await pagina.$eval('#sicaf', e => e.innerText)
     assert.ok(sicaf.includes('Selecionar automaticamente o certificado SerproID no login do Gov.br'), 'texto do Gov.br: ' + sicaf.slice(0, 300))
-    // T320: a linha da direção-geral já vem escrita.
+    // T320: a lista de pessoas e cargos aparece escrita como foi gravada (v0.55.1: não vem mais preenchida).
     const cargos = await pagina.$eval('[data-config="cargosPorUnidade"]', e => e.value)
-    assert.match(cargos, /^PAL\/REI\/IFTO = Noemi Barreto Sales Zukowski = Diretora-Geral do Campus Palmas$/m)
+    assert.match(cargos, /^PAL\/REI\/IFTO = Maria Exemplo Souza = Diretora-Geral do Campus Palmas$/m)
     // T402/T449: o menu não tem "Cópia das configurações"; o quadro fica em Geral, antes de "Dados da extensão".
     const menu = await pagina.$$eval('nav a', as => as.map(a => a.textContent.trim()))
     assert.ok(!menu.some(m => /Cópia/.test(m)), 'menu: ' + menu.join(', '))

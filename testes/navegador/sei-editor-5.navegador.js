@@ -362,7 +362,7 @@ test('T245 – cargo da diretora-geral: aviso e botão com "Campus" em itálico,
   await desfazer(pagina)
   assert.equal(semTags((await secoes(pagina))[parte]).includes('Diretora-geral'), true, 'Ctrl+Z não devolveu o cargo antigo')
   await pagina.close()
-  const outra = await abrirEditor(r, DESPACHO, { unidade: 'DGP/REI/IFTO', trocar: comCorpo('', '<p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p>') })
+  const outra = await abrirEditor(r, DESPACHO, { unidade: 'DGP/REI/IFTO', trocar: comCorpo('', '<p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p>') })
   await outra.waitForTimeout(3000)
   assert.ok(!(await avisos(outra)).some(x => x.nome === 'conferir-cargo'), 'aviso do cargo em outra unidade')
   await outra.close()

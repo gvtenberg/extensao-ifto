@@ -54,7 +54,7 @@
     const n = soDigitos(texto)
     return n.length === 11 ? `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6, 9)}-${n.slice(9)}` : String(texto || '')
   }
-  // D15: o CPF inteiro nunca vai para o console: "068.***.***-40".
+  // D15: o CPF inteiro nunca vai para o console: "123.***.***-45".
   const cpfParaConsole = texto => { const n = soDigitos(texto); return n.length === 11 ? `${n.slice(0, 3)}.***.***-${n.slice(9)}` : '(CPF inválido)' }
 
   // D9: CPF de cada "Responsável Legal" da página do Nível I (não o "Responsável pelo Cadastro"). Texto da página inteira.

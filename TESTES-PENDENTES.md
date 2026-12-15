@@ -504,10 +504,10 @@ E: Desligada ou em outra unidade, o botão e as opções do menu somem; ligada d
 
 ## Cargo da diretora-geral e Campus em itálico (v0.35.2)
 ### T245 – Cargo da diretora-geral no editor (v0.35.2)
-F: Na unidade PAL/REI/IFTO, num documento de teste não assinado com "Diretora-Geral Pro Tempore" abaixo do nome da diretora-geral, abra o documento e depois o editor; clique em "Corrigir para…". Repita só com "Diretora-Geral" e sem cargo abaixo do nome.
+F: Primeiro escreva a pessoa e o cargo em "Pessoas e cargos" (configurações). Na unidade PAL/REI/IFTO, num documento de teste não assinado com "Diretora-Geral Pro Tempore" abaixo do nome da diretora-geral, abra o documento e depois o editor; clique em "Corrigir para…". Repita só com "Diretora-Geral" e sem cargo abaixo do nome.
 E: O aviso aparece na página do documento e no editor; o botão deixa "Diretora-Geral do Campus Palmas", com só Campus em itálico. Nada é salvo sem clicar em Salvar. Em outra unidade, o aviso do cargo não aparece.
 ### T246 – Cargo da diretora-geral antes de assinar (v0.35.2)
-F: Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor, na lista de assinaturas e no Bloco de assinatura; responda "Não, corrigir antes".
+F: Primeiro escreva a pessoa e o cargo em "Pessoas e cargos" (configurações). Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor, na lista de assinaturas e no Bloco de assinatura; responda "Não, corrigir antes".
 E: Aparece "Assinar mesmo assim?" com o cargo errado. Só a falta de itálico em outras partes do texto não pergunta.
 ## Espaço, linhas em branco e padrão da unidade (v0.35.3)
 ### T249 – Espaço antes da data na Solicitação de nota de empenho (v0.35.3)
@@ -660,7 +660,7 @@ F: No editor de um Edital, ponha o cursor num parágrafo com um estilo do fim da
 E: A lista abre já rolada até esse estilo, com ele marcado.
 ### T320 – Pessoas e cargos por unidade nas configurações (v0.38.0)
 F: Abra as configurações › Documentos do SEI e veja "Pessoas e cargos". Acrescente uma linha com a sua unidade, o seu nome e um cargo (por exemplo, "CGOC/GAC/DAP/PAL/REI/IFTO = Seu Nome = Coordenador de Gestão Orçamentária do Campus Palmas"). Num documento de teste dessa unidade, ponha o seu nome sozinho numa linha e outro cargo embaixo.
-E: A linha da direção-geral já vem escrita. O documento mostra o aviso do cargo e, no editor, o botão "Corrigir para …" põe o cargo certo, com "Campus" em itálico. Não salve.
+E: A lista começa vazia e aceita a linha. O documento mostra o aviso do cargo e, no editor, o botão "Corrigir para …" põe o cargo certo, com "Campus" em itálico. Não salve.
 ### T321 – Caixas do que incluir na janela das notas (v0.38.0)
 F: Num processo de pagamento com notas sem SICAF, clique no botão das notas na barra.
 E: No alto da janela aparecem 4 caixas: SICAF, Simples Nacional e Instrumento de Cobrança marcadas; Consulta consolidada do TCU desmarcada. Ao desmarcar SICAF e Simples, o botão muda para "Incluir … de N empresas (M notas)"; sem nenhuma caixa marcada, o botão fica cinza.

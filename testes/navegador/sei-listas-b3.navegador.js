@@ -179,7 +179,7 @@ test('T156 – Lista de assinaturas com documento de data errada: "Este document
 // O documento é uma página mínima escrita na pasta de teste e apagada no fim.
 test('T246 – Lista de assinaturas na PAL/REI/IFTO com o cargo da diretora-geral errado: "Assinar e próximo" pergunta "Assinar mesmo assim?" com o cargo; "Não, corrigir antes" não assina', { skip: faltam(DESPACHO) }, async () => {
   const copia = 'paginas-sei/cargo-errado-t246.html'
-  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
   const r = await abrirNavegador()
   try {
     await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
@@ -207,7 +207,7 @@ test('T246 – Lista de assinaturas na PAL/REI/IFTO com o cargo da diretora-gera
 // T246, botão "Assinar Documento" da árvore (processo aberto, sem a lista) com o cargo errado.
 test('T246 – Árvore na PAL/REI/IFTO com o cargo da diretora-geral errado: "Assinar Documento" pergunta "Assinar mesmo assim?" com o cargo; "Não, corrigir antes" não assina', { skip: faltam(DESPACHO) }, async () => {
   const copia = 'paginas-sei/cargo-errado-arvore-t246.html'
-  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
   const r = await abrirNavegador()
   try {
     await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
@@ -231,7 +231,7 @@ test('T246 – Árvore na PAL/REI/IFTO com o cargo da diretora-geral errado: "As
 // T246, Bloco de assinatura (mesma tela do T156) na PAL/REI/IFTO com o cargo errado.
 test('T246 – Bloco de assinatura na PAL/REI/IFTO com o cargo da diretora-geral errado: a pergunta cita o cargo; "Não, corrigir antes" não assina', { skip: faltam(BLOCOS, DOCS_BLOCO) }, async () => {
   const copia = 'paginas-sei/cargo-errado-bloco-t246.html'
-  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
   const r = await abrirNavegador()
   try {
     await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)

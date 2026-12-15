@@ -260,7 +260,7 @@ function solicitacao (semLinhas) {
   posicoes = {}
   const vazia = () => semLinhas ? [] : [bloco(2, 'Nome', 'IFTO_Assinatura', '', { altura: 1.6 })]
   return [
-    bloco(0, 'Corpo', 'Texto_Justificado', 'Ordenador de Despesas: NOEMI'),
+    bloco(0, 'Corpo', 'Texto_Justificado', 'Ordenador de Despesas: MARIA'),
     bloco(1, 'Data', 'IFTO_Alin_direita_sem_espaço', 'Palmas, 24 de novembro de 2026.'),
     ...vazia(),
     bloco(2, 'Nome', 'IFTO_Assinatura', 'SILBERTO', { acima: -8 }),

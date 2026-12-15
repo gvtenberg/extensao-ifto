@@ -20,7 +20,7 @@ Project rules: `AGENTS.md` (they win over your personal rules in this project).
 
 Only if `git config user.name` is not `gvtenberg`, or when dealing with the colleague's pull request (18/11/2026).
 
-A colleague works in the fork `dcarvalho89/extensao-ifto` and sends pull requests to `gvtenberg/extensao-ifto`. If it is not you (`git config user.name` is not `gvtenberg`):
+Colleagues work in forks and send pull requests to `gvtenberg/extensao-ifto`. If it is not you (`git config user.name` is not `gvtenberg`):
 - **General rules:** your personal rules stay in your `~/.claude/`; where they differ, `AGENTS.md` wins in this project. A rule useful for everyone: write it as a suggestion in the pull request text.
 - **Before opening or updating a pull request** (and again if GitHub says "This branch has conflicts" or "out-of-date"):
   1. `git fetch https://github.com/gvtenberg/extensao-ifto.git master` and `git merge FETCH_HEAD`.
