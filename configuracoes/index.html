@@ -35,7 +35,10 @@
     /* v0.43.0 (spec quadro-unico-e-cores, etapa 6): título do cartão em h3 (página h1, grupo h2); subtítulo h4. */
     .cartao h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
     .cartao h4 { font-size: 16px; font-weight: 600; margin: 14px 0 2px; }
-    #gravado { position: fixed; right: 16px; bottom: 16px; }
+    #gravado { position: fixed; right: 16px; bottom: 52px; }
+    /* v0.55.1: barra de rodapé, à vista em todos os grupos. */
+    body { padding-bottom: 40px; }
+    .rodape { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px; text-align: center; font-size: 13px; color: var(--texto-2); background: var(--cartao); border-top: 1px solid var(--linha); }
     @media (max-width: 720px) {
       .pagina { grid-template-columns: 1fr; }
       nav { position: static; display: flex; flex-wrap: wrap; }
@@ -560,6 +563,7 @@
     </main>
   </div>
   <div class="aviso sucesso" id="gravado" hidden>Configuração gravada.</div>
+  <footer class="rodape" id="rodape"></footer>
   <script src="../comum/ajudas.js"></script>
   <script src="../comum/configuracoes.js"></script>
   <script src="../comum/conferir-documento.js"></script>

@@ -101,7 +101,8 @@ function comCorpo (rel, html) {
   const pagina = html ? '' : lerSalvo(rel)
   const ini = html ? 0 : pagina.indexOf('<div class="conteudo"><div>') + '<div class="conteudo"><div>'.length
   const fim = pagina.indexOf('<hr style="border:1px solid #c0c0c0;">Criado por')
-  const corpo = html || pagina.slice(ini, fim > 0 ? fim : undefined)
+  // v0.55.1: o documento salvo traz o nome de quem assina; troca pelo nome fictício das configurações do teste.
+  const corpo = html || pagina.slice(ini, fim > 0 ? fim : undefined).replace(/>[^<>]+(<\/span><\/p><p [^>]*>Diretora-geral)/gi, '>MARIA EXEMPLO SOUZA$1')
   return texto => texto.replace(/(window\.INFRA_EDITOR_CONFIG = )(\{[\s\S]*?\});<\/script>/, (tudo, a, json) => {
     const cfg = JSON.parse(json)
     const nomes = Object.keys(cfg.initialData)

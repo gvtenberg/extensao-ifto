@@ -1289,6 +1289,44 @@ E: Só o 1º documento abre à direita, sem a janela de conferência.
 F: Com a janela de conferência aberta, clique em "×" (e, em outra vez, aperte Esc ou abra outro processo).
 E: A janela fecha e nada é gravado no SEI; ao abrir outro processo ela não volta.
 
+## Correções da revisão (v0.55.1)
+
+### T590 – Fechar a janela para a inclusão no SEI (Crítico) (v0.55.1)
+F: Num processo de teste, arraste 4 PDFs para a árvore, clique em incluir e, depois do primeiro documento, feche a janela no ×.
+E: A inclusão para: no máximo mais um documento entra. Os outros não são criados.
+
+### T591 – Ordem Bancária com NF que já está no processo (Crítico) (v0.55.1)
+F: Num processo que já tem a Ordem Bancária de uma NF, envie outra OB com a mesma NF e marque "Concluir" no "Incluir todas".
+E: A OB nova não entra sozinha, a janela diz para conferir e oferece "Incluir mesmo assim", e o processo não é concluído.
+
+### T592 – "Reabrir e incluir" cancelado (v0.55.1)
+F: Numa OB de processo concluído, clique em "Reabrir e incluir" e responda "Cancelar" à pergunta.
+E: Os botões da janela voltam a funcionar.
+
+### T593 – Ciência cancelada não marca o item (v0.55.1)
+F: Na lista de assinaturas, clique em "Dar ciência e próximo", cancele a pergunta do SEI e clique em outro documento da árvore.
+E: O item não fica marcado como feito.
+
+### T594 – "Assinar e próximo" continua assinando (Crítico) (v0.55.1)
+F: Na lista de assinaturas, com a senha salva no Firefox, use "Assinar e próximo" em 2 documentos.
+E: Os dois são assinados e a lista avança.
+
+### T595 – Consulta de habilitação para ao fechar o aviso ou recarregar (v0.55.1)
+F: Comece uma consulta. No site do SICAF, feche o aviso no ×. Comece outra e recarregue a página do SEI (F5).
+E: Nas duas vezes a consulta para e nenhuma aba nova abre depois. Uma nova consulta começa sem o aviso de "em andamento".
+
+### T596 – Unidade descentralizada continua sendo cadastrada (v0.55.1)
+F: No preenchimento de um Instrumento de Cobrança de contrato sem a unidade 158336 descentralizada, siga até a unidade ser cadastrada.
+E: A unidade é cadastrada como antes, sem a mensagem "página não permitida".
+
+### T597 – "Pessoas e cargos" começa vazio (v0.55.1)
+F: Abra as configurações, "Documentos do SEI", e escreva uma linha em "Pessoas e cargos" (unidade = nome = cargo).
+E: A lista não vem preenchida por ninguém (quem já tinha gravado continua com a sua) e a linha escrita é usada na conferência.
+
+### T598 – Rodapé das configurações (v0.55.1)
+F: Abra as configurações e passe por vários grupos do menu.
+E: A barra no rodapé mostra "Guntemberg Oliveira · CGOC IFTO Campus Palmas · v0.55.1 · 2026".
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

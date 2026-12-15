@@ -164,11 +164,11 @@ test('T437, T438, T440, T456, T458, T460, T486 – Ordens Bancárias: cada proce
     await esperarJanela(pagina, /Começar \(3\)/, 30000)
     await clicarNaJanela(pagina, 'Começar (3)')
     // T437/T440: o processo abre pela pesquisa rápida; a NF 1299 já tem Ordem Bancária com arquivo.
-    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 3.*(Vou|Não há|não está|já está no processo)/, 30000)
+    let { janela, janelas } = await esperarJanela(pagina, /OB 1 de 3.*(Vou|Não há|não está|já está no processo|Já há uma Ordem Bancária)/, 30000)
     assert.ok(janela, comConsola(r, janelas))
     assert.deepEqual(r.pesquisas, ['23236.019425/2022-48'], 'pesquisa rápida do processo')
     // v0.44.0 (D6): a OB já está no processo: sem pergunta; "Incluir mesmo assim"; não é a última do processo (sem "Concluir").
-    assert.match(janela.texto, /Esta OB já está no processo \(\d+\)\./)
+    assert.match(janela.texto, /Já há uma Ordem Bancária da NF 1299 no processo \(\d+\)\. Confira; se for outra OB/)
     assert.deepEqual(janela.botoes.map(b => b.texto), ['Anterior', 'Próximo'])
     await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Incluir mesmo assim').click())
     ;({ janela, janelas } = await esperarJanela(pagina, /OB 1 de 3.*(Vou|Não há)/, 10000))
@@ -243,6 +243,8 @@ test('T310, T320, T402, T412, T449, T453 – Configurações: textos do SICAF, p
     const pagina = await abrirPaginaDaExtensao(r, 'configuracoes/index.html')
     const sicaf = await pagina.$eval('#sicaf', e => e.innerText)
     assert.ok(sicaf.includes('Selecionar automaticamente o certificado SerproID no login do Gov.br'), 'texto do Gov.br: ' + sicaf.slice(0, 300))
+    // T598: rodapé com a versão do manifest.
+    assert.match(await pagina.$eval('#rodape', e => e.textContent), new RegExp('^Guntemberg Oliveira · CGOC IFTO Campus Palmas · v' + require('../../manifest.json').version.replace(/\./g, '\\.') + ' · 2026$'))
     // T320: a lista de pessoas e cargos aparece escrita como foi gravada (v0.55.1: não vem mais preenchida).
     const cargos = await pagina.$eval('[data-config="cargosPorUnidade"]', e => e.value)
     assert.match(cargos, /^PAL\/REI\/IFTO = Maria Exemplo Souza = Diretora-Geral do Campus Palmas$/m)
