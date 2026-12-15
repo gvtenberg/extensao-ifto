@@ -20,7 +20,8 @@
   let pdf = ''
   window.addEventListener('message', evento => {
     if (evento.source !== window || !evento.data || evento.data.origem !== 'extensao-ifto-captura-pdf' || pdf) return
-    pdf = evento.data.base64 || ''
+    const recebido = String(evento.data.base64 || '')
+    if (recebido.startsWith('JVBERi')) pdf = recebido // só o que começa como PDF
   })
 
   const fim = Date.now() + (pedido.esperaMs || 300000)
@@ -33,6 +34,9 @@
       clicouRelatorio = true
       dizer('Extensão IFTO: resultado da CGU recebido. Pegando o PDF…')
       const nome = nomeConsultado()
+      // v0.55.1: o resultado tem de ser do documento pedido.
+      const lido = documentoConsultado()
+      if (lido && lido !== documento.replace(/\D/g, '')) return entregar({ erro: 'A CGU mostrou outro documento. Tente de novo.' })
       const links = [...document.querySelectorAll('.grupo-linha a[href]')].map(link => link.href)
       log('resultado na página; links de sanção:', links.length)
       botaoRelatorio.click()
@@ -41,7 +45,7 @@
       return entregar({ arquivo: pdf, nome, links })
     }
     const campo = document.getElementById('cpfCnpj')
-    if (campo && !digitou && !botaoRelatorio) { digitou = await preencher(campo); }
+    if (campo && !digitou && !botaoRelatorio) { digitou = true; await preencher(campo) } // uma vez só
     await esperar(500)
   }
   log.erro('passou do tempo de espera do resultado')
@@ -52,6 +56,13 @@
     const texto = (document.querySelector('.certidao-requerente') || {}).textContent || ''
     const achado = /Consultado:\s*(.*?)\s*CPF\/CNPJ/i.exec(texto.replace(/\s+/g, ' '))
     return achado ? achado[1].trim() : ''
+  }
+  // CNPJ (14) ou CPF (11) inteiro depois de "CPF/CNPJ:"; mascarado ou ausente = '' (não dá para conferir).
+  function documentoConsultado () {
+    const texto = (document.querySelector('.certidao-requerente') || {}).textContent || ''
+    const achado = /CPF\/CNPJ\s*:?\s*([\d./-]+)/i.exec(texto.replace(/\s+/g, ' '))
+    const numeros = achado ? achado[1].replace(/\D/g, '') : ''
+    return numeros.length === 11 || numeros.length === 14 ? numeros : ''
   }
   function escrever (campo, valor) {
     const escritor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
@@ -67,10 +78,10 @@
     await esperar(500)
     const adicionar = document.querySelector('button[title="Adicionar CPF/CNPJ"]')
     if (adicionar) { adicionar.click(); await esperar(500) }
-    const consultar = document.getElementById('consultar')
-    if (!consultar) { log.erro('botão Consultar não encontrado'); return false }
+    let consultar = document.getElementById('consultar')
+    for (let vez = 0; vez < 20 && !consultar; vez++) { await esperar(500); consultar = document.getElementById('consultar') }
+    if (!consultar) { log.erro('botão Consultar não encontrado'); return }
     log('documento digitado; clicando em Consultar')
     consultar.click()
-    return true
   }
 })()

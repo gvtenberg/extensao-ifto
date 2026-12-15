@@ -116,17 +116,21 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         alerta.hidden = !andamento.semResposta
         alerta.textContent = `O ${site} não responde há mais de ${regras.SEM_RESPOSTA_MS / 1000} segundos e pode estar fora do ar. Se você está entrando com o Gov.br, termine a entrada. Se não, clique em "Pular o ${site}" (o que faltar dele não será incluído) ou em "Cancelar".`
       }, 3000)
+      for (const endereco of enderecosDosPdfs.splice(0)) URL.revokeObjectURL(endereco)
       const resposta = await pedirAoFundo({
         tipo: 'sicafBuscar',
         cnpjs: grupos.filter(grupo => grupo.precisaSicaf).map(grupo => grupo.cnpj),
         cnpjsSimples: grupos.filter(grupo => grupo.precisaSimples).map(grupo => grupo.cnpj),
         pular
       })
-      if (!resposta || resposta.erro) pararComAviso('Não consegui abrir a busca' + (resposta && resposta.erro ? ': ' + resposta.erro : '. Tente de novo.'))
+      if (resposta && resposta.ocupado) pararComAviso('Há outra busca no SICAF em andamento. Termine e tente de novo.')
+      else if (!resposta || resposta.erro) pararComAviso('Não consegui abrir a busca' + (resposta && resposta.erro ? ': ' + resposta.erro : '. Tente de novo.'))
     }
 
     // PDFs que voltaram do SICAF: confere o CNPJ dentro do PDF e mostra cada fornecedor.
     async function aoChegarDoSicaf (resultados) {
+      // v0.55.1: resposta que chega depois do × não abre outra janela.
+      if (janelaDaBusca && janelaDaBusca.cancelada) { janelaDaBusca = null; pararVigia(); return }
       const pedido = pedidoAtual
       pedidoAtual = null
       log('resultados da busca recebidos:', resultados.length, 'CNPJ(s)')
@@ -184,9 +188,11 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       partes.inclusao.mostrarResultadoDoSicaf(fornecedores, pedido)
     }
 
+    const enderecosDosPdfs = [] // v0.55.1: soltos quando começa outra busca
     function linkDoPdf (bytes) {
       const link = criar('a', { textContent: 'Ver o PDF', target: '_blank', rel: 'noopener' })
       link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+      enderecosDosPdfs.push(link.href)
       return link
     }
 

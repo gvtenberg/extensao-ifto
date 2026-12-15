@@ -142,6 +142,8 @@
   // estado: 'espera' | 'andando' | 'salvo' | 'erro'. A janela mostra o texto de cada um.
   const TEXTO_DO_ESTADO = Object.freeze({ espera: 'Esperando', andando: 'Consultando…', salvo: 'Pronto', erro: 'Não feito' })
   const linhaNova = (id, rotulo) => ({ id, rotulo, estado: 'espera', motivo: '', arquivos: [] })
+  // v0.55.1: "Exibindo 1 a 10 de 25 registros" com 10 linhas lidas = há mais páginas.
+  const sancoesIncompletas = (info, linhas) => Math.max(0, ...(String(info || '').replace(/\./g, '').match(/\d+/g) || []).map(Number)) > linhas
   function resumo (linhas) {
     const conta = estado => (linhas || []).filter(linha => linha.estado === estado).length
     return { prontas: conta('salvo'), falhas: conta('erro'), total: (linhas || []).length }
@@ -154,7 +156,7 @@
     ORIGENS_HABILITACAO, ESPERA_CAPTCHA_MS, VERIFICACOES, TEXTO_DO_ESTADO,
     porId, idsMarcadosAoAbrir, emOrdem, precisaDeCpf, cpfValido, formatarCpf, cpfParaConsole, cpfsDoNivel1,
     pastaDaEmpresa, nomeDoArquivo, nomeDaEmpresa, conflitos, regexDaPasta,
-    tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumo, idsComFalha, validar
+    tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumo, sancoesIncompletas, idsComFalha, validar
   }
   if (ehNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { habilitacao: api })

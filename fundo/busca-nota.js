@@ -29,8 +29,16 @@ function terminarPortal (resultado) {
 async function abrirConferencia (chave, aba, via) {
   if (!await navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL })) return { semPermissao: true }
   if (conferenciaDoPortal) return { falhou: 'Já há uma conferência no Portal da NF-e em andamento.' }
+  if (!/^[0-9A-Z]{44,50}$/.test(String(chave))) return { falhou: 'A chave de acesso da nota não está completa.' }
+  conferenciaDoPortal = { reservada: true } // v0.55.1: dois pedidos juntos não abrem duas conferências
   const endereco = via === 'meudanfe' ? portalNfe.ENDERECO_MEUDANFE : ehNfse(chave) ? portalNfe.ENDERECO_NFSE + chave : portalNfe.ENDERECO_PORTAL
-  const nova = await navegador.tabs.create({ url: endereco, active: true })
+  let nova
+  try {
+    nova = await navegador.tabs.create({ url: endereco, active: true })
+  } catch (erro) {
+    conferenciaDoPortal = null
+    return { falhou: 'Não consegui abrir o site da nota.' }
+  }
   logPortal('aba do', via === 'meudanfe' ? 'meudanfe' : 'Portal', 'aberta para a chave de', String(chave).length, 'números')
   return new Promise(resolver => {
     conferenciaDoPortal = { chave, via, idAbaPortal: nova.id, idAbaOrigem: aba ? aba.id : null, resolver, relogio: setTimeout(() => terminarPortal({ falhou: 'O site da nota não respondeu em 2 minutos.' }), portalNfe.LIMITE_PORTAL_MS) }

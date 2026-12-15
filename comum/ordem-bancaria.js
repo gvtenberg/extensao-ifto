@@ -136,7 +136,8 @@
       avisos.push(`Não consegui conferir qual unidade criou o documento vazio ${numeroSei(item.doc)}; por segurança, ele não será usado.`)
     }
     if (daUnidade.length > 1) avisos.push(`Há ${daUnidade.length} documentos vazios desta OB; usei o primeiro (${numeroSei(daUnidade[0].doc)}).`)
-    const ja = comArquivo.length ? { jaNoProcesso: numeroSei(comArquivo[0]) || '?', docJaNoProcesso: comArquivo[0] } : { jaNoProcesso: '' }
+    // v0.55.1: porNf = achada só pela NF (o nome na árvore não tem o número da OB: pode ser outra OB).
+    const ja = comArquivo.length ? { jaNoProcesso: numeroSei(comArquivo[0]) || '?', docJaNoProcesso: comArquivo[0], porNf: Boolean(dados && dados.nf) } : { jaNoProcesso: '' }
     if (daUnidade.length) return { acao: 'anexar', doc: daUnidade[0].doc, avisos, ...ja }
     return { acao: 'criar', doc: null, avisos, ...ja }
   }
@@ -183,6 +184,11 @@
     const doProcesso = (paradas || []).filter(parada => parada.processo === processo)
     const faltam = doProcesso.filter(parada => !FEITA.includes(parada.estado))
     return { pode: doProcesso.some(parada => FEITA.includes(parada.estado)), faltam: faltam.map(parada => obCurta(parada.ob)) }
+  }
+  // v0.55.1: o "Incluir todas" só conclui sozinho sem OB em dúvida (mesma NF já no processo).
+  function podeConcluirSozinho (paradas, processo) {
+    const doProcesso = (paradas || []).filter(parada => parada.processo === processo || (parada.dados && parada.dados.processo === processo))
+    return doProcesso.some(parada => parada.estado === 'incluida') && !doProcesso.some(parada => parada.estado === 'jaNoProcesso' && parada.conferirNf)
   }
   // D2: "A OB 627 deste processo não foi incluída."
   function textoNaoIncluidas (faltam) {
@@ -234,7 +240,7 @@
     const motivo = ['erro', 'naoEnviada', 'jaNoProcesso'].includes(item.estado) ? item.resultado : ''
     return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
+  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, podeConcluirSozinho, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

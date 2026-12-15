@@ -181,6 +181,11 @@
     const dois = doisDigitos
     return `configuracoes-extensao-ifto-${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.json`
   }
+  // v0.55.1: escolhas aceitas num arquivo importado ("sempre" do SICAF é antiga e comPadroes a troca).
+  const TRES = ['automatica', 'sempre', 'desligada']
+  const ESCOLHAS = { externoNivel: ['publico', 'restrito'], externoFormato: ['nato', 'digitalizado'], incluirSicaf: TRES, listaAssinaturas: TRES, minutaEdital: TRES, conferirNotaSite: TRES, lerNotaImagem: TRES, conferirNotaAteste: TRES, ordensBancarias: TRES, consultarHabilitacao: TRES, comprasIfto: TRES }
+  const ehSimples = valor => ['string', 'number', 'boolean'].includes(typeof valor) || valor === null
+  const itemValido = item => Boolean(item) && typeof item === 'object' && !Array.isArray(item) && Object.values(item).every(valor => Array.isArray(valor) ? valor.every(ehSimples) : ehSimples(valor))
   // Lê o arquivo: só aceita o arquivo da extensão; cada opção só entra se for do mesmo tipo do padrão (sim/não,
   // texto ou lista); opções que não existem nesta versão são ignoradas. Erro com texto simples para a pessoa.
   function doArquivo (texto) {
@@ -191,12 +196,14 @@
     }
     const aceitas = {}
     const ignoradas = []
-    for (const [chave, valor] of Object.entries(lido.configuracoes)) {
+    const gravadas = { ...lido.configuracoes }
+    for (const [antigo, novo] of Object.entries(NOMES_ANTIGOS)) if (antigo in gravadas && !(novo in gravadas)) gravadas[novo] = gravadas[antigo]
+    for (const [chave, valor] of Object.entries(gravadas)) {
       if (!(chave in PADROES)) continue
       const padrao = PADROES[chave]
       const mesmoTipo = Array.isArray(padrao)
-        ? Array.isArray(valor) && valor.every(item => item && typeof item === 'object' && !Array.isArray(item))
-        : typeof valor === typeof padrao
+        ? Array.isArray(valor) && valor.every(itemValido)
+        : typeof valor === typeof padrao && (!ESCOLHAS[chave] || ESCOLHAS[chave].includes(valor))
       if (mesmoTipo) aceitas[chave] = valor
       else ignoradas.push(chave)
     }

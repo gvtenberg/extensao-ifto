@@ -65,7 +65,17 @@
     }
   }
 
+  // v0.55.1: erro em qualquer passo (também pelos botões de nota) aparece na janela.
   async function conferirNota (nota, salvos, resultado, aberta) {
+    try {
+      await conferirNotaEContrato(nota, salvos, resultado, aberta)
+    } catch (erro) {
+      log.erro('não consegui conferir a nota -', erro && erro.message)
+      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui conferir a nota. Atualize a página (F5) e tente de novo.' })])
+      aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
+    }
+  }
+  async function conferirNotaEContrato (nota, salvos, resultado, aberta) {
     const notas = ExtensaoIFTO.notasDoProcesso
     aberta.trocarConteudo([criar('p', { textContent: `Conferindo a nota ${nota.numeroIc || nota.numero || '?'} com o ateste…` })])
     aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
@@ -79,7 +89,7 @@
     }
     const cnpj = conferida.cnpj || nota.cnpj
     const doCnpj = regras.contratosDaNota(opcoes.contratosIc, resultado.lida.numero, cnpj)
-    const seguir = contrato => mostrarConferencia(conferida, cnpj, contrato, resultado, aberta)
+    const seguir = contrato => mostrarConferencia(conferida, cnpj, contrato, resultado, aberta).catch(erro => { log.erro('não consegui mostrar a conferência -', erro && erro.message); aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui conferir a nota. Atualize a página (F5) e tente de novo.' })]) })
     if (doCnpj.length === 1) { await seguir(doCnpj[0]); return }
     // D6: mais de um contrato possível: a pessoa escolhe.
     aberta.trocarConteudo([criar('p', { textContent: 'Este processo tem mais de um contrato salvo. Escolha o contrato da nota:' })])
@@ -90,7 +100,8 @@
     const notas = ExtensaoIFTO.notasDoProcesso
     const fornecedor = { cnpj, nome: nota.fornecedor || '', notas: [nota], jaTemSicaf: true, jaTemConsulta: true }
     // D12: procura no site (só a lista deste contrato) se a nota já tem Instrumento de Cobrança.
-    await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato], { cadastrar: false })
+    // v0.55.1: × na janela da busca para o fluxo todo.
+    if (await notas.buscarIcs([fornecedor], resultado.lida.numero, [contrato], { cadastrar: false }) === 'cancelado') { aberta.fechar(); return }
     // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
     let lido = null
     try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { log.erro('não consegui ler os dados da nota para o cadastro -', erro && erro.message) }

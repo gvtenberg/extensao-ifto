@@ -220,6 +220,7 @@
     const fragmento = documento.createDocumentFragment()
     for (const parte of partes) {
       if (typeof parte === 'string') { fragmento.append(parte); continue }
+      if (!/^https:\/\//.test(parte.endereco)) { fragmento.append(parte.texto); continue } // v0.55.1: só endereço https
       const link = documento.createElement('a')
       link.href = parte.endereco
       link.target = '_blank'

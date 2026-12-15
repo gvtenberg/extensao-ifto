@@ -29,7 +29,7 @@
     for (const certidao of json.certidoes) {
       const motivo = TEXTOS[certidao && certidao.situacao]
       if (!motivo) continue
-      avisos.push({ nivel: 'amarelo', texto: `Consulta do TCU: ${certidao.tipo || 'um dos cadastros'} com ${motivo}. Confira no PDF${certidao.linkConsultaManual ? ' ou consulte à mão' : ''}.`, link: certidao.linkConsultaManual || '' })
+      avisos.push({ nivel: 'amarelo', texto: `Consulta do TCU: ${certidao.tipo || 'um dos cadastros'} com ${motivo}. Confira no PDF${certidao.linkConsultaManual ? ' ou consulte à mão' : ''}.`, link: /^https:\/\//i.test(certidao.linkConsultaManual || '') ? certidao.linkConsultaManual : '' })
     }
     return { valido: true, cnpj: soDigitos(json.cnpj), razaoSocial: String(json.razaoSocial || '').trim(), avisos }
   }

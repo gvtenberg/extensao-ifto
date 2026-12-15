@@ -119,7 +119,7 @@
       return { ok: true, erro: '', secoes: Object.keys(usar).length, total: nomes.length }
     } catch (erro) {
       console.warn('Extensão IFTO: editor não aceitou a cópia:', erro.message)
-      return { ok: false, erro: 'O editor não aceitou a cópia. Atualize a página (F5) e tente de novo.' }
+      return { ok: false, perdido: true, erro: 'O editor não aceitou a cópia. Atualize a página (F5) e tente de novo.' }
     }
   }
 

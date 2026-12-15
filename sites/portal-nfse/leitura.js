@@ -10,7 +10,7 @@
   async function baixarDanfse () {
     try {
       const link = document.querySelector('a[href*="/ConsultaPublica/Download/DANFSe"]')
-      if (!link) { log('sem link do DANFSe na página'); return '' }
+      if (!link || new URL(link.href).origin !== location.origin) { log('sem link do DANFSe na página'); return '' }
       const resposta = await fetch(link.href, { credentials: 'include' })
       const bytes = new Uint8Array(await resposta.arrayBuffer())
       if (!resposta.ok || String.fromCharCode(...bytes.slice(0, 4)) !== '%PDF') { log.erro('o download do DANFSe não deu um PDF (resposta', resposta.status + ')'); return '' }

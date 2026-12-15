@@ -29,7 +29,8 @@
       versao: release.tag_name.replace(/^v/i, ''),
       link: xpi.browser_download_url,
       arquivo: xpi.name,
-      pagina: release.html_url || xpi.browser_download_url
+      // v0.55.1: só abre endereço https.
+      pagina: /^https:\/\//.test(release.html_url || '') ? release.html_url : ENDERECO_PAGINA_ULTIMA_VERSAO
     }
   }
 

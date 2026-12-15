@@ -9,16 +9,20 @@ async function salvarSeConfigurado (opcao, base64, nomeDoArquivo) {
 // v0.55.0 (spec consulta-habilitacao-licitacao, D6, D8): nomeDoArquivo pode levar pastas ("Habilitação/…/arquivo.pdf");
 // conflito = 'uniquify' (os dois ficam) ou 'overwrite' (substitui).
 async function salvarEmDownloads (base64, nomeDoArquivo, conflito = 'uniquify') {
+  // D15 (v0.55.1): o CPF que vai no nome do arquivo não aparece inteiro nas mensagens.
+  const nomeNoConsole = String(nomeDoArquivo).replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, cpf => globalThis.ExtensaoIFTO.habilitacao.cpfParaConsole(cpf))
   try {
     // Firefox (página de fundo): endereço "blob"; Chrome (service worker): endereço "data".
     const url = typeof URL.createObjectURL === 'function'
       ? URL.createObjectURL(new Blob([regras.deBase64(base64)], { type: 'application/pdf' }))
       : 'data:application/pdf;base64,' + base64
     await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: conflito })
-    logDownloads('PDF salvo em Downloads:', nomeDoArquivo)
+    logDownloads('PDF salvo em Downloads:', nomeNoConsole)
+    // v0.55.1: solta o endereço "blob" depois que o navegador já leu o arquivo.
+    if (url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(url), 60000)
     return true
   } catch (erro) {
-    logDownloads.erro('não consegui salvar', nomeDoArquivo, 'em Downloads:', erro && erro.message)
+    logDownloads.erro('não consegui salvar', nomeNoConsole, 'em Downloads:', erro && erro.message)
     return false
     // Sem salvar em Downloads, o PDF ainda vai para o SEI.
   }

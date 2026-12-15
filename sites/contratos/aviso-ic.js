@@ -10,7 +10,7 @@
   }
   const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança', topo: true, destaque: true })
   caixa.textContent = textos[dados.modo] || textos.login
-  if (dados.modo === 'naoAbriu' && dados.endereco) {
+  if (dados.modo === 'naoAbriu' && /^https:\/\//.test(dados.endereco || '')) {
     const link = document.createElement('a')
     link.href = dados.endereco
     link.textContent = dados.endereco

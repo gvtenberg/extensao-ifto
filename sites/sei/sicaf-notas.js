@@ -450,8 +450,9 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         // A pessoa escolheu outro empenho ou digitou o número SEI: confere de novo e redesenha a nota (desmarcar fica como estava).
         partes.push(irmas.empenho.bloco(nota.empenhoDados, () => { reconferir(nota); cartao.replaceWith(cartaoDaNota(nota, resultado, aoMarcar)); if (aoMarcar) aoMarcar() }, { compacto: true }))
       }
-      if (nota.cnpj && cnpjsComSicaf.has(nota.cnpj)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
-      if (nota.cnpj && raizesComConsulta.has(regras.raizDoCnpj(nota.cnpj))) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem a Consulta do Simples Nacional neste trecho do processo.' }))
+      const cnpjDaNota = nota.cnpjEscolhido || nota.cnpj // v0.55.1: o que a pessoa escolheu
+      if (cnpjDaNota && cnpjsComSicaf.has(cnpjDaNota)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
+      if (cnpjDaNota && raizesComConsulta.has(regras.raizDoCnpj(cnpjDaNota))) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem a Consulta do Simples Nacional neste trecho do processo.' }))
       cartao.append(...partes)
       return cartao
     }

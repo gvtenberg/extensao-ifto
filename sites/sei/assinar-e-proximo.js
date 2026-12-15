@@ -16,8 +16,10 @@
   if (Date.now() - pendente.desde > 60 * 1000) { log('o pedido da lista tem mais de 1 minuto; não clico em Assinar.'); return }
 
   // v0.54.6 (revisão de segurança): se a janela é de outro documento que o do pedido, não clica em Assinar.
-  const documentoDaJanela = new URL(location.href).searchParams.get('id_documento')
-  if (pendente.documento && documentoDaJanela && pendente.documento !== documentoDaJanela) {
+  // v0.55.1: sem id_documento no endereço, vale o campo da própria janela; assinatura de bloco não é deste pedido.
+  const campoDaJanela = id => (document.getElementById(id) || {}).value || ''
+  const documentoDaJanela = new URL(location.href).searchParams.get('id_documento') || campoDaJanela('hdnIdDocumentos')
+  if (campoDaJanela('hdnIdBlocos') || (pendente.documento && documentoDaJanela && pendente.documento !== documentoDaJanela)) {
     log.erro('a janela de assinatura é de outro documento que o do pedido; não clico em Assinar.')
     return
   }

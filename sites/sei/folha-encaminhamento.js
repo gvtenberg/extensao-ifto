@@ -108,7 +108,7 @@
     if (ultima) {
       modeloHtml = (await seiPedidos.pedir(ultima.link)).html
       folhaLida = regras.lerFolha(modeloHtml)
-      if (!folhaLida) throw new Error(`Não encontrei a tabela da Folha ${sicaf.numeroSei(ultima.rotulo) || ''} para usar de modelo. Escolha outra Folha.`)
+      if (!folhaLida) throw new Error(`Não encontrei a tabela da Folha ${sicaf.numeroSei(ultima.rotulo) || ''} para usar de modelo. Abra essa Folha e confira a tabela.`)
     }
     // A prévia (avisos da montagem) é refeita na janela quando a pessoa escolhe entre o PDF do empenho e o ateste (D9).
     const previa = prever({ modeloHtml, notas, tipoConsulta })
@@ -275,7 +275,13 @@
     const primeira = folhaLida && folhaLida.linhas[0]
     const tarefa = regras.criarTarefa({ idProcesso: lida.idProcesso, modelo: primeira ? { nota: primeira.nota, competencia: primeira.competencia } : null, notas, tipoConsulta, processoNovo: !folhaLida })
     if (!tarefa) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Faltam dados para criar a Folha.' })]); return }
-    await navegador.storage.local.set({ [regras.CHAVE_TAREFA]: tarefa })
+    try {
+      await navegador.storage.local.set({ [regras.CHAVE_TAREFA]: tarefa })
+    } catch (erro) {
+      console.warn(LOG, 'não consegui guardar a tarefa:', erro && erro.message)
+      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui criar a Folha. Atualize a página (F5) e tente de novo.' })])
+      return
+    }
     console.log(LOG, 'tarefa guardada (vale 10 minutos); duplicando', modelo.rotulo)
     aberta.fechar()
     // × ou Cancelar na janela da duplicação (ou erro nela) apaga a tarefa: a extensão não escreve depois.

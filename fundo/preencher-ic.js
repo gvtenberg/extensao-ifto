@@ -31,16 +31,26 @@ async function abrirCadastroIc (recado) {
   // A aba da busca, quando veio: vira a tela de cadastro (sem fechar e abrir outra).
   // v0.41.1 (usuário, 02/12/2026): a aba é acompanhada como a lista de contratos: se o site pedir a entrada (login),
   // a extensão clica e depois volta à tela de cadastro (acompanharEntrada, fundo/busca-ic.js).
-  if (recado.aba != null) {
+  if (recado.aba != null && await ehAbaDoContratos(recado.aba)) {
     try { await acompanharEntrada(recado.aba, String(recado.id)); await navegador.tabs.update(recado.aba, { url, active: true }); return { ok: true } } catch (erro) { logFundo.erro('abrir o cadastro do Instrumento de Cobrança: não consegui usar a aba', recado.aba, '-', erro && erro.message, '- abro outra aba') }
   }
   await abrirAbaAnotada({ active: recado.ativa !== false }, url, idAba => acompanharEntrada(idAba, String(recado.id)))
   return { ok: true }
 }
 
+// v0.55.1: o recado só mexe em aba do Contratos (ou da entrada gov.br), nunca em outra.
+async function ehAbaDoContratos (id) {
+  try {
+    const aba = await navegador.tabs.get(id)
+    return /^https:\/\/([\w-]+\.)*(sistema|comprasnet|acesso)\.gov\.br\//.test((aba && aba.url) || '')
+  } catch (erro) {
+    return false
+  }
+}
+
 // A aba da busca ficou aberta, mas nenhuma nota precisou de cadastro (ex.: mais de um contrato): fecha.
 async function fecharAbaIc (recado) {
-  try { if (recado.aba != null) await navegador.tabs.remove(recado.aba) } catch (erro) { /* já fechada */ }
+  try { if (recado.aba != null && await ehAbaDoContratos(recado.aba)) await navegador.tabs.remove(recado.aba) } catch (erro) { /* já fechada */ }
   return { ok: true }
 }
 

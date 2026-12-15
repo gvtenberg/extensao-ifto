@@ -60,10 +60,16 @@
     if (!regras.processoValido(processo.value)) { erro.textContent = 'Digite o número completo do processo (17 números).'; processo.focus(); return }
     if (!tipo.value) { erro.textContent = 'Escolha o Tipo Lista.'; tipo.focus(); return }
     // Lê de novo antes de gravar, para não apagar o que outra aba salvou.
-    const atuais = await configuracoes.lerConfiguracoes()
-    atuais.contratosIc = regras.guardarContrato(atuais.contratosIc, { processo: processo.value, id, tipoLista: tipo.value, ...cabecalho })
-    await configuracoes.gravarConfiguracoes(atuais)
-    await navegador.storage.local.remove('icProcessoPendente')
+    try {
+      const atuais = await configuracoes.lerConfiguracoes()
+      atuais.contratosIc = regras.guardarContrato(atuais.contratosIc, { processo: processo.value, id, tipoLista: tipo.value, ...cabecalho })
+      await configuracoes.gravarConfiguracoes(atuais)
+      await navegador.storage.local.remove('icProcessoPendente')
+    } catch (falha) {
+      console.warn('Extensão IFTO: contrato do Instrumento de Cobrança não gravado:', falha && falha.message)
+      erro.textContent = 'Não consegui gravar. Atualize a página (F5) e tente de novo.'
+      return
+    }
     janela.corpo.replaceChildren(criar('p', { className: 'aviso verde', textContent: 'Contrato salvo. Da próxima vez, o botão do SEI abre direto esta tela.' }))
     janela.barra.replaceChildren()
     setTimeout(() => janela.fechar(), 4000)

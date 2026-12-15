@@ -118,7 +118,11 @@
   // como não foi a pessoa que clicou, o navegador barrava essa janela nova. Antes de clicar, a janela nova que a
   // página pedir vira esta mesma aba (no Firefox, pela função exportada para a página).
   function janelaNovaNaMesmaAba () {
-    const abrirAqui = url => { if (url) { registrar('abrindo ' + String(url).slice(0, 80)); location.assign(new URL(String(url), location.href).href) } return null }
+    const abrirAqui = url => {
+      const destino = url ? new URL(String(url), location.href) : null
+      if (destino && /^https?:$/.test(destino.protocol)) { registrar('abrindo ' + destino.href.slice(0, 80)); location.assign(destino.href) }
+      return null
+    }
     if (window.wrappedJSObject && typeof exportFunction === 'function') window.wrappedJSObject.open = exportFunction(abrirAqui, window)
     else window.open = abrirAqui
   }

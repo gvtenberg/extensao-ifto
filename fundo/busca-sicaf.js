@@ -40,6 +40,9 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
   }
   logSicaf('busca iniciada: SICAF', faltam.length, 'CNPJ(s); Simples Nacional', simplesFaltam.length, 'CNPJ(s); fase', tarefa.fase)
   if (!faltam.length && !simplesFaltam.length) return { ok: true, faltam: 0 }
+  // v0.55.1: há uma memória só. A consulta de habilitação e a busca do SEI não passam uma por cima da outra.
+  const emAndamento = await lerTarefa()
+  if (emAndamento && (emAndamento.habilitacao || extra)) { logSicaf.erro('já há outra busca em andamento; não iniciei'); return { ocupado: true } }
   if (pular && pular.length) {
     logSicaf('sites pulados a pedido da pessoa:', pular)
     regras.pularAntes(tarefa, pular)
@@ -104,6 +107,20 @@ async function cancelarBusca () {
   await gravarTarefa(null)
   if (tarefa) await fecharAbaDaBusca(tarefa)
   return { ok: true }
+}
+// v0.55.1: × no aviso dos sites. Se a busca é da consulta de habilitação, a consulta inteira para.
+async function cancelarBuscaPelaPessoa () {
+  const tarefa = await lerTarefa()
+  if (tarefa && tarefa.habilitacao) return cancelarHabilitacao()
+  return cancelarBusca()
+}
+// v0.55.1: o prazo da consulta de habilitação acabou: encerra entregando o que já veio.
+async function encerrarBuscaNoPrazo () {
+  const tarefa = await lerTarefa()
+  if (!tarefa || !tarefa.habilitacao) return
+  await gravarTarefa(null)
+  await fecharAbaDaBusca(tarefa)
+  await habilitacaoSicafTerminou(tarefa, true)
 }
 async function fecharAbaDaBusca (tarefa) {
   // A aba pode já ter sido fechada pela pessoa: nos dois casos, nada a fazer.

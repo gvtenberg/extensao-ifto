@@ -86,7 +86,7 @@ async function extensaoIftoPreencherESalvar (html) {
   const buscaOriginal = window.fetch
   window.alert = mensagem => { avisos.push(String(mensagem)) }
   // Pergunta do SEI durante o salvar: responde "não" e mostra a pergunta à pessoa.
-  window.confirm = mensagem => { avisos.push(String(mensagem)); return false }
+  window.confirm = mensagem => { avisos.push(String(mensagem)); console.warn('Extensão IFTO: pergunta do SEI respondida com "não" durante o salvamento:', String(mensagem)); return false }
   XMLHttpRequest.prototype.send = function (...argumentos) {
     pedidos.comecados++
     this.addEventListener('loadend', () => { pedidos.terminados++; if (this.status && this.status >= 400) pedidos.falhas.push(this.status) })
