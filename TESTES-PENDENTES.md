@@ -1327,6 +1327,22 @@ E: A lista não vem preenchida por ninguém (quem já tinha gravado continua com
 F: Abra as configurações e passe por vários grupos do menu.
 E: A barra no rodapé mostra "Guntemberg Oliveira · CGOC IFTO Campus Palmas · v0.55.1 · 2026".
 
+### T599 – Folha de Encaminhamento: escolher as notas (v0.55.2)
+F: Na CGOC, abra um processo com duas notas depois da última Folha, uma delas com "Anexo Cancelamento NF nº ..." na árvore, e clique em "Folha de Encaminhamento".
+E: Cada nota aparece numa linha com caixa e o número SEI dela. A nota com cancelamento vem desmarcada e diz "cancelada"; as outras vêm marcadas. Desmarcar uma nota tira seus avisos e a escolha do empenho; "Criar Folha de Encaminhamento" usa só as marcadas.
+
+### T600 – Folha de Encaminhamento: empenho da janela do CNPJ e modelo de outro processo (v0.55.2)
+F: Em um processo sem Folha, informe o número SEI do empenho na janela do CNPJ, depois clique em "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento".
+E: A janela da Folha já usa o empenho informado antes, sem pedir de novo. O SEI cria a Folha com nível Público e abre o editor, sem ficar parado no formulário "Gerar Documento".
+
+### T601 – Barra de botões recolhe sozinha enquanto há janela aberta (v0.55.2)
+F: Com a barra de botões aberta, clique em "Folha de Encaminhamento" (ou outro botão que abre janela). Depois feche a janela com o ×. Repita abrindo a barra à mão com a janela aberta, e repita com a barra fechada no ×.
+E: A barra vira só o topo "IFTO – ×" quando a janela abre, e a janela cabe ao lado direito sem ir para a esquerda. Ao fechar a janela a barra volta aberta. Se você abriu a barra à mão com a janela aberta, ela continua aberta. Barra fechada no × continua fechada.
+
+### T602 – Folha de Encaminhamento oferecida depois do Instrumento de Cobrança (v0.55.2)
+F: Na CGOC, num processo com Sicaf e Consulta já incluídos depois da última Folha, salve o Instrumento de Cobrança e clique em "Pôr o PDF no Anexo".
+E: Terminada a inclusão, a janela mostra "Pronto." e o botão "Criar Folha de Encaminhamento". Sem Sicaf ou sem Consulta no processo, o botão não aparece.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

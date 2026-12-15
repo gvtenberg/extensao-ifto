@@ -81,3 +81,12 @@ test('nenhuma cor fora da lista única (npm run conferir-cores)', () => {
   const { conferir } = require('../scripts/conferir-cores.js')
   assert.deepStrictEqual(conferir(), [])
 })
+
+test('janela nova fica à direita, sob a barra, quando a altura que sobra já serve (não vai para a esquerda)', () => {
+  const { lugarLivre } = require('../comum/quadro.js')
+  // tela 612x710; janela 418x618 na direita; barra no canto (510-596, 62-88)
+  const janela = { left: 186, top: 74, width: 418, height: 618 }
+  const barra = { left: 510, top: 62, right: 596, bottom: 88 }
+  const lugar = lugarLivre(janela, [barra], 612, 710, 100)
+  assert.equal(lugar.x, 186)
+})

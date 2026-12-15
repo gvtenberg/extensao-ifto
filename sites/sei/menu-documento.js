@@ -128,5 +128,8 @@
     preparar()
   }
 
-  ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta }
+  // v0.55.2: árvore com as pastas de antes abertas; se o SEI não abrir, a mesma árvore (usado por Sicaf, Folha e empenhos).
+  const arvoreCompletaOuMesma = lida => arvoreCompleta(lida).catch(() => lida)
+
+  ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta, arvoreCompletaOuMesma }
 })()

@@ -20,7 +20,9 @@
   function numeroNaFolha (numero) {
     const limpo = String(numero || '').trim()
     const longo = /^(20\d{2})(\d{9})$/.exec(limpo)
-    if (!longo) return limpo
+    // v0.55.2 (pedido do usuário): número só de dígitos com 4 ou mais ganha ponto de milhar (7679 → 7.679, 7947426 → 7.947.426),
+    // como na nota fiscal, para conferir de relance.
+    if (!longo) return ajudas.numeroComMilhar(limpo)
     const resto = longo[2].replace(/^0+/, '')
     return resto ? `${longo[1]}-${resto}` : limpo
   }
@@ -117,7 +119,7 @@
     if (/simples|tcu|consulta/.test(t)) return 'consulta'
     if (/empenho/.test(t)) return 'empenho'
     if (/suap|comprovante/.test(t)) return 'suap'
-    if (/nota/.test(t)) return 'nota'
+    if (/nota|fatura/.test(t)) return 'nota' // v0.55.2: "Número da Fatura" (Folha do processo 23236.021488/2026-98)
     return 'outra'
   }
 
@@ -157,6 +159,7 @@
   // D9: mesmo empenho da última Folha → mantém o link dela; diferente → usa o documento achado na árvore
   // (empenhoSei); sem ele, só o número e um aviso.
   function celulaDoEmpenho (nota, ultimaLinha, avisos) {
+    if (nota.empenhosVarios) return nota.empenhosVarios.map(({ numero, sei }) => paragrafo(numero, true) + (sei ? paragrafoLink(sei) : '')).join('')
     const numero = empenhoCurto(nota.empenho)
     if (!numero) { avisos.push(`Não encontrei o empenho da nota ${nota.numero || '(sem número)'}: preencha a coluna "Nº Empenho".`); return vazio }
     if (ultimaLinha && ultimaLinha.empenho === numero && ultimaLinha.empenhoHtml) return ultimaLinha.empenhoHtml
@@ -224,9 +227,9 @@
     // D8: a data vira a de hoje; o Assunto fica como copiado.
     const hojeEmTexto = linhaDaData(hoje)
     if (folha.linhaDaData) html = html.replace(/Palmas,\s*\d{1,2}(?:\s|&nbsp;)+de(?:\s|&nbsp;)+[A-Za-zçÇ]+(?:\s|&nbsp;)+de(?:\s|&nbsp;)+\d{4}\.?/, hojeEmTexto)
-    else avisos.push('Não encontrei a linha da data ("Palmas, … de … de …") na Folha modelo: confira a data.')
+    // v0.55.2: sem a linha da data não há aviso: o SEI põe a data sozinho (região que o editor não mostra).
     // D8: o empenho da nota difere do da última Folha → o Assunto pode precisar de ajuste.
-    const empenhos = [...new Set(notas.map(n => empenhoCurto(n.empenho)).filter(Boolean))]
+    const empenhos = [...new Set(notas.flatMap(n => n.empenhosVarios ? n.empenhosVarios.map(e => e.numero) : [empenhoCurto(n.empenho)]).filter(Boolean))]
     if (processoNovo) avisos.push('Folha copiada de outro processo: troque o Assunto (contrato e pedido de empenho) antes de salvar.')
     else if (ultima && empenhos.length && empenhos.some(e => e !== ultima.empenho)) avisos.push(`O empenho da nota (${empenhos.join(', ')}) é diferente do da última Folha (${ultima.empenho || 'sem número'}): confira se o Assunto precisa mudar.`)
     return { html, avisos }

@@ -90,7 +90,9 @@
   let cancelarAnterior = () => {}
   // v0.44.0 (spec folha-encaminhamento): aoInterromper (opcional) roda quando a duplicação para sem criar a cópia
   // (×, Esc, Cancelar ou erro); quem pediu a duplicação apaga o que guardou para depois.
-  async function duplicar (lida, documento, aoInterromper = () => {}) {
+  // v0.55.2 (Folha com modelo de outro processo): sem o cadastro do original, padrao.nivel ('publico') é marcado em vez de
+  // deixar o nível em branco (o que mantinha o formulário aberto).
+  async function duplicar (lida, documento, aoInterromper = () => {}, padrao = null) {
     cancelarAnterior()
     let cancelado = false
     let terminar = () => {}
@@ -152,7 +154,7 @@
       if (!documentoDoQuadro || cancelado) return
       aberta.fechar()
       cancelarAnterior = () => {}
-      try { await preencher(documentoDoQuadro, documento, cadastro) } catch (erro) {
+      try { await preencher(documentoDoQuadro, documento, cadastro, padrao) } catch (erro) {
         documentoExterno.avisarNoFormulario(documentoDoQuadro, 'A extensão não conseguiu preencher tudo: confira cada campo antes de salvar.', 'erro', 'duplicar-documento')
       }
     } catch (erro) {
@@ -161,7 +163,7 @@
   }
 
   // ---------- Preencher ----------
-  async function preencher (pagina, documento, cadastro) {
+  async function preencher (pagina, documento, cadastro, padrao) {
     const formulario = pagina.getElementById('frmDocumentoCadastro')
     const campo = id => pagina.getElementById(id)
     const avisos = []
@@ -169,7 +171,10 @@
     campo('optProtocoloDocumentoTextoBase').click()
     campo('txtProtocoloDocumentoTextoBase').value = regras.numeroDoDocumento(documento.rotulo)
 
-    if (!cadastro) {
+    if (!cadastro && padrao && padrao.nivel === 'publico' && campo('optPublico') && !campo('optPublico').disabled) {
+      campo('optPublico').click()
+      log('sem o cadastro do original: nível de acesso Público marcado')
+    } else if (!cadastro) {
       desmarcarNivel(campo)
       avisos.push('Não consegui ler o cadastro do documento original: confira a descrição, os interessados e os assuntos e escolha o nível de acesso.')
     } else {

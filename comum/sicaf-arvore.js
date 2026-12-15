@@ -143,6 +143,13 @@
   // Número da nota no nome do Anexo ("Anexo Instrumento de Cobrança NF nº 63 …" → "63"); v0.43.2: uma regra só.
   const rotuloDoAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')
   const numeroDoAnexo = doc => numeroDoIc(rotuloDoAnexo(doc))
+  // v0.55.2 (Folha de Encaminhamento): nota cancelada = há na árvore um documento "Cancelamento" com o número dela
+  // ("Anexo Cancelamento NF nº 7938417"). Devolve esse documento ou null. Só avisa: quem decide é a pessoa.
+  const cancelamentoDaNota = (documentos, nota) => {
+    const numero = nota && (nota.numeroIc || nota.numero)
+    if (!numero) return null
+    return (documentos || []).find(doc => /cancelamento/i.test(normalizar(doc.rotulo)) && mesmoNumero(numeroDoAnexo(doc), numero)) || null
+  }
   // Documento externo sem PDF e com nome (o sem nome, "Anexo (3385629)", é de aproveitarEmBranco); v0.43.2: uma regra só.
   const vazioComNome = doc => !doc.temArquivo && !doc.feitoNoSei && !SEM_NOME.test(String(doc.rotulo || '').trim())
   // v0.43.2 (usuário, 04/12/2026, processo 23236.021489/2026-32): Anexo do Instrumento de Cobrança criado vazio e sem o
@@ -177,7 +184,7 @@
   // o nome é só o reserva (ver doFornecedor). Devolve { tipo, doc, vizinho, nome, antesDaFolha, outraUnidade }.
   const SEM_NOME = /^(Sicaf|Consulta|Anexo)\s*\(?\d+\)?$/i
 
-  const api = { raizDoCnpj, tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero }
+  const api = { raizDoCnpj, tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafArvore: api })
 })(globalThis)

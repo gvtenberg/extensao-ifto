@@ -847,8 +847,8 @@ test('processo 23236.021489/2026-32: tipo do processo, nota "AGROINDUSTRIAIS n.0
   // O PDF vai para o 3400870, que ganha o nome com o número da nota.
   const [item] = sicaf.documentosParaIncluir([{ cnpj: '06144922000159', notas: [{ ...nota, ic: true }] }], { sicaf: false, simples: false, anexo: true })
   assert.equal(item.anexoDoProcesso.id, nota.anexoSemPdf.id)
-  assert.match(item.nomeArvore, /^Instrumento de Cobrança NF nº 7600 ASSOCIACAO/)
-  assert.match(sicaf.nomeDoItem(item), /^Anexo Instrumento de Cobrança NF nº 7600/)
+  assert.match(item.nomeArvore, /^Instrumento de Cobrança NF nº 7\.600 ASSOCIACAO/)
+  assert.match(sicaf.nomeDoItem(item), /^Anexo Instrumento de Cobrança NF nº 7\.600/)
 })
 
 test('Anexo vazio sem número: uma nota por Anexo, na ordem; não passa da Folha; nota com Anexo numerado fica fora (v0.43.2)', () => {
@@ -953,4 +953,16 @@ test('textoDaNotaNoCnpj: vazio ou documento novo com o nome (R3)', () => {
   assert.equal(sicaf.textoDaNotaNoCnpj({ ...nota, anexoSemPdf: { rotulo: 'Anexo Instrumento de Cobrança NF nº 798 (3412500)' } }, undefined, false), 'Nota 798 → vai para o Anexo vazio 3412500')
   assert.equal(sicaf.textoDaNotaNoCnpj({ ...nota, anexoFeito: true }, { jaTem: true }, false), 'Nota 798 – o Instrumento de Cobrança já está no processo')
   assert.equal(sicaf.textoDaNotaNoCnpj(nota, undefined, false, false), 'Nota 798')
+})
+
+// v0.55.2 (Folha de Encaminhamento, processo 23236.021488/2026-98): nota com "Anexo Cancelamento NF nº ..." na árvore.
+test('cancelamentoDaNota: acha o documento de cancelamento pelo número da nota', () => {
+  const docs = [
+    { id: '1', rotulo: 'Nota fiscal 007.938.417 ASSOC. DOS PROD. (3409588)' },
+    { id: '2', rotulo: 'Anexo Cancelamento NF nº 7938417 (3413671)' },
+    { id: '3', rotulo: 'Nota fiscal 007.947.426 ASSOC. DOS PROD. (3416531)' }
+  ]
+  assert.equal(sicaf.cancelamentoDaNota(docs, { numeroIc: '7938417' }).id, '2')
+  assert.equal(sicaf.cancelamentoDaNota(docs, { numero: '7947426', numeroIc: '7947426' }), null)
+  assert.equal(sicaf.cancelamentoDaNota(docs, { numero: null }), null)
 })

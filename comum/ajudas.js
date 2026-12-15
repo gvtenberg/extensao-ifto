@@ -53,7 +53,11 @@
     return null
   }
 
-  const api = { decodificar, textoDoHtml, esperar, escapar, soDigitos, doisDigitos, semAcento, acharEditor }
+  // v0.55.2 (pedido do usuário): número só de dígitos com 4 ou mais ganha ponto de milhar (7679 → 7.679). Outro texto
+  // (2026-1238, 63, "ABC") fica como está.
+  const numeroComMilhar = numero => /^\d{4,}$/.test(String(numero == null ? '' : numero).trim()) ? String(numero).trim().replace(/\B(?=(\d{3})+$)/g, '.') : String(numero == null ? '' : numero)
+
+  const api = { decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

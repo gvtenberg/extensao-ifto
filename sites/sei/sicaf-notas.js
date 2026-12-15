@@ -230,7 +230,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       }
       const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
       // v0.49.0 (spec ateste-nao-confiavel, D2): o número do PDF da nota de empenho vale mais que o do ateste e o da nota fiscal.
-      const empenhoDoPdf = nota.empenhoDados && nota.empenhoDados.escolhido ? nota.empenhoDados.escolhido.numero : ''
+      const empenhoDoPdf = nota.empenhoDados && nota.empenhoDados.escolhido ? (nota.empenhoDados.escolhido.numeros || [nota.empenhoDados.escolhido.numero])[0] : ''
       const empenho = empenhoDoPdf || regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
       if (empenhoDoPdf) log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- empenho do cadastro: o da nota de empenho (PDF)', empenhoDoPdf)
       const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))

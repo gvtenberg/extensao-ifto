@@ -546,7 +546,7 @@
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
     // Encaminhamento (a pessoa clica; nada é criado sozinho).
     const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
-    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens)) {
+    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens, lida)) {
       aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
