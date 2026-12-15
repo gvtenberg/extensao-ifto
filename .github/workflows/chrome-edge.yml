@@ -1,4 +1,4 @@
-# Pacote do Chrome e do Edge (GitHub Actions), só no fork dcarvalho89/extensao-ifto (16/11/2026).
+# Pacote do Chrome e do Edge (GitHub Actions), só em forks (16/11/2026).
 # Não precisa de chave nenhuma (o Chrome e o Edge carregam o pacote sem assinatura, no Modo do desenvolvedor).
 # A cada envio (push) de qualquer branch: testes, conferência e o pacote, guardado como "artefato" da execução
 # (aba Actions > a execução > Artifacts; quem baixa precisa estar logado no GitHub; fica 30 dias).
@@ -21,15 +21,15 @@ concurrency:
 jobs:
   pacote:
     # Só no fork: no repositório original o pacote já sai junto com a assinatura (assinar.yml).
-    if: github.repository == 'dcarvalho89/extensao-ifto'
+    if: github.event.repository.fork
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Instalar o Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -53,7 +53,7 @@ jobs:
 
       # O artefato baixa como .zip; dentro dele está a pasta pronta para "Carregar sem compactação".
       - name: Guardar o pacote na execução (Artifacts)
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ steps.pacote.outputs.nome }}-${{ github.ref_name }}
           path: web-ext-artifacts/chrome/${{ steps.pacote.outputs.nome }}/

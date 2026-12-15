@@ -106,7 +106,7 @@
       const linhas = regras.montarLinhas(itensDaCelula(celula))
       if (!linhas.length) { log('célula sem texto, pulada'); continue }
       if (!tabelas.has(tabela)) tabelas.set(tabela, larguras(tabela))
-            const imagem = desenhar(linhas, document)
+      const imagem = desenhar(linhas, document)
       const escondido = regras.esconderNoPng(imagem.endereco, { v: 1, html: celula.innerHTML, estilo: celula.getAttribute('style'), larguras: tabelas.get(tabela) })
       const titulo = regras.textoDasLinhas(linhas)
       const img = celula.ownerDocument.createElement('img')

@@ -2,12 +2,12 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.55.0",
+  "version": "0.55.1",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
   "optional_permissions": ["downloads"],
-  "host_permissions": ["*://sei.ifto.edu.br/*controlador.php?acao=*", "*://sei.ifto.edu.br/*login.php*"],
+  "host_permissions": ["https://sei.ifto.edu.br/*controlador.php?acao=*", "https://sei.ifto.edu.br/*login.php*"],
   "optional_host_permissions": ["*://www3.comprasnet.gov.br/*", "*://comprasnet.gov.br/*", "*://www.comprasnet.gov.br/*", "*://cnetmobile.estaleiro.serpro.gov.br/*", "*://consopt.www8.receita.fazenda.gov.br/*", "https://compras-ifto-teste-v1-mbro.onrender.com/*", "https://sso.acesso.gov.br/*", "*://*/*", "https://www.nfe.fazenda.gov.br/*", "https://www.nfse.gov.br/*", "https://meudanfe.com.br/*", "https://www.meudanfe.com.br/*", "https://ws.meudanfe.com.br/*"],
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
   "background": {
@@ -49,12 +49,12 @@
       "js": ["comum/registro.js", "comum/trocar-uasg.js", "sites/contratos/mudar-ug.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=procedimento_controlar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=procedimento_controlar*"],
       "run_at": "document_idle",
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/botao-blocos-internos.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "js": [
         "comum/registro.js",
@@ -107,75 +107,75 @@
       ]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "sites/sei/lista-assinaturas-teclas.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/menu-copiar.js", "sites/sei/arvore-nomes.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=editor_montar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=editor_montar*"],
       "run_at": "document_idle",
       "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/minuta-edital.js", "comum/data-documento.js", "sites/sei/caixa-editor.js", "sites/sei/minuta-edital.js", "sites/sei/data-documento.js", "sites/sei/tabelas.js", "sites/sei/numeracao-edital.js", "sites/sei/painel-revisao.js", "sites/sei/numeracao-caixas.js", "comum/formatacao-agu.js", "sites/sei/formatacao-agu.js", "comum/conferir-documento.js", "comum/espacamento-documento.js", "sites/sei/janela-assinar.js", "sites/sei/conferir-documento.js", "sites/sei/espacamento-documento.js", "sites/sei/todos-os-estilos.js", "sites/sei/digitacao.js", "comum/todos-os-estilos.js", "comum/salvamento-automatico.js", "sites/sei/salvamento-automatico.js", "comum/folha-encaminhamento.js", "sites/sei/folha-editor.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/quadro.js", "comum/janela-movel.js", "sites/sei/cnpj-selecionado.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/janela-assinar.js", "sites/sei/assinar-conferir.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=arvore_visualizar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=arvore_visualizar*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/conferir-documento.js", "comum/dados-processo.js", "sites/sei/dados-processo.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=bloco_assinatura_listar*", "*://sei.ifto.edu.br/*controlador.php?acao=rel_bloco_protocolo_listar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=bloco_assinatura_listar*", "https://sei.ifto.edu.br/*controlador.php?acao=rel_bloco_protocolo_listar*"],
       "run_at": "document_idle",
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/janela-assinar.js", "sites/sei/bloco-assinatura.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=documento_visualizar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=documento_visualizar*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/caixa-editor.js", "sites/sei/documento-visualizar.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?acao=documento_receber*", "*://sei.ifto.edu.br/*controlador.php?acao=documento_gerar*", "*://sei.ifto.edu.br/*controlador.php?acao=procedimento_gerar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=documento_receber*", "https://sei.ifto.edu.br/*controlador.php?acao=documento_gerar*", "https://sei.ifto.edu.br/*controlador.php?acao=procedimento_gerar*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/documento-externo.js", "sites/sei/documento-externo.js"]
     },
     {
       "matches": [
-        "*://sei.ifto.edu.br/*login.php*",
-        "*://sei.ifto.edu.br/*controlador.php?*acao=documento_assinar*"
+        "https://sei.ifto.edu.br/*login.php*",
+        "https://sei.ifto.edu.br/*controlador.php?*acao=documento_assinar*"
       ],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/campo-senha.js"]
     },
     {
-      "matches": ["*://sei.ifto.edu.br/*controlador.php?*acao=documento_assinar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?*acao=documento_assinar*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "sites/sei/assinar-e-proximo.js"]
     }
   ],
   "web_accessible_resources": [
-    { "resources": ["bibliotecas/pdfjs/*.mjs", "icones/bloco-interno.svg"], "matches": ["*://sei.ifto.edu.br/*"] }
+    { "resources": ["bibliotecas/pdfjs/*.mjs", "icones/bloco-interno.svg"], "matches": ["https://sei.ifto.edu.br/*"] }
   ],
   "browser_specific_settings": {
     "gecko": {

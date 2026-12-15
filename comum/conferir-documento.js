@@ -502,9 +502,7 @@
 
   // ---- v0.35.2: cargo da diretora-geral abaixo do nome (só na Direção-geral, PAL/REI/IFTO) ----
   // v0.38.0 (#355, usuário): a lista vem das configurações ("cargosPorUnidade": { unidade, nome, cargo }), uma
-  // linha por pessoa; a de Palmas é o padrão. "Campus" e "Campi" do cargo ficam em itálico sozinhos.
-  const CARGOS_PADRAO = Object.freeze([Object.freeze({ unidade: 'PAL/REI/IFTO', nome: 'Noemi Barreto Sales Zukowski', cargo: 'Diretora-Geral do Campus Palmas' })])
-  const CARGO_DA_DIRETORA = CARGOS_PADRAO[0].cargo
+  // linha por pessoa; vem vazia e cada um escreve a sua (v0.55.1). "Campus" e "Campi" do cargo ficam em itálico sozinhos.
   const minusculo = texto => textoDoHtml(texto).toLowerCase().replace(/[.,]$/, '').replace(/\s+/g, ' ').trim()
   const cargoEmHtml = cargo => String(cargo || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\b(Campus|Campi)\b/g, '<i>$1</i>')
   // Texto "unidade = nome = cargo" (um por linha) ↔ lista.
@@ -534,7 +532,7 @@
   }
 
   // null se não há o nome sozinho numa linha ou se a unidade não está na lista.
-  function conferirCargo (secoes, sigla, cargos = CARGOS_PADRAO) {
+  function conferirCargo (secoes, sigla, cargos = []) {
     const daUnidade = (cargos || []).filter(item => item && item.nome && item.cargo && siglaDaUnidade(item.unidade) === siglaDaUnidade(sigla))
     if (!daUnidade.length) return null
     let achado = null
@@ -565,7 +563,7 @@
   // menos o itálico, para só "Campus" ficar em itálico.
   function corrigirCargo (html, conferido) {
     const { cargo, nome } = conferido
-    const emHtml = cargoEmHtml(conferido.esperado || CARGO_DA_DIRETORA)
+    const emHtml = cargoEmHtml(conferido.esperado)
     if (!cargo) return html.slice(0, nome.fim) + '<br>' + emHtml + html.slice(nome.fim)
     let posto = false
     let nova = cargo.html.replace(/<[^>]+>|[^<]+/g, pedaco => {

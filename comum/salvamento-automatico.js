@@ -83,8 +83,9 @@
     // Maior sequência comum (LCS) no meio.
     const n = ma.length
     const m = mb.length
-    const tabela = Array.from({ length: n + 1 }, () => new Int32Array(m + 1))
-    for (let i = n - 1; i >= 0; i--) {
+    // v0.55.1: documento enorme não monta a tabela (memória): mostra tudo o que saiu e depois tudo o que entrou.
+    const tabela = n * m > 4e6 ? null : Array.from({ length: n + 1 }, () => new Int32Array(m + 1))
+    for (let i = tabela ? n - 1 : -1; i >= 0; i--) {
       for (let j = m - 1; j >= 0; j--) {
         tabela[i][j] = ma[i].html === mb[j].html ? tabela[i + 1][j + 1] + 1 : Math.max(tabela[i + 1][j], tabela[i][j + 1])
       }
@@ -95,7 +96,7 @@
     while (i < n || j < m) {
       if (i < n && j < m && ma[i].html === mb[j].html) { i++; j++; continue }
       // Empate: primeiro o removido, para juntar com o novo seguinte ("mudado").
-      if (i < n && (j === m || tabela[i + 1][j] >= tabela[i][j + 1])) { passos.push({ tipo: 'removido', numero: ini + i + 1, antes: ma[i] }); i++ } else { passos.push({ tipo: 'novo', numero: ini + j + 1, depois: mb[j] }); j++ }
+      if (i < n && (j === m || !tabela || tabela[i + 1][j] >= tabela[i][j + 1])) { passos.push({ tipo: 'removido', numero: ini + i + 1, antes: ma[i] }); i++ } else { passos.push({ tipo: 'novo', numero: ini + j + 1, depois: mb[j] }); j++ }
     }
     // Um removido seguido de um novo no mesmo lugar = parágrafo mudado.
     const lista = []

@@ -388,6 +388,8 @@
     try { documento = new URL(document.getElementById('ifrConteudoVisualizacao').contentWindow.location.href).searchParams.get('id_documento') } catch (erro) { /* sem documento: vale só o tempo */ }
     estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia', documento }
     await gravarEstado()
+    // v0.55.1: cancelar a ciência e clicar em outro documento não marca o item como feito.
+    if (tipo === 'ciencia') document.getElementById('ifrArvore')?.contentDocument?.addEventListener('click', evento => { if (evento.isTrusted && estado?.pendente?.tipo === 'ciencia') cancelarPendente() }, { capture: true, once: true })
     clicarBotaoDoSei(tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento')
   }
   async function cancelarPendente () {

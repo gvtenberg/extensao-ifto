@@ -100,7 +100,7 @@ test('T246 – Cargo da diretora-geral errado na PAL/REI/IFTO (no editor): "Assi
   try {
     await configurar(r, { salvamentoAutomatico: false, conferirProcesso: false, conferirData: false, conferirCargo: true })
     // Cargo com a letra errada ("Diretora-geral"): pergunta.
-    let pagina = await abrirEditor(r, DESPACHO, { unidade: 'PAL/REI/IFTO', trocar: comCorpo('<p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p>') })
+    let pagina = await abrirEditor(r, DESPACHO, { unidade: 'PAL/REI/IFTO', trocar: comCorpo('<p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p>') })
     await anotarAssinar(pagina)
     await clicarAssinar(pagina)
     const p = await esperarPergunta(pagina)
@@ -113,7 +113,7 @@ test('T246 – Cargo da diretora-geral errado na PAL/REI/IFTO (no editor): "Assi
     assert.deepEqual(await pagina.evaluate(() => window.cliques), [], '"Não, corrigir antes" assinou')
     await pagina.close()
     // Cargo certo; só falta o itálico em "Campus" em outra parte do texto: assina direto.
-    pagina = await abrirEditor(r, DESPACHO, { unidade: 'PAL/REI/IFTO', trocar: comCorpo('<p>O Campus Palmas informa.</p><p>Noemi Barreto Sales Zukowski</p><p>Diretora-Geral do <i>Campus</i> Palmas</p>') })
+    pagina = await abrirEditor(r, DESPACHO, { unidade: 'PAL/REI/IFTO', trocar: comCorpo('<p>O Campus Palmas informa.</p><p>Maria Exemplo Souza</p><p>Diretora-Geral do <i>Campus</i> Palmas</p>') })
     await anotarAssinar(pagina)
     await clicarAssinar(pagina)
     await pagina.waitForTimeout(2500)

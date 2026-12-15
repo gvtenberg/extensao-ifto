@@ -10,6 +10,9 @@
   const naExtensao = () => Boolean(raiz.location && /-extension:$/.test(raiz.location.protocol))
   const doisDigitos = numero => String(numero).padStart(2, '0')
 
+  // v0.55.1: CPF inteiro nunca fica guardado nem vai para "Copiar diagnóstico".
+  const semCpf = texto => texto.replace(/(\d{3})\.\d{3}\.\d{3}-(\d{2})/g, '$1.***.***-$2')
+
   function emTexto (parte) {
     if (parte instanceof Error) return parte.message
     if (parte && typeof parte === 'object') { try { return JSON.stringify(parte) } catch (erro) { return String(parte) } }
@@ -20,7 +23,7 @@
     return {
       hora: [data.getHours(), data.getMinutes(), data.getSeconds()].map(doisDigitos).join(':'),
       site: naExtensao() ? 'extensão' : (raiz.location && raiz.location.hostname) || '',
-      texto: (assunto + ': ' + partes.map(emTexto).join(' ')).slice(0, 500)
+      texto: semCpf(assunto + ': ' + partes.map(emTexto).join(' ')).slice(0, 500)
     }
   }
 
@@ -45,9 +48,24 @@
     } catch (erro) { /* só o console */ }
   }
 
+  // v0.55.1: os console.* escritos direto com "Extensão IFTO: …" também vão para o diagnóstico.
+  const originais = {}
+  if (navegador && !console.extensaoIftoRegistro) {
+    console.extensaoIftoRegistro = originais
+    for (const metodo of ['log', 'info', 'warn', 'error']) {
+      const original = originais[metodo] = console[metodo].bind(console)
+      console[metodo] = (...partes) => {
+        original(...partes)
+        const achado = typeof partes[0] === 'string' && /^Extensão IFTO:\s*(.*?):?\s*$/.exec(partes[0])
+        if (achado) enviar(novaLinha(achado[1] || 'aviso', partes.slice(1)))
+      }
+    }
+  }
+
   function criar (assunto) {
     const escrever = (metodo, partes) => {
-      console[metodo]('Extensão IFTO: ' + assunto + ':', ...partes)
+      const semRepetir = console.extensaoIftoRegistro && console.extensaoIftoRegistro[metodo]
+      ;(semRepetir || console[metodo].bind(console))('Extensão IFTO: ' + assunto + ':', ...partes)
       enviar(novaLinha(assunto, partes))
     }
     const log = (...partes) => escrever('log', partes)

@@ -297,16 +297,18 @@ test('resposta do envio do arquivo ao SEI e linha da tabela de anexos', () => {
   const upload = sicaf.lerRespostaDoUpload('<html><body>abc123.tmp#consultarSituacaoFornecedor_1.pdf#application/pdf#105000#13/11/2026 10:00:00#</body></html>')
   assert.deepEqual(upload, { nomeUpload: 'abc123.tmp', nome: 'consultarSituacaoFornecedor_1.pdf', tipo: 'application/pdf', tamanho: '105000', dataHora: '13/11/2026 10:00:00' })
   assert.deepEqual(sicaf.lerRespostaDoUpload('ERRO#Arquivo vazio'), { erro: 'Arquivo vazio' })
-  const html = "objTabelaAnexos.adicionar([arr['nome_upload'],arr['nome'],arr['data_hora'],arr['tamanho'],infraFormatarTamanhoBytes(arr['tamanho']),'2382960' ,'CGOC/GAC/DAP/PAL/REI/IFTO']);"
+  const html = "objTabelaAnexos.adicionar([arr['nome_upload'],arr['nome'],arr['data_hora'],arr['tamanho'],infraFormatarTamanhoBytes(arr['tamanho']),'1234567' ,'CGOC/GAC/DAP/PAL/REI/IFTO']);"
   const usuario = sicaf.lerUsuarioDoUpload(html)
-  assert.deepEqual(usuario, { idUsuario: '2382960', sigla: 'CGOC/GAC/DAP/PAL/REI/IFTO' })
-  assert.equal(sicaf.linhaDoAnexo(upload, usuario), 'abc123.tmp±consultarSituacaoFornecedor_1.pdf±13/11/2026 10:00:00±105000±103 Kb±2382960±CGOC/GAC/DAP/PAL/REI/IFTO')
+  assert.deepEqual(usuario, { idUsuario: '1234567', sigla: 'CGOC/GAC/DAP/PAL/REI/IFTO' })
+  assert.equal(sicaf.linhaDoAnexo(upload, usuario), 'abc123.tmp±consultarSituacaoFornecedor_1.pdf±13/11/2026 10:00:00±105000±103 Kb±1234567±CGOC/GAC/DAP/PAL/REI/IFTO')
 })
 
 test('página guardada do documento externo: usuário da tabela de anexos (se existir no computador)', () => {
   const caminho = path.join(PASTA, 'paginas-sei/SEI-registrar-documento-externo.html')
   if (!fs.existsSync(caminho)) return
-  assert.deepEqual(sicaf.lerUsuarioDoUpload(fs.readFileSync(caminho, 'latin1')), { idUsuario: '2382960', sigla: 'CGOC/GAC/DAP/PAL/REI/IFTO' })
+  const lido = sicaf.lerUsuarioDoUpload(fs.readFileSync(caminho, 'latin1'))
+  assert.match(lido.idUsuario, /^\d+$/)
+  assert.equal(lido.sigla, 'CGOC/GAC/DAP/PAL/REI/IFTO')
 })
 
 // v0.16.0: aproveitar Sicaf, Consulta e Anexo em branco.

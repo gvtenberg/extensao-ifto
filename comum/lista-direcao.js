@@ -125,7 +125,7 @@
     if (!opcoes.direcaoDiretorNome && !opcoes.direcaoDiretorMatricula) return null
     return { matricula: limpar(opcoes.direcaoDiretorMatricula), nome: limpar(opcoes.direcaoDiretorNome), ate: '', substituto: false }
   }
-  // Barra do alto do SEI: "Nome (2382960/IFTO)".
+  // Barra do alto do SEI: "Nome (1234567/IFTO)".
   function matriculaDoUsuario (titulo) {
     const achado = /\(([^()/]+)\/[^()]*\)\s*$/.exec(String(titulo || ''))
     return achado ? achado[1].trim() : ''

@@ -42,10 +42,12 @@ if (!apagar) process.exit(0);
 const data = new Date().toISOString().slice(0, 10);
 const arquivo = `${git('rev-parse', '--git-dir')}/desfazer-limpeza-${data}.sh`;
 const linhas = ['#!/bin/sh', '# Recria as branches apagadas (cada uma no mesmo commit).'];
+// Nome de branch pode ter $ ; ( ): vai entre aspas simples para o shell não executar nada.
+const aspas = texto => `'${texto.replace(/'/g, `'\\''`)}'`;
 for (const b of todas) {
   linhas.push(b.tipo === 'local'
-    ? `git branch "${b.nome}" ${b.sha}`
-    : `git push origin ${b.sha}:refs/heads/${b.nome}`);
+    ? `git branch ${aspas(b.nome)} ${b.sha}`
+    : `git push origin ${aspas(`${b.sha}:refs/heads/${b.nome}`)}`);
 }
 fs.appendFileSync(arquivo, linhas.join('\n') + '\n');
 console.log(`Arquivo para desfazer: ${arquivo}`);

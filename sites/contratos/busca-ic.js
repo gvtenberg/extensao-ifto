@@ -164,6 +164,7 @@
   // Página "Visualizar": pares campo/valor da tabela principal; valor com tabela vira cabeçalho + linhas; links
   // (Baixar Arquivo, Editar) seguem para o PDF. v0.41.1: o PDF copia a impressão da página (paragrafosDoIc).
   async function pdfDoIc (ic, nota) {
+    if (ic.ver && new URL(ic.ver, location.href).origin !== location.origin) ic.ver = '' // v0.55.1: só o próprio site
     if (!ic.ver) throw new Error(`Encontrei o Instrumento de Cobrança ${ic.numero}, mas sem o botão "Visualizar".`)
     const pagina = await buscar(ic.ver, { credentials: 'include' })
     if (!pagina.ok) throw new Error(`O Contratos.gov.br não abriu o Instrumento de Cobrança ${ic.numero} (erro ${pagina.status}).`)

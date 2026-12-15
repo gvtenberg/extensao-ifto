@@ -101,7 +101,8 @@ function comCorpo (rel, html) {
   const pagina = html ? '' : lerSalvo(rel)
   const ini = html ? 0 : pagina.indexOf('<div class="conteudo"><div>') + '<div class="conteudo"><div>'.length
   const fim = pagina.indexOf('<hr style="border:1px solid #c0c0c0;">Criado por')
-  const corpo = html || pagina.slice(ini, fim > 0 ? fim : undefined)
+  // v0.55.1: o documento salvo traz o nome de quem assina; troca pelo nome fictício das configurações do teste.
+  const corpo = html || pagina.slice(ini, fim > 0 ? fim : undefined).replace(/>[^<>]+(<\/span><\/p><p [^>]*>Diretora-geral)/gi, '>MARIA EXEMPLO SOUZA$1')
   return texto => texto.replace(/(window\.INFRA_EDITOR_CONFIG = )(\{[\s\S]*?\});<\/script>/, (tudo, a, json) => {
     const cfg = JSON.parse(json)
     const nomes = Object.keys(cfg.initialData)
@@ -362,7 +363,7 @@ test('T245 – cargo da diretora-geral: aviso e botão com "Campus" em itálico,
   await desfazer(pagina)
   assert.equal(semTags((await secoes(pagina))[parte]).includes('Diretora-geral'), true, 'Ctrl+Z não devolveu o cargo antigo')
   await pagina.close()
-  const outra = await abrirEditor(r, DESPACHO, { unidade: 'DGP/REI/IFTO', trocar: comCorpo('', '<p>Noemi Barreto Sales Zukowski</p><p>Diretora-geral do Campus Palmas</p>') })
+  const outra = await abrirEditor(r, DESPACHO, { unidade: 'DGP/REI/IFTO', trocar: comCorpo('', '<p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p>') })
   await outra.waitForTimeout(3000)
   assert.ok(!(await avisos(outra)).some(x => x.nome === 'conferir-cargo'), 'aviso do cargo em outra unidade')
   await outra.close()

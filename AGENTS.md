@@ -31,7 +31,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Documentation
 
-- **Keep the `.md` files organized** (03/12/2026, asked many times): one subject per file, up to ~1,500 words (`AGENTS.md` as short as possible: details go to `docs/` with a pointer), "**Sections**" index on line 3 when there are several `##` sections, `##` titles that work as search terms, nothing repeated. Check with `npm run conferir-md` whenever a `.md` changes; split or move at once when it grows.
+- **Keep the `.md` files organized** (03/12/2026): one subject per file, up to ~1,500 words (`AGENTS.md` as short as possible: details go to `docs/` with a pointer), "**Sections**" index on line 3 when there are several `##` sections, `##` titles that work as search terms, nothing repeated. Check with `npm run conferir-md` whenever a `.md` changes; split or move at once when it grows.
 - All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`; pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`. **When the user asks what is pending** (06/12/2026): list "Status" and also `docs/ideias.md` and `docs/ideias-gerais.md`, the ideas in their own group.
 
 ## How we work (small specs)
@@ -76,4 +76,4 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - **Reuse code, ALWAYS** (02/12/2026): grep how the extension already does the same step and use it (or move it to `comum/`, `fundo/base.js`); the reply says in one line what was reused.
 - **Console messages, ALWAYS** (03/12/2026): every feature writes `Extensão IFTO: …` lines (step, data used without passwords or personal data, the site's answer) and, above all, why it failed. Never guess a cause without them.
 - Extension texts in plain, **correct** Portuguese ("Não encontrei", never "Não achei"; no technical terms): `docs/padrao-visual.md`. Values like the system ("R$ 1.234,56"); budget types never added together.
-- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo", process assignment in the director's list and the "Título vertical" button. Detail: `docs/convencoes.md`.
+- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo", process assignment in the director's list, the "Título vertical" button, "Duplicar documento" (the menu choice is the confirmation) and Ordens Bancárias with "incluir sem pedir confirmação" turned on. Detail: `docs/convencoes.md`.

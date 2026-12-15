@@ -69,7 +69,7 @@ function tratarRecado (recado, remetente) {
     case 'sitesRespondem': return sitesRespondem(recado.sites || [])
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
     case 'editorConferirDeNovo': return avisarEditores(recado)
-    case 'sicafCancelar': return cancelarBusca()
+    case 'sicafCancelar': return cancelarBuscaPelaPessoa()
     case 'sicafAndamento': return lerTarefa().then(tarefa => regras.andamentoDaBusca(tarefa))
     case 'sicafPular': return pularBusca()
     case 'sicafQualCnpj': return qualCnpj(aba)
@@ -99,11 +99,11 @@ function tratarRecado (recado, remetente) {
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     // v0.55.0 (spec consulta-habilitacao-licitacao): fila da consulta de habilitação, a janela dela e as páginas que ela abre.
     case 'habilitacaoIniciar': return iniciarHabilitacao(recado, aba)
-    case 'habilitacaoEstado': return Promise.resolve(estadoDaHabilitacao())
-    case 'habilitacaoSalvar': return salvarHabilitacao(recado.acao)
-    case 'habilitacaoArquivos': return Promise.resolve(arquivosDaHabilitacao(recado.nomes))
-    case 'habilitacaoRepetir': return Promise.resolve(repetirHabilitacao(recado.ids))
-    case 'habilitacaoCancelar': return cancelarHabilitacao()
+    case 'habilitacaoEstado': return Promise.resolve(estadoDaHabilitacao(recado.numero))
+    case 'habilitacaoSalvar': return salvarHabilitacao(recado.acao, recado.numero)
+    case 'habilitacaoArquivos': return Promise.resolve(arquivosDaHabilitacao(recado.nomes, recado.numero))
+    case 'habilitacaoRepetir': return Promise.resolve(repetirHabilitacao(recado.ids, recado.numero))
+    case 'habilitacaoCancelar': return cancelarHabilitacao(recado.numero)
     case 'habilitacaoQualPagina': return Promise.resolve(habilitacaoQualPagina(aba))
     case 'habilitacaoPaginaPronta': return Promise.resolve(habilitacaoPaginaPronta(recado, aba))
     case 'nivel1QualCnpj': return nivel1QualCnpj(aba)

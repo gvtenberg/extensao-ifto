@@ -54,7 +54,7 @@ async function icSalvoNaLista (recado, aba) {
   if (!espera) return { fim: true }
   const achado = (recado.resultados || {}).salvo
   if (!achado || !achado.arquivo) return { naoAchou: true, erro: (achado && achado.erro) || recado.erro || '' }
-  const abasSei = await navegador.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+  const abasSei = await navegador.tabs.query({ url: 'https://sei.ifto.edu.br/*' })
   for (const abaSei of abasSei) {
     let resposta = null
     try { resposta = await navegador.tabs.sendMessage(abaSei.id, { tipo: 'icSalvo', processo: espera.processo, contratoId: espera.contratoId, numero: espera.numero, ic: achado }, { frameId: 0 }) } catch (erro) { /* aba sem a extensão */ }
@@ -259,7 +259,7 @@ async function cancelarFluxoIc () {
 // prepara os dados e pede icAbrirCadastro nesta mesma aba. Nenhuma aba do SEI aceitou: a lista avisa a pessoa.
 async function levarContratoDoEmpenho (recado, aba) {
   if (!aba || !recado.contrato || !/^\d+$/.test(String(recado.contrato.id || ''))) return { ok: false, erro: 'Pedido sem contrato.' }
-  const abasSei = await navegador.tabs.query({ url: '*://sei.ifto.edu.br/*' })
+  const abasSei = await navegador.tabs.query({ url: 'https://sei.ifto.edu.br/*' })
   logFundo('contrato do tipo Empenho', recado.empenho, 'escolhido no site (contrato', recado.contrato.id + '): procurando entre', abasSei.length, 'aba(s) do SEI a que tem a nota à espera')
   for (const abaSei of abasSei) {
     let resposta = null
@@ -275,6 +275,7 @@ async function levarContratoDoEmpenho (recado, aba) {
 
 // v0.43.0 (usuário, 03/12/2026): pedidos de "Unidades Descentralizadas" feitos pela tela do IC
 // (contratos.sistema.gov.br), que só existem em contratos.comprasnet.gov.br. Só aceita endereços do comprasnet.
+const CAMINHOS_DO_CONTRATOS = /^\/(gescon\/contrato\/\d+\/contratounidadedescentralizada(\/create)?|api\/unidade|meus-contratos\/\d+\/instrumento-cobranca\/create)\/?$/
 async function lerContratos (recado) {
   const endereco = String(recado.endereco || '')
   if (!endereco.startsWith(icRegras.ORIGEM_UNIDADES + '/')) return { erro: 'endereço fora do Contratos.gov.br' }
@@ -282,10 +283,13 @@ async function lerContratos (recado) {
   // v0.43.0 (revisão): só GET e POST, e só o que a tela do IC usa; erro de rede vira recado com a causa no console.
   const metodo = String(opcoes.method || 'GET').toUpperCase()
   if (metodo !== 'GET' && metodo !== 'POST') return { erro: 'método não permitido' }
+  // v0.55.1: só as páginas e os cabeçalhos que a tela do IC usa.
+  if (!CAMINHOS_DO_CONTRATOS.test(new URL(endereco).pathname)) return { erro: 'página não permitida' }
+  const cabecalhos = Object.fromEntries(Object.entries(opcoes.headers || {}).filter(([nome]) => /^(accept|content-type|x-requested-with|x-csrf-token)$/i.test(nome)))
   let resposta
   let texto
   try {
-    resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: metodo, headers: opcoes.headers || {}, body: opcoes.body })
+    resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: metodo, headers: cabecalhos, body: opcoes.body })
     texto = await resposta.text()
   } catch (erro) {
     logFundo.erro('unidade descentralizada: o pedido pelo fundo falhou:', metodo, endereco.split('?')[0], erro.message)

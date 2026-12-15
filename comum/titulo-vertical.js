@@ -96,7 +96,7 @@
   // v0.52.0 (spec avisos-mozilla): o HTML lido de volta do PNG pode vir de fora; antes de entrar na célula
   // perde script, iframe, object, embed, atributos on... e endereços javascript:. Tabelas, texto, formatação
   // e imagens ficam. Trabalha numa árvore já lida pelo DOMParser (ou igual: tagName, attributes, children).
-  const TAGS_PROIBIDAS = ['script', 'iframe', 'object', 'embed', 'frame', 'frameset', 'applet', 'base', 'form', 'link', 'meta', 'style']
+  const TAGS_PROIBIDAS = ['script', 'iframe', 'object', 'embed', 'frame', 'frameset', 'applet', 'base', 'form', 'link', 'meta', 'style', 'animate', 'animatetransform', 'animatemotion', 'set']
   const ATRIBUTOS_DE_ENDERECO = ['href', 'src', 'action', 'formaction', 'xlink:href', 'srcdoc']
   function limparNo (no) {
     let tirados = 0

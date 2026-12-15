@@ -30,7 +30,8 @@
   const criarUrl = URL.createObjectURL
   URL.createObjectURL = function (objeto) {
     const url = criarUrl.apply(this, arguments)
-    if (objeto instanceof Blob) lerBlob(objeto, url)
+    // v0.55.1: PDF já marcado na hora, porque a página clica no link antes de a leitura terminar.
+    if (objeto instanceof Blob) { if (/pdf/i.test(objeto.type)) urlsCapturadas.add(url); lerBlob(objeto, url) }
     return url
   }
   // 2) link "data:application/pdf" ou o link do Blob já lido: o clique é segurado (o PDF segue para a extensão)

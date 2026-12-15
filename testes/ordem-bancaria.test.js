@@ -302,3 +302,11 @@ test('arrastar: PDF de OB solto num documento em branco avisa processo ou NF dif
   assert.match(ob.avisoDoVazio({ dados, processo: '23236.000001/2026-11', rotulo: 'Ordem Bancária NF 1299 (1)' }), /do processo 23236.019425\/2022-48, não deste/)
   assert.equal(ob.avisoDoVazio({ dados: null, processo: 'x', rotulo: 'x' }), '')
 })
+
+// v0.55.1: a árvore não mostra o número da OB; com a mesma NF, a pessoa decide e a extensão não conclui sozinha.
+test('OB com a mesma NF já no processo: não conclui sozinha (pode ser outra OB)', () => {
+  const paradas = [{ processo: 'p', estado: 'incluida' }, { processo: 'p', estado: 'jaNoProcesso', conferirNf: true }]
+  assert.equal(ob.podeConcluirSozinho(paradas, 'p'), false)
+  assert.equal(ob.podeConcluirSozinho([{ processo: 'p', estado: 'incluida' }, { processo: 'p', estado: 'jaNoProcesso' }], 'p'), true)
+  assert.equal(ob.podeConcluirSozinho([{ processo: 'p', estado: 'pulada' }], 'p'), false)
+})

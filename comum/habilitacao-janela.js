@@ -28,8 +28,10 @@
     let relogio = null
     let janela = null
     const parar = () => { clearInterval(relogio); relogio = null }
-    let iniciou = false // só a janela que começou a consulta pode pará-la (a outra janela não derruba a consulta em andamento)
-    const fim = () => { parar(); if (iniciou) pedir({ tipo: 'habilitacaoCancelar' }) } // D19: fechar para a fila e joga fora os PDFs
+    let numero = '' // só a janela que começou a consulta mexe nela (a outra não derruba a consulta em andamento)
+    const fim = () => { parar(); if (numero) pedir({ tipo: 'habilitacaoCancelar', numero }) } // D19: fechar para a fila e joga fora os PDFs
+    // v0.55.1: recarregar a página também fecha a janela, então a consulta para.
+    raiz.addEventListener('pagehide', fim)
 
     janela = abrir({ titulo: TITULO, conteudo: [], botoes: [], aoCancelar: () => {}, aoFechar: fim, estilo: ESTILO })
     telaInicial()
@@ -84,7 +86,7 @@
       if (resposta.semPermissao) return semPermissao()
       if (resposta.ocupado) return telaInicial('Já há uma consulta em andamento. Feche a outra janela e tente de novo.')
       if (resposta.erro) return telaInicial(resposta.erro)
-      iniciou = true
+      numero = resposta.numero
       acompanhar()
     }
     function semPermissao () {
@@ -98,7 +100,7 @@
       parar()
       janela.trocarBotoes([{ texto: 'Cancelar', aoClicar: j => j.fechar() }])
       const olhar = async () => {
-        const estado = await pedir({ tipo: 'habilitacaoEstado' })
+        const estado = await pedir({ tipo: 'habilitacaoEstado', numero })
         if (janela.cancelada || !relogio) return
         if (!estado || !estado.ativo) { parar(); return interrompida() }
         desenhar(estado)
@@ -143,11 +145,12 @@
       let salvou = null
       if (escolhas.salvar && estado.arquivos.some(arquivo => !arquivo.salvo)) salvou = await salvar()
       if (janela.cancelada) return
-      telaFinal(await pedir({ tipo: 'habilitacaoEstado' }) || estado, salvou)
+      const atual = await pedir({ tipo: 'habilitacaoEstado', numero })
+      telaFinal(atual && atual.ativo ? atual : estado, salvou)
     }
     // D8: arquivo igual já salvo pela extensão: a pessoa escolhe entre substituir e manter os dois.
     async function salvar (acao) {
-      const resposta = await pedir({ tipo: 'habilitacaoSalvar', acao })
+      const resposta = await pedir({ tipo: 'habilitacaoSalvar', acao, numero })
       if (!resposta || resposta.erro || !resposta.conflitos) return resposta
       return new Promise(resolver => {
         janela.trocarConteudo([
@@ -173,27 +176,31 @@
         caixa.addEventListener('change', () => { if (caixa.checked) marcados.add(arquivo.nome); else marcados.delete(arquivo.nome) })
         return criar('label', { className: 'escolha' }, [caixa, criar('span', { textContent: arquivo.nome })])
       }) : []
+      const avisoIncluir = criar('p', { className: 'aviso vermelho', hidden: true })
       janela.trocarConteudo([
         estado.empresa ? criar('p', { className: 'nome-da-empresa', textContent: estado.empresa }) : null,
         ...listaDeLinhas(estado),
         ...mensagens,
         incluir ? criar('p', { className: 'apoio', textContent: 'Arquivos para incluir no processo:' }) : null,
-        ...caixas
+        ...caixas,
+        avisoIncluir
       ])
       const botoes = [{ texto: 'Fechar', aoClicar: j => j.fechar() }]
       if (falhas) botoes.push({ texto: 'Tentar de novo', aoClicar: () => repetir(regras.idsComFalha(estado.linhas)) })
-      if (incluir) botoes.push({ texto: 'Incluir no processo', tipo: 'principal', aoClicar: () => incluirNoProcesso([...marcados], estado.empresa) })
+      if (incluir) botoes.push({ texto: 'Incluir no processo', tipo: 'principal', aoClicar: () => incluirNoProcesso([...marcados], estado.empresa, avisoIncluir) })
       janela.trocarBotoes(botoes)
     }
     async function repetir (ids) {
-      const resposta = await pedir({ tipo: 'habilitacaoRepetir', ids })
+      const resposta = await pedir({ tipo: 'habilitacaoRepetir', ids, numero })
       if (resposta && resposta.ok) acompanhar()
     }
 
     // ---------- 4. Incluir no processo (D5): só aqui o SEI recebe alguma coisa ----------
-    async function incluirNoProcesso (nomes, empresa) {
-      if (!nomes.length) { janela.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Marque ao menos um arquivo.' })]); return }
-      const resposta = await pedir({ tipo: 'habilitacaoArquivos', nomes })
+    async function incluirNoProcesso (nomes, empresa, aviso) {
+      const avisar = texto => { aviso.textContent = texto; aviso.hidden = false }
+      if (!nomes.length) return avisar('Marque ao menos um arquivo.')
+      const resposta = await pedir({ tipo: 'habilitacaoArquivos', nomes, numero })
+      if (resposta && resposta.substituida) return avisar('Esta consulta foi substituída por outra. Faça a consulta de novo.')
       const itens = ((resposta && resposta.arquivos) || []).map(arquivo => ({
         tipo: regras.tipoNoSei(arquivo.nome),
         nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(regras.nomeParaArvore(arquivo.nome, empresa)),

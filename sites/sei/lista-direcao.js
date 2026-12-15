@@ -296,8 +296,13 @@
             novas[`direcao${papel}Matricula`] = pessoa.matricula
             novas[`direcao${papel}Nome`] = pessoa.nome
           }
-          await configuracoes.gravarConfiguracoes({ ...(await configuracoes.lerConfiguracoes()), ...novas })
-          j.fechar()
+          try {
+            await configuracoes.gravarConfiguracoes({ ...(await configuracoes.lerConfiguracoes()), ...novas })
+            j.fechar()
+          } catch (falha) {
+            erro.textContent = 'Não consegui gravar. Atualize a página (F5) e tente de novo.'
+            erro.hidden = false
+          }
         }
       }])
     } catch (erro) {

@@ -97,7 +97,7 @@ async function abrirNavegador () {
   for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(resolve => setTimeout(resolve, 100))
   await new Promise(resolve => setTimeout(resolve, 300))
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
-  await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada' } }) })
+  await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
   r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }

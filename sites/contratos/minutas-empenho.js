@@ -77,7 +77,8 @@
     } catch (erro) {
       botao.disabled = false
       console.warn('Extensão IFTO: contrato do tipo Empenho: não consegui renovar o recado antes de criar o contrato:', erro.message)
-      throw erro
+      window.alert('Extensão IFTO: não consegui criar o contrato. Atualize a página (F5) e tente de novo.')
+      return
     }
     log('criando o contrato do tipo Empenho pela minuta', id)
     const form = criar('form', { method: 'post', action: new URL('/gescon/contrato/contrato-tipo-empenho', location.origin).href, enctype: 'multipart/form-data', style: 'display:none' }, [

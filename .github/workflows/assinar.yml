@@ -24,7 +24,8 @@ permissions:
 
 # Uma execução por vez: a segunda espera a primeira terminar (nunca cancela uma assinatura em andamento).
 concurrency:
-  group: assinar-extensao
+  # a conferência de pull request não espera uma assinatura em andamento
+  group: assinar-extensao-${{ github.event_name == 'pull_request' && github.ref || 'master' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +35,7 @@ jobs:
     timeout-minutes: 90 # v0.9.4: espera da aprovação (até 30 min) + download da versão já assinada (até 30 min) + folga
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }} # pull request: história toda, para a conferência abaixo
 
@@ -48,13 +49,13 @@ jobs:
         run: node .github/scripts/conferir-pull-request.js
 
       - name: Instalar o Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
 
       - name: Instalar as dependências
-        run: npm ci
+        run: npm ci --ignore-scripts # nenhum script de dependência roda no job que assina
 
       - name: Testes automáticos
         run: npm test

@@ -19,7 +19,9 @@
     }
   }
   async function responder (endereco, opcoes) {
-    const resposta = await buscar(new URL(endereco, location.href).href, opcoes)
+    const destino = new URL(endereco, location.href)
+    if (destino.origin !== location.origin) throw new Error('Endereço fora do SEI.') // v0.55.1
+    const resposta = await buscar(destino.href, opcoes)
     if (!resposta.ok) throw new Error('O SEI não respondeu (erro ' + resposta.status + '). Tente de novo.')
     return resposta
   }
@@ -531,13 +533,14 @@
       await incluirExternos(lida, itens, {
         incluidos,
         salvos,
-        deveParar: () => andamento.parar,
+        deveParar: () => andamento.parar || aberta.cancelada, // v0.55.1: × e Esc também param
         aoAvancar: posicao => { progresso.textContent = `Incluindo ${nomeDoItem(itens[posicao])} (${posicao + 1} de ${itens.length})…` }
       })
     } catch (falha) {
       erro = falha
     }
     if (incluidos.length) abrirIncluido(lida, salvos, { naoConferir: () => andamento.semConferir }).catch(() => {})
+    if (aberta.cancelada) { console.info('Extensão IFTO: inclusão parada ao fechar a janela.', JSON.stringify({ incluidos: incluidos.length, pedidos: itens.length })); return }
     const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.documentosPagamento.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de

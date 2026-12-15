@@ -141,7 +141,17 @@
     const antes = await pedirAoFundo('salvamentoLer', { desde: false })
     if (!antes.ok) { log.erro('não consegui ler o editor antes de pôr o texto:', antes.erro); caixa.mostrar('erro', 'Não consegui ler o editor: ' + antes.erro); return false }
     const feito = await pedirAoFundo('salvamentoRestaurar', { copia: conteudo })
-    if (!feito.ok) { log.erro('não consegui pôr o texto no editor:', feito.erro); caixa.mostrar('erro', 'Não consegui pôr o texto no editor. ' + feito.erro); return false }
+    if (!feito.ok) {
+      log.erro('não consegui pôr o texto no editor:', feito.erro)
+      let recado = feito.erro
+      // v0.55.1: o editor não voltou: o texto de antes fica guardado para "Colar conteúdo".
+      if (feito.perdido) {
+        await armazem.set({ copiaManual: { id, titulo, salvaEm: Date.now(), secoes: antes.secoes, comentarios: antes.comentarios } })
+        recado = 'Atualize a página (F5) e clique em "Colar conteúdo" para recuperar o texto.'
+      }
+      caixa.mostrar('erro', 'Não consegui pôr o texto no editor. ' + recado)
+      return false
+    }
     // O editor foi montado de novo: as ajudas que ficam nele se ligam de novo (o que já puseram no texto vem junto).
     await caixaEditor.editorRemontado()
     await esperar(1500)
@@ -203,7 +213,7 @@
       const nomes = [...new Set([...Object.keys(atual.secoes || {}), ...Object.keys(copia.secoes || {})])]
       let total = 0
       nomes.forEach((nome, indice) => {
-        const difs = regras.diferencas(atual.secoes[nome], (copia.secoes || {})[nome])
+        const difs = regras.diferencas((atual.secoes || {})[nome], (copia.secoes || {})[nome])
         for (const d of difs) {
           if (++total > 300) return
           const item = criar('div', { className: 'item' })

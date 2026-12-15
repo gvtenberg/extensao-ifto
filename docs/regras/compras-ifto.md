@@ -2,7 +2,7 @@
 
 **Sections**: Where it works · From Compras IFTO to the extension · In the SEI · Safety
 
-Decided with dcarvalho89 (CCL) on 16/11/2026; spec in `../specs/feitas/compras-ifto-no-sei.md` (v0.19.0 to v0.21.0).
+Decided with the bidding team on 16/11/2026; spec in `../specs/feitas/compras-ifto-no-sei.md` (v0.19.0 to v0.21.0).
 
 ## Where it works
 

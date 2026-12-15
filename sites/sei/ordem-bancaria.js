@@ -52,10 +52,12 @@
   async function lerEstado () {
     const { [CHAVE]: gravado } = await navegador.storage.local.get(CHAVE)
     estado = gravado && Array.isArray(gravado.itens) ? gravado : null
+    // v0.55.1: os PDFs das OBs não ficam guardados mais de um dia.
+    if (estado && estado.guardadoEm && Date.now() - estado.guardadoEm > 24 * 60 * 60 * 1000) { await navegador.storage.local.remove(CHAVE); estado = null }
   }
   async function gravar () {
     try {
-      if (estado) await navegador.storage.local.set({ [CHAVE]: estado })
+      if (estado) await navegador.storage.local.set({ [CHAVE]: Object.assign(estado, { guardadoEm: Date.now() }) })
     } catch (erro) {
       avisoLog('não consegui guardar a lista no navegador:', erro && erro.message)
       throw new Error('Não consegui guardar os PDFs no navegador (pode ser espaço). Use menos arquivos por vez.')
@@ -264,6 +266,8 @@
     if (!sei.pesquisaRapida(item.dados.processo)) {
       estado.abrindo = ''
       await gravar()
+      delete estado.automatico // v0.55.1: sem a pesquisa, o "Incluir todas" para e os botões voltam
+      await gravar()
       desenharParada()
       mostrarErro('Não encontrei a caixa de pesquisa do SEI nesta página. Abra a tela inicial do SEI e tente de novo.')
     }
@@ -324,7 +328,10 @@
     // v0.44.0 (D6, D12): OB já no processo: não entra (a pessoa decide com "Incluir mesmo assim"); o documento abre.
     if (decisao.jaNoProcesso && !item.forcar) {
       item.estado = 'jaNoProcesso'
-      item.resultado = `Esta OB já está no processo (${decisao.jaNoProcesso}).`
+      item.conferirNf = decisao.porNf
+      item.resultado = decisao.porNf
+        ? `Já há uma Ordem Bancária da NF ${item.dados.nf} no processo (${decisao.jaNoProcesso}). Confira; se for outra OB, clique em "Incluir mesmo assim".`
+        : `Esta OB já está no processo (${decisao.jaNoProcesso}).`
       await gravar()
       if (!estado.automatico) abrirNaArvore(decisao.docJaNoProcesso.id)
     } else if (item.estado === 'jaNoProcesso') {
@@ -403,6 +410,8 @@
       }
     } finally {
       ocupado = false
+      // v0.55.1: parou antes de reabrir (sem o link, pessoa cancelou ou erro): os botões voltam.
+      if (!reaberta && estado === lista && aberta && !estado.automatico) desenharParada()
     }
     await conferirParada(reaberta, { semPasso: true })
     if (estado !== lista || !aberta) return
@@ -542,7 +551,7 @@
   async function avancar (proxima) {
     const item = itemDaVez()
     const decisao = conferencia?.decisao
-    if (['incluida', 'jaNoProcesso'].includes(item.estado)) { /* fica como está */ } else if (decisao?.acao === 'naoEnviar') {
+    if (['incluida', 'jaNoProcesso', 'erro'].includes(item.estado)) { /* fica como está */ } else if (decisao?.acao === 'naoEnviar') {
       item.estado = 'naoEnviada'
       item.resultado = decisao.motivo
     } else {
@@ -642,7 +651,11 @@
       if (!['incluida', 'jaNoProcesso', 'erro'].includes(item.estado)) { item.estado = 'naoEnviada'; item.resultado = 'Não consegui reabrir o processo.' }
     } else if (situacao === 'incluir') {
       ocupado = true
-      try { await incluirAgora(item, lista) } finally { ocupado = false }
+      try { await incluirAgora(item, lista) } catch (erro) {
+        log.erro('incluir todas: não consegui incluir', item.dados.ob, erro.message)
+        item.estado = 'erro'
+        item.resultado = erro.message
+      } finally { ocupado = false }
       if (estado !== lista || !aberta) return
     } else if (situacao === 'naoAbriu') {
       item.estado = 'naoEnviada'
@@ -650,7 +663,7 @@
     }
     // D10: conclui depois da última OB do processo, só se alguma OB dele entrou agora (não só "já no processo").
     const doProcesso = estado.itens.filter(outro => regras.ehParada(outro) && outro.dados.processo === item.dados.processo)
-    if (auto.concluir && regras.ultimaDoProcesso(estado.itens, estado.posicao) && doProcesso.some(outro => outro.estado === 'incluida')) await concluir(item, lista)
+    if (auto.concluir && regras.ultimaDoProcesso(estado.itens, estado.posicao) && regras.podeConcluirSozinho(doProcesso, item.dados.processo)) await concluir(item, lista)
     if (estado !== lista || !aberta) return
     await gravar()
     const proxima = auto.so == null ? regras.outraParada(estado.itens, estado.posicao, 1) : -1

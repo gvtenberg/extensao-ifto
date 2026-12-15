@@ -74,6 +74,8 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   tarefa.estado = 'salvando'
   tarefa.idAba = idDaAba
   await navegador.storage.local.set({ [CHAVE_EDITOR]: tarefa })
+  // v0.55.1: segunda conferência: HTML com script ou evento nunca vai para o editor.
+  if (/<\s*(script|iframe|object|embed)\b|<[^>]*\son[a-z]+\s*=/i.test(String(tarefa.html))) { concluirEditor({ ok: false, erro: 'O texto da peça tem conteúdo não permitido.' }, false); return }
   try {
     const [execucao] = await navegador.scripting.executeScript({ target: { tabId: idDaAba }, world: 'MAIN', func: globalThis.ExtensaoIFTO.editorPreencher, args: [tarefa.html] })
     const resultado = execucao && execucao.result

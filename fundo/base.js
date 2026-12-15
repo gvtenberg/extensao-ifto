@@ -6,9 +6,9 @@ const simples = globalThis.ExtensaoIFTO.simplesNacional
 // v0.49.0 (spec mensagens-console, etapa 2): linhas do fundo (guardadas para "Copiar diagnóstico").
 const logFundo = globalThis.ExtensaoIFTO.registro.criar('segundo plano')
 const MENU = 'buscar-sicaf'
-const SEI = '*://sei.ifto.edu.br/*'
+const SEI = 'https://sei.ifto.edu.br/*'
 // Páginas do SEI onde a extensão entra (as outras não respondem).
-const PAGINAS_DO_SEI = '*://sei.ifto.edu.br/*controlador.php?acao=*'
+const PAGINAS_DO_SEI = 'https://sei.ifto.edu.br/*controlador.php?acao=*'
 
 async function entregar (idDaAba, recado) {
   try {

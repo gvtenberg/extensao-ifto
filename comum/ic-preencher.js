@@ -149,6 +149,8 @@
   // cada linha com número nas três colunas é um produto (linha só de descrição não conta). Sem tabela: [].
   const NUMERO_DANFE = /^(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4}$/
   // "2.859,00" → 28590000; "285,0000" → 2850000 (décimos de milésimo); sem número: null.
+  // v0.55.1: quantidade × unitário (4 casas cada) em centavos, sem perder precisão em valores muito grandes.
+  const vezes = (a, b) => { const p = BigInt(a) * BigInt(b); return Number(p / 1000000n) + Number(p % 1000000n) / 1e6 }
   function decimal4 (texto) {
     const limpo = String(texto || '').trim()
     if (!NUMERO_DANFE.test(limpo)) return null
@@ -225,7 +227,7 @@
       const desconto = produto.desconto ? decimal4(produto.desconto) : 0
       if ([quantidade, unitario, total, desconto].some(valor => valor == null)) { resumo.push(`item ${posicao + 1}: número que não entendi`); continue }
       const totalCentavos = Math.round(total / 100)
-      const contaCentavos = Math.round(quantidade * unitario / 1e6 - desconto / 100)
+      const contaCentavos = Math.round(vezes(quantidade, unitario) - desconto / 100)
       lidas.push(totalCentavos)
       const errado = Math.abs(contaCentavos - totalCentavos) > 1
       resumo.push(`item ${posicao + 1}: ${produto.quantidade} × ${produto.unitario}${desconto ? ' − ' + produto.desconto : ''} = ${valorDeCentavos(contaCentavos)}; total ${produto.total}${errado ? ' (diferente)' : ''}`)
@@ -254,7 +256,7 @@
       if (conta.desconto > 0) return naoLeu(`produto ${posicao + 1}: tem desconto (${produto.desconto})`)
       // D7: quantidade × unitário = total do produto, em centavos.
       const totalCentavos = Math.round(conta.total / 100)
-      if (Math.round(conta.quantidade * conta.unitario / 1e6) !== totalCentavos) return naoLeu(`produto ${posicao + 1}: ${produto.quantidade} × ${produto.unitario} não dá ${produto.total}`)
+      if (Math.round(vezes(conta.quantidade, conta.unitario)) !== totalCentavos) return naoLeu(`produto ${posicao + 1}: ${produto.quantidade} × ${produto.unitario} não dá ${produto.total}`)
       contas.push({ ...conta, totalCentavos })
     }
     const soma = contas.reduce((total, conta) => total + conta.totalCentavos, 0)

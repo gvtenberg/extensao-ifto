@@ -3,6 +3,7 @@
 (function (raiz) {
   if (raiz.ExtensaoIFTO && raiz.ExtensaoIFTO.editorDigitacao) return
   const preparados = new WeakSet()
+  let marcarNoClique = null
 
   // 1) "R$" do SEI (valor por extenso): o texto novo sai sem negrito. A formatação do valor escolhido (lida
   // antes do comando) vai para todo texto que o comando inserir.
@@ -84,9 +85,12 @@
         certo.scrollIntoView({ block: 'center' })
       }
     }
-    document.addEventListener('click', evento => {
+    // v0.55.1: um ouvinte só, mesmo quando o editor é montado de novo.
+    if (marcarNoClique) document.removeEventListener('click', marcarNoClique, true)
+    marcarNoClique = evento => {
       if (evento.target.closest && evento.target.closest('.ck-dropdown__button')) setTimeout(marcar, 60)
-    }, true)
+    }
+    document.addEventListener('click', marcarNoClique, true)
   }
 
   async function preparar () {

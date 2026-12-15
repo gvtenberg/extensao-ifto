@@ -46,7 +46,9 @@ async function pedir (endereco, chaves, ler = resposta => resposta.json(), tenta
     let motivo
     let espera = pausa
     try {
-      resposta = await fetch(endereco, { headers: { Authorization: 'JWT ' + criarJwt(chaves.emissor, chaves.segredo) } })
+      // A chave só vai para a própria Mozilla.
+      const daMozilla = new URL(endereco, API).hostname === new URL(API).hostname
+      resposta = await fetch(endereco, { headers: daMozilla ? { Authorization: 'JWT ' + criarJwt(chaves.emissor, chaves.segredo) } : {} })
       if (resposta.ok) return await ler(resposta)
       motivo = `resposta ${resposta.status}`
       espera = pausaPedida(resposta, pausa)

@@ -14,6 +14,10 @@
   }
   const aviso = document.getElementById('gravado')
 
+  // v0.55.1: rodapé com o responsável; a versão acompanha a do manifest.json.
+  const versaoDaExtensao = (globalThis.browser || globalThis.chrome).runtime.getManifest().version
+  document.getElementById('rodape').textContent = `Guntemberg Oliveira · CGOC IFTO Campus Palmas · v${versaoDaExtensao} · 2026`
+
   // v0.28.0 (spec aviso-versao-sei, D2): SEI numa versão não testada: estado e botão para desativar ou ativar
   // de novo a extensão no SEI. Versão testada: o cartão não aparece.
   const { sei } = globalThis.ExtensaoIFTO

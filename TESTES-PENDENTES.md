@@ -504,10 +504,10 @@ E: Desligada ou em outra unidade, o botão e as opções do menu somem; ligada d
 
 ## Cargo da diretora-geral e Campus em itálico (v0.35.2)
 ### T245 – Cargo da diretora-geral no editor (v0.35.2)
-F: Na unidade PAL/REI/IFTO, num documento de teste não assinado com "Diretora-Geral Pro Tempore" abaixo do nome da diretora-geral, abra o documento e depois o editor; clique em "Corrigir para…". Repita só com "Diretora-Geral" e sem cargo abaixo do nome.
+F: Primeiro escreva a pessoa e o cargo em "Pessoas e cargos" (configurações). Na unidade PAL/REI/IFTO, num documento de teste não assinado com "Diretora-Geral Pro Tempore" abaixo do nome da diretora-geral, abra o documento e depois o editor; clique em "Corrigir para…". Repita só com "Diretora-Geral" e sem cargo abaixo do nome.
 E: O aviso aparece na página do documento e no editor; o botão deixa "Diretora-Geral do Campus Palmas", com só Campus em itálico. Nada é salvo sem clicar em Salvar. Em outra unidade, o aviso do cargo não aparece.
 ### T246 – Cargo da diretora-geral antes de assinar (v0.35.2)
-F: Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor, na lista de assinaturas e no Bloco de assinatura; responda "Não, corrigir antes".
+F: Primeiro escreva a pessoa e o cargo em "Pessoas e cargos" (configurações). Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor, na lista de assinaturas e no Bloco de assinatura; responda "Não, corrigir antes".
 E: Aparece "Assinar mesmo assim?" com o cargo errado. Só a falta de itálico em outras partes do texto não pergunta.
 ## Espaço, linhas em branco e padrão da unidade (v0.35.3)
 ### T249 – Espaço antes da data na Solicitação de nota de empenho (v0.35.3)
@@ -660,7 +660,7 @@ F: No editor de um Edital, ponha o cursor num parágrafo com um estilo do fim da
 E: A lista abre já rolada até esse estilo, com ele marcado.
 ### T320 – Pessoas e cargos por unidade nas configurações (v0.38.0)
 F: Abra as configurações › Documentos do SEI e veja "Pessoas e cargos". Acrescente uma linha com a sua unidade, o seu nome e um cargo (por exemplo, "CGOC/GAC/DAP/PAL/REI/IFTO = Seu Nome = Coordenador de Gestão Orçamentária do Campus Palmas"). Num documento de teste dessa unidade, ponha o seu nome sozinho numa linha e outro cargo embaixo.
-E: A linha da direção-geral já vem escrita. O documento mostra o aviso do cargo e, no editor, o botão "Corrigir para …" põe o cargo certo, com "Campus" em itálico. Não salve.
+E: A lista começa vazia e aceita a linha. O documento mostra o aviso do cargo e, no editor, o botão "Corrigir para …" põe o cargo certo, com "Campus" em itálico. Não salve.
 ### T321 – Caixas do que incluir na janela das notas (v0.38.0)
 F: Num processo de pagamento com notas sem SICAF, clique no botão das notas na barra.
 E: No alto da janela aparecem 4 caixas: SICAF, Simples Nacional e Instrumento de Cobrança marcadas; Consulta consolidada do TCU desmarcada. Ao desmarcar SICAF e Simples, o botão muda para "Incluir … de N empresas (M notas)"; sem nenhuma caixa marcada, o botão fica cinza.
@@ -1288,6 +1288,44 @@ E: Só o 1º documento abre à direita, sem a janela de conferência.
 ### T505 – Fechar a janela e sair do processo (v0.46.0)
 F: Com a janela de conferência aberta, clique em "×" (e, em outra vez, aperte Esc ou abra outro processo).
 E: A janela fecha e nada é gravado no SEI; ao abrir outro processo ela não volta.
+
+## Correções da revisão (v0.55.1)
+
+### T590 – Fechar a janela para a inclusão no SEI (Crítico) (v0.55.1)
+F: Num processo de teste, arraste 4 PDFs para a árvore, clique em incluir e, depois do primeiro documento, feche a janela no ×.
+E: A inclusão para: no máximo mais um documento entra. Os outros não são criados.
+
+### T591 – Ordem Bancária com NF que já está no processo (Crítico) (v0.55.1)
+F: Num processo que já tem a Ordem Bancária de uma NF, envie outra OB com a mesma NF e marque "Concluir" no "Incluir todas".
+E: A OB nova não entra sozinha, a janela diz para conferir e oferece "Incluir mesmo assim", e o processo não é concluído.
+
+### T592 – "Reabrir e incluir" cancelado (v0.55.1)
+F: Numa OB de processo concluído, clique em "Reabrir e incluir" e responda "Cancelar" à pergunta.
+E: Os botões da janela voltam a funcionar.
+
+### T593 – Ciência cancelada não marca o item (v0.55.1)
+F: Na lista de assinaturas, clique em "Dar ciência e próximo", cancele a pergunta do SEI e clique em outro documento da árvore.
+E: O item não fica marcado como feito.
+
+### T594 – "Assinar e próximo" continua assinando (Crítico) (v0.55.1)
+F: Na lista de assinaturas, com a senha salva no Firefox, use "Assinar e próximo" em 2 documentos.
+E: Os dois são assinados e a lista avança.
+
+### T595 – Consulta de habilitação para ao fechar o aviso ou recarregar (v0.55.1)
+F: Comece uma consulta. No site do SICAF, feche o aviso no ×. Comece outra e recarregue a página do SEI (F5).
+E: Nas duas vezes a consulta para e nenhuma aba nova abre depois. Uma nova consulta começa sem o aviso de "em andamento".
+
+### T596 – Unidade descentralizada continua sendo cadastrada (v0.55.1)
+F: No preenchimento de um Instrumento de Cobrança de contrato sem a unidade 158336 descentralizada, siga até a unidade ser cadastrada.
+E: A unidade é cadastrada como antes, sem a mensagem "página não permitida".
+
+### T597 – "Pessoas e cargos" começa vazio (v0.55.1)
+F: Abra as configurações, "Documentos do SEI", e escreva uma linha em "Pessoas e cargos" (unidade = nome = cargo).
+E: A lista não vem preenchida por ninguém (quem já tinha gravado continua com a sua) e a linha escrita é usada na conferência.
+
+### T598 – Rodapé das configurações (v0.55.1)
+F: Abra as configurações e passe por vários grupos do menu.
+E: A barra no rodapé mostra "Guntemberg Oliveira · CGOC IFTO Campus Palmas · v0.55.1 · 2026".
 
 ## Testes que passaram
 

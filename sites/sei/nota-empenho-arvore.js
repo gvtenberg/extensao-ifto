@@ -85,14 +85,16 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       desenhar()
       return raiz
     }
+    let grupos = 0 // v0.55.1: cada bloco com as suas opções (dois blocos com os mesmos empenhos não se misturam)
     function partesDoBloco (dados, aoMudar, compacto) {
       const partes = []
+      const grupoDeOpcoes = 'empenho-' + (++grupos)
       if (dados.achados && dados.achados.length > 1) {
         const [melhor] = dados.achados
         const confere = [melhor.cnpjCerto ? 'o CNPJ' : '', melhor.valorCerto ? 'o valor' : ''].filter(Boolean).join(' e ')
         partes.push(criar('p', { className: 'aviso amarelo', textContent: `A nota e o ateste citam empenhos diferentes (${dados.achados.map(item => item.empenho.numero).join(' e ')}).${confere ? ` O ${melhor.empenho.numero} confere com ${confere}.` : ''} Escolha:` }))
         for (const item of dados.achados) {
-          const marca = criar('input', { type: 'radio', name: 'empenho-' + dados.numeros.join('-'), checked: item.empenho === dados.escolhido })
+          const marca = criar('input', { type: 'radio', name: grupoDeOpcoes, checked: item.empenho === dados.escolhido })
           marca.addEventListener('change', () => { if (marca.checked) { log('a pessoa escolheu o empenho', item.empenho.numero); aoMudar(item.empenho) } })
           partes.push(criar('label', { className: 'escolha' }, [marca, ` ${item.empenho.numero} – R$ ${item.empenho.valor}`]))
         }
@@ -104,8 +106,15 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
         const clicou = async () => {
           if (!campo.value.trim()) return
           usar.disabled = true
-          const achado = await doNumeroSei(campo.value)
-          usar.disabled = false
+          let achado
+          try {
+            achado = await doNumeroSei(campo.value)
+          } catch (erro) {
+            log('não consegui ler o documento digitado -', erro && erro.message)
+            achado = { aviso: 'Não consegui ler o documento. Tente de novo.' }
+          } finally {
+            usar.disabled = false
+          }
           if (achado.empenho) aoMudar(achado.empenho)
           else { resposta.textContent = achado.aviso; resposta.hidden = false }
         }
