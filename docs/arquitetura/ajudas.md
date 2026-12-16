@@ -7,7 +7,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Console line (`Extensão IFTO: …`), kept for "Copiar diagnóstico" | `ExtensaoIFTO.registro.criar('assunto')` → `log()`, `log.erro()` | `comum/registro.js` |
 | Message from a page to the background | `recadoFundo.pedir`, `pedirOuNada` (failure = null), `pedirOuErro` (failure = error), `entregarPagina` (habilitação sites), `avisar` (no wait); editor: `caixaEditor.pedirAoFundo` | `comum/recado-fundo.js` |
 | HTML to text, wait, escape, digits only, two digits, no accents, find the SEI editor | `ajudas.textoDoHtml`, `esperar`, `escapar`, `soDigitos`, `numeroComMilhar` (7679 → 7.679), `doisDigitos`, `semAcento`, `acharEditor` | `comum/ajudas.js` |
-| No zeros on the left; empenho "2026NE18"; "A, B e C" | `ajudas.semZeros` (digits only), `tirarZeros` (any text), `empenhoCurto`, `listaEmTexto` | `comum/ajudas.js` |
+| No zeros on the left; empenho "2026NE18"; "A, B e C" | `ajudas.semZeros` (digits only), `tirarZeros` (any text), `empenhoCurto`, `listaEmTexto`, `nossoNumeroDoBoleto` ("109/69057787-1", do PDF ou do nome no SEI) | `comum/ajudas.js` |
 | Paragraphs of an HTML; is the extension's style block there | `ajudas.paragrafosDoHtml(html)`, `temMarca(html, marca)` | `comum/ajudas.js` |
 | Create an element; write in a field of an Angular or React page | `ajudas.criarElemento(tag, props, filhos)`, `escreverNoCampo(campo, valor)` | `comum/ajudas.js` |
 | List of red and yellow notices of a check | `criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/sicaf-ateste.js` |

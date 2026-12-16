@@ -127,6 +127,10 @@ test('instrumento de cobrança: linha da lista pelos cabeçalhos e busca da nota
   assert.equal(ic.acharIc(lista, { numero: '896' }).ic.ver, 'v3')
   assert.deepEqual(ic.acharIc(lista, { numero: '999' }), { nenhum: true })
   assert.deepEqual(ic.acharIc(lista, {}), { nenhum: true })
+  // v0.55.5 (usuário, 15/12/2026): número de boleto com barra e traço ("109/69057787-1") também é achado na lista
+  const boletos = [{ numero: '109/69057787-1', valor: 'R$ 886,38', ver: 'b1' }, { numero: '109/69033573-4', valor: 'R$ 782,10', ver: 'b2' }]
+  assert.equal(ic.acharIc(boletos, { numero: '109/69057787-1' }).ic.ver, 'b1')
+  assert.deepEqual(ic.acharIc(boletos, { numero: '109/69999999-9' }), { nenhum: true })
   const repetida = [...lista, linha('1238', 'R$ 1,00', 'v4')]
   assert.equal(ic.acharIc(repetida, { numero: '1238', valor: '1,00' }).ic.ver, 'v4')
   assert.equal(ic.acharIc(repetida, { numero: '1238' }).varios.length, 2)
@@ -890,7 +894,7 @@ const NOTAS_REAIS_VALOR = [
   ['NF_IFTO_PALMAS_VALOR_RESTANTE_360_00.pdf', '360,00', false], ['Nota_Fiscal_Qualividros-pdf.pdf', '1.894,53', false],
   // Novas (etapa 1)
   ['nota-965.pdf', '344,12', false], ['CAMPUS_PALMAS__8_.pdf', '330,78', false],
-  ['NF_n__547022_Abastecimento_Outubro_2026.pdf', '10.369,32', false], ['NotaFiscal.pdf', '16.290,76', false], ['boleto-ciee.pdf', '782,10', false],
+  ['NF_n__547022_Abastecimento_Outubro_2026.pdf', '10.369,32', false], ['NotaFiscal.pdf', '16.290,76', false], ['boleto-ciee.pdf', '782,10', false], ['Boleto__CIEE___dez._2026.pdf', '886,38', false],
   // Novas (etapa 2: pela posição)
   ['5971_IF_PALMAS_TO.pdf', '1.708,00', false], ['fatura-energia-008.979.801.pdf', '158.468,19', false]
 ]
@@ -940,9 +944,12 @@ test('instrumento de cobrança (v0.47.0): rótulos de valor bruto pelo texto', (
   // Valor zero nunca vale
   assert.equal(nota('NOTA FISCAL DE SERVIÇO', 'VL BRUTO R$ 0,00 VALOR DOS SERVIÇOS (R$) 50,00').valor, '50,00')
 })
-test('instrumento de cobrança (v0.47.0): boleto do CIEE é lido como fatura com o "Valor do Documento"', () => {
+test('instrumento de cobrança (v0.55.5): boleto é "Boleto Bancário", com Nosso Número, Data do Documento e "Valor do Documento"', () => {
   const boleto = ic.lerNotaParaIc('Banco Itaú Beneficiário (=) Valor do Documento REAL 782,10 Valor cobrado 782,10')
-  assert.deepEqual([boleto.modelo, boleto.tipoInstrumento, boleto.valor], ['fatura', 'Fatura', '782,10'])
+  assert.deepEqual([boleto.modelo, boleto.tipoInstrumento, boleto.valor], ['boleto', 'Boleto Bancário', '782,10'])
+  const completo = ic.lerNotaParaIc('Vencimento 29/12/2026 Nro. Documento Nosso Número 0002157704 109/69057787-1 (=) Valor do Documento REAL 886,38 Data do Documento 10/12/2026 Aceite N')
+  assert.deepEqual([completo.numero, completo.emissao, completo.valor], ['109/69057787-1', '10/12/2026', '886,38'])
+  assert.deepEqual(ic.resumoDaNota(completo, null).linhas.find(([nome]) => nome === 'Tipo'), ['Tipo', 'Boleto Bancário'])
   // Fatura que também tem "(=)VALOR DO DOCUMENTO" (energia): o rótulo só vale no boleto
   const energia = ic.lerNotaParaIc('FATURA DE ENERGIA TOTAL DA FATURA Nº 12 R$ 500,00 (=)VALOR DO DOCUMENTO 450,00')
   assert.equal(energia.valor, '500,00')

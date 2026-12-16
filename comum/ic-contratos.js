@@ -237,7 +237,9 @@
   // Devolve { ic } (um só), { nenhum: true } ou { varios: [...] }.
   function acharIc (linhas, { numero, valor } = {}) {
     if (!numero) return { nenhum: true }
-    const doNumero = (linhas || []).filter(linha => numerosDaLista(linha.numero).includes(String(numero)))
+    // v0.55.5: o número da nota pode ter barra e traço (boleto "109/69057787-1"): compara só os algarismos, como a lista.
+    const procurado = semZeros(numero)
+    const doNumero = (linhas || []).filter(linha => numerosDaLista(linha.numero).includes(procurado))
     let achados = doNumero
     const alvo = centavos(valor)
     if (achados.length > 1 && alvo != null) {

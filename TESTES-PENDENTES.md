@@ -1459,7 +1459,7 @@ E: O resumo mostra "Valor R$ 158.468,19".
 
 ### T513 – IC de boleto do CIEE (v0.47.0)
 F: No processo do boleto do CIEE, prepare o Instrumento de Cobrança.
-E: O tipo é "Fatura" e o valor é "R$ 782,10".
+E: O tipo é "Boleto Bancário", o número é "109/69033573-4" e o valor é "R$ 782,10".
 
 ### T514 – IC da nota 5971 (telecomunicação) lê o valor (v0.47.0)
 F: No processo da nota 5971 (IF Palmas TO), prepare o Instrumento de Cobrança.
@@ -1719,3 +1719,9 @@ E: Nada entra no SEI antes do clique. Depois do clique, os arquivos marcados ent
 ### T589 – Página do pregão no Compras.gov.br (v0.55.0)
 F: Na página de um item de pregão em andamento no Compras.gov.br, selecione com o mouse o CNPJ de um fornecedor.
 E: Aparece o botão "Consultar habilitação" ao lado da seleção; ao clicar, abre a janela com o CNPJ e o nome da empresa já preenchidos e sem a caixa "Incluir no processo". Com a opção "Desligada" o botão não aparece.
+
+## Boleto no Instrumento de Cobrança (v0.55.5)
+
+### T606 – IC de boleto: número completo e PDF levado ao SEI (v0.55.5)
+F: Num processo de contrato com ateste e "Boleto nº 109/69057787-1 - Dez/2026" na árvore, selecione o CNPJ no ateste e inclua o Instrumento de Cobrança. Salve o cadastro no Contratos.gov.br.
+E: A janela lista a nota "109/69057787-1" sem pedir o número SEI. O cadastro abre com tipo "Boleto Bancário", o número "109/69057787-1" e o valor do boleto. Depois de salvar, o PDF do Instrumento de Cobrança vai para o SEI.

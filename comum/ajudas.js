@@ -85,7 +85,16 @@
     campo.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
-  const api = { tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
+  // v0.55.5: "Nosso Número" do boleto, com barra e traço ("109/69057787-1"), no PDF ou no nome do documento no SEI.
+  // Sem esse formato, o que vem depois do rótulo "Nosso Número" (só no texto do PDF). Vazio se não achar.
+  function nossoNumeroDoBoleto (texto) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const comBarra = /\b(\d{2,3}\/\d{6,10}-\d{1,2})\b/.exec(t)
+    if (comBarra) return comBarra[1]
+    const doRotulo = /NOSSO N[ÚU]MERO\s*:?\s*(\d[\d./-]{4,}\d)/i.exec(t)
+    return doRotulo ? doRotulo[1] : ''
+  }
+  const api = { nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

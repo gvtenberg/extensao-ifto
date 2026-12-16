@@ -1,7 +1,7 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: árvore do processo no SEI (tipo de cada documento, número do IC) e situação do processo. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { soDigitos } = ajudas
+  const { soDigitos, nossoNumeroDoBoleto } = ajudas
   const { normalizar, mesmoNumero, semZerosIc } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { nomesParecidos } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
 
@@ -17,7 +17,7 @@
   const processoDeContrato = tipoProcesso => /^GESTAO DE CONTRATO\s*:\s*PROCESSO DE PAGAMENTO\b/.test(normalizar(tipoProcesso))
   function tipoNaArvore (rotulo) {
     const r = normalizar(rotulo)
-    if (/^(NOTA FISCAL|NF-?E?\b|NFS-?E\b|DANFE\b|FATURA\b)/.test(r)) return 'nota'
+    if (/^(NOTA FISCAL|NF-?E?\b|NFS-?E\b|DANFE\b|FATURA\b|BOLETO\b)/.test(r)) return 'nota'
     if (/^ATESTE\b/.test(r)) return 'ateste'
     if (/^FOLHA DE ENCAMINHAMENTO\b/.test(r)) return 'folha'
     if (/^SICAF\b/.test(r)) return 'sicaf'
@@ -35,6 +35,9 @@
   // "Nota fiscal nº 063 CHC SOLUÇOES… (3375105)" → { numero: '63', fornecedor: 'CHC SOLUÇOES…' }
   function lerRotuloDaNota (rotulo) {
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
+    // v0.55.5 (usuário, 15/12/2026): "Boleto nº 109/69057787-1 - Dez/2026": o número é o do boleto inteiro e o nome não traz empresa.
+    const doBoleto = /^\s*boleto/i.test(semSei) ? nossoNumeroDoBoleto(semSei) : ''
+    if (doBoleto) return { numero: doBoleto, fornecedor: '' }
     const achado = /^\S+(?:\s+fiscal)?(?:\s+eletr[oô]nica)?(?:\s+de\s+servi[cç]os?)?\s*(?:n\.?\s*[º°o]?\.?:?|n[uú]mero:?)?\s*([\d.]+)\s*(.*)$/i.exec(semSei)
     if (!achado) return { numero: null, fornecedor: '' }
     const numero = ajudas.semZeros(achado[1]) || null
@@ -48,6 +51,12 @@
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
     const depois = /(?:\bn[º°o]?\.?|n[uú]mero)\s*[:.]?\s*(\d[\d.\-\/ ]*)/i.exec(semSei) || /(\d[\d.\-\/ ]*)/.exec(semSei)
     if (!depois) return ''
+    // v0.55.5: "Boleto nº 109/69057787-1 - Dez/2026" = o número do boleto inteiro; sem ele ("Boleto CIEE dez. 2026"),
+    // "2026" é o ano e não vale: o número vem do PDF.
+    if (/^\s*boleto/i.test(semSei)) {
+      const doBoleto = nossoNumeroDoBoleto(semSei)
+      if (doBoleto || !/\bn[º°o]?\.?\s*\d|n[uú]mero/i.test(semSei)) return doBoleto
+    }
     // v0.47.1 (fatura 2094, 03/12/2026): "Fatura nº 2094 - 01-30/10/2026" virava 1. Ano só se for crível (2015–2039)
     // e se o número seguinte não começar uma data ("01-30/10").
     const anoENumero = /^(20(?:1[5-9]|[23]\d))[\s\-/]+(\d{1,9})\b(?![\-/]\d)/.exec(depois[1])
@@ -141,7 +150,7 @@
   // parece outra empresa: está todo em maiúsculas (como os nomes de empresa) ou lembra uma empresa da árvore
   // (Sicaf, Consulta ou nota de outro fornecedor). Serviço em letras comuns ("Apoio Adm") vale pelo número.
   // Número da nota no nome do Anexo ("Anexo Instrumento de Cobrança NF nº 63 …" → "63"); v0.43.2: uma regra só.
-  const rotuloDoAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura)\b/i, 'NF')
+  const rotuloDoAnexo = doc => String(doc.rotulo || '').replace(/^.*?\b(NF|Fatura|Boleto)\b/i, 'NF')
   const numeroDoAnexo = doc => numeroDoIc(rotuloDoAnexo(doc))
   // v0.55.2 (Folha de Encaminhamento): nota cancelada = há na árvore um documento "Cancelamento" com o número dela
   // ("Anexo Cancelamento NF nº 7938417"). Devolve esse documento ou null. Só avisa: quem decide é a pessoa.

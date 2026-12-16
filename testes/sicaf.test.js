@@ -29,6 +29,16 @@ test('tipo, número SEI e nota pelo nome na árvore', () => {
   assert.equal(sicaf.tipoNaArvore('Nota fiscal nº 063 CHC SOLUÇOES EM SERV. E COM. LTDA (3375105)'), 'nota')
   assert.equal(sicaf.tipoNaArvore('Ateste Fatura Materiais 3375107'), 'ateste')
   assert.equal(sicaf.tipoNaArvore('Fatura 1234 EMPRESA LTDA (3400001)'), 'nota') // v0.37.0
+  // v0.55.5: boleto também é nota; sem "nº" no nome, "dez. 2026" não é o número do Instrumento de Cobrança
+  assert.equal(sicaf.tipoNaArvore('Boleto CIEE dez. 2026 (3400002)'), 'nota')
+  assert.equal(sicaf.numeroDoIc('Boleto CIEE dez. 2026 (3400002)'), '')
+  assert.equal(sicaf.numeroDoIc('Boleto nº 55 CIEE (3400002)'), '55')
+  // Nome real (usuário, 15/12/2026): o número é o do boleto inteiro, sem empresa no nome
+  const boleto = 'Boleto nº 109/69057787-1 - Dez/2026 (3400003)'
+  assert.equal(sicaf.tipoNaArvore(boleto), 'nota')
+  assert.equal(sicaf.numeroDoIc(boleto), '109/69057787-1')
+  assert.deepEqual(sicaf.lerRotuloDaNota(boleto), { numero: '109/69057787-1', fornecedor: '' })
+  assert.equal(sicaf.mesmoNumero(sicaf.numeroDoIc(boleto), '109/69057787-1'), true)
   assert.deepEqual(sicaf.lerRotuloDaNota('Fatura nº 1234 EMPRESA LTDA (3400001)'), { numero: '1234', fornecedor: 'EMPRESA LTDA' })
   assert.equal(sicaf.tipoNaArvore('Folha de Encaminhamento 269 (3376800)'), 'folha')
   assert.equal(sicaf.tipoNaArvore('Sicaf CHC SOLUCOES (3376789)'), 'sicaf')
@@ -565,6 +575,19 @@ test('notasDaSelecao: CNPJ no ateste antes da Folha acha a fatura e o Anexo vazi
   assert.equal(lida.notas[0].numeroIc, '3626')
   assert.equal(lida.notas[0].anexoFeito, false)
   assert.equal(lida.notas[0].anexoSemPdf.id, '12')
+})
+
+// v0.55.5 (usuário, 15/12/2026): processo de contrato com ateste e boleto; o ateste não traz o número do boleto nem o número SEI dele.
+test('notasDaSelecao: ateste sem número da nota acha o boleto logo antes dele (não pede o número SEI)', () => {
+  const arvore = [
+    { id: '20', rotulo: 'Boleto nº 109/69057787-1 - Dez/2026 (3400003)', temArquivo: true, link: 'controlador.php?acao=documento_download_anexo&id_anexo=950' },
+    { id: '21', rotulo: 'Ateste de Nota Fiscal (3400010)', temArquivo: false, feitoNoSei: true, link: 'controlador.php?acao=documento_visualizar&id_documento=21' }
+  ]
+  const itens = sicaf.lerAteste('Empresa: CIEE\nCNPJ: 61.600.839/0001-55\nValor da nota fiscal: R$ 886,38')
+  const lida = sicaf.notasDaSelecao(arvore, arvore[1], '61600839000155', itens)
+  assert.equal(lida.notas.length, 1)
+  assert.equal(lida.notas[0].id, '20')
+  assert.equal(lida.notas[0].numeroIc, '109/69057787-1')
 })
 
 // v0.42.1: processo 23236.023830/2025-11, CNPJ selecionado no "Ateste Fatura Materiais 3384848".

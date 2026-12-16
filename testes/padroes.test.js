@@ -37,6 +37,7 @@ const SO_AQUI = [
   // v0.55.3: espera simples. Exceções: esperas que param junto com o fluxo.
   { padrao: /(const|function) esperar\b/, onde: ['comum/ajudas.js', 'sites/contratos/ic-pagina.js', 'sites/compras/aviso.js'], use: 'ajudas.esperar (comum/ajudas.js)' },
   // v0.55.4: funções que estavam iguais em vários arquivos.
+  { padrao: /\\d\{6,10\}-\\d\{1,2\}/, onde: ['comum/ajudas.js'], use: 'ajudas.nossoNumeroDoBoleto (comum/ajudas.js)' },
   { padrao: /replace\(\/\^0\+\(\?=/, onde: ['comum/ajudas.js'], use: 'ajudas.semZeros ou tirarZeros (comum/ajudas.js)' },
   { padrao: /' e ' \+ \w+\[\w+\.length - 1\]/, onde: ['comum/ajudas.js'], use: 'ajudas.listaEmTexto (comum/ajudas.js)' },
   { padrao: /matchAll\(\/<p\\b\(/, onde: ['comum/ajudas.js'], use: 'ajudas.paragrafosDoHtml (comum/ajudas.js)' },
