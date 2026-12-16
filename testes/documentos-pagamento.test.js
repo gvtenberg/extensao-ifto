@@ -66,7 +66,11 @@ test('corpo do formulário em latim-1, como o navegador envia ao SEI', () => {
   assert.equal(codificarLatin1('Campus Palmas'), 'Campus+Palmas')
   assert.equal(codificarLatin1('100004274±Público'), '100004274%B1P%FAblico')
   assert.equal(codificarLatin1('12/11/2026'), '12%2F11%2F2026')
-  assert.equal(codificarLatin1('€'), '%26%238364%3B')
+  // v0.55.6: a página do SEI é windows-1252: €, aspas curvas e travessão vão como um byte, como o navegador manda.
+  assert.equal(codificarLatin1('€ – “a”'), '%80+%96+%93a%94')
+  assert.equal(codificarLatin1('✓'), '%26%2310003%3B')
+  // Nome com travessão que volta do envio do arquivo: os bytes voltam ao SEI exatamente como vieram.
+  assert.equal(codificarLatin1(new TextDecoder('windows-1252').decode(Buffer.from('–', 'utf8'))), '%E2%80%93')
   assert.equal(codificarLatin1(null), '')
   const campos = trocarCampos([['a', '1'], ['rdo', 'X'], ['b', '']], { rdo: 'N', novo: 'é' })
   assert.deepEqual(campos, [['a', '1'], ['b', ''], ['rdo', 'N'], ['novo', 'é']])
@@ -92,6 +96,7 @@ test('v0.36.4: motivo do SEI em janela e Número obrigatório', () => {
   const formulario = "<script>function ok(){ alert('Informe o Número.'); }</script>"
   assert.equal(alertaNovo(formulario + "<script>alert('Número já utilizado neste processo.');</script>", formulario), 'Número já utilizado neste processo.')
   assert.equal(alertaNovo(formulario, formulario), '')
+  assert.equal(alertaNovo('<script>alert("Informe o número.");</script>', ''), 'Informe o número.')
   assert.equal(alertaNovo("<script>alert('Linha 1\\nLinha \\'2\\'');</script>", ''), "Linha 1 Linha '2'")
   assert.equal(numeroObrigatorio('<label id="lblNumero" for="txtNumero" class="infraLabelObrigatorio">Número:</label>'), true)
   assert.equal(numeroObrigatorio('<label id="lblNumero" for="txtNumero" class="infraLabelOpcional">Número:</label>'), false)

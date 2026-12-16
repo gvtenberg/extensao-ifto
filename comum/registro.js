@@ -47,6 +47,28 @@
     } catch (erro) { /* só o console */ }
   }
 
+  // v0.55.6 (debug): o console só mostra as linhas com a opção "debug" ligada (desligada de início). O
+  // "Copiar diagnóstico" guarda as linhas nos dois casos. Até a opção ser lida, as linhas esperam na fila; sem
+  // o armazenamento da extensão (testes no Node), mostra tudo. A marca na página vale para o código posto no
+  // editor do SEI (comum/ajudas.js), que não lê as configurações.
+  const armazenamento = navegador && navegador.storage
+  let ligado = armazenamento && armazenamento.local ? null : true
+  let espera = []
+  const mostrar = escreverNoConsole => {
+    if (ligado) escreverNoConsole()
+    else if (ligado === null && espera.length < LIMITE) espera.push(escreverNoConsole)
+  }
+  function ligar (valor) {
+    ligado = valor === true
+    if (raiz.document && raiz.document.documentElement) raiz.document.documentElement.dataset.extensaoIftoDebug = ligado ? 'sim' : ''
+    if (ligado) for (const escreverNoConsole of espera) escreverNoConsole()
+    espera = []
+  }
+  if (ligado === null) {
+    armazenamento.local.get('configuracoes').then(({ configuracoes }) => ligar(configuracoes && configuracoes.debug), () => ligar(false))
+    armazenamento.onChanged?.addListener((mudancas, area) => { if (area === 'local' && mudancas.configuracoes) ligar(mudancas.configuracoes.newValue?.debug) })
+  }
+
   // v0.55.1: os console.* escritos direto com "Extensão IFTO: …" também vão para o diagnóstico.
   const originais = {}
   if (navegador && !console.extensaoIftoRegistro) {
@@ -54,8 +76,10 @@
     for (const metodo of ['log', 'info', 'warn', 'error']) {
       const original = originais[metodo] = console[metodo].bind(console)
       console[metodo] = (...partes) => {
-        original(...partes)
-        const achado = typeof partes[0] === 'string' && /^Extensão IFTO:\s*(.*?):?\s*$/.exec(partes[0])
+        const daExtensao = typeof partes[0] === 'string' && partes[0].startsWith('Extensão IFTO')
+        if (!daExtensao) { original(...partes); return }
+        mostrar(() => original(...partes))
+        const achado = /^Extensão IFTO:\s*(.*?):?\s*$/.exec(partes[0])
         if (achado) enviar(novaLinha(achado[1] || 'aviso', partes.slice(1)))
       }
     }
@@ -64,7 +88,8 @@
   function criar (assunto) {
     const escrever = (metodo, partes) => {
       const semRepetir = console.extensaoIftoRegistro && console.extensaoIftoRegistro[metodo]
-      ;(semRepetir || console[metodo].bind(console))('Extensão IFTO: ' + assunto + ':', ...partes)
+      const noConsole = semRepetir || console[metodo].bind(console)
+      mostrar(() => noConsole('Extensão IFTO: ' + assunto + ':', ...partes))
       enviar(novaLinha(assunto, partes))
     }
     const log = (...partes) => escrever('log', partes)

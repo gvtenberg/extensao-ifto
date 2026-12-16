@@ -94,7 +94,31 @@
     const doRotulo = /NOSSO N[ÚU]MERO\s*:?\s*(\d[\d./-]{4,}\d)/i.exec(t)
     return doRotulo ? doRotulo[1] : ''
   }
-  const api = { nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
+  // v0.55.6: nova lista com o item uma posição antes (passo -1) ou depois (1); na ponta, devolve a mesma.
+  function moverNaLista (lista, item, passo) {
+    const posicao = lista.indexOf(item)
+    const outro = posicao + passo
+    if (posicao < 0 || outro < 0 || outro >= lista.length) return lista
+    const nova = [...lista]
+    nova[posicao] = lista[outro]
+    nova[outro] = item
+    return nova
+  }
+
+  // v0.55.6 (debug): código posto na própria página (editor do SEI, world MAIN): as linhas da extensão só
+  // aparecem com a opção ligada (marca posta na página por comum/registro.js).
+  const semExtensao = !(raiz.browser || raiz.chrome)?.runtime?.id
+  if (raiz.document && semExtensao && !raiz.extensaoIftoConsole) {
+    raiz.extensaoIftoConsole = true
+    for (const metodo of ['log', 'info', 'warn', 'error']) {
+      const original = raiz.console[metodo].bind(raiz.console)
+      raiz.console[metodo] = (...partes) => {
+        if (typeof partes[0] !== 'string' || !partes[0].startsWith('Extensão IFTO') || raiz.document.documentElement.dataset.extensaoIftoDebug) original(...partes)
+      }
+    }
+  }
+
+  const api = { moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

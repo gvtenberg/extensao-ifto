@@ -195,11 +195,26 @@
       if (arquivo) novos.hdnAnexos = await enviarArquivo(paginaDoTipo, pagina, arquivo, sicaf)
       pagina = await enviar(doTipo, pagina.endereco, novos)
       // Se o SEI devolve o formulário de novo, não salvou.
-      if (formularioDoExterno(pagina)) throw new Error(regras.mensagemDoSei(pagina.html) || regras.alertaNovo(pagina.html, htmlDoTipo) || `O SEI não salvou o documento "${tipo}".`)
+      if (formularioDoExterno(pagina)) throw new Error(recusaDoSei(pagina, htmlDoTipo, novos, `o documento "${tipo}"`) || `O SEI não salvou o documento "${tipo}".`)
       // v0.36.1: para abrir o primeiro documento no fim (a resposta traz o link da árvore com ele).
       salvos.push(ExtensaoIFTO.sei.linkDaArvoreComDocumento(pagina.html))
       incluidos.push(tipo)
     }
+  }
+
+  // O SEI devolveu o formulário sem salvar: mostra no console o que veio (para achar a causa) e devolve a
+  // mensagem do SEI, ou '' quando ele não mandou nenhuma. // v0.55.6: vale para incluir, alterar e duplicar.
+  function recusaDoSei (resposta, htmlAntes, enviados, oQue) {
+    const regras = ExtensaoIFTO.documentosPagamento
+    const devolvida = lerHtml(resposta.html)
+    const devolvido = devolvida.getElementById('frmDocumentoCadastro')
+    const valor = seletor => { const campo = devolvido.querySelector(seletor); return campo ? (campo.getAttribute('value') || campo.textContent || '').trim() : '(não há)' }
+    const campos = { data: valor('#txtDataElaboracao'), tipo: valor('#selSerie option[selected]'), formato: valor('input[name="rdoFormato"][checked]'), nome: valor('#txtNomeArvore'), flag: valor('#hdnFlagDocumentoCadastro'), anexos: valor('#hdnAnexos').slice(0, 80) }
+    const mensagem = regras.mensagemDoSei(resposta.html) || regras.alertaNovo(resposta.html, htmlAntes)
+    // Sem listas e scripts: a lista de tipos escondia a mensagem.
+    for (const sobra of devolvida.querySelectorAll('select, script, style, noscript')) sobra.remove()
+    console.warn(`Extensão IFTO: o SEI não salvou ${oQue}.`, JSON.stringify({ mensagem, devolvido: campos, enviados: Object.keys(enviados), titulo: devolvida.title, textoSemListas: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 1500) }))
+    return mensagem
   }
 
   // v0.16.0: documento externo em branco que já está na árvore (Sicaf, Consulta, Anexo): abre "Alterar
@@ -220,7 +235,7 @@
       novos.hdnAnexos = atual ? atual + '¥' + linha : linha
     }
     const resposta = await enviar(formulario, pagina.endereco, novos)
-    if (formularioDoExterno(resposta)) throw new Error(regras.mensagemDoSei(resposta.html) || regras.alertaNovo(resposta.html, pagina.html) || `O SEI não salvou o ${tipo} ${existente.sei}.`)
+    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, novos, `o ${tipo} ${existente.sei}`) || `O SEI não salvou o ${tipo} ${existente.sei}.`)
     const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
     console.log('Extensão IFTO: documento', existente.sei || existente.id, 'alterado; link da árvore na resposta do SEI:', doSei ? 'documento ' + doSei.id : 'nenhum')
     return doSei
@@ -460,20 +475,7 @@
     if (!doTipo) throw new Error('O SEI não abriu o formulário do documento externo.')
     const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
     const regrasPagamento = ExtensaoIFTO.documentosPagamento
-    // v0.41.2 (correção, usuário 03/12/2026: "O SEI não salvou a cópia." sem nada no console): mostra no console o
-    // que o SEI devolveu, para achar a causa.
-    if (formularioDoExterno(resposta)) {
-      const devolvida = lerHtml(resposta.html)
-      const devolvido = formularioDoExterno(resposta)
-      const valorDevolvido = seletor => { const campo = devolvido.querySelector(seletor); return campo ? (campo.getAttribute('value') || campo.textContent || '').trim() : '(não há)' }
-      // Valores que o SEI deixou no formulário devolvido (mostra se recebeu o que foi enviado) e o texto da página
-      // sem listas e scripts (a lista de tipos escondia a mensagem).
-      const resumo = { data: valorDevolvido('#txtDataElaboracao'), tipo: valorDevolvido('#selSerie option[selected]'), formato: valorDevolvido('input[name="rdoFormato"][checked]'), nome: valorDevolvido('#txtNomeArvore'), flag: valorDevolvido('#hdnFlagDocumentoCadastro'), anexos: valorDevolvido('#hdnAnexos').slice(0, 80) }
-      for (const sobra of devolvida.querySelectorAll('select, script, style, noscript')) sobra.remove()
-      console.warn('Extensão IFTO: formulário devolvido pelo SEI.', JSON.stringify({ devolvido: resumo, enviados: Object.keys(copiar), textoSemListas: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 1500) }))
-      console.warn('Extensão IFTO: o SEI não salvou a cópia do documento externo.', JSON.stringify({ data: copiar.txtDataElaboracao, numero: copiar.txtNumero || '', formato: copiar.rdoFormato || '', titulo: devolvida.title, alertas: [...resposta.html.matchAll(/alert\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1\s*\)/g)].map(a => a[2]).filter(t => !pagina.html.includes(t)), excecao: regrasPagamento.mensagemDoSei(resposta.html), texto: (devolvida.body ? devolvida.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 400) }))
-      throw new Error(regrasPagamento.mensagemDoSei(resposta.html) || regrasPagamento.alertaNovo(resposta.html, pagina.html) || 'O SEI não salvou a cópia.')
-    }
+    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, copiar, 'a cópia do documento externo') || 'O SEI não salvou a cópia.')
     console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
     const salvo = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
     await abrirIncluido(lida, [salvo])

@@ -224,6 +224,17 @@ test('T304 – Arrastar 4 arquivos (NF e RANFS): os tipos vêm sozinhos e os 4 e
   } finally { await r.fechar() }
 })
 
+test('T607 – Mudar a ordem dos arquivos com ▲ e ▼: o SEI recebe na ordem da tela', { skip: faltam(...ARVORE) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const { pagina } = await arrastarParaArvore(r, ['NF 1.pdf', 'NF 2.pdf', 'RANFS 1.pdf'].map(nome => ({ nome })))
+    await naJanela(pagina, { cartao: 2, clicar: '▲' })
+    await naJanela(pagina, { clicar: 'Incluir' })
+    await esperar(pagina, () => r.salvos.length === 3)
+    assert.deepEqual(r.enviados, ['NF 1.pdf', 'RANFS 1.pdf', 'NF 2.pdf'], comConsola(r, r.enviados))
+  } finally { await r.fechar() }
+})
+
 // ---------- Arquivo solto na página de um documento externo em branco ----------
 const BRANCO = 'paginas-sei/documento-externo-branco.html' // processo aberto na CGOC, com Anexos em branco
 const EM_BRANCO = '3670301' // "Minuta Termo de Convênio", externo em branco (não é o último da árvore)

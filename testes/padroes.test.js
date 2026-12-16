@@ -43,6 +43,7 @@ const SO_AQUI = [
   { padrao: /matchAll\(\/<p\\b\(/, onde: ['comum/ajudas.js'], use: 'ajudas.paragrafosDoHtml (comum/ajudas.js)' },
   { padrao: /includes\(MARCA\)/, onde: ['comum/ajudas.js'], use: 'ajudas.temMarca (comum/ajudas.js)' },
   { padrao: /Object\.assign\(document\.createElement\((tag|etiqueta)\)/, onde: ['comum/ajudas.js'], use: 'ajudas.criarElemento (comum/ajudas.js)' },
+  { padrao: /(const|function) moverNaLista\b/, onde: ['comum/ajudas.js'], use: 'ajudas.moverNaLista (comum/ajudas.js)' },
   { padrao: /getOwnPropertyDescriptor\(HTMLInputElement/, onde: ['comum/ajudas.js'], use: 'ajudas.escreverNoCampo (comum/ajudas.js)' },
   { padrao: /recadoFalhou\) throw/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.pedirOuErro (comum/recado-fundo.js)' },
   { padrao: /tipo: 'habilitacaoPaginaPronta'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.entregarPagina (comum/recado-fundo.js)' },

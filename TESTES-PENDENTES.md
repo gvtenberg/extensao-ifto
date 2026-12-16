@@ -1725,3 +1725,17 @@ E: Aparece o botão "Consultar habilitação" ao lado da seleção; ao clicar, a
 ### T606 – IC de boleto: número completo e PDF levado ao SEI (v0.55.5)
 F: Num processo de contrato com ateste e "Boleto nº 109/69057787-1 - Dez/2026" na árvore, selecione o CNPJ no ateste e inclua o Instrumento de Cobrança. Salve o cadastro no Contratos.gov.br.
 E: A janela lista a nota "109/69057787-1" sem pedir o número SEI. O cadastro abre com tipo "Boleto Bancário", o número "109/69057787-1" e o valor do boleto. Depois de salvar, o PDF do Instrumento de Cobrança vai para o SEI.
+
+## Ordem dos arquivos arrastados (v0.55.6)
+
+### T607 – Mudar a ordem dos arquivos arrastados (v0.55.6)
+F: Arraste 2 notas fiscais e 2 RANFS para a árvore de um processo. Na janela, use ▲ e ▼ para deixar nota, RANFS, nota, RANFS e clique em "Incluir".
+E: Os documentos entram na árvore na mesma ordem da janela.
+
+### T609 – Opção de debug (v0.55.6)
+F: Abra um processo com o console aberto (F12). Depois marque "Ativar o debug" em Configurações › Avançado e recarregue o processo (F5).
+E: Com a opção desligada (como vem) não aparece nenhuma linha "Extensão IFTO:". Ligada, as linhas aparecem.
+
+### T608 – Arquivo com travessão no nome (v0.55.6)
+F: Arraste para a árvore um PDF com travessão (–) no nome, como "RANFS 11.2026 - IFTO – Palmas 03.pdf", e clique em "Incluir".
+E: O documento é salvo, com o travessão certo no Nome na Árvore. Se o SEI recusar, ligue o debug em Configurações › Avançado, repita com o console aberto (F12) e mande a linha "o SEI não salvou".

@@ -244,7 +244,7 @@
   }
 
   function mostrarLista (esta, arquivos, tipos, obs = new Map()) {
-    const linhas = arquivos.map(arquivo => {
+    let linhas = arquivos.map(arquivo => {
       const linha = { arquivo, ...regras.prepararArquivo({ nome: arquivo.name, tamanho: arquivo.size, modificado: arquivo.lastModified }, tipos, opcoes) }
       const ob = obs.get(arquivo)
       // A3: a OB do SIAFI tem tipo e nome da regra dela (valem mais que as regras da pessoa).
@@ -269,6 +269,8 @@
         cartao.append(titulo, ...avisos, criar('p', { className: 'apoio', textContent: 'Este arquivo não será incluído.' }))
         return cartao
       }
+      linha.setas = arquivos.length > 1 ? [seta('▲', 'Subir', -1, linha, cartao), seta('▼', 'Descer', 1, linha, cartao)] : []
+      titulo.append(...linha.setas)
       if (linha.ob) return cartaoDaOb(cartao, titulo, linha, avisos)
       // Tipo: lista do SEI; sem tipo reconhecido, fica "Escolha o tipo" (a extensão pergunta).
       // v0.36.1: nome que serve a mais de um tipo ("portaria_"): os que combinam vêm primeiro.
@@ -290,7 +292,7 @@
         if (!botao.disabled) botao.click()
       })
       const remover = criar('button', { className: 'pequeno', type: 'button', textContent: 'Tirar da lista' })
-      remover.addEventListener('click', () => { linha.removido = true; cartao.remove(); atualizar() })
+      remover.addEventListener('click', () => { linhas = linhas.filter(outra => outra !== linha); cartao.remove(); atualizar() })
       const origem = { nome: 'pelo nome do arquivo', regra: 'por uma regra sua', padrao: 'tipo padrão', ob: 'Ordem Bancária do SIAFI' }[linha.origem]
       cartao.append(
         titulo,
@@ -302,6 +304,19 @@
       )
       return cartao
     })
+
+    // v0.55.6: a ordem da tela é a ordem em que os documentos entram no SEI.
+    function seta (texto, title, passo, linha, cartao) {
+      const botao = criar('button', { className: 'pequeno', type: 'button', textContent: texto, title })
+      botao.addEventListener('click', () => {
+        const vizinha = linhas[linhas.indexOf(linha) + passo]
+        if (!vizinha) return
+        linhas = ExtensaoIFTO.ajudas.moverNaLista(linhas, linha, passo)
+        cartoes[arquivos.indexOf(vizinha.arquivo)][passo < 0 ? 'before' : 'after'](cartao)
+        atualizar()
+      })
+      return botao
+    }
 
     // v0.48.0: linha da OB do SIAFI. Documento em branco: só o arquivo entra; desmarcada: a pessoa ainda pode escolher.
     function cartaoDaOb (cartao, titulo, linha, avisos) {
@@ -318,7 +333,7 @@
       const incluir = criar('input', { type: 'checkbox', checked: !linha.fora })
       incluir.addEventListener('change', () => { linha.fora = !incluir.checked; atualizar() })
       const remover = criar('button', { className: 'pequeno', type: 'button', textContent: 'Tirar da lista' })
-      remover.addEventListener('click', () => { linha.removido = true; cartao.remove(); atualizar() })
+      remover.addEventListener('click', () => { linhas = linhas.filter(outra => outra !== linha); cartao.remove(); atualizar() })
       const nome = criar('input', { type: 'text', value: linha.nomeArvore, maxLength: 50, placeholder: 'Nome na Árvore' })
       nome.addEventListener('input', () => { linha.nomeArvore = nome.value })
       cartao.append(
@@ -342,8 +357,9 @@
     esta.trocarBotoes([incluir, { texto: 'Cancelar', aoClicar: j => j.fechar() }])
     atualizar()
 
-    function prontos () { return linhas.filter(linha => !linha.bloqueado && !linha.removido && !linha.fora) }
+    function prontos () { return linhas.filter(linha => !linha.bloqueado && !linha.fora) }
     function atualizar () {
+      linhas.forEach((linha, i) => (linha.setas || []).forEach((botao, lado) => { botao.disabled = i === (lado ? linhas.length - 1 : 0) }))
       const vao = prontos()
       const semTipo = vao.filter(linha => !linha.tipo).length
       const botao = esta.botoes[0]

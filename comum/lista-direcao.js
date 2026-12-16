@@ -2,7 +2,7 @@
 // itens repetidos, texto para o WhatsApp, quem assina hoje e a tela "Atribuir Processo" do SEI. Testadas no Node.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, moverNaLista } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const listaAssinaturas = noNode ? require('./lista-assinaturas.js') : raiz.ExtensaoIFTO.listaAssinaturas
@@ -75,10 +75,7 @@
     const posicao = itens.findIndex(item => item.documento === documento)
     const outro = posicao + passo
     if (posicao < 0 || !itens[outro] || itens[outro].processo !== itens[posicao].processo) return itens
-    const novos = [...itens]
-    novos[posicao] = itens[outro]
-    novos[outro] = itens[posicao]
-    return novos
+    return moverNaLista(itens, itens[posicao], passo)
   }
   function porProcesso (itens) {
     const grupos = []
@@ -94,10 +91,7 @@
     const posicao = grupos.findIndex(g => g.processo === processo)
     const outro = posicao + passo
     if (posicao < 0 || !grupos[outro]) return itens
-    const guardado = grupos[posicao]
-    grupos[posicao] = grupos[outro]
-    grupos[outro] = guardado
-    return grupos.flatMap(g => g.itens)
+    return moverNaLista(grupos, grupos[posicao], passo).flatMap(g => g.itens)
   }
 
   // D7: listas enviadas há mais dias que o prazo saem; prazo inválido não apaga nada.
