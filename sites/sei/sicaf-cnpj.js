@@ -132,7 +132,11 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       // v0.40.0 (etapa 3, D13, D14): o que já está no trecho do ateste começa desmarcado, com "já tem: <documento>".
       const jaTem = (contexto.selecao && contexto.selecao.jaTem) || {}
       const algumJaTem = documentos.some(documento => jaTem[documento])
-      const caixas = documentos.length > 1 || algumJaTem ? documentos.map(documento => [documento, criar('input', { type: 'checkbox', checked: !jaTem[documento] })]) : []
+      // v0.55.4: só na CGOC com processo aberto (folha-encaminhamento.js). Marcada: no fim abre a janela da Folha, que a
+      // pessoa confere e confirma. Só ela marcada: abre direto.
+      const passoFolha = globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso && globalThis.ExtensaoIFTO.seiPedidos.arvoreAberta() ? globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso : null
+      const caixaFolha = criar('input', { type: 'checkbox', checked: Boolean(contexto.folha) })
+      const caixas = documentos.length > 1 || algumJaTem || passoFolha ? documentos.map(documento => [documento, criar('input', { type: 'checkbox', checked: !jaTem[documento] })]) : []
       const avisoCaixas = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Marque pelo menos um documento.' })
       const escolhidos = () => caixas.length ? caixas.filter(([, caixa]) => caixa.checked).map(([documento]) => documento) : documentos
       // v0.43.2 (usuário, 04/12/2026): cada caixa diz se o PDF vai para um documento vazio do processo ou para um novo.
@@ -178,6 +182,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         conteudo.push(
           criar('p', { className: 'apoio', textContent: 'Incluir no processo:' }),
           ...caixas.flatMap(linhasDaCaixa),
+          passoFolha ? criar('label', { className: 'escolha' }, [caixaFolha, ' Folha de Encaminhamento']) : null,
           avisoCaixas
         )
       }
@@ -234,13 +239,15 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
             tipo: 'principal',
             aoClicar: async j => {
               const lista = escolhidos()
+              const folha = Boolean(passoFolha) && caixaFolha.checked
+              if (folha && !lista.length) { log('janela do CNPJ: só a Folha de Encaminhamento'); j.fechar(); passoFolha.abrir(); return }
               avisoCaixas.hidden = lista.length > 0
               const cnpj = conferirCampo()
               if (!cnpj || !lista.length) return
               const notas = lista.includes('ic') ? await notasEscolhidas() : []
               // D14: caixa "já tem" marcada de novo = inclui outra vez.
               const forcar = { sicaf: lista.includes('sicaf') && Boolean(jaTem.sicaf), simples: lista.includes('simples') && Boolean(jaTem.simples), tcu: lista.includes('tcu') && Boolean(jaTem.tcu) }
-              if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar, novos: { sicaf: lista.includes('sicaf') && novos.sicaf, simples: lista.includes('simples') && novos.simples, tcu: lista.includes('tcu') && novos.tcu, ic: novos.ic } })
+              if (notas && !j.cancelada) buscarCnpj(cnpj, j, { ...oQueDos(lista), folha }, { ...contexto, folha, documentos, notas, forcar, novos: { sicaf: lista.includes('sicaf') && novos.sicaf, simples: lista.includes('simples') && novos.simples, tcu: lista.includes('tcu') && novos.tcu, ic: novos.ic } })
             }
           }
         ]
@@ -277,6 +284,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         if (!forcar.sicaf && existentes.cnpjsComSicaf.has(cnpj)) grupo.precisaSicaf = false
         if (!forcar.simples && existentes.raizesComConsulta.has(regras.raizDoCnpj(cnpj))) grupo.precisaSimples = false
         if (!grupo.precisaSicaf && !grupo.precisaSimples && !oQue.tcu && !oQue.anexo) {
+          if (oQue.folha) { aberta.fechar(); globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso.abrir(); return }
           const textos = { sicaf: 'O Sicaf deste CNPJ já está', simples: 'A Consulta do Simples Nacional deste CNPJ já está', tudo: 'O Sicaf e a Consulta do Simples Nacional deste CNPJ já estão' }
           aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: textos[quais] + ' no processo, depois da última Folha de Encaminhamento. Nada a incluir.' })])
           aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])

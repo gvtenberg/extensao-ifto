@@ -33,12 +33,12 @@
     // v0.55.2: também depois de incluir o PDF do Instrumento de Cobrança (item "Anexo"), se o Sicaf e a Consulta já estão
     // no processo depois da última Folha (lida = a árvore de antes da inclusão).
     quer: (itens, lida) => {
+      // v0.55.4: vale o que entrou agora mais o que já estava; a Consulta pode ser a do TCU (a Folha aceita as duas).
       const tem = tipo => (itens || []).some(item => item.tipo === tipo)
-      if (tem('Sicaf') && tem('Consulta')) return true
-      if (!tem('Anexo') || !lida) return false
-      const trecho = sicaf.trechoPendente(lida.documentos)
-      const comPdf = tipo => trecho.some(doc => doc.temArquivo && sicaf.tipoNaArvore(doc.rotulo) === tipo)
-      return comPdf('sicaf') && comPdf('consulta')
+      if (!tem('Sicaf') && !tem('Consulta') && !tem('Anexo')) return false
+      const trecho = lida ? sicaf.trechoPendente(lida.documentos) : []
+      const comPdf = (...tipos) => trecho.some(doc => doc.temArquivo && tipos.includes(sicaf.tipoNaArvore(doc.rotulo)))
+      return (tem('Sicaf') || comPdf('sicaf')) && (tem('Consulta') || comPdf('consulta', 'tcu'))
     },
     abrir: () => abrir()
   }
@@ -150,20 +150,26 @@
     }
     const nota2 = lido && lido.modelo ? lido : null
     const emissao = nota2 ? nota2.emissao : ''
-    if (nota2 && !emissao) avisos.push(`Nota ${rotulo}: não li a data de emissão.`)
+    if (!emissao && !avisos.length) avisos.push(`Nota ${rotulo}: não li a data de emissão.`)
     const empresa = String((nota.ateste && nota.ateste.empresa) || nota.fornecedor || '').toUpperCase()
-    if (!empresa) avisos.push(`Nota ${rotulo}: não encontrei o nome da empresa.`)
-    const atesteDoc = nota.ateste ? documentos.find(doc => doc.id === nota.ateste.idAteste) : null
-    if (!atesteDoc) avisos.push(`Nota ${rotulo}: não encontrei o ateste.`)
-    const achados = sicaf.jaTemNoTrecho(documentos, { nome: empresa, doc: docNota, tipo: 'nota' })
-    if (!achados.sicaf) avisos.push(`Nota ${rotulo}: não encontrei o Sicaf de ${empresa || 'a empresa'}.`)
-    const consultaDoc = achados.simples || achados.tcu
-    if (!consultaDoc) avisos.push(`Nota ${rotulo}: não encontrei a Consulta (Simples Nacional ou TCU).`)
-    const empenho = sicaf.empenhoDaNota(nota.ateste, nota) || sicaf.empenhosDoTexto(texto)[0] || ''
-    const empenhoDoc = empenho ? await acharDocumentoDoEmpenho(documentos, empenho, ultima) : null
     // D9: o PDF da nota de empenho vale mais que o ateste; o que diferir é escolhido pela pessoa na janela (valor do PDF marcado).
     let empenhoPdf = null
     try { empenhoPdf = await procurador.procurar(nota, texto) } catch (erro) { log.erro('não procurei a nota de empenho', rotulo, erro) }
+    // v0.55.4: o nome pode estar só no ateste, só na nota ou só no empenho; o Sicaf e a Consulta são procurados por todos.
+    const doEmpenho = (empenhoPdf && empenhoPdf.escolhido && empenhoPdf.escolhido.empresa) || ''
+    const nomes = [...new Set([empresa, nota.fornecedor, doEmpenho].filter(Boolean))]
+    if (!nomes.length) avisos.push(`Nota ${rotulo}: não encontrei o nome da empresa.`)
+    const atesteDoc = nota.ateste ? documentos.find(doc => doc.id === nota.ateste.idAteste) : null
+    if (!atesteDoc) avisos.push(`Nota ${rotulo}: não encontrei o ateste.`)
+    // O documento com PDF vale antes do vazio (Consulta do Simples vazia e TCU com PDF: vai o TCU).
+    const buscas = [true, false].flatMap(soComPdf => nomes.map(nome => sicaf.jaTemNoTrecho(documentos, { nome, doc: docNota, tipo: 'nota' }, { soComPdf })))
+    const sicafDoc = buscas.map(busca => busca.sicaf).find(Boolean) || null
+    if (!sicafDoc) avisos.push(`Nota ${rotulo}: não encontrei o Sicaf de ${nomes[0] || 'a empresa'}.`)
+    const comConsulta = buscas.find(busca => busca.simples || busca.tcu)
+    const consultaDoc = comConsulta ? comConsulta.simples || comConsulta.tcu : null
+    if (!consultaDoc) avisos.push(`Nota ${rotulo}: não encontrei a Consulta (Simples Nacional ou TCU).`)
+    const empenho = sicaf.empenhoDaNota(nota.ateste, nota) || sicaf.empenhosDoTexto(texto)[0] || ''
+    const empenhoDoc = empenho ? await acharDocumentoDoEmpenho(documentos, empenho, ultima) : null
     const deAteste = { empresa, empenho, empenhoSei: refSei(empenhoDoc) }
     return {
       avisos,
@@ -174,9 +180,9 @@
       numero: regras.numeroParaFolha({ chaveNfse: nota2 ? nota2.chaveNfse : '', rotulo: nota.rotulo, numero: (nota2 && nota2.numero) || nota.numeroIc || nota.numero || '' }),
       seiNota: refSei(docNota),
       ateste: refSei(atesteDoc),
-      sicaf: refSei(achados.sicaf),
+      sicaf: refSei(sicafDoc),
       consulta: refSei(consultaDoc),
-      tipoConsulta: achados.simples ? 'simples' : achados.tcu ? 'tcu' : '',
+      tipoConsulta: comConsulta ? (comConsulta.simples ? 'simples' : 'tcu') : '',
       empenho,
       empenhoSei: refSei(empenhoDoc)
     }

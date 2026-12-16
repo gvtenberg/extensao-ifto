@@ -151,6 +151,8 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       if (contados.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + contados.map(doc => doc.rotulo).join(', ') + '. Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore.' }))
       if (semDono.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + semDono.map(doc => doc.rotulo).join(', ') + ' para ver de qual fornecedor é. Confira na árvore antes de incluir.' }))
       const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
+      const querFolha = Boolean(pedido && pedido.oQue && pedido.oQue.folha)
+      if (querFolha && lida && !itens.length) botoesDeFechar.push({ texto: 'Criar Folha de Encaminhamento', aoClicar: j => { j.cancelar(); globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso.abrir() } })
       // v0.41.2 (usuário, 03/12/2026): fechar a janela (×, Esc, Fechar ou Cancelar) para o Instrumento de Cobrança que ela abriu.
       const aoCancelar = () => { partes.ic.limparFila(); pedirAoFundo({ tipo: 'icCancelar' }) } // v0.53.0 (R6): a fila de cadastros acaba junto
       if (!lida) {
@@ -196,7 +198,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
                 return
               }
               j.incluindo = true
-              seiPedidos.incluirNaJanela(itens, j, nomeDoItem)
+              seiPedidos.incluirNaJanela(itens, j, nomeDoItem, { abrirFolha: querFolha })
             }
           }
         ]

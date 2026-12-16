@@ -326,7 +326,47 @@ test('T394 – Pela janela do CNPJ (CNPJ selecionado no ateste): Sicaf e Consult
   } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
 })
 
-test('T394 – Só o Anexo incluído (sem Sicaf e sem Consulta): não aparece "Criar Folha de Encaminhamento" e a janela fecha como antes', { skip: SEM_PAGINAS || SEM_TELECOM || faltam(FOLHA_MODELO) }, async () => {
+// v0.55.4: caixa "Folha de Encaminhamento" na janela do CNPJ.
+for (const soFolha of [true, false]) {
+  test(`T605 – Janela do CNPJ com "Folha de Encaminhamento" marcada: ${soFolha ? 'só ela abre a janela da Folha, sem incluir nada' : 'com a Consulta do Simples, a Folha abre sozinha depois da inclusão'}`, { skip: SEM_PAGINAS || SEM_TELECOM || faltam(FOLHA_MODELO) }, async () => {
+    const ateste = atesteDaNota5971()
+    const pdfs = pdfsDoProcesso()
+    const r = await abrirNavegador()
+    try {
+      await configurar(r, { ...OPCOES_5971, documentosCnpj: 'sicaf,simples', instrumentoCobranca: false })
+      await sitesFalsos(r, { cnpjPdf: '18.843.645/0001-51', nome: 'TELECOMUNICACOES BRASILIA LTDA' })
+      await seiFalso(r, { processo: 2891560 })
+      // Só a Folha: o processo já tem o Sicaf e a Consulta do TCU com PDF.
+      const trocas = soFolha ? [...SEM_IC_5971, ['Consulta Simples Nacional TELECOMUNICACOES BRASILIA LTDA (3409575)', 'Consulta Consolidada TCU TELECOMUNICACOES BRASILIA LTDA (3409575)']] : [...SEM_OS_TRES]
+      const pag = await abrirProcesso(r, TELECOM, { arquivos: { ...comSicafEConsulta(ateste.copia, pdfs), 'Folha de Encaminhamento 268 (3376780)': FOLHA_MODELO }, trocas })
+      await menuDoCnpj(r, '18.843.645/0001-51')
+      let { janela, janelas } = await esperarJanela(pag, /CNPJ da empresa/)
+      assert.ok(janela, comConsola(r, janelas))
+      await pag.evaluate(so => {
+        const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
+        for (const label of raiz.querySelectorAll('label.escolha')) {
+          const quer = /Folha de Encaminhamento/.test(label.textContent) || (!so && /Simples Nacional/.test(label.textContent))
+          const caixa = label.querySelector('input')
+          if (caixa.checked !== quer) caixa.click()
+        }
+      }, soFolha)
+      await clicarNaJanela(pag, 'Incluir')
+      if (!soFolha) {
+        ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 90000))
+        assert.ok(janela, comConsola(r, janelas))
+        await clicarNaJanela(pag, janela.botoes.find(b => /^Incluir no processo/.test(b.texto)).texto)
+      }
+      ;({ janela, janelas } = await esperarJanela(pag, /A extensão copia a última Folha.*Criar Folha de Encaminhamento/, 60000))
+      assert.ok(janela, comConsola(r, janelas))
+      assert.equal(r.salvos.length, soFolha ? 0 : 1, 'documentos salvos')
+      // Tudo o que a linha da Folha leva: nota e link SEI, empresa, emissão, ateste, Sicaf, Consulta (TCU ou Simples). O empenho não: os PDFs dele não foram salvos
+      // com esta página (leitura do empenho: nota-empenho-real.navegador.js).
+      if (soFolha) assert.match(janela.texto, /Nota 5\.971 \(SEI \d{7}\) – TELECOMUNICA.* – emitida em \d{2}\/\d{2}\/\d{4} · ateste 3406272 · Sicaf 3409574 · consulta tcu 3409575 · empenho /, comConsola(r, janela.texto))
+    } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
+  })
+}
+
+test('T394 – Só o Anexo incluído, com Sicaf e Consulta já no processo: aparece "Criar Folha de Encaminhamento"', { skip: SEM_PAGINAS || SEM_TELECOM || faltam(FOLHA_MODELO) }, async () => {
   const ateste = atesteDaNota5971()
   const pdfs = pdfsDoProcesso()
   const r = await abrirNavegador()
@@ -336,8 +376,7 @@ test('T394 – Só o Anexo incluído (sem Sicaf e sem Consulta): não aparece "C
     for (let i = 0; i < 100 && r.salvos.length < 1; i++) await pag.waitForTimeout(150)
     await pag.waitForTimeout(2500)
     assert.equal(r.salvos.length, 1, 'só o Anexo foi salvo: ' + JSON.stringify(r.salvos.map(x => x.txtNomeArvore)))
-    const janelas = await janelasAbertas(pag)
-    assert.ok(!janelas.some(j => j.botoes.some(b => b.texto === 'Criar Folha de Encaminhamento')), 'o botão apareceu: ' + JSON.stringify(janelas.map(j => j.texto)))
-    assert.ok(!janelas.some(j => /Incluindo|Pronto\./.test(j.texto)), 'a janela de inclusão não fechou: ' + JSON.stringify(janelas.map(j => j.texto)))
+    const janelas = await janelasAbertas(pag) // v0.55.2: o botão também vale para o que já estava no processo
+    assert.ok(janelas.some(j => j.botoes.some(b => b.texto === 'Criar Folha de Encaminhamento')), 'o botão não apareceu: ' + JSON.stringify(janelas.map(j => j.texto)))
   } finally { await r.fechar(); ateste.apagar(); pdfs.apagar() }
 })

@@ -943,7 +943,7 @@ E: Nada é preenchido no editor aberto depois e no Console não há "cópia acha
 
 ### T394 – Último passo do Sicaf + Consulta + Anexo (v0.46.0)
 F: Num processo de serviço, selecione o CNPJ de uma nota e inclua Sicaf, Consulta e Anexo pela janela de inclusão.
-E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento"; ao clicar, a janela da Folha já lista o Sicaf e a Consulta recém-incluídos. Sem Sicaf ou sem Consulta entre os documentos incluídos, o botão não aparece e a janela fecha como antes.
+E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento"; ao clicar, a janela da Folha já lista o Sicaf e a Consulta recém-incluídos. O Sicaf e a Consulta (do Simples Nacional ou do TCU) que já estavam no processo com PDF também contam. Se faltar um dos dois, o botão não aparece e a janela fecha como antes.
 
 ### T395 – Processo sem Folha: modelo de outro processo (v0.46.0)
 F: Num processo sem nenhuma Folha de Encaminhamento, abra "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento". Confira o formulário do SEI e salve.
@@ -1350,6 +1350,10 @@ E: A caixa diz "(documento vazio ...)" com o número SEI dele. Uma aba do TCU ab
 ### T604 – Consultar habilitação usa o documento vazio (v0.55.3)
 F: Num processo com uma "Consulta CGU - CNPJ <empresa>" vazia, faça "Consultar habilitação" da empresa com "Incluir no processo" marcado.
 E: Na lista final, o arquivo da CGU diz "(documento vazio ...)" e o PDF entra nele. Os arquivos sem documento vazio entram em documentos novos.
+
+### T605 – Folha de Encaminhamento na janela do CNPJ (v0.55.4)
+F: Na CGOC, num processo com nota e ateste depois da última Folha, selecione o CNPJ no ateste e clique em "Incluir documentos". Marque "Consulta TCU" e "Folha de Encaminhamento" e inclua. Depois repita marcando só "Folha de Encaminhamento".
+E: Terminada a inclusão, a janela da Folha abre sozinha com nota, empresa, data de emissão, ateste, Sicaf, Consulta do TCU e empenho, cada documento com o número SEI. O que faltar aparece em amarelo. Na segunda vez, ela abre direto, sem incluir nada. A Folha só é criada depois do clique em "Criar Folha de Encaminhamento".
 
 ## Testes que passaram
 

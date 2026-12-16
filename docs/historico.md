@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.55.4 (15/12/2026): box "Folha de Encaminhamento" in the window "Incluir documentos do CNPJ"; same-code functions merged; see `historico/v0.55.md`.
 - v0.55.3 (15/12/2026): Consulta Consolidada do TCU works again (through a TCU tab); empty documents found for any kind of external document; `npm test` blocks repeated functions; see `historico/v0.55.md`.
 - v0.55.2 (15/12/2026): Folha de Encaminhamento: cada nota tem caixa de marcar com o número SEI; nota com "Cancelamento" na árvore vem desmarcada; see `historico/v0.55.md`.
 - v0.55.1 (14/12/2026): fixes from a full code and security review; see `historico/v0.55.md`.

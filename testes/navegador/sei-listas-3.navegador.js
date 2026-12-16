@@ -381,7 +381,8 @@ test('T348 – CNPJ no ateste: empresa do ateste, SICAF e Simples desmarcados co
     assert.deepEqual(janela.caixas.map(c => [c.texto, c.marcada]), [
       ['SICAF – já tem: Sicaf COMPANHIA DE SANEAMENTO DO TOCANTINS - SANEATINS (3400115)', false],
       ['Simples Nacional – já tem: Consulta Simples Nacional COMPANHIA DE SANEAMENTO DO (3400116)', false],
-      ['Consulta TCU (novo documento externo)', true]
+      ['Consulta TCU (novo documento externo)', true],
+      ['Folha de Encaminhamento', false]
     ], comConsola(r, janela.caixas))
   } finally { await r.fechar() }
 })
