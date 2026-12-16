@@ -1354,6 +1354,9 @@ E: Na lista final, o arquivo da CGU diz "(documento vazio ...)" e o PDF entra ne
 ### T605 – Folha de Encaminhamento na janela do CNPJ (v0.55.4)
 F: Na CGOC, num processo com nota e ateste depois da última Folha, selecione o CNPJ no ateste e clique em "Incluir documentos". Marque "Consulta TCU" e "Folha de Encaminhamento" e inclua. Depois repita marcando só "Folha de Encaminhamento".
 E: Terminada a inclusão, a janela da Folha abre sozinha com nota, empresa, data de emissão, ateste, Sicaf, Consulta do TCU e empenho, cada documento com o número SEI. O que faltar aparece em amarelo. Na segunda vez, ela abre direto, sem incluir nada. A Folha só é criada depois do clique em "Criar Folha de Encaminhamento".
+### T612 – Várias linhas em branco mantêm o estilo (v0.55.6)
+F: No editor, num parágrafo com um estilo diferente do "IFTO_Item_Nvl_1" (por exemplo, "IFTO_Item_Nvl_2"), aperte Enter cinco vezes seguidas e escreva algo na última linha.
+E: Todas as linhas em branco e a linha escrita ficam com o mesmo estilo da linha de cima. Não salve.
 
 ## Testes que passaram
 

@@ -23,5 +23,5 @@ Continuation of `sei-editor.md` (moved on 03/12/2026 to keep files small).
 
 #355, user 26/11/2026; every unit, no switch; `sites/sei/digitacao.js` asks the background part to put `sites/sei/editor-digitacao.js` in the page (MAIN world). Never saves.
 - **"R$" (valor por extenso):** the text formatting of the selected value (bold, italic…) read before the SEI command runs goes to all text the command inserts (value and words). Command found by name (`/extenso/i`); not found: console line only.
-- **Enter on a blank line:** the new line gets the blank line's element, style (`estilo`) and stored formatting; the SEI only kept them after a line with text. List items are left as the editor does.
+- **Enter on a blank line:** the new line gets the blank line's element, style (`estilo`) and stored formatting; the SEI only kept them after a line with text. From the second blank line in a row the SEI itself (`EstiloEditing`, `afterExecute` of `enter`) sets the section's default style (`IFTO_Item_Nvl_1`): the extension's value replaces it (v0.55.6). List items are left as the editor does.
 - **Style list:** when a toolbar list opens, the style of the cursor's line is marked (`ck-on`) and scrolled into the middle of the list.

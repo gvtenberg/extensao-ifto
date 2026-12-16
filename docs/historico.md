@@ -4,7 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
-- v0.55.6 (16/12/2026): ▲ ▼ to change the order of dragged files; console shows what the SEI answers when it does not save a document; option "debug" (off by default) for the console lines; a note already sent in a Folha de Encaminhamento starts unchecked in the CNPJ window and the empenho field says which note it is; see `historico/v0.55.md`.
+- v0.55.6 (16/12/2026): ▲ ▼ to change the order of dragged files; console shows what the SEI answers when it does not save a document; option "debug" (off by default) for the console lines; a note already sent in a Folha de Encaminhamento starts unchecked in the CNPJ window and the empenho field says which note it is; several blank lines in a row in the editor keep the style of the line above; see `historico/v0.55.md`.
 - v0.55.5 (15/12/2026): boleto bancário (CIEE) reconhecido como documento fiscal no Instrumento de Cobrança, com o número completo (109/69057787-1); see `historico/v0.55.md`.
 - v0.55.4 (15/12/2026): box "Folha de Encaminhamento" in the window "Incluir documentos do CNPJ"; same-code functions merged; see `historico/v0.55.md`.
 - v0.55.3 (15/12/2026): Consulta Consolidada do TCU works again (through a TCU tab); empty documents found for any kind of external document; `npm test` blocks repeated functions; see `historico/v0.55.md`.
