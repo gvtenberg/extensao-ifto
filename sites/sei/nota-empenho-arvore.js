@@ -5,6 +5,8 @@
 // v0.55.2: empenho que a pessoa escolheu ou digitou, por nota fiscal (id do documento), até recarregar a página;
 // a janela do CNPJ e a da Folha de Encaminhamento usam o mesmo.
 const empenhosEscolhidos = new Map()
+// v0.55.6: empenho de outro processo que a pessoa mandou usar mesmo assim (só o número SEI, sem conferir), por nota.
+const empenhosDeFora = new Map()
 globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
   criar ({ notaEmpenho, textoDoDocumento, arvoreDoTrecho, comPastasAnteriores, criar }) {
     const log = globalThis.ExtensaoIFTO.registro.criar('nota de empenho')
@@ -43,6 +45,8 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI, chave: nota.id, nota: nota.numeroIc || nota.numero || '' }
       const lembrado = empenhosEscolhidos.get(nota.id)
       if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, aviso: '' } }
+      const deFora = empenhosDeFora.get(nota.id)
+      if (deFora) return { ...resposta, aviso: '', foraDoProcesso: deFora }
       log('nota', nota.numeroIc || nota.numero || '?', '- empenhos a procurar:', numeros.join(', ') || 'nenhum (a nota e o ateste não citam)')
       const lida = await arvoreDoTrecho()
       // v0.55.2: sem número na nota e no ateste, vale o que o nome dos documentos "Empenho …" do processo diz.
@@ -75,12 +79,14 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       return { ...resposta, achados: empenhos, escolhido: empenhos[0].empenho, aviso: '' }
     }
 
-    // D4: o número SEI digitado. Devolve { empenho } ou { aviso }.
-    async function doNumeroSei (texto) {
+    // D4: o número SEI (ou o link) digitado. Devolve { empenho } ou { aviso }; fora do processo: também { fora }.
+    async function doNumeroSei (digitado) {
+      const ref = notaEmpenho.refDoSeiDigitado(digitado)
+      const texto = ref.numero
       const lida = await arvoreDoTrecho()
       let doc = lida ? notaEmpenho.documentoPeloNumeroSei(lida.documentos, texto) : null
       if (lida && !doc) doc = notaEmpenho.documentoPeloNumeroSei((await comPastasAnteriores(lida)).documentos, texto)
-      if (!doc) { log('o número SEI digitado não está no processo', texto); return { aviso: 'Não encontrei este documento no processo.' } }
+      if (!doc) { log('o número SEI digitado não está no processo', texto); return { aviso: 'Não encontrei este documento no processo.', fora: texto.length >= 6 ? ref : null } }
       const empenho = await lerDocumento(doc)
       if (!empenho) return { aviso: 'Este documento não é uma nota de empenho.' }
       log('nota de empenho escolhida pelo número SEI', doc.rotulo, empenho.numero)
@@ -93,12 +99,17 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // compacto: o aviso e o campo numa linha só (cartões da janela das notas, onde cabem umas 10 notas).
     function bloco (dados, aoMudar, { compacto = false } = {}) {
       const raiz = criar('div', {})
-      const mudou = empenho => { if (dados.chave) empenhosEscolhidos.set(dados.chave, empenho); dados.escolhido = empenho; dados.aviso = ''; desenhar(); aoMudar(empenho) }
-      function desenhar () { raiz.replaceChildren(...partesDoBloco(dados, mudou, compacto)) }
+      const mudou = empenho => { if (dados.chave) { empenhosEscolhidos.set(dados.chave, empenho); empenhosDeFora.delete(dados.chave) } dados.escolhido = empenho; dados.foraDoProcesso = null; dados.aviso = ''; desenhar(); aoMudar(empenho) }
+      const usarDeFora = ref => {
+        log('a pessoa usou um empenho de fora do processo, sem conferência:', ref.numero, ref.id ? '(com link)' : '(só o número)')
+        if (dados.chave) { empenhosDeFora.set(dados.chave, ref); empenhosEscolhidos.delete(dados.chave) }
+        dados.escolhido = null; dados.foraDoProcesso = ref; dados.aviso = ''; desenhar(); aoMudar(null)
+      }
+      function desenhar () { raiz.replaceChildren(...partesDoBloco(dados, mudou, usarDeFora, compacto)) }
       desenhar()
       return raiz
     }
-    function partesDoBloco (dados, aoMudar, compacto) {
+    function partesDoBloco (dados, aoMudar, usarDeFora, compacto) {
       const partes = []
       const daNf = dados.nota ? ` da NF ${dados.nota}` : ''
       if (dados.achados && dados.achados.length > 1) {
@@ -118,9 +129,14 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
           return marca
         })
       }
-      if (dados.aviso) {
+      const fora = dados.foraDoProcesso
+      if (fora) partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenho ${fora.numero}${daNf}: de outro processo, não conferido.` }))
+      if (dados.aviso || fora) {
         const campo = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
         const resposta = criar('p', { className: 'aviso amarelo', textContent: dados.aviso })
+        const mesmoAssim = criar('button', { type: 'button', className: 'pequeno', textContent: 'Usar mesmo assim', hidden: true })
+        let refDeFora = null
+        mesmoAssim.addEventListener('click', () => usarDeFora(refDeFora))
         const usar = criar('button', { type: 'button', className: 'pequeno', textContent: 'Usar' })
         const clicou = async () => {
           if (!campo.value.trim()) return
@@ -135,7 +151,11 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
             usar.disabled = false
           }
           if (achado.empenho) aoMudar(achado.empenho)
-          else { resposta.textContent = achado.aviso; resposta.hidden = false }
+          else {
+            refDeFora = achado.fora || null
+            mesmoAssim.hidden = !refDeFora
+            resposta.textContent = achado.aviso; resposta.hidden = false
+          }
         }
         usar.addEventListener('click', clicou)
         campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') { evento.preventDefault(); clicou() } })
@@ -147,12 +167,14 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
           usar.hidden = true
           const informar = criar('button', { type: 'button', className: 'pequeno', textContent: 'Informar nº SEI' })
           informar.addEventListener('click', () => { campo.hidden = false; usar.hidden = false; informar.hidden = true; campo.focus() })
+          resposta.hidden = !dados.aviso
           partes.push(criar('div', { className: 'linha empenho' }, [resposta, informar, campo, usar]))
         } else {
           // v0.55.6 (usuário, 16/12/2026): o campo diz de qual nota é o empenho; o aviso só aparece se o número não servir.
-          resposta.hidden = dados.aviso === NAO_ACHEI
+          resposta.hidden = !dados.aviso || dados.aviso === NAO_ACHEI
           partes.push(criar('div', { className: 'linha' }, [criar('label', {}, [`Nº SEI do Empenho${daNf} `, campo]), usar]), resposta)
         }
+        partes.push(mesmoAssim)
       }
       return partes
     }

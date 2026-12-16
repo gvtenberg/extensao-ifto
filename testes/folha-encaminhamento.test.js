@@ -112,6 +112,14 @@ test('montarFolha D9/D8: empenho diferente: documento achado vira link; sem ele,
   assert.match(nenhum.avisos.join(' '), /Não encontrei o empenho/)
 })
 
+test('montarFolha: empenho de outro processo: com o link vira link; só o número vai como texto', { skip: semAmostra }, () => {
+  const comLink = f.montarFolha(amostra, { notas: [nota({ empenhoDigitado: { id: '3800000', numero: '3500000' } })], hoje: new Date(2026, 11, 3) })
+  assert.match(comLink.html, /lnkSei3800000"[^>]*>3500000</)
+  const soNumero = f.montarFolha(amostra, { notas: [nota({ empenho: '', empenhoDigitado: { id: '', numero: '3500000' } })], hoje: new Date(2026, 11, 3) })
+  assert.match(soNumero.html, />3500000<\/p>/)
+  assert.doesNotMatch(soNumero.avisos.join(' '), /empenho/i)
+})
+
 test('montarFolha: outra empresa usa o mês anterior à emissão; coluna Comprovante SUAP fica vazia com aviso', { skip: semAmostra }, () => {
   const comSuap = amostra.replace('<strong>N° Empenho</strong></p></td>', '<strong>N° Empenho</strong></p></td><td><p><strong>Comprovante SUAP</strong></p></td>')
     .replace(/(<strong>2026NE18<\/strong>[\s\S]*?<\/td>)/, '$1<td><p>x</p></td>')

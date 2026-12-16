@@ -88,6 +88,13 @@
   // D3: os documentos da árvore cujo nome tem o número do empenho (todos: versões e reforços, D5).
   const documentosDoEmpenho = (documentos, numero) => (documentos || []).filter(doc => folha.empenhoCurto(doc.rotulo) === folha.empenhoCurto(numero))
 
+  // v0.55.6: o que a pessoa digitou no campo do empenho: o número SEI ("3426736") ou o link copiado do SEI
+  // ("#{3706982|3426736}#" = código interno e número). Com o código, a Folha recebe o link; sem ele, só o número.
+  function refDoSeiDigitado (texto) {
+    const link = /#\{\s*(\d+)\s*\|\s*(\d+)[^}]*\}#/.exec(String(texto || ''))
+    return link ? { id: link[1], numero: link[2] } : { id: '', numero: soDigitos(texto) }
+  }
+
   // D4: o documento da árvore com o número SEI digitado (null = não está no processo).
   function documentoPeloNumeroSei (documentos, texto) {
     const sei = soDigitos(texto)
@@ -198,7 +205,7 @@
     return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
   }
 
-  const api = { juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
+  const api = { juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)

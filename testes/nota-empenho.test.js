@@ -285,3 +285,8 @@ test('juntarEmpenhos: soma os valores e junta os números; um só volta ele mesm
   assert.deepEqual(tres.numeros, ['2026NE185', '2026NE210', '2026NE214'])
   assert.equal(regras.diferencasComEmpenho(tres, { numero: '2026NE210' }).numero, false)
 })
+
+test('refDoSeiDigitado: número SEI ou o link copiado do SEI', () => {
+  assert.deepEqual(ne.refDoSeiDigitado('3426736'), { id: '', numero: '3426736' })
+  assert.deepEqual(ne.refDoSeiDigitado(' #{3706982|3426736}# '), { id: '3706982', numero: '3426736' })
+})

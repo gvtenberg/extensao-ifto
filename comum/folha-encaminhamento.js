@@ -158,6 +158,9 @@
   function celulaDoEmpenho (nota, ultimaLinha, avisos) {
     if (nota.empenhosVarios) return nota.empenhosVarios.map(({ numero, sei }) => paragrafo(numero, true) + (sei ? paragrafoLink(sei) : '')).join('')
     const numero = empenhoCurto(nota.empenho)
+    // v0.55.6: empenho de outro processo, informado pela pessoa: vale o que ela digitou (link só com o código interno).
+    const digitado = nota.empenhoDigitado
+    if (digitado) return (numero ? paragrafo(numero, true) : '') + (digitado.id ? paragrafoLink(digitado) : paragrafo(digitado.numero))
     if (!numero) { avisos.push(`Não encontrei o empenho da nota ${nota.numero || '(sem número)'}: preencha a coluna "Nº Empenho".`); return vazio }
     if (ultimaLinha && ultimaLinha.empenho === numero && ultimaLinha.empenhoHtml) return ultimaLinha.empenhoHtml
     if (nota.empenhoSei) return paragrafo(numero, true) + paragrafoLink(nota.empenhoSei)

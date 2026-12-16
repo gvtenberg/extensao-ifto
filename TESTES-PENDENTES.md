@@ -1743,3 +1743,7 @@ E: O documento é salvo, com o travessão certo no Nome na Árvore. Se o SEI rec
 ### T610 – Nota já enviada e campo do empenho na janela do CNPJ (v0.55.6)
 F: Num processo com um ateste que cita também uma nota já enviada numa Folha de Encaminhamento, selecione o CNPJ no ateste.
 E: A nota já enviada aparece desmarcada, com "já enviada na Folha de Encaminhamento". Sem o empenho no processo, há um só campo, "Nº SEI do Empenho da NF", com o número da nota nova.
+
+### T611 – Nota de empenho de outro processo na Folha de Encaminhamento (Crítico) (v0.55.6)
+F: Na janela da Folha de Encaminhamento, no campo do empenho, cole o link de uma nota de empenho de outro processo (no SEI, copie o número como link: "#{…|…}#"), clique em "Usar", em "Usar mesmo assim" e em "Criar Folha de Encaminhamento". Repita digitando só o número SEI.
+E: A janela avisa "de outro processo, não conferido". Com o link colado, a coluna do empenho fica com o número SEI em link azul que abre o documento. Só com o número, fica em texto comum.
