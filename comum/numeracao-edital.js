@@ -6,6 +6,7 @@
 (function (raiz) {
   const CLASSES = Object.freeze(['Item_nivel_2_Edital', 'Item_nivel_3_Edital', 'Item_nivel_4_Edital'])
   const LARGURAS = Object.freeze({ Item_nivel_2_Edital: '10mm', Item_nivel_3_Edital: '15mm', Item_nivel_4_Edital: '18mm' })
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const MARCA = 'extensao-ifto: numeracao do edital'
 
   // box-sizing:border-box: a folga de 1mm fica dentro da largura mínima, então os números curtos ficam iguais.
@@ -16,9 +17,7 @@
   const BLOCO = '<style>' + CSS + '</style>'
 
   // O texto da seção já tem a correção? (o editor do SEI tira os atributos do <style>, o comentário fica)
-  function temCorrecao (html) {
-    return String(html || '').includes(MARCA)
-  }
+  const temCorrecao = html => ajudas.temMarca(html, MARCA)
 
   const api = { CLASSES, LARGURAS, MARCA, CSS, BLOCO, temCorrecao }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

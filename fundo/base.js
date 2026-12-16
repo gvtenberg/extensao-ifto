@@ -10,6 +10,16 @@ const SEI = 'https://sei.ifto.edu.br/*'
 // Páginas do SEI onde a extensão entra (as outras não respondem).
 const PAGINAS_DO_SEI = 'https://sei.ifto.edu.br/*controlador.php?acao=*'
 
+// Tarefa guardada (busca ou editor em andamento), pela chave dela. Gravar null apaga.
+async function lerTarefaGuardada (chave) {
+  return (await navegador.storage.local.get(chave))[chave] || null
+}
+// v0.18.5: cada passo gravado marca a hora (a janela do SEI avisa quando o site fica sem responder).
+async function gravarTarefaGuardada (chave, tarefa) {
+  if (tarefa) await navegador.storage.local.set({ [chave]: { ...tarefa, ultimoPasso: Date.now() } })
+  else await navegador.storage.local.remove(chave)
+}
+
 async function entregar (idDaAba, recado) {
   try {
     const resposta = await navegador.tabs.sendMessage(idDaAba, recado, { frameId: 0 })

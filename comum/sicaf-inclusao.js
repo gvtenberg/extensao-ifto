@@ -425,12 +425,11 @@
     const empresas = new Set(lista.map(nota => soDigitos(nota.cnpjEscolhido || nota.cnpj || '') || normalizar(nota.fornecedor) || nota.id)).size
     const deEmpresas = empresas === 1 ? 'de 1 empresa' : `de ${empresas} empresas`
     const notas = lista.length === 1 ? '1 nota' : `${lista.length} notas`
-    const juntar = nomes => nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]
     // v0.40.0 (D43): o TCU agora é buscado no site.
     const sites = [oQue.sicaf && 'SICAF', oQue.simples && 'Simples', oQue.tcu && 'TCU', oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
     const outros = [!oQue.icNoSite && oQue.anexo && 'Instrumento de Cobrança'].filter(Boolean)
     if (!sites.length && !outros.length) return 'Marque o que incluir'
-    return `${sites.length ? 'Buscar ' + juntar(sites) : 'Incluir ' + juntar(outros)} ${deEmpresas} (${notas})`
+    return `${sites.length ? 'Buscar ' + ajudas.listaEmTexto(sites) : 'Incluir ' + ajudas.listaEmTexto(outros)} ${deEmpresas} (${notas})`
   }
   // v0.37.0 (usuário, 26/11/2026): a busca é uma por empresa; com a lista de notas, o texto conta as empresas
   // (CNPJ do ateste ou da nota; sem CNPJ, o nome) e diz quantas notas, quando são mais que as empresas.

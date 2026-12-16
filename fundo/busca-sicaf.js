@@ -9,15 +9,8 @@ navegador.storage.local.remove(['sicafPdfs', 'simplesPdfs'])
 navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove('sicafTarefa'))
 const temPermissao = () => navegador.permissions.contains({ origins: [...regras.ORIGENS_COMPRAS, ...simples.ORIGENS_SIMPLES], permissions: ['downloads'] })
 
-async function lerTarefa () {
-  const { [CHAVE_TAREFA]: tarefa } = await navegador.storage.local.get(CHAVE_TAREFA)
-  return tarefa || null
-}
-// v0.18.5: cada passo gravado marca a hora (a janela do SEI avisa quando o site fica sem responder).
-async function gravarTarefa (tarefa) {
-  if (tarefa) await navegador.storage.local.set({ [CHAVE_TAREFA]: { ...tarefa, ultimoPasso: Date.now() } })
-  else await navegador.storage.local.remove(CHAVE_TAREFA)
-}
+const lerTarefa = () => lerTarefaGuardada(CHAVE_TAREFA)
+const gravarTarefa = tarefa => gravarTarefaGuardada(CHAVE_TAREFA, tarefa)
 
 // v0.17.6: SICAF e Simples Nacional podem ter listas diferentes (cnpjs = SICAF; cnpjsSimples = Simples;
 // sem cnpjsSimples, os mesmos do SICAF). Botões de um só ("Incluir SICAF", "Incluir Simples Nacional").

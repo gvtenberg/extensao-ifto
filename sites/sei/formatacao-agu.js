@@ -17,7 +17,7 @@
   let painel = null
 
   const { plural } = caixaEditor // v0.43.2 (refactor): versão comum
-  const emLista = partes => partes.length > 1 ? partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1] : partes[0]
+  const { listaEmTexto } = globalThis.ExtensaoIFTO.ajudas
 
   function resumo (c) {
     const partes = []
@@ -45,7 +45,7 @@
     }
     const partes = resumo(contas)
     if (!partes.length) { if (aviso) { aviso.remover(); aviso = null } return }
-    const texto = `Este documento tem marcas da AGU: ${emLista(partes)}.`
+    const texto = `Este documento tem marcas da AGU: ${listaEmTexto(partes)}.`
     if (!aviso) log('marcas da AGU achadas:', partes.join('; '))
     if (aviso && aviso.item.isConnected) { aviso.corpo.querySelector('p').textContent = texto; return }
     aviso = caixaEditor.criarCaixa('formatacao-agu', texto, 'Remover formatação da AGU')
@@ -109,7 +109,7 @@
     if (f.marcas) partes.push(`${f.marcas} ${plural(f.marcas, 'trecho perdeu', 'trechos perderam')} a cor de fundo`)
     if (f.word) partes.push(`${f.word} ${plural(f.word, 'marca do Word saiu', 'marcas do Word saíram')}`)
     if (f.baloes) partes.push(`${f.baloes} ${plural(f.baloes, 'comentário sai', 'comentários saem')} quando você salvar`)
-    return partes.length ? emLista(partes) : 'nada mudou'
+    return partes.length ? listaEmTexto(partes) : 'nada mudou'
   }
 
   window.addEventListener('message', evento => {

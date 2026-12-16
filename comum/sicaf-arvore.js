@@ -37,7 +37,7 @@
     const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
     const achado = /^\S+(?:\s+fiscal)?(?:\s+eletr[oô]nica)?(?:\s+de\s+servi[cç]os?)?\s*(?:n\.?\s*[º°o]?\.?:?|n[uú]mero:?)?\s*([\d.]+)\s*(.*)$/i.exec(semSei)
     if (!achado) return { numero: null, fornecedor: '' }
-    const numero = soDigitos(achado[1]).replace(/^0+(?=\d)/, '') || null
+    const numero = ajudas.semZeros(achado[1]) || null
     return { numero, fornecedor: achado[2].replace(/^[-–\s]+/, '').trim() }
   }
 

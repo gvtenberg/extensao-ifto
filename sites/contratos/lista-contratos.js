@@ -108,7 +108,6 @@
 
   // ---- v0.45.0 (spec instrumento-cobranca-preencher, etapas 4d1 e 4d2, F15, F22, F25) ----
   // O recado do SEI vale 10 minutos; enquanto a pessoa segue os passos no site, cada passo o renova.
-  function renovarPendente (mudanca) { return regras.renovarPendente(navegador, mudanca) } // v0.43.2: versão comum
   // v0.43.0 (usuário, 03/12/2026): só os contratos da UG 158336 viram botão; os de outra unidade do IFTO (mesmo número
   // e mesma empresa, raro) ficam atrás de "Mostrar contratos de outras unidades".
   const rotuloUg = contrato => (/^\s*(\d{6})\b/.exec(contrato.ug || '') || [])[1]
@@ -205,7 +204,7 @@
     destacar(minuta.tr)
     const criarBotao = document.getElementById('submeter-dados')
     destacar(criarBotao)
-    await renovarPendente()
+    await regras.renovarPendente(navegador)
     logEmpenho('janela de minutas aberta, empenho marcado (minuta', minuta.minuta + '); botão "Criar"', criarBotao ? 'destacado' : 'não encontrado')
     mostrar(
       criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
@@ -215,7 +214,7 @@
     )
   }
   async function abrirMinutas () {
-    await renovarPendente({ semModal: true })
+    await regras.renovarPendente(navegador, { semModal: true })
     logEmpenho('abrindo Minutas de empenho para', empenho)
     location.href = new URL('/empenho/minuta', location.origin).href
   }

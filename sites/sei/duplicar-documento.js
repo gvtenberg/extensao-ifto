@@ -223,7 +223,7 @@
       opcao.textContent = item.nome
       return opcao
     }))
-    escondido.value = regras.listaEmTexto(itens)
+    escondido.value = regras.listaDoCampo(itens)
   }
 
   // A sugestão do SEI pode vir marcada: se a do original não estiver na lista, fica sem escolha.

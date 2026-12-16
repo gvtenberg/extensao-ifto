@@ -8,7 +8,7 @@
   const CLASSE = 'IFTO_Tabela_Texto_Centralizado'
 
   const semAcento = texto => ajudas.semAcento(texto).toLowerCase()
-  const { escapar } = ajudas
+  const { escapar, empenhoCurto } = ajudas
   const { doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   const entidades = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
   const texto = html => String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, '')
@@ -91,9 +91,6 @@
   function linhaDaData (data = new Date()) {
     return `Palmas, ${dois(data.getDate())} de ${MESES[data.getMonth()].toLowerCase()} de ${data.getFullYear()}.`
   }
-
-  // "2026NE000018", "2026 NE 18" → "2026NE18".
-  const empenhoCurto = valor => { const achado = /(\d{4})\s*NE\s*0*(\d+)/i.exec(String(valor || '')); return achado ? `${achado[1]}NE${achado[2]}`.toUpperCase() : '' }
 
   // Link do SEI no editor (HTML). O texto #{id|número}# do "copiar link" só vira link ao COLAR (plugin do editor,
   // ClipboardPipeline); já <a class="ancora_sei" id="lnkSei…"> vale ao pôr o texto direto, e o SEI completa o

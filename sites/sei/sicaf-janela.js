@@ -143,12 +143,7 @@
   }
 
   // criar('p', { className: 'apoio', textContent: '…' }, [filhos])
-  function criar (tag, propriedades = {}, filhos = []) {
-    const elemento = document.createElement(tag)
-    Object.assign(elemento, propriedades)
-    for (const filho of filhos) if (filho != null) elemento.append(filho)
-    return elemento
-  }
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
 
   // v0.36.1: mensagem rápida, que some sozinha (depois de incluir documentos, no lugar da janela com botão).
   let ultimaMensagem = null

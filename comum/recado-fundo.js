@@ -49,11 +49,16 @@
 
   const pedirOuNada = recado => pedir(recado).then(resposta => resposta && resposta.recadoFalhou ? null : resposta)
 
+  // A falha vira erro (quem chama já trata com try/catch).
+  const pedirOuErro = recado => pedir(recado).then(resposta => { if (resposta && resposta.recadoFalhou) throw new Error(resposta.erro); return resposta })
+  // Consulta de habilitação: a página do site (CGU, Receita, Portal da Transparência) entrega o que leu, ou { erro }.
+  const entregarPagina = resultado => pedir({ tipo: 'habilitacaoPaginaPronta', resultado })
+
   function avisar (recado) {
     enviar(recado).catch(erro => log.erro('não consegui avisar o fundo (' + recado.tipo + '):', erro && erro.message))
   }
 
-  const api = { pedir, pedirOuNada, avisar }
+  const api = { pedir, pedirOuNada, pedirOuErro, entregarPagina, avisar }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { recadoFundo: api })
 })(globalThis)

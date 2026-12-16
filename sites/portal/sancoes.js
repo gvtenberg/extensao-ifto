@@ -10,7 +10,7 @@
   const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
   if (!pedido || pedido.fim) return
   ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-portal', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo as sanções no Portal da Transparência. Não feche esta aba.'
-  const entregar = resultado => ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoPaginaPronta', resultado })
+  const { entregarPagina } = ExtensaoIFTO.recadoFundo
   const texto = elemento => (elemento.textContent || '').replace(/\s+/g, ' ').trim()
 
   for (let vez = 0; vez < 100; vez++) {
@@ -22,10 +22,10 @@
       if (vazia) resultado.vazio = texto(linhas[0])
       else resultado.tabela = { cabecalhos: [...document.querySelectorAll('table#lista thead th')].map(texto), linhas: linhas.map(linha => [...linha.querySelectorAll('td')].map(texto)) }
       log('tabela lida:', vazia ? 'sem registros' : linhas.length + ' linha(s)')
-      return entregar(resultado)
+      return entregarPagina(resultado)
     }
     await esperar(1000)
   }
   log.erro('a tabela não apareceu em 100 segundos')
-  return entregar({ erro: 'O Portal da Transparência não mostrou a tabela.' })
+  return entregarPagina({ erro: 'O Portal da Transparência não mostrou a tabela.' })
 })()

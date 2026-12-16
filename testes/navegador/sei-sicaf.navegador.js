@@ -247,20 +247,20 @@ test('T345 – Janela do CNPJ pelo menu, com ou sem CNPJ escolhido: campo do CNP
     const barra = (await esperarJanela(pagina, /CNPJ da empresa/)).janela
     assert.ok(barra, 'a janela do CNPJ não abriu pela barra. Console: ' + r.consola.join(' | '))
     assert.equal(barra.campos.length, 1, 'campo do CNPJ')
-    assert.deepEqual(barra.caixas.map(c => c.split(' – ')[0].replace(/ \(.*$/, '')), ['SICAF', 'Simples Nacional'], 'caixas dos documentos das configurações')
+    assert.deepEqual(barra.caixas.map(c => c.split(' – ')[0].replace(/ \(.*$/, '')), ['SICAF', 'Simples Nacional', 'Folha de Encaminhamento'], 'caixas dos documentos das configurações')
     await clicarNaJanela(pagina, 'Cancelar')
     await menuDoCnpj(r, '05.929.934/0001-26')
     const menu = (await esperarJanela(pagina, /CNPJ da empresa/)).janela
     assert.ok(menu, 'a janela do CNPJ não abriu pelo menu. Console: ' + r.consola.join(' | '))
     assert.deepEqual(menu.campos, ['05.929.934/0001-26'], 'campo do CNPJ com o CNPJ selecionado')
-    assert.deepEqual(menu.caixas.map(c => c.split(' – ')[0].replace(/ \(.*$/, '')), ['SICAF', 'Simples Nacional'], 'as mesmas caixas da barra')
+    assert.deepEqual(menu.caixas.map(c => c.split(' – ')[0].replace(/ \(.*$/, '')), ['SICAF', 'Simples Nacional', 'Folha de Encaminhamento'], 'as mesmas caixas da barra')
     await clicarNaJanela(pagina, 'Cancelar')
     // Um documento só nas configurações: só o campo, sem caixas.
     await configurar(r, { documentosCnpj: 'sicaf' })
     await pagina.waitForTimeout(500)
     await menuDoCnpj(r, '')
     const so = (await esperarJanela(pagina, /CNPJ da empresa/)).janela
-    assert.ok(so && so.campos.length === 1 && so.caixas.length === 0, 'um documento só: ' + JSON.stringify(so))
+    assert.ok(so && so.campos.length === 1 && so.caixas.length === 2, 'um documento só, com a caixa da Folha: ' + JSON.stringify(so))
   } finally { await r.fechar() }
 })
 

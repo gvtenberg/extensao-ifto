@@ -3,7 +3,7 @@
 // concluir o processo. Spec: docs/specs/ordens-bancarias.md (D3 a D15).
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, semZeros } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
@@ -77,8 +77,7 @@
   }
 
   // D8: NF comparada só pelos números, sem zeros à esquerda ("008.724.752" = "8724752").
-  const soNumeros = texto => String(texto || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-  const nfDoRotulo = rotulo => soNumeros((/\bNF\s*(?:n?[º°o.]\s*)?:?\s*([\d][\d./-]*)/i.exec(rotulo || '') || [])[1])
+  const nfDoRotulo = rotulo => semZeros((/\bNF\s*(?:n?[º°o.]\s*)?:?\s*([\d][\d./-]*)/i.exec(rotulo || '') || [])[1])
   const parcelaDoRotulo = rotulo => {
     const achado = /(\d+)\s*[ªºa°]?\s*PARCELA|PARCELA\s*(\d+)/i.exec(rotulo || '')
     return achado ? String(Number(achado[1] || achado[2])) : ''
@@ -88,7 +87,7 @@
   // D8: o documento é da mesma OB? Pela NF; sem NF, pela parcela, senão pelo número da OB.
   function mesmaOrdem (doc, dados) {
     if (!ehOrdem(doc) || !dados) return false
-    const nf = soNumeros(dados.nf)
+    const nf = semZeros(dados.nf)
     if (nf) return nfDoRotulo(doc.rotulo) === nf
     if (dados.parcela && parcelaDoRotulo(doc.rotulo) === String(Number(dados.parcela))) return true
     const ob = String(dados.ob || '')

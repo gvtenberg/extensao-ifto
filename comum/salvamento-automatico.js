@@ -7,7 +7,7 @@
   const VIDA_JANELA = 70000 // a janela que guarda a cópia dá sinal a cada 30 s; sem sinal por 70 s, está fechada
 
   // v0.43.3: texto do HTML em comum/ajudas.js (modo "colar", o mesmo dos estilos ★).
-  const textoSimples = html => (typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html, { colar: true })
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   const chave = id => PREFIXO + id
   const chaveJanela = id => 'salvamentoAutomaticoJanela:' + id
@@ -63,7 +63,7 @@
     const blocos = []
     const busca = /<(p|h[1-6]|li|td|th|figure|blockquote|pre)\b[^>]*>[\s\S]*?<\/\1>/gi
     let achado
-    while ((achado = busca.exec(String(html || '')))) blocos.push({ html: achado[0], texto: textoSimples(achado[0]) })
+    while ((achado = busca.exec(String(html || '')))) blocos.push({ html: achado[0], texto: ajudas.textoDoHtml(achado[0], { colar: true }) })
     return blocos
   }
 

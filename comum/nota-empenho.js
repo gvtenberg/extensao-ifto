@@ -6,7 +6,7 @@
   const sicaf = noNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
   const ajudas = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const folha = noNode ? require('./folha-encaminhamento.js') : raiz.ExtensaoIFTO.folhaEncaminhamento
-  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto } = sicaf
+  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto, criarAvisos } = sicaf
 
   // D8: material = 339030 e 449052; qualquer outra natureza é serviço.
   const NATUREZAS_DE_MATERIAL = ['339030', '449052']
@@ -110,10 +110,8 @@
   // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
   // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
   function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '' } = {}) {
-    const avisos = []
-    if (!empenho) return { avisos, cnpjConferido: false }
-    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
-    const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
+    if (!empenho) return { avisos: [], cnpjConferido: false }
+    const { avisos, vermelho, amarelo } = criarAvisos()
     const comTexto = !notaSemTexto(texto)
     let cnpjConferido = false
 
@@ -196,7 +194,7 @@
     const numeros = partes.map(parte => parte.numero)
     const centavos = partes.reduce((soma, parte) => soma + (parte.valorCentavos || 0), 0)
     const reais = ajudas.numeroComMilhar(Math.floor(centavos / 100))
-    const numero = numeros.length > 2 ? numeros.slice(0, -1).join(', ') + ' e ' + numeros[numeros.length - 1] : numeros.join(' e ')
+    const numero = ajudas.listaEmTexto(numeros)
     return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
   }
 

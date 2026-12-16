@@ -26,7 +26,8 @@
   const regrasConferir = () => doNode ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // O texto já tem o bloco? (o editor tira os atributos do <style>, o comentário fica)
-  const temEspacamento = html => String(html || '').includes(MARCA)
+  const ajudas = doNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const temEspacamento = html => ajudas.temMarca(html, MARCA)
 
   // Tira o bloco ("Desfazer"); o resto do texto fica igual.
   function tirarEspacamento (html) {

@@ -5,7 +5,7 @@
 (function (raiz) {
   const marca = (xml, tag) => { const m = new RegExp(`<${tag}(?:\\s[^>]*)?>([^<]*)</${tag}>`).exec(xml); return m ? m[1].trim() : '' }
   const bloco = (xml, tag) => { const m = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`).exec(xml); return m ? m[1] : '' }
-  const semZeros = n => String(n || '').replace(/^0+(?=\d)/, '')
+  const { tirarZeros } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const valorBr = v => { const [inteiro, centavos = '00'] = String(v || '').split('.'); return inteiro ? inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + (centavos + '00').slice(0, 2) : '' }
   const dataBr = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : '' }
 
@@ -19,7 +19,7 @@
     const destinatario = bloco(t, 'dest')
     const total = bloco(t, 'ICMSTot')
     return {
-      chave, modelo: marca(ide, 'mod'), serie: semZeros(marca(ide, 'serie')), numero: semZeros(marca(ide, 'nNF')),
+      chave, modelo: marca(ide, 'mod'), serie: tirarZeros(marca(ide, 'serie')), numero: tirarZeros(marca(ide, 'nNF')),
       emissao: dataBr(marca(ide, 'dhEmi')), valor: valorBr(marca(total, 'vNF')),
       cnpjEmitente: marca(emitente, 'CNPJ') || marca(emitente, 'CPF'), documentoDestinatario: marca(destinatario, 'CNPJ') || marca(destinatario, 'CPF'),
       situacao: marca(t, 'cStat') === '100' ? 'AUTORIZADA' : marca(t, 'xMotivo'), cancelada: false, canceladaEm: '', cartas: [],

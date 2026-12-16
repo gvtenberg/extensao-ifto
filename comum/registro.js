@@ -8,7 +8,6 @@
   const CHAVE = 'diagnostico'
   const navegador = raiz.browser || raiz.chrome
   const naExtensao = () => Boolean(raiz.location && /-extension:$/.test(raiz.location.protocol))
-  const doisDigitos = numero => String(numero).padStart(2, '0')
 
   // v0.55.1: CPF inteiro nunca fica guardado nem vai para "Copiar diagnóstico".
   const semCpf = texto => texto.replace(/(\d{3})\.\d{3}\.\d{3}-(\d{2})/g, '$1.***.***-$2')
@@ -21,7 +20,7 @@
 
   function novaLinha (assunto, partes, data = new Date()) {
     return {
-      hora: [data.getHours(), data.getMinutes(), data.getSeconds()].map(doisDigitos).join(':'),
+      hora: data.toTimeString().slice(0, 8),
       site: naExtensao() ? 'extensão' : (raiz.location && raiz.location.hostname) || '',
       texto: semCpf(assunto + ': ' + partes.map(emTexto).join(' ')).slice(0, 500)
     }

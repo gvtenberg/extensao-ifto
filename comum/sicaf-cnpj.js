@@ -1,7 +1,7 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: início, documentos oferecidos, CNPJ (validar, formatar, achar no texto) e ajudas de texto usadas pelas outras partes. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { semAcento, soDigitos } = ajudas
+  const { semAcento, soDigitos, semZeros: semZerosIc } = ajudas
   const { UNIDADE_CGOC } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
   function ehCgoc (unidade) {
@@ -120,15 +120,13 @@
   }
   // "063" = "63" = "0.063"; "3.626" = "3626".
   function mesmoNumero (a, b) {
-    const limpo = valor => soDigitos(valor).replace(/^0+(?=\d)/, '')
-    return limpo(a) !== '' && limpo(a) === limpo(b)
+    return semZerosIc(a) !== '' && semZerosIc(a) === semZerosIc(b)
   }
 
   // Texto de uma página HTML do SEI (documento feito no SEI), com uma linha por parágrafo.
   // v0.43.3 (spec juntar-texto-do-html): comum/ajudas.js (antes, uma cópia aqui).
   const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
 
-  const semZerosIc = texto => soDigitos(texto).replace(/^0+(?=\d)/, '')
 
   const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoDoHtml }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

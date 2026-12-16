@@ -27,7 +27,7 @@
     .botoes button.acao.principal { flex: 1; }
     @media print { :host { display: none !important; } }
   `
-  const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
   let aberto = null
 
   // itens: [{ id, texto, detalhe, destaque, desligado }]. aoIr(id) e aoConfirmar(ids) devolvem promessas.

@@ -2,10 +2,10 @@
 // SEI (scripting.executeScript, world MAIN, porque o editor só é alcançável pelo JavaScript da própria
 // página). Funciona com os dois editores que o SEI pode usar: CKEditor 4 (SEI 4) e o CKEditor 5 de várias
 // seções do SEI 5 (window.infraEditor.editor). Põe o texto na seção do corpo e clica em Salvar. NUNCA assina.
-// Precisa ser uma função inteira, sem usar nada de fora (o navegador a copia para a página).
+// Precisa ser uma função inteira: de fora, só comum/ajudas.js, que o fundo põe antes (o navegador a copia para a página).
 // Devolve { ok, editor, secoes, corpo, erro, salvou } (salvou: 'sim' | 'incerto').
 async function extensaoIftoPreencherESalvar (html) {
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas // o fundo põe comum/ajudas.js na página antes desta função
   const resultado = { ok: false, editor: '', secoes: [], corpo: '', erro: '', salvou: '' }
   const ROTULO_CORPO = /corpo/i
   console.log('Extensão IFTO: editor, Compras: preenchendo o corpo do documento (o resultado vai ao SEI).')
