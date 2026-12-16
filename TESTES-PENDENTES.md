@@ -1739,3 +1739,7 @@ E: Com a opção desligada (como vem) não aparece nenhuma linha "Extensão IFTO
 ### T608 – Arquivo com travessão no nome (v0.55.6)
 F: Arraste para a árvore um PDF com travessão (–) no nome, como "RANFS 11.2026 - IFTO – Palmas 03.pdf", e clique em "Incluir".
 E: O documento é salvo, com o travessão certo no Nome na Árvore. Se o SEI recusar, ligue o debug em Configurações › Avançado, repita com o console aberto (F12) e mande a linha "o SEI não salvou".
+
+### T610 – Nota já enviada e campo do empenho na janela do CNPJ (v0.55.6)
+F: Num processo com um ateste que cita também uma nota já enviada numa Folha de Encaminhamento, selecione o CNPJ no ateste.
+E: A nota já enviada aparece desmarcada, com "já enviada na Folha de Encaminhamento". Sem o empenho no processo, há um só campo, "Nº SEI do Empenho da NF", com o número da nota nova.

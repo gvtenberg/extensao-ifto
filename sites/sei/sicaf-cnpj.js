@@ -42,6 +42,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       const jaTem = regras.jaTemNoTrecho(documentos, selecao, { soComPdf: true })
       const rotulo = doc => doc ? doc.rotulo : 'não encontrei'
       for (const nota of selecao.notas || []) if (nota.nomeComOutroNumero) log.erro(`a nota ${nota.numeroIc} do ateste não está na árvore com esse número; usei a nota logo antes do ateste, "${nota.nomeComOutroNumero}" (o nome dela no SEI tem outro número).`)
+      for (const nota of selecao.notas || []) if (nota.enviadaNaFolha) log(`a nota ${nota.numeroIc || nota.numero} está antes da ${nota.enviadaNaFolha}: entra desmarcada.`)
       for (const nota of selecao.notas || []) if (!nota.link) log.erro(`a nota ${nota.numeroIc || nota.numero} do ateste não está na árvore lida (sem o arquivo dela, o Instrumento de Cobrança não lê a nota).`)
       log('documento', selecao.doc ? selecao.doc.rotulo : '(não está na árvore lida)', '· tipo', selecao.tipo, '· empresa', selecao.nome || '(sem nome)', '· árvore lida:', leitura, documentos.length, 'documentos · Sicaf:', rotulo(jaTem.sicaf), '· Consulta do Simples:', rotulo(jaTem.simples))
       // v0.43.2: a árvore lida vai junto, para a janela dizer para onde vai cada PDF (destinosNoProcesso).
@@ -71,7 +72,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       // v0.43.2 (usuário, 05/12/2026): o CNPJ comparado com o do PDF da nota fiscal (cnpjsDaNota) e, com o ateste, a mesma
       // conferência das notas (conferirNota: CNPJ, empresa, número, valor, empenho, tomador): o ateste é digitado por uma
       // pessoa e pode ter erro; a nota vale mais. Nota sem texto ou fora da árvore lida: fica "CNPJ válido.".
-      const notasComPdf = ((contexto.selecao && contexto.selecao.notas) || []).filter(nota => nota.link)
+      const notasComPdf = ((contexto.selecao && contexto.selecao.notas) || []).filter(nota => nota.link && !nota.enviadaNaFolha)
       const avisosDaNota = criar('div', {})
       let vezDaNota = 0
       // v0.49.0 (spec ateste-nao-confiavel, etapa 2): procura a nota de empenho de cada nota uma vez só (a janela reconfere
@@ -189,7 +190,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       // v0.40.0 (etapa 2, D8): notas do Instrumento de Cobrança. Do ateste (todas marcadas) ou a própria nota; nos
       // outros casos, o número SEI da nota digitado.
       const selecao = contexto.selecao || { tipo: 'outro', notas: [] }
-      const caixasNotas = selecao.notas.map(nota => [nota, criar('input', { type: 'checkbox', checked: true })])
+      const caixasNotas = selecao.notas.map(nota => [nota, criar('input', { type: 'checkbox', checked: !nota.enviadaNaFolha })])
       const campoSei = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
       const avisoNotas = criar('p', { className: 'aviso vermelho', hidden: true })
       // v0.53.0 (R3): texto da nota na janela (regra em comum/sicaf-inclusao.js, testada à parte).

@@ -40,7 +40,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // aviso = texto amarelo (D4) quando não achou nenhum. A pessoa escolhe entre dois (D3b): escolhido = o que mais confere.
     async function procurar (nota, texto) {
       const numeros = notaEmpenho.numerosParaProcurar(texto, nota.ateste, nota)
-      const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI, chave: nota.id }
+      const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI, chave: nota.id, nota: nota.numeroIc || nota.numero || '' }
       const lembrado = empenhosEscolhidos.get(nota.id)
       if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, aviso: '' } }
       log('nota', nota.numeroIc || nota.numero || '?', '- empenhos a procurar:', numeros.join(', ') || 'nenhum (a nota e o ateste não citam)')
@@ -100,11 +100,12 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     }
     function partesDoBloco (dados, aoMudar, compacto) {
       const partes = []
+      const daNf = dados.nota ? ` da NF ${dados.nota}` : ''
       if (dados.achados && dados.achados.length > 1) {
         const [melhor] = dados.achados
         const confere = [melhor.cnpjCerto ? 'o CNPJ' : '', melhor.valorCerto ? 'o valor' : ''].filter(Boolean).join(' e ')
         const marcados = (dados.escolhido && dados.escolhido.partes) || [dados.escolhido]
-        partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenhos achados: ${dados.achados.map(item => item.empenho.numero).join(', ')}.${confere ? ` O ${melhor.empenho.numero} confere com ${confere}.` : ''} Marque os que valem para a nota:` }))
+        partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenhos achados: ${dados.achados.map(item => item.empenho.numero).join(', ')}.${confere ? ` O ${melhor.empenho.numero} confere com ${confere}.` : ''} Marque os que valem para a NF${dados.nota ? ' ' + dados.nota : ''}:` }))
         const caixas = dados.achados.map(item => {
           const marca = criar('input', { type: 'checkbox', checked: marcados.includes(item.empenho) })
           marca.addEventListener('change', () => {
@@ -147,7 +148,11 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
           const informar = criar('button', { type: 'button', className: 'pequeno', textContent: 'Informar nº SEI' })
           informar.addEventListener('click', () => { campo.hidden = false; usar.hidden = false; informar.hidden = true; campo.focus() })
           partes.push(criar('div', { className: 'linha empenho' }, [resposta, informar, campo, usar]))
-        } else partes.push(resposta, criar('div', { className: 'linha' }, [criar('label', {}, ['Número SEI da nota de empenho (se souber) ', campo]), usar]))
+        } else {
+          // v0.55.6 (usuário, 16/12/2026): o campo diz de qual nota é o empenho; o aviso só aparece se o número não servir.
+          resposta.hidden = dados.aviso === NAO_ACHEI
+          partes.push(criar('div', { className: 'linha' }, [criar('label', {}, [`Nº SEI do Empenho${daNf} `, campo]), usar]), resposta)
+        }
       }
       return partes
     }

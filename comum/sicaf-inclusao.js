@@ -280,6 +280,7 @@
   }
   function textoDaNotaNoCnpj (nota, destino, novo, temDestinos = true) {
     const inicio = `Nota ${nota.numeroIc || nota.numero || '?'}`
+    if (nota.enviadaNaFolha) return `${inicio} – já enviada na ${nota.enviadaNaFolha}`
     if (nota.anexoFeito) return inicio + ' – o Instrumento de Cobrança já está no processo'
     const vazio = anexoVazioDaNota(nota, destino)
     if (vazio && !novo) return `${inicio} → vai para o Anexo vazio ${vazio}`

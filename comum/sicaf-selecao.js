@@ -82,6 +82,16 @@
     }
     return doTrecho.length === 1 ? doTrecho[0] : null
   }
+  // v0.55.6 (usuário, 16/12/2026, processo 23236.000808/2025-95): o ateste pode repetir uma nota já paga. Nota com uma
+  // Folha de Encaminhamento entre ela e o documento selecionado (ou o fim) = já enviada: devolve o nome da Folha.
+  function folhaQueLevouANota (documentos, idDaNota, doc) {
+    const lista = documentos || []
+    const posicao = lista.findIndex(outro => outro.id === idDaNota)
+    if (posicao < 0) return ''
+    const fim = lista.indexOf(doc)
+    const folha = lista.slice(posicao + 1, fim < 0 ? lista.length : fim).find(outro => tipoNaArvore(outro.rotulo) === 'folha')
+    return folha ? String(folha.rotulo).replace(/\s*\(\d+\)\s*$/, '') : ''
+  }
   function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
     // v0.41.1: sem o documento na árvore lida (ateste numa pasta fechada), vale o texto do ateste selecionado.
     const tipo = doc ? tipoNaArvore(doc.rotulo) : (itensDoAteste || []).length ? 'ateste' : null
@@ -137,7 +147,7 @@
       const antes = notaLogoAntes(documentos, posicaoDoAteste)
       if (antes) notas.push(notaDaArvore(documentos, antes, daEmpresa[0]))
     }
-    return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas }
+    return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas: notas.map(nota => ({ ...nota, enviadaNaFolha: folhaQueLevouANota(documentos, nota.id, doc) })) }
   }
   // v0.40.0 (etapa 3, D13): "já tem". O Sicaf e as Consultas vêm depois do ateste: Sicaf, Consulta do Simples ou
   // Consulta Consolidada TCU com o nome parecido com o da empresa, do ateste (ou da nota) selecionado até a próxima

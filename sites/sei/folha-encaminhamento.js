@@ -245,7 +245,7 @@
     }
     desenhar()
     const depoisDoBloco = () => { conferirComPdf(nota); desenhar(); aoMudar() }
-    if (nota.empenhoPdf) raiz.append(criar('p', { className: 'apoio', textContent: prefixo.trim() }), procurador.bloco(nota.empenhoPdf, depoisDoBloco))
+    if (nota.empenhoPdf) raiz.append(procurador.bloco(nota.empenhoPdf, depoisDoBloco))
     raiz.append(escolhas)
     return raiz
   }
