@@ -262,3 +262,26 @@ test('Folha: o que o PDF do empenho e o ateste dizem diferente (empresa, número
   assert.deepEqual(ne.diferencasComEmpenho(e, { empresa: '', numero: '' }), { empresa: false, numero: false })
   assert.deepEqual(ne.diferencasComEmpenho(null, { empresa: 'X', numero: '2026NE1' }), { empresa: false, numero: false })
 })
+
+// v0.55.2: empenho achado só pelo nome dos documentos da árvore (processo 23236.021488/2026-98).
+test('empenhosDaArvore: números pelo nome dos documentos "Empenho", sem repetir', () => {
+  const ne = require('../comum/nota-empenho.js')
+  const docs = [{ rotulo: 'Empenho 2026NE000211 Contrato 45_2026 (3419298)' }, { rotulo: 'Despacho 80 (3413676)' }, { rotulo: 'Empenho Nº 2026NE211 - X (3419300)' }]
+  assert.deepEqual(ne.empenhosDaArvore(docs), ['2026NE211'])
+  assert.deepEqual(ne.empenhosDaArvore([{ rotulo: 'Despacho 1 (3)' }]), [])
+})
+
+test('juntarEmpenhos: soma os valores e junta os números; um só volta ele mesmo', () => {
+  const regras = require('../comum/nota-empenho.js')
+  const a = { numero: '2026NE185', valorCentavos: 100000, valor: '1.000,00', cnpj: '1' }
+  const b = { numero: '2026NE210', valorCentavos: 125367, valor: '1.253,67', cnpj: '1' }
+  const c = { numero: '2026NE214', valorCentavos: 263361, valor: '2.633,61', cnpj: '1' }
+  assert.equal(regras.juntarEmpenhos([b]), b)
+  const dois = regras.juntarEmpenhos([b, c])
+  assert.equal(dois.numero, '2026NE210 e 2026NE214')
+  assert.equal(dois.valor, '3.887,28')
+  const tres = regras.juntarEmpenhos([a, b, c])
+  assert.equal(tres.numero, '2026NE185, 2026NE210 e 2026NE214')
+  assert.deepEqual(tres.numeros, ['2026NE185', '2026NE210', '2026NE214'])
+  assert.equal(regras.diferencasComEmpenho(tres, { numero: '2026NE210' }).numero, false)
+})

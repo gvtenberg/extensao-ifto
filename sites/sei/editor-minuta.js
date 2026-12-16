@@ -1,12 +1,12 @@
 // v0.22.0 (spec minuta-edital): funções levadas pela parte de fundo para a janela do editor do SEI
 // (scripting.executeScript, world MAIN: o editor só é alcançável pelo JavaScript da própria página).
 // Servem ao CKEditor 5 do SEI 5 (window.infraEditor.editor) e ao CKEditor 4 do SEI 4. Precisam ser funções
-// inteiras, sem usar nada de fora (o navegador as copia para a página). NUNCA salvam nem assinam: a pessoa
+// inteiras: de fora, só comum/ajudas.js, que o fundo põe antes (o navegador as copia para a página). NUNCA salvam nem assinam: a pessoa
 // confere o texto e clica em Salvar.
 
 // Lê o texto de cada seção do editor. Devolve { ok, erro, secoes: [{ nome, html, editavel }] }.
 async function extensaoIftoLerEditor () {
-  const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas // o fundo põe comum/ajudas.js na página antes desta função
   const limite = Date.now() + 30000
   while (Date.now() < limite) {
     const infra = window.infraEditor

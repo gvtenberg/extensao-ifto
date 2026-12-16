@@ -4,9 +4,10 @@
 // guardados para conferir a Capa de Processo. Regras puras: rodam no navegador e no Node.
 (function (raiz) {
   const doNode = typeof module !== 'undefined' && module.exports
-  const conferir = () => doNode ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
+  const { formatarProcesso } = doNode ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
+  const ajudas = doNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // v0.43.3: texto do HTML em comum/ajudas.js.
-  const texto = html => (doNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html)
+  const texto = html => ajudas.textoDoHtml(html)
   const CHAVE = 'dadosDosProcessos'
   const GUARDADOS = 40
 
@@ -36,7 +37,7 @@
     const tipoEscolhido = opcoesDaLista(html, 'selTipoProcedimento').find(opcao => opcao.selecionada && opcao.valor !== 'null')
     const processo = valorDoCampo(html, 'hdnProtocoloFormatado')
     return {
-      processo: processo ? conferir().formatarProcesso(processo) : '',
+      processo: processo ? formatarProcesso(processo) : '',
       tipo: (tipoEscolhido && tipoEscolhido.nome) || valorDoCampo(html, 'hdnNomeTipoProcedimento'),
       especificacao: valorDoCampo(html, 'txtDescricao'),
       interessados: opcoesDaLista(html, 'selInteressadosProcedimento').map(opcao => opcao.nome).filter(Boolean),
@@ -65,7 +66,6 @@
     { campo: 'classificacao', rotulo: /^Classifica[çc][ãa]o\s+por\s+Assunto/i },
     { campo: 'interessados', rotulo: /^Interessados?(\s*\(s\))?\s*:/i, nome: 'Interessado(s)' }
   ]
-  const paragrafos = html => [...String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
   const rotuloDe = linha => ROTULOS.find(item => item.campo !== 'autuacao' && item.rotulo.test(linha))
   const depoisDoRotulo = (linha, rotulo) => linha.replace(rotulo, '').trim()
 
@@ -75,7 +75,7 @@
   // autuacao } ou null.
   function lerCapa (secoes) {
     for (const secao of secoes || []) {
-      const linhas = paragrafos(secao.html).map(([, , dentro]) => texto(dentro))
+      const linhas = ajudas.paragrafosDoHtml(secao.html).map(([, , dentro]) => texto(dentro))
       if (!linhas.some(linha => ROTULOS[1].rotulo.test(linha)) || !linhas.some(linha => ROTULOS[0].rotulo.test(linha))) continue
       const capa = { secao: secao.nome, editavel: secao.editavel !== false, interessados: [] }
       for (let i = 0; i < linhas.length; i++) {

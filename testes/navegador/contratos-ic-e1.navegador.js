@@ -86,10 +86,10 @@ test('T512 – Fatura de energia (008.979.801): o resumo mostra o valor bruto R$
 })
 
 const P513 = 'SEI - 23236.010555_2024-87'
-test('T513 – Boleto do CIEE: tipo "Fatura" e valor "R$ 782,10"', { skip: faltam(pasta + P513 + '.html', 'notas-fiscais/boleto-ciee.pdf') }, async () => {
+test('T513 – Boleto do CIEE: tipo "Boleto Bancário" e valor "R$ 782,10"', { skip: faltam(pasta + P513 + '.html', 'notas-fiscais/boleto-ciee.pdf') }, async () => {
   const { texto } = await resumoDaNota({ arquivo: P513, processo: '23236.010555/2024-87', arquivos: { 'Fatura nº 777 Boleto Nov/2026': 'notas-fiscais/boleto-ciee.pdf' }, trocas: [...SEM_ANEXO, [/Anexo Boleto - Nov\/2026/g, 'Fatura nº 777 Boleto Nov/2026']], nota: '777' })
   assert.equal(valorDoResumo(texto), 'R$ 782,10', texto)
-  assert.match(texto, /Tipo: Fatura/, texto)
+  assert.match(texto, /Tipo: Boleto Bancário/, texto)
 })
 
 const P514 = 'SEI - 23236.003685_2025-44'

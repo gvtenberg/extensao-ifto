@@ -34,7 +34,7 @@
   function botaoRecolher (janela, classe = 'recolher') {
     const botao = document.createElement('button')
     Object.assign(botao, { type: 'button', className: classe, textContent: '–', title: 'Recolher ou abrir a janela' })
-    botao.addEventListener('click', () => janela.classList.toggle('recolhida'))
+    botao.addEventListener('click', () => { janela.classList.toggle('recolhida'); if (ExtensaoIFTO.quadro) ExtensaoIFTO.quadro.pessoaMexeu(janela) })
     return botao
   }
   ExtensaoIFTO.janelaMovel = { tornarMovel, botaoRecolher }

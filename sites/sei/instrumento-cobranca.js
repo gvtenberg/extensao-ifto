@@ -224,7 +224,7 @@
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
     mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
-  const numeroDoRecado = recado => String(recado.numero || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  const numeroDoRecado = recado => globalThis.ExtensaoIFTO.ajudas.semZeros(recado.numero)
   const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })
   // Linhas da janela e documentos a incluir, com a árvore de agora.
   async function montarSalvos () {

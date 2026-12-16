@@ -14,8 +14,7 @@
   if (!pergunta) return
 
   // Cabeçalho do contrato (o mesmo em todas as abas): o primeiro de cada campo.
-  const campo = nome => ((document.querySelector(`[bp-field-name="${nome}"] span`) || {}).textContent || '').trim()
-  const cabecalho = regras.lerCabecalho({ unidade: campo('unidade2'), contrato: campo('contrato2'), fornecedor: campo('fornecedor2') })
+  const cabecalho = regras.cabecalhoDaPagina(document)
   if (!cabecalho.contrato) { log.erro('Não encontrei o cabeçalho do contrato nesta página.'); return }
   // v0.43.0 (usuário, 03/12/2026): contrato do tipo Empenho (número 2026NE…) nunca é salvo, venha de onde vier: quase
   // sempre há um só IC por empenho. Antes, a pergunta voltava após 10 minutos do clique no SEI ou com a tela aberta à mão.
@@ -36,7 +35,7 @@
       .erro { color: var(--erro); font-size: 13px; min-height: 1em; margin: 6px 0 0; }
     `
   })
-  const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos); return el }
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
   janela.hospedeiro.dataset.extensaoIfto = 'salvar-contrato'
   const processo = criar('input', { value: pergunta.processo, placeholder: '23236.000000/2026-00', inputMode: 'numeric' })
   const tipo = criar('select', {}, [criar('option', { value: '', textContent: 'Escolha…' }), ...regras.TIPOS_LISTA.map(texto => criar('option', { value: texto, textContent: texto }))])

@@ -93,7 +93,7 @@ test('T49 – CNPJ selecionado: um documento nas configurações busca direto; v
     assert.ok(varios.janela, 'janela com as caixas não abriu: ' + JSON.stringify(varios.janelas) + ' Console: ' + r.consola.join(' | '))
     assert.deepEqual(varios.janela.campos, [CNPJ_FATURAS], 'campo com o CNPJ')
     assert.ok(varios.janela.avisos.some(a => /^verde: CNPJ (válido|conferido com a nota fiscal)\./.test(a)), 'mensagem do CNPJ: ' + varios.janela.avisos.join(' | '))
-    assert.equal(varios.janela.caixas.length, 2, 'uma caixa por documento')
+    assert.equal(varios.janela.caixas.length, 3, 'uma caixa por documento e a da Folha')
     assert.equal(await tarefaDoSicaf(r), null, 'com vários documentos a busca não começa sozinha')
     await pagina.close()
     // Um documento só: a busca começa direto, sem a janela das caixas.
@@ -196,7 +196,7 @@ test('T85 – Sicaf e Consulta que já estão no processo: sem o aviso "sem SICA
     assert.ok(janela, 'janela do CNPJ sem o "já tem": ' + JSON.stringify(janelas.map(j => j.texto)) + ' Console: ' + r.consola.join(' | '))
     assert.match(janela.texto, /SICAF – já tem: Sicaf RG SEGURANCA E VIGILANCIA LTDA \(3400098\)/)
     assert.match(janela.texto, /Simples Nacional – já tem: Consulta Simples Nacional RG SEGURANCA E VIGILANCIA LTDA \(3400099\)/)
-    assert.deepEqual(janela.caixas.map(c => c.marcada), [false, false], 'o que já está no processo vem desmarcado')
+    assert.deepEqual(janela.caixas.map(c => c.marcada), [false, false, false], 'o que já está no processo vem desmarcado')
     await clicarNaJanela(pagina, 'Incluir')
     const de_novo = await esperarJanela(pagina, /Marque pelo menos um documento/)
     assert.ok(de_novo.janela, 'sem o pedido de marcar um documento')

@@ -131,6 +131,12 @@
         notas.push({ id: 'ateste-' + (sei || numero), rotulo: '', link: '', sei, numero: semZerosIc(numero), numeroIc, fornecedor: item.empresa, ateste: item, cnpj: item.cnpj, daSelecao: true, ...anexosDaNota(documentos, numeroIc, item.empresa) })
       })
     }
+    // v0.55.5 (usuário, 15/12/2026): ateste que não traz o número da nota (processo de contrato com boleto): vale a única nota
+    // logo antes dele, em vez de pedir o número SEI.
+    if (!notas.length && daEmpresa.length === 1 && !daEmpresa[0].notas.length) {
+      const antes = notaLogoAntes(documentos, posicaoDoAteste)
+      if (antes) notas.push(notaDaArvore(documentos, antes, daEmpresa[0]))
+    }
     return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas }
   }
   // v0.40.0 (etapa 3, D13): "já tem". O Sicaf e as Consultas vêm depois do ateste: Sicaf, Consulta do Simples ou

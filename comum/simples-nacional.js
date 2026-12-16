@@ -6,7 +6,6 @@
   // v0.43.3: texto do HTML em comum/ajudas.js (uma linha por parágrafo, como no SICAF).
   const ajudas = ehNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { soDigitos } = ajudas
-  const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
 
   // Formulário da consulta (a extensão abre direto, sem o quadro do Portal do Simples Nacional).
   const URL_CONSULTA_SIMPLES = 'https://consopt.www8.receita.fazenda.gov.br/consultaoptantes'
@@ -41,7 +40,7 @@
       .replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, `${INICIO_NEGRITO}$2${FIM_NEGRITO}`)
       .replace(/\n/g, '<br>')
     const linhas = []
-    for (const bruta of textoDoHtml(trecho).split('\n')) {
+    for (const bruta of ajudas.textoDoHtml(trecho, { linhas: true }).split('\n')) {
       const linha = bruta.trim()
       if (!linha || linha === INICIO_NEGRITO + FIM_NEGRITO) continue
       if (linha.startsWith(MARCA_SECAO)) {

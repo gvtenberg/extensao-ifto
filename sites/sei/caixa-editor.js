@@ -61,7 +61,7 @@
     /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso (.secundario). */
     .principal:disabled, .secundario:disabled { opacity: .55; cursor: default; }
   `
-  const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
 
   // Põe um elemento fixo num lugar da tela, sem deixar sair dela.
   function posicionar (elemento, x, y) {

@@ -37,7 +37,10 @@
   // Mesmo nome que o site dá ao arquivo baixado: ConsultaConsolidada_<CNPJ>_<d-m-aaaa>.pdf
   const nomeDoArquivo = (cnpj, agora = new Date()) => `ConsultaConsolidada_${soDigitos(cnpj)}_${agora.getDate()}-${agora.getMonth() + 1}-${agora.getFullYear()}.pdf`
 
-  const api = { ORIGENS_TCU, enderecoCertidao, CABECALHOS_PDF, LIMITE_TCU_MS, lerResultado, nomeDoArquivo }
+  // v0.55.3: página de bloqueio do firewall do TCU ("Requisição rejeitada"), devolvida com status 200.
+  const bloqueadoPeloFirewall = texto => /firewall|Requisi(?:ç|c|&ccedil;)(?:ã|a|&atilde;)o rejeitada/i.test(String(texto || ''))
+
+  const api = { bloqueadoPeloFirewall, SITE_TCU, ORIGENS_TCU, enderecoCertidao, CABECALHOS_PDF, LIMITE_TCU_MS, lerResultado, nomeDoArquivo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { tcu: api })
 })(globalThis)

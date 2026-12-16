@@ -7,7 +7,7 @@
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { sicaf: regras, habilitacao, sicafRelatorio, sei: { esperar } } = ExtensaoIFTO
   const log = ExtensaoIFTO.registro.criar('habilitação, SICAF Nível I')
-  const enviar = recado => ExtensaoIFTO.recadoFundo.pedir(recado).then(resposta => { if (resposta && resposta.recadoFalhou) throw new Error(resposta.erro); return resposta })
+  const { pedirOuErro: enviar } = ExtensaoIFTO.recadoFundo
 
   const pedido = await enviar({ tipo: 'nivel1QualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return

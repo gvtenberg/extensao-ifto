@@ -12,7 +12,7 @@
   if (!pedido || pedido.fim || !pedido.documento) return
   const mostrado = ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(pedido.documento)
   ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-receita', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = `Extensão IFTO: o CNPJ ${mostrado} já está no campo. Resolva o desafio (captcha) e clique em "Consultar". Não feche esta aba.`
-  const entregar = resultado => ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoPaginaPronta', resultado })
+  const { entregarPagina } = ExtensaoIFTO.recadoFundo
 
   const fim = Date.now() + (pedido.esperaMs || 300000)
   let digitou = false
@@ -22,21 +22,15 @@
       await esperar(1000) // a página termina de montar o comprovante
       const secoes = lerSecoes(document.querySelector('app-cnpj-comprovante'))
       log('comprovante lido:', secoes.length, 'campos')
-      return entregar({ secoes, endereco: location.href })
+      return entregarPagina({ secoes, endereco: location.href })
     }
     const campo = document.querySelector('app-emissao-comprovante-inscricao input[type="text"]')
-    if (campo && !digitou && !campo.value) { escrever(campo, mostrado); digitou = true; log('CNPJ digitado; espero o captcha') }
+    if (campo && !digitou && !campo.value) { ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado); digitou = true; log('CNPJ digitado; espero o captcha') }
     await esperar(500)
   }
   log.erro('passou do tempo de espera')
-  return entregar({ erro: 'Passou do tempo de espera. Resolva o desafio (captcha) e clique em "Consultar" mais depressa, ou tente de novo.' })
+  return entregarPagina({ erro: 'Passou do tempo de espera. Resolva o desafio (captcha) e clique em "Consultar" mais depressa, ou tente de novo.' })
 
-  function escrever (campo, valor) {
-    const escritor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-    escritor.call(campo, valor)
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new Event('change', { bubbles: true }))
-  }
   // Cada quadro do comprovante: título e linhas. A página repete o comprovante para a impressão (folhas 1/3, 2/3, 3/3):
   // vale a primeira vez de cada título. Os códigos de barras e QR não entram.
   function lerSecoes (raiz) {

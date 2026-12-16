@@ -29,6 +29,16 @@ test('tipo, número SEI e nota pelo nome na árvore', () => {
   assert.equal(sicaf.tipoNaArvore('Nota fiscal nº 063 CHC SOLUÇOES EM SERV. E COM. LTDA (3375105)'), 'nota')
   assert.equal(sicaf.tipoNaArvore('Ateste Fatura Materiais 3375107'), 'ateste')
   assert.equal(sicaf.tipoNaArvore('Fatura 1234 EMPRESA LTDA (3400001)'), 'nota') // v0.37.0
+  // v0.55.5: boleto também é nota; sem "nº" no nome, "dez. 2026" não é o número do Instrumento de Cobrança
+  assert.equal(sicaf.tipoNaArvore('Boleto CIEE dez. 2026 (3400002)'), 'nota')
+  assert.equal(sicaf.numeroDoIc('Boleto CIEE dez. 2026 (3400002)'), '')
+  assert.equal(sicaf.numeroDoIc('Boleto nº 55 CIEE (3400002)'), '55')
+  // Nome real (usuário, 15/12/2026): o número é o do boleto inteiro, sem empresa no nome
+  const boleto = 'Boleto nº 109/69057787-1 - Dez/2026 (3400003)'
+  assert.equal(sicaf.tipoNaArvore(boleto), 'nota')
+  assert.equal(sicaf.numeroDoIc(boleto), '109/69057787-1')
+  assert.deepEqual(sicaf.lerRotuloDaNota(boleto), { numero: '109/69057787-1', fornecedor: '' })
+  assert.equal(sicaf.mesmoNumero(sicaf.numeroDoIc(boleto), '109/69057787-1'), true)
   assert.deepEqual(sicaf.lerRotuloDaNota('Fatura nº 1234 EMPRESA LTDA (3400001)'), { numero: '1234', fornecedor: 'EMPRESA LTDA' })
   assert.equal(sicaf.tipoNaArvore('Folha de Encaminhamento 269 (3376800)'), 'folha')
   assert.equal(sicaf.tipoNaArvore('Sicaf CHC SOLUCOES (3376789)'), 'sicaf')
@@ -567,6 +577,19 @@ test('notasDaSelecao: CNPJ no ateste antes da Folha acha a fatura e o Anexo vazi
   assert.equal(lida.notas[0].anexoSemPdf.id, '12')
 })
 
+// v0.55.5 (usuário, 15/12/2026): processo de contrato com ateste e boleto; o ateste não traz o número do boleto nem o número SEI dele.
+test('notasDaSelecao: ateste sem número da nota acha o boleto logo antes dele (não pede o número SEI)', () => {
+  const arvore = [
+    { id: '20', rotulo: 'Boleto nº 109/69057787-1 - Dez/2026 (3400003)', temArquivo: true, link: 'controlador.php?acao=documento_download_anexo&id_anexo=950' },
+    { id: '21', rotulo: 'Ateste de Nota Fiscal (3400010)', temArquivo: false, feitoNoSei: true, link: 'controlador.php?acao=documento_visualizar&id_documento=21' }
+  ]
+  const itens = sicaf.lerAteste('Empresa: CIEE\nCNPJ: 61.600.839/0001-55\nValor da nota fiscal: R$ 886,38')
+  const lida = sicaf.notasDaSelecao(arvore, arvore[1], '61600839000155', itens)
+  assert.equal(lida.notas.length, 1)
+  assert.equal(lida.notas[0].id, '20')
+  assert.equal(lida.notas[0].numeroIc, '109/69057787-1')
+})
+
 // v0.42.1: processo 23236.023830/2025-11, CNPJ selecionado no "Ateste Fatura Materiais 3384848".
 test('notasDaSelecao: CNPJ no ateste de materiais leva o empenho (Contratos procura pelo empenho)', () => {
   const arvore = [
@@ -847,8 +870,8 @@ test('processo 23236.021489/2026-32: tipo do processo, nota "AGROINDUSTRIAIS n.0
   // O PDF vai para o 3400870, que ganha o nome com o número da nota.
   const [item] = sicaf.documentosParaIncluir([{ cnpj: '06144922000159', notas: [{ ...nota, ic: true }] }], { sicaf: false, simples: false, anexo: true })
   assert.equal(item.anexoDoProcesso.id, nota.anexoSemPdf.id)
-  assert.match(item.nomeArvore, /^Instrumento de Cobrança NF nº 7600 ASSOCIACAO/)
-  assert.match(sicaf.nomeDoItem(item), /^Anexo Instrumento de Cobrança NF nº 7600/)
+  assert.match(item.nomeArvore, /^Instrumento de Cobrança NF nº 7\.600 ASSOCIACAO/)
+  assert.match(sicaf.nomeDoItem(item), /^Anexo Instrumento de Cobrança NF nº 7\.600/)
 })
 
 test('Anexo vazio sem número: uma nota por Anexo, na ordem; não passa da Folha; nota com Anexo numerado fica fora (v0.43.2)', () => {
@@ -916,6 +939,38 @@ test('destinosNoProcesso: Sicaf vazio com nome vai para o vazio; com "novo" vai 
   assert.deepEqual(novo.simples, { vazio: '3412491' })
 })
 
+test('destinosNoProcesso: Consulta do TCU vazia com nome recebe o PDF do TCU; não ocupa a do Simples (v0.55.3)', () => {
+  const folha = { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true }
+  const tcu = { id: '2', rotulo: 'Consulta Consolidada TCU ASSO. DOS PROD. RURAIS DE AGRIC (3400002)', temArquivo: false, linkAlterar: 'a' }
+  const simples = { id: '3', rotulo: 'Consulta Simples Nacional ASSO. DOS PROD. RURAIS (3400003)', temArquivo: false, linkAlterar: 'b' }
+  const selecao = { cnpj: '06144922000159', nome: 'ASSO. DOS PROD. RURAIS DE AGRIC. FAMILIAR DO ENT. DE PALMAS', notas: [] }
+  assert.deepEqual(sicaf.destinosNoProcesso([folha, tcu], selecao, ['tcu']).tcu, { vazio: '3400002' })
+  assert.deepEqual(sicaf.destinosNoProcesso([folha, tcu], selecao, ['tcu'], { tcu: true }).tcu, { novo: true })
+  assert.deepEqual(sicaf.destinosNoProcesso([folha, simples], selecao, ['tcu']).tcu, { novo: true })
+  const ambos = sicaf.destinosNoProcesso([folha, simples, tcu], selecao, ['simples', 'tcu'])
+  assert.deepEqual([ambos.simples, ambos.tcu], [{ vazio: '3400003' }, { vazio: '3400002' }])
+})
+
+test('vazioDoItem: serve para qualquer tipo de documento, sem lista de tipos (v0.55.3)', () => {
+  const docs = [
+    { id: '0', rotulo: 'Consulta CNDT CORP TRAVEL (3400000)', linkAlterar: 'z' }, // antes da última Folha: não conta
+    { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true },
+    { id: '2', rotulo: 'Consulta CGU - CNPJ CORP TRAVEL VIAGENS (3400002)', linkAlterar: 'a' },
+    { id: '3', rotulo: 'Certidão Negativa Trabalhista OUTRA EMPRESA SA (3400003)', linkAlterar: 'b' },
+    { id: '4', rotulo: 'Certidão Negativa Trabalhista CORP TRAVEL (3400004)', linkAlterar: 'c' },
+    { id: '5', rotulo: 'Consulta CNDT CORP TRAVEL (3400005)', linkAlterar: 'd', temArquivo: true },
+    { id: '6', rotulo: 'Consulta CNDT CORP TRAVEL (3400006)' }, // de outra unidade: sem link de alterar
+    { id: '7', rotulo: 'Consulta Receita (3400007)', linkAlterar: 'e' }
+  ]
+  const empresas = ['CORP TRAVEL VIAGENS E TURISMO LTDA']
+  const achar = (tipo, especie, usados) => (sicaf.vazioDoItem(docs, { tipo, especies: [especie], empresas }, usados) || {}).sei || null
+  assert.equal(achar('Consulta', 'CGU - CNPJ'), '3400002')
+  assert.equal(achar('Certidão', 'Negativa Trabalhista'), '3400004')
+  assert.equal(achar('Certidão', 'Negativa Trabalhista', ['4']), null)
+  assert.equal(achar('Consulta', 'CNDT'), null)
+  assert.equal(achar('Consulta', 'Receita'), '3400007')
+})
+
 test('destinosNoProcesso: Sicaf vazio de outra empresa não é aproveitado (R2, documento novo sem caixa)', () => {
   const docs = [
     { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true },
@@ -953,4 +1008,16 @@ test('textoDaNotaNoCnpj: vazio ou documento novo com o nome (R3)', () => {
   assert.equal(sicaf.textoDaNotaNoCnpj({ ...nota, anexoSemPdf: { rotulo: 'Anexo Instrumento de Cobrança NF nº 798 (3412500)' } }, undefined, false), 'Nota 798 → vai para o Anexo vazio 3412500')
   assert.equal(sicaf.textoDaNotaNoCnpj({ ...nota, anexoFeito: true }, { jaTem: true }, false), 'Nota 798 – o Instrumento de Cobrança já está no processo')
   assert.equal(sicaf.textoDaNotaNoCnpj(nota, undefined, false, false), 'Nota 798')
+})
+
+// v0.55.2 (Folha de Encaminhamento, processo 23236.021488/2026-98): nota com "Anexo Cancelamento NF nº ..." na árvore.
+test('cancelamentoDaNota: acha o documento de cancelamento pelo número da nota', () => {
+  const docs = [
+    { id: '1', rotulo: 'Nota fiscal 007.938.417 ASSOC. DOS PROD. (3409588)' },
+    { id: '2', rotulo: 'Anexo Cancelamento NF nº 7938417 (3413671)' },
+    { id: '3', rotulo: 'Nota fiscal 007.947.426 ASSOC. DOS PROD. (3416531)' }
+  ]
+  assert.equal(sicaf.cancelamentoDaNota(docs, { numeroIc: '7938417' }).id, '2')
+  assert.equal(sicaf.cancelamentoDaNota(docs, { numero: '7947426', numeroIc: '7947426' }), null)
+  assert.equal(sicaf.cancelamentoDaNota(docs, { numero: null }), null)
 })

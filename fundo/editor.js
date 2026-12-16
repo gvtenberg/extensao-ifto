@@ -7,6 +7,7 @@
 function rodarNoEditor (remetente) {
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
   return async (func, args = []) => {
+    await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js'] }) // v0.55.4: editor-minuta.js usa
     const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func, args })
     return (execucao && execucao.result) || { ok: false, erro: 'O editor do SEI não respondeu.' }
   }

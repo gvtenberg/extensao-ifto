@@ -44,7 +44,7 @@
 
   // ---- v0.26.2: número do processo (D6, D13, D17) ----
   // v0.43.3 (spec juntar-texto-do-html): texto do HTML em comum/ajudas.js (antes, uma cópia aqui).
-  const { textoDoHtml, soDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { textoDoHtml, soDigitos, paragrafosDoHtml } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // NUP: 23236.023147/2026-57 (pontos, barra e traço podem faltar).
   const NUMERO = /(\d{5})\s*\.?\s*(\d{6})\s*\/?\s*(\d{4})\s*-?\s*(\d{2})(?!\d)/
@@ -144,7 +144,6 @@
   const comparavel = texto => sohTexto(texto).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').toLowerCase()
   const mesmaLinha = (a, b) => comparavel(a) === comparavel(b)
   const ehReitoria = linha => comparavel(linha) === 'reitoria'
-  const paragrafos = html => [...String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
   const classeDe = atributos => (/class\s*=\s*"([^"]*)"/i.exec(atributos) || [])[1] || ''
   const ehDoCabecalho = classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe)
   const ehDoRodape = classe => /rodape/i.test(classe)
@@ -153,7 +152,7 @@
   function linhasDoCabecalho (secoes) {
     const linhas = []
     for (const secao of secoes || []) {
-      for (const [, atributos, dentro] of paragrafos(secao.html)) {
+      for (const [, atributos, dentro] of paragrafosDoHtml(secao.html)) {
         if (!ehDoCabecalho(classeDe(atributos))) continue
         const texto = textoDoHtml(dentro)
         if (texto) linhas.push(texto)
@@ -164,7 +163,7 @@
 
   // Seção (do editor) que tem o cabeçalho ou o rodapé.
   function secaoCom (secoes, eh) {
-    return (secoes || []).find(secao => paragrafos(secao.html).some(([, atributos]) => eh(classeDe(atributos)))) || null
+    return (secoes || []).find(secao => paragrafosDoHtml(secao.html).some(([, atributos]) => eh(classeDe(atributos)))) || null
   }
 
   // v0.34.2 (pedido do usuário): a linha "Reitoria" no cabeçalho não é divergência (antes era, D12): fica onde a
@@ -258,7 +257,7 @@
   // Cabeçalho corrigido: o parágrafo do brasão fica; as linhas de texto viram as esperadas, com a mesma classe
   // (v0.35.2: "Campus" em itálico).
   function corrigirCabecalho (html, esperado) {
-    const lista = paragrafos(html).filter(([, atributos]) => ehDoCabecalho(classeDe(atributos)))
+    const lista = paragrafosDoHtml(html).filter(([, atributos]) => ehDoCabecalho(classeDe(atributos)))
     const comTexto = lista.filter(([, , dentro]) => textoDoHtml(dentro))
     if (!comTexto.length) return null
     const atributos = comTexto[0][1]
@@ -297,7 +296,7 @@
   function conferirRodape (secoes, unidade) {
     const secao = secaoCom(secoes, ehDoRodape)
     if (!secao) return null
-    const texto = paragrafos(secao.html).filter(([, atributos]) => ehDoRodape(classeDe(atributos))).map(([, , dentro]) => textoDoHtml(dentro)).join(' ')
+    const texto = paragrafosDoHtml(secao.html).filter(([, atributos]) => ehDoRodape(classeDe(atributos))).map(([, , dentro]) => textoDoHtml(dentro)).join(' ')
     const esperado = dadosDoRodape(unidade)
     const avisos = []
     for (const parte of PARTES_DO_ENDERECO) {
@@ -331,13 +330,13 @@
   }
   // Telefone (só dígitos) e e-mail do campus que estão no rodapé ('' quando não há).
   function contatoDoCampus (html) {
-    const texto = paragrafos(html).filter(([, atributos]) => ehDoRodape(classeDe(atributos))).map(([, , dentro]) => textoDoHtml(dentro)).join(' ')
+    const texto = paragrafosDoHtml(html).filter(([, atributos]) => ehDoRodape(classeDe(atributos))).map(([, , dentro]) => textoDoHtml(dentro)).join(' ')
     const telefone = [...texto.matchAll(/(?:\+?55\s*)?\(?\d{2}\)?\s*\d{4,5}\s*-?\s*\d{4}/g)].map(a => digitosDoTelefone(a[0])).find(t => /^63323640\d\d$/.test(t))
     const email = [...texto.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(a => a[0].toLowerCase()).find(e => /^([\w.+-]+\.)?palmas@ifto\.edu\.br$/.test(e))
     return { telefone: telefone || '', email: email || '' }
   }
   function corrigirRodape (html, unidade) {
-    const lista = paragrafos(html).filter(([, atributos]) => ehDoRodape(classeDe(atributos)))
+    const lista = paragrafosDoHtml(html).filter(([, atributos]) => ehDoRodape(classeDe(atributos)))
     if (!lista.length) return null
     // v0.26.7 (T142): sem cadastro, mantém o telefone e o e-mail do campus que já estão no rodapé.
     const doCampus = contatoDoCampus(html)

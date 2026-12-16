@@ -2,7 +2,7 @@
 // Contratos.gov.br (lista de contratos e Minutas de empenho), tiradas de sites/contratos/lista-contratos.js para as
 // duas janelas serem iguais (regra do usuário) sem copiar código. As duas listas são tabelas do mesmo tipo (#crudTable).
 (function (raiz) {
-  const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos.filter(Boolean)); return el }
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
   const log = raiz.ExtensaoIFTO.registro.criar('lista do Contratos.gov.br') // v0.49.0 (spec mensagens-console, etapa 2)
   const { esperar } = raiz.ExtensaoIFTO.ajudas // v0.43.3 (spec juntar-ajudas)
   // v0.43.0 (spec quadro-unico-e-cores, etapa 5): o quadro (IFTO, –, ×, Esc, foco, cores) vem de comum/quadro.js;

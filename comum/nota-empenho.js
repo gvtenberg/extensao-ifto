@@ -4,8 +4,9 @@
 (function (raiz) {
   const noNode = typeof module !== 'undefined' && module.exports
   const sicaf = noNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
+  const ajudas = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const folha = noNode ? require('./folha-encaminhamento.js') : raiz.ExtensaoIFTO.folhaEncaminhamento
-  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto } = sicaf
+  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto, criarAvisos } = sicaf
 
   // D8: material = 339030 e 449052; qualquer outra natureza é serviço.
   const NATUREZAS_DE_MATERIAL = ['339030', '449052']
@@ -80,6 +81,10 @@
     return [...new Set(lista.map(numero => folha.empenhoCurto(numero)).filter(Boolean))]
   }
 
+  // v0.55.2 (processo 23236.021488/2026-98): nem a nota nem o ateste citavam o empenho, mas a árvore tinha
+  // "Empenho 2026NE000211 Contrato 45_2026". Números de empenho dos nomes dos documentos, sem repetir.
+  const empenhosDaArvore = documentos => [...new Set((documentos || []).filter(doc => /empenho/i.test(doc.rotulo)).map(doc => folha.empenhoCurto(doc.rotulo)).filter(Boolean))]
+
   // D3: os documentos da árvore cujo nome tem o número do empenho (todos: versões e reforços, D5).
   const documentosDoEmpenho = (documentos, numero) => (documentos || []).filter(doc => folha.empenhoCurto(doc.rotulo) === folha.empenhoCurto(numero))
 
@@ -105,10 +110,8 @@
   // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
   // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
   function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '' } = {}) {
-    const avisos = []
-    if (!empenho) return { avisos, cnpjConferido: false }
-    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
-    const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
+    if (!empenho) return { avisos: [], cnpjConferido: false }
+    const { avisos, vermelho, amarelo } = criarAvisos()
     const comTexto = !notaSemTexto(texto)
     let cnpjConferido = false
 
@@ -178,11 +181,24 @@
     if (!empenho) return { empresa: false, numero: false }
     return {
       empresa: Boolean(empresa && empenho.empresa && !nomesParecidos(empresa, empenho.empresa)),
-      numero: Boolean(numero && folha.empenhoCurto(numero) !== empenho.numero)
+      numero: Boolean(numero && !(empenho.numeros || [empenho.numero]).includes(folha.empenhoCurto(numero)))
     }
   }
 
-  const api = { lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
+  // v0.55.2 (pedido do usuário, contrato 48/2026 com 3 empenhos): a pessoa marca mais de um empenho da empresa. Vira um
+  // empenho só para a conferência: valor = soma, número = "A e B"; CNPJ, empresa e documento são do primeiro.
+  // numeros = cada número; partes = os empenhos lidos (para marcar de novo na janela). Um só: devolve ele mesmo.
+  function juntarEmpenhos (lista) {
+    const partes = (lista || []).filter(Boolean)
+    if (partes.length < 2) return partes[0] || null
+    const numeros = partes.map(parte => parte.numero)
+    const centavos = partes.reduce((soma, parte) => soma + (parte.valorCentavos || 0), 0)
+    const reais = ajudas.numeroComMilhar(Math.floor(centavos / 100))
+    const numero = ajudas.listaEmTexto(numeros)
+    return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
+  }
+
+  const api = { juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)

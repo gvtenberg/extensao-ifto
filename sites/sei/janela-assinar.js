@@ -11,7 +11,7 @@
     .aviso { font-size: 14px; font-weight: 600; }
     ul { margin: 0; padding-left: 18px; }
   `
-  const criar = (etiqueta, propriedades = {}) => Object.assign(document.createElement(etiqueta), propriedades)
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
 
   // titulo: frase do alto; linhas: lista (pode ser vazia); rotuloNao: texto do botão que não assina.
   // Devolve 'assinar', 'nao' (botão rotuloNao) ou 'fechar' (× e Esc). v0.43.2 (pedido do usuário, 05/12/2026): o × e

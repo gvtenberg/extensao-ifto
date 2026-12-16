@@ -8,7 +8,7 @@
   globalThis.extensaoIftoSimplesRodando = true
   const { sicaf, simplesNacional: simples, pdfTexto } = globalThis.ExtensaoIFTO
   // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
-  const enviar = recado => globalThis.ExtensaoIFTO.recadoFundo.pedir(recado).then(resposta => { if (resposta && resposta.recadoFalhou) throw new Error(resposta.erro); return resposta })
+  const { pedirOuErro: enviar } = globalThis.ExtensaoIFTO.recadoFundo
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })

@@ -33,7 +33,7 @@
   if (icSubmetido) await navegador.storage.local.remove('icSubmetido')
   if (abertaAgora) await navegador.storage.local.remove('icAbrindo')
 
-  const criar = (tag, propriedades = {}, filhos = []) => { const el = Object.assign(document.createElement(tag), propriedades); el.append(...filhos); return el }
+  const { criarElemento: criar } = globalThis.ExtensaoIFTO.ajudas
   // v0.53.0 (R6): o título diz de qual nota é a tela ("Instrumento de Cobrança – Nota 798").
   const numeroDaTela = pacote ? pacote.nota.numero : recusado ? icSubmetido.numero : ''
   const tituloDaJanela = titulo => numeroDaTela ? `${titulo} – Nota ${numeroDaTela}` : titulo
@@ -78,8 +78,7 @@
     return
   }
   // Cabeçalho do contrato (o mesmo em todas as abas): o primeiro de cada campo.
-  const campo = nome => ((document.querySelector(`[bp-field-name="${nome}"] span`) || {}).textContent || '').trim()
-  const cabecalho = regras.lerCabecalho({ unidade: campo('unidade2'), contrato: campo('contrato2'), fornecedor: campo('fornecedor2') })
+  const cabecalho = regras.cabecalhoDaPagina(document)
   const salvo = (opcoes.contratosIc || []).find(item => String(item.id) === String(id) && regras.mesmoProcesso(item.processo, pacote.processo)) || {}
   // D13: UASG aberta no site diferente da do contrato salvo: avisa e não preenche nada.
   if (salvo.uasg && cabecalho.uasg && salvo.uasg !== cabecalho.uasg) {

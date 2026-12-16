@@ -190,7 +190,7 @@ test('T344 – Incluir SICAF e Simples de um ateste antigo: três caixas marcada
     const aberta = await esperarJanela(pag, /Incluir no processo:/, 10000)
     assert.ok(aberta.janela, comConsola(r, aberta.janelas))
     const caixas = async () => pag.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('label.escolha')].map(l => ({ nome: l.textContent.replace(/\s+/g, ' ').trim().replace(/ \(.*$/, '').replace(/ –.*$/, ''), marcada: l.querySelector('input').checked })))
-    assert.deepEqual(await caixas(), [{ nome: 'SICAF', marcada: true }, { nome: 'Simples Nacional', marcada: true }, { nome: 'Consulta TCU', marcada: true }], 'caixas: ' + JSON.stringify(await caixas()))
+    assert.deepEqual(await caixas(), [{ nome: 'SICAF', marcada: true }, { nome: 'Simples Nacional', marcada: true }, { nome: 'Consulta TCU', marcada: true }, { nome: 'Folha de Encaminhamento', marcada: false }], 'caixas: ' + JSON.stringify(await caixas()))
     assert.ok(aberta.janela.texto.includes('05.929.934/0001-26') || (await pag.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('input[type="text"]').value)).includes('05.929.934/0001-26'), 'a janela não mostra o CNPJ')
     // O texto da caixa traz mais que o nome (dica depois do traço): clica pela que começa com "Consulta TCU".
     await pag.evaluate(() => { const l = [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('label.escolha')].find(l => l.textContent.trim().startsWith('Consulta TCU')); l.querySelector('input').click() })
@@ -207,7 +207,7 @@ test('T344 – Incluir SICAF e Simples de um ateste antigo: três caixas marcada
     // Janela de novo: as três caixas voltam marcadas.
     await menuDoCnpj(r, CNPJ_F)
     assert.ok((await esperarJanela(pag, /Incluir no processo:/, 10000)).janela, 'a janela não abriu de novo')
-    assert.deepEqual((await caixas()).map(c => c.marcada), [true, true, true], 'as três caixas não voltaram marcadas')
+    assert.deepEqual((await caixas()).map(c => c.marcada), [true, true, true, false], 'as três caixas não voltaram marcadas')
   } finally { await r.fechar() }
 })
 

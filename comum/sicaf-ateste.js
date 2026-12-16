@@ -35,7 +35,7 @@
           atual.comAno.push(limpo)
           return ' '
         })
-        for (const numero of semSei.matchAll(/\d[\d.]*/g)) atual.notas.push(soDigitos(numero[0]).replace(/^0+(?=\d)/, ''))
+        for (const numero of semSei.matchAll(/\d[\d.]*/g)) atual.notas.push(ajudas.semZeros(numero[0]))
       } else if (/EMPENHO/.test(n)) {
         const daLinha = [...n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(empenho => `${empenho[1]}NE${empenho[2]}`)
         atual.empenhos.push(...daLinha)
@@ -55,7 +55,7 @@
   function empenhoDaNota (ateste, nota = {}) {
     if (!ateste) return ''
     let posicao = nota.sei && (ateste.seis || []).length === (ateste.notas || []).length ? ateste.seis.indexOf(String(nota.sei)) : -1
-    const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
+    const numero = ajudas.semZeros(nota.numero)
     if (posicao < 0 && numero) posicao = (ateste.notas || []).indexOf(numero)
     return (posicao >= 0 && (ateste.empenhoDasNotas || [])[posicao]) || (ateste.empenhos || [])[0] || ''
   }
@@ -76,7 +76,7 @@
     if (valores.length === 1) return ((ateste && ateste.notas) || []).length > 1 ? '' : valores[0]
     if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
     let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
-    const numero = soDigitos(nota.numero || '').replace(/^0+(?=\d)/, '')
+    const numero = ajudas.semZeros(nota.numero)
     if (posicao < 0 && numero) posicao = ateste.notas.indexOf(numero)
     return posicao >= 0 ? valores[posicao] : ''
   }
@@ -151,7 +151,7 @@
   // Números da nota com e sem pontos/zeros à esquerda: "000.000.063" e "063" contam como 63.
   function numerosDoTexto (texto) {
     const numeros = new Set()
-    for (const achado of String(texto || '').matchAll(/\d[\d.]*/g)) numeros.add(soDigitos(achado[0]).replace(/^0+(?=\d)/, ''))
+    for (const achado of String(texto || '').matchAll(/\d[\d.]*/g)) numeros.add(ajudas.semZeros(achado[0]))
     return numeros
   }
   // Valores "914,60" e "3.589,00" (sem os pontos de milhar).
@@ -210,8 +210,7 @@
       escolher = true
     }
     if (!doAteste) avisos.push({ nivel: 'amarelo', texto: 'O ateste não tem o CNPJ da empresa.' })
-    const semZeros = numero => String(numero).replace(/^0+(?=\d)/, '')
-    const bate = numero => semZeros(numero) === chave.numero
+    const bate = numero => ajudas.tirarZeros(numero) === chave.numero
     const naoBateu = ateste.notas.filter(numero => !bate(numero) && !(ateste.comAno || []).includes(numero))
     if (naoBateu.length && ateste.notas.length === 1) avisos.push({ nivel: 'vermelho', texto: `Número da nota do ateste (${ateste.notas[0]}) não é o da nota (${chave.numero}).` })
     if (ateste.notas.length > 1 && naoBateu.length === ateste.notas.length) avisos.push({ nivel: 'vermelho', texto: `Nenhum número de nota do ateste (${ateste.notas.join(', ')}) é o da nota (${chave.numero}).` })
@@ -219,11 +218,16 @@
     return { cnpj: daChave || doAteste || null, escolher, opcoes, avisos }
   }
 
-  function conferirNota (texto, ateste, { naoLeu = false, chave = null } = {}) {
+  // Lista de avisos de uma conferência. duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
+  function criarAvisos () {
     const avisos = []
-    // v0.40.0 (spec instrumento-cobranca, D14, D15): CNPJ ou valor diferente pede duas confirmações ("duplo").
     const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
     const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
+    return { avisos, vermelho, amarelo }
+  }
+
+  function conferirNota (texto, ateste, { naoLeu = false, chave = null } = {}) {
+    const { avisos, vermelho, amarelo } = criarAvisos()
     const semTexto = notaSemTexto(texto)
     const daNota = semTexto ? [] : cnpjsDaNota(texto)
     const cnpj = daNota[0] || null
@@ -291,7 +295,7 @@
     return { sicaf: Boolean(salvas.sicaf) && falta.sicaf, simples: Boolean(salvas.simples) && falta.simples, tcu: Boolean(salvas.tcu) && falta.tcu, anexo: Boolean(salvas.anexo) && falta.anexo }
   }
 
-  const api = { nomesParecidos, nomeNoTexto, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, conferirNota, caixasIniciais, palavras }
+  const api = { nomesParecidos, nomeNoTexto, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafAteste: api })
 })(globalThis)

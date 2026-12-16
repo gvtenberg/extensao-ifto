@@ -2,6 +2,7 @@
 // depender da página (testáveis no computador). Cada tipo de documento do SEI traz só os seus estilos (o Edital
 // tem 41, o Despacho bem menos); a extensão junta os que faltam no texto principal, marcados com "★".
 (function (raiz) {
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const MARCA = 'extensao-ifto: estilos extras'
   const ESTRELA = '★ '
   const NOTA = 'Estilos com ★ vêm da extensão; quem editar sem ela pode perder essa formatação.'
@@ -71,7 +72,7 @@
     const achado = new RegExp('/\\* ' + MARCA + ': ([^*]*) \\*/').exec(String(html || ''))
     return achado ? achado[1].split(',').filter(Boolean) : null
   }
-  const temBloco = html => String(html || '').includes(MARCA)
+  const temBloco = html => ajudas.temMarca(html, MARCA)
   // Tira o bloco do texto (o editor tira os atributos do <style>, o comentário com a marca fica).
   const tirarBloco = html => String(html || '').replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?extensao-ifto: estilos extras[\s\S]*?<\/style>/gi, '')
 
@@ -100,16 +101,15 @@
   // v0.29.3 (T181): texto puro de um trecho de HTML, para achar o mesmo parágrafo no editor. v0.43.2 (T188):
   // entidades viram letras e o bloco <style> do CSS ★ sai inteiro. v0.43.3: comum/ajudas.js, modo "colar"
   // (etiquetas somem sem espaço, como no texto do editor); este arquivo roda também na página do editor.
-  const textoSimples = html => (typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html, { colar: true })
   // Parágrafos do texto original (o que o SEI entregou ao editor) com classe de um dos estilos extras, em ordem.
   // O editor do SEI descarta classes que não conhece ao abrir; com esta lista a extensão as devolve.
   function paragrafosComEstilo (html, nomes) {
     const conhecidos = new Set(nomes || [])
     const achados = []
-    for (const [, atributos, dentro] of String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
+    for (const [, atributos, dentro] of ajudas.paragrafosDoHtml(html)) {
       const classe = /\bclass\s*=\s*"([^"]*)"/i.exec(atributos) || /\bclass\s*=\s*'([^']*)'/i.exec(atributos)
       const nome = classe && classe[1].split(/\s+/).find(c => conhecidos.has(c))
-      if (nome) achados.push({ nome, texto: textoSimples(dentro) })
+      if (nome) achados.push({ nome, texto: ajudas.textoDoHtml(dentro, { colar: true }) })
     }
     return achados
   }

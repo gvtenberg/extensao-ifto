@@ -1,6 +1,7 @@
 // v0.7.0: documentos do pagamento (spec documentos-pagamento): Sicaf, Consulta e Anexo em branco, para a CGOC.
 (function (raiz) {
   // v0.9.2: a leitura da árvore do processo é a mesma da lista de assinaturas (comum/sei.js).
+  const { listaEmTexto } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { lerArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Ordem em que os documentos externos são incluídos (nomes da lista "Tipo do Documento" do SEI).
   const TIPOS = Object.freeze(['Sicaf', 'Consulta', 'Anexo'])
@@ -20,13 +21,6 @@
   function acharOpcao (opcoes, nome) {
     const alvo = String(nome).trim().toLowerCase()
     return (opcoes || []).find(opcao => String(opcao.texto).trim().toLowerCase() === alvo) || null
-  }
-
-  // "Sicaf, Consulta e Anexo"
-  function listaEmTexto (itens) {
-    const lista = [...(itens || [])]
-    if (lista.length < 2) return lista.join('')
-    return lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1]
   }
 
   // Pergunta antes de incluir, com os avisos (D5). v0.9.0: texto curto e direto (decisão D9).

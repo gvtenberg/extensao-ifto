@@ -69,3 +69,15 @@ test('semAcento: só tira os acentos (maiúsculas e espaços ficam)', () => {
   assert.equal(semAcento('Nota_fiscal Solução'), 'Nota_fiscal Solucao')
   assert.equal(semAcento(null), '')
 })
+
+// v0.55.4: funções que estavam iguais em vários arquivos.
+test('semZeros, tirarZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml e temMarca', () => {
+  const a = require('../comum/ajudas.js')
+  assert.deepEqual(['005.971', '0', '', null, 'NF 063'].map(a.semZeros), ['5971', '0', '', '', '63'])
+  assert.deepEqual(['001', 'U', '0'].map(a.tirarZeros), ['1', 'U', '0'], 'série com letra fica como está')
+  assert.deepEqual(['2026NE000018', '2026 ne 18', 'nada', null].map(a.empenhoCurto), ['2026NE18', '2026NE18', '', ''])
+  assert.deepEqual([[], ['A'], ['A', 'B'], ['A', 'B', 'C']].map(a.listaEmTexto), ['', 'A', 'A e B', 'A, B e C'])
+  assert.deepEqual(a.paragrafosDoHtml('<p class="x">um</p><p>dois</p>').map(p => [p[1], p[2], p.index]), [[' class="x"', 'um', 0], ['', 'dois', 19]])
+  assert.equal(a.temMarca('<style>/* extensao-ifto: x */</style>', 'extensao-ifto: x'), true)
+  assert.equal(a.temMarca(null, 'extensao-ifto: x'), false)
+})

@@ -6,14 +6,8 @@ const CHAVE_IC = 'icTarefa'
 navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVE_IC))
 const icRegras = globalThis.ExtensaoIFTO.instrumentoCobranca
 
-async function lerTarefaIc () {
-  const { [CHAVE_IC]: tarefa } = await navegador.storage.local.get(CHAVE_IC)
-  return tarefa || null
-}
-async function gravarTarefaIc (tarefa) {
-  if (tarefa) await navegador.storage.local.set({ [CHAVE_IC]: { ...tarefa, ultimoPasso: Date.now() } })
-  else await navegador.storage.local.remove(CHAVE_IC)
-}
+const lerTarefaIc = () => lerTarefaGuardada(CHAVE_IC)
+const gravarTarefaIc = tarefa => gravarTarefaGuardada(CHAVE_IC, tarefa)
 
 // pedidos: [{ id, notas: [{ notaId, numero, valor }] }] (um por contrato salvo).
 async function iniciarBuscaIc (pedidos, abaSei) {

@@ -53,7 +53,48 @@
     return null
   }
 
-  const api = { decodificar, textoDoHtml, esperar, escapar, soDigitos, doisDigitos, semAcento, acharEditor }
+  // v0.55.2 (pedido do usuário): número só de dígitos com 4 ou mais ganha ponto de milhar (7679 → 7.679). Outro texto
+  // (2026-1238, 63, "ABC") fica como está.
+  const numeroComMilhar = numero => /^\d{4,}$/.test(String(numero == null ? '' : numero).trim()) ? String(numero).trim().replace(/\B(?=(\d{3})+$)/g, '.') : String(numero == null ? '' : numero)
+
+  // v0.55.4: funções que estavam iguais em dois ou mais arquivos.
+  const tirarZeros = texto => String(texto || '').replace(/^0+(?=\d)/, '') // "001" → "1"
+  const semZeros = texto => tirarZeros(soDigitos(texto)) // "5.971" ou "005971" → "5971"
+  // "2026NE000018", "2026 NE 18" → "2026NE18".
+  const empenhoCurto = texto => { const achado = /(\d{4})\s*NE\s*0*(\d+)/i.exec(String(texto || '')); return achado ? `${achado[1]}NE${achado[2]}`.toUpperCase() : '' }
+  // "Sicaf, Consulta e Anexo"
+  function listaEmTexto (itens) {
+    const lista = [...(itens || [])]
+    if (lista.length < 2) return lista.join('')
+    return lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1]
+  }
+  // Parágrafos de um HTML: cada achado traz [inteiro, atributos, conteúdo] e a posição (index).
+  const paragrafosDoHtml = html => [...String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
+  // O texto já tem o bloco da extensão com esta marca? (o editor tira os atributos do <style>, o comentário fica)
+  const temMarca = (html, marca) => String(html || '').includes(marca)
+  // criarElemento('p', { className: 'apoio', textContent: '…' }, [filhos]); filho null, undefined ou false não entra. Só no navegador.
+  function criarElemento (tag, propriedades = {}, filhos = []) {
+    const elemento = Object.assign(document.createElement(tag), propriedades)
+    elemento.append(...filhos.filter(filho => filho != null && filho !== false))
+    return elemento
+  }
+  // Escreve num campo de página feita em Angular ou React (sem os eventos, o site não percebe o texto). Só no navegador.
+  function escreverNoCampo (campo, valor) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, valor)
+    campo.dispatchEvent(new Event('input', { bubbles: true }))
+    campo.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+
+  // v0.55.5: "Nosso Número" do boleto, com barra e traço ("109/69057787-1"), no PDF ou no nome do documento no SEI.
+  // Sem esse formato, o que vem depois do rótulo "Nosso Número" (só no texto do PDF). Vazio se não achar.
+  function nossoNumeroDoBoleto (texto) {
+    const t = String(texto || '').replace(/\s+/g, ' ')
+    const comBarra = /\b(\d{2,3}\/\d{6,10}-\d{1,2})\b/.exec(t)
+    if (comBarra) return comBarra[1]
+    const doRotulo = /NOSSO N[ÚU]MERO\s*:?\s*(\d[\d./-]{4,}\d)/i.exec(t)
+    return doRotulo ? doRotulo[1] : ''
+  }
+  const api = { nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

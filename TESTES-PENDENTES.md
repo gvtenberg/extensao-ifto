@@ -943,7 +943,7 @@ E: Nada é preenchido no editor aberto depois e no Console não há "cópia acha
 
 ### T394 – Último passo do Sicaf + Consulta + Anexo (v0.46.0)
 F: Num processo de serviço, selecione o CNPJ de uma nota e inclua Sicaf, Consulta e Anexo pela janela de inclusão.
-E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento"; ao clicar, a janela da Folha já lista o Sicaf e a Consulta recém-incluídos. Sem Sicaf ou sem Consulta entre os documentos incluídos, o botão não aparece e a janela fecha como antes.
+E: Depois de "Pronto." a janela mostra o botão "Criar Folha de Encaminhamento"; ao clicar, a janela da Folha já lista o Sicaf e a Consulta recém-incluídos. O Sicaf e a Consulta (do Simples Nacional ou do TCU) que já estavam no processo com PDF também contam. Se faltar um dos dois, o botão não aparece e a janela fecha como antes.
 
 ### T395 – Processo sem Folha: modelo de outro processo (v0.46.0)
 F: Num processo sem nenhuma Folha de Encaminhamento, abra "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento". Confira o formulário do SEI e salve.
@@ -1327,6 +1327,34 @@ E: A lista não vem preenchida por ninguém (quem já tinha gravado continua com
 F: Abra as configurações e passe por vários grupos do menu.
 E: A barra no rodapé mostra "Guntemberg Oliveira · CGOC IFTO Campus Palmas · v0.55.1 · 2026".
 
+### T599 – Folha de Encaminhamento: escolher as notas (v0.55.2)
+F: Na CGOC, abra um processo com duas notas depois da última Folha, uma delas com "Anexo Cancelamento NF nº ..." na árvore, e clique em "Folha de Encaminhamento".
+E: Cada nota aparece numa linha com caixa e o número SEI dela. A nota com cancelamento vem desmarcada e diz "cancelada"; as outras vêm marcadas. Desmarcar uma nota tira seus avisos e a escolha do empenho; "Criar Folha de Encaminhamento" usa só as marcadas.
+
+### T600 – Folha de Encaminhamento: empenho da janela do CNPJ e modelo de outro processo (v0.55.2)
+F: Em um processo sem Folha, informe o número SEI do empenho na janela do CNPJ, depois clique em "Folha de Encaminhamento", digite o número SEI de uma Folha de outro processo e clique em "Criar Folha de Encaminhamento".
+E: A janela da Folha já usa o empenho informado antes, sem pedir de novo. O SEI cria a Folha com nível Público e abre o editor, sem ficar parado no formulário "Gerar Documento".
+
+### T601 – Barra de botões recolhe sozinha enquanto há janela aberta (v0.55.2)
+F: Com a barra de botões aberta, clique em "Folha de Encaminhamento" (ou outro botão que abre janela). Depois feche a janela com o ×. Repita abrindo a barra à mão com a janela aberta, e repita com a barra fechada no ×.
+E: A barra vira só o topo "IFTO – ×" quando a janela abre, e a janela cabe ao lado direito sem ir para a esquerda. Ao fechar a janela a barra volta aberta. Se você abriu a barra à mão com a janela aberta, ela continua aberta. Barra fechada no × continua fechada.
+
+### T602 – Folha de Encaminhamento oferecida depois do Instrumento de Cobrança (v0.55.2)
+F: Na CGOC, num processo com Sicaf e Consulta já incluídos depois da última Folha, salve o Instrumento de Cobrança e clique em "Pôr o PDF no Anexo".
+E: Terminada a inclusão, a janela mostra "Pronto." e o botão "Criar Folha de Encaminhamento". Sem Sicaf ou sem Consulta no processo, o botão não aparece.
+
+### T603 – Consulta do TCU no documento vazio (v0.55.3)
+F: Num processo com uma "Consulta Consolidada TCU" vazia depois da última Folha, selecione o CNPJ no ateste, clique em "Incluir documentos", marque só "Consulta TCU" e inclua.
+E: A caixa diz "(documento vazio ...)" com o número SEI dele. Uma aba do TCU abre em segundo plano e fecha sozinha. O PDF entra no documento vazio, sem criar outro. Com "Criar documento novo" marcado, entra num documento novo.
+
+### T604 – Consultar habilitação usa o documento vazio (v0.55.3)
+F: Num processo com uma "Consulta CGU - CNPJ <empresa>" vazia, faça "Consultar habilitação" da empresa com "Incluir no processo" marcado.
+E: Na lista final, o arquivo da CGU diz "(documento vazio ...)" e o PDF entra nele. Os arquivos sem documento vazio entram em documentos novos.
+
+### T605 – Folha de Encaminhamento na janela do CNPJ (v0.55.4)
+F: Na CGOC, num processo com nota e ateste depois da última Folha, selecione o CNPJ no ateste e clique em "Incluir documentos". Marque "Consulta TCU" e "Folha de Encaminhamento" e inclua. Depois repita marcando só "Folha de Encaminhamento".
+E: Terminada a inclusão, a janela da Folha abre sozinha com nota, empresa, data de emissão, ateste, Sicaf, Consulta do TCU e empenho, cada documento com o número SEI. O que faltar aparece em amarelo. Na segunda vez, ela abre direto, sem incluir nada. A Folha só é criada depois do clique em "Criar Folha de Encaminhamento".
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
@@ -1431,7 +1459,7 @@ E: O resumo mostra "Valor R$ 158.468,19".
 
 ### T513 – IC de boleto do CIEE (v0.47.0)
 F: No processo do boleto do CIEE, prepare o Instrumento de Cobrança.
-E: O tipo é "Fatura" e o valor é "R$ 782,10".
+E: O tipo é "Boleto Bancário", o número é "109/69033573-4" e o valor é "R$ 782,10".
 
 ### T514 – IC da nota 5971 (telecomunicação) lê o valor (v0.47.0)
 F: No processo da nota 5971 (IF Palmas TO), prepare o Instrumento de Cobrança.
@@ -1691,3 +1719,9 @@ E: Nada entra no SEI antes do clique. Depois do clique, os arquivos marcados ent
 ### T589 – Página do pregão no Compras.gov.br (v0.55.0)
 F: Na página de um item de pregão em andamento no Compras.gov.br, selecione com o mouse o CNPJ de um fornecedor.
 E: Aparece o botão "Consultar habilitação" ao lado da seleção; ao clicar, abre a janela com o CNPJ e o nome da empresa já preenchidos e sem a caixa "Incluir no processo". Com a opção "Desligada" o botão não aparece.
+
+## Boleto no Instrumento de Cobrança (v0.55.5)
+
+### T606 – IC de boleto: número completo e PDF levado ao SEI (v0.55.5)
+F: Num processo de contrato com ateste e "Boleto nº 109/69057787-1 - Dez/2026" na árvore, selecione o CNPJ no ateste e inclua o Instrumento de Cobrança. Salve o cadastro no Contratos.gov.br.
+E: A janela lista a nota "109/69057787-1" sem pedir o número SEI. O cadastro abre com tipo "Boleto Bancário", o número "109/69057787-1" e o valor do boleto. Depois de salvar, o PDF do Instrumento de Cobrança vai para o SEI.

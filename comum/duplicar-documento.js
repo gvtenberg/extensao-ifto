@@ -29,7 +29,7 @@
       return posicao < 0 ? { id: item, nome: '' } : { id: item.slice(0, posicao), nome: item.slice(posicao + 1) }
     })
   }
-  const listaEmTexto = itens => itens.map(item => item.id + '±' + item.nome).join('¥')
+  const listaDoCampo = itens => itens.map(item => item.id + '±' + item.nome).join('¥')
   // D7: sem repetidos.
   const semRepetidos = itens => itens.filter((item, i) => item.id && itens.findIndex(outro => outro.id === item.id) === i)
 
@@ -69,7 +69,7 @@
     return copia
   }
 
-  const api = { TRAVAVEIS, podeDuplicar, podeDuplicarExterno, camposDoExterno, acharTipo, lerLista, listaEmTexto, semRepetidos, nivelACopiar, numeroDoDocumento }
+  const api = { TRAVAVEIS, podeDuplicar, podeDuplicarExterno, camposDoExterno, acharTipo, lerLista, listaDoCampo, semRepetidos, nivelACopiar, numeroDoDocumento }
   if (no) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { duplicarDocumento: api })
 })(globalThis)

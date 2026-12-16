@@ -1,7 +1,7 @@
 // v0.50.0 (spec dividir-instrumento-cobranca, etapa 1): leitura da nota para o Instrumento de Cobrança (modelo, número, emissão,
 // referência, valor, optante pelo Simples e o resumo para a janela do SEI), sem página. Só mudou de lugar.
 (function (raiz) {
-  const { soDigitos, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { soDigitos, doisDigitos, nossoNumeroDoBoleto } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { chaveDaNota, numeroDaChaveNfse } = typeof module !== 'undefined' && module.exports ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota // v0.54.0: mudou para comum/chave-nota.js
   const { simples, semZeros, centavos } = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
 
@@ -11,7 +11,7 @@
   const MESES = Object.freeze({ JANEIRO: 1, FEVEREIRO: 2, MARCO: 3, ABRIL: 4, MAIO: 5, JUNHO: 6, JULHO: 7, AGOSTO: 8, SETEMBRO: 9, OUTUBRO: 10, NOVEMBRO: 11, DEZEMBRO: 12 })
   const DATA = '(\\d{2}/\\d{2}/\\d{4})'
   const SEM_DATA = '(?:(?!\\d{2}/\\d{2}/\\d{4})[\\s\\S]){0,250}?'
-  const TIPO_DO_INSTRUMENTO = Object.freeze({ nfe: 'Nota Fiscal Eletrônica', nfse: 'Nota Fiscal', fatura: 'Fatura' })
+  const TIPO_DO_INSTRUMENTO = Object.freeze({ nfe: 'Nota Fiscal Eletrônica', nfse: 'Nota Fiscal', fatura: 'Fatura', boleto: 'Boleto Bancário' })
 
   // Modelo da nota (F5): DANFE/NF-e, NFS-e (nacional, de Palmas ou de outro município) ou Fatura; null = outro.
   function modeloDaNota (texto) {
@@ -19,8 +19,9 @@
     if (/\bDANFE\b/.test(t)) return 'nfe'
     if (/NFS-?E\b|NOTA FISCAL (?:DE|ELETRONICA DE) SERVICO/.test(t)) return 'nfse'
     if (/\bFATURA\b/.test(t)) return 'fatura'
-    // v0.47.0 (usuário, 05/12/2026): boleto (CIEE) lido como fatura; o valor vem de "Valor do Documento".
-    if (/VALOR DO DOCUMENTO/.test(t)) return 'fatura'
+    // v0.47.0 (usuário, 05/12/2026): o valor do boleto (CIEE) vem de "Valor do Documento".
+    // v0.55.5 (usuário, 15/12/2026): o tipo no Instrumento de Cobrança é "Boleto Bancário", não "Fatura".
+    if (/VALOR DO DOCUMENTO/.test(t)) return 'boleto'
     return null
   }
   function primeiraDataDepois (texto, rotulo) {
@@ -28,6 +29,11 @@
     return achado ? achado[achado.length - 1] : ''
   }
   function emissaoDaNota (texto, modelo) {
+    // v0.55.5: no boleto, a emissão é a "Data do Documento" (a primeira data do texto é o vencimento).
+    if (modelo === 'boleto') {
+      const doDocumento = primeiraDataDepois(texto, 'DATA DO DOCUMENTO')
+      if (doDocumento) return doDocumento
+    }
     const comHora = /(\d{2}\/\d{2}\/\d{4})\s+\d{2}:\d{2}/.exec(String(texto || ''))
     if (modelo === 'nfse' && comHora) return comHora[1]
     const rotulada = primeiraDataDepois(texto, 'EMISS[ÃA]O')
@@ -55,7 +61,8 @@
   const ROTULOS_DO_VALOR = Object.freeze({
     nfe: ['VALOR TOTAL:', 'VALOR TOTAL DA NOTA'],
     nfse: ['VALOR DOS SERVI[ÇC]OS \\(R\\$\\)', 'VALOR DA OPERA[ÇC][ÃA]O ?/ ?SERVI[ÇC]O', 'VALOR TOTAL DA NFS-?E', 'VALOR TOTAL DA NOTA', 'VALOR (?:DO )?SERVI[ÇC]O'],
-    fatura: ['TOTAL DA FATURA(?: N[º°o]? ?\\d+)?[^0-9]{0,10}R\\$', 'TOTAL DA FATURA \\d+\\.\\d+', 'TOTAL DA FATURA[^0-9]{0,60}', 'VALOR']
+    fatura: ['TOTAL DA FATURA(?: N[º°o]? ?\\d+)?[^0-9]{0,10}R\\$', 'TOTAL DA FATURA \\d+\\.\\d+', 'TOTAL DA FATURA[^0-9]{0,60}', 'VALOR'],
+    boleto: ['VALOR DO DOCUMENTO', 'VALOR COBRADO']
   })
   const emCentavos = valor => centavos(valor) || 0
   function valorDaNota (texto, modelo) {
@@ -102,14 +109,14 @@
   // modelo, itens: a posição vale onde o texto vem fora de ordem (5971) ou onde o rótulo se repete (energia: "Total" da
   // tabela de custos, só em fatura e depois dos outros rótulos de bruto).
   function valorBruto (texto, itens = null, modelo = '') {
-    const boleto = modelo === 'fatura' && !/\bFATURA\b/.test(simples(texto))
+    const boleto = modelo === 'boleto'
     const doTexto = lerBrutoNoTexto(texto, boleto)
     if (doTexto) return doTexto
     for (const [nome, rotulos] of ROTULOS_BRUTO_POSICAO) {
       const achado = valorPerto(itens, rotulos, FORMATOS.valor)
       if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: nome + ' (posição)' }
     }
-    if (modelo === 'fatura' && !boleto) {
+    if (modelo === 'fatura') {
       const achado = valorPerto(itens, REGUA_TOTAL_DA_TABELA, FORMATOS.valor, { soAoLado: true })
       if (achado && (centavos(achado[1]) || 0) > 0) return { valor: achado[1], rotulo: 'Total da tabela (posição)' }
     }
@@ -213,7 +220,9 @@
       serie = semZeros((/S[ée]rie\s*:?\s*(\d{1,3})\b/i.exec(String(texto || '')) || [])[1]) || (/^\d{44}$/.test(chave) ? semZeros(chave.slice(22, 25)) : '')
     }
     if (modelo === 'fatura') numero = semZeros((/TOTAL DA FATURA\s*N[º°o]?\s*(\d+)/i.exec(String(texto || '')) || /N[º°o]\s*da\s*fatura[^0-9]{0,80}(\d{3,})/i.exec(String(texto || '')) || [])[1])
-    if (posicao.numero && modelo !== 'nfse') numero = posicao.numero
+    // v0.55.5: o número do boleto é o "Nosso Número" (ex.: 109/69057787-1), o mesmo que a pessoa digita no cadastro.
+    if (modelo === 'boleto') numero = nossoNumeroDoBoleto(texto)
+    if (posicao.numero && modelo !== 'nfse' && modelo !== 'boleto') numero = posicao.numero
     if (!numero && posicao.numero) numero = posicao.numero
     const doTexto = referenciaDaNota(texto, emissao)
     // Período escrito na nota vale mais que a coluna "Referência"; esta, mais que competência ou emissão.
@@ -235,7 +244,7 @@
     const rotulo = String((nota && nota.rotulo) || '')
     // v0.43.0 (usuário, 04/12/2026): ateste de material = NF-e (DANFE), mesmo com o nome "Nota fiscal nº" no SEI.
     const material = Boolean(nota && nota.ateste && nota.ateste.material)
-    const modelo = /^\s*fatura/i.test(rotulo) ? 'fatura' : material || /\b(DANFE|NF-?e)\b/i.test(rotulo) ? 'nfe' : 'nfse'
+    const modelo = /^\s*boleto/i.test(rotulo) ? 'boleto' : /^\s*fatura/i.test(rotulo) ? 'fatura' : material || /\b(DANFE|NF-?e)\b/i.test(rotulo) ? 'nfe' : 'nfse'
     const numero = String((nota && (nota.numeroIc || nota.numero)) || '')
     return { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao: '', numero, serie: '', chave: '', referencia: null, valor: '', faltando: ['data de emissão', 'mês de referência', 'valor', ...(numero ? [] : ['número'])] }
   }
@@ -276,7 +285,7 @@
     const nota = { ...(dados || {}) }
     const avisos = []
     const amarelo = texto => avisos.push({ nivel: 'amarelo', texto })
-    if (!nota.modelo) return { linhas: [], avisos: [{ nivel: 'amarelo', texto: 'Não reconheci o modelo da nota (esperado: NFS-e, NF-e/DANFE ou Fatura): o cadastro terá de ser preenchido à mão.' }], nota, optante }
+    if (!nota.modelo) return { linhas: [], avisos: [{ nivel: 'amarelo', texto: 'Não reconheci o modelo da nota (esperado: NFS-e, NF-e/DANFE, Fatura ou Boleto): o cadastro terá de ser preenchido à mão.' }], nota, optante }
     if (!nota.numero && numeroDaArvore) { nota.numero = numeroDaArvore; nota.faltando = (nota.faltando || []).filter(item => item !== 'número') }
     else if (nota.numero && numeroDaArvore && nota.numero !== numeroDaArvore) amarelo(`O número lido da nota (${nota.numero}) é diferente do nome dela no SEI (${numeroDaArvore}). Confira.`)
     const doAteste = [...new Set(valoresDoAteste || [])]

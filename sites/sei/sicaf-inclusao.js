@@ -54,7 +54,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         fornecedor.jaTemConsulta = Boolean(existentes && existentes.raizesComConsulta.has(regras.raizDoCnpj(fornecedor.cnpj)))
         // v0.37.0: Sicaf/Consulta cujo PDF não abriu, com o nome deste fornecedor na árvore, também conta.
         if (existentes && existentes.naoLidos.length) {
-          const nomes = [fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
+          const nomes = regras.nomesDoFornecedor(fornecedor)
           const doNome = docs => docs.filter(doc => nomes.some(nome => regras.nomesParecidos(nome, regras.nomeDoDocumento(doc.rotulo))))
           const sicafs = doNome(existentes.naoLidos.filter(doc => existentes.inicial.sicafs.includes(doc)))
           const consultas = doNome(existentes.naoLidos.filter(doc => existentes.inicial.consultas.includes(doc)))
@@ -75,11 +75,17 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         fornecedor.consultaSemPdf = existentes && !novos.simples ? regras.doFornecedor(existentes.nomeados, 'consulta', fornecedor, existentes.cnpjsDosVizinhos) : null
         fornecedor.outraUnidade = [fornecedor.sicafSemPdf, fornecedor.consultaSemPdf].some(achado => achado && achado.outraUnidade)
         // v0.38.0: Consulta Consolidada TCU deste fornecedor já no trecho do processo (pelo nome na árvore).
-        const nomesDele = [fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
-        fornecedor.jaTemTcu = Boolean(lida) && regras.trechoPendente(lida.documentos).some(doc => regras.tipoNaArvore(doc.rotulo) === 'tcu' && nomesDele.some(nome => regras.nomesParecidos(nome, regras.nomeDoDocumento(doc.rotulo))))
+        const nomesDele = regras.nomesDoFornecedor(fornecedor)
+        // v0.55.3: só conta o que já tem PDF (como na janela do CNPJ); um TCU em branco é preenchido, não impede a consulta.
+        const tcuDoProcesso = lida ? nomesDele.map(nome => regras.jaTemNoTrecho(lida.documentos, { nome }, { soComPdf: true }).tcu).find(Boolean) : null
+        fornecedor.jaTemTcu = Boolean(tcuDoProcesso)
+        if (tcuDoProcesso) log('TCU já no processo:', tcuDoProcesso.rotulo)
       }
-      // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (sem aba).
-      if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.tcu && await buscarTcu(fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu))) === 'cancelado') return
+      // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (v0.55.3: numa aba do TCU).
+      // v0.55.3: a consulta do TCU que não sai agora diz o motivo no console (marcada, já buscada, já no processo, outra unidade).
+      const paraTcu = pedido && pedido.oQue && pedido.oQue.tcu && !jaBuscado ? fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)) : []
+      log('TCU:', pedido && pedido.oQue && pedido.oQue.tcu ? 'marcado' : 'não marcado', '· já buscado:', jaBuscado, '· a consultar:', paraTcu.length, '· já no processo:', fornecedores.filter(fornecedor => fornecedor.jaTemTcu).length, '· outra unidade:', fornecedores.filter(fornecedor => fornecedor.outraUnidade).length)
+      if (paraTcu.length && await buscarTcu(paraTcu) === 'cancelado') return
       const naoLidos = existentes ? existentes.naoLidos : []
       // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
       // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
@@ -93,7 +99,8 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         item.semPdfDoProcesso = null
         if (item.novo) continue
         if (item.tipo === 'Sicaf') item.semPdfDoProcesso = fornecedor.sicafSemPdf
-        if (item.tipo === 'Consulta') item.semPdfDoProcesso = fornecedor.consultaSemPdf
+        // v0.55.3: a Consulta do TCU não ocupa o documento vazio do Simples.
+        if (item.tipo === 'Consulta' && !item.tcu) item.semPdfDoProcesso = fornecedor.consultaSemPdf
       }
       const itens = regras.aproveitarEmBranco(paraIncluir, lida ? lida.documentos : [])
       for (const item of itens) {
@@ -144,6 +151,8 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       if (contados.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + contados.map(doc => doc.rotulo).join(', ') + '. Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore.' }))
       if (semDono.length) cartoes.push(criar('p', { className: 'aviso amarelo', textContent: 'Não consegui abrir ' + semDono.map(doc => doc.rotulo).join(', ') + ' para ver de qual fornecedor é. Confira na árvore antes de incluir.' }))
       const botoesDeFechar = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.cancelar() }]
+      const querFolha = Boolean(pedido && pedido.oQue && pedido.oQue.folha)
+      if (querFolha && lida && !itens.length) botoesDeFechar.push({ texto: 'Criar Folha de Encaminhamento', aoClicar: j => { j.cancelar(); globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso.abrir() } })
       // v0.41.2 (usuário, 03/12/2026): fechar a janela (×, Esc, Fechar ou Cancelar) para o Instrumento de Cobrança que ela abriu.
       const aoCancelar = () => { partes.ic.limparFila(); pedirAoFundo({ tipo: 'icCancelar' }) } // v0.53.0 (R6): a fila de cadastros acaba junto
       if (!lida) {
@@ -189,7 +198,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
                 return
               }
               j.incluindo = true
-              seiPedidos.incluirNaJanela(itens, j, nomeDoItem)
+              seiPedidos.incluirNaJanela(itens, j, nomeDoItem, { abrirFolha: querFolha })
             }
           }
         ]

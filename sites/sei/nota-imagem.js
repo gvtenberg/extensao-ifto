@@ -10,7 +10,7 @@
   const pdfsDoSite = new Map() // v0.54.5: PDF oficial (DANFSe ou meudanfe) em base64, só na memória
   const pdfsDaPagina = new Map() // v0.54.5: bytes da nota em imagem, só na memória da página (D10: o PDF nunca vai para o storage)
 
-  const ehNota = doc => /\b(nota|fatura|NFS?-?e?|DANFE)\b/i.test(String((doc && doc.rotulo) || ''))
+  const ehNota = doc => /\b(nota|fatura|boleto|NFS?-?e?|DANFE)\b/i.test(String((doc && doc.rotulo) || ''))
   const numeroDoDocumento = doc => String((doc && (doc.sei || doc.id)) || '')
 
   async function guardado (id) {

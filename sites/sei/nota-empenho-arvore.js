@@ -2,6 +2,9 @@
 // nota fiscal e a lê; a regra de comparar está em comum/nota-empenho.js. Só leitura: nada é escrito no SEI.
 // D3: só pelo nome do documento na árvore ("2026NE18", "2026NE000018", "2026 NE 18"). D4: não achou = aviso amarelo e
 // campo opcional "Número SEI da nota de empenho". sicaf.js chama criar() com a leitura que já usa.
+// v0.55.2: empenho que a pessoa escolheu ou digitou, por nota fiscal (id do documento), até recarregar a página;
+// a janela do CNPJ e a da Folha de Encaminhamento usam o mesmo.
+const empenhosEscolhidos = new Map()
 globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
   criar ({ notaEmpenho, textoDoDocumento, arvoreDoTrecho, comPastasAnteriores, criar }) {
     const log = globalThis.ExtensaoIFTO.registro.criar('nota de empenho')
@@ -37,12 +40,22 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // aviso = texto amarelo (D4) quando não achou nenhum. A pessoa escolhe entre dois (D3b): escolhido = o que mais confere.
     async function procurar (nota, texto) {
       const numeros = notaEmpenho.numerosParaProcurar(texto, nota.ateste, nota)
-      const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI }
+      const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI, chave: nota.id }
+      const lembrado = empenhosEscolhidos.get(nota.id)
+      if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, aviso: '' } }
       log('nota', nota.numeroIc || nota.numero || '?', '- empenhos a procurar:', numeros.join(', ') || 'nenhum (a nota e o ateste não citam)')
-      if (!numeros.length) return resposta
       const lida = await arvoreDoTrecho()
+      // v0.55.2: sem número na nota e no ateste, vale o que o nome dos documentos "Empenho …" do processo diz.
+      // v0.55.2: olha também as pastas de antes (o empenho de um contrato pode estar numa pasta fechada).
+      let documentos = lida ? lida.documentos : []
+      if (!numeros.length && lida) {
+        const completa = await comPastasAnteriores(lida)
+        documentos = completa.documentos
+        const doProcesso = notaEmpenho.empenhosDaArvore(documentos)
+        if (doProcesso.length) { numeros.push(...doProcesso); log('nota', nota.numeroIc || nota.numero || '?', '- empenhos pelo nome dos documentos da árvore:', doProcesso.join(', ')) }
+      }
+      if (!numeros.length) return resposta
       if (!lida) { log('sem a árvore do processo: não procurei'); return resposta }
-      let documentos = lida.documentos
       let empenhos = []
       for (let tentativa = 0; tentativa < 2 && !empenhos.length; tentativa++) {
         if (tentativa === 1) {
@@ -80,24 +93,29 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // compacto: o aviso e o campo numa linha só (cartões da janela das notas, onde cabem umas 10 notas).
     function bloco (dados, aoMudar, { compacto = false } = {}) {
       const raiz = criar('div', {})
-      const mudou = empenho => { dados.escolhido = empenho; dados.aviso = ''; desenhar(); aoMudar(empenho) }
+      const mudou = empenho => { if (dados.chave) empenhosEscolhidos.set(dados.chave, empenho); dados.escolhido = empenho; dados.aviso = ''; desenhar(); aoMudar(empenho) }
       function desenhar () { raiz.replaceChildren(...partesDoBloco(dados, mudou, compacto)) }
       desenhar()
       return raiz
     }
-    let grupos = 0 // v0.55.1: cada bloco com as suas opções (dois blocos com os mesmos empenhos não se misturam)
     function partesDoBloco (dados, aoMudar, compacto) {
       const partes = []
-      const grupoDeOpcoes = 'empenho-' + (++grupos)
       if (dados.achados && dados.achados.length > 1) {
         const [melhor] = dados.achados
         const confere = [melhor.cnpjCerto ? 'o CNPJ' : '', melhor.valorCerto ? 'o valor' : ''].filter(Boolean).join(' e ')
-        partes.push(criar('p', { className: 'aviso amarelo', textContent: `A nota e o ateste citam empenhos diferentes (${dados.achados.map(item => item.empenho.numero).join(' e ')}).${confere ? ` O ${melhor.empenho.numero} confere com ${confere}.` : ''} Escolha:` }))
-        for (const item of dados.achados) {
-          const marca = criar('input', { type: 'radio', name: grupoDeOpcoes, checked: item.empenho === dados.escolhido })
-          marca.addEventListener('change', () => { if (marca.checked) { log('a pessoa escolheu o empenho', item.empenho.numero); aoMudar(item.empenho) } })
+        const marcados = (dados.escolhido && dados.escolhido.partes) || [dados.escolhido]
+        partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenhos achados: ${dados.achados.map(item => item.empenho.numero).join(', ')}.${confere ? ` O ${melhor.empenho.numero} confere com ${confere}.` : ''} Marque os que valem para a nota:` }))
+        const caixas = dados.achados.map(item => {
+          const marca = criar('input', { type: 'checkbox', checked: marcados.includes(item.empenho) })
+          marca.addEventListener('change', () => {
+            const lista = dados.achados.filter((_, i) => caixas[i].checked).map(outro => outro.empenho)
+            if (!lista.length) { marca.checked = true; return } // sempre fica um marcado
+            log('a pessoa marcou os empenhos', lista.map(empenho => empenho.numero).join(', '))
+            aoMudar(notaEmpenho.juntarEmpenhos(lista))
+          })
           partes.push(criar('label', { className: 'escolha' }, [marca, ` ${item.empenho.numero} – R$ ${item.empenho.valor}`]))
-        }
+          return marca
+        })
       }
       if (dados.aviso) {
         const campo = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })

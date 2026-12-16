@@ -6,7 +6,7 @@
   globalThis.extensaoIftoSicafRodando = true
   const regras = globalThis.ExtensaoIFTO.sicaf
   // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
-  const enviar = recado => globalThis.ExtensaoIFTO.recadoFundo.pedir(recado).then(resposta => { if (resposta && resposta.recadoFalhou) throw new Error(resposta.erro); return resposta })
+  const { pedirOuErro: enviar } = globalThis.ExtensaoIFTO.recadoFundo
   const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
   // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): captura do PDF em sites/sicaf/relatorio.js (a mesma dos outros relatórios e do Nível I).
   const { textoDosErros, pegarPdf: capturar } = globalThis.ExtensaoIFTO.sicafRelatorio

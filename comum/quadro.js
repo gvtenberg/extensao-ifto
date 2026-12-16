@@ -111,6 +111,7 @@
         if (!aberto) return
         aberto = false
         hospedeiro.remove()
+        janelaFechada(hospedeiro)
         document.removeEventListener('keydown', teclas, true)
         if (aoFechar) aoFechar()
       },
@@ -122,10 +123,12 @@
     document.addEventListener('keydown', teclas, true)
     if (botaoFechar) botaoFechar.addEventListener('click', () => api.cancelar())
     evitarSobreposicao(janela)
+    janelasAbertas.add(hospedeiro) // conta quando entrar na página (quem a põe, ou o observador de janelas)
     if (ExtensaoIFTO.janelaMovel) ExtensaoIFTO.janelaMovel.tornarMovel(janela, alvo => topo.contains(alvo))
     else console.warn('Extensão IFTO: comum/janela-movel.js não carregado; a janela "' + titulo + '" não pode ser arrastada.')
     if (pai) {
       pai.append(hospedeiro)
+      janelaAberta(hospedeiro)
       arrumar()
       if (focar) api.focar()
     }
@@ -170,7 +173,12 @@
         if (cabe >= Math.min(minimo, caixa.height)) {
           const y = Math.max(inicio, Math.min(caixa.top, fim - cabe))
           const custo = Math.abs(x - caixa.left) + Math.abs(y - caixa.top)
-          if (!melhor || cabe > melhor.altura || (cabe === melhor.altura && custo < menorCusto)) {
+          // v0.55.2: altura que já serve (75% da janela) empata e vale o lugar mais perto da direita; antes a maior
+          // altura ganhava e a janela ia para a esquerda da barra, em diagonal, por poucos pixels a mais.
+          const bom = cabe >= caixa.height * 0.75
+          const melhorBom = melhor && melhor.altura >= caixa.height * 0.75
+          const ganha = !melhor || (bom && !melhorBom) || (bom && melhorBom ? custo < menorCusto : !melhorBom && cabe > melhor.altura)
+          if (ganha) {
             melhor = { x, y, altura: cabe }
             menorCusto = custo
           }
@@ -272,6 +280,48 @@
     moviveis.forEach((caixa, i) => aplicarLugar(caixa.el, caixa, lugares[i]))
   }
 
+  // v0.55.2 (pedido do usuário, processo 23236.021488/2026-98): com uma janela da extensão aberta, a barra de botões
+  // recolhe sozinha (fica o topo "IFTO – ×", nunca some) e volta ao que era quando a última janela fecha. Se a pessoa
+  // abrir ou recolher a barra com a janela aberta, a escolha é dela e a extensão não mexe mais. Barra fechada no ×
+  // continua fechada. A conferência roda a cada janela aberta ou tirada da página, de qualquer jeito.
+  const janelasAbertas = new Set()
+  const janelasVistas = new WeakSet()
+  let pessoaMexeuNaBarra = false
+  const barraDaExtensao = () => {
+    const hospedeiro = document.querySelector('[data-extensao-ifto="barra"]')
+    return (hospedeiro && hospedeiro.shadowRoot && hospedeiro.shadowRoot.querySelector('.barra')) || null
+  }
+  function conferirBarra () {
+    // A janela entra na lista antes de ir para a página: só conta quando está na página, e sai quando foi tirada dela.
+    for (const hospedeiro of [...janelasAbertas]) {
+      if (hospedeiro.isConnected) janelasVistas.add(hospedeiro)
+      else if (janelasVistas.has(hospedeiro)) janelasAbertas.delete(hospedeiro)
+    }
+    const naPagina = [...janelasAbertas].filter(hospedeiro => hospedeiro.isConnected)
+    const barra = barraDaExtensao()
+    if (!naPagina.length) pessoaMexeuNaBarra = false
+    if (!barra) return
+    if (naPagina.length) {
+      if (pessoaMexeuNaBarra || barra.classList.contains('recolhida') || barra.classList.contains('fechada')) return
+      barra.classList.add('recolhida')
+      barra.dataset.recolhidaSozinha = '1'
+      console.log('Extensão IFTO: barra recolhida enquanto há janela da extensão aberta.')
+    } else if (barra.dataset.recolhidaSozinha) {
+      delete barra.dataset.recolhidaSozinha
+      barra.classList.remove('recolhida')
+      console.log('Extensão IFTO: barra aberta de novo (as janelas fecharam).')
+    }
+    arrumar()
+  }
+  // Chamado pelo botão "–" de janela-movel.js: a pessoa mexeu na barra.
+  function pessoaMexeu (el) {
+    if (!el || el !== barraDaExtensao()) return
+    delete el.dataset.recolhidaSozinha
+    if ([...janelasAbertas].some(hospedeiro => hospedeiro.isConnected)) pessoaMexeuNaBarra = true
+  }
+  const janelaAberta = hospedeiro => { janelasAbertas.add(hospedeiro); conferirBarra() }
+  const janelaFechada = hospedeiro => { janelasAbertas.delete(hospedeiro); conferirBarra() }
+
   function evitarSobreposicao (el) {
     registrados.set(el, { ordem: ++prioridade, maxHeight: el.style.maxHeight, visibility: el.style.visibility, esperando: false })
     if (!observador) {
@@ -279,7 +329,7 @@
       const mudancas = new MutationObserver(registros => {
         const mudouJanela = registros.some(registro => [...registro.addedNodes, ...registro.removedNodes]
           .some(no => no.matches?.('[data-extensao-ifto]')))
-        if (mudouJanela) arrumar()
+        if (mudouJanela) { conferirBarra(); arrumar() }
       })
       mudancas.observe(document.documentElement, { childList: true, subtree: true })
       window.addEventListener('resize', arrumar)
@@ -294,6 +344,6 @@
     return novo
   }
 
-  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, podeMover }
+  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, podeMover, pessoaMexeu }
   if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, lugarLivre, distribuirJanelas }
 })()

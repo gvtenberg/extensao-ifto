@@ -20,7 +20,7 @@
     .apoio { font-size: 12px; color: var(--texto-2); }
   `
 
-  // ctx: { abrir, criar, pedir, cnpj, nome, comProcesso, incluir(itens, aberta), aoFechar }
+  // ctx: { abrir, criar, pedir, cnpj, nome, comProcesso, incluir(itens, aberta), vazioPara(item, usados), aoFechar }
   function abrirConsulta (ctx) {
     const { abrir, criar, pedir } = ctx
     const { habilitacao: regras, sicaf, regrasSicafCnpj: cnpjs } = ExtensaoIFTO
@@ -171,10 +171,13 @@
       for (const aviso of estado.avisos || []) mensagens.push(criar('p', { className: 'aviso amarelo' }, [aviso.texto + ' ', aviso.link ? criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Abrir' }) : null]))
       const incluir = ctx.comProcesso && escolhas.incluir && prontas
       const marcados = new Set(estado.arquivos.map(arquivo => arquivo.nome))
+      vazios.clear()
       const caixas = incluir ? estado.arquivos.map(arquivo => {
         const caixa = criar('input', { type: 'checkbox', checked: true })
         caixa.addEventListener('change', () => { if (caixa.checked) marcados.add(arquivo.nome); else marcados.delete(arquivo.nome) })
-        return criar('label', { className: 'escolha' }, [caixa, criar('span', { textContent: arquivo.nome })])
+        const vazio = ctx.vazioPara && ctx.vazioPara(itemDoArquivo(arquivo.nome, estado.empresa), [...vazios.values()].map(usado => usado.id))
+        if (vazio) vazios.set(arquivo.nome, vazio)
+        return criar('label', { className: 'escolha' }, [caixa, criar('span', { textContent: arquivo.nome + (vazio ? ` (documento vazio ${vazio.sei})` : '') })])
       }) : []
       const avisoIncluir = criar('p', { className: 'aviso vermelho', hidden: true })
       janela.trocarConteudo([
@@ -196,14 +199,22 @@
     }
 
     // ---------- 4. Incluir no processo (D5): só aqui o SEI recebe alguma coisa ----------
+    // v0.55.3: especies e empresas servem para achar o documento vazio do processo (sicafInclusao.vazioDoItem).
+    const vazios = new Map() // nome do arquivo → documento vazio mostrado na lista, o mesmo usado ao incluir
+    const itemDoArquivo = (nome, empresa) => ({
+      tipo: regras.tipoNoSei(nome),
+      nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(regras.nomeParaArvore(nome, empresa)),
+      especies: [regras.nomeParaArvore(nome, '')],
+      empresas: [empresa].filter(Boolean)
+    })
     async function incluirNoProcesso (nomes, empresa, aviso) {
       const avisar = texto => { aviso.textContent = texto; aviso.hidden = false }
       if (!nomes.length) return avisar('Marque ao menos um arquivo.')
       const resposta = await pedir({ tipo: 'habilitacaoArquivos', nomes, numero })
       if (resposta && resposta.substituida) return avisar('Esta consulta foi substituída por outra. Faça a consulta de novo.')
       const itens = ((resposta && resposta.arquivos) || []).map(arquivo => ({
-        tipo: regras.tipoNoSei(arquivo.nome),
-        nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(regras.nomeParaArvore(arquivo.nome, empresa)),
+        ...itemDoArquivo(arquivo.nome, empresa),
+        emBranco: vazios.get(arquivo.nome),
         arquivo: { bytes: sicaf.deBase64(arquivo.base64), nome: arquivo.nome }
       }))
       ctx.incluir(itens, janela)

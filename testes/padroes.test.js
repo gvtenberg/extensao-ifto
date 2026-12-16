@@ -34,6 +34,20 @@ const SO_AQUI = [
   // v0.55.0 (spec consulta-habilitacao-licitacao): PDF montado pela extensão (pdf-lib) e captura do PDF do SICAF têm um lugar só.
   { padrao: /PDFDocument\.(create|load)|PDFLib\./, onde: ['comum/pdf-relatorio.js'], use: 'pdfRelatorio.montarPdf (comum/pdf-relatorio.js)' },
   { padrao: /abrirRelatorio\$/, onde: ['sites/sicaf/relatorio.js'], use: 'sicafRelatorio.pegarPdf (sites/sicaf/relatorio.js)' },
+  // v0.55.3: espera simples. Exceções: esperas que param junto com o fluxo.
+  { padrao: /(const|function) esperar\b/, onde: ['comum/ajudas.js', 'sites/contratos/ic-pagina.js', 'sites/compras/aviso.js'], use: 'ajudas.esperar (comum/ajudas.js)' },
+  // v0.55.4: funções que estavam iguais em vários arquivos.
+  { padrao: /\\d\{6,10\}-\\d\{1,2\}/, onde: ['comum/ajudas.js'], use: 'ajudas.nossoNumeroDoBoleto (comum/ajudas.js)' },
+  { padrao: /replace\(\/\^0\+\(\?=/, onde: ['comum/ajudas.js'], use: 'ajudas.semZeros ou tirarZeros (comum/ajudas.js)' },
+  { padrao: /' e ' \+ \w+\[\w+\.length - 1\]/, onde: ['comum/ajudas.js'], use: 'ajudas.listaEmTexto (comum/ajudas.js)' },
+  { padrao: /matchAll\(\/<p\\b\(/, onde: ['comum/ajudas.js'], use: 'ajudas.paragrafosDoHtml (comum/ajudas.js)' },
+  { padrao: /includes\(MARCA\)/, onde: ['comum/ajudas.js'], use: 'ajudas.temMarca (comum/ajudas.js)' },
+  { padrao: /Object\.assign\(document\.createElement\((tag|etiqueta)\)/, onde: ['comum/ajudas.js'], use: 'ajudas.criarElemento (comum/ajudas.js)' },
+  { padrao: /getOwnPropertyDescriptor\(HTMLInputElement/, onde: ['comum/ajudas.js'], use: 'ajudas.escreverNoCampo (comum/ajudas.js)' },
+  { padrao: /recadoFalhou\) throw/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.pedirOuErro (comum/recado-fundo.js)' },
+  { padrao: /tipo: 'habilitacaoPaginaPronta'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.entregarPagina (comum/recado-fundo.js)' },
+  { padrao: /ultimoPasso: Date\.now\(\)/, onde: ['fundo/base.js'], use: 'gravarTarefaGuardada (fundo/base.js)' },
+  { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
   { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }

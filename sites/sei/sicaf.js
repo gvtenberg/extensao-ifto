@@ -182,7 +182,7 @@
   // fechadas de antes (até 2 desde a v0.41.0; antes eram todas), uma vez por árvore; se o SEI não responder, fica a aberta.
   let ultimaCompleta = null
   // Árvore com as pastas de antes abertas (até 2); se o SEI não abrir, a mesma árvore.
-  const comPastasAnteriores = lida => ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).catch(() => lida)
+  const comPastasAnteriores = lida => ExtensaoIFTO.menuDocumento.arvoreCompletaOuMesma(lida)
   async function arvoreDoTrecho () {
     const lida = quadroArvore ? seiPedidos.arvoreAberta() : null
     if (!lida || !lida.linkAbrirPastas || lida.documentos.some(doc => regras.tipoNaArvore(doc.rotulo) === 'folha')) return lida

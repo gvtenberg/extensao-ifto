@@ -5,8 +5,14 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Step | Use | File |
 | --- | --- | --- |
 | Console line (`Extensão IFTO: …`), kept for "Copiar diagnóstico" | `ExtensaoIFTO.registro.criar('assunto')` → `log()`, `log.erro()` | `comum/registro.js` |
-| Message from a page to the background | `recadoFundo.pedir`, `pedirOuNada` (failure = null), `avisar` (no wait); editor: `caixaEditor.pedirAoFundo` | `comum/recado-fundo.js` |
-| HTML to text, wait, escape, digits only, two digits, no accents, find the SEI editor | `ajudas.textoDoHtml`, `esperar`, `escapar`, `soDigitos`, `doisDigitos`, `semAcento`, `acharEditor` | `comum/ajudas.js` |
+| Message from a page to the background | `recadoFundo.pedir`, `pedirOuNada` (failure = null), `pedirOuErro` (failure = error), `entregarPagina` (habilitação sites), `avisar` (no wait); editor: `caixaEditor.pedirAoFundo` | `comum/recado-fundo.js` |
+| HTML to text, wait, escape, digits only, two digits, no accents, find the SEI editor | `ajudas.textoDoHtml`, `esperar`, `escapar`, `soDigitos`, `numeroComMilhar` (7679 → 7.679), `doisDigitos`, `semAcento`, `acharEditor` | `comum/ajudas.js` |
+| No zeros on the left; empenho "2026NE18"; "A, B e C" | `ajudas.semZeros` (digits only), `tirarZeros` (any text), `empenhoCurto`, `listaEmTexto`, `nossoNumeroDoBoleto` ("109/69057787-1", do PDF ou do nome no SEI) | `comum/ajudas.js` |
+| Paragraphs of an HTML; is the extension's style block there | `ajudas.paragrafosDoHtml(html)`, `temMarca(html, marca)` | `comum/ajudas.js` |
+| Create an element; write in a field of an Angular or React page | `ajudas.criarElemento(tag, props, filhos)`, `escreverNoCampo(campo, valor)` | `comum/ajudas.js` |
+| List of red and yellow notices of a check | `criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/sicaf-ateste.js` |
+| Contract header on a Contratos.gov.br screen | `instrumentoCobranca.cabecalhoDaPagina(document)` | `comum/ic-contratos.js` |
+| Saved task of a search or editor (background) | `lerTarefaGuardada(chave)`, `gravarTarefaGuardada(chave, tarefa)` | `fundo/base.js` |
 | Feature on in this unit | `sei.funcaoLigada(opcoes, nome, unidade)` | `comum/sei.js` |
 | Open a process in the SEI (quick search) | `sei.pesquisaRapida(numero)`, `sei.temPesquisaRapida()` | `comum/sei.js` |
 | Open unit, process open on the page, Controle de Processos, tree name (50 letters) | `sei.unidadeAberta`, `processoAbertoNaPagina`, `ehControleDeProcessos`, `nomeNaArvore` | `comum/sei.js` |
@@ -26,6 +32,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Background: inject scripts into a tab, hand a result to a tab | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente` | `fundo/base.js` |
 | Editor notice box, things to redo when the editor remounts | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural` | `sites/sei/caixa-editor.js` |
 | Tree keeps its sideways position when the extension opens a document | `lerRolagemLateral`, `manterRolagemLateral` (inside `abrirNaArvoreNova`) | `sites/sei/sei-pedidos.js` |
+| **Any external document the extension adds**: find the empty document of the process that should receive it. Every new kind of document passes `tipo`, `especies`, `empresas` in the item; never write another search | `sicaf.vazioDoItem(documentos, item, usados)` (called by `aproveitarEmBranco`) | `comum/sicaf-inclusao.js` |
 | "Criar documento novo" choice (skip the empty document); invoice line in the CNPJ window | `marcarNovos`, `notasSemVazio`, `destinosNoProcesso(…, novos)`, `textoDaNotaNoCnpj` | `comum/sicaf-inclusao.js` |
 | Access key of an invoice (check digit, find it in a text, number/CNPJ/month from it); key of an image-only invoice from its barcode or QR | `chaveNota.chaveNoTexto`, `chaveValida`, `camposDaChave`; `chaveImagem.lerChave(bytes)` | `comum/chave-nota.js`, `sites/sei/chave-imagem.js` |
 | Consulta de habilitação: regras (verificações, pasta e nomes dos arquivos, CPFs, conflitos), janela do SEI e do Compras | `habilitacao.*` (`pastaDaEmpresa`, `nomeDoArquivo`, `cpfsDoNivel1`, `conflitos`…), `habilitacaoJanela.abrirConsulta({ abrir, criar, pedir, … })` | `comum/habilitacao.js`, `comum/habilitacao-janela.js` |

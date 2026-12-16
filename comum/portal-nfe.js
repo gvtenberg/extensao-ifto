@@ -3,7 +3,7 @@
 // foi cancelada (D5a) ou tem carta de correção (D5b). Só regras, sem página (navegador e Node).
 (function (raiz) {
   const noNode = typeof module !== 'undefined' && module.exports
-  const { soDigitos } = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { soDigitos, tirarZeros } = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // centavos e valorDeCentavos só são precisos na comparação com a nota do SEI: a página do Portal carrega só o resto.
   const valores = () => noNode ? { ...require('./ic-contratos.js'), ...require('./ic-nota.js') } : { ...raiz.ExtensaoIFTO.icContratos, ...raiz.ExtensaoIFTO.icNota }
 
@@ -54,7 +54,7 @@
     const eventos = eventosDoPortal(depois)
     const cancelamento = eventos.find(e => e.codigo === CODIGO_CANCELAMENTO)
     return {
-      chave: geral[1], modelo: geral[2], serie: geral[3].replace(/^0+(?=\d)/, ''), numero: geral[4].replace(/^0+(?=\d)/, ''), emissao: geral[5],
+      chave: geral[1], modelo: geral[2], serie: tirarZeros(geral[3]), numero: tirarZeros(geral[4]), emissao: geral[5],
       valor, cnpjEmitente: emitente ? soDigitos(emitente[1]) : '', documentoDestinatario: destinatario ? soDigitos(destinatario[1]) : '',
       situacao, cancelada: /CANCELAD/.test(situacao) || Boolean(cancelamento), canceladaEm: cancelamento ? cancelamento.data : '',
       cartas: eventos.filter(e => e.codigo === CODIGO_CARTA).map(e => ({ data: e.data, texto: textoDaCarta(e.detalhe) }))
@@ -75,7 +75,7 @@
     const situacao = ((/Situa[çc][ãa]o da NFS-e\s*(.+?)\s*(?:Tomador|$)/i.exec(t) || [])[1] || '').trim()
     const campos = require_chave().camposDaChave(chave)
     return {
-      chave, modelo: '', serie: '', numero: campos ? campos.numero : dps[1].replace(/^0+(?=\d)/, ''), numeroDps: dps[1].replace(/^0+(?=\d)/, ''), emissao: dps[3],
+      chave, modelo: '', serie: '', numero: campos ? campos.numero : tirarZeros(dps[1]), numeroDps: tirarZeros(dps[1]), emissao: dps[3],
       valor: valorDoPortal((/Valor do Servi[çc]o\s*R\$\s*([\d.,]+)/i.exec(t) || [])[1]), cnpjEmitente: emitente ? soDigitos(emitente[1]) : '',
       documentoDestinatario: tomador ? soDigitos(tomador[1]) : '', situacao, cancelada: /cancelad/i.test(situacao), canceladaEm: '', cartas: [], origem: 'nfse'
     }
@@ -105,13 +105,12 @@
     const lista = []
     const { centavos, valorDeCentavos } = valores()
     const s = sei || {}
-    const semZeros = n => String(n || '').replace(/^0+(?=\d)/, '')
     if (s.valor && portal.valor && centavos(s.valor) !== centavos(portal.valor)) lista.push({ campo: 'valor total', sei: 'R$ ' + valorDeCentavos(centavos(s.valor)), portal: 'R$ ' + valorDeCentavos(centavos(portal.valor)), grave: true })
     for (const [campo, doPortal] of [['CNPJ do emitente', portal.cnpjEmitente], ['CNPJ do destinatário', portal.documentoDestinatario]]) {
       if (s.cnpjs && s.cnpjs.length && doPortal && !s.cnpjs.includes(doPortal)) lista.push({ campo, sei: 'não consta na nota', portal: doPortal, grave: true })
     }
-    if (s.numero && semZeros(s.numero) !== portal.numero) lista.push({ campo: 'número', sei: semZeros(s.numero), portal: portal.numero, grave: false })
-    if (s.serie && semZeros(s.serie) !== portal.serie) lista.push({ campo: 'série', sei: semZeros(s.serie), portal: portal.serie, grave: false })
+    if (s.numero && tirarZeros(s.numero) !== portal.numero) lista.push({ campo: 'número', sei: tirarZeros(s.numero), portal: portal.numero, grave: false })
+    if (s.serie && tirarZeros(s.serie) !== portal.serie) lista.push({ campo: 'série', sei: tirarZeros(s.serie), portal: portal.serie, grave: false })
     if (s.emissao && s.emissao !== portal.emissao) lista.push({ campo: 'data de emissão', sei: formatarData(s.emissao), portal: formatarData(portal.emissao), grave: false })
     return lista
   }

@@ -139,7 +139,8 @@ test('T419 – CNPJ selecionado no ateste 3388446: reconhece Sicaf e Consulta co
     assert.deepEqual(janela.caixas.map(c => [c.texto, c.marcada]), [
       ['SICAF – já tem: Sicaf A A ROCHA LTDA (3400023)', false],
       ['Simples Nacional – já tem: Consulta Simples Nacional A A ROCHA LTDA (3400024)', false],
-      ['Consulta TCU (novo documento externo)', true]
+      ['Consulta TCU (novo documento externo)', true],
+      ['Folha de Encaminhamento', false]
     ], comConsola(r, janela.caixas))
     assert.ok(r.consola.some(l => /CNPJ selecionado: documento Ateste Fatura Materiais 3388446 · .* · empresa ARNOU ARAUJO ROCHA · .* · Sicaf: Sicaf A A ROCHA LTDA \(3400023\) · Consulta do Simples: Consulta Simples Nacional A A ROCHA LTDA \(3400024\)/.test(l)), comConsola(r, 'linha "CNPJ selecionado"'))
   } finally { await r.fechar() }

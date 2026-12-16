@@ -518,7 +518,8 @@
 
   // v0.15.0 (saiu de sicaf.js na v0.27.1 para servir também aos arquivos arrastados): inclui os itens com a
   // janela da extensão aberta: andamento, botão Parar, árvore recarregada e o resumo no fim.
-  async function incluirNaJanela (itens, aberta, nomeDoItem) {
+  // v0.55.4: abrirFolha = a pessoa marcou a Folha de Encaminhamento: com tudo incluído, a janela dela abre sozinha.
+  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false } = {}) {
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
@@ -546,11 +547,13 @@
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
     // Encaminhamento (a pessoa clica; nada é criado sozinho).
     const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
-    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens)) {
+    const irParaFolha = j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() }
+    if (!erro && abrirFolha && incluidos.length === itens.length && passoFolha) { irParaFolha(aberta); return }
+    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens, lida)) {
       aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
-        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() } }
+        { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: irParaFolha }
       ])
       return
     }

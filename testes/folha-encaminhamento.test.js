@@ -19,10 +19,14 @@ test('D3 numeroNaFolha: número longo vira ano-número; outras formas ficam como
   assert.equal(f.numeroNaFolha('2026000001800'), '2026-1800')
   assert.equal(f.numeroNaFolha('2026000000333'), '2026-333')
   assert.equal(f.numeroNaFolha('2026000001624'), '2026-1624')
-  assert.equal(f.numeroNaFolha('1238'), '1238')
+  assert.equal(f.numeroNaFolha('1238'), '1.238')
   assert.equal(f.numeroNaFolha('NOTA_1238'), 'NOTA_1238')
   assert.equal(f.numeroNaFolha('2026-1800'), '2026-1800')
   assert.equal(f.numeroNaFolha(''), '')
+  assert.equal(f.numeroNaFolha('7947426'), '7.947.426')
+  assert.equal(f.numeroNaFolha('12345'), '12.345')
+  assert.equal(f.numeroNaFolha('5830'), '5.830')
+  assert.equal(f.numeroNaFolha('999'), '999')
   assert.equal(f.numeroNaFolha('2026000000000'), '2026000000000')
 })
 
@@ -72,7 +76,7 @@ test('montarFolha: mesma empresa, mesmo empenho: nova linha, mantém o link do e
   assert.deepEqual(avisos, [])
   const folha = f.lerFolha(html)
   assert.equal(folha.linhas.length, 1)
-  assert.equal(folha.linhas[0].nota, '5831')
+  assert.equal(folha.linhas[0].nota, '5.831')
   assert.equal(folha.linhas[0].competencia, 'Novembro/2026')
   assert.equal(folha.linhas[0].executado, '01/12/2026')
   assert.equal(folha.linhas[0].empenho, '2026NE18')
@@ -133,8 +137,8 @@ test('numeroParaFolha: chave da NFS-e, nome na árvore ou número lido', () => {
   assert.equal(f.numeroParaFolha({ rotulo: 'Nota fiscal nº 2026-1238 Outubro/2026 (3406270)', numero: '1238' }), '2026-1238')
   assert.equal(f.numeroParaFolha({ rotulo: 'Anexo NF nº 2026 1238', numero: '1238' }), '2026-1238')
   assert.equal(f.numeroParaFolha({ rotulo: 'NFS-e 2026000000333 Empresa (3400000)', numero: '333' }), '2026-333')
-  assert.equal(f.numeroParaFolha({ rotulo: 'NOTA_1238 IFTO PALMAS (3400000)', numero: '1238' }), '1238')
-  assert.equal(f.numeroParaFolha({ rotulo: 'Fatura nº 28942859 (3400000)', numero: '28942859' }), '28942859')
+  assert.equal(f.numeroParaFolha({ rotulo: 'NOTA_1238 IFTO PALMAS (3400000)', numero: '1238' }), '1.238')
+  assert.equal(f.numeroParaFolha({ rotulo: 'Fatura nº 28942859 (3400000)', numero: '28942859' }), '28.942.859')
   assert.equal(f.numeroParaFolha({}), '')
 })
 
@@ -158,4 +162,23 @@ test('tarefa para o editor: criar, validade e conferência da cópia', { skip: s
   assert.equal(f.editorCombina({ ...tarefa, modelo: { nota: '1', competencia: 'X' } }, amostra), false)
   assert.equal(f.editorCombina({ ...tarefa, modelo: null }, amostra), true)
   assert.equal(f.editorCombina(tarefa, '<p>outro documento</p>'), false)
+})
+
+// v0.55.2: coluna "Número da Fatura" é a do número da nota (com o link do número SEI da nota).
+test('coluna "Número da Fatura" recebe o número da nota e o link SEI dela', () => {
+  const td = t => `<td><p><strong>${t}</strong></p></td>`
+  const modelo = `<table><tbody><tr>${['Empresa', 'Número da Fatura', 'Competência da Fatura', 'Ateste'].map(td).join('')}</tr></tbody></table>`
+  const r = f.montarFolha(modelo, { notas: [nota({ numero: '7947426', seiNota: { id: '3696227', numero: '3416531' } })], processoNovo: true })
+  assert.ok(r.html.includes('<strong>7.947.426</strong>'))
+  assert.ok(r.html.includes('id="lnkSei3696227"') && r.html.includes('>3416531</a>'))
+  assert.ok(!r.avisos.some(aviso => /não é preenchida/.test(aviso)))
+})
+
+test('montarFolha: vários empenhos marcados vão todos na coluna do empenho, cada um com o seu documento', { skip: semAmostra }, () => {
+  const varios = [{ numero: '2026NE185', sei: { id: '3800001', numero: '3500001' } }, { numero: '2026NE210', sei: { id: '3800002', numero: '3500002' } }]
+  const { html } = f.montarFolha(amostra, { notas: [nota({ empenho: '2026NE185 e 2026NE210', empenhosVarios: varios })], hoje: new Date(2026, 11, 3) })
+  assert.match(html, /2026NE185/)
+  assert.match(html, /lnkSei3800001"[^>]*>3500001</)
+  assert.match(html, /2026NE210/)
+  assert.match(html, /lnkSei3800002"[^>]*>3500002</)
 })

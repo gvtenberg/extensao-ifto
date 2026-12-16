@@ -220,7 +220,7 @@ test('T390 – Janela da Folha de Encaminhamento: nota (número, empresa em mai�
     const pag = await abrirFolha(r)
     const folha = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
     assert.ok(folha, comConsola(r, 'janela da Folha'))
-    assert.match(folha.itens[0], /^Nota 7600 – QUALIVIDROS – emitida em 26\/11\/2026 · .*Sicaf 3412490 · simples nacional 3412491/, folha.itens[0])
+    assert.match(folha.itens[0], /^Nota 7\.600 \(SEI 3400675\) – QUALIVIDROS – emitida em 26\/11\/2026 · .*Sicaf 3412490 · simples nacional 3412491/, folha.itens[0])
     assert.ok(folha.amarelos.some(a => /não encontrei o ateste/.test(a)), 'aviso amarelo do que falta: ' + folha.amarelos.join(' | '))
     assert.ok(r.consola.some(l => /Folha de Encaminhamento: dados lidos/.test(l)), comConsola(r, 'linha do console'))
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'criou algo no SEI')
