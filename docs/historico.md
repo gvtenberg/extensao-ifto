@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.55.3 (15/12/2026): Consulta Consolidada do TCU works again (through a TCU tab); empty documents found for any kind of external document; `npm test` blocks repeated functions; see `historico/v0.55.md`.
 - v0.55.2 (15/12/2026): Folha de Encaminhamento: cada nota tem caixa de marcar com o número SEI; nota com "Cancelamento" na árvore vem desmarcada; see `historico/v0.55.md`.
 - v0.55.1 (14/12/2026): fixes from a full code and security review; see `historico/v0.55.md`.
 - v0.55.0 (10/12/2026), spec `consulta-habilitacao-licitacao` stages 1 to 8: button and window "Consultar habilitação" (SICAF with 4 reports and Nível I, TCU, CGU by CNPJ and CPF, Portal da Transparência sanctions, Receita, Simples), saved in `Downloads/Habilitação/<empresa>` and optionally included in the process; same window on the Compras page; PDF builder with pdf-lib; "Sempre ligada" of the SICAF and its bar button removed. CNJ (stage 9) pending; see `historico/v0.55.md`.

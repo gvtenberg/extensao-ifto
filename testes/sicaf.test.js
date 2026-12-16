@@ -916,6 +916,38 @@ test('destinosNoProcesso: Sicaf vazio com nome vai para o vazio; com "novo" vai 
   assert.deepEqual(novo.simples, { vazio: '3412491' })
 })
 
+test('destinosNoProcesso: Consulta do TCU vazia com nome recebe o PDF do TCU; não ocupa a do Simples (v0.55.3)', () => {
+  const folha = { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true }
+  const tcu = { id: '2', rotulo: 'Consulta Consolidada TCU ASSO. DOS PROD. RURAIS DE AGRIC (3400002)', temArquivo: false, linkAlterar: 'a' }
+  const simples = { id: '3', rotulo: 'Consulta Simples Nacional ASSO. DOS PROD. RURAIS (3400003)', temArquivo: false, linkAlterar: 'b' }
+  const selecao = { cnpj: '06144922000159', nome: 'ASSO. DOS PROD. RURAIS DE AGRIC. FAMILIAR DO ENT. DE PALMAS', notas: [] }
+  assert.deepEqual(sicaf.destinosNoProcesso([folha, tcu], selecao, ['tcu']).tcu, { vazio: '3400002' })
+  assert.deepEqual(sicaf.destinosNoProcesso([folha, tcu], selecao, ['tcu'], { tcu: true }).tcu, { novo: true })
+  assert.deepEqual(sicaf.destinosNoProcesso([folha, simples], selecao, ['tcu']).tcu, { novo: true })
+  const ambos = sicaf.destinosNoProcesso([folha, simples, tcu], selecao, ['simples', 'tcu'])
+  assert.deepEqual([ambos.simples, ambos.tcu], [{ vazio: '3400003' }, { vazio: '3400002' }])
+})
+
+test('vazioDoItem: serve para qualquer tipo de documento, sem lista de tipos (v0.55.3)', () => {
+  const docs = [
+    { id: '0', rotulo: 'Consulta CNDT CORP TRAVEL (3400000)', linkAlterar: 'z' }, // antes da última Folha: não conta
+    { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true },
+    { id: '2', rotulo: 'Consulta CGU - CNPJ CORP TRAVEL VIAGENS (3400002)', linkAlterar: 'a' },
+    { id: '3', rotulo: 'Certidão Negativa Trabalhista OUTRA EMPRESA SA (3400003)', linkAlterar: 'b' },
+    { id: '4', rotulo: 'Certidão Negativa Trabalhista CORP TRAVEL (3400004)', linkAlterar: 'c' },
+    { id: '5', rotulo: 'Consulta CNDT CORP TRAVEL (3400005)', linkAlterar: 'd', temArquivo: true },
+    { id: '6', rotulo: 'Consulta CNDT CORP TRAVEL (3400006)' }, // de outra unidade: sem link de alterar
+    { id: '7', rotulo: 'Consulta Receita (3400007)', linkAlterar: 'e' }
+  ]
+  const empresas = ['CORP TRAVEL VIAGENS E TURISMO LTDA']
+  const achar = (tipo, especie, usados) => (sicaf.vazioDoItem(docs, { tipo, especies: [especie], empresas }, usados) || {}).sei || null
+  assert.equal(achar('Consulta', 'CGU - CNPJ'), '3400002')
+  assert.equal(achar('Certidão', 'Negativa Trabalhista'), '3400004')
+  assert.equal(achar('Certidão', 'Negativa Trabalhista', ['4']), null)
+  assert.equal(achar('Consulta', 'CNDT'), null)
+  assert.equal(achar('Consulta', 'Receita'), '3400007')
+})
+
 test('destinosNoProcesso: Sicaf vazio de outra empresa não é aproveitado (R2, documento novo sem caixa)', () => {
   const docs = [
     { id: '1', rotulo: 'Folha de Encaminhamento 1 (3400001)', feitoNoSei: true },

@@ -24,6 +24,11 @@
       criar: janela.criar,
       pedir: ExtensaoIFTO.recadoFundo.pedirOuNada,
       comProcesso: sei.processoAbertoNaPagina(document),
+      // v0.55.3: documento vazio do processo que recebe o arquivo (mesma função do SICAF, Simples e TCU).
+      vazioPara: (item, usados) => {
+        const lida = seiPedidos.arvoreAberta()
+        return lida && ExtensaoIFTO.sicaf.vazioDoItem(lida.documentos, item, usados)
+      },
       incluir: (itens, aberta) => seiPedidos.incluirNaJanela(itens, aberta, item => item.nomeArvore)
     })
   })

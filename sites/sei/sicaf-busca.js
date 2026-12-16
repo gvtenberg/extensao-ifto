@@ -212,6 +212,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         if (achado && achado.arquivo) {
           Object.assign(fornecedor, { temTcu: true, jaTemTcu: false, tcuBytes: regras.deBase64(achado.arquivo), tcuArquivo: achado.nomeDoArquivo, nomeNoTcu: achado.razaoSocial || '', tcuAvisos: achado.avisos || [] })
         } else {
+          if (achado && achado.detalhe) log.erro('TCU: resposta do site:', achado.detalhe)
           fornecedor.tcuErro = resposta && resposta.semPermissao
             ? 'A extensão não tem permissão para o site do TCU. Nas configurações, em "SICAF e Simples Nacional", clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU".'
             : (achado && achado.erro) || 'O site do TCU não respondeu.'

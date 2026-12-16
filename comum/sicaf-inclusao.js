@@ -151,7 +151,7 @@
         ? { tipo: 'Anexo', nomeArvore: nota.anexoSemPdf.semNumero && nota.numero ? nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo) : '', cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id, anexoDoProcesso: nota.anexoSemPdf }
         : { tipo: 'Anexo', nomeArvore: nomeDoAnexo(nota.numero, nota.fornecedor, nota.rotulo), cnpj: fornecedor.cnpj, nota: nota.numero, notaId: nota.id })
       // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): com o PDF do TCU (temTcu), entra com ele.
-      const tcuDe = () => ({ tipo: 'Consulta', tcu: true, nomeArvore: nomeDoTcu(fornecedor.nomeNoTcu || fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome), cnpj: fornecedor.cnpj, semPdf: !fornecedor.temTcu })
+      const tcuDe = () => ({ tipo: 'Consulta', tcu: true, especies: ['Consolidada TCU', 'Consolidada', 'TCU - CNPJ', 'TCU'], empresas: nomesDoFornecedor(fornecedor), nomeArvore: nomeDoTcu(fornecedor.nomeNoTcu || fornecedor.nomeNoSicaf || fornecedor.nomeNoSimples || fornecedor.nome), cnpj: fornecedor.cnpj, semPdf: !fornecedor.temTcu })
       if (!ordem) {
         if (sicaf && fornecedor.temPdf) itens.push({ tipo: 'Sicaf', nomeArvore: nomeSicaf, cnpj: fornecedor.cnpj })
         if (simples && fornecedor.temSimples) itens.push({ tipo: 'Consulta', nomeArvore: fornecedor.nomeConsulta || '', cnpj: fornecedor.cnpj })
@@ -207,9 +207,30 @@
   }
   // O Sicaf ou a Consulta sem PDF de um fornecedor: pelo CNPJ do vizinho (raiz, a Consulta vale para a
   // empresa toda) ou, sem ele, pelo nome. cnpjsDosVizinhos: { idDoVizinho: [CNPJs do PDF] }.
+  // v0.55.3: nomes da empresa já lidos (sites, ateste, notas), para comparar com a árvore.
+  const nomesDoFornecedor = fornecedor => [fornecedor.nomeNoTcu, fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
+  // v0.55.3 (pedido de 15/12/2026): documento externo vazio do processo, depois da última Folha, que serve para o item.
+  // Vale para qualquer documento que a extensão inclui. O item diz: tipo (o do SEI, "Consulta"), especies (como o nome
+  // começa na árvore: ['CGU - CNPJ']; a primeira que servir) e empresas (nomes possíveis). Vazio sem o nome da empresa
+  // também serve; com o de outra empresa, não. usados: ids já escolhidos. Devolve { id, sei, linkAlterar } ou null.
+  function vazioDoItem (documentos, { tipo, especies, empresas }, usados = []) {
+    const limpo = texto => normalizar(texto).replace(/[^A-Z0-9]+/g, ' ').trim()
+    const vazios = trechoPendente(documentos).filter(doc => !doc.temArquivo && !doc.feitoNoSei && doc.linkAlterar && !usados.includes(doc.id))
+    for (const especie of especies || []) {
+      const comeco = limpo(`${tipo} ${especie}`) + ' '
+      const doc = vazios.find(({ rotulo }) => {
+        const nome = limpo(String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')) + ' '
+        if (!nome.startsWith(comeco)) return false
+        const daEmpresa = nome.slice(comeco.length).trim()
+        return !daEmpresa || (empresas || []).some(empresa => nomesParecidos(empresa, daEmpresa))
+      })
+      if (doc) return { id: doc.id, sei: numeroSei(doc.rotulo), linkAlterar: doc.linkAlterar }
+    }
+    return null
+  }
   function doFornecedor (nomeados, tipo, fornecedor, cnpjsDosVizinhos = {}) {
     const raiz = raizDoCnpj(fornecedor.cnpj)
-    const nomes = [fornecedor.nomeNoSicaf, fornecedor.nomeNoSimples, fornecedor.nome, ...(fornecedor.notas || []).map(nota => nota.fornecedor)].filter(Boolean)
+    const nomes = nomesDoFornecedor(fornecedor)
     const doTipo = (nomeados || []).filter(achado => achado.tipo === tipo)
     return doTipo.find(achado => achado.vizinho && (cnpjsDosVizinhos[achado.vizinho.id] || []).some(cnpj => raizDoCnpj(cnpj) === raiz)) ||
       doTipo.find(achado => !(achado.vizinho && (cnpjsDosVizinhos[achado.vizinho.id] || []).length) && nomes.some(nome => nomesParecidos(nome, achado.nome))) || null
@@ -222,12 +243,15 @@
   // PDF e o nome oficial nesse mesmo documento (R5).
   function aproveitarEmBranco (itens, documentos) {
     const livres = trechoPendente(documentos).filter(doc => !doc.temArquivo && !doc.feitoNoSei && doc.linkAlterar && SEM_NOME.test(String(doc.rotulo || '').trim()))
+    const usados = []
     return itens.map(item => {
       // v0.53.0 (spec documentos-vazios-ic, R2): a pessoa mandou este PDF para um documento novo; o vazio fica como está.
       if (item.novo) return item
       if (item.anexoDoProcesso) return { ...item, emBranco: { id: item.anexoDoProcesso.id, sei: numeroSei(item.anexoDoProcesso.rotulo), linkAlterar: item.anexoDoProcesso.linkAlterar } }
       const nomeado = item.semPdfDoProcesso
       if (nomeado && !item.semPdf) return { ...item, emBranco: { id: nomeado.doc.id, sei: numeroSei(nomeado.doc.rotulo), linkAlterar: nomeado.doc.linkAlterar } }
+      const vazio = vazioDoItem(documentos, item, usados)
+      if (vazio) { usados.push(vazio.id); return { ...item, emBranco: vazio } }
       const posicao = livres.findIndex(doc => tipoNaArvore(doc.rotulo) === item.tipo.toLowerCase())
       if (posicao < 0) return item
       const [doc] = livres.splice(posicao, 1)
@@ -240,7 +264,7 @@
   function marcarNovos (itens, novos = {}) {
     const ic = novos.ic || {}
     return (itens || []).map(item => {
-      const novo = item.tipo === 'Sicaf' ? Boolean(novos.sicaf) : item.tipo === 'Consulta' && !item.tcu ? Boolean(novos.simples) : item.tipo === 'Anexo' ? Boolean(ic[item.notaId]) : false
+      const novo = item.tipo === 'Sicaf' ? Boolean(novos.sicaf) : item.tipo === 'Consulta' ? Boolean(item.tcu ? novos.tcu : novos.simples) : item.tipo === 'Anexo' ? Boolean(ic[item.notaId]) : false
       return novo ? { ...item, novo: true, semPdfDoProcesso: null } : item
     })
   }
@@ -425,7 +449,7 @@
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
-  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
+  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafInclusao: api })
 })(globalThis)

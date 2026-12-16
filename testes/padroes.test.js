@@ -34,6 +34,8 @@ const SO_AQUI = [
   // v0.55.0 (spec consulta-habilitacao-licitacao): PDF montado pela extensão (pdf-lib) e captura do PDF do SICAF têm um lugar só.
   { padrao: /PDFDocument\.(create|load)|PDFLib\./, onde: ['comum/pdf-relatorio.js'], use: 'pdfRelatorio.montarPdf (comum/pdf-relatorio.js)' },
   { padrao: /abrirRelatorio\$/, onde: ['sites/sicaf/relatorio.js'], use: 'sicafRelatorio.pegarPdf (sites/sicaf/relatorio.js)' },
+  // v0.55.3: espera simples. Exceções: scripts do mundo MAIN do editor e esperas que param junto com o fluxo.
+  { padrao: /(const|function) esperar\b/, onde: ['comum/ajudas.js', 'sites/sei/editor-preencher.js', 'sites/sei/editor-minuta.js', 'sites/contratos/ic-pagina.js', 'sites/compras/aviso.js'], use: 'ajudas.esperar (comum/ajudas.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
   { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }

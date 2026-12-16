@@ -1343,6 +1343,14 @@ E: A barra vira só o topo "IFTO – ×" quando a janela abre, e a janela cabe a
 F: Na CGOC, num processo com Sicaf e Consulta já incluídos depois da última Folha, salve o Instrumento de Cobrança e clique em "Pôr o PDF no Anexo".
 E: Terminada a inclusão, a janela mostra "Pronto." e o botão "Criar Folha de Encaminhamento". Sem Sicaf ou sem Consulta no processo, o botão não aparece.
 
+### T603 – Consulta do TCU no documento vazio (v0.55.3)
+F: Num processo com uma "Consulta Consolidada TCU" vazia depois da última Folha, selecione o CNPJ no ateste, clique em "Incluir documentos", marque só "Consulta TCU" e inclua.
+E: A caixa diz "(documento vazio ...)" com o número SEI dele. Uma aba do TCU abre em segundo plano e fecha sozinha. O PDF entra no documento vazio, sem criar outro. Com "Criar documento novo" marcado, entra num documento novo.
+
+### T604 – Consultar habilitação usa o documento vazio (v0.55.3)
+F: Num processo com uma "Consulta CGU - CNPJ <empresa>" vazia, faça "Consultar habilitação" da empresa com "Incluir no processo" marcado.
+E: Na lista final, o arquivo da CGU diz "(documento vazio ...)" e o PDF entra nele. Os arquivos sem documento vazio entram em documentos novos.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

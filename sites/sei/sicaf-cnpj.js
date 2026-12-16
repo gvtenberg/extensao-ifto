@@ -145,7 +145,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       }
       // v0.53.0 (spec documentos-vazios-ic, R2): "Criar documento novo" por documento (Sicaf, Simples, cada nota do Instrumento).
       // Desmarcado = o PDF vai para o documento vazio do processo; marcado = documento externo novo, o vazio fica como está.
-      const novos = { sicaf: false, simples: false, ic: {}, ...(contexto.novos || {}) }
+      const novos = { sicaf: false, simples: false, tcu: false, ic: {}, ...(contexto.novos || {}) }
       const temVazio = destino => Boolean(destino) && destino.vazio !== undefined
       const textoDoDestino = (destino, novo) => !destino ? '' : destino.vazio !== undefined && !novo ? ` (documento vazio ${destino.vazio})` : destino.novo || novo ? ' (novo documento externo)' : ''
       const rotuloDaCaixa = documento => {
@@ -166,7 +166,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         const atualizar = () => { texto.textContent = ' ' + regras.NOMES_DOCUMENTOS_CNPJ[documento] + rotuloDaCaixa(documento) }
         atualizar()
         const linhas = [criar('label', { className: 'escolha' }, [caixa, texto])]
-        if ((documento === 'sicaf' || documento === 'simples') && !jaTem[documento] && destinos && temVazio(destinos[documento])) {
+        if (documento !== 'ic' && !jaTem[documento] && destinos && temVazio(destinos[documento])) {
           linhas.push(caixaDoNovo(novos[documento], marcado => { novos[documento] = marcado; atualizar(); log('janela do CNPJ:', documento, marcado ? 'vai para um documento novo' : 'vai para o documento vazio ' + destinos[documento].vazio) }))
         }
         return linhas
@@ -240,7 +240,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
               const notas = lista.includes('ic') ? await notasEscolhidas() : []
               // D14: caixa "já tem" marcada de novo = inclui outra vez.
               const forcar = { sicaf: lista.includes('sicaf') && Boolean(jaTem.sicaf), simples: lista.includes('simples') && Boolean(jaTem.simples), tcu: lista.includes('tcu') && Boolean(jaTem.tcu) }
-              if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar, novos: { sicaf: lista.includes('sicaf') && novos.sicaf, simples: lista.includes('simples') && novos.simples, ic: novos.ic } })
+              if (notas && !j.cancelada) buscarCnpj(cnpj, j, oQueDos(lista), { ...contexto, documentos, notas, forcar, novos: { sicaf: lista.includes('sicaf') && novos.sicaf, simples: lista.includes('simples') && novos.simples, tcu: lista.includes('tcu') && novos.tcu, ic: novos.ic } })
             }
           }
         ]
@@ -267,7 +267,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       const grupo = { cnpj, nome: selecao.nome || '', notas: oQue.anexo ? regras.notasSemVazio(contexto.notas, novos) : [], precisaSicaf: oQue.sicaf, precisaSimples: oQue.simples }
       // Etapa 3 (D14): o que a pessoa marcou de novo mesmo com "já tem" é buscado e incluído outra vez.
       const forcar = contexto.forcar || {}
-      if (novos.sicaf || novos.simples || Object.values(novos.ic || {}).some(Boolean)) log('documentos novos escolhidos:', JSON.stringify(novos))
+      if (novos.sicaf || novos.simples || novos.tcu || Object.values(novos.ic || {}).some(Boolean)) log('documentos novos escolhidos:', JSON.stringify(novos))
       oQue = { ...oQue, novos, forcarSicaf: Boolean(forcar.sicaf), forcarSimples: Boolean(forcar.simples), forcarTcu: Boolean(forcar.tcu) }
       const lida = await arvoreDoTrecho()
       if (lida && ((oQue.sicaf && !forcar.sicaf) || (oQue.simples && !forcar.simples))) {
