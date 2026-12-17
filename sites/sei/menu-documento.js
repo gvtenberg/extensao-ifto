@@ -41,7 +41,9 @@
   async function acharDocumento (id) {
     let lida = ExtensaoIFTO.seiPedidos.arvoreAberta()
     if (!lida) return null
-    let documento = lida.documentos.find(doc => doc.id === id)
+    // v0.55.7: o menu também vale no documento cancelado.
+    const achar = () => [...lida.documentos, ...(lida.cancelados || [])].find(doc => doc.id === id)
+    let documento = achar()
     if (!documento) {
       // O documento clicado está numa pasta que a pessoa abriu na árvore: abre só essa pasta.
       let pasta = null
@@ -50,7 +52,7 @@
         pasta = div ? Number(div.id.replace('divPASTA', '')) || null : null
       } catch (erro) { pasta = null }
       lida = await arvoreCompleta(lida, pasta)
-      documento = lida.documentos.find(doc => doc.id === id)
+      documento = achar()
     }
     return documento ? { lida, documento } : null
   }

@@ -158,3 +158,12 @@ test('v0.46.0: documentosIncluidos dá os documentos da inclusão na ordem da á
   assert.deepEqual(documentosIncluidos([], ['5'], ['5']), [])
   assert.deepEqual(documentosIncluidos(undefined, undefined, undefined), [])
 })
+
+// v0.55.7: documento cancelado não tem arquivo, mas não é "documento vazio": fica fora de documentos.
+test('lerArvore separa o documento cancelado, para não receber arquivo', () => {
+  const texto = 'Nos[1] = new infraArvoreNo("DOCUMENTO","11","P","l",null,"Anexo Instrumento de Cobrança NF nº 477","Documento Cancelado: erro","svg/documento_cancelado.svg?25");\n' +
+    'Nos[2] = new infraArvoreNo("DOCUMENTO","12","P","l",null,"Nota","Nota","svg/documento_pdf.svg");\n'
+  const lida = lerArvore(texto)
+  assert.deepEqual(lida.documentos.map(doc => doc.id), ['12'])
+  assert.deepEqual(lida.cancelados.map(doc => doc.id), ['11'])
+})

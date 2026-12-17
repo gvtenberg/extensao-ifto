@@ -1042,3 +1042,10 @@ test('cancelamentoDaNota: acha o documento de cancelamento pelo número da nota'
   assert.equal(sicaf.cancelamentoDaNota(docs, { numero: '7947426', numeroIc: '7947426' }), null)
   assert.equal(sicaf.cancelamentoDaNota(docs, { numero: null }), null)
 })
+
+// v0.55.7: com a função ligada, o Instrumento de Cobrança aparece na janela mesmo sem estar marcado nas configurações.
+test('documentosOferecidos: com a função ligada a janela sempre tem o Instrumento de Cobrança', () => {
+  assert.deepEqual(sicaf.documentosOferecidos(['sicaf', 'tcu'], { instrumentoCobranca: true }), ['sicaf', 'tcu', 'ic'])
+  assert.deepEqual(sicaf.documentosOferecidos(['sicaf', 'ic'], { instrumentoCobranca: true }), ['sicaf', 'ic'])
+  assert.deepEqual(sicaf.documentosOferecidos(['sicaf', 'tcu'], { instrumentoCobranca: false }), ['sicaf', 'tcu'])
+})

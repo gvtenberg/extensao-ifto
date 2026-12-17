@@ -1358,6 +1358,10 @@ E: Terminada a inclusão, a janela da Folha abre sozinha com nota, empresa, data
 F: No editor, num parágrafo com um estilo diferente do "IFTO_Item_Nvl_1" (por exemplo, "IFTO_Item_Nvl_2"), aperte Enter cinco vezes seguidas e escreva algo na última linha.
 E: Todas as linhas em branco e a linha escrita ficam com o mesmo estilo da linha de cima. Não salve.
 
+### T613 – Instrumento de Cobrança cancelado: incluir o certo (v0.55.7)
+F: Num processo em que o Anexo do Instrumento de Cobrança foi cancelado, selecione o CNPJ da empresa no ateste, clique em "Incluir documentos" e marque "Instrumento de Cobrança".
+E: A caixa "Instrumento de Cobrança" aparece na lista (desmarcada, se não estiver marcada nas configurações) e a nota vai para um documento novo ou outro Anexo vazio, nunca para o cancelado.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

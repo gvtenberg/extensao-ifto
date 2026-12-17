@@ -140,7 +140,7 @@
       return
     }
     // v0.9.3: externos ficam de fora (ícone da árvore: só os feitos no SEI podem ser assinados).
-    const externos = lida.documentos.filter(doc => !doc.feitoNoSei).map(doc => regras.numeroDoRotulo(doc.rotulo))
+    const externos = [...lida.documentos.filter(doc => !doc.feitoNoSei), ...lida.cancelados].map(doc => regras.numeroDoRotulo(doc.rotulo))
     const novos = regras.expandirIntervalo(item, rotulos, lida.numero, externos)
     if (!novos.length) {
       aviso = `Nenhum documento de ${item.documento} a ${item.ate} neste processo. Se houver pastas fechadas na árvore, abra-as e clique em "Conferir de novo".`
