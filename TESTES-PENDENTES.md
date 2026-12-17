@@ -1325,7 +1325,7 @@ E: A lista não vem preenchida por ninguém (quem já tinha gravado continua com
 
 ### T598 – Rodapé das configurações (v0.55.1)
 F: Abra as configurações e passe por vários grupos do menu.
-E: A barra no rodapé mostra "Guntemberg Oliveira · CGOC IFTO Campus Palmas · v0.55.1 · 2026".
+E: A barra no rodapé mostra o nome do autor, "CGOC IFTO Campus Palmas", a versão (v0.55.1) e o ano 2026.
 
 ### T599 – Folha de Encaminhamento: escolher as notas (v0.55.2)
 F: Na CGOC, abra um processo com duas notas depois da última Folha, uma delas com "Anexo Cancelamento NF nº ..." na árvore, e clique em "Folha de Encaminhamento".
@@ -1354,6 +1354,9 @@ E: Na lista final, o arquivo da CGU diz "(documento vazio ...)" e o PDF entra ne
 ### T605 – Folha de Encaminhamento na janela do CNPJ (v0.55.4)
 F: Na CGOC, num processo com nota e ateste depois da última Folha, selecione o CNPJ no ateste e clique em "Incluir documentos". Marque "Consulta TCU" e "Folha de Encaminhamento" e inclua. Depois repita marcando só "Folha de Encaminhamento".
 E: Terminada a inclusão, a janela da Folha abre sozinha com nota, empresa, data de emissão, ateste, Sicaf, Consulta do TCU e empenho, cada documento com o número SEI. O que faltar aparece em amarelo. Na segunda vez, ela abre direto, sem incluir nada. A Folha só é criada depois do clique em "Criar Folha de Encaminhamento".
+### T612 – Várias linhas em branco mantêm o estilo (v0.55.6)
+F: No editor, num parágrafo com um estilo diferente do "IFTO_Item_Nvl_1" (por exemplo, "IFTO_Item_Nvl_2"), aperte Enter cinco vezes seguidas e escreva algo na última linha.
+E: Todas as linhas em branco e a linha escrita ficam com o mesmo estilo da linha de cima. Não salve.
 
 ## Testes que passaram
 
@@ -1725,3 +1728,25 @@ E: Aparece o botão "Consultar habilitação" ao lado da seleção; ao clicar, a
 ### T606 – IC de boleto: número completo e PDF levado ao SEI (v0.55.5)
 F: Num processo de contrato com ateste e "Boleto nº 109/69057787-1 - Dez/2026" na árvore, selecione o CNPJ no ateste e inclua o Instrumento de Cobrança. Salve o cadastro no Contratos.gov.br.
 E: A janela lista a nota "109/69057787-1" sem pedir o número SEI. O cadastro abre com tipo "Boleto Bancário", o número "109/69057787-1" e o valor do boleto. Depois de salvar, o PDF do Instrumento de Cobrança vai para o SEI.
+
+## Ordem dos arquivos arrastados (v0.55.6)
+
+### T607 – Mudar a ordem dos arquivos arrastados (v0.55.6)
+F: Arraste 2 notas fiscais e 2 RANFS para a árvore de um processo. Na janela, use ▲ e ▼ para deixar nota, RANFS, nota, RANFS e clique em "Incluir".
+E: Os documentos entram na árvore na mesma ordem da janela.
+
+### T609 – Opção de debug (v0.55.6)
+F: Abra um processo com o console aberto (F12). Depois marque "Ativar o debug" em Configurações › Avançado e recarregue o processo (F5).
+E: Com a opção desligada (como vem) não aparece nenhuma linha "Extensão IFTO:". Ligada, as linhas aparecem.
+
+### T608 – Arquivo com travessão no nome (v0.55.6)
+F: Arraste para a árvore um PDF com travessão (–) no nome, como "RANFS 11.2026 - IFTO – Palmas 03.pdf", e clique em "Incluir".
+E: O documento é salvo, com o travessão certo no Nome na Árvore. Se o SEI recusar, ligue o debug em Configurações › Avançado, repita com o console aberto (F12) e mande a linha "o SEI não salvou".
+
+### T610 – Nota já enviada e campo do empenho na janela do CNPJ (v0.55.6)
+F: Num processo com um ateste que cita também uma nota já enviada numa Folha de Encaminhamento, selecione o CNPJ no ateste.
+E: A nota já enviada aparece desmarcada, com "já enviada na Folha de Encaminhamento". Sem o empenho no processo, há um só campo, "Nº SEI do Empenho da NF", com o número da nota nova.
+
+### T611 – Nota de empenho de outro processo na Folha de Encaminhamento (Crítico) (v0.55.6)
+F: Na janela da Folha de Encaminhamento, no campo do empenho, cole o link de uma nota de empenho de outro processo (no SEI, copie o número como link: "#{…|…}#"), clique em "Usar", em "Usar mesmo assim" e em "Criar Folha de Encaminhamento". Repita digitando só o número SEI.
+E: A janela avisa "de outro processo, não conferido". Com o link colado, a coluna do empenho fica com o número SEI em link azul que abre o documento. Só com o número, fica em texto comum.

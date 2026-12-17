@@ -1010,6 +1010,27 @@ test('textoDaNotaNoCnpj: vazio ou documento novo com o nome (R3)', () => {
   assert.equal(sicaf.textoDaNotaNoCnpj(nota, undefined, false, false), 'Nota 798')
 })
 
+// v0.55.6 (processo 23236.000808/2025-95): o ateste novo citava também a nota que já tinha ido na Folha.
+test('notasDaSelecao: nota antes de uma Folha de Encaminhamento = já enviada', () => {
+  const docs = [
+    { id: '1', rotulo: 'Fatura nº 2126 - 01-15/11/2026 (3388605)', link: 'a' },
+    { id: '2', rotulo: 'Folha de Encaminhamento 290 (3400150)' },
+    { id: '3', rotulo: 'Fatura nº 2150 - 01-15/12/2026 (3426568)', link: 'b' },
+    { id: '4', rotulo: 'Ateste Fatura Serviços 3426736' }
+  ]
+  const itens = [{ cnpj: '05929934000126', empresa: 'CORP TRAVEL', notas: ['2150', '2126'], seis: [] }]
+  const { notas } = sicaf.notasDaSelecao(docs, docs[3], '05929934000126', itens)
+  assert.deepEqual(notas.map(nota => [nota.numeroIc, nota.enviadaNaFolha]), [['2150', ''], ['2126', 'Folha de Encaminhamento 290']])
+  assert.equal(sicaf.textoDaNotaNoCnpj(notas[1], undefined, false), 'Nota 2126 – já enviada na Folha de Encaminhamento 290')
+})
+
+// v0.55.6 (ateste 3388648): empenho na forma longa do SIAFI, com a UG na frente ("1583362026NE000020").
+test('lerAteste: empenho com a UG (e a gestão) na frente do ano', () => {
+  const [item] = sicaf.lerAteste('Empresa: ALFA\nNúmero da FATURA: 2094\nEmpenho nº 1583362026NE000020\nNúmero da FATURA: 2126\nEmpenho nº 158336264062026NE000120')
+  assert.deepEqual(item.empenhos, ['2026NE20', '2026NE120'])
+  assert.deepEqual(item.empenhoDasNotas, ['2026NE20', '2026NE120'])
+})
+
 // v0.55.2 (Folha de Encaminhamento, processo 23236.021488/2026-98): nota com "Anexo Cancelamento NF nº ..." na árvore.
 test('cancelamentoDaNota: acha o documento de cancelamento pelo número da nota', () => {
   const docs = [

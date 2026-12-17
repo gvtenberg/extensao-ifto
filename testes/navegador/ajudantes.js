@@ -97,7 +97,7 @@ async function abrirNavegador () {
   for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(resolve => setTimeout(resolve, 100))
   await new Promise(resolve => setTimeout(resolve, 300))
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
-  await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
+  await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, debug: true, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
   r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
@@ -384,7 +384,7 @@ const esperarJanela = async (pagina, quer, vezes = 40) => {
 // Age na última janela: clicar (botão que começa com o texto), ou no cartão n: escolher o tipo / Enter no Nome na Árvore.
 const naJanela = (pagina, acao) => pagina.evaluate(({ clicar, cartao, tipo, enter }) => {
   const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
-  if (clicar) return [...raiz.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(clicar)).click()
+  if (clicar) return [...(cartao === undefined ? raiz : raiz.querySelectorAll('.cartao')[cartao]).querySelectorAll('button')].find(b => b.textContent.trim().startsWith(clicar)).click()
   const c = raiz.querySelectorAll('.cartao')[cartao]
   if (tipo) { const l = c.querySelector('select'); l.value = tipo; l.dispatchEvent(new Event('change')) }
   if (enter) c.querySelector('input[type="text"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))

@@ -6,7 +6,7 @@ Detail of `AGENTS.md`, "Version and git" (moved here on 03/12/2026 to keep `AGEN
 
 ## Version number
 
-- Not the owner (`git config user.name` is not `gvtenberg`, e.g. in a fork): read `CONTRIBUTING.md` first.
+- Not the owner (e.g. working in a fork): read `CONTRIBUTING.md` first.
 - **Version number (same rule for everyone: owner and colleagues), format `0.MIDDLE.LAST`:**
   - The next number after the last one in **master's** `docs/historico.md`; never skip, never reuse. Only `manifest.json` holds it, plus one or two lines in `docs/historico.md` with the date (dd/mm/yyyy).
   - **Middle +1** (last back to 0) only at the **first stage of a new improvement** (a new spec, or an old spec resumed with new features: one middle number per spec, 18/11/2026). Its other stages, fixes and small changes: **last +1**. Example: master at 0.21.1 → new improvement 0.22.0 → its stage 2 0.22.1 → a fix 0.22.2.
@@ -31,7 +31,7 @@ Detail of `AGENTS.md`, "Version and git" (moved here on 03/12/2026 to keep `AGEN
 
 ## Rules that were in AGENTS.md (full text, moved 07/12/2026)
 
-- Not the owner (`git config user.name` is not `gvtenberg`): read `CONTRIBUTING.md` first.
+- Not the owner (a fork): read `CONTRIBUTING.md` first.
 - Version `0.MIDDLE.LAST`, only in `manifest.json` plus a line in `docs/historico.md`: greater than **master's**, usually the next one (skipping numbers is allowed since 04/12/2026; the pull request check only refuses a version not greater than master's) (`git fetch origin` + `git show origin/master:manifest.json` before the first commit of a round; a merged number is never reused). Middle +1 at the first stage of a new improvement, otherwise last +1. Docs, `.github/`, `testes/`, `package*.json` get no version.
 - **Never commit on or push to `master`.** **No push and no pull request unless the user asks** (03/12/2026, user; wins over `programacao.md` and the commands), after testing locally with `npm run rodar-sei`. Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
 - One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits: fixes to an unpushed commit go into it (`--amend`). Format "vX.Y.Z: type: short summary"; nothing from `ferramentas-de-teste/`, keys or `.xpi`.

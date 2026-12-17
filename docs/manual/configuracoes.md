@@ -55,3 +55,5 @@ Cada função abaixo tem três opções: **Automática** (liga só na unidade in
 **Avançado**
 
 - **Mostrar botão Copiar diagnóstico** (desligada de início): a janela do ícone da extensão ganha "Copiar diagnóstico" (copia o que a extensão fez por último, com a versão e o navegador, para enviar a quem cuida dela) e "Apagar diagnóstico".
+
+- **Avançado › Ativar o debug** (desligado de início): a extensão escreve no console do navegador (F12) o que está fazendo, para achar a causa de um problema.

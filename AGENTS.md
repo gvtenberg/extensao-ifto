@@ -31,7 +31,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Economical reading
 
-- First command of each session, only on the owner's computers (`git config user.name` is `gvtenberg`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
+- First command of each session, only on the owner's computers (the ones that have the folder `~/regras-claude`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
 - Do not read `docs/` or `TESTES-PENDENTES.md` at the start; read only the needed part, once. Files with several sections: "**Sections**" index on line 3 (read 5 lines, then search the title). `TESTES-PENDENTES.md`: search `### T12`; `docs/historico.md`: the version; to resume work: "Status" in `docs/melhorias-futuras.md`.
 - **Saved pages and PDFs (`ferramentas-de-teste/`): ALWAYS read with `node scripts/ler-arquivo.js`** (03/12/2026): modes `texto` (plain term, no `|`), `arvore`, `tabela`, `campos`, `procurar`, `pdf-info`. Read a file directly only if the script fails, and then fix the script. Detail: `docs/comandos.md`.
 - Where things are: `docs/README.md`; `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`.
@@ -63,6 +63,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Version and git
 
 - Not the owner: read `CONTRIBUTING.md` first. Version `0.MIDDLE.LAST` only in `manifest.json` plus a line in `docs/historico.md`, greater than **master's** (`git fetch origin` + `git show origin/master:manifest.json` before the first commit); docs, `.github/`, `testes/`, `package*.json` get no version.
+- **Publishing = one command** (15/12/2026): on "publicar tudo", run `npm run publicar-tudo` (`docs/comandos.md`): joins the `docs/*` branches, tests, pushes and opens ONE pull request. Only that branch goes to GitHub; work branches stay local.
 - **Never commit on or push to `master`. No push and no pull request unless the user asks** (03/12/2026). Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
 - One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits ("vX.Y.Z: type: summary", X.Y.Z = `manifest.json` at that commit, never the branch name; `npm run conferir-commits`); nothing from `ferramentas-de-teste/`, keys or `.xpi`. Detail: `docs/versao-e-git.md`.
 
@@ -80,6 +81,6 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Conventions
 
 - Plain JavaScript, no build step, Manifest V3. Pure rules in `comum/`; page code in `sites/<site>/`. Short Portuguese comments on **why**, with the version for new rules (`// v0.2.0: ...`).
-- **Console messages, ALWAYS** (03/12/2026): every feature writes `Extensão IFTO: …` lines (step, data used without passwords or personal data, the site's answer) and, above all, why it failed. Never guess a cause without them.
+- **Console messages, ALWAYS** (03/12/2026): every feature writes `Extensão IFTO: …` lines (step, data used without passwords or personal data, the site's answer) and, above all, why it failed. Never guess a cause without them. The console shows them only with the setting "debug" on (v0.55.6): ask for it before asking for a console.
 - Extension texts in plain, **correct** Portuguese ("Não encontrei", never "Não achei"; no technical terms): `docs/padrao-visual.md`. Values like the system ("R$ 1.234,56"); budget types never added together.
 - Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo", process assignment in the director's list, the "Título vertical" button, "Duplicar documento" (the menu choice is the confirmation) and Ordens Bancárias with "incluir sem pedir confirmação" turned on. Detail: `docs/convencoes.md`.

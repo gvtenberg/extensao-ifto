@@ -20,6 +20,7 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  { padrao: /NE\\s\*0\*\(\\d\+\)\\b/, onde: ['comum/sicaf-ateste.js'], use: 'empenhosDoTexto (comum/sicaf-ateste.js)' },
   { padrao: /lerNotaEmpenho\(/, onde: ['comum/nota-empenho.js', 'sites/sei/nota-empenho-arvore.js'], use: 'notaEmpenhoArvore.procurar (sites/sei/nota-empenho-arvore.js) ou notaEmpenho.lerNotaEmpenho (comum/nota-empenho.js)' },
   { padrao: /runtime\.sendMessage\(/, onde: ['comum/recado-fundo.js', 'comum/registro.js', 'fundo/ocr-chrome.js'] /* v0.54.5: fundo -> página escondida do OCR (não é página -> fundo) */, use: 'ExtensaoIFTO.recadoFundo.pedir, pedirOuNada ou avisar (comum/recado-fundo.js)' },
   { padrao: /\.scrollLeft\s*=[^=]/, onde: ['sites/sei/sei-pedidos.js'], use: 'seiPedidos.manterRolagemLateral (sites/sei/sei-pedidos.js)' },
@@ -43,6 +44,7 @@ const SO_AQUI = [
   { padrao: /matchAll\(\/<p\\b\(/, onde: ['comum/ajudas.js'], use: 'ajudas.paragrafosDoHtml (comum/ajudas.js)' },
   { padrao: /includes\(MARCA\)/, onde: ['comum/ajudas.js'], use: 'ajudas.temMarca (comum/ajudas.js)' },
   { padrao: /Object\.assign\(document\.createElement\((tag|etiqueta)\)/, onde: ['comum/ajudas.js'], use: 'ajudas.criarElemento (comum/ajudas.js)' },
+  { padrao: /(const|function) moverNaLista\b/, onde: ['comum/ajudas.js'], use: 'ajudas.moverNaLista (comum/ajudas.js)' },
   { padrao: /getOwnPropertyDescriptor\(HTMLInputElement/, onde: ['comum/ajudas.js'], use: 'ajudas.escreverNoCampo (comum/ajudas.js)' },
   { padrao: /recadoFalhou\) throw/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.pedirOuErro (comum/recado-fundo.js)' },
   { padrao: /tipo: 'habilitacaoPaginaPronta'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.entregarPagina (comum/recado-fundo.js)' },

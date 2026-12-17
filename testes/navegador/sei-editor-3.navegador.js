@@ -289,6 +289,28 @@ test('T318 – Enter duas vezes: as duas linhas novas mantêm o estilo, também 
   } finally { await r.fechar() }
 })
 
+test('T612 – várias linhas em branco seguidas mantêm o estilo da linha de cima (não voltam ao padrão da seção)', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await editorPronto(r, DESPACHO)
+    const estilos = await pagina.evaluate(() => {
+      const editor = window.infraEditor.editor
+      const raiz = editor.model.document.getRoot('txaEditor_839')
+      // Parágrafo num estilo que não é o padrão da seção.
+      let p
+      editor.model.change(w => {
+        p = w.createElement('paragraph', { estilo: 'IFTO_Item_Nvl_2' })
+        w.insertText('Texto', p)
+        w.insert(p, raiz, 'end')
+        w.setSelection(w.createPositionAt(p, 'end'))
+      })
+      for (let i = 0; i < 4; i++) editor.execute('enter')
+      return [...raiz.getChildren()].slice(-5).map(b => b.getAttribute('estilo'))
+    })
+    assert.deepEqual(estilos, Array(5).fill('IFTO_Item_Nvl_2'), comConsola(r, estilos))
+  } finally { await r.fechar() }
+})
+
 test('T319 – lista de estilos abre rolada até o estilo em uso, com ele marcado', { skip: faltam(MINUTA_EDITAL) }, async () => {
   const r = await abrirNavegador()
   try {

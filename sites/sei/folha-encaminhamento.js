@@ -211,6 +211,8 @@
     nota.empresa = pdfEmpresa ? pdf.empresa : ateste.empresa
     nota.empenho = pdfNumero ? pdf.numero : ateste.empenho
     nota.empenhoSei = pdfNumero ? refSei(pdf.doc) : ateste.empenhoSei
+    // v0.55.6: empenho de outro processo, digitado pela pessoa: vai para a coluna como ela informou.
+    nota.empenhoDigitado = (nota.empenhoPdf && nota.empenhoPdf.foraDoProcesso) || null
     // v0.55.2: vários empenhos marcados na janela: a coluna do empenho leva todos, cada um com o seu documento.
     nota.empenhosVarios = pdfNumero && pdf.partes ? pdf.partes.map(parte => ({ numero: parte.numero, sei: refSei(parte.doc) })) : null
   }
@@ -245,7 +247,7 @@
     }
     desenhar()
     const depoisDoBloco = () => { conferirComPdf(nota); desenhar(); aoMudar() }
-    if (nota.empenhoPdf) raiz.append(criar('p', { className: 'apoio', textContent: prefixo.trim() }), procurador.bloco(nota.empenhoPdf, depoisDoBloco))
+    if (nota.empenhoPdf) raiz.append(procurador.bloco(nota.empenhoPdf, depoisDoBloco))
     raiz.append(escolhas)
     return raiz
   }
@@ -270,7 +272,7 @@
         const caixa = criar('input', { type: 'checkbox', checked: nota.marcada })
         caixa.addEventListener('change', () => { nota.marcada = caixa.checked; log('nota', nota.numero || '?', nota.marcada ? '- marcada pela pessoa' : '- desmarcada pela pessoa'); desenhar() })
         const motivo = nota.cancelamento ? ` · cancelada (documento ${emTexto(nota.cancelamento)})` : ''
-        return criar('li', {}, [criar('label', { className: 'escolha' }, [caixa, ` Nota ${regras.numeroNaFolha(nota.numero) || '?'} (SEI ${emTexto(nota.seiNota)}) – ${nota.empresa || 'empresa não lida'} – emitida em ${nota.emissao || '?'} · ateste ${emTexto(nota.ateste)} · Sicaf ${emTexto(nota.sicaf)} · ${regras.cabecalhoDaConsulta(nota.tipoConsulta || tipoConsulta).toLowerCase()} ${emTexto(nota.consulta)} · empenho ${nota.empenho ? regras.empenhoCurto(nota.empenho) : 'não encontrei'}${motivo}`])])
+        return criar('li', {}, [criar('label', { className: 'escolha' }, [caixa, ` Nota ${regras.numeroNaFolha(nota.numero) || '?'} (SEI ${emTexto(nota.seiNota)}) – ${nota.empresa || 'empresa não lida'} – emitida em ${nota.emissao || '?'} · ateste ${emTexto(nota.ateste)} · Sicaf ${emTexto(nota.sicaf)} · ${regras.cabecalhoDaConsulta(nota.tipoConsulta || tipoConsulta).toLowerCase()} ${emTexto(nota.consulta)} · empenho ${nota.empenhoDigitado ? nota.empenhoDigitado.numero + ' (outro processo)' : nota.empenho ? regras.empenhoCurto(nota.empenho) : 'não encontrei'}${motivo}`])])
       }))
       for (const [nota, bloco] of blocos) bloco.hidden = !nota.marcada
       const avisos = marcadas.flatMap(nota => nota.avisos)

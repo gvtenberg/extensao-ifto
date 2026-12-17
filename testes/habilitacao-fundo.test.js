@@ -10,7 +10,7 @@ const raiz = path.join(__dirname, '..')
 const manifest = JSON.parse(fs.readFileSync(path.join(raiz, 'manifest.json'), 'utf8'))
 
 function carregar () {
-  const memoria = {}
+  const memoria = { configuracoes: { debug: true } } // v0.55.6: sem o debug o console fica calado
   const feito = { abas: [], fechadas: [], recados: [], downloads: [], linhas: [] }
   let proximaAba = 100
   const nada = { addListener () {} }

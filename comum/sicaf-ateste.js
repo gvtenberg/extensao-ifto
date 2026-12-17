@@ -37,7 +37,7 @@
         })
         for (const numero of semSei.matchAll(/\d[\d.]*/g)) atual.notas.push(ajudas.semZeros(numero[0]))
       } else if (/EMPENHO/.test(n)) {
-        const daLinha = [...n.matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(empenho => `${empenho[1]}NE${empenho[2]}`)
+        const daLinha = empenhosDoTexto(n)
         atual.empenhos.push(...daLinha)
         // v0.43.0 (usuário, 03/12/2026, ateste 3388446: nota 2195 = 2026NE167, nota 2190 = 2026NE171): o empenho escrito
         // depois de uma nota é o dela (todas as notas ainda sem empenho recebem o primeiro desta linha).
@@ -176,8 +176,9 @@
     return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + centavo
   }
   // Empenhos "2026NE174", "2026 NE 000174" → "2026NE174".
+  // v0.55.6: aceita a forma longa do SIAFI, com a UG (e a gestão) na frente: "1583362026NE000020".
   function empenhosDoTexto (texto) {
-    return [...normalizar(texto).matchAll(/\b(\d{4})\s*NE\s*0*(\d+)\b/g)].map(achado => `${achado[1]}NE${achado[2]}`)
+    return [...normalizar(texto).matchAll(/\b(?:\d{6}(?:\d{5})?)?(\d{4})\s*NE\s*0*(\d+)\b/g)].map(achado => `${achado[1]}NE${achado[2]}`)
   }
   // Nome do ateste no texto da nota: as palavras principais (abreviações aceitas).
   function nomeNoTexto (nome, texto) {

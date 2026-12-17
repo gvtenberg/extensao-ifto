@@ -1279,6 +1279,10 @@
 "etapa": 4,
 "arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
 },
+"T612": {
+"etapa": 4,
+"arquivos": ["paginas-sei/Despacho-3392797-editor.html"]
+},
 "T318": {
 "etapa": 4,
 "arquivos": ["paginas-sei/Despacho-3392797-editor.html","paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm"]
@@ -2146,6 +2150,9 @@
 },
 "T605": {
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+},
+"T607": {
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/SEI-registrar-documento-externo.html"]
 }
 }
 }

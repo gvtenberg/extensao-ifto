@@ -38,6 +38,8 @@
 
   // 2) Enter numa linha em branco: a linha nova perdia o estilo e a formatação. Ela recebe os da linha em
   // branco (que guarda a formatação de onde veio). Itens de lista ficam como o editor faz.
+  // v0.55.6: a partir da segunda linha em branco o próprio SEI troca o estilo pelo padrão da seção
+  // ("IFTO_Item_Nvl_1"); por isso o estilo da linha em branco é posto por cima do que a linha nova tiver.
   function linhaEmBranco (editor) {
     const model = editor.model
     const comando = editor.commands.get('enter')
@@ -58,7 +60,7 @@
       model.change(escritor => {
         if (novo.name !== guardado.nome && model.schema.checkChild(escritor.createPositionBefore(novo), guardado.nome)) escritor.rename(novo, guardado.nome)
         for (const [chave, valor] of guardado.atributos) {
-          if (novo.hasAttribute(chave) || /^list/.test(chave)) continue
+          if (novo.getAttribute(chave) === valor || /^list/.test(chave)) continue
           if (chave.startsWith('selection:') || model.schema.checkAttribute(novo, chave)) escritor.setAttribute(chave, valor, novo)
         }
         for (const [chave, valor] of guardado.texto) if (!model.document.selection.hasAttribute(chave)) escritor.setSelectionAttribute(chave, valor)

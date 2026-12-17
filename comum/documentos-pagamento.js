@@ -36,10 +36,14 @@
 
   // v0.9.0: envio direto ao SEI (decisão D8). O SEI é ISO-8859-1: o corpo do formulário vai codificado
   // como o navegador faria (letra fora do latim-1 vira &#código;).
+  // v0.55.6: a página do SEI é lida como windows-1252; estas letras são os bytes 80 a 9F dela (o espaço marca os
+  // bytes sem letra). Sem isto, o nome de arquivo com travessão voltava diferente e o SEI não salvava.
+  const BYTES_80_A_9F = '€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ'
   function codificarLatin1 (texto) {
     let saida = ''
     for (const letra of String(texto == null ? '' : texto)) {
-      const codigo = letra.codePointAt(0)
+      const byte = letra === ' ' ? -1 : BYTES_80_A_9F.indexOf(letra)
+      const codigo = byte < 0 ? letra.codePointAt(0) : 0x80 + byte
       if (/[A-Za-z0-9*\-._]/.test(letra)) saida += letra
       else if (letra === ' ') saida += '+'
       else if (codigo < 256) saida += '%' + codigo.toString(16).toUpperCase().padStart(2, '0')
@@ -66,8 +70,8 @@
 
   // v0.36.4: o SEI também avisa por janela (alert) na página devolvida. As mensagens fixas do formulário
   // (checagens do Salvar) já estão na página antes do envio; a nova é o motivo de não ter salvo.
-  const textosDeAlerta = html => [...(html || '').matchAll(/alert\(\s*'((?:[^'\\]|\\.)*)'\s*\)/g)]
-    .map(achado => achado[1].replace(/\\n/g, ' ').replace(/\\(.)/g, '$1').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const textosDeAlerta = html => [...(html || '').matchAll(/alert\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1\s*\)/g)]
+    .map(achado => achado[2].replace(/\\n/g, ' ').replace(/\\(.)/g, '$1').replace(/\s+/g, ' ').trim()).filter(Boolean)
   function alertaNovo (htmlDepois, htmlAntes) {
     const antes = new Set(textosDeAlerta(htmlAntes))
     return textosDeAlerta(htmlDepois).find(texto => !antes.has(texto)) || ''
