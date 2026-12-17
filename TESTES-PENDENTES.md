@@ -1325,7 +1325,7 @@ E: A lista não vem preenchida por ninguém (quem já tinha gravado continua com
 
 ### T598 – Rodapé das configurações (v0.55.1)
 F: Abra as configurações e passe por vários grupos do menu.
-E: A barra no rodapé mostra "Guntemberg Oliveira · CGOC IFTO Campus Palmas · v0.55.1 · 2026".
+E: A barra no rodapé mostra o nome do autor, "CGOC IFTO Campus Palmas", a versão (v0.55.1) e o ano 2026.
 
 ### T599 – Folha de Encaminhamento: escolher as notas (v0.55.2)
 F: Na CGOC, abra um processo com duas notas depois da última Folha, uma delas com "Anexo Cancelamento NF nº ..." na árvore, e clique em "Folha de Encaminhamento".
