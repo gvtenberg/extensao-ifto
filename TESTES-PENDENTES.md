@@ -1362,6 +1362,10 @@ E: Todas as linhas em branco e a linha escrita ficam com o mesmo estilo da linha
 F: Num processo em que o Anexo do Instrumento de Cobrança foi cancelado, selecione o CNPJ da empresa no ateste, clique em "Incluir documentos" e marque "Instrumento de Cobrança".
 E: A caixa "Instrumento de Cobrança" aparece na lista (desmarcada, se não estiver marcada nas configurações) e a nota vai para um documento novo ou outro Anexo vazio, nunca para o cancelado.
 
+### T614 – Empenho sem saldo no cadastro do Instrumento de Cobrança (v0.55.7)
+F: Abra o cadastro do Instrumento de Cobrança de uma nota da Pontual pela extensão. Não precisa salvar.
+E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o primeiro escolhido estiver com saldo 0,00, o quadro avisa em amarelo que trocou.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)

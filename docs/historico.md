@@ -4,7 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
-- v0.55.7 (17/12/2026): cancelled documents are no longer treated as empty ones; "Instrumento de Cobrança" is always listed (unchecked if not chosen in the settings) in the CNPJ window when the function is on; see `historico/v0.55.md`.
+- v0.55.7 (17/12/2026): cancelled documents are no longer treated as empty ones; "Instrumento de Cobrança" is always listed (unchecked if not chosen in the settings) in the CNPJ window when the function is on; an empenho with 0,00 balance is replaced by the only other one that covers the invoice; see `historico/v0.55.md`.
 - v0.55.6 (16/12/2026): ▲ ▼ to change the order of dragged files; console shows what the SEI answers when it does not save a document; option "debug" (off by default) for the console lines; a note already sent in a Folha de Encaminhamento starts unchecked in the CNPJ window and the empenho field says which note it is; several blank lines in a row in the editor keep the style of the line above; see `historico/v0.55.md`.
 - v0.55.5 (15/12/2026): boleto bancário (CIEE) reconhecido como documento fiscal no Instrumento de Cobrança, com o número completo (109/69057787-1); see `historico/v0.55.md`.
 - v0.55.4 (15/12/2026): box "Folha de Encaminhamento" in the window "Incluir documentos do CNPJ"; same-code functions merged; see `historico/v0.55.md`.

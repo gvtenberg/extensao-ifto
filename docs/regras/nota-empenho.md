@@ -33,3 +33,8 @@ Real cases: ateste 3388446 (empenhos swapped between notes 2195 and 2190), proce
 - No saved PDF of a **service** empenho nor of two versions of the same empenho exists: D8 (service) and D5 (latest version) are tested with synthetic text; the two-empenhos choice (D3b) has no browser test (needs two PDFs).
 - A glued ateste number like "1583362026NE000020" (UG + number, no space) is not recognized as an empenho (existing limit of `empenhosDoTexto`).
 - Items of the empenho × items of the invoice: future (`ideias.md`).
+
+## Balance and ties (v0.55.7)
+
+- Numbers taken from the tree names (neither invoice nor ateste cites one): newest first, so a tie picks the latest empenho, not the exhausted first one of the year.
+- On Contratos.gov.br the balance appears only after the subelemento is chosen; the extension waits for it. Balance **0,00** (only then): it looks at the other campus empenhos of the same year; exactly one covering the invoice replaces it, with a yellow warning; none or several: keeps the documents' one and warns. Balance above zero but below the invoice: warning only (D32).

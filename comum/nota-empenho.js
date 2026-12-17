@@ -83,7 +83,8 @@
 
   // v0.55.2 (processo 23236.021488/2026-98): nem a nota nem o ateste citavam o empenho, mas a árvore tinha
   // "Empenho 2026NE000211 Contrato 45_2026". Números de empenho dos nomes dos documentos, sem repetir.
-  const empenhosDaArvore = documentos => [...new Set((documentos || []).filter(doc => /empenho/i.test(doc.rotulo)).map(doc => folha.empenhoCurto(doc.rotulo)).filter(Boolean))]
+  // v0.55.7: do mais novo para o mais antigo (2026NE11 esgotado antes do 2026NE116): no empate vale o mais novo.
+  const empenhosDaArvore = documentos => [...new Set([...(documentos || [])].reverse().filter(doc => /empenho/i.test(doc.rotulo)).map(doc => folha.empenhoCurto(doc.rotulo)).filter(Boolean))]
 
   // D3: os documentos da árvore cujo nome tem o número do empenho (todos: versões e reforços, D5).
   const documentosDoEmpenho = (documentos, numero) => (documentos || []).filter(doc => folha.empenhoCurto(doc.rotulo) === folha.empenhoCurto(numero))

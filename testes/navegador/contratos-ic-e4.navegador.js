@@ -43,7 +43,7 @@ async function servirCadastro (r, { temUg = true } = {}) {
       return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: 1, last_page: 1, data: r.estado.respostas[qual] }) })
     }
     if (url.pathname === '/api/instrumento-cobranca/carregarItensGridParaInstCobranca') { r.estado.apis.push('grade'); return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.searchParams.get('saldohistoricoitem_id') ? r.estado.respostas.grade : []) }) }
-    if (/^\/consultasaldocontabilempenho\//.test(url.pathname)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: r.estado.saldo || '78,62' })
+    if (/^\/consultasaldocontabilempenho\//.test(url.pathname)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: (r.estado.saldoPorId || {})[url.pathname.split('/')[2]] || r.estado.saldo || '78,62' })
     if (url.pathname === '/api/unidade') return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 9298, codigo: '158336', nomeresumido: 'IFTO/CAMPUS PALMAS' }] }) })
     if (/contratounidadedescentralizada\/create$/.test(url.pathname)) return rota.fulfill(respostaHtml(lerSalvo(UNIDADES)))
     if (/contratounidadedescentralizada$/.test(url.pathname)) {
@@ -418,13 +418,16 @@ test('T422 – Nota de material em PDF só com imagem (nota 2195): aviso no cons
 })
 
 // ---------- T371: só empenho do campus (UG 158336); 2026, depois 2025 e 2024 ----------
-async function cadastroComEmpenhos (empenhos, saldo) {
+async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento) {
   const r = await abrirNavegador()
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]
     r.estado.respostas.empenhos = empenhos
     if (saldo) r.estado.saldo = saldo
+    r.estado.saldoPorId = saldoPorId
+    // Empenho achado nos documentos do processo (o que o SEI manda junto com os dados da nota).
+    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
     const aba = await abrirCadastro(r)
     const q = await esperarFim(aba, 300)
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
@@ -479,4 +482,16 @@ test('T414 – Contrato do tipo Empenho: a lista mostra a coluna da unidade; só
     await esperar(lista, async () => (await botoes()).some(t => /UG 158131/.test(t)), 50)
     assert.ok((await botoes()).some(t => /^Empenho 2026NE000174.*UG 158131/.test(t)), comConsola(r, 'botão da outra unidade: ' + (await botoes()).join(' | ')))
   } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+})
+
+// v0.55.7: o site só escreve o saldo depois do subelemento; com saldo 0,00 a extensão troca pelo outro do campus.
+const doCampus = (id, numero) => ({ id, descricao: `${numero} - (UG 158336) - 13.019.295/0002-70 - 15/01/2026` })
+const DOIS = [doCampus(1, '2026NE000013'), doCampus(2, '2026NE000116')]
+test('T614 – Empenho com saldo 0,00: troca pelo outro do campus que cobre a nota e avisa; sem outro com saldo, fica e avisa', { skip: FALTA }, async () => {
+  const troca = await cadastroComEmpenhos(DOIS, '', { 1: '0,00', 2: '99.999,00' }, '2026NE13')
+  assert.match(troca.q.texto, /Empenho 2026NE116\b/, troca.q.texto)
+  assert.match(troca.q.texto, /O 2026NE13 está sem saldo/, troca.q.texto)
+  const fica = await cadastroComEmpenhos(DOIS, '', { 1: '0,00', 2: '0,00' }, '2026NE13')
+  assert.match(fica.q.texto, /Empenho 2026NE13\b/, fica.q.texto)
+  assert.match(fica.q.texto, /sem saldo: escolha o empenho certo/, fica.q.texto)
 })
