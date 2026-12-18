@@ -86,5 +86,12 @@ test('T621 – Botão "Nomear": pede para escolher uma apropriação; com uma es
     assert.equal(await pagina.evaluate(() => document.querySelector('#nomear-apropriacao-ifto input').closest('div').hidden), true)
     assert.equal(await pagina.evaluate(() => document.getElementById('select_padrao').value), '1951633')
     assert.deepEqual(envios, [], 'a extensão enviou algo ao site')
+    // O site e o select2 refazem o que está dentro do grupo da lista; o botão fica fora dele. Se o formulário todo for refeito, o botão volta.
+    await pagina.evaluate(() => { const g = document.querySelector('#form-apropriar-fatura .form-group'); const s = document.getElementById('select_padrao'); g.innerHTML = ''; g.append(s) })
+    await pagina.waitForTimeout(400)
+    assert.equal(await pagina.locator('#nomear-apropriacao-ifto').count(), 1, 'o botão sumiu quando o grupo da lista foi refeito')
+    await pagina.evaluate(() => { const f = document.getElementById('form-apropriar-fatura'); f.outerHTML = f.outerHTML.replace('id="nomear-apropriacao-ifto"', 'id="outro"').replace(/<div id="outro"[\s\S]*?<\/div><\/div>/, '') })
+    await esperar(pagina, async () => (await pagina.locator('#nomear-apropriacao-ifto').count()) === 1)
+    assert.equal(await pagina.locator('#nomear-apropriacao-ifto').count(), 1, 'o botão não voltou quando o formulário foi refeito')
   } finally { await r.fechar() }
 })

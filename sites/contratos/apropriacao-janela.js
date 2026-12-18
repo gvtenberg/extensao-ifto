@@ -18,9 +18,17 @@
   }
   const textoMudou = (elemento, texto) => { if (elemento.textContent === texto) return false; elemento.textContent = texto; return true }
 
+  // Cada parte tem a sua proteção: se uma falhar, o erro vai para o console e as outras continuam (o botão "Nomear"
+  // não pode sumir por causa de um detalhe da lista).
+  const tentar = (passo, funcao) => { try { return funcao() } catch (erro) { log.erro(`${passo}: ${erro.message}`); return 0 } }
   function aplicar () {
     const seletor = lista()
     if (!seletor) return 0
+    tentar('botão Nomear', () => montarNomear(seletor))
+    return tentar('nomes nas opções', () => nomearOpcoes(seletor))
+  }
+
+  function nomearOpcoes (seletor) {
     let mudou = 0
     const opcoes = [...seletor.options]
     // D7: códigos com nome primeiro. As opções que não são código (o "Selecione…") ficam no começo.
@@ -41,13 +49,14 @@
       const codigo = item.textContent.trim()
       if (nomes.CODIGO.test(codigo) && textoMudou(item, nomes.textoComNome(codigo, estado.nomesApropriacao))) mudou++
     }
-    montarNomear(seletor)
     return mudou
   }
 
   // Botão "Nomear" e o campo do nome, dentro da própria janela (sem outra janela). Enter salva, Esc cancela.
   function montarNomear (seletor) {
-    if (document.getElementById('nomear-apropriacao-ifto')) return
+    const existente = document.getElementById('nomear-apropriacao-ifto')
+    if (existente && seletor.form && seletor.form.contains(existente)) return
+    if (existente) existente.remove()
     const area = ajudas.criarElemento('div', { id: 'nomear-apropriacao-ifto', style: 'margin-top:8px' })
     const aviso = ajudas.criarElemento('span', { className: 'text-danger', style: 'margin-left:8px' })
     const botao = ajudas.criarElemento('button', { type: 'button', className: 'btn btn-default btn-sm', textContent: 'Nomear' })
@@ -79,9 +88,10 @@
       if (evento.key === 'Enter') { evento.preventDefault(); evento.stopPropagation(); gravar() } else if (evento.key === 'Escape') { evento.preventDefault(); evento.stopPropagation(); fechar() }
     })
     area.append(botao, edicao, aviso)
-    // Perto da lista, dentro do mesmo grupo do formulário.
+    // Logo depois do grupo da lista, não dentro dele: o site e o select2 refazem o que está dentro do grupo.
     const grupo = seletor.closest('.form-group') || seletor.parentElement
-    grupo.append(area)
+    grupo.after(area)
+    log('botão Nomear posto na janela')
   }
 
   let espera = null
