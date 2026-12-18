@@ -1778,3 +1778,23 @@ E: As opções mostram "código - nome" nas três abas, na Dedução também no 
 ### T618 – Permitir o acesso ao Contratos.gov.br (v0.56.0)
 F: Em Configurações › Execução Financeira (CEF), no cartão "Descrição das situações na apropriação", clique em "Permitir no Contratos.gov.br" e aceite no navegador.
 E: O botão some e aparece "Acesso ao Contratos.gov.br permitido." Recarregando a página de Configurações, o aviso continua. Sem a permissão, a apropriação não mostra os nomes.
+
+## Nomes das empresas na janela de apropriação (v0.56.1)
+
+> antes de testar: a extensão precisa de acesso ao Contratos.gov.br (T618).
+
+### T619 – Nome da empresa em cada apropriação (v0.56.1)
+F: Em Configurações › Execução Financeira (CEF), em "Nomes das apropriações (NP e DD)", escreva uma linha como "2026NP001666 = Banco do Brasil S.A." (um código que exista na sua lista). Abra a lista de faturas do Contratos.gov.br, clique em "Apropriação de fatura" e olhe a lista "Selecione uma apropriação anterior".
+E: O código com nome aparece como "2026NP001666 - Banco do Brasil S.A."; os outros ficam só com o código. Ao escolher uma opção, o item escolhido mostra o nome também. "Nova apropriação" e "Copiar de" funcionam como antes.
+
+### T620 – Códigos com nome primeiro (v0.56.1)
+F: Marque "Mostrar primeiro os códigos com nome" no mesmo cartão e abra de novo a janela "Como deseja apropriar?".
+E: Os códigos com nome vêm no começo, em ordem alfabética do nome; os outros vêm depois, na ordem de antes. Desmarcando, a ordem do site volta.
+
+### T621 – Botão "Nomear" (v0.56.1)
+F: Na janela "Como deseja apropriar?", clique em "Nomear" sem escolher nada; depois escolha uma apropriação, clique em "Nomear", escreva o nome e aperte Enter.
+E: Sem escolha, aparece "Escolha uma apropriação antes.". Com a escolha, o nome vira "código - nome" na lista na hora, a janela não fecha nem envia nada, e o nome aparece na caixa das Configurações. Esc cancela.
+
+### T622 – Apagar um nome (v0.56.1)
+F: Em Configurações, apague a linha de um código e abra a janela de novo.
+E: O código volta a aparecer só com o número.

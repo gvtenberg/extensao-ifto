@@ -137,6 +137,9 @@
     debug: false,
     // v0.56.0 (spec nomes-situacoes-apropriacao, D4): "código - nome" nas listas "Situação" da apropriação do Contratos.gov.br.
     situacoesApropriacao: true,
+    // v0.56.0 (etapa 5, D6, D7): nome da empresa de cada NP/DD { codigo, nome } e "nomeados primeiro" na janela de apropriação.
+    nomesApropriacao: Object.freeze([]),
+    nomeadosPrimeiro: false,
     unidades: Object.freeze([])
   })
 

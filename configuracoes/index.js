@@ -262,6 +262,8 @@
       // v0.40.0: contratos do Instrumento de Cobrança; a descrição (contrato, empresa) vem da tela do site e fica guardada.
       contratosIc: [regrasIc.contratosEmTexto, texto => regrasIc.lerContratos(texto, configuracoes.contratosIc)],
       // v0.42.0 (spec trocar-uasg-contratos, R3): só números de 6 dígitos ficam, sem repetir.
+      // v0.56.0 (etapa 5, D6): nome da empresa de cada NP/DD, uma linha por código.
+      nomesApropriacao: [globalThis.ExtensaoIFTO.nomesApropriacao.nomesEmTexto, globalThis.ExtensaoIFTO.nomesApropriacao.lerNomes],
       uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
@@ -286,6 +288,11 @@
     if (JSON.stringify(novas.contratosIc || []) !== JSON.stringify(configuracoes.contratosIc)) {
       configuracoes.contratosIc = novas.contratosIc || []
       document.querySelector('[data-config="contratosIc"]').value = regrasIc.contratosEmTexto(configuracoes.contratosIc)
+    }
+    // v0.56.0 (etapa 5): nome dado pelo botão "Nomear" da janela do Contratos.gov.br com esta página aberta.
+    if (JSON.stringify(novas.nomesApropriacao || []) !== JSON.stringify(configuracoes.nomesApropriacao || [])) {
+      configuracoes.nomesApropriacao = novas.nomesApropriacao || []
+      document.querySelector('[data-config="nomesApropriacao"]').value = globalThis.ExtensaoIFTO.nomesApropriacao.nomesEmTexto(configuracoes.nomesApropriacao)
     }
     // v0.42.0: UASG acrescentada pela janela do Contratos.gov.br com esta página aberta.
     if (typeof novas.uasgsContratos === 'string' && novas.uasgsContratos !== configuracoes.uasgsContratos) {

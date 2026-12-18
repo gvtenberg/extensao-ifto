@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1–3 coded in v0.56.0 and tested by the user (18/12/2026); stage 4 waits for the Observação text; stage 5 (company names in the "Como deseja apropriar?" window) is planned, ready to code
+- **Status:** stages 1–3 coded in v0.56.0 and tested by the user (18/12/2026); stage 4 waits for the Observação text; stage 5 (company names in the "Como deseja apropriar?" window) coded in v0.56.1
 - **Requested on:** 17/12/2026 · **Deadline or priority:** normal
 - **Planned version:** 0.56.0
 
@@ -59,7 +59,7 @@ The 77 codes:
 - [x] Stage 2 – Page, plain lists: setting card (Ligada by default), manifest entry, the script renames the options of Principal, Despesa Anular and Outros Lançamentos and applies again after AJAX rebuilds. Browser test with the saved page (all options with names, `value` unchanged, rebuild applied again, setting Desligada changes nothing).
 - [x] Stage 3 – Dedução (select2) and the page check: names in the select2 list and in the chosen item; read "Nome da Situação:" of each tab, show the page name if it differs and write `Extensão IFTO: situação <code>: lista "<x>", página "<y>"`. Browser test.
 - [ ] Stage 4 – Observação in Dados Básicos: waits for D5.
-- [ ] Stage 5 – Company names in the "Como deseja apropriar?" window (D6, D7, D8): setting list and text box, option texts "code - name" (the select2 chosen item and open list too), order option, "Nomear" button in the window; browser test on the saved page plus a built fixture for the button. Ask for a saved copy of the open window (or the table row) if the real structure differs.
+- [x] Stage 5 – Company names in the "Como deseja apropriar?" window (D6, D7, D8): setting list and text box, option texts "code - name" (the select2 chosen item and open list too), order option, "Nomear" button in the window; browser test on the saved page plus a built fixture for the button. Ask for a saved copy of the open window (or the table row) if the real structure differs.
 
 ## 7. Manual tests
 
