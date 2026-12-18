@@ -135,6 +135,8 @@
     diagnostico: false,
     // v0.55.6: mensagens da extensão no console do navegador (comum/registro.js).
     debug: false,
+    // v0.56.0 (spec nomes-situacoes-apropriacao, D4): "código - nome" nas listas "Situação" da apropriação do Contratos.gov.br.
+    situacoesApropriacao: true,
     unidades: Object.freeze([])
   })
 

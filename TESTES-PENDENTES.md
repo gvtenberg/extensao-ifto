@@ -1758,3 +1758,23 @@ E: A nota já enviada aparece desmarcada, com "já enviada na Folha de Encaminha
 ### T611 – Nota de empenho de outro processo na Folha de Encaminhamento (Crítico) (v0.55.6)
 F: Na janela da Folha de Encaminhamento, no campo do empenho, cole o link de uma nota de empenho de outro processo (no SEI, copie o número como link: "#{…|…}#"), clique em "Usar", em "Usar mesmo assim" e em "Criar Folha de Encaminhamento". Repita digitando só o número SEI.
 E: A janela avisa "de outro processo, não conferido". Com o link colado, a coluna do empenho fica com o número SEI em link azul que abre o documento. Só com o número, fica em texto comum.
+
+## Nomes das situações na apropriação (v0.56.0)
+
+> antes de testar: abra uma apropriação de rascunho no Contratos.gov.br com a extensão carregada (`npm run rodar`).
+
+### T615 – Nomes na aba Principal (v0.56.0)
+F: Abra a apropriação e clique na lista "Situação:" da aba Principal. Escolha DSP102 e espere a página recarregar.
+E: Cada opção aparece como "código - nome", por exemplo "DSP001 - AQUISICAO DE SERVICOS - PESSOAS JURIDICAS". Depois da escolha, a lista continua com os nomes e o "Nome da Situação:" da página é o mesmo da opção.
+
+### T616 – Desligar os nomes (v0.56.0)
+F: Em Configurações › Execução Financeira (CEF), desmarque "Mostrar o nome de cada situação" e recarregue a apropriação (F5).
+E: As listas "Situação" mostram só o código, como no site.
+
+### T617 – Nomes em Dedução, Despesa Anular e Outros Lançamentos (v0.56.0)
+F: Abra cada uma dessas abas, clique na lista "Situação" e escolha um código. Na Dedução, olhe a lista aberta e o item escolhido.
+E: As opções mostram "código - nome" nas três abas, na Dedução também no item escolhido e na lista aberta. Ao gravar, o site guarda só o código.
+
+### T618 – Permitir o acesso ao Contratos.gov.br (v0.56.0)
+F: Em Configurações › Execução Financeira (CEF), no cartão "Descrição das situações na apropriação", clique em "Permitir no Contratos.gov.br" e aceite no navegador.
+E: O botão some e aparece "Acesso ao Contratos.gov.br permitido." Recarregando a página de Configurações, o aviso continua. Sem a permissão, a apropriação não mostra os nomes.

@@ -12,6 +12,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
+- **Situation names in the Contratos.gov.br apropriação (`specs/nomes-situacoes-apropriacao.md`, v0.56.0, planned 18/12/2026, 4 stages):** stages 1–3 coded in v0.56.0 (waiting for the manual tests); stage 4 (Observação in Dados Básicos) waits for the text (D5).
 - **Supplier qualification check for bids (`specs/consulta-habilitacao-licitacao.md`, v0.55.0, 10/12/2026):** stages 1–8 coded; manual tests T579–T589 pending (the sites with captcha need a real run); stage 9 (CNJ) waits for the CNJ site and a saved result.
 - **Bugs of 07/12/2026, seen in v0.54.0 (`specs/bugs-compras-ic-descentralizar.md`, planned 07/12/2026, 3 stages):** contract list with no way out when no contract is clearly from UG 158336 (stages 1 and 2 coded in v0.54.6, T574–T576, wait for the user's tests; T576 asks for the copied diagnostic text, stage 3 is planned from it); IC not filled and unit window missing: console lines first, the user repeats with "Copiar diagnóstico", then the fix (stages 2–3).
 - **Image-only invoices, stage 6 (`specs/nota-imagem.md`, D13):** DANFE products by OCR; try on the samples and code only if the reading is good, otherwise record why and close.

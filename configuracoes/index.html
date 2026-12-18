@@ -474,6 +474,18 @@
               <span class="dica">O botão "Incluir todas" abre cada processo e inclui as Ordens Bancárias uma por uma, sem esperar o seu clique. Desligada: a extensão espera o seu clique em "Incluir" em cada processo.</span></span>
           </label>
         </div>
+        <!-- v0.56.0 (spec nomes-situacoes-apropriacao, D4). -->
+        <div class="cartao" id="situacoes-apropriacao">
+          <h3>Descrição das situações na apropriação</h3>
+          <p class="apoio">Para mostrar os nomes, a extensão precisa funcionar no Contratos.gov.br. O navegador pede essa permissão uma vez; depois, recarregue a apropriação (F5).</p>
+          <p><button type="button" class="botao principal" id="permitirApropriacao">Permitir no Contratos.gov.br</button></p>
+          <div class="aviso sucesso" id="apropriacaoPermitida" hidden>Acesso ao Contratos.gov.br permitido.</div>
+          <label class="opcao">
+            <input type="checkbox" id="situacoesApropriacao">
+            <span>Mostrar o nome de cada situação
+              <span class="dica">Nas listas "Situação" da apropriação do Contratos.gov.br, cada opção mostra o código e o nome, por exemplo "DSP001 - AQUISICAO DE SERVICOS - PESSOAS JURIDICAS". O que o site grava não muda. Desligada, as listas mostram só o código.</span></span>
+          </label>
+        </div>
       </section>
 
       <!-- v0.19.0: peças do Compras IFTO no SEI (spec compras-ifto-no-sei). -->

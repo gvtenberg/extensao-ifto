@@ -150,6 +150,17 @@
     if (sim) await anotarAcessoProprio(navegador, 'comprasIfto', true)
     mostrarCompras(sim)
   })
+  // v0.56.0 (spec nomes-situacoes-apropriacao): permissão do Contratos.gov.br para os nomes das situações (o pedido sai direto do clique).
+  const origensContratos = globalThis.ExtensaoIFTO.instrumentoCobranca.ORIGENS_CONTRATOS
+  const botaoApropriacao = document.getElementById('permitirApropriacao')
+  const apropriacaoPermitida = document.getElementById('apropriacaoPermitida')
+  const mostrarApropriacao = sim => { botaoApropriacao.hidden = sim; apropriacaoPermitida.hidden = !sim }
+  temAcessoProprio(navegador, origensContratos, 'contratos').then(mostrarApropriacao)
+  botaoApropriacao.addEventListener('click', async () => {
+    const sim = await navegador.permissions.request({ origins: origensContratos }).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    if (sim) await anotarAcessoProprio(navegador, 'contratos', true)
+    mostrarApropriacao(sim)
+  })
   // v0.39.0: impressão em paisagem em todos os sites (permissão opcional; o pedido sai direto do clique).
   const pedidoImpressao = { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }
   const botaoImpressao = document.getElementById('permitirImpressao')
