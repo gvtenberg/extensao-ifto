@@ -150,14 +150,6 @@ test('numeroParaFolha: chave da NFS-e, nome na árvore ou número lido', () => {
   assert.equal(f.numeroParaFolha({}), '')
 })
 
-test('acharEmpenhoNaArvore: pelo número no nome; o mais perto do fim', () => {
-  const docs = [{ id: '1', rotulo: 'Nota de Empenho 2026NE000018 (3042817)' }, { id: '2', rotulo: 'Nota de Empenho 2026NE30 (3500000)' }, { id: '3', rotulo: 'Despacho 12 (3500001)' }]
-  assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE18').id, '1')
-  assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE000030').id, '2')
-  assert.equal(f.acharEmpenhoNaArvore(docs, '2026NE99'), null)
-  assert.equal(f.acharEmpenhoNaArvore(docs, ''), null)
-})
-
 test('tarefa para o editor: criar, validade e conferência da cópia', { skip: semAmostra }, () => {
   const agora = 1000000
   const tarefa = f.criarTarefa({ idProcesso: '2891560', modelo: { nota: '5830', competencia: 'Outubro/2026' }, notas: [nota()], agora })

@@ -40,15 +40,6 @@
     return numeroNaFolha(numero)
   }
 
-  // D9: o documento da árvore do processo cujo nome tem o número do empenho (2026NE18, 2026NE000018, "2026 NE 18");
-  // o mais perto do fim da lista. null = nada achado.
-  function acharEmpenhoNaArvore (documentos, empenho) {
-    const alvo = empenhoCurto(empenho)
-    if (!alvo) return null
-    const achados = (documentos || []).filter(doc => empenhoCurto(doc.rotulo) === alvo)
-    return achados.length ? achados[achados.length - 1] : null
-  }
-
   // "Outubro/2026" ou "10/2026" → { mes: 10, ano: 2026 }; senão null.
   function lerCompetencia (valor) {
     const t = semAcento(valor).trim()
@@ -257,7 +248,7 @@
     return primeira.nota === tarefa.modelo.nota && primeira.competencia === tarefa.modelo.competencia
   }
 
-  const api = { CHAVE_TAREFA, VALIDADE_TAREFA_MS, criarTarefa, tarefaValida, editorCombina, MESES, numeroNaFolha, numeroParaFolha, acharEmpenhoNaArvore, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
+  const api = { CHAVE_TAREFA, VALIDADE_TAREFA_MS, criarTarefa, tarefaValida, editorCombina, MESES, numeroNaFolha, numeroParaFolha, mesmaEmpresa, competenciaNova, cabecalhoDaConsulta, linhaDaData, empenhoCurto, linkSei, lerFolha, montarFolha }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { folhaEncaminhamento: api })
 })(globalThis)

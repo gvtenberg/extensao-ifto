@@ -312,6 +312,31 @@ test('T538 – Folha de Encaminhamento: sem a nota de empenho, aviso e campo do 
   } finally { await r.fechar(); copia.apagar() }
 })
 
+// v0.55.7: o documento do empenho vem de uma busca só (nota-empenho-arvore.js), a mesma das janelas do Sicaf e das notas.
+// Antes a Folha tinha uma segunda busca própria, que abria os documentos "Empenho" e "Solicitação de nota de empenho" feitos no SEI.
+// Ateste feito aqui: cita o empenho 2026NE20, que está em outro processo. A linha mostra o número do ateste (a Folha usa o
+// link da última Folha se o empenho for o mesmo) e o campo pede o número SEI.
+const ATESTE_NE20 = 'paginas-sei/ateste-ne20-temporario.html'
+const SALVOS = path.join(__dirname, '..', '..', 'ferramentas-de-teste')
+test('Folha de Encaminhamento: empenho do ateste sem documento no processo: a linha mostra o número do ateste, o campo pede o número SEI e a Folha não abre outros documentos de empenho', { skip: faltam(FOLHA_PENDENTE, 'notas-fiscais/NOTA_1.pdf') }, async () => {
+  fs.writeFileSync(path.join(SALVOS, ATESTE_NE20), '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><p>Empresa: QUALIVIDROS DISTRIBUIDORA LTDA</p><p>Número da nota fiscal: 37.203 ( 3400675 )</p><p>Nota de Empenho: 2026NE20</p><p>Valor da nota fiscal: R$ 100,00 (cem reais)</p></body></html>')
+  const r = await abrirNavegador()
+  try {
+    const pag = await abrirSei(r, FOLHA_PENDENTE, { arquivos: { 'Nota Fiscal 000.037.203 Qualividros': 'notas-fiscais/NOTA_1.pdf', 'Ateste Fatura Materiais 3400679': ATESTE_NE20 } })
+    await esperar(pag, () => pag.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="barra"]'))), 40)
+    await pag.waitForTimeout(500)
+    await pag.evaluate(() => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].filter(b => /Folha de Encaminhamento/.test(b.textContent)).forEach(b => b.click()))
+    const folha = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
+    assert.ok(folha, comConsola(r, 'janela da Folha'))
+    assert.ok(r.consola.some(l => /empenhos a procurar: 2026NE20/.test(l)), comConsola(r, 'o ateste não foi lido (o teste não prova nada)'))
+    assert.ok(folha.texto.includes('Nº SEI do Empenho'), 'o campo do empenho não apareceu: ' + folha.texto)
+    assert.match(folha.itens[0], / · empenho 2026NE20$/, folha.itens[0])
+    // Documentos da árvore com "empenho" no nome (nenhum é o 2026NE20): a busca do empenho não abre nenhum deles.
+    const deEmpenho = /id_documento=(3647319|3647466|3647470|3647475|3647480|3678942|3681689|3681691)\b/
+    assert.deepEqual(r.pedidos.filter(p => deEmpenho.test(p.url)).map(p => p.url), [], 'a Folha abriu documentos de empenho numa segunda busca')
+  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ATESTE_NE20), { force: true }) }
+})
+
 // ---------- Instrumento de Cobrança: botão do SEI com contrato salvo ----------
 const PROCESSO_IC = 'paginas-sei/SEI - 23236.010039_2022-91.html'
 const CONTRATO_SALVO = { id: '144270', processo: '23236.010039/2022-91', tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '00011/2022', cnpj: '', fornecedor: 'RG SEGURANCA E VIGILANCIA LTDA' }
