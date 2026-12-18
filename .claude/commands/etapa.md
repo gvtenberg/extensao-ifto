@@ -3,7 +3,7 @@ description: Execute a spec stage
 model: sonnet
 effort: medium
 ---
-Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, e.g. `base-e-sei 2-3`). Follow AGENTS.md (version, tests, commits, reply). Work on a branch in its own worktree. Do not start subagents (except the code review): search with `grep` yourself.
+Execute the stage(s) $ARGUMENTS (spec in `docs/specs/` + stage number or range, e.g. `base-e-sei 2-3`). Follow AGENTS.md (version, tests, commits, reply). Work on the round branch (`rodada/vX.Y.Z`) **in the folder this chat was opened in** (the one the editor shows and where `npm run rodar-sei` runs): `git switch -c` here, never a worktree in another folder (the user would not see the branch nor the new version), unless the user asked for several specs at once; then say the folder to open. Before the final reply run `git branch --show-current` and `grep '"version"' manifest.json` in this folder and confirm they are the new ones. Do not start subagents (except the code review): search with `grep` yourself.
 
 **Step 0 – model and effort (01/12/2026, user), before anything else:** look at the model named in your own system information ("You are powered by …").
 - Not Sonnet: say so in the first line of your reply, in plain words ("Esta conversa está no modelo X; para programar o certo é Sonnet, esforço médio. Digite `/model`, escolha Sonnet com esforço médio e rode o comando de novo."), and **STOP**: do nothing else, do not start a subagent.
