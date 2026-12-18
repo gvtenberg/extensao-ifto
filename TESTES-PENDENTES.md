@@ -1358,6 +1358,14 @@ E: Terminada a inclusão, a janela da Folha abre sozinha com nota, empresa, data
 F: No editor, num parágrafo com um estilo diferente do "IFTO_Item_Nvl_1" (por exemplo, "IFTO_Item_Nvl_2"), aperte Enter cinco vezes seguidas e escreva algo na última linha.
 E: Todas as linhas em branco e a linha escrita ficam com o mesmo estilo da linha de cima. Não salve.
 
+### T613 – Instrumento de Cobrança cancelado: incluir o certo (v0.55.7)
+F: Num processo em que o Anexo do Instrumento de Cobrança foi cancelado, selecione o CNPJ da empresa no ateste, clique em "Incluir documentos" e marque "Instrumento de Cobrança".
+E: A caixa "Instrumento de Cobrança" aparece na lista (desmarcada, se não estiver marcada nas configurações) e a nota vai para um documento novo ou outro Anexo vazio, nunca para o cancelado.
+
+### T614 – Empenho sem saldo no cadastro do Instrumento de Cobrança (v0.55.7)
+F: Abra o cadastro do Instrumento de Cobrança de uma nota da Pontual pela extensão. Não precisa salvar.
+E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o primeiro escolhido estiver com saldo 0,00, o quadro avisa em amarelo que trocou.
+
 ## Testes que passaram
 
 ### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
@@ -1750,3 +1758,43 @@ E: A nota já enviada aparece desmarcada, com "já enviada na Folha de Encaminha
 ### T611 – Nota de empenho de outro processo na Folha de Encaminhamento (Crítico) (v0.55.6)
 F: Na janela da Folha de Encaminhamento, no campo do empenho, cole o link de uma nota de empenho de outro processo (no SEI, copie o número como link: "#{…|…}#"), clique em "Usar", em "Usar mesmo assim" e em "Criar Folha de Encaminhamento". Repita digitando só o número SEI.
 E: A janela avisa "de outro processo, não conferido". Com o link colado, a coluna do empenho fica com o número SEI em link azul que abre o documento. Só com o número, fica em texto comum.
+
+## Nomes das situações na apropriação (v0.56.0)
+
+> antes de testar: abra uma apropriação de rascunho no Contratos.gov.br com a extensão carregada (`npm run rodar`).
+
+### T615 – Nomes na aba Principal (v0.56.0)
+F: Abra a apropriação e clique na lista "Situação:" da aba Principal. Escolha DSP102 e espere a página recarregar.
+E: Cada opção aparece como "código - nome", por exemplo "DSP001 - AQUISICAO DE SERVICOS - PESSOAS JURIDICAS". Depois da escolha, a lista continua com os nomes e o "Nome da Situação:" da página é o mesmo da opção.
+
+### T616 – Desligar os nomes (v0.56.0)
+F: Em Configurações › Execução Financeira (CEF), desmarque "Mostrar o nome de cada situação" e recarregue a apropriação (F5).
+E: As listas "Situação" mostram só o código, como no site.
+
+### T617 – Nomes em Dedução, Despesa Anular e Outros Lançamentos (v0.56.0)
+F: Abra cada uma dessas abas, clique na lista "Situação" e escolha um código. Na Dedução, olhe a lista aberta e o item escolhido.
+E: As opções mostram "código - nome" nas três abas, na Dedução também no item escolhido e na lista aberta. Ao gravar, o site guarda só o código.
+
+### T618 – Permitir o acesso ao Contratos.gov.br (v0.56.0)
+F: Em Configurações › Execução Financeira (CEF), no cartão "Descrição das situações na apropriação", clique em "Permitir no Contratos.gov.br" e aceite no navegador.
+E: O botão some e aparece "Acesso ao Contratos.gov.br permitido." Recarregando a página de Configurações, o aviso continua. Sem a permissão, a apropriação não mostra os nomes.
+
+## Nomes das empresas na janela de apropriação (v0.56.1)
+
+> antes de testar: a extensão precisa de acesso ao Contratos.gov.br (T618).
+
+### T619 – Nome da empresa em cada apropriação (v0.56.1)
+F: Em Configurações › Execução Financeira (CEF), em "Nomes das apropriações (NP e DD)", escreva uma linha como "2026NP001666 = Banco do Brasil S.A." (um código que exista na sua lista). Abra a lista de faturas do Contratos.gov.br, clique em "Apropriação de fatura" e olhe a lista "Selecione uma apropriação anterior".
+E: O código com nome aparece como "2026NP001666 - Banco do Brasil S.A."; os outros ficam só com o código. Ao escolher uma opção, o item escolhido mostra o nome também. "Nova apropriação" e "Copiar de" funcionam como antes.
+
+### T620 – Códigos com nome primeiro (v0.56.1)
+F: Marque "Mostrar primeiro os códigos com nome" no mesmo cartão e abra de novo a janela "Como deseja apropriar?".
+E: Os códigos com nome vêm no começo, em ordem alfabética do nome; os outros vêm depois, na ordem de antes. Desmarcando, a ordem do site volta.
+
+### T621 – Botão "Nomear" (v0.56.1)
+F: Na janela "Como deseja apropriar?", clique em "Nomear" sem escolher nada; depois escolha uma apropriação, clique em "Nomear", escreva o nome e aperte Enter.
+E: Sem escolha, aparece "Escolha uma apropriação antes.". Com a escolha, o nome vira "código - nome" na lista na hora, a janela não fecha nem envia nada, e o nome aparece na caixa das Configurações. Esc cancela.
+
+### T622 – Apagar um nome (v0.56.1)
+F: Em Configurações, apague a linha de um código e abra a janela de novo.
+E: O código volta a aparecer só com o número.

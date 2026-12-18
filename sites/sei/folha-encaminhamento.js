@@ -104,7 +104,7 @@
     })
     for (const nota of situacao.notas) {
       if (aberta.cancelada) return null
-      const daNota = await dadosDaNota(nota, documentos, situacao, ultima, procurador)
+      const daNota = await dadosDaNota(nota, documentos, procurador)
       // v0.55.2 (teste no processo 23236.021488/2026-98): toda nota depois da última Folha vem marcada na janela; a que
       // tem "Cancelamento" na árvore vem desmarcada, com o motivo. A pessoa decide quais entram.
       daNota.cancelamento = refSei(sicaf.cancelamentoDaNota(documentos, nota))
@@ -133,7 +133,7 @@
   const prever = ({ modeloHtml, notas, tipoConsulta }) => modeloHtml ? regras.montarFolha(modeloHtml, { notas, tipoConsulta, hoje: new Date() }) : { avisos: [] }
 
   // Tudo o que a linha da Folha precisa de uma nota. O que não for achado fica vazio e vira aviso amarelo.
-  async function dadosDaNota (nota, documentos, situacao, ultima, procurador) {
+  async function dadosDaNota (nota, documentos, procurador) {
     const avisos = [] // desta nota: só entram na janela se ela estiver marcada
     const rotulo = `${nota.numeroIc || nota.numero || '?'}`
     const docNota = documentos.find(doc => doc.id === nota.id)
@@ -169,7 +169,8 @@
     const consultaDoc = comConsulta ? comConsulta.simples || comConsulta.tcu : null
     if (!consultaDoc) avisos.push(`Nota ${rotulo}: não encontrei a Consulta (Simples Nacional ou TCU).`)
     const empenho = sicaf.empenhoDaNota(nota.ateste, nota) || sicaf.empenhosDoTexto(texto)[0] || ''
-    const empenhoDoc = empenho ? await acharDocumentoDoEmpenho(documentos, empenho, ultima) : null
+    // v0.55.7: o documento do empenho vem só da busca comum (a mesma das janelas do Sicaf e das notas); a Folha não procura de novo.
+    const empenhoDoc = documentoDoEmpenho(empenhoPdf, empenho)
     const deAteste = { empresa, empenho, empenhoSei: refSei(empenhoDoc) }
     return {
       avisos,
@@ -188,16 +189,11 @@
     }
   }
 
-  // D9: o documento do empenho na árvore: pelo nome; senão, pelo texto dos documentos "Empenho" feitos no SEI (até 6).
-  async function acharDocumentoDoEmpenho (documentos, empenho, ultima) {
-    const peloNome = regras.acharEmpenhoNaArvore(documentos, empenho)
-    if (peloNome) return peloNome
-    const candidatos = documentos.filter(doc => /empenho/i.test(doc.rotulo) && doc.feitoNoSei && doc.link).slice(-6).reverse()
-    for (const doc of candidatos) {
-      const texto = await seiPedidos.pedir(doc.link).then(pagina => ajudas.textoDoHtml(pagina.html, { linhas: true })).catch(() => '')
-      if (regras.empenhoCurto(texto) === regras.empenhoCurto(empenho)) return doc
-    }
-    return null
+  // D9: o documento do empenho do ateste entre os PDFs que a busca comum leu; null = a busca não o achou.
+  function documentoDoEmpenho (empenhoPdf, empenho) {
+    const alvo = regras.empenhoCurto(empenho)
+    const achado = alvo && empenhoPdf && empenhoPdf.achados.find(item => regras.empenhoCurto(item.empenho.numero) === alvo)
+    return achado ? achado.empenho.doc : null
   }
 
   // ---------- Nota de empenho (D9) ----------

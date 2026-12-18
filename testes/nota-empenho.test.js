@@ -290,3 +290,9 @@ test('refDoSeiDigitado: número SEI ou o link copiado do SEI', () => {
   assert.deepEqual(ne.refDoSeiDigitado('3426736'), { id: '', numero: '3426736' })
   assert.deepEqual(ne.refDoSeiDigitado(' #{3706982|3426736}# '), { id: '3706982', numero: '3426736' })
 })
+
+// v0.55.7: sem número na nota e no ateste, no empate vale o empenho mais novo do processo (o último na árvore).
+test('empenhosDaArvore: do mais novo para o mais antigo', () => {
+  const docs = [{ rotulo: 'Empenho Nº 2026NE11 (1)' }, { rotulo: 'Empenho Nº 2026NE116 (2)' }, { rotulo: 'Empenho Nº 2026NE116 (3)' }]
+  assert.deepEqual(ne.empenhosDaArvore(docs), ['2026NE116', '2026NE11'])
+})

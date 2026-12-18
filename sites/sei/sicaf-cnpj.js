@@ -137,14 +137,15 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
       // pessoa confere e confirma. Só ela marcada: abre direto.
       const passoFolha = globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso && globalThis.ExtensaoIFTO.seiPedidos.arvoreAberta() ? globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso : null
       const caixaFolha = criar('input', { type: 'checkbox', checked: Boolean(contexto.folha) })
-      const caixas = documentos.length > 1 || algumJaTem || passoFolha ? documentos.map(documento => [documento, criar('input', { type: 'checkbox', checked: !jaTem[documento] })]) : []
+      const oferecidos = regras.documentosOferecidos(documentos, opcoes())
+      const caixas = oferecidos.length > 1 || algumJaTem || passoFolha ? oferecidos.map(documento => [documento, criar('input', { type: 'checkbox', checked: documentos.includes(documento) && !jaTem[documento] })]) : []
       const avisoCaixas = criar('p', { className: 'aviso vermelho', hidden: true, textContent: 'Marque pelo menos um documento.' })
       const escolhidos = () => caixas.length ? caixas.filter(([, caixa]) => caixa.checked).map(([documento]) => documento) : documentos
       // v0.43.2 (usuário, 04/12/2026): cada caixa diz se o PDF vai para um documento vazio do processo ou para um novo.
       let destinos = null
       if (contexto.selecao && contexto.selecao.documentosLidos) {
         try {
-          destinos = regras.destinosNoProcesso(contexto.selecao.documentosLidos, { cnpj: regras.soDigitos(textoInicial), nome: contexto.selecao.nome, notas: contexto.selecao.notas || [] }, documentos.filter(documento => !jaTem[documento]))
+          destinos = regras.destinosNoProcesso(contexto.selecao.documentosLidos, { cnpj: regras.soDigitos(textoInicial), nome: contexto.selecao.nome, notas: contexto.selecao.notas || [] }, oferecidos.filter(documento => !jaTem[documento]))
           log('janela do CNPJ: para onde vai cada PDF:', JSON.stringify(destinos))
         } catch (erro) { log.erro('janela do CNPJ: não consegui ver os documentos vazios do processo:', erro && erro.message) }
       }
@@ -208,9 +209,12 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         ? [criar('p', { className: 'apoio', textContent: 'PDF do Instrumento de Cobrança (Contratos.gov.br):' }), ...caixasNotas.flatMap(linhasDaNota), avisoNotas]
         : [criar('label', {}, ['Número SEI da nota ou fatura (para o Instrumento de Cobrança)', campoSei]), avisoNotas])
       const caixaIc = caixas.find(([documento]) => documento === 'ic')
-      if (documentos.includes('ic')) {
+      if (oferecidos.includes('ic')) {
         conteudo.push(blocoIc)
-        if (caixaIc) caixaIc[1].addEventListener('change', () => { blocoIc.hidden = !caixaIc[1].checked })
+        if (caixaIc) {
+          blocoIc.hidden = !caixaIc[1].checked
+          caixaIc[1].addEventListener('change', () => { blocoIc.hidden = !caixaIc[1].checked })
+        }
       }
       // Notas escolhidas para o Instrumento de Cobrança, ou null (com o aviso na janela).
       const notasEscolhidas = async () => {

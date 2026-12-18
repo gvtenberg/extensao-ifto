@@ -136,8 +136,9 @@
     }
     const lista = Object.values(nos)
     const processo = lista.find(no => no.tipo === 'PROCESSO')
-    const documentos = lista.filter(no => no.tipo === 'DOCUMENTO').map(no => ({
+    const todos = lista.filter(no => no.tipo === 'DOCUMENTO').map(no => ({
       id: no.id,
+      cancelado: /documento_cancelado/.test(no.icone),
       // v0.41.0: pasta do processo longo ("PASTA49"), para abrir só as pastas de antes da que já veio aberta.
       pasta: no.pai && /^PASTA\d+$/.test(no.pai) ? no.pai : '',
       rotulo: no.rotulo,
@@ -156,6 +157,9 @@
       // v0.16.0: alterar o documento externo (preencher Sicaf e Anexo em branco).
       linkAlterar: ((/href="(controlador\.php\?acao=documento_alterar_recebido[^"]*)"/.exec(no.acoes || '') || [])[1] || '').replace(/&amp;/g, '&')
     }))
+    // v0.55.7: o cancelado não tem arquivo, mas não é documento vazio: fica à parte (nada entra nele).
+    const documentos = todos.filter(doc => !doc.cancelado)
+    const cancelados = todos.filter(doc => doc.cancelado)
     const link = padrao => ((padrao.exec(texto) || [])[1] || '').replace(/&amp;/g, '&')
     const acoesDoProcesso = (processo && processo.acoes) || ''
     const acaoDoProcesso = acao => ((new RegExp(`href="(controlador\\.php\\?acao=${acao}(?:&[^"]*)?)"`).exec(acoesDoProcesso) || [])[1] || '').replace(/&amp;/g, '&')
@@ -166,6 +170,7 @@
       // v0.43.2: tipo do processo, na dica do nó dele ("Gestão de Contrato: Processo de Pagamento").
       tipoProcesso: processo ? processo.dica : '',
       documentos,
+      cancelados,
       // v0.35.0: "Atribuir Processo" (só com o processo aberto na unidade) e "Abrir todas as Pastas".
       // v0.43.0: processo aberto nesta unidade = o nó do processo tem "Incluir Documento" (fechado: só "Consultar Processo").
       processoAberto: Boolean(linkIncluir) || /title="Incluir Documento"/.test(acoesDoProcesso),

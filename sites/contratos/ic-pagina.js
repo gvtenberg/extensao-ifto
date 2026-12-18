@@ -124,6 +124,39 @@
     await fecharBusca(seletor)
     return { achou: true, textos, texto: alvo.textContent.trim(), valor: seletor.value }
   }
+  // v0.55.7: o site só consulta o saldo (e o escreve no nome do empenho) depois do subelemento; antes a extensão lia
+  // o saldo cedo demais e nunca o via. Escolhe o subelemento único e espera o saldo. saldo = centavos ou null.
+  async function lerSaldoDoEmpenho () {
+    // O subelemento só vem do site depois de escolher o empenho e demora: espera até 1 minuto.
+    const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
+    const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
+    if (!opcoesSub || opcoesSub.length !== 1 || !escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0])) return { opcoesSub, saldo: null }
+    const empenho = linhaDe('contratofaturasempenhos', 0, 'empenho')
+    const saldo = await ate(() => { const lido = regras.saldoDoEmpenho(empenho.selectedOptions[0] && empenho.selectedOptions[0].textContent); return lido == null ? null : { lido } }, 15000)
+    return { opcoesSub, saldo: saldo ? saldo.lido : null }
+  }
+  // v0.55.7 (usuário, 17/12/2026): só com saldo 0,00, procura nos outros empenhos do campus do mesmo ano; um só que
+  // cubra a nota = troca; nenhum ou vários = fica o dos documentos e a pessoa escolhe.
+  async function conferirSaldoDoEmpenho (texto, alvo) {
+    const nome = 'contratofaturasempenhos[0][empenho]'
+    const primeiro = await lerSaldoDoEmpenho()
+    if (primeiro.saldo !== 0) return { texto, ...primeiro }
+    const semSaldo = regras.normalizarEmpenho(texto)
+    const ano = semSaldo.slice(0, 4)
+    const escolher = numero => escolherNaBusca(nome, opcao => regras.empenhoCombina(opcao, numero) && regras.empenhoDoCampus(opcao), ano + 'NE')
+    const lista = await escolherNaBusca(nome, () => false, ano + 'NE')
+    const servem = []
+    for (const numero of regras.empenhosDoAno(lista.textos, ano).map(regras.normalizarEmpenho).filter(numero => numero !== semSaldo)) {
+      if (!(await escolher(numero)).achou) continue
+      const { saldo } = await lerSaldoDoEmpenho()
+      if (saldo != null && saldo > 0 && saldo >= (alvo || 0)) servem.push(numero)
+    }
+    const fica = servem.length === 1 ? servem[0] : semSaldo
+    const volta = await escolher(fica)
+    const lido = await lerSaldoDoEmpenho()
+    console.log('Extensão IFTO: empenho sem saldo:', semSaldo, '· outros com saldo que cobre a nota:', servem.join(', ') || 'nenhum', '· ficou:', fica)
+    return { texto: volta.achou ? volta.texto : texto, ...lido, semSaldo, trocado: fica !== semSaldo }
+  }
   function linhaDe (grupo, indice, subcampo) { return campo(`${grupo}[${indice}][${subcampo}]`) }
   async function garantirLinha (grupo, subcampo) {
     if (linhaDe(grupo, 0, subcampo)) return true
@@ -335,19 +368,18 @@
         }
       }
       if (busca.achou) {
+        const alvo = regras.centavos(plano.valor)
+        const { texto, saldo, opcoesSub, semSaldo, trocado } = await conferirSaldoDoEmpenho(busca.texto, alvo)
         // v0.41.2 (usuário, 03/12/2026): o aviso mostra o empenho na forma curta (2026NE123; o site só pesquisa a longa,
         // 2026NE000123), que já diz o ano; de ano anterior (restos a pagar) pede conferência.
-        const curto = regras.normalizarEmpenho(busca.texto)
+        const curto = regras.normalizarEmpenho(texto)
         const atual = curto.slice(0, 4) === anos[0]
         anotar(`Empenho ${curto}${atual ? '' : ' (restos a pagar)'}`, nomeEmpenho, true, atual ? '' : `não é do ano atual (${anos[0]}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')
-        const saldo = regras.saldoDoEmpenho(busca.texto)
-        const alvo = regras.centavos(plano.valor)
-        // v0.41.2 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; escolhe mesmo assim e avisa com os valores.
-        if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', nomeEmpenho, true, `saldo do empenho no sistema (R$ ${regras.valorDeCentavos(saldo)}) menor que o valor da nota (R$ ${regras.valorDeCentavos(alvo)}): confira o saldo real`, 'amarelo')
-        // O subelemento só vem do site depois de escolher o empenho e demora: espera até 1 minuto.
-        const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
-        const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
-        anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1 && escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0]), opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
+        if (trocado) anotar('Saldo do empenho', nomeEmpenho, true, `O ${semSaldo} está sem saldo: troquei pelo ${curto} (saldo R$ ${regras.valorDeCentavos(saldo)}). Confira.`, 'amarelo')
+        else if (semSaldo) anotar('Saldo do empenho', nomeEmpenho, true, `O ${semSaldo} está sem saldo: escolha o empenho certo`, 'amarelo')
+        // v0.41.2 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; com saldo abaixo da nota, só avisa.
+        else if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', nomeEmpenho, true, `saldo do empenho no sistema (R$ ${regras.valorDeCentavos(saldo)}) menor que o valor da nota (R$ ${regras.valorDeCentavos(alvo)}): confira o saldo real`, 'amarelo')
+        anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1, opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
         anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', await escreverValorFirme('contratofaturasempenhos[0][valorref]', plano.valor), plano.valor ? 'o site não aceitou o valor' : 'não tenho o valor da nota: preencha à mão')
       } else anotar('Empenho', nomeEmpenho, false, motivo)
     } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')

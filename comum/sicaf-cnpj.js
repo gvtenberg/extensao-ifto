@@ -23,6 +23,11 @@
     else lista = []
     return DOCUMENTOS_CNPJ.filter(item => lista.includes(item) && (item !== 'ic' || Boolean(opcoes.instrumentoCobranca)))
   }
+  // v0.55.7: a janela do CNPJ oferece o Instrumento de Cobrança sempre que a função está ligada (desmarcado se não
+  // foi escolhido nas configurações), para trocar um documento cancelado.
+  function documentosOferecidos (lista, opcoes) {
+    return DOCUMENTOS_CNPJ.filter(item => lista.includes(item) || (item === 'ic' && Boolean(opcoes.instrumentoCobranca)))
+  }
   function documentosEmTexto (lista) {
     const escolhidos = DOCUMENTOS_CNPJ.filter(item => (lista || []).includes(item))
     return escolhidos.length ? escolhidos.join(',') : 'nenhum'
@@ -128,7 +133,7 @@
   const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
 
 
-  const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoDoHtml }
+  const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoDoHtml }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafCnpj: api })
 })(globalThis)

@@ -150,6 +150,17 @@
     if (sim) await anotarAcessoProprio(navegador, 'comprasIfto', true)
     mostrarCompras(sim)
   })
+  // v0.56.0 (spec nomes-situacoes-apropriacao): permissão do Contratos.gov.br para os nomes das situações (o pedido sai direto do clique).
+  const origensContratos = globalThis.ExtensaoIFTO.instrumentoCobranca.ORIGENS_CONTRATOS
+  const botaoApropriacao = document.getElementById('permitirApropriacao')
+  const apropriacaoPermitida = document.getElementById('apropriacaoPermitida')
+  const mostrarApropriacao = sim => { botaoApropriacao.hidden = sim; apropriacaoPermitida.hidden = !sim }
+  temAcessoProprio(navegador, origensContratos, 'contratos').then(mostrarApropriacao)
+  botaoApropriacao.addEventListener('click', async () => {
+    const sim = await navegador.permissions.request({ origins: origensContratos }).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    if (sim) await anotarAcessoProprio(navegador, 'contratos', true)
+    mostrarApropriacao(sim)
+  })
   // v0.39.0: impressão em paisagem em todos os sites (permissão opcional; o pedido sai direto do clique).
   const pedidoImpressao = { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }
   const botaoImpressao = document.getElementById('permitirImpressao')
@@ -251,6 +262,8 @@
       // v0.40.0: contratos do Instrumento de Cobrança; a descrição (contrato, empresa) vem da tela do site e fica guardada.
       contratosIc: [regrasIc.contratosEmTexto, texto => regrasIc.lerContratos(texto, configuracoes.contratosIc)],
       // v0.42.0 (spec trocar-uasg-contratos, R3): só números de 6 dígitos ficam, sem repetir.
+      // v0.56.0 (etapa 5, D6): nome da empresa de cada NP/DD, uma linha por código.
+      nomesApropriacao: [globalThis.ExtensaoIFTO.nomesApropriacao.nomesEmTexto, globalThis.ExtensaoIFTO.nomesApropriacao.lerNomes],
       uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
@@ -275,6 +288,11 @@
     if (JSON.stringify(novas.contratosIc || []) !== JSON.stringify(configuracoes.contratosIc)) {
       configuracoes.contratosIc = novas.contratosIc || []
       document.querySelector('[data-config="contratosIc"]').value = regrasIc.contratosEmTexto(configuracoes.contratosIc)
+    }
+    // v0.56.0 (etapa 5): nome dado pelo botão "Nomear" da janela do Contratos.gov.br com esta página aberta.
+    if (JSON.stringify(novas.nomesApropriacao || []) !== JSON.stringify(configuracoes.nomesApropriacao || [])) {
+      configuracoes.nomesApropriacao = novas.nomesApropriacao || []
+      document.querySelector('[data-config="nomesApropriacao"]').value = globalThis.ExtensaoIFTO.nomesApropriacao.nomesEmTexto(configuracoes.nomesApropriacao)
     }
     // v0.42.0: UASG acrescentada pela janela do Contratos.gov.br com esta página aberta.
     if (typeof novas.uasgsContratos === 'string' && novas.uasgsContratos !== configuracoes.uasgsContratos) {

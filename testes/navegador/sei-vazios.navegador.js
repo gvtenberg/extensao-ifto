@@ -76,3 +76,22 @@ test('T553 – Sicaf sem PDF antes da última Folha: o aviso "Sem PDF: Sicaf …
     assert.ok(antes < 0 || antes < barra.length - 1, 'o aviso deve vir depois de Ordens Bancárias: ' + JSON.stringify(barra))
   } finally { await r.fechar() }
 })
+
+// v0.55.7: Anexo do Instrumento cancelado e "ic" fora das configurações: a caixa aparece desmarcada e o PDF não vai para o cancelado.
+const CANCELADO = [[VAZIOS[0][0], VAZIOS[0][0] + '\n' + vazio(226, '9000004', 'Anexo Instrumento de Cobrança NF nº 965 (3412493)').replace(/svg\/documento_sem_conteudo\.svg/g, 'svg/documento_cancelado.svg')]]
+test('T613 – CNPJ: "Instrumento de Cobrança" aparece desmarcado mesmo fora das configurações e o Anexo cancelado não recebe o PDF', { skip: SEM }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { documentosCnpj: 'sicaf,simples,tcu', instrumentoCobranca: true })
+    const pagina = await abrirProcesso(r, BRIGHT, { arquivos: ARQUIVOS, trocas: CANCELADO })
+    await documentoADireita(pagina, ATESTE, '3682060')
+    await selecionarCnpj(r, pagina, /38\.292\.523\/0001-21/)
+    const { janela, janelas } = await esperarJanela(pagina, /Incluir documentos do CNPJ/, 25000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(janela.caixas.some(c => c.texto === 'Instrumento de Cobrança' && !c.marcada), comConsola(r, janela.caixas))
+    await pagina.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const c = [...h.shadowRoot.querySelectorAll('label.escolha')].find(l => l.textContent.trim() === 'Instrumento de Cobrança'); c.querySelector('input').click() })
+    const depois = await esperarJanela(pagina, /PDF do Instrumento de Cobrança/, 5000)
+    assert.ok(depois.janela && /Nota 965 → novo documento/.test(depois.janela.texto), comConsola(r, depois.janelas))
+    assert.ok(!/3412493/.test(depois.janela.texto), depois.janela.texto)
+  } finally { await r.fechar() }
+})
