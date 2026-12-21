@@ -585,6 +585,10 @@ test('T634 – Saldo do empenho lido direto: o aviso de saldo aparece igual; se 
     assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/2/0'), 'o outro empenho não foi lido direto: ' + r.estado.saldoPedidos.join(' '))
     assert.match((await valores(aba))['contratofaturasempenhos[0][empenho]'], new RegExp(`^${ANO}NE000116`))
   })
+  // v0.57.1: empenho do ano anterior sem saldo e um do ano atual que cobre a nota: troca pelo do ano atual.
+  if (so('anterior')) await comCadastro({ vezes: 600, empenhos: [campusNe(1, ANO - 1, 9), campusNe(2, ANO, 13)], doDocumento: `${ANO - 1}NE9`, preparar: r => { r.estado.saldoPorId = { 1: '0,00', 2: '99.999,00' } } }, async ({ q }) => {
+    assert.match(q.texto, new RegExp(`O ${ANO - 1}NE9 está sem saldo: troquei pelo ${ANO}NE13 \\(saldo R\\$ 99\\.999,00\\)`), q.texto)
+  })
   // Sem poder ler a lista do site: o laço de antes (escolhe um por um) ainda troca.
   if (so('laco')) await comCadastro({ empenhos: dois, doDocumento: `${ANO}NE13`, preparar: r => { r.estado.saldoPorId = { 1: '0,00', 2: '99.999,00' }; r.estado.listaFalha = true } }, async ({ q }) => {
     assert.match(q.texto, new RegExp(`Empenho ${ANO}NE116\\b`), q.texto)

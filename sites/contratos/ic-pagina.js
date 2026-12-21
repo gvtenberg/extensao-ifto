@@ -216,7 +216,9 @@
     if (saldo !== 0) return { texto, id, saldo }
     const ano = semSaldo.slice(0, 4)
     let outros = null
-    try { outros = (await empenhosDoCampus([ano])).filter(item => regras.normalizarEmpenho(item.descricao) !== semSaldo) } catch (erro) {
+    // v0.57.1 (usuário, 21/12/2026): o 2025NE9 zerado ficou, com o 2026NE13 cobrindo a nota; agora procura também no ano atual.
+    const anosDaBusca = [...new Set([ano, regras.anosDoEmpenho()[0]])]
+    try { outros = (await empenhosDoCampus(anosDaBusca)).filter(item => regras.normalizarEmpenho(item.descricao) !== semSaldo) } catch (erro) {
       if (parado) throw erro
       console.log(`Extensão IFTO: empenho sem saldo ${semSaldo}: não li a lista de ${ano} (${erro.message}); procuro escolhendo um por um`)
     }
