@@ -12,7 +12,7 @@ When the SEI editor opens, the extension corrects two things by itself and shows
 
 ## 2. Out of scope
 
-- The "Corrigir…" notices (date, process number, cabeçalho, capa, numbering, AGU, MINUTA): they keep the green button.
+- The "Corrigir…" notices with a review panel (AGU formatting, typed numbering): they keep the green button. (21/12/2026, user: every other one-click "Corrigir…" notice (date, cargo, italic, process number, capa, cabeçalho and rodapé, MINUTA, numbering) was added to this work: after the click it shows "✓ …" with a grey "Desfazer", then a green "Refazer", through `caixaEditor.corrigirComDesfazer`.)
 - The spacing and blank line rules, and anything saved in the SEI (the person still clicks Salvar).
 - Ctrl+Z: the notice does not follow it, as today.
 

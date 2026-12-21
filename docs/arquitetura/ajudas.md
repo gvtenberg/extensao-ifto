@@ -35,6 +35,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Background: inject scripts into a tab, hand a result to a tab | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente` | `fundo/base.js` |
 | Editor notice box, things to redo when the editor remounts | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural` | `sites/sei/caixa-editor.js` |
 | Editor notice for something the extension already did, with grey "Desfazer" and then "Refazer" (v0.56.4) | `caixaEditor.avisoDeDesfazer` | `sites/sei/caixa-editor.js` |
+| One-click "Corrigir…" notice: after the click "✓ …" with "Desfazer" and "Refazer"; it reads the editor parts before and after and undoes only what it changed (v0.56.4) | `caixaEditor.corrigirComDesfazer` | `sites/sei/caixa-editor.js` |
 | Tree keeps its sideways position when the extension opens a document | `lerRolagemLateral`, `manterRolagemLateral` (inside `abrirNaArvoreNova`) | `sites/sei/sei-pedidos.js` |
 | **Any external document the extension adds**: find the empty document of the process that should receive it. Every new kind of document passes `tipo`, `especies`, `empresas` in the item; never write another search | `sicaf.vazioDoItem(documentos, item, usados)` (called by `aproveitarEmBranco`) | `comum/sicaf-inclusao.js` |
 | "Criar documento novo" choice (skip the empty document); invoice line in the CNPJ window | `marcarNovos`, `notasSemVazio`, `destinosNoProcesso(…, novos)`, `textoDaNotaNoCnpj` | `comum/sicaf-inclusao.js` |
