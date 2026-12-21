@@ -158,7 +158,7 @@ test('T124 – Edital: itens longos ("10.10.") feitos depois de abrir trazem o a
 const cabecalhoDe = async pagina => { const c = await conteudo(pagina); const nome = Object.keys(c).find(n => /Minist(é|&eacute;)rio da Educa/.test(c[n])); return { nome, html: c[nome] } }
 const imgsDe = html => (html.match(/<img/g) || []).length
 
-test('Tx19 – Corrigir cabeçalho: Desfazer devolve o cabeçalho de antes e Refazer corrige de novo', { skip: faltam(OFICIO) }, async () => {
+test('T656 – Corrigir cabeçalho: Desfazer devolve o cabeçalho de antes e Refazer corrige de novo', { skip: faltam(OFICIO) }, async () => {
   await configurar(r, { unidades: [{ sigla: UNIDADE, linhas: ['Gabinete Teste da Unidade'] }] })
   const p = await abrirEditor(OFICIO, '3412517')
   try {

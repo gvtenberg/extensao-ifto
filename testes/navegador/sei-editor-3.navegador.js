@@ -370,7 +370,7 @@ const estadoDe = async (pagina, nome) => {
   return a && { estado: a.estado, botao: a.botao, cinza: a.cinza, resolvido: a.resolvido, frase: a.fraseVisivel }
 }
 
-test('Tx1 – espaço entre seções: Desfazer, Refazer e Desfazer de novo, o texto do editor confere a cada vez', { skip: faltam(DESPACHO) }, async () => {
+test('T638 – espaço entre seções: Desfazer, Refazer e Desfazer de novo, o texto do editor confere a cada vez', { skip: faltam(DESPACHO) }, async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirEditor(r, DESPACHO)
@@ -392,7 +392,7 @@ test('Tx1 – espaço entre seções: Desfazer, Refazer e Desfazer de novo, o te
   } finally { await r.fechar() }
 })
 
-test('Tx2 – espaço entre seções: Refazer mantém o que a pessoa digitou; Ctrl+Z antes do Refazer dá "Nada a corrigir."', { skip: faltam(DESPACHO) }, async () => {
+test('T639 – espaço entre seções: Refazer mantém o que a pessoa digitou; Ctrl+Z antes do Refazer dá "Nada a corrigir."', { skip: faltam(DESPACHO) }, async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirEditor(r, DESPACHO)
@@ -424,7 +424,7 @@ test('Tx2 – espaço entre seções: Refazer mantém o que a pessoa digitou; Ct
 // Texto de cada seção do editor (o que o SEI salvaria).
 const secoesHtml = pagina => pagina.evaluate(() => { const e = window.infraEditor.editor; return Object.fromEntries(e.model.document.getRootNames().map(n => [n, e.getData({ rootName: n })])) })
 
-test('Tx3 – espaço entre seções: falha ao desfazer mostra o motivo e mantém o botão para tentar de novo', { skip: faltam(DESPACHO) }, async () => {
+test('T640 – espaço entre seções: falha ao desfazer mostra o motivo e mantém o botão para tentar de novo', { skip: faltam(DESPACHO) }, async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirEditor(r, DESPACHO)
@@ -442,7 +442,7 @@ test('Tx3 – espaço entre seções: falha ao desfazer mostra o motivo e manté
   } finally { await r.fechar() }
 })
 
-test('Tx4 – espaço entre seções: Desfazer logo depois de uma mudança de estilo não deixa a conferência pôr o espaço de volta', { skip: faltam(DESPACHO) }, async () => {
+test('T641 – espaço entre seções: Desfazer logo depois de uma mudança de estilo não deixa a conferência pôr o espaço de volta', { skip: faltam(DESPACHO) }, async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirEditor(r, DESPACHO)
@@ -464,7 +464,7 @@ async function virar (pagina, nome, frase) {
   assert.ok(aviso, `${nome}: esperava "${frase}": ` + JSON.stringify(await lerAvisos(pagina)))
 }
 
-for (const [titulo, ordem] of [['Tx5 – Minuta: as duas correções desfeitas e refeitas, espaço primeiro', ['espaco', 'vazias']], ['Tx6 – Minuta: as duas correções desfeitas e refeitas, cabeçalho primeiro', ['vazias', 'espaco']]]) {
+for (const [titulo, ordem] of [['T642 – Minuta: as duas correções desfeitas e refeitas, espaço primeiro', ['espaco', 'vazias']], ['T643 – Minuta: as duas correções desfeitas e refeitas, cabeçalho primeiro', ['vazias', 'espaco']]]) {
   test(titulo, { skip: faltam(MINUTA_EDITAL) }, async () => {
     const r = await abrirNavegador()
     try {
@@ -491,7 +491,7 @@ for (const [titulo, ordem] of [['Tx5 – Minuta: as duas correções desfeitas e
   })
 }
 
-test('Tx7 – cabeçalho: se a pessoa mexeu no cabeçalho, o Desfazer explica o motivo e mantém o botão', { skip: faltam(MINUTA_EDITAL) }, async () => {
+test('T644 – cabeçalho: se a pessoa mexeu no cabeçalho, o Desfazer explica o motivo e mantém o botão', { skip: faltam(MINUTA_EDITAL) }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { espacamentoDocumento: false })
@@ -514,7 +514,7 @@ test('Tx7 – cabeçalho: se a pessoa mexeu no cabeçalho, o Desfazer explica o 
   } finally { await r.fechar() }
 })
 
-test('Tx16 – data do documento: Corrigir data, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(DESPACHO) }, async () => {
+test('T653 – data do documento: Corrigir data, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(DESPACHO) }, async () => {
   const r = await abrirNavegador()
   try {
     const dia = hoje().slice(0, 2)

@@ -258,7 +258,7 @@ test('T111 – Botão "Remover marca MINUTA" só onde deve: não na Minuta de Ed
 
 // ---------- Numeração longa e número do processo ----------
 
-test('Tx18 – edital com "10.10.": Corrigir espaço dos números, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(MINUTA, PASTA_EDITOR) }, async () => {
+test('T655 – edital com "10.10.": Corrigir espaço dos números, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(MINUTA, PASTA_EDITOR) }, async () => {
   const pagina = await abrirEditor(r, MINUTA)
   await esperarAviso(pagina, 'numeracao-edital')
   await esperarAviso(pagina, 'espacamento') // o espaçamento automático mexe no cabeçalho ao abrir: espera ele acabar

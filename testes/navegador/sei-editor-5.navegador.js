@@ -430,21 +430,21 @@ test('T315 – Duplicar documento do SEI: a extensão cria o documento novo sozi
 })
 
 // v0.56.4: avisos "Corrigir…" com Desfazer e Refazer (títulos provisórios: o número vem no merge).
-test('Tx13 – cargo da diretora-geral: Corrigir, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(AGU + EDITAL + '.html', DESPACHO, PASTA_EDITOR) }, async () => {
+test('T650 – cargo da diretora-geral: Corrigir, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(AGU + EDITAL + '.html', DESPACHO, PASTA_EDITOR) }, async () => {
   const pagina = await abrirComCorpo(EDITAL)
   await esperarAviso(pagina, 'conferir-cargo')
   exigirCiclo(await cicloDeCorrigir(pagina, 'conferir-cargo'), await avisos(pagina))
   await pagina.close()
 })
 
-test('Tx14 – caixas escondidas: Tirar o texto, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(AGU + TR + '.html', DESPACHO, PASTA_EDITOR) }, async () => {
+test('T651 – caixas escondidas: Tirar o texto, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(AGU + TR + '.html', DESPACHO, PASTA_EDITOR) }, async () => {
   const pagina = await abrirComCorpo(TR)
   await esperarAviso(pagina, 'numeracao-caixas')
   exigirCiclo(await cicloDeCorrigir(pagina, 'numeracao-caixas'), await avisos(pagina))
   await pagina.close()
 })
 
-test('Tx15 – capa de processo: Corrigir, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(CAPA, PASTA_EDITOR) }, async () => {
+test('T652 – capa de processo: Corrigir, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(CAPA, PASTA_EDITOR) }, async () => {
   await guardarProcesso({ autuacao: '12/08/2026', tipo: 'Gestão de Contrato: Processo de Pagamento', interessados: INTERESSADOS })
   const pagina = await abrirEditor(r, CAPA, { unidade: 'DGP/REI/IFTO' })
   await esperarAviso(pagina, 'conferir-capa')

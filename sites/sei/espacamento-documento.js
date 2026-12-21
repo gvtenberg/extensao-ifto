@@ -26,24 +26,26 @@
     const lista = caixaEditor.criar('ul')
     for (const linha of faltam) lista.append(caixaEditor.criar('li', { textContent: linha.antes ? `Entre "${curto(linha.antes)}" e "${curto(linha.depois)}"` : `Antes de "${curto(linha.depois)}"` }))
     caixa.botao.before(lista)
-    caixa.botao.addEventListener('click', async () => {
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Adicionando…'
-      await automatico
-      const agora = await caixaEditor.pedirAoFundo('espacamentoMedir')
-      const linhas = agora && agora.ok ? regras.linhasQueFaltam(agora.documento) : []
-      if (agora && agora.ok && !linhas.length) return caixa.mostrar('ok', 'As linhas em branco já estão no documento.')
-      const posto = agora && agora.ok ? await caixaEditor.pedirAoFundo('espacamentoLinhas', { linhas }) : agora
-      if (!posto || !posto.ok) { log.erro('não consegui adicionar as linhas em branco:', posto && posto.erro) }
-      if (!posto || !posto.ok) return caixa.mostrar('erro', 'Não consegui adicionar. ' + ((posto && posto.erro) || '') + ' Nada foi salvo.')
-      const depois = await caixaEditor.pedirAoFundo('espacamentoMedir')
-      if (depois && depois.ok && depois.jaTem) {
-        const novo = regras.planejarEspacamento(depois.documento)
-        if (!novo.lacunas.length) await caixaEditor.pedirAoFundo('espacamentoDesfazer')
-        else if (!regras.mesmoEspacamento(depois.atual, novo)) await caixaEditor.pedirAoFundo('espacamentoPor', { bloco: novo.bloco, substituir: true })
+    // v0.57.1: depois do clique, "✓ Linha em branco adicionada." com "Desfazer" e "Refazer", como os outros avisos.
+    caixaEditor.corrigirComDesfazer(caixa, {
+      feito: '✓ Linha em branco adicionada.',
+      desfeito: 'Linha em branco de volta como estava.',
+      corrigir: async () => {
+        await automatico
+        const agora = await caixaEditor.pedirAoFundo('espacamentoMedir')
+        const linhas = agora && agora.ok ? regras.linhasQueFaltam(agora.documento) : []
+        if (agora && agora.ok && !linhas.length) return { ok: true, nada: true }
+        const posto = agora && agora.ok ? await caixaEditor.pedirAoFundo('espacamentoLinhas', { linhas }) : agora
+        if (!posto || !posto.ok) { log.erro('não consegui adicionar as linhas em branco:', posto && posto.erro); return { ok: false, erro: (posto && posto.erro) || '' } }
+        const depois = await caixaEditor.pedirAoFundo('espacamentoMedir')
+        if (depois && depois.ok && depois.jaTem) {
+          const novo = regras.planejarEspacamento(depois.documento)
+          if (!novo.lacunas.length) await caixaEditor.pedirAoFundo('espacamentoDesfazer')
+          else if (!regras.mesmoEspacamento(depois.atual, novo)) await caixaEditor.pedirAoFundo('espacamentoPor', { bloco: novo.bloco, substituir: true })
+        }
+        log('linhas em branco adicionadas perto de quem assina')
+        return { ok: true }
       }
-      log('linhas em branco adicionadas perto de quem assina')
-      caixa.mostrar('ok', 'Linha em branco adicionada. Confira e clique em Salvar no editor. Para desfazer, apague a linha ou feche o editor sem salvar.')
     })
   }
 

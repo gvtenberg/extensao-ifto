@@ -206,7 +206,7 @@ const avisoDaColagem = pagina => pagina.evaluate(() => {
 const esperarColagem = async (pagina, frase) => { await esperar(pagina, async () => (await avisoDaColagem(pagina))?.estado === frase, 100); return avisoDaColagem(pagina) }
 const clicarNaColagem = (pagina, texto) => pagina.evaluate(texto => { const b = [...document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelectorAll('.aviso-item[data-nome="copia-manual"] button')].find(x => x.textContent === texto); b.click() }, texto)
 
-test('Tx11 – Colar conteúdo: Desfazer e Refazer com a mesma colagem; o que foi escrito depois pede confirmação', { skip: faltam(DESPACHO) }, async () => {
+test('T648 – Colar conteúdo: Desfazer e Refazer com a mesma colagem; o que foi escrito depois pede confirmação', { skip: faltam(DESPACHO) }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { salvamentoAutomatico: false, copiarColarConteudo: true, conferirProcesso: false, conferirData: false, conferirCargo: false })

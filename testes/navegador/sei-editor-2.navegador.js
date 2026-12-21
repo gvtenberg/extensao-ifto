@@ -101,7 +101,7 @@ const escrever = (pagina, frase, nome) => pagina.evaluate(({ frase, nome }) => {
 
 // ---------- Avisos do documento ----------
 
-test('Tx17 – itálico de "Campus": Colocar, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(DESPACHO) }, async () => {
+test('T654 – itálico de "Campus": Colocar, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(DESPACHO) }, async () => {
   const p = await abrirEditor(DESPACHO, ID_DESPACHO)
   try {
     await esperar(p, async () => (await avisos(p)).some(a => a.nome === 'conferir-italico'), 40)
@@ -177,6 +177,12 @@ test('T184 T222 T250 – espaço automático entre as partes e linhas em branco 
     await esperar(p, async () => /adicionada/.test((await avisos(p)).find(a => a.nome === 'linhas-em-branco').texto), 40)
     const depois = (await textoTodo(p)).match(/<p[^>]*>&nbsp;<\/p>/g)?.length || 0
     assert.strictEqual(depois, antes + 2, comConsola(r, await avisos(p)))
+    // v0.57.1: "Desfazer" tira as linhas e "Refazer" põe de volta.
+    const linhasVazias = async () => (await textoTodo(p)).match(/<p[^>]*>&nbsp;<\/p>/g)?.length || 0
+    await clicarAviso(p, 'linhas-em-branco', 'Desfazer')
+    await esperar(p, async () => (await linhasVazias()) === antes, 40)
+    await clicarAviso(p, 'linhas-em-branco', 'Refazer')
+    await esperar(p, async () => (await linhasVazias()) === antes + 2, 40)
     assert.strictEqual(r.pedidos.filter(x => x.metodo === 'POST').length, 0, 'algo foi enviado ao SEI')
   } finally { await p.close() }
 })
@@ -393,7 +399,7 @@ async function abrirComVersaoSalva (frase, mudarCopia) {
 }
 const clicarEEsperar = async (p, botao, estado) => { await clicarAviso(p, 'salvamento-automatico', botao); return esperarAvisoEstado(p, estado) }
 
-test('Tx8 – Restaurar: Desfazer e Refazer; a versão mais nova volta e o que foi escrito depois pede confirmação', { skip: faltam(DESPACHO) }, async () => {
+test('T645 – Restaurar: Desfazer e Refazer; a versão mais nova volta e o que foi escrito depois pede confirmação', { skip: faltam(DESPACHO) }, async () => {
   const p = await abrirComVersaoSalva(FRASE)
   const dialogos = responderPerguntas(p)
   const EXTRA = 'Extra escrito depois de restaurar.'
@@ -448,7 +454,7 @@ test('Tx8 – Restaurar: Desfazer e Refazer; a versão mais nova volta e o que f
   } finally { await p.close() }
 })
 
-test('Tx9 – Restaurar: versão que o editor não deixa igual mantém o aviso vermelho e o Desfazer; o aviso some no desfeito e volta no Refazer', { skip: faltam(DESPACHO) }, async () => {
+test('T646 – Restaurar: versão que o editor não deixa igual mantém o aviso vermelho e o Desfazer; o aviso some no desfeito e volta no Refazer', { skip: faltam(DESPACHO) }, async () => {
   // Troca uma parte da cópia por um texto que o editor muda ao montar.
   const estragar = () => r.fundo.evaluate(async id => {
     const k = 'salvamentoAutomatico:' + id
@@ -469,7 +475,7 @@ test('Tx9 – Restaurar: versão que o editor não deixa igual mantém o aviso v
   } finally { await p.close() }
 })
 
-test('Tx10 – Restaurar: documento salvo no SEI depois da versão: o Refazer pergunta de novo (uma vez, com as duas frases se escreveu depois)', { skip: faltam(DESPACHO) }, async () => {
+test('T647 – Restaurar: documento salvo no SEI depois da versão: o Refazer pergunta de novo (uma vez, com as duas frases se escreveu depois)', { skip: faltam(DESPACHO) }, async () => {
   const p = await abrirComVersaoSalva(FRASE, () => r.fundo.evaluate(async id => { const k = 'salvamentoAutomatico:' + id; const c = (await chrome.storage.local.get(k))[k]; c.versaoSei = 'versao-antiga'; await chrome.storage.local.set({ [k]: c }) }, ID_DESPACHO))
   const dialogos = responderPerguntas(p)
   try {
@@ -494,7 +500,7 @@ test('Tx10 – Restaurar: documento salvo no SEI depois da versão: o Refazer pe
   } finally { await p.close() }
 })
 
-test('Tx12 – Restaurar: se o Desfazer falha, o aviso mostra o motivo, mantém o botão e o salvamento automático continua', { skip: faltam(DESPACHO) }, async () => {
+test('T649 – Restaurar: se o Desfazer falha, o aviso mostra o motivo, mantém o botão e o salvamento automático continua', { skip: faltam(DESPACHO) }, async () => {
   const p = await abrirComVersaoSalva(FRASE)
   responderPerguntas(p)
   try {

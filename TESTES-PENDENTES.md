@@ -339,8 +339,8 @@ E: A caixa lista onde a linha foi posta; o Ofício salvo mostra o espaço só ne
 F: Abra o editor de um Ateste em que corpo, data e nome de quem assina estão grudados.
 E: A caixa "As seções do documento estavam grudadas…" lista a data e o nome; aparece uma linha de espaço antes da data e outra antes do nome.
 ### T165 – Desfazer o espaço (v0.26.11)
-F: Na caixa do espaço, clique em "Desfazer", clique em Salvar, feche e abra o editor de novo.
-E: O espaço some do documento salvo; ao abrir o editor de novo, a extensão põe o espaço outra vez e mostra a caixa com "Desfazer".
+F: Na caixa do espaço, clique em "Desfazer", depois em "Refazer". Depois desfaça de novo, clique em Salvar, feche e abra o editor de novo.
+E: (Mudou na v0.57.1.) O aviso mostra "✓ Espaço entre seções ajustado." com o botão cinza "Desfazer"; depois do clique, a frase muda e o botão vira verde "Refazer". O espaço some e volta a cada clique. Desfeito e salvo, o espaço some do documento salvo; ao abrir de novo, a extensão põe o espaço outra vez e mostra o aviso.
 ### T166 – Espaço desligado e documento que já tem espaço (v0.26.11)
 F: Desligue "Espaço entre as partes do documento" nas configurações e abra um editor; ligue de novo e abra o editor de um documento já salvo com o espaço.
 E: Nos dois casos nada muda e a caixa do espaço não aparece.
@@ -402,8 +402,8 @@ E: Ao chegar à Área de Trabalho, aparece "Abrindo o SICAF…" e, assim que o s
 F: Num documento com negrito, cores, uma tabela, uma imagem e um comentário, mude o texto, espere 30 segundos, feche a janela sem salvar e abra o editor de novo; clique em "Restaurar esta versão".
 E: O aviso mostra a hora em que foi salvo; depois de restaurar aparece "Conferido: texto, formatação e comentários iguais aos da versão salva" e o texto mudado volta, com tudo igual (formatação, tabela, imagem, comentário). Nada é salvo até você clicar em Salvar.
 ### T194 – Desfazer a restauração (v0.31.0)
-F: Depois de restaurar uma versão salva, clique em "Desfazer (voltar ao texto de antes)".
-E: O texto que o SEI tinha volta ao editor e o aviso com "Restaurar esta versão" aparece de novo.
+F: Depois de restaurar uma versão salva, clique em "Desfazer" (cinza) e depois em "Refazer" (verde).
+E: (Mudou na v0.57.1.) O texto que o SEI tinha volta ao editor e o aviso com "Restaurar esta versão" aparece de novo; o "Refazer" restaura a versão outra vez. Se você escreveu depois, a extensão pergunta antes de trocar o texto.
 ### T196 – Cópia apagada ao salvar e ao descartar (v0.31.0)
 F: Escreva, espere 30 segundos, clique em Salvar; em outro documento com versão salva, abra de novo e clique em "Descartar versão salva".
 E: Depois de salvar aparece "Salvo no SEI hoje às… A versão deste computador foi apagada."; ao descartar, a extensão pede confirmação e, ao abrir o documento de novo, não há aviso.
@@ -411,8 +411,8 @@ E: Depois de salvar aparece "Salvo no SEI hoje às… A versão deste computador
 F: Abra o documento em duas janelas do editor; na segunda, escreva algo, espere 30 s e feche sem salvar; na primeira, mude outra coisa e salve; abra de novo.
 E: A segunda janela avisa que o documento está aberto em outra janela; ao abrir de novo, o aviso diz em vermelho que o documento foi salvo no SEI depois desta versão e "Restaurar" pede confirmação.
 ### T198 – Copiar e colar conteúdo entre janelas (v0.31.0)
-F: Numa janela do editor, mude o texto e clique em "Copiar conteúdo"; feche sem salvar, abra o mesmo documento e clique em "Colar conteúdo".
-E: Pede confirmação, põe o texto copiado (com formatação e comentários) e mostra "Desfazer"; em outro documento, "Colar conteúdo" avisa que o conteúdo é de outro documento.
+F: Numa janela do editor, mude o texto e clique em "Copiar conteúdo"; feche sem salvar, abra o mesmo documento e clique em "Colar conteúdo". Depois clique em "Desfazer" e em "Refazer".
+E: (Mudou na v0.57.1.) Pede confirmação e põe o texto copiado (com formatação e comentários). Depois mostra o botão cinza "Desfazer"; o "Desfazer" tira a colagem e o botão vira verde "Refazer", que cola de novo. Em outro documento, "Colar conteúdo" avisa que o conteúdo é de outro documento.
 ### T199 – Cópia desligada (v0.31.0)
 F: Com as duas opções desligadas nas configurações, abra um documento no editor.
 E: Não aparece nada da extensão ao lado do botão Salvar.
@@ -1006,15 +1006,15 @@ E: Nas duas vezes não aparece aviso da data. Com uma data de outro dia (ex.: "P
 
 ### T409 – Avisos curtos com o botão (?) (v0.43.0)
 F: Abra no editor um documento com vários problemas (data antiga, número do processo errado, partes grudadas). Clique no (?) de um aviso e depois de novo.
-E: A janela de avisos ficou mais estreita; cada aviso mostra só o botão com o que ele faz (ex.: "Corrigir data para …", "Corrigir processo para …", "Desfazer espaçamento automático entre seções"), quase sempre numa linha só. O (?) mostra a explicação e a esconde no segundo clique; ao abrir outro documento, as explicações começam escondidas.
+E: (Mudou na v0.57.1.) A janela de avisos ficou mais estreita; cada aviso mostra só o botão com o que ele faz (ex.: "Corrigir data para …", "Corrigir processo para …"). O aviso do espaço mostra a frase "✓ Espaço entre seções ajustado." e o botão "Desfazer". O (?) mostra a explicação e a esconde no segundo clique; ao abrir outro documento, as explicações começam escondidas.
 
 ### T410 – Linhas em branco do cabeçalho saem sozinhas (v0.43.0)
 F: Num documento de teste, ponha uma linha em branco entre duas linhas do cabeçalho (abaixo do brasão), salve e abra o editor de novo. Abra o console (F12 > Console).
-E: A linha em branco já sumiu, sem clique; a janela de avisos mostra "Desfazer remoção de linhas em branco no cabeçalho". O brasão continua no lugar e o espaçamento automático continua certo. O console mostra "Extensão IFTO: linhas em branco tiradas do cabeçalho: 1".
+E: (Mudou na v0.57.1.) A linha em branco já sumiu, sem clique; o aviso mostra a frase de que as linhas foram tiradas, com o botão cinza "Desfazer". O brasão continua no lugar e o espaçamento automático continua certo. O console mostra "Extensão IFTO: linhas em branco tiradas do cabeçalho: 1".
 
 ### T411 – Desfazer a remoção das linhas em branco do cabeçalho (v0.43.0)
-F: No mesmo documento do T410, clique em "Desfazer remoção de linhas em branco no cabeçalho" e feche o editor sem salvar.
-E: A linha em branco volta ao cabeçalho (também com o espaçamento automático ligado) e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
+F: No mesmo documento do T410, clique em "Desfazer" no aviso do cabeçalho, depois em "Refazer", e feche o editor sem salvar.
+E: (Mudou na v0.57.1.) O "Desfazer" põe a linha em branco de volta no cabeçalho (também com o espaçamento automático ligado) e o botão vira verde "Refazer", que tira a linha de novo. Sem Salvar, o documento salvo não muda.
 
 ### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
 F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
@@ -1183,8 +1183,8 @@ F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; ab
 E: O texto de ajuda aparece escuro e legível; no "Colar lista" o × faz o mesmo que "Cancelar"; com a lista aberta, o × pergunta "Apagar a lista de assinaturas deste navegador?" e só apaga se você confirmar.
 
 ### T452 – Avisos do editor com botões em verde-claro (v0.43.0)
-F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho).
-E: Os botões dos avisos têm fundo verde-claro com contorno verde e se destacam no quadro branco; nenhum botão verde escuro cheio na caixa de avisos.
+F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho). Clique no botão do aviso.
+E: (Mudou na v0.57.1.) Antes do clique, o botão do aviso tem fundo verde-claro com contorno verde. Depois do clique, o aviso mostra "✓ …" com o botão cinza "Desfazer"; depois de desfeito, o botão fica verde "Refazer". Nenhum botão verde escuro cheio na caixa de avisos.
 
 ### T453 – Botões comuns em verde-claro em toda a extensão (v0.43.0)
 F: Abra uma janela da extensão no SEI (ex.: "N notas sem SICAF ou Simples"), a janela do ícone e as Configurações.
@@ -1861,3 +1861,84 @@ E: O campo do empenho no site muda, o subelemento e o saldo se atualizam e a lis
 ### T637 – Saldo igual ao SIAFI (Crítico) (v0.57.0)
 F: Escolha um empenho que teve reforço, anulação ou apropriação no mesmo dia. Compare o saldo da lista da janela com o do SIAFI.
 E: Os dois valores são iguais. Se não forem, anote o empenho e os dois valores no cartão.
+
+## Desfazer e Refazer nos avisos do editor (v0.57.1)
+### T638 – Desfazer e Refazer o espaço entre seções (v0.57.1)
+F: No editor de um documento com espaço automático, clique em "Desfazer", depois em "Refazer", depois em "Desfazer" de novo.
+E: O espaço some e volta a cada clique. O botão alterna entre cinza "Desfazer" e verde "Refazer" e a frase do aviso muda junto. Nada é salvo sem clicar em Salvar.
+
+### T639 – Refazer o espaço depois de digitar (v0.57.1)
+F: Desfaça o espaço, digite uma palavra no texto e clique em "Refazer". Depois desfaça de novo, aperte Ctrl+Z no editor e clique em "Refazer".
+E: A palavra digitada continua no texto. Depois do Ctrl+Z, o aviso diz "Nada a corrigir." e o botão some.
+
+### T640 – Falha ao desfazer o espaço (v0.57.1)
+F: Faça o "Desfazer" do espaço falhar (ex.: feche o texto do documento por outro meio) e clique nele.
+E: O aviso mostra "Não consegui desfazer." com o motivo e mantém o botão para tentar de novo.
+
+### T641 – Desfazer logo depois de mudar o estilo (v0.57.1)
+F: Mude o estilo de um parágrafo e, na hora, clique em "Desfazer" no aviso do espaço.
+E: O espaço não volta sozinho depois do Desfazer.
+
+### T642 – Minuta: desfazer e refazer, espaço primeiro (v0.57.1)
+F: Numa minuta com os avisos de espaço e de cabeçalho, desfaça o espaço e depois o cabeçalho, e refaça os dois.
+E: O texto confere a cada passo; um aviso não atrapalha o outro.
+
+### T643 – Minuta: desfazer e refazer, cabeçalho primeiro (v0.57.1)
+F: No mesmo documento, desfaça o cabeçalho e depois o espaço, e refaça os dois.
+E: O texto confere a cada passo; um aviso não atrapalha o outro.
+
+### T644 – Desfazer com o cabeçalho mexido (v0.57.1)
+F: Depois da correção do cabeçalho, edite o cabeçalho e clique em "Desfazer".
+E: O aviso explica que o cabeçalho foi mexido e mantém o botão.
+
+### T645 – Restaurar: Desfazer e Refazer (v0.57.1)
+F: Restaure uma versão salva, clique em "Desfazer" e depois em "Refazer". Repita escrevendo algo no texto antes do clique.
+E: A versão mais nova volta com "Desfazer" e vai de novo com "Refazer". Se você escreveu depois, a extensão pergunta antes de trocar o texto.
+
+### T646 – Restaurar: versão que o editor muda ao carregar (v0.57.1)
+F: Restaure uma versão que o editor não deixa igual. Clique em "Desfazer" e em "Refazer".
+E: O aviso vermelho some no Desfazer e volta no Refazer.
+
+### T647 – Refazer a restauração com o documento salvo depois (v0.57.1)
+F: Restaure, desfaça, salve o documento no SEI e clique em "Refazer".
+E: A extensão pergunta de novo, uma vez. Se você também escreveu, a pergunta traz as duas frases.
+
+### T648 – Colar conteúdo: Desfazer e Refazer (v0.57.1)
+F: Copie o conteúdo de um documento, cole no mesmo, clique em "Desfazer" e em "Refazer". Repita escrevendo algo antes do clique.
+E: O texto colado sai e entra de novo igual. O que foi escrito depois pede confirmação.
+
+### T649 – Restaurar: falha ao desfazer (v0.57.1)
+F: Faça o "Desfazer" da restauração falhar (ex.: editor fechado) e clique nele.
+E: O aviso mostra o motivo, mantém o botão e o salvamento automático continua.
+
+### T650 – Corrigir cargo da diretora-geral com Desfazer e Refazer (v0.57.1)
+F: Num documento com o cargo errado, clique em "Corrigir", depois em "Desfazer" e em "Refazer".
+E: O cargo muda, volta como estava e muda de novo.
+
+### T651 – Tirar caixas escondidas com Desfazer e Refazer (v0.57.1)
+F: Num documento com texto em caixa escondida, clique em "Tirar o texto", "Desfazer" e "Refazer".
+E: O texto sai, volta e sai de novo.
+
+### T652 – Corrigir capa de processo com Desfazer e Refazer (v0.57.1)
+F: Numa capa de processo com dados errados, clique em "Corrigir", "Desfazer" e "Refazer".
+E: A capa é corrigida, volta como estava e é corrigida de novo.
+
+### T653 – Corrigir data com Desfazer e Refazer (v0.57.1)
+F: Num documento com a data antiga, clique em "Corrigir data", "Desfazer" e "Refazer".
+E: A data muda, volta como estava e muda de novo.
+
+### T654 – Itálico de "Campus" com Desfazer e Refazer (v0.57.1)
+F: Num documento com "Campus" sem itálico, clique em "Colocar", "Desfazer" e "Refazer".
+E: O itálico entra, sai e entra de novo.
+
+### T655 – Corrigir espaço dos números do edital com Desfazer e Refazer (v0.57.1)
+F: Num edital com numeração "10.10.", clique em "Corrigir", "Desfazer" e "Refazer".
+E: O espaço dos números é corrigido, volta como estava e é corrigido de novo.
+
+### T656 – Corrigir cabeçalho com Desfazer e Refazer (v0.57.1)
+F: Num ofício com o cabeçalho a corrigir, clique em "Corrigir", "Desfazer" e "Refazer".
+E: O cabeçalho é corrigido, volta como estava e é corrigido de novo.
+
+### T657 – Linha em branco perto de quem assina com Desfazer e Refazer (v0.57.1)
+F: Num documento sem linha em branco perto de quem assina, clique em "Adicionar linha em branco…", depois em "Desfazer" e em "Refazer".
+E: A linha entra, sai e entra de novo. O aviso diz "✓ Linha em branco adicionada." e os botões são os mesmos dos outros avisos.
