@@ -116,11 +116,13 @@ function planoDosCartoes (itens, cartoes) {
   return { criar, fechar, atualizar }
 }
 
-// Troca só a parte de cima do cartão (seção e passos, até o "---"); as caixinhas marcadas e o aviso de número
-// repetido ficam como estão. Devolve o corpo novo, ou null se o texto do teste não mudou.
+// Troca só a parte de cima do cartão (seção e passos, até o "---") de um cartão aberto ainda não respondido; o aviso
+// de número repetido fica. Devolve o corpo novo, ou null se o texto do teste não mudou.
 const SEPARADOR = '\n---\n'
 function corpoAtualizado (corpoAtual, item) {
   const atual = corpoAtual || ''
+  // Cartão já respondido (Passou ou Falhou marcado) fica como está (pedido do usuário, 21/12/2026).
+  if (resultadoDoCartao(atual) !== 'não marcado') return null
   const fimAtual = atual.indexOf(SEPARADOR)
   if (fimAtual < 0) return null
   const novo = corpoDoCartao(item)
