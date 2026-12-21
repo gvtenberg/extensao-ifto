@@ -28,6 +28,14 @@
     return acao === 'procedimento_gerar' || acao === 'procedimento_gerar_relacionado'
   }
 
+  // v0.56.3: janela "Enviar Documento por Correio Eletrônico" (documento_enviar_email) e "Enviar Processo por
+  // Correspondência Eletrônica" (procedimento_enviar_email, processo selecionado): também só o nível Público.
+  function ehEnvioDeEmail (endereco) {
+    let acao
+    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
+    return acao === 'documento_enviar_email' || acao === 'procedimento_enviar_email'
+  }
+
   // Data no formato do SEI: dd/mm/aaaa.
   function dataDeHoje (agora = new Date()) {
     return `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}`
@@ -235,10 +243,11 @@
   // sites/sei/documento-externo.js, para servir também a duplicar documento.
   // v0.43.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
   // o amarelo de alerta, igual à "dica"; cores da lista única (comum/quadro.js: --pendente, --erro e as faixas).
-  function avisarNoFormulario (documento, texto, nivel, marca) {
+  // v0.56.3: com "antesDe" (um elemento da página), o aviso fica logo acima dele, não no alto do formulário.
+  function avisarNoFormulario (documento, texto, nivel, marca, antesDe = null) {
     // v0.43.2 (teste no navegador T217): o processo novo usa frmProcedimentoCadastro; sem ele o aviso do Público não aparecia.
-    const destino = documento.getElementById('frmDocumentoCadastro') || documento.getElementById('frmProcedimentoCadastro')
-    if (!destino) return
+    const destino = documento.getElementById('frmDocumentoCadastro') || documento.getElementById('frmProcedimentoCadastro') || documento.getElementById('frmEmail')
+    if (!destino && !antesDe) return
     const amarelo = ['#FFF1D6', '#7A4B00']
     const cores = { feito: amarelo, dica: amarelo, erro: ['#FDE7E4', '#9B1C1C'] }[nivel] || amarelo
     const nota = documento.createElement('div')
@@ -248,7 +257,8 @@
       margin: '6px 0', padding: '6px 10px', borderRadius: '4px', maxWidth: '90%',
       background: cores[0], color: cores[1], border: '1px solid ' + cores[1], fontWeight: '600', width: 'fit-content'
     })
-    destino.prepend(nota)
+    if (antesDe) antesDe.before(nota)
+    else destino.prepend(nota)
   }
 
   // v0.36.0: formulário aberto por "Duplicar documento" (sites/sei/duplicar-documento.js marca a página
@@ -271,7 +281,7 @@
     return { id, sei, rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
   }
 
-  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, dataDeHoje, oQuePreencher, semAcento, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
+  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, ehEnvioDeEmail, dataDeHoje, oQuePreencher, semAcento, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentoExterno: api })
 })(globalThis)

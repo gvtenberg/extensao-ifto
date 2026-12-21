@@ -3,6 +3,7 @@
 // v0.22.2: documento interno novo (Incluir Documento › Edital, Despacho…): marca o nível Público, se nenhum
 // nível estiver marcado (o Edital Gabinete vinha sem nível marcado).
 // v0.33.0: processo novo (Iniciar Processo, Iniciar Processo Relacionado): também marca o nível Público.
+// v0.56.3: janela de enviar documento por e-mail (documento_enviar_email): também marca o nível Público.
 // v0.27.0 (spec base-e-sei, etapa 2): nível, hipótese legal, formato e tipo de conferência escolhidos nas
 // configurações; ao escolher o arquivo: tipo e "Nome na Árvore" pelo nome do arquivo (D14, D7), "#" do
 // nome trocado por "_" (D9) e aviso de tamanho com as dicas para diminuir (D10 a D13).
@@ -12,18 +13,21 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const { documentoExterno: regras, configuracoes } = globalThis.ExtensaoIFTO
   // v0.33.0: o processo novo recebe o mesmo cuidado do documento interno novo (só o nível Público).
-  const interno = regras.ehDocumentoInternoNovo(location.href) || regras.ehProcessoNovo(location.href)
+  const interno = regras.ehDocumentoInternoNovo(location.href) || regras.ehProcessoNovo(location.href) || regras.ehEnvioDeEmail(location.href)
   if (!interno && !regras.ehDocumentoExternoNovo(location.href)) return
   const opcoes = await configuracoes.lerConfiguracoes()
 
   if (interno) {
-    if (!opcoes.preencherDocumentoExterno || regras.ehDuplicado(window)) return
+    // v0.56.3: a janela de e-mail tem a opção própria ("E-mail do SEI" nas configurações).
+    const ligado = regras.ehEnvioDeEmail(location.href) ? opcoes.emailNivelPublico : opcoes.preencherDocumentoExterno
+    if (!ligado || regras.ehDuplicado(window)) return
     const publico = document.getElementById('optPublico')
     const niveis = ['optPublico', 'optRestrito', 'optSigiloso'].map(id => document.getElementById(id)).filter(Boolean)
     if (!publico || publico.disabled || niveis.some(opcao => opcao.checked)) return
     publico.click()
     log('nível Público marcado.')
-    avisar('Nível de acesso Público marcado pela extensão: confira antes de salvar.')
+    // Na janela de e-mail o aviso fica logo acima do Nível de Acesso.
+    avisar('Nível de acesso Público marcado pela extensão: confira antes de salvar.', 'feito', 'documento-externo', regras.ehEnvioDeEmail(location.href) ? document.getElementById('divNivelAcesso') : null)
     return
   }
 
@@ -165,7 +169,7 @@
     if (feito.length) avisar(`Pelo nome do arquivo, a extensão escolheu ${feito.join(' e ')}: confira antes de salvar.`, 'feito', 'documento-externo-arquivo')
   }
 
-  function avisar (texto, nivel = 'feito', marca = 'documento-externo') {
-    regras.avisarNoFormulario(document, texto, nivel, marca)
+  function avisar (texto, nivel = 'feito', marca = 'documento-externo', antesDe = null) {
+    regras.avisarNoFormulario(document, texto, nivel, marca, antesDe)
   }
 })()

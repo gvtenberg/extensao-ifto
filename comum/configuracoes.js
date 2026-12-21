@@ -95,6 +95,14 @@
     impressaoPaisagem: true,
     // v0.56.2: imprimir a página inteira do SEI (ex.: Estatísticas da Unidade), não só a área visível da tela.
     impressaoPaginaInteira: true,
+    // v0.56.3: janela "Enviar Documento por Correio Eletrônico" do SEI: nível Público, aviso de unidade sem e-mail,
+    // lista de e-mails colada (um e-mail para cada endereço) e cópia dos e-mails escolhidos.
+    emailNivelPublico: true,
+    emailAvisoSemRemetente: true,
+    emailColarLista: true,
+    emailCopiarLista: true,
+    // v0.56.3: esconde o ícone de enviar e-mail (documento e processo) nas unidades sem e-mail cadastrado.
+    esconderEmailSemRemetente: true,
     // v0.45.0 (spec titulo-vertical-compras): botão "Título vertical" no editor de documentos do Compras (com a permissão do Compras).
     tituloVertical: true,
     espacamentoDocumento: true,

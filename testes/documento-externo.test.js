@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, dataDeHoje, oQuePreencher } = require('../comum/documento-externo.js')
+const { ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, ehEnvioDeEmail, dataDeHoje, oQuePreencher } = require('../comum/documento-externo.js')
 
 // v0.6.0: só o documento externo novo é preenchido; o que já existe no SEI não muda.
 test('documento externo novo: página documento_receber', () => {
@@ -170,4 +170,11 @@ test('v0.37.0: siglas de nota fiscal no começo do nome viram Nota fiscal; RANFS
 test('v0.37.0: consultarSituacaoFornecedor vira Sicaf, com o CNPJ formatado como nome', () => {
   const tipos = [...TIPOS, 'Sicaf', 'Consulta']
   assert.deepEqual(tipoPeloNome('consultarSituacaoFornecedor_07783734000133_2026-11-26.pdf', tipos), { tipo: 'Sicaf', origem: 'nome', nomeArvore: '07.783.734/0001-33' })
+})
+
+// v0.56.3: janela de enviar documento por e-mail também recebe o nível Público.
+test('envio por e-mail: documento_enviar_email', () => {
+  assert.equal(ehEnvioDeEmail('https://sei.ifto.edu.br/sei/controlador.php?acao=documento_enviar_email&acao_origem=arvore_visualizar&id_documento=1'), true)
+  assert.equal(ehEnvioDeEmail('https://sei.ifto.edu.br/sei/controlador.php?acao=procedimento_enviar_email&acao_origem=arvore_visualizar&id_procedimento=1'), true)
+  assert.equal(ehEnvioDeEmail('https://sei.ifto.edu.br/sei/controlador.php?acao=documento_gerar'), false)
 })

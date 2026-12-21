@@ -44,7 +44,7 @@
 
   // ---- v0.26.2: número do processo (D6, D13, D17) ----
   // v0.43.3 (spec juntar-texto-do-html): texto do HTML em comum/ajudas.js (antes, uma cópia aqui).
-  const { textoDoHtml, soDigitos, paragrafosDoHtml } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { textoDoHtml, soDigitos, paragrafosDoHtml, extrairEmails } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // NUP: 23236.023147/2026-57 (pontos, barra e traço podem faltar).
   const NUMERO = /(\d{5})\s*\.?\s*(\d{6})\s*\/?\s*(\d{4})\s*-?\s*(\d{2})(?!\d)/
@@ -311,7 +311,7 @@
     for (const telefone of new Set(telefones)) {
       if (!telefoneAceito(telefone)) avisos.push(`Telefone ${formatarTelefone(telefone)}: o certo é ${formatarTelefone(esperado.telefone)}.`)
     }
-    const emails = [...texto.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(achado => achado[0].toLowerCase())
+    const emails = extrairEmails(texto).map(email => email.toLowerCase())
     if (!emails.length) avisos.push(`Falta o e-mail ${esperado.email}.`)
     // v0.26.7 (T142): sem e-mail cadastrado, qualquer e-mail do campus (palmas@ ou setor.palmas@ifto.edu.br) está certo.
     const emailAceito = email => email === esperado.email || (!temEmail(unidade) && /^([\w.+-]+\.)?palmas@ifto\.edu\.br$/.test(email))

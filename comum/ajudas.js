@@ -118,7 +118,19 @@
     }
   }
 
-  const api = { moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
+  // v0.56.3: todo endereço de e-mail do texto (lista com ";" ou ",", "Nome <email>"), sem repetir, na ordem em que aparecem.
+  function extrairEmails (texto) {
+    const achados = String(texto || '').match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []
+    const vistos = new Set()
+    return achados.filter(email => {
+      const chave = email.toLowerCase()
+      if (vistos.has(chave)) return false
+      vistos.add(chave)
+      return true
+    })
+  }
+
+  const api = { extrairEmails, moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

@@ -1440,6 +1440,30 @@ E: As OBs do mesmo processo aparecem juntas. O processo fechado é reaberto e a 
 F: Ponha os PDFs na janela, marque "Concluir os processos" e clique em "Incluir todas". Espere terminar. No resumo, na OB que já estava no processo, clique em "Abrir o processo" e depois em "Incluir".
 E: A extensão abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e aparece no resumo com "Esta OB já está no processo (número)." e os botões "Abrir o processo" e "Incluir". "Incluir" põe essa OB no processo. "Parar" termina depois da OB da vez.
 
+### T628 – Nível Público ao enviar por e-mail (v0.56.3)
+F: Em um documento da árvore, clique em "Enviar Documento por Correio Eletrônico". Repita com o processo selecionado ("Enviar Correspondência Eletrônica" do processo todo).
+E: Na janela que abre, o nível de acesso "Público" já vem marcado, com o aviso da extensão. Se "Marcar o nível Público" (Configurações > Documentos do SEI > E-mail do SEI) estiver desligada, nada é marcado.
+
+### T629 – Unidade sem e-mail cadastrado (v0.56.3)
+F: Em uma unidade sem e-mail (ex.: uma comissão), abra "Enviar Documento por Correio Eletrônico" em um documento.
+E: No alto da janela aparece "Esta unidade não tem e-mail cadastrado: não é possível enviar e-mail por ela." Numa unidade com e-mail, o aviso não aparece.
+
+### T630 – Colar lista de e-mails (v0.56.3)
+F: Na janela de enviar e-mail, cole no campo "Para": gise.palmas@ifto.edu.br; contratos.palmas@ifto.edu.br; palmas@ifto.edu.br (também teste sem espaço depois do ";" e com vírgula).
+E: Os três viram e-mails separados na hora, inclusive o último, sem apertar Enter.
+
+### T631 – Colar a linha "Para" de um e-mail enviado (v0.56.3)
+F: Abra um e-mail já enviado na árvore, selecione a linha "Para : ..." com os nomes e e-mails, copie e cole no campo "Para" da janela de enviar e-mail.
+E: Cada endereço vira um e-mail separado, só com o endereço (sem o nome), sem repetidos.
+
+### T632 – Copiar os e-mails escolhidos (v0.56.3)
+F: Com vários e-mails escolhidos no campo "Para", clique em "Copiar e-mails" e cole em outra janela de enviar e-mail. Depois selecione os e-mails com o mouse, aperte Ctrl+C e cole de novo.
+E: Nos dois casos os e-mails colados viram um e-mail separado cada. As opções ficam em Configurações > Documentos do SEI > E-mail do SEI; desligadas, a função some.
+
+### T633 – Ícone de e-mail escondido em unidade sem e-mail (v0.56.3)
+F: Em uma unidade sem e-mail (ex.: uma comissão), abra um processo e olhe a barra de ícones do documento e do processo. Depois vá em Configurações > Documentos do SEI > E-mail do SEI, desligue "Esconder o ícone de e-mail nas unidades sem e-mail" e volte ao SEI sem recarregar a página.
+E: O ícone "Enviar por Correio Eletrônico" não aparece nessa unidade. Ao desligar a opção, o ícone volta na hora. Numa unidade com e-mail, o ícone sempre aparece.
+
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
 ### T520 – Ordem Bancária arrastada para a árvore: documento vazio da mesma NF e documento novo (v0.48.0) (Crítico)

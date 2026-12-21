@@ -30,6 +30,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 - **Ao escolher o arquivo:** regras próprias para o tipo (uma por linha, como "SICAF = Sicaf"), tipo padrão, Nome na Árvore com o nome do arquivo e troca do "#" por "_" (as duas últimas ligadas de início). O tipo só é escolhido se você ainda não escolheu um.
 - **Conferir os documentos incluídos** (ligada de início): depois de incluir dois ou mais documentos de uma vez, abre uma janela com "Anterior" e "Próximo" para ver cada um. Desligada, só o primeiro é aberto.
 - **Arrastar arquivos para o processo** (ligada de início) e **Usar a data do arquivo** (desligada de início: o documento fica com a data de hoje).
+- **E-mail do SEI** (todas ligadas de início): na janela de enviar documento ou processo por e-mail, marca o nível Público, avisa quando a unidade não tem e-mail cadastrado, separa em um e-mail por endereço a lista colada no campo "Para" (também a linha "Para" de um e-mail enviado), mostra o botão "Copiar e-mails" (Ctrl+C também copia só os endereços) e esconde o ícone de enviar e-mail nas unidades sem e-mail. Desligando a opção, o ícone volta na hora.
 
 **Minhas unidades**
 

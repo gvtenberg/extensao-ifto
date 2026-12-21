@@ -303,6 +303,35 @@
               <span class="dica">Depois de incluir dois ou mais documentos de uma vez, abre uma janela com "Anterior" e "Próximo" para você ver cada um. Desligada, só o primeiro é aberto.</span></span>
           </label>
         </div>
+        <!-- v0.56.3: janela "Enviar Documento por Correio Eletrônico" do SEI. -->
+        <div class="cartao" id="email-sei">
+          <h3>E-mail do SEI</h3>
+          <label class="opcao">
+            <input type="checkbox" id="esconderEmailSemRemetente">
+            <span>Esconder o ícone de e-mail nas unidades sem e-mail
+              <span class="dica">Nas unidades que não têm e-mail cadastrado (a maioria das comissões), o ícone "Enviar por Correio Eletrônico" some, porque o SEI não deixa enviar por elas. Desligada, o ícone volta na hora.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="checkbox" id="emailNivelPublico">
+            <span>Marcar o nível Público
+              <span class="dica">Ao abrir a janela de enviar documento por e-mail, marca o nível de acesso Público se nenhum estiver marcado.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="checkbox" id="emailAvisoSemRemetente">
+            <span>Avisar quando a unidade não tem e-mail
+              <span class="dica">Mostra um aviso no alto da janela de enviar e-mail quando a unidade não tem e-mail cadastrado, antes de você escrever a mensagem.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="checkbox" id="emailColarLista">
+            <span>Separar a lista de e-mails colada
+              <span class="dica">Ao colar vários e-mails no campo "Para" (separados por ";" ou ",", ou a linha "Para" de um e-mail já enviado), cada endereço vira um e-mail separado.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="checkbox" id="emailCopiarLista">
+            <span>Copiar os e-mails escolhidos
+              <span class="dica">Mostra o botão "Copiar e-mails" na janela de enviar e-mail. Selecionar os e-mails e apertar Ctrl+C também copia só os endereços, para colar em outra janela de e-mail.</span></span>
+          </label>
+        </div>
       </section>
 
       <section class="grupo" id="unidades">
