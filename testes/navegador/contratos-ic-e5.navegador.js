@@ -166,20 +166,20 @@ test('T442 – Janelas do SICAF e do Instrumento de Cobrança: borda verde fina,
 })
 
 
-// ---------- T464: IC no Anexo vazio "NF nº ?", sem contrato ligado ao processo (processo 021489, nota 7600) ----------
-const { P7600, ATESTE_7600, NOTA_12, corpoDaJanela, cnpjDoAteste7600, copiaDoProcesso7600 } = require('./ic-7600.js')
-test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o processo ainda não tem contrato ligado, "Abrir Contratos.gov.br" procura pelo CNPJ; a linha da nota diz "vai para o Anexo vazio 3400870" (primeira parte; depois de salvar o contrato fica para teste manual)', { skip: faltam(P7600, ATESTE_7600, NOTA_12) }, async () => {
-  const copia = copiaDoProcesso7600('e5')
+// ---------- T464: IC no Anexo vazio "NF nº ?", sem contrato ligado ao processo (processo 021489, nota 7679) ----------
+const { P021489, ATESTE_7679, NOTA_7679, corpoDaJanela, cnpjDoAteste7679, copiaDoProcesso7679 } = require('./ic-7679.js')
+test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o processo ainda não tem contrato ligado, "Abrir Contratos.gov.br" procura pelo CNPJ; a linha da nota diz "vai para o Anexo vazio 3400870" (primeira parte; depois de salvar o contrato fica para teste manual)', { skip: faltam(P021489, ATESTE_7679, NOTA_7679) }, async () => {
+  const copia = copiaDoProcesso7679('e5')
   const r = await abrirNavegador()
   try {
     await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })
     await fingirPermissao(r)
-    const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': NOTA_12, 'Ateste Fatura Materiais 3400591': ATESTE_7600 } })
+    const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota fiscal 000.007.679': NOTA_7679, 'Ateste Fatura Materiais 3417412': ATESTE_7679 } })
     await pag.waitForTimeout(3000)
-    await cnpjDoAteste7600(r)
+    await cnpjDoAteste7679(r)
     assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
     const antes = await corpoDaJanela(pag)
-    assert.match(antes, /Nota 7600 → vai para o Anexo vazio 3400870/, antes)
+    assert.match(antes, /Nota 7679 → vai para o Anexo vazio 3424905/, comConsola(r, antes))
     await naJanela(pag, { clicar: 'Incluir' })
     await pag.waitForTimeout(3000)
     const depois = await corpoDaJanela(pag) // v0.43.2: "Será incluído" só ganha a linha do Anexo depois que o Instrumento de Cobrança é salvo no site (parte do teste que falta)

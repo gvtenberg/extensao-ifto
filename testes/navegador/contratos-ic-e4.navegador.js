@@ -188,25 +188,25 @@ test('T377 – Ao criar com valor diferente: pergunta listando a diferença; "Ca
   } finally { await r.fechar() }
 })
 
-const P7600 = 'paginas-sei/SEI - 23236.021489_2026-32.html'
-const ATESTE_7600 = 'paginas-sei/SEI - 23236.021489_2026-32_files/controlador_data/controlador_dVvh.html'
+const P021489 = 'paginas-sei/SEI - 23236.021489_2026-32.html' // salvo de novo em 21/12/2026: a nota 7600 saiu da árvore, ficou a 7679
+const ATESTE_7679 = 'paginas-sei/Ateste-NOTA_7679.html'
 const SEM_ANEXO_E_FOLHA = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo Outro '], [/Folha de Encaminhamento/g, 'Folha Outra']]
-// Ateste mínimo escrito só durante o teste (valor e empresa da nota usada no lugar da nota 7600).
+// Ateste mínimo escrito só durante o teste (valor e empresa da nota usada no lugar da nota 7679).
 function escreverAteste (cnpj, numero, sei, valor) {
   const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
   fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
   return nome
 }
-test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do DANFE" com as contas): a aba Itens tem 2 linhas (2859 × 20,05 e 7210 × 12,05, País "Não se aplica"), soma R$ 144.203,45; janela com "Item: 2 linha(s)" e o aviso do valor unitário menor; nada é salvo', { skip: faltam(P7600, ATESTE_7600, 'notas-fiscais/DANFE_16_10_A_15_11.pdf', CADASTRO) }, async () => {
+test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do DANFE" com as contas): a aba Itens tem 2 linhas (2859 × 20,05 e 7210 × 12,05, País "Não se aplica"), soma R$ 144.203,45; janela com "Item: 2 linha(s)" e o aviso do valor unitário menor; nada é salvo', { skip: faltam(P021489, ATESTE_7679, 'notas-fiscais/DANFE_16_10_A_15_11.pdf', CADASTRO) }, async () => {
   // O processo 021489 (de contrato) serve de base: a nota dele é trocada pelo DANFE de 2 produtos e o ateste (escrito só durante o teste) combina com ele.
-  const copia = copiarProcesso(P7600, 'e4-' + process.pid, [...SEM_ANEXO_E_FOLHA, [/000\.007\.600/g, '000.001.301']])
-  const ateste = escreverAteste('34.779.102/0001-79', '1.301', '3679154', 'R$ 144.203,45')
+  const copia = copiarProcesso(P021489, 'e4-' + process.pid, [...SEM_ANEXO_E_FOLHA, [/000\.007\.679/g, '000.001.301']])
+  const ateste = escreverAteste('34.779.102/0001-79', '1.301', '3697134', 'R$ 144.203,45')
   const r = await abrirNavegador()
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]
     const contrato = { ...CONTRATO, processo: '23236.021489/2026-32', fornecedor: 'AGROINDUSTRIAIS' }
-    const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': 'notas-fiscais/DANFE_16_10_A_15_11.pdf', 'Ateste Fatura Materiais 3400591': ateste }, nota: '1301' })
+    const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota fiscal 000.001.301': 'notas-fiscais/DANFE_16_10_A_15_11.pdf', 'Ateste Fatura Materiais 3417412': ateste }, nota: '1301' })
     const q = await esperarFim(aba)
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
     const v = await valores(aba)
@@ -221,14 +221,14 @@ test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do
   } finally { await r.fechar(); copia.apagar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
 })
 
-test('T396, T466, T469 – Cadastro da nota 7600 (NOTA_12): número 7600, série 1 e valor 15.974,15; preenche até o fim; o quadro aparece desde o início no canto esquerdo de baixo', { skip: faltam(P7600, ATESTE_7600, 'notas-fiscais/NOTA_12.pdf', CADASTRO) }, async () => {
-  const copia = copiarProcesso(P7600, 'e4-' + process.pid, SEM_ANEXO_E_FOLHA)
+test('T396, T466, T469 – Cadastro da nota 7600 (NOTA_12): número 7600, série 1 e valor 15.974,15; preenche até o fim; o quadro aparece desde o início no canto esquerdo de baixo', { skip: faltam(P021489, ATESTE_7679, 'notas-fiscais/NOTA_7679.pdf', CADASTRO) }, async () => {
+  const copia = copiarProcesso(P021489, 'e4-' + process.pid, SEM_ANEXO_E_FOLHA)
   const r = await abrirNavegador()
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]
     const contrato = { ...CONTRATO, processo: '23236.021489/2026-32', fornecedor: 'AGROINDUSTRIAIS' }
-    const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': 'notas-fiscais/NOTA_12.pdf', 'Ateste Fatura Materiais 3400591': ATESTE_7600 }, nota: '7600' })
+    const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota fiscal 000.007.679': 'notas-fiscais/NOTA_7679.pdf', 'Ateste Fatura Materiais 3417412': ATESTE_7679 }, nota: '7679' })
     // Posição do quadro assim que aparece (antes de acabar o preenchimento).
     await esperarQuadro(aba, () => true, 50) // o quadro entra um pouco depois de a aba abrir
     const onde = await aba.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="preencher-ic"]'); const b = h && h.shadowRoot.querySelector('.janela').getBoundingClientRect(); return b && { esquerda: b.left, baixo: window.innerHeight - b.bottom, largura: window.innerWidth, altura: window.innerHeight } })
@@ -241,9 +241,9 @@ test('T396, T466, T469 – Cadastro da nota 7600 (NOTA_12): número 7600, série
     assert.ok(fim.esquerda < fim.largura / 2 && fim.baixo < fim.altura / 2, 'janela final fora do canto esquerdo de baixo: ' + JSON.stringify(fim))
     assert.ok(r.consola.some(l => /preenchimento do Instrumento de Cobrança levou \d+ s/.test(l)), comConsola(r, 'tempo'))
     const v = await valores(aba)
-    assert.deepEqual([v.numero, v.serie], ['7600', '1'])
-    assert.equal(v['contratofaturasmesano[0][valorref]'], '15.974,15')
-    assert.equal(v['contratofaturasempenhos[0][valorref]'], '15.974,15')
+    assert.deepEqual([v.numero, v.serie], ['7679', '1'])
+    assert.equal(v['contratofaturasmesano[0][valorref]'], '2.691,80')
+    assert.equal(v['contratofaturasempenhos[0][valorref]'], '2.691,80')
     assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
   } finally { await r.fechar(); copia.apagar() }
 })

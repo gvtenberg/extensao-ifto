@@ -4,7 +4,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { abrirNavegador, abrirSei, configurar, faltam, comConsola, fingirPermissao, esperarJanela, processoAberto, copiarProcesso, seiFalso, esperar, naJanela, documentoAberto, SALVOS } = require('./ajudantes.js')
-const { corpoDaJanela, cnpjDoAteste } = require('./ic-7600.js')
+const { corpoDaJanela, cnpjDoAteste } = require('./ic-7679.js')
 
 const P1800 = 'paginas-sei/SEI - 23236.021969_2024-31.html'
 const ATESTE_1800 = 'paginas-sei/ateste-nota-fiscal-servico-2026-1800.html'
