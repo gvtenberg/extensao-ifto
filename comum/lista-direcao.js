@@ -12,10 +12,8 @@
 
   // ---------- Documentos da árvore ----------
   // Número SEI no fim do nome: "Despacho 163 (3229092)" ou, sem número próprio, "Ateste Fatura Materiais 3375110".
-  function numeroDoDocumento (rotulo) {
-    const achado = /(?:\((\d{6,9})\)|(?:^|\s)(\d{6,9}))\s*$/.exec(String(rotulo || ''))
-    return achado ? achado[1] || achado[2] : ''
-  }
+  // v0.57.2: a mesma leitura da lista de assinaturas (antes, outra cópia do padrão aqui).
+  const numeroDoDocumento = listaAssinaturas.numeroDoRotulo
   // D2: assinado por esta pessoa (a árvore mostra nome, cargo e unidade, um por linha).
   function assinadoPor (linhas, nome) {
     const procurado = semAcentos(nome)

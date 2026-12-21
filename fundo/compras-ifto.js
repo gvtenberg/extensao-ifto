@@ -13,19 +13,7 @@ async function porPonte (idDaAba) {
     // Sem permissão ou aba fechada: nada a fazer.
   }
 }
-navegador.tabs.onUpdated.addListener((idDaAba, mudanca, aba) => {
-  if (mudanca.status === 'complete' && aba.url && compras.ehDoCompras(aba.url)) porPonte(idDaAba)
-})
-if (navegador.permissions && navegador.permissions.onAdded) {
-  navegador.permissions.onAdded.addListener(async () => {
-    try {
-      const abas = await navegador.tabs.query({ url: compras.ORIGENS_COMPRAS })
-      for (const aba of abas) porPonte(aba.id)
-    } catch (erro) {
-      logFundo.erro('Compras IFTO: não consegui preparar as abas:', erro.message)
-    }
-  })
-}
+aoAbrirPagina('Compras IFTO', compras.ehDoCompras, porPonte, { origens: compras.ORIGENS_COMPRAS })
 
 // D8: lista de peças esperando, no navegador (storage.local "pecasCompras").
 async function receberPeca (peca, remetente) {
@@ -54,7 +42,7 @@ async function abrirEditor ({ urlEditor, idDocumento, html }, abaSei) {
   const janela = await navegador.windows.create({ ...opcoesDaJanela, focused: false }).catch(() => navegador.windows.create(opcoesDaJanela))
   const idAba = janela.tabs && janela.tabs[0] ? janela.tabs[0].id : null
   const tarefa = { idAbaSei: abaSei.id, idJanela: janela.id, idAba, idDocumento: String(idDocumento || ''), html, estado: 'abrindo', inicio: Date.now() }
-  await navegador.storage.local.set({ [CHAVE_EDITOR]: tarefa })
+  await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
   setTimeout(async () => {
     const atual = await lerTarefaGuardada(CHAVE_EDITOR)
     if (atual && atual.inicio === tarefa.inicio) concluirEditor({ ok: false, erro: 'O editor do SEI demorou demais para salvar.' }, false)
@@ -69,14 +57,13 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (tarefa.estado === 'salvando') { concluirEditor({ ok: true, salvou: 'recarregou' }, true); return }
   tarefa.estado = 'salvando'
   tarefa.idAba = idDaAba
-  await navegador.storage.local.set({ [CHAVE_EDITOR]: tarefa })
+  await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
   // v0.55.1: segunda conferência: HTML com script ou evento nunca vai para o editor.
   if (/<\s*(script|iframe|object|embed)\b|<[^>]*\son[a-z]+\s*=/i.test(String(tarefa.html))) { concluirEditor({ ok: false, erro: 'O texto da peça tem conteúdo não permitido.' }, false); return }
   try {
-    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, world: 'MAIN', files: ['comum/ajudas.js'] })
-    const [execucao] = await navegador.scripting.executeScript({ target: { tabId: idDaAba }, world: 'MAIN', func: globalThis.ExtensaoIFTO.editorPreencher, args: [tarefa.html] })
-    const resultado = execucao && execucao.result
-    if (resultado) concluirEditor(resultado, resultado.ok)
+    const resultado = await rodarNaPagina({ tabId: idDaAba })(globalThis.ExtensaoIFTO.editorPreencher, [tarefa.html])
+    // Sem resposta (página recarregando no Salvar do editor antigo): o próximo "complete" conclui.
+    if (!resultado.semResposta) concluirEditor(resultado, resultado.ok)
   } catch (erro) {
     // Página recarregada no meio do Salvar (editor antigo): o próximo "complete" conclui.
     logFundo('Compras: a página do editor recarregou no meio do Salvar:', erro && erro.message)
@@ -87,18 +74,18 @@ async function concluirEditor (resultado, fecharJanela) {
   const tarefa = await lerTarefaGuardada(CHAVE_EDITOR)
   if (!tarefa) return
   logFundo(resultado.ok ? 'Compras: texto escrito e salvo no editor' : 'Compras: o editor não terminou:', resultado.salvou || '', resultado.erro || '')
-  await navegador.storage.local.remove(CHAVE_EDITOR)
+  await gravarTarefaGuardada(CHAVE_EDITOR, null)
   if (fecharJanela) { try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ } }
   await entregar(tarefa.idAbaSei, { tipo: 'comprasResultado', idDocumento: tarefa.idDocumento, resultado })
   await trazerAbaParaFrente(tarefa.idAbaSei)
 }
-navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVE_EDITOR))
+apagarAoIniciar(CHAVE_EDITOR)
 // v0.42.1 (usuário, 03/12/2026): × na janela "Incluindo": para o preenchimento e fecha a janela do editor.
 // O documento já criado no SEI fica como está (a pessoa vê o aviso e termina à mão).
 async function cancelarEditor () {
   const tarefa = await lerTarefaGuardada(CHAVE_EDITOR)
   if (tarefa) {
-    await navegador.storage.local.remove(CHAVE_EDITOR)
+    await gravarTarefaGuardada(CHAVE_EDITOR, null)
     try { await navegador.windows.remove(tarefa.idJanela) } catch (erro) { /* janela já fechada */ }
   }
   logFundo('Compras: preenchimento do editor cancelado pela pessoa.')

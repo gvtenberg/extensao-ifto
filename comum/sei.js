@@ -42,6 +42,10 @@
   async function gravarEscolhaNoSei (versao, ligada) {
     await navegador().storage.local.set({ seiEscolha: { versao: tresNumeros(versao), ligada: Boolean(ligada), em: new Date().toISOString() } })
   }
+  // v0.57.2: liga ou desliga a extensão na versão do SEI que está aberta (os botões "Ativar de novo" e "Desativar").
+  async function trocarEscolhaNoSei (ligada) {
+    await gravarEscolhaNoSei((await estadoAtualNoSei()).versao, ligada)
+  }
 
   // v0.1.1: o SEI 5 troca o campo de senha por um campo de texto que mostra "●" (MaskedPassword) e guarda
   // a senha num campo escondido; assim o navegador não reconhece a senha. A extensão volta a pôr um campo
@@ -319,7 +323,7 @@
   // v0.43.3 (spec juntar-ajudas, D1): agora em comum/ajudas.js; sei.esperar, sei.escapar e sei.doisDigitos continuam.
   const { esperar, doisDigitos, escapar } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
-  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
+  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

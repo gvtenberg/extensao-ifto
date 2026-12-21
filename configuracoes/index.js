@@ -32,7 +32,7 @@
   }
   for (const [id, ligada] of [['desativar-sei', false], ['ativar-sei', true]]) {
     document.getElementById(id).addEventListener('click', async () => {
-      await sei.gravarEscolhaNoSei((await sei.estadoAtualNoSei()).versao, ligada)
+      await sei.trocarEscolhaNoSei(ligada)
       mostrarSei()
       mostrarAviso()
     })
@@ -112,70 +112,39 @@
   // v0.17.2: mais o site da consulta do Simples Nacional. v0.40.0: e o da Consulta Consolidada do TCU.
   const navegador = globalThis.browser || globalThis.chrome
   const pedidoSicaf = { origins: [...globalThis.ExtensaoIFTO.sicaf.ORIGENS_COMPRAS, ...globalThis.ExtensaoIFTO.simplesNacional.ORIGENS_SIMPLES, ...globalThis.ExtensaoIFTO.tcu.ORIGENS_TCU], permissions: ['downloads'] }
-  const botaoSicaf = document.getElementById('permitirSicaf')
-  const permitido = document.getElementById('sicafPermitido')
-  const mostrarPermissao = sim => { botaoSicaf.hidden = sim; permitido.hidden = !sim }
-  navegador.permissions.contains(pedidoSicaf).then(mostrarPermissao)
-  botaoSicaf.addEventListener('click', () => {
-    navegador.permissions.request(pedidoSicaf).then(mostrarPermissao)
-  })
+  // v0.57.2: cada botão de permissão faz o mesmo (mostra "permitido" ou o botão, pede no clique, anota o acesso);
+  // antes, os passos escritos à mão seis vezes. "tem" diz se já está permitido; "aoPermitir" roda depois do sim.
+  const { temAcessoProprio, anotarAcessoProprio } = globalThis.ExtensaoIFTO.impressao
+  function ligarBotaoDePermissao ({ pedido, botao, permitido, tem = () => navegador.permissions.contains(pedido), aoPermitir = null, remover = null }) {
+    const mostrar = sim => { botao.hidden = sim; permitido.hidden = !sim; if (remover) remover.hidden = !sim }
+    tem().then(mostrar)
+    botao.addEventListener('click', async () => {
+      const sim = await navegador.permissions.request(pedido).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+      if (sim && aoPermitir) await aoPermitir()
+      mostrar(sim)
+    })
+    // "Remover de todos os sites" desfaz a permissão (v0.39.0, revisão).
+    if (remover) {
+      remover.addEventListener('click', async () => {
+        await navegador.permissions.remove(pedido).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão:', erro.message))
+        mostrar(await navegador.permissions.contains(pedido))
+      })
+    }
+  }
+  ligarBotaoDePermissao({ pedido: pedidoSicaf, botao: document.getElementById('permitirSicaf'), permitido: document.getElementById('sicafPermitido') })
   // v0.55.0 (spec consulta-habilitacao-licitacao, D5a): permissão da consulta de habilitação (os sites do SICAF, Simples e
-  // TCU, mais CGU, Portal da Transparência, Receita, CNJ e Downloads). O pedido sai direto do clique.
-  const pedidoHabilitacao = { origins: [...pedidoSicaf.origins, ...globalThis.ExtensaoIFTO.habilitacao.ORIGENS_HABILITACAO], permissions: ['downloads'] }
-  const botaoHabilitacao = document.getElementById('permitirHabilitacao')
-  const habilitacaoPermitido = document.getElementById('habilitacaoPermitido')
-  const mostrarHabilitacao = sim => { botaoHabilitacao.hidden = sim; habilitacaoPermitido.hidden = !sim }
-  navegador.permissions.contains(pedidoHabilitacao).then(mostrarHabilitacao)
-  botaoHabilitacao.addEventListener('click', () => {
-    navegador.permissions.request(pedidoHabilitacao).then(mostrarHabilitacao).catch(erro => console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message))
-  })
-  // v0.54.0 (spec nota-imagem, etapa 3, D12): permissão do Portal da NF-e (opcional; o pedido sai direto do clique).
-  const pedidoNotaSite = { origins: globalThis.ExtensaoIFTO.portalNfe.ORIGENS_PORTAL }
-  const botaoNotaSite = document.getElementById('permitirNotaSite')
-  const notaSitePermitido = document.getElementById('notaSitePermitido')
-  const mostrarNotaSite = sim => { botaoNotaSite.hidden = sim; notaSitePermitido.hidden = !sim }
-  navegador.permissions.contains(pedidoNotaSite).then(mostrarNotaSite)
-  botaoNotaSite.addEventListener('click', () => {
-    navegador.permissions.request(pedidoNotaSite).then(mostrarNotaSite).catch(erro => console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message))
-  })
+  // TCU, mais CGU, Portal da Transparência, Receita, CNJ e Downloads).
+  ligarBotaoDePermissao({ pedido: { origins: [...pedidoSicaf.origins, ...globalThis.ExtensaoIFTO.habilitacao.ORIGENS_HABILITACAO], permissions: ['downloads'] }, botao: document.getElementById('permitirHabilitacao'), permitido: document.getElementById('habilitacaoPermitido') })
+  // v0.54.0 (spec nota-imagem, etapa 3, D12): permissão do Portal da NF-e (opcional).
+  ligarBotaoDePermissao({ pedido: { origins: globalThis.ExtensaoIFTO.portalNfe.ORIGENS_PORTAL }, botao: document.getElementById('permitirNotaSite'), permitido: document.getElementById('notaSitePermitido') })
   // v0.19.0: permissão do Compras IFTO (só quem usa o Compras IFTO pede; D2 da spec compras-ifto-no-sei).
   const pedidoCompras = { origins: globalThis.ExtensaoIFTO.comprasIfto.ORIGENS_COMPRAS }
-  const botaoCompras = document.getElementById('permitirCompras')
-  const comprasPermitido = document.getElementById('comprasPermitido')
-  const mostrarCompras = sim => { botaoCompras.hidden = sim; comprasPermitido.hidden = !sim }
-  const { temAcessoProprio, anotarAcessoProprio } = globalThis.ExtensaoIFTO.impressao
-  temAcessoProprio(navegador, pedidoCompras.origins, 'comprasIfto').then(mostrarCompras)
-  botaoCompras.addEventListener('click', async () => {
-    const sim = await navegador.permissions.request(pedidoCompras).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
-    if (sim) await anotarAcessoProprio(navegador, 'comprasIfto', true)
-    mostrarCompras(sim)
-  })
-  // v0.56.0 (spec nomes-situacoes-apropriacao): permissão do Contratos.gov.br para os nomes das situações (o pedido sai direto do clique).
+  ligarBotaoDePermissao({ pedido: pedidoCompras, botao: document.getElementById('permitirCompras'), permitido: document.getElementById('comprasPermitido'), tem: () => temAcessoProprio(navegador, pedidoCompras.origins, 'comprasIfto'), aoPermitir: () => anotarAcessoProprio(navegador, 'comprasIfto', true) })
+  // v0.56.0 (spec nomes-situacoes-apropriacao): permissão do Contratos.gov.br para os nomes das situações.
   const origensContratos = globalThis.ExtensaoIFTO.instrumentoCobranca.ORIGENS_CONTRATOS
-  const botaoApropriacao = document.getElementById('permitirApropriacao')
-  const apropriacaoPermitida = document.getElementById('apropriacaoPermitida')
-  const mostrarApropriacao = sim => { botaoApropriacao.hidden = sim; apropriacaoPermitida.hidden = !sim }
-  temAcessoProprio(navegador, origensContratos, 'contratos').then(mostrarApropriacao)
-  botaoApropriacao.addEventListener('click', async () => {
-    const sim = await navegador.permissions.request({ origins: origensContratos }).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
-    if (sim) await anotarAcessoProprio(navegador, 'contratos', true)
-    mostrarApropriacao(sim)
-  })
-  // v0.39.0: impressão em paisagem em todos os sites (permissão opcional; o pedido sai direto do clique).
-  const pedidoImpressao = { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }
-  const botaoImpressao = document.getElementById('permitirImpressao')
-  const impressaoPermitida = document.getElementById('impressaoPermitida')
-  // v0.39.0 (revisão): "Remover de todos os sites" desfaz a permissão.
-  const removerImpressao = document.getElementById('removerImpressao')
-  const mostrarImpressao = sim => { botaoImpressao.hidden = sim; impressaoPermitida.hidden = !sim; removerImpressao.hidden = !sim }
-  navegador.permissions.contains(pedidoImpressao).then(mostrarImpressao)
-  botaoImpressao.addEventListener('click', () => {
-    navegador.permissions.request(pedidoImpressao).then(mostrarImpressao)
-  })
-  removerImpressao.addEventListener('click', async () => {
-    await navegador.permissions.remove(pedidoImpressao).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão de impressão:', erro.message))
-    mostrarImpressao(await navegador.permissions.contains(pedidoImpressao))
-  })
+  ligarBotaoDePermissao({ pedido: { origins: origensContratos }, botao: document.getElementById('permitirApropriacao'), permitido: document.getElementById('apropriacaoPermitida'), tem: () => temAcessoProprio(navegador, origensContratos, 'contratos'), aoPermitir: () => anotarAcessoProprio(navegador, 'contratos', true) })
+  // v0.39.0: impressão em paisagem em todos os sites (permissão opcional).
+  ligarBotaoDePermissao({ pedido: { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }, botao: document.getElementById('permitirImpressao'), permitido: document.getElementById('impressaoPermitida'), remover: document.getElementById('removerImpressao') })
 
   // v0.21.3: entrada com SerproID no Gov.br. Ligar pede o acesso à página de entrada do Gov.br (o pedido sai
   // direto do clique); sem a permissão a opção não liga. Desligar retira o acesso.

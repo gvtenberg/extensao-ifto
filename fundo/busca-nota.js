@@ -19,7 +19,7 @@ function terminarPortal (resultado) {
   clearInterval(sonda)
   conferenciaDoPortal = null
   logPortal('conferência terminada:', resultado.portal ? 'nota lida' : resultado.cancelado ? 'cancelada pela pessoa' : resultado.falhou || 'sem motivo')
-  navegador.tabs.remove(idAbaPortal).catch(() => {})
+  fecharAba(idAbaPortal)
   if (idAbaOrigem != null) trazerAbaParaFrente(idAbaOrigem)
   resolver(resultado)
 }

@@ -37,6 +37,8 @@ None open.
 - D12 – Medium items of stages 5 to 7 (user, 21/12/2026): join all of them, except stage 6 item 24 (changes a text on screen) and stage 7 item 18 (signing list panel to `janela.abrir`), which go to `docs/ideias.md`. Done here, no subagents (user chose to keep all the work in one chat to spend fewer tokens).
 - D13 – Stage 4 notes: `ajudas.noEditor/vigiarEditor/falhaNoEditor` and the other editor helpers are in `comum/ajudas.js`; `caixaEditor.TEXTO_DESFAZER` has one wording ("Confira e clique em Salvar no editor…"), so the AGU notice lost the word "o texto"; the drag of the editor notice now uses `janelaMovel.tornarMovel` (options `limiar`, `comBotoes`, `aoMover`), so it also stays out of the way of other extension windows; `scripts/conferir-registro.js` accepts `noEditor(` as a console line.
 
+- D14 – Stage 7 notes: file lists and the tab helpers (`fecharAba`, `aoLadoDe`, `levarAba`, `entregarAUmaAbaDoSei`, `aoAbrirPagina`, `apagarAoIniciar`) are in `fundo/base.js`; `rodarNaPagina(alvo)` in `fundo/editor.js` (the Compras editor flow now uses it; "sem resposta" still waits for the next page load); `listaDirecao.numeroDoDocumento` is now `listaAssinaturas.numeroDoRotulo` (the pattern accepts a label with only the number); `comum/lista-assinaturas.js` was added to the content script of the keys in `manifest.json`; the six permission buttons of the settings page use `ligarBotaoDePermissao`.
+
 ## 5. What changes
 
 - Sites and pages: none for the user (internal code only).
@@ -55,7 +57,7 @@ Each stage: read the group, run the agent (report only), merge the lists, join "
 - [x] Stage 4 (items for stages 4-7: `limpeza-codigo-repetido-itens.md`) – Group SEI editor: `sites/sei/editor-*`, `caixa-editor`, `conferir-documento`, `data-documento`, `espacamento-documento`, `numeracao-*`, `minuta-edital`, `salvamento-automatico`, `formatacao-agu`, `tabelas`, matching `comum/` files, `fundo/editor.js`.
 - [ ] Stage 5 – Group SEI tree and documents: `sei-pedidos`, `arrastar-*`, `menu-*`, `documento-*`, `duplicar-documento`, `dados-processo`, `nota-*`, `chave-imagem`, `pdf-texto`, `ordem-bancaria`, `folha-encaminhamento`, `conferir-incluidos`, matching `comum/` files.
 - [ ] Stage 6 – Group SICAF, IC and habilitação: `sites/sei/sicaf-*`, `instrumento-cobranca`, `cnpj-selecionado`, `habilitacao`, `compras-ifto`, `sites/contratos`, `sites/sicaf`, `sites/compras` and the small sites, matching `comum/` files.
-- [ ] Stage 7 – Group lists, signing, bar, settings and background: `lista-*`, `assinar-*`, `bloco-*`, `janela-assinar`, `barra-extensao`, `todas-as-paginas`, `comum/configuracoes.js`, `comum/registro.js`, the rest of `fundo/`.
+- [x] Stage 7 (done in worktree `extensao-ifto-etapa7`, branch `rodada/v0.57.2-etapa7`; items 1, 4, 19, 21, 22 were done by the other agent in the main folder, item 18 went to `ideias.md`; item 3 `conferirEPerguntar` is left for after the merge because it shares lines with the other agent's prazo change) – Group lists, signing, bar, settings and background: `lista-*`, `assinar-*`, `bloco-*`, `janela-assinar`, `barra-extensao`, `todas-as-paginas`, `comum/configuracoes.js`, `comum/registro.js`, the rest of `fundo/`.
 - [ ] Stage 8 – `/simplify` over the whole round (report only), code review, the manual card.
 - [ ] Stage 9 – Rules against new repeats (D10): the near-repeat detector with its shrink-only list, and the reuse review that `publicar-tudo` requires; rule lines in `AGENTS.md` and `docs/regras/`.
 

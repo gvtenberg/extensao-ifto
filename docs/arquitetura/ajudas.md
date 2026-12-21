@@ -20,6 +20,16 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | List of red and yellow notices of a check | `criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/sicaf-ateste.js` |
 | Contract header on a Contratos.gov.br screen | `instrumentoCobranca.cabecalhoDaPagina(document)` | `comum/ic-contratos.js` |
 | Saved task of a search or editor (background) | `lerTarefaGuardada(chave)`, `gravarTarefaGuardada(chave, tarefa)` | `fundo/base.js` |
+| Background: file lists for the pages (Compras notice, SICAF rules, SICAF query, Contratos notice) | `ARQUIVOS_AVISO_COMPRAS`, `ARQUIVOS_REGRAS_SICAF`, `ARQUIVOS_CONSULTA_SICAF`, `ARQUIVOS_AVISO_IC` | `fundo/base.js` |
+| Background: close a tab, open a tab beside another, take a tab to an address | `fecharAba(id)`, `aoLadoDe(aba)`, `levarAba(id, url)` | `fundo/base.js` |
+| Background: hand a message to the first SEI tab that accepts it | `entregarAUmaAbaDoSei(recado, { url, recentesPrimeiro, sem })` | `fundo/base.js` |
+| Background: forget a saved task when the browser starts; prepare a tab on each page that opens (and when the permission is given) | `apagarAoIniciar(chave)`, `aoAbrirPagina(nome, ehPagina, preparar, { origens, comMudancaDeUrl })` | `fundo/base.js` |
+| Background: entry of a tracked Contratos.gov.br tab (Gov.br page or login) | `seguirEntradaDoContratos(idDaAba, url, tarefa, gravar, govBr)` | `fundo/busca-ic.js` |
+| Background: run a function in a page by tab (`rodarNoEditor` is the one for the editor that sent the message) | `rodarNaPagina(alvo)` | `fundo/editor.js` |
+| Open the settings page at a group | `abrirConfiguracoes(grupo)` | `fundo/fundo.js` |
+| Key of the signing list shortcut (Alt+→ next, Alt+← previous) | `listaAssinaturas.acaoDaTecla(evento)` | `comum/lista-assinaturas.js` |
+| Turn the extension on or off for the open SEI version | `sei.trocarEscolhaNoSei(ligada)` | `comum/sei.js` |
+| Permission button of the settings page (shows "allowed" or the button, asks on click) | `ligarBotaoDePermissao({ pedido, botao, permitido, tem, aoPermitir, remover })` | `configuracoes/index.js` |
 | Feature on in this unit | `sei.funcaoLigada(opcoes, nome, unidade)` | `comum/sei.js` |
 | Open a process in the SEI (quick search) | `sei.pesquisaRapida(numero)`, `sei.temPesquisaRapida()` | `comum/sei.js` |
 | Open unit, process open on the page, Controle de Processos, tree name (50 letters) | `sei.unidadeAberta`, `processoAbertoNaPagina`, `ehControleDeProcessos`, `nomeNaArvore` | `comum/sei.js` |

@@ -77,8 +77,15 @@
   function numeroDoRotulo (rotulo) {
     // v0.43.2 (teste no navegador T44): documento feito no SEI aparece na árvore sem parênteses
     // ("Ateste Fatura Serviços 3388648"); externo, com eles ("Nota Fiscal 123 (3388597)").
-    const achado = /(?:\((\d{6,9})\)|\s(\d{6,9}))\s*$/.exec(String(rotulo || '').trim())
+    const achado = /(?:\((\d{6,9})\)|(?:^|\s)(\d{6,9}))\s*$/.exec(String(rotulo || '').trim())
     return achado ? achado[1] || achado[2] : ''
+  }
+
+  // v0.57.2: a ação do atalho da lista (Alt+→ próximo, Alt+← anterior) para uma tecla apertada; '' se não for atalho.
+  // Antes, escrito no painel e no script dos quadros internos.
+  function acaoDaTecla (evento) {
+    if (!evento.altKey || evento.ctrlKey || evento.shiftKey || evento.metaKey) return ''
+    return { ArrowRight: 'proximo', ArrowLeft: 'anterior' }[evento.key] || ''
   }
 
   // v0.9.2: troca o item de intervalo pelos documentos do processo com número entre o primeiro e o último
@@ -151,6 +158,7 @@
     lerLinha,
     lerLista,
     numeroDoRotulo,
+    acaoDaTecla,
     expandirIntervalo,
     textoDaPesquisa,
     UNIDADE_DIRECAO_GERAL: sei.UNIDADE_DIRECAO_GERAL,
