@@ -5,7 +5,7 @@ const { test, before, after } = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Despacho-3392797-editor.html' // Despacho não assinado (unidade CGOC), data 19/11/2026
 const ID_DESPACHO = '3671153'
@@ -100,6 +100,14 @@ const escrever = (pagina, frase, nome) => pagina.evaluate(({ frase, nome }) => {
 }, { frase, nome })
 
 // ---------- Avisos do documento ----------
+
+test('Tx17 – itálico de "Campus": Colocar, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(DESPACHO) }, async () => {
+  const p = await abrirEditor(DESPACHO, ID_DESPACHO)
+  try {
+    await esperar(p, async () => (await avisos(p)).some(a => a.nome === 'conferir-italico'), 40)
+    exigirCiclo(await cicloDeCorrigir(p, 'conferir-italico'), await avisos(p))
+  } finally { await p.close() }
+})
 
 test('T247 T269 T270 – itálico de "Campus", janela de avisos vira ícone com número e o × do ícone', { skip: faltam(DESPACHO) }, async () => {
   const p = await abrirEditor(DESPACHO, ID_DESPACHO)

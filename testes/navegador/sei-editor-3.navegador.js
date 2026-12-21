@@ -6,7 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Despacho-3392797-editor.html'
 const SOLICITACAO = 'paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm'
@@ -511,5 +511,17 @@ test('Tx7 – cabeçalho: se a pessoa mexeu no cabeçalho, o Desfazer explica o 
     assert.ok(aviso && /alterado depois/.test(aviso.estado) && aviso.botao === 'Desfazer', comConsola(r, await lerAvisos(pagina)))
     assert.equal((await lerCabecalho(pagina)).vazias, 0)
     assert.ok(tiradas >= 1)
+  } finally { await r.fechar() }
+})
+
+test('Tx16 – data do documento: Corrigir data, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const dia = hoje().slice(0, 2)
+    const pagina = await abrirEditor(r, DESPACHO, { trocar: [[DATA_SALVA, emHtml(`Palmas, ${porExtenso(dia === '02' ? '3' : '2')}.`)]] })
+    await esperarAviso(pagina, 'data-documento')
+    const c = await cicloDeCorrigir(pagina, 'data-documento')
+    exigirCiclo(c, await lerAvisos(pagina))
+    assert.ok(JSON.stringify(c.feito.partes).includes(porExtenso()) && !JSON.stringify(c.desfeito.partes).includes(porExtenso()), 'a data de hoje não entrou ou não saiu')
   } finally { await r.fechar() }
 })

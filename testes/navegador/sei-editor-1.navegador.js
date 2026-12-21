@@ -7,7 +7,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, hoje } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Tela-edicao-documento-SEI.html' // Despacho 3384977, CGOC, 12/11/2026, partes grudadas
 const DESPACHO_COM_ESPACO = 'paginas-sei/Despacho-T266-antes.html' // Despacho 3399454, cabeçalho de outra unidade
@@ -257,6 +257,15 @@ test('T111 – Botão "Remover marca MINUTA" só onde deve: não na Minuta de Ed
 })
 
 // ---------- Numeração longa e número do processo ----------
+
+test('Tx18 – edital com "10.10.": Corrigir espaço dos números, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(MINUTA, PASTA_EDITOR) }, async () => {
+  const pagina = await abrirEditor(r, MINUTA)
+  await esperarAviso(pagina, 'numeracao-edital')
+  await esperarAviso(pagina, 'espacamento') // o espaçamento automático mexe no cabeçalho ao abrir: espera ele acabar
+  await pagina.waitForTimeout(1500)
+  exigirCiclo(await cicloDeCorrigir(pagina, 'numeracao-edital'), await avisos(pagina))
+  await pagina.close()
+})
 
 test('T122 – T123 – Edital com "10.10.": aviso "Corrigir espaço dos números longos" com quantos itens; corrigir põe os números na mesma linha do texto; Despacho sem aviso', { skip: faltam(MINUTA, DESPACHO, PASTA_EDITOR) }, async () => {
   let pagina = await abrirEditor(r, MINUTA)

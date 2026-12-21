@@ -158,6 +158,27 @@ test('T124 – Edital: itens longos ("10.10.") feitos depois de abrir trazem o a
 const cabecalhoDe = async pagina => { const c = await conteudo(pagina); const nome = Object.keys(c).find(n => /Minist(é|&eacute;)rio da Educa/.test(c[n])); return { nome, html: c[nome] } }
 const imgsDe = html => (html.match(/<img/g) || []).length
 
+test('Tx19 – Corrigir cabeçalho: Desfazer devolve o cabeçalho de antes e Refazer corrige de novo', { skip: faltam(OFICIO) }, async () => {
+  await configurar(r, { unidades: [{ sigla: UNIDADE, linhas: ['Gabinete Teste da Unidade'] }] })
+  const p = await abrirEditor(OFICIO, '3412517')
+  try {
+    await esperarAviso(p, 'conferir-cabecalho')
+    const antes = (await cabecalhoDe(p)).html
+    const pronto = async botao => esperar(p, async () => (((await avisos(p)).find(a => a.nome === 'conferir-cabecalho') || {}).botoes || []).includes(botao), 60)
+    await clicarAviso(p, 'conferir-cabecalho', 'Corrigir cabeçalho')
+    await pronto('Desfazer')
+    const feito = (await cabecalhoDe(p)).html
+    assert.ok(feito !== antes, 'Corrigir não mudou o cabeçalho')
+    await clicarAviso(p, 'conferir-cabecalho', 'Desfazer')
+    await pronto('Refazer')
+    const volta = semTags((await cabecalhoDe(p)).html)
+    assert.equal(volta, semTags(antes), 'Desfazer não devolveu o cabeçalho de antes: [' + volta + '] contra [' + semTags(antes) + ']')
+    await clicarAviso(p, 'conferir-cabecalho', 'Refazer')
+    await pronto('Desfazer')
+    assert.equal(semTags((await cabecalhoDe(p)).html), semTags(feito), 'Refazer não corrigiu de novo')
+  } finally { await p.close() }
+})
+
 test('T141 – Corrigir cabeçalho: o brasão fica; entram "Campus Palmas" e as linhas do setor cadastradas (e "Reitoria" fica); Ctrl+Z desfaz antes de salvar', { skip: faltam(OFICIO) }, async () => {
   await configurar(r, { unidades: [{ sigla: UNIDADE, linhas: ['Gabinete Teste da Unidade'] }] })
   const p = await abrirEditor(OFICIO, '3412517')

@@ -427,7 +427,48 @@ async function copiado (r, pagina) {
   return pagina.evaluate(() => navigator.clipboard.readText())
 }
 
+// v0.56.4: aviso "Corrigir…" do editor do SEI, ciclo completo: Corrigir, Desfazer, Refazer. Devolve o texto das partes do editor
+// (sem o data-c, que o editor numera de novo, e sem a classe que o editor põe sozinha em parágrafo vazio) e o aviso (frase, botão, cor) depois de cada passo.
+async function cicloDeCorrigir (pagina, nome) {
+  const sem = o => Object.fromEntries(Object.entries(o).map(([n, h]) => [n, h.replace(/ data-c="\d+"/g, '').replace(/ class="IFTO_Tabela_Texto_Justificado"/g, '')]))
+  const partes = () => pagina.evaluate(() => { const e = window.infraEditor.editor; return Object.fromEntries(e.model.document.getRootNames().map(n => [n, e.getData({ rootName: n })])) })
+  const aviso = () => pagina.evaluate(n => {
+    const i = [...document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelectorAll('.aviso-item')].find(x => x.dataset.nome === n)
+    const f = i && i.querySelector('.estado')
+    return i && { botao: (i.querySelector('.principal') || {}).textContent, frase: f ? f.textContent : '', fraseVisivel: Boolean(f && f.checkVisibility()), cinza: Boolean(i.querySelector('.principal.neutro')), resolvido: Boolean(i.dataset.resolvido) }
+  }, nome)
+  const clicar = () => pagina.evaluate(n => [...document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelectorAll('.aviso-item')].find(x => x.dataset.nome === n).querySelector('.principal').click(), nome)
+  const passo = async botao => {
+    await clicar()
+    let a = null
+    await esperar(pagina, async () => (a = await aviso()) && a.botao === botao, 100)
+    return { aviso: a, partes: sem(await partes()) }
+  }
+  const antes = { aviso: await aviso(), partes: sem(await partes()) }
+  return { antes, feito: await passo('Desfazer'), desfeito: await passo('Refazer'), refeito: await passo('Desfazer') }
+}
+
+// O que todo aviso "Corrigir…" cumpre: corrigir muda o texto e vira "✓ …" com "Desfazer" cinza; Desfazer devolve o texto de antes
+// e mostra "Refazer" verde; Refazer põe a correção de novo. Em todos os passos o aviso não conta no número do ícone.
+// Primeiro ponto em que dois textos diferem, com um pedaço de cada um.
+const diferenca = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return `em ${i}: [${a.slice(Math.max(0, i - 60), i + 120)}] contra [${b.slice(Math.max(0, i - 60), i + 120)}]` }
+function exigirCiclo (c, dica) {
+  const assert = require('node:assert/strict')
+  const m = JSON.stringify(dica || '').slice(0, 800)
+  // Só as partes que a correção mudou: as outras (o espaçamento automático, por exemplo) têm os seus próprios avisos.
+  const partes = Object.keys(c.feito.partes).filter(n => c.feito.partes[n] !== c.antes.partes[n])
+  const so = (passo, o) => JSON.stringify(partes.map(n => o[passo].partes[n]))
+  assert.ok(partes.length, 'Corrigir não mudou o texto ' + m)
+  assert.ok(/^✓ /.test(c.feito.aviso.frase) && c.feito.aviso.fraseVisivel && c.feito.aviso.cinza && c.feito.aviso.resolvido, 'depois de Corrigir: ' + JSON.stringify(c.feito.aviso) + m)
+  assert.equal(so('desfeito', c), so('antes', c), 'Desfazer não devolveu o texto de antes ' + diferenca(so('antes', c), so('desfeito', c)))
+  assert.ok(c.desfeito.aviso.frase && !c.desfeito.aviso.cinza && c.desfeito.aviso.resolvido, 'depois de Desfazer: ' + JSON.stringify(c.desfeito.aviso))
+  assert.equal(so('refeito', c), so('feito', c), 'Refazer não pôs a correção de novo ' + diferenca(so('feito', c), so('refeito', c)))
+  assert.ok(c.refeito.aviso.cinza && c.refeito.aviso.resolvido, 'depois de Refazer: ' + JSON.stringify(c.refeito.aviso))
+}
+
 module.exports = {
+  cicloDeCorrigir,
+  exigirCiclo,
   copiarProcesso,
   processoAberto,
   botoesDaBarra,
