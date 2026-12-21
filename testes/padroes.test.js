@@ -52,6 +52,8 @@ const SO_AQUI = [
   { padrao: /tipo: 'habilitacaoPaginaPronta'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.entregarPagina (comum/recado-fundo.js)' },
   { padrao: /ultimoPasso: Date\.now\(\)/, onde: ['fundo/base.js'], use: 'gravarTarefaGuardada (fundo/base.js)' },
   { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
+  // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.
+  { padrao: /consultasaldocontabilempenho/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.enderecoDoSaldo e lerSaldo (comum/saldo-empenho.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
   { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }

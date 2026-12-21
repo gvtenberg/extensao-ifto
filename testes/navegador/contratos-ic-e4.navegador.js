@@ -28,7 +28,7 @@ const FALTA = faltam(CADASTRO, UNIDADES, PROCESSO, NOTA)
 // Contratos.gov.br falso: a entrada automática leva ao cadastro; os scripts e estilos vêm da pasta salva; o resto fica vazio.
 async function servirCadastro (r, { temUg = true } = {}) {
   r.enviados = []
-  r.estado = { temUg, paginas: {}, apis: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
+  r.estado = { temUg, paginas: {}, apis: [], saldoPedidos: [], leituras: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
   const pasta = path.join(SALVOS, CADASTRO.replace(/\.html$/, '_files'))
   const salvos = fs.readdirSync(pasta)
   await r.contexto.route(u => /^contratos\.(comprasnet|sistema)\.gov\.br$/.test(u.host), async rota => {
@@ -40,10 +40,29 @@ async function servirCadastro (r, { temUg = true } = {}) {
     if (/^\/api\/lista(itens|empenhos|subelemento)paraInstrumentoCobranca$/i.test(url.pathname.replace(/paraInstrumentocobranca/i, 'paraInstrumentoCobranca')) || /^\/api\/lista(itens|empenhos|subelemento)parainstrumentocobranca$/.test(url.pathname)) {
       const qual = /itens/.test(url.pathname) ? 'itens' : /empenhos/.test(url.pathname) ? 'empenhos' : 'sub'
       r.estado.apis.push(qual)
+      // v0.57.0: a leitura da extensão manda "page" com número; a pesquisa do select2 do site manda "page" vazio.
+      if (qual === 'empenhos' && /(^|&)page=\d+/.test(pedido.postData() || '')) {
+        const pagina = Number(/(^|&)page=(\d+)/.exec(pedido.postData())[2])
+        r.estado.leituras.push(pedido.postData())
+        if (r.estado.atrasoNaLeitura) r.estado.atrasoSaldo = r.estado.atrasoNaLeitura
+        if (r.estado.listaFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+        const paginas = r.estado.paginasEmpenhos
+        if (paginas) return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: pagina, last_page: paginas.length, data: paginas[pagina - 1] || [] }) })
+      }
       return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: 1, last_page: 1, data: r.estado.respostas[qual] }) })
     }
     if (url.pathname === '/api/instrumento-cobranca/carregarItensGridParaInstCobranca') { r.estado.apis.push('grade'); return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.searchParams.get('saldohistoricoitem_id') ? r.estado.respostas.grade : []) }) }
-    if (/^\/consultasaldocontabilempenho\//.test(url.pathname)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: (r.estado.saldoPorId || {})[url.pathname.split('/')[2]] || r.estado.saldo || '78,62' })
+    if (/^\/consultasaldocontabilempenho\//.test(url.pathname)) {
+      // v0.57.0: /<id>/0 é a consulta direta da extensão; /<id>/<subelemento> é a do próprio site.
+      const [, , id, sub] = url.pathname.split('/')
+      r.estado.saldoPedidos.push(url.pathname)
+      const direto = sub === '0'
+      if (direto && r.estado.atrasoSaldo) await new Promise(resolver => setTimeout(resolver, r.estado.atrasoSaldo))
+      if (direto && r.estado.diretoFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+      if (!direto && r.estado.siteFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+      if ((direto && r.estado.diretoVazio) || (r.estado.saldoVazioIds || []).includes(id)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: '' })
+      return rota.fulfill({ status: 200, contentType: 'text/plain', body: (r.estado.saldoPorId || {})[id] || r.estado.saldo || '78,62' })
+    }
     if (url.pathname === '/api/unidade') return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 9298, codigo: '158336', nomeresumido: 'IFTO/CAMPUS PALMAS' }] }) })
     if (/contratounidadedescentralizada\/create$/.test(url.pathname)) return rota.fulfill(respostaHtml(lerSalvo(UNIDADES)))
     if (/contratounidadedescentralizada$/.test(url.pathname)) {
@@ -418,6 +437,8 @@ test('T422 – Nota de material em PDF só com imagem (nota 2195): aviso no cons
 })
 
 // ---------- T371: só empenho do campus (UG 158336); 2026, depois 2025 e 2024 ----------
+// v0.57.0: os anos saem da data de hoje (antes 2026, 2025 e 2024 fixos: o teste falharia a partir de 01/01/2027).
+const ANO = new Date().getFullYear()
 async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento) {
   const r = await abrirNavegador()
   try {
@@ -435,14 +456,14 @@ async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento) {
   } finally { await r.fechar() }
 }
 test('T371 – Instrumento de Cobrança escolhe só empenho do campus: de outra unidade = vermelho; de 2025 = amarelo (restos a pagar); de 2026 = forma curta e saldo menor que a nota em amarelo', { skip: FALTA }, async () => {
-  const outraUnidade = await cadastroComEmpenhos([{ id: 1, descricao: '2026NE000099 - (UG 158131) - 13.019.295/0002-70 - 15/01/2026 - Saldo Empenho a Liquidar: 90.000,00' }, { id: 2, descricao: '2025NE000045 - (UG 158131) - 13.019.295/0002-70 - 15/01/2025 - Saldo Empenho a Liquidar: 90.000,00' }])
-  assert.match(outraUnidade.q.texto, /não há empenho de 2026, 2025 nem 2024 do campus \(UG 158336\)/, outraUnidade.q.texto)
-  assert.ok(!/2026NE99|2025NE45/.test(outraUnidade.q.texto.split('Preenchido:')[1] || ''), 'escolheu empenho de outra unidade')
-  const de2025 = await cadastroComEmpenhos([{ id: 3, descricao: '2025NE000045 - (UG 158336) - 13.019.295/0002-70 - 15/01/2025 - Saldo Empenho a Liquidar: 90.000,00' }])
-  assert.match(de2025.q.texto, /Empenho 2025NE45 \(restos a pagar\)/, de2025.q.texto)
-  const de2026 = await cadastroComEmpenhos([{ id: 4, descricao: '2026NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/2026 - Saldo Empenho a Liquidar: 78,62' }], '78,62')
-  assert.match(de2026.q.texto, /Empenho 2026NE13\b/, de2026.q.texto)
-  assert.match(de2026.q.texto, /saldo do empenho no sistema \(R\$ 78,62\) menor que o valor da nota \(R\$ 42\.705,02\)/, de2026.q.texto)
+  const outraUnidade = await cadastroComEmpenhos([{ id: 1, descricao: `${ANO}NE000099 - (UG 158131) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 90.000,00` }, { id: 2, descricao: `${ANO - 1}NE000045 - (UG 158131) - 13.019.295/0002-70 - 15/01/${ANO - 1} - Saldo Empenho a Liquidar: 90.000,00` }])
+  assert.match(outraUnidade.q.texto, new RegExp(`não há empenho de ${ANO}, ${ANO - 1} nem ${ANO - 2} do campus \\(UG 158336\\)`), outraUnidade.q.texto)
+  assert.ok(!new RegExp(`${ANO}NE99|${ANO - 1}NE45`).test(outraUnidade.q.texto.split('Preenchido:')[1] || ''), 'escolheu empenho de outra unidade')
+  const doAnoAnterior = await cadastroComEmpenhos([{ id: 3, descricao: `${ANO - 1}NE000045 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO - 1} - Saldo Empenho a Liquidar: 90.000,00` }])
+  assert.match(doAnoAnterior.q.texto, new RegExp(`Empenho ${ANO - 1}NE45 \\(restos a pagar\\)`), doAnoAnterior.q.texto)
+  const doAnoAtual = await cadastroComEmpenhos([{ id: 4, descricao: `${ANO}NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 78,62` }], '78,62')
+  assert.match(doAnoAtual.q.texto, new RegExp(`Empenho ${ANO}NE13\\b`), doAnoAtual.q.texto)
+  assert.match(doAnoAtual.q.texto, /saldo do empenho no sistema \(R\$ 78,62\) menor que o valor da nota \(R\$ 42\.705,02\)/, doAnoAtual.q.texto)
 })
 
 // ---------- T414: só o contrato da UG 158336 vira botão; o de outra unidade fica atrás de "Mostrar contratos de outras unidades" ----------
@@ -485,13 +506,138 @@ test('T414 – Contrato do tipo Empenho: a lista mostra a coluna da unidade; só
 })
 
 // v0.55.7: o site só escreve o saldo depois do subelemento; com saldo 0,00 a extensão troca pelo outro do campus.
-const doCampus = (id, numero) => ({ id, descricao: `${numero} - (UG 158336) - 13.019.295/0002-70 - 15/01/2026` })
-const DOIS = [doCampus(1, '2026NE000013'), doCampus(2, '2026NE000116')]
+const doCampus = (id, numero) => ({ id, descricao: `${numero} - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO}` })
+const DOIS = [doCampus(1, `${ANO}NE000013`), doCampus(2, `${ANO}NE000116`)]
 test('T614 – Empenho com saldo 0,00: troca pelo outro do campus que cobre a nota e avisa; sem outro com saldo, fica e avisa', { skip: FALTA }, async () => {
-  const troca = await cadastroComEmpenhos(DOIS, '', { 1: '0,00', 2: '99.999,00' }, '2026NE13')
-  assert.match(troca.q.texto, /Empenho 2026NE116\b/, troca.q.texto)
-  assert.match(troca.q.texto, /O 2026NE13 está sem saldo/, troca.q.texto)
-  const fica = await cadastroComEmpenhos(DOIS, '', { 1: '0,00', 2: '0,00' }, '2026NE13')
-  assert.match(fica.q.texto, /Empenho 2026NE13\b/, fica.q.texto)
+  const troca = await cadastroComEmpenhos(DOIS, '', { 1: '0,00', 2: '99.999,00' }, `${ANO}NE13`)
+  assert.match(troca.q.texto, new RegExp(`Empenho ${ANO}NE116\\b`), troca.q.texto)
+  assert.match(troca.q.texto, new RegExp(`O ${ANO}NE13 está sem saldo`), troca.q.texto)
+  const fica = await cadastroComEmpenhos(DOIS, '', { 1: '0,00', 2: '0,00' }, `${ANO}NE13`)
+  assert.match(fica.q.texto, new RegExp(`Empenho ${ANO}NE13\\b`), fica.q.texto)
   assert.match(fica.q.texto, /sem saldo: escolha o empenho certo/, fica.q.texto)
+})
+
+// ---------- v0.57.0 (spec consulta-direta-saldo-empenho): saldo pela consulta direta, lista e troca por clique ----------
+const campusNe = (id, ano, numero, extra = '') => ({ id, descricao: `${ano}NE${String(numero).padStart(6, '0')} - (UG 158336${extra}) - 13.019.295/0002-70 - 15/01/${ano}` })
+// Abre o cadastro com o site falso preparado por `preparar(r)`; `usar({ r, aba, q })` roda com o cadastro já preenchido.
+async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300 }, usar) {
+  const r = await abrirNavegador()
+  try {
+    await servirCadastro(r, { temUg: true })
+    r.estado.respostas.itens = [ITENS[0]]
+    r.estado.respostas.empenhos = empenhos
+    preparar(r)
+    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
+    const aba = await abrirCadastro(r)
+    const q = await esperarFim(aba, vezes)
+    assert.ok(q && /Cadastro preenchido|Não preenchi|Não consegui preencher/.test(q.texto), comConsola(r, 'o quadro final não apareceu: ' + (q && q.texto)))
+    return await usar({ r, aba, q })
+  } finally { await r.fechar() }
+}
+const NO_QUADRO = '[data-extensao-ifto="preencher-ic"]'
+// Linhas da lista "Empenhos do campus" da janela: texto, se é botão, se está ligado e se está em cinza.
+const linhasDaLista = aba => aba.evaluate(seletor => { const h = document.querySelector(seletor); return h ? [...h.shadowRoot.querySelectorAll('.lista-empenhos li')].map(li => { const b = li.querySelector('button'); return { texto: li.textContent.replace(/\s+/g, ' ').trim(), botao: Boolean(b), desligado: Boolean(b && b.disabled), cinza: Boolean(li.querySelector('.zero')) } }) : [] }, NO_QUADRO)
+const esperarLista = async (aba, cond, vezes = 150) => { let l = []; for (let i = 0; i < vezes && !cond(l); i++) { await aba.waitForTimeout(200); l = await linhasDaLista(aba) } return l }
+const clicarNoEmpenho = (aba, numero) => aba.evaluate(([seletor, n]) => { const h = document.querySelector(seletor); const b = [...h.shadowRoot.querySelectorAll('.lista-empenhos button')].find(x => x.textContent.startsWith(n + ' ')); if (b) b.click(); return Boolean(b) }, [NO_QUADRO, numero])
+const doBloco = aba => aba.evaluate(seletor => document.querySelector(seletor).shadowRoot.querySelector('.empenhos').innerText.replace(/\s+/g, ' '), NO_QUADRO)
+const pedidosDiretos = r => r.estado.saldoPedidos.filter(p => p.endsWith('/0'))
+
+test('T634 – Saldo do empenho lido direto: o aviso de saldo aparece igual; se a consulta direta falha, vale o jeito de antes; se as duas falham, o cadastro vem preenchido sem aviso de saldo; com saldo 0,00 os outros são lidos sem escolher cada um', { skip: FALTA }, async () => {
+  const um = [campusNe(4, ANO, 13)]
+  const aviso = new RegExp('saldo do empenho no sistema \\(R\\$ 78,62\\) menor que o valor da nota')
+  const so = n => !process.env.SO_CENARIO || process.env.SO_CENARIO === n // SO_CENARIO=d9 roda só um cenário
+  // Direta funciona: a rota /<id>/0 é chamada com o id da lista do site e o aviso aparece.
+  if (so('a')) await comCadastro({ empenhos: um }, async ({ r, q }) => {
+    assert.match(q.texto, aviso, q.texto)
+    assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/4/0'), 'sem consulta direta: ' + r.estado.saldoPedidos.join(' '))
+  })
+  // Direta vazia: o jeito de antes (subelemento + texto do site) acha o mesmo saldo.
+  if (so('b')) await comCadastro({ empenhos: um, preparar: r => { r.estado.diretoVazio = true } }, async ({ r, q }) => {
+    assert.match(q.texto, aviso, q.texto)
+    assert.ok(r.estado.saldoPedidos.some(p => /\/4\/3197$/.test(p)), 'não caiu no jeito de antes: ' + r.estado.saldoPedidos.join(' '))
+  })
+  // As duas falham: preenche tudo, sem aviso de saldo e sem inventar zero.
+  if (so('c')) await comCadastro({ empenhos: um, preparar: r => { r.estado.diretoFalha = true; r.estado.siteFalha = true } }, async ({ aba, q }) => {
+    assert.match(q.texto, /Cadastro preenchido/, q.texto)
+    assert.doesNotMatch(q.texto, /Saldo do empenho|sem saldo/, q.texto)
+    assert.equal((await valores(aba))['contratofaturasempenhos[0][valorref]'], '42.705,02')
+  })
+  // Saldo 0,00: os outros do campus são lidos pela consulta direta (sem escolher cada um); empenho com vários subelementos também conta (D9).
+  const dois = [campusNe(1, ANO, 13), campusNe(2, ANO, 116)]
+  if (so('d9')) await comCadastro({ vezes: 600, empenhos: dois, doDocumento: `${ANO}NE13`, preparar: r => { r.estado.saldoPorId = { 1: '0,00', 2: '99.999,00' }; r.estado.respostas.sub = [SUBS[0], { id: 3198, descricao_subelemento: '04 - OUTRO' }] } }, async ({ r, q, aba }) => {
+    assert.match(q.texto, new RegExp(`Empenho ${ANO}NE116\\b`), q.texto)
+    assert.match(q.texto, new RegExp(`O ${ANO}NE13 está sem saldo: troquei pelo ${ANO}NE116 \\(saldo R\\$ 99\\.999,00\\)`), q.texto)
+    // O site falso só põe o subelemento na lista quando há um só; com vários o quadro pede a escolha (um dos dois textos).
+    assert.match(q.texto, /há mais de um subelemento|o site não mostrou o subelemento/, q.texto)
+    assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/2/0'), 'o outro empenho não foi lido direto: ' + r.estado.saldoPedidos.join(' '))
+    assert.match((await valores(aba))['contratofaturasempenhos[0][empenho]'], new RegExp(`^${ANO}NE000116`))
+  })
+  // Sem poder ler a lista do site: o laço de antes (escolhe um por um) ainda troca.
+  if (so('laco')) await comCadastro({ empenhos: dois, doDocumento: `${ANO}NE13`, preparar: r => { r.estado.saldoPorId = { 1: '0,00', 2: '99.999,00' }; r.estado.listaFalha = true } }, async ({ q }) => {
+    assert.match(q.texto, new RegExp(`Empenho ${ANO}NE116\\b`), q.texto)
+    assert.match(q.texto, new RegExp(`O ${ANO}NE13 está sem saldo`), q.texto)
+  })
+})
+
+test('T635 – Janela do cadastro lista os empenhos do campus dos 3 anos com o saldo: com saldo (mais antigo primeiro), "saldo não lido", 0,00 em cinza; outra unidade não aparece; duas páginas; lista não lida; fechar a janela não apaga a espera do PDF', { skip: FALTA }, async () => {
+  const lista = [campusNe(11, ANO, 13), campusNe(12, ANO - 1, 40), campusNe(13, ANO, 5), { id: 14, descricao: `${ANO}NE000099 - (UG 158131) - 13.019.295/0002-70 - 15/01/${ANO}` }, campusNe(15, ANO - 2, 1)]
+  const saldos = { 11: '100,00', 12: '300,00', 13: '0,00' }
+  await comCadastro({ empenhos: lista, preparar: r => { r.estado.saldoPorId = saldos; r.estado.saldoVazioIds = ['15'] } }, async ({ aba }) => {
+    const linhas = await esperarLista(aba, l => l.length >= 4)
+    assert.deepEqual(linhas.map(l => l.texto), [`${ANO - 1}NE40 · R$ 300,00`, `${ANO}NE13 · R$ 100,00`, `${ANO - 2}NE1 · saldo não lido`, `${ANO}NE5 · R$ 0,00`])
+    assert.deepEqual(linhas.map(l => l.cinza), [false, false, false, true])
+  })
+  // Duas páginas da lista: os empenhos das duas entram.
+  await comCadastro({ empenhos: [campusNe(21, ANO, 7)], preparar: r => { r.estado.paginasEmpenhos = [[campusNe(21, ANO, 7)], [campusNe(22, ANO, 8)]]; r.estado.saldoPorId = { 21: '10,00', 22: '20,00' } } }, async ({ aba }) => {
+    const linhas = await esperarLista(aba, l => l.length >= 2)
+    assert.deepEqual(linhas.map(l => l.texto.split(' ·')[0]).sort(), [`${ANO}NE7`, `${ANO}NE8`])
+  })
+  // Lista não lida: o cadastro continua preenchido e a janela diz o motivo.
+  await comCadastro({ empenhos: [campusNe(31, ANO, 7)], preparar: r => { r.estado.listaFalha = true } }, async ({ aba, q }) => {
+    assert.match(q.texto, /Cadastro preenchido/)
+    const texto = await (async () => { for (let i = 0; i < 100; i++) { const t = await doBloco(aba); if (/Não consegui ler os empenhos do contrato\./.test(t)) return t; await aba.waitForTimeout(200) } return await doBloco(aba) })()
+    assert.match(texto, /Não consegui ler os empenhos do contrato\./, texto)
+  })
+  // Fechar a janela durante a leitura: a leitura para e o recado de espera do PDF continua guardado.
+  await comCadastro({ empenhos: [campusNe(41, ANO, 7), campusNe(42, ANO - 1, 3)], preparar: r => { r.estado.atrasoNaLeitura = 4000 } }, async ({ r, aba }) => {
+    for (let i = 0; i < 100 && !r.estado.leituras.length; i++) await aba.waitForTimeout(100)
+    assert.ok(r.estado.leituras.length, 'a leitura da lista não começou')
+    await aba.evaluate(seletor => [...document.querySelector(seletor).shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Fechar').click(), NO_QUADRO)
+    await aba.waitForTimeout(6000)
+    const guardado = await r.fundo.evaluate(async () => (await chrome.storage.local.get('icEsperaSalvar')).icEsperaSalvar || null)
+    assert.ok(guardado, 'fechar a janela apagou a espera do PDF (icEsperaSalvar)')
+    assert.ok(r.consola.some(l => /leitura e troca de empenho paradas/.test(l)), comConsola(r, 'linha de parada'))
+  })
+})
+
+test('T636 – Clicar num empenho da lista troca o empenho do site sem salvar nada: atualiza empenho, saldo, subelemento e valor; uma troca por vez; valor digitado fica; vários subelementos pedem a escolha; com duas linhas de empenho o clique não troca', { skip: FALTA }, async () => {
+  const dois = [campusNe(1, ANO, 13), campusNe(2, ANO, 116)]
+  const preparar = r => { r.estado.saldoPorId = { 1: '99.999,00', 2: '50.000,00' } }
+  await comCadastro({ empenhos: dois, doDocumento: `${ANO}NE13`, preparar }, async ({ r, aba }) => {
+    let linhas = await esperarLista(aba, l => l.length === 2)
+    assert.match(linhas.find(l => l.texto.startsWith(`${ANO}NE13 `)).texto, /em uso/, JSON.stringify(linhas))
+    // Duas ordens seguidas: só a primeira vale (a lista fica desligada até a troca acabar).
+    await aba.evaluate(([seletor, a, b]) => { const h = document.querySelector(seletor); const botoes = () => [...h.shadowRoot.querySelectorAll('.lista-empenhos button')]; botoes().find(x => x.textContent.startsWith(a + ' ')).click(); const outro = botoes().find(x => x.textContent.startsWith(b + ' ')); if (outro) outro.click() }, [NO_QUADRO, `${ANO}NE116`, `${ANO}NE13`])
+    linhas = await esperarLista(aba, l => l.length === 2 && l.find(x => x.texto.startsWith(`${ANO}NE116 `) && /em uso/.test(x.texto)) && !l.some(x => x.desligado), 150)
+    assert.match((await valores(aba))['contratofaturasempenhos[0][empenho]'], new RegExp(`^${ANO}NE000116`), 'o campo não mudou')
+    const q = await quadro(aba)
+    assert.match(q.texto, new RegExp(`Empenho ${ANO}NE116\\b`), q.texto)
+    assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
+  })
+  // Valor digitado fica; vários subelementos: pede a escolha.
+  await comCadastro({ vezes: 700, empenhos: dois, doDocumento: `${ANO}NE13`, preparar: r => { preparar(r); r.estado.respostas.sub = [SUBS[0], { id: 3198, descricao_subelemento: '04 - OUTRO' }] } }, async ({ aba }) => {
+    await esperarLista(aba, l => l.length === 2)
+    await aba.evaluate(() => { const el = document.querySelector('[name="contratofaturasempenhos[0][valorref]"]'); el.value = '1,00'; el.dispatchEvent(new Event('input', { bubbles: true })) })
+    assert.ok(await clicarNoEmpenho(aba, `${ANO}NE116`))
+    const texto = await (async () => { for (let i = 0; i < 150; i++) { const t = await doBloco(aba); if (/Escolha o subelemento\./.test(t)) return t; await aba.waitForTimeout(200) } return await doBloco(aba) })()
+    assert.match(texto, /Escolha o subelemento\./, texto)
+    assert.equal((await valores(aba))['contratofaturasempenhos[0][valorref]'], '1,00', 'trocou o valor digitado')
+  })
+  // Duas linhas de empenho: a lista só mostra, sem botões.
+  await comCadastro({ empenhos: dois, doDocumento: `${ANO}NE13`, preparar }, async ({ aba }) => {
+    await esperarLista(aba, l => l.length === 2)
+    await aba.evaluate(() => document.querySelector('[bp-field-name="contratofaturasempenhos"] .add-repeatable-element-button').click())
+    const linhas = await esperarLista(aba, l => l.length === 2 && !l.some(x => x.botao), 100)
+    assert.ok(linhas.length === 2 && !linhas.some(x => x.botao), 'com duas linhas ainda há botões: ' + JSON.stringify(linhas))
+  })
 })

@@ -42,3 +42,4 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | PDF montado pela extensão a partir de dados lidos da página (endereço, data e hora no alto) | `pdfRelatorio.montarPdf`, `secoesDeTabela` | `comum/pdf-relatorio.js` |
 | PDF de um relatório do SICAF (segura o envio do formulário e pede o PDF) | `sicafRelatorio.pegarPdf(elemento)` | `sites/sicaf/relatorio.js` |
 | Salvar PDF em Downloads (com pasta e conflito) e olhar o que já foi salvo | `salvarEmDownloads(base64, caminho, 'uniquify' \| 'overwrite')`, `arquivosJaSalvos(pasta)` | `fundo/copia-downloads.js` |
+| Saldo de um empenho do campus no Contratos.gov.br (consulta direta pelo id da lista do site), leitura estrita, lista em ordem | `saldoEmpenho.enderecoDoSaldo`, `lerSaldo`, `doCampusDosAnos`, `ordenarEmpenhos`; na página `icPagina.listarEmpenhos`, `trocarEmpenho` | `comum/saldo-empenho.js`, `sites/contratos/ic-pagina.js` |

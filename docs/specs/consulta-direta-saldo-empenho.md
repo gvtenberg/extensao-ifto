@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (stages 1 to 3), reviewed on 21/12/2026; stage 4 waits for the investigation
+- **Status:** stages 1 to 3 coded in v0.57.0 (21/12/2026), waiting for the user's tests; stage 4 waits for the investigation
 - **Requested on:** 21/12/2026 · **Priority:** stage 1 first, the oldest-empenho rule depends on it (section 2)
 - **Planned version:** 0.57.0
 
@@ -66,13 +66,13 @@ Pages, files, helpers to reuse and how the site answers: `consulta-direta-saldo-
 
 ## 6. Stages
 
-- [ ] **Stage 1 - Direct reading in the IC.** `comum/saldo-empenho.js` and the two readers in `ic-pagina.js`. `conferirSaldoDoEmpenho` uses the id that `escolherNaBusca` already returns (`valor`). Only when that balance is 0,00 it reads the list of the same year and queries the other campus empenhos, without selecting them; if the list cannot be read, today's loop. Same texts on the screen as today.
+- [x] **Stage 1 - Direct reading in the IC.** `comum/saldo-empenho.js` and the two readers in `ic-pagina.js`. `conferirSaldoDoEmpenho` uses the id that `escolherNaBusca` already returns (`valor`). Only when that balance is 0,00 it reads the list of the same year and queries the other campus empenhos, without selecting them; if the list cannot be read, today's loop. Same texts on the screen as today.
   - First make T371 independent of the date: it has 2026, 2025 and 2024 fixed and fails from 01/01/2027, with or without this work. New tests also compute the years from today.
   - Unit tests: value, 0,00, empty, HTML, HTML with a value inside, negative, error.
   - Browser tests: T371 and T614 pass; the fake route answers empty only for `/<id>/0` and the fallback finds the balance; both fail and the IC is still filled; swap by an empenho with several subelementos (D9).
-- [ ] **Stage 2 - List in the window, only showing.** Uses the list reader of stage 1 for the 3 years. Also shown when the extension did not choose (D6).
+- [x] **Stage 2 - List in the window, only showing.** Uses the list reader of stage 1 for the 3 years. Also shown when the extension did not choose (D6).
   - Browser tests: 3 years, 0,00 at the end, another UG absent, one not read, two pages, list not read, window closed during the reading with `icEsperaSalvar` still saved.
-- [ ] **Stage 3 - Change by click.** The filling of the row (subelemento, value, balance warning) becomes one function, used by the first fill and by the click.
+- [x] **Stage 3 - Change by click.** The filling of the row (subelemento, value, balance warning) becomes one function, used by the first fill and by the click.
   - Browser tests: the click changes the field and sends no save request; second click ignored during a change; several subelementos; typed value kept; two rows = no change (D8).
 - [ ] **Stage 4 - Menu "Consultar Saldo Empenho" (blocked).** First investigate, read-only, where the site gives the id from the number, for UG 158336. Candidates, not checked: the empenho list route called outside the IC page, and `/gescon/consulta/empenhos`. Confirm that the id is the one the balance route uses (known pair: 2026NE000006 = 14236723). Then answer D10. Accepts "2026NE123" and "2026NE000123".
 

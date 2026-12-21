@@ -1844,3 +1844,20 @@ E: A linha vem com o tipo "Ordem Bancária" e o nome da empresa e da nota, como 
 ### T627 – PDF da OB gerado pelo CONDOC (v0.56.2)
 F: No botão "Ordens Bancárias", escolha um PDF de Ordem Bancária impresso pelo CONDOC do SIAFI (número no formato 2026OB000000).
 E: A extensão lê o PDF como Ordem Bancária (processo, OB, empresa e valor). Um PDF do CONDOC de outro tipo de documento continua não reconhecido.
+
+## Saldo do empenho no Instrumento de Cobrança (v0.57.0)
+### T634 – Saldo lido direto no cadastro (v0.57.0)
+F: Abra o cadastro do Instrumento de Cobrança de uma nota (botão do SEI). Confira o empenho escolhido e o aviso de saldo no quadro.
+E: O cadastro enche como antes, sem esperar o site escrever o saldo. Com saldo menor que a nota, aparece o aviso amarelo; com saldo 0,00 e outro empenho do campus que cobre a nota, a extensão troca e avisa.
+
+### T635 – Lista "Empenhos do campus" (v0.57.0)
+F: Depois de "Cadastro preenchido (não salvo)", olhe a lista "Empenhos do campus" no fim do quadro.
+E: Aparece "Lendo os saldos…" e depois os empenhos do campus do ano atual e dos dois anteriores. Os com saldo vêm primeiro (mais antigo no alto), depois "saldo não lido", depois os 0,00 em cinza. O empenho usado fica marcado "em uso". Fechar o quadro durante a leitura não impede o PDF de ir ao SEI depois de salvar.
+
+### T636 – Trocar o empenho clicando (v0.57.0)
+F: Num cadastro com uma linha de empenho, clique em outro empenho da lista.
+E: O campo do empenho no site muda, o subelemento e o saldo se atualizam e a lista marca o novo "em uso". Nada é salvo. Valor já digitado no campo do empenho não muda. Se o site não escolher o subelemento, aparece "Escolha o subelemento.". Com duas linhas de empenho, a lista só mostra, sem clique.
+
+### T637 – Saldo igual ao SIAFI (Crítico) (v0.57.0)
+F: Escolha um empenho que teve reforço, anulação ou apropriação no mesmo dia. Compare o saldo da lista da janela com o do SIAFI.
+E: Os dois valores são iguais. Se não forem, anote o empenho e os dois valores no cartão.

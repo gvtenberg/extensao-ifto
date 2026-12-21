@@ -4,7 +4,7 @@
 async function preencherIc (remetente, recado) {
   if (!remetente.tab || !recado.plano) return { ok: false, erro: 'Pedido sem aba ou sem dados.' }
   const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/ic-nota.js', 'comum/ic-preencher.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
+  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/ic-nota.js', 'comum/ic-preencher.js', 'comum/instrumento-cobranca.js', 'comum/saldo-empenho.js', 'sites/contratos/ic-pagina.js'] })
   const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (plano, arquivo) => globalThis.ExtensaoIFTO.icPagina.preencher(plano, arquivo), args: [recado.plano, recado.arquivo || null] })
   const resultado = execucao && execucao.result
   // v0.46.1 (usuário, 03/12/2026): sem resultado, mostra o motivo no console da página (o Firefox devolve o erro em
@@ -19,6 +19,24 @@ async function preencherIc (remetente, recado) {
   // extensão acha o Instrumento novo, monta o PDF e o leva ao SEI (fundo/busca-ic.js, icSalvoNaLista).
   if (resultado && recado.espera) await guardarEsperaIc(remetente.tab.id, recado.espera)
   return { ok: true, ...resultado }
+}
+
+// v0.57.0 (spec consulta-direta-saldo-empenho, etapas 2 e 3): a lista dos empenhos do campus com o saldo e a troca do
+// empenho por clique. Rodam no script que o preenchimento já pôs na página (sem pôr de novo); nunca salvam.
+async function empenhosNaPagina (remetente, nomeDaFuncao, args) {
+  if (!remetente.tab) return { ok: false, erro: 'Pedido sem aba.' }
+  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (nome, valores) => globalThis.ExtensaoIFTO.icPagina[nome](...valores), args: [nomeDaFuncao, args] })
+  const resultado = execucao && execucao.result
+  if (resultado) return resultado
+  const erro = execucao && execucao.error
+  logFundo.erro(`${nomeDaFuncao} (empenhos do Instrumento de Cobrança) sem resultado:`, erro ? String((erro && erro.message) || erro) : 'a página não devolveu resultado')
+  return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.' }
+}
+const listarEmpenhosIc = remetente => empenhosNaPagina(remetente, 'listarEmpenhos', [])
+function trocarEmpenhoIc (remetente, recado) {
+  if (!/^\d{4}NE\d+$/.test(String(recado.numero || ''))) return Promise.resolve({ ok: false, erro: 'Empenho inválido.' })
+  return empenhosNaPagina(remetente, 'trocarEmpenho', [recado.numero, String(recado.valor || '')])
 }
 
 // v0.41.0 (usuário, 02/12/2026): abre a tela de cadastro do contrato numa aba nova, a pedido do SEI, quando a busca

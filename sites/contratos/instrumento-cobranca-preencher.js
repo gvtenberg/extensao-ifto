@@ -53,6 +53,12 @@
       .falta { color: var(--erro); } .confira { color: var(--pendente); } .feito { color: var(--ok); }
       .corpo button { min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo); color: var(--marca); font: inherit; cursor: pointer; }
       .corpo button.principal { background: var(--marca); color: var(--cartao); }
+      /* v0.57.0: lista "Empenhos do campus"; o saldo 0,00 em cinza, o empenho que se pode escolher é um botão. */
+      .lista-empenhos { list-style: none; padding-left: 0; }
+      .lista-empenhos li { margin: 0 0 4px; }
+      .corpo button.empenho { width: 100%; text-align: left; }
+      .zero { color: var(--texto-2); }
+      .corpo button.empenho.zero { background: var(--cartao); border-color: var(--borda-forte); }
     `
   })
   janela.hospedeiro.dataset.extensaoIfto = 'preencher-ic'
@@ -137,16 +143,19 @@
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
-  const acordar = setInterval(() => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'manterAcordado' }), 20000) // v0.44.0: comum/recado-fundo.js
+  // v0.57.0: o mesmo recado vale para a lista e a troca de empenho (comAcordado).
+  const comAcordado = async tarefa => {
+    const acordar = setInterval(() => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'manterAcordado' }), 20000) // v0.44.0: comum/recado-fundo.js
+    try { return await tarefa() } finally { clearInterval(acordar) }
+  }
   const inicio = Date.now()
   try {
     // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.
     const espera = { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo }
-    resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera }) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
+    resposta = await comAcordado(() => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera })) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
   } finally {
-    clearInterval(acordar)
     log(`preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
   // v0.54.6 (revisão): relê a lista (outra nota pode ter sido guardada durante o preenchimento) e tira só este pacote.
@@ -157,28 +166,52 @@
     return
   }
 
-  const itens = [...resposta.itens]
+  let itens = [...resposta.itens]
   for (const aviso of pacote.avisos || []) itens.push({ campo: 'Leitura da nota no SEI', nome: '', ok: true, nivel: 'amarelo', motivo: 'não consegui ' + aviso })
   for (const aviso of pacote.avisosVermelhos || []) itens.push({ campo: 'Nota fiscal', nome: '', ok: true, nivel: 'vermelho', motivo: aviso }) // v0.49.0 (ateste-valores, V5)
   if (pacote.optanteSemFonte) itens.push({ campo: 'Optante pelo Simples', nome: 'optante_simples', ok: true, nivel: 'amarelo', motivo: 'não encontrei na Consulta nem na nota: pus "Não"' })
   // Campos que faltam: borda vermelha no próprio campo até a pessoa mexer nele.
-  for (const item of itens.filter(outro => !outro.ok)) {
-    const el = document.querySelector(`[name="${item.nome}"]`)
-    const alvo = el && (el.closest('[bp-field-wrapper]') || el)
-    if (!alvo) continue
-    alvo.style.outline = '2px solid #9B1C1C' // v0.43.0: vermelho da lista única
-    ;(el || alvo).addEventListener('change', () => { alvo.style.outline = '' }, { once: true })
+  const alvoDoCampo = nome => { const el = document.querySelector(`[name="${nome}"]`); return { el, alvo: el && (el.closest('[bp-field-wrapper]') || el) } }
+  const marcarFaltas = lista => {
+    for (const item of lista.filter(outro => !outro.ok)) {
+      const { el, alvo } = alvoDoCampo(item.nome)
+      if (!alvo) continue
+      alvo.style.outline = '2px solid #9B1C1C' // v0.43.0: vermelho da lista única
+      ;(el || alvo).addEventListener('change', () => { alvo.style.outline = '' }, { once: true })
+    }
   }
+  marcarFaltas(itens)
   const lista = (nivel, classe, titulo) => {
     const dos = itens.filter(item => (item.ok ? item.nivel : 'vermelho') === nivel)
     return dos.length ? [criar('p', { className: classe, textContent: titulo }), criar('ul', {}, dos.map(item => criar('li', { className: classe, textContent: item.campo + (item.motivo && nivel !== 'verde' ? ': ' + item.motivo : '') })))] : []
   }
-  mostrar('Cadastro preenchido (não salvo)', [
-    criar('p', { textContent: 'Confira todas as abas e clique no botão de criar do site. A extensão não salva nada.' }),
-    ...lista('vermelho', 'falta', 'Falta (campos com borda vermelha):'),
-    ...lista('amarelo', 'confira', 'Confira:'),
-    ...lista('verde', 'feito', 'Preenchido:')
-  ])
+  // v0.57.0 (spec consulta-direta-saldo-empenho): lista dos empenhos do campus com o saldo; a troca por clique devolve as
+  // linhas novas do empenho, que entram no lugar das antigas (e saem as bordas vermelhas dos campos agora preenchidos).
+  const empenhos = globalThis.ExtensaoIFTO.icEmpenhosJanela.criarBloco({
+    criarEl: criar,
+    comAcordado,
+    pedir: globalThis.ExtensaoIFTO.recadoFundo.pedir,
+    regras,
+    valorDaNota: plano.valor,
+    aoTrocar: novas => {
+      const nomes = new Set(novas.map(item => item.nome))
+      itens = [...itens.filter(item => !nomes.has(item.nome)), ...novas]
+      for (const item of novas.filter(outro => outro.ok)) { const { alvo } = alvoDoCampo(item.nome); if (alvo) alvo.style.outline = '' }
+      marcarFaltas(novas)
+      mostrarResultado()
+    }
+  })
+  function mostrarResultado () {
+    mostrar('Cadastro preenchido (não salvo)', [
+      criar('p', { textContent: 'Confira todas as abas e clique no botão de criar do site. A extensão não salva nada.' }),
+      ...lista('vermelho', 'falta', 'Falta (campos com borda vermelha):'),
+      ...lista('amarelo', 'confira', 'Confira:'),
+      ...lista('verde', 'feito', 'Preenchido:'),
+      empenhos.elemento
+    ], empenhos.parar)
+  }
+  mostrarResultado()
+  empenhos.iniciar()
 
   // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
   // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
