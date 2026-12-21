@@ -446,9 +446,6 @@ E: O texto é curto e pequeno (ex.: "Salvo neste computador hoje às…"); a fra
 ### T212 – Erro de conexão explicado (v0.31.3)
 F: Com um documento aberto no editor e o salvamento automático ligado, recarregue a extensão (ou atualize-a) e espere 30 segundos.
 E: Ao lado do Salvar aparece "⚠ Feche e abra o editor de novo.", sem texto em inglês e sem nada para clicar (v0.43.3).
-### T214 – Vários arquivos num documento em branco (v0.32.0)
-F: Abra um documento externo em branco e solte dois arquivos de uma vez na página dele.
-E: Aparece a lista para escolher um dos arquivos ("O documento em branco recebe um arquivo só…"), com "Anexar" e "Cancelar"; nada é enviado antes de "Anexar".
 ## Processo e Capa de Processo (v0.33.0)
 > Recarregue a extensão (versão 0.33.0) e entre no SEI.
 ### T224 – SEI lento na tela do processo (v0.33.0)
@@ -616,30 +613,18 @@ E: Os tipos vêm sozinhos (NF = Nota fiscal, RANFS = Documento) e os 4 documento
 ### T305 – Fatura também pede SICAF e Simples (v0.37.0)
 F: Num processo com uma Fatura (documento externo do tipo Fatura) depois da última Folha de Encaminhamento, sem Sicaf nem Consulta, abra o processo e clique no botão do SICAF na barra.
 E: O botão aparece para a Fatura como para a nota fiscal; a busca inclui Sicaf, Consulta e o Anexo em branco com o nome "Instrumento de Cobrança Fatura nº …".
-### T306 – Uma busca por empresa (v0.37.0)
-F: Num processo com 2 notas da mesma empresa (mesmo CNPJ), sem Sicaf nem Consulta, olhe o botão do SICAF na barra e clique nele.
-E: O botão diz "1 empresa sem SICAF ou Simples (2 notas) – Buscar" e a busca faz um Sicaf e uma Consulta só para essa empresa (e um Anexo por nota).
 ### T307 – Área de Trabalho não fica parada em "Abrindo o SICAF…" (v0.37.0)
 F: Saia do Compras.gov.br, busque o SICAF de uma nota, faça o login e espere na Área de Trabalho, sem clicar em nada.
 E: A extensão abre o menu do seu nome, rola a lista até "SICAF" e clica; o SICAF abre na mesma aba, espera uns 3 segundos e vai sozinho para "Situação do Fornecedor", espera mais 1 segundo e só então preenche o CNPJ, sem "Sessão expirada" nem erro; a busca continua sozinha. Se falhar: aperte F12, clique em "Console", copie as linhas "[extensão IFTO] …" e cole aqui.
 ### T308 – Nunca duas janelas iguais (v0.37.0)
 F: Comece uma busca de SICAF e Simples Nacional, feche as páginas do SICAF/Simples antes do fim, volte ao processo no SEI e comece a busca de novo, até o fim.
 E: Aparece só uma janela de cada (uma para buscar e uma com "Incluir no processo"), nunca duas iguais uma sobre a outra.
-### T309 – Botão da busca conta empresas (v0.37.0)
-F: Abra o processo da página processo-duas-faturas-extensao-2-sicafs (2 faturas da mesma empresa, mesmo CNPJ) e clique no botão do SICAF na barra.
-E: O botão verde diz "Buscar SICAF e Simples de 1 empresa (2 notas)"; a busca faz 1 Sicaf e 1 Consulta, e na hora de incluir aparecem 2 Anexos (um Instrumento de Cobrança por fatura).
-### T310 – Textos do SICAF nas configurações (v0.37.0)
-F: Abra as configurações da extensão e leia a parte "SICAF e Simples Nacional".
-E: Os textos estão claros e formais; a opção do Gov.br diz "Selecionar automaticamente o certificado SerproID no login do Gov.br". Comente aqui qualquer frase que ainda pareça estranha.
 ### T311 – PDFs do processo abrem no Firefox (v0.37.0)
 F: Abra o processo 23236.010039/2022-91 (nota da RG Segurança e Vigilância, com Sicaf 3400098 e Consulta 3400099 depois da última Folha) e clique no botão do SICAF na barra.
 E: A barra não pede Sicaf nem Consulta para essa nota; na janela das notas aparece "Este fornecedor já tem Sicaf neste trecho do processo." e o mesmo para a Consulta. No console (F12 > Console) não aparece "Permission denied". Se falhar: copie as linhas "Extensão IFTO: …" e cole aqui.
 ### T312 – Sicaf ou Consulta que não abre conta pelo nome (v0.37.0)
 F: Só se o T311 ainda mostrar "Não consegui abrir…": faça a busca do SICAF dessa nota até a janela de incluir no SEI.
 E: A janela diz "Não consegui abrir … Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore." e não oferece incluir Sicaf nem Consulta de novo.
-### T313 – Notas em pasta fechada da árvore (v0.37.0)
-F: Abra o processo 23236.017252/2025-76 (sem mexer nas pastas da árvore) e olhe o botão da barra ("… sem SICAF ou Simples – Buscar"); clique nele.
-E: Aparecem as 3 notas (9852 e 9853 da K.S. Artigos Esportivos, 4492 da G A da Costa Esportes) e 2 empresas. Se faltar alguma: copie as linhas "[extensão IFTO] …" do console (F12 > Console) e cole aqui.
 ### T314 – Nome inteiro do documento na árvore (v0.38.0)
 F: Abra um processo com documentos de nome comprido (do SEI e externos) e pare o mouse sobre o nome de um deles na árvore; abra também uma pasta fechada da árvore e faça o mesmo.
 E: Aparece o nome inteiro do documento numa caixinha, nos documentos do SEI e nos externos, também nos da pasta aberta depois.
@@ -852,7 +837,6 @@ E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marc
 ### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.2)
 F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
 E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão procura 2026, depois 2025 e 2024: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
-
 
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
@@ -1194,7 +1178,6 @@ E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão pri
 F: Clique no ícone da extensão e depois abra as Configurações.
 E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.
 
-
 ### T457 – Ordem Bancária: reabrir pelo botão e concluir após a última OB (v0.43.2) (Crítico)
 > antes: use um processo que possa reabrir e concluir na unidade, com duas OBs ainda por incluir. Em Configurações › Execução Financeira, marque “Concluir os processos depois de incluir” e recarregue o SEI.
 F: Comece a lista com as duas OBs. Se o processo estiver fechado, clique em “Reabrir processo” e confirme. Clique em “Incluir” na primeira OB e em “Incluir e concluir processo” na segunda. Abra o resumo.
@@ -1367,78 +1350,6 @@ F: Abra o cadastro do Instrumento de Cobrança de uma nota da Pontual pela exten
 E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o primeiro escolhido estiver com saldo 0,00, o quadro avisa em amarelo que trocou.
 
 ## Testes que passaram
-
-### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
-F: Abra Ordens Bancárias, escolha os 11 PDFs de exemplo como no T435, reduza a altura do Firefox e arraste a janela pelo título. Repita com outra janela da extensão que tenha uma lista longa.
-E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, “Cancelar” e “Começar” já aparecem na abertura, mesmo abaixo da caixa IFTO.
-
-### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
-F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
-E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.
-
-### T462 – Botões da extensão só no processo aberto na unidade (v0.43.2)
-F: Com "Incluir SICAF" e "Ordens Bancárias" em "Sempre ligada", abra: a tela Controle de Processos; um processo aberto na sua unidade; um processo fechado na sua unidade; a Pesquisa do SEI. No processo fechado, selecione um CNPJ num documento e arraste um arquivo para a árvore.
-E: Controle de Processos: só "Ordens Bancárias". Processo aberto: os botões aparecem como antes. Processo fechado e Pesquisa: nenhum botão de incluir, nenhum botão ao lado do CNPJ selecionado e o arquivo arrastado não é recebido pela extensão. Com uma lista de Ordens Bancárias em andamento, a janela dela continua em qualquer página.
-
-### T463 – Janela do CNPJ diz onde o CNPJ foi conferido e para onde vai cada PDF (v0.43.2)
-F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão ao lado da seleção.
-E: A mensagem diz "Número do CNPJ … válido (a extensão conferiu os dígitos verificadores; a empresa ainda não foi consultada em nenhum site)". A caixa do Instrumento de Cobrança mostra "(documento vazio 3400870)" e a linha da nota 7600 mostra "– vai para o Anexo vazio 3400870". As caixas sem documento vazio mostram "(novo documento externo)"; SICAF e TCU continuam com "já tem: …".
-
-### T464 – Instrumento de Cobrança no Anexo vazio "NF nº ?" e busca pelo CNPJ em processo de contrato (v0.43.2) (Crítico)
-F: No mesmo processo, marque só o Instrumento de Cobrança e clique em "Incluir".
-E: A janela não pede o empenho: diz que o processo ainda não tem contrato ligado e o botão "Abrir Contratos.gov.br" procura a empresa pelo CNPJ. Em "Será incluído" aparece "Anexo Instrumento de Cobrança NF nº 7600 ASSOCIACAO… – no documento que já está no processo (3400870)". Depois de incluir, o 3400870 fica com o PDF e com esse nome, sem criar outro Anexo.
-
-### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
-F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
-E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
-
-### T470 – Aviso do Público no processo novo (v0.43.2)
-F: Clique em "Iniciar Processo" e escolha um tipo de processo.
-E: "Público" já vem marcado e aparece o aviso amarelo para conferir antes de salvar.
-
-### T471 – Intervalo na lista de assinaturas pega documento feito no SEI (v0.43.2)
-F: Na lista de assinaturas, cole um intervalo "<número> a <número>" de um processo que tenha um ateste feito no SEI dentro desse intervalo (ex.: Ateste 3388648).
-E: O ateste entra na lista como um item.
-
-### T472 – Nota fiscal lida no Chrome (v0.43.2)
-> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
-F: No Chrome, num processo da CGOC com nota fiscal em PDF, clique no botão do SICAF na barra.
-E: A janela mostra as notas sem "Não consegui ler a nota" (o CNPJ e o valor são conferidos).
-
-### T473 – Documento numa pasta fechada abre no Chrome (v0.43.2)
-> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
-F: No Chrome, num processo com pastas, arraste um PDF para um documento em branco que fica numa pasta fechada da árvore.
-E: A pasta abre sozinha e o documento aparece à direita.
-
-### T474 – Barra IFTO móvel, com minimizar e fechar (v0.43.2)
-F: Num processo do SEI, arraste a caixinha IFTO do alto à direita pelo topo (onde está "IFTO") para outro lugar; depois clique em "–" e em "×".
-E: A caixinha vai para onde você soltar e fica lá; "–" deixa só o topo (clique de novo para abrir); "×" a fecha até recarregar a página.
-
-### T475 – Botão da Folha de Encaminhamento aparece na barra (v0.43.2)
-F: Na CGOC, abra um processo de pagamento aberto na unidade.
-E: Na caixa "IFTO" aparece o botão "Folha de Encaminhamento"; num processo fechado na unidade ele não aparece.
-
-### T476 – Peças do Compras IFTO chegam ao SEI (v0.43.2)
-F: Com a permissão do Compras IFTO dada nas configurações, envie uma peça do Compras IFTO ao SEI.
-E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.
-
-### T484 – Pagamento rápido continua igual depois da divisão do SICAF (v0.44.0)
-F: Na CGOC, num processo de pagamento, selecione o CNPJ de uma nota, busque SICAF e Simples, abra "Notas sem SICAF", inclua os documentos no SEI e veja o Instrumento de Cobrança (já cadastrado ou para cadastrar).
-E: Tudo funciona como antes, sem erro no console (F12).
-
-### T485 – Copiar diagnóstico (v0.44.0)
-F: Nas configurações, em "Avançado", ligue "Mostrar botão Copiar diagnóstico". Use Ordens Bancárias ou "Mudar UG" no Contratos.gov.br. Clique no ícone da extensão, em "Copiar diagnóstico", e cole num bloco de notas. Depois clique em "Apagar diagnóstico" e copie de novo.
-E: O texto colado começa com a versão e o navegador e tem linhas com hora e site do que a extensão fez. Depois de apagar, só a primeira linha. Com a opção desligada, os dois botões não aparecem.
-
-### T486 – Ordem Bancária: incluir, conferir e concluir uma por uma (v0.44.0) (Crítico)
-> antes: na CEF, um processo fechado na unidade com duas OBs ainda por incluir e outro processo aberto com uma OB. Em Configurações › Execução Financeira, deixe "Incluir sem pedir confirmação" desmarcada. (Substitui o T457.)
-F: Ponha os três PDFs na janela e clique em "Começar". No processo fechado, clique em "Reabrir e incluir" e confirme. Na segunda OB desse processo, clique em "Incluir" e depois em "Concluir e próximo". No outro processo, clique em "Incluir" e depois em "Próximo" (sem concluir).
-E: As OBs do mesmo processo aparecem juntas. O processo fechado é reaberto e a OB entra sem outro clique; só a segunda OB dele oferece "Concluir e próximo", que conclui e abre o outro processo. No último, o botão do meio é "Concluir e ver o resumo". O resumo mostra "Processo concluído nesta unidade." no primeiro. Ao clicar em "Próximo" num processo reaberto e não concluído, aparece "O processo continua aberto nesta unidade. Concluir antes de seguir?".
-
-### T487 – Ordem Bancária: "Incluir todas" (v0.44.0) (Crítico)
-> antes: em Configurações › Execução Financeira, marque "Incluir sem pedir confirmação". Tenha duas OBs de processos diferentes e uma OB que já está no processo dela.
-F: Ponha os PDFs na janela, marque "Concluir os processos" e clique em "Incluir todas". Espere terminar. No resumo, na OB que já estava no processo, clique em "Abrir o processo" e depois em "Incluir".
-E: A extensão abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e aparece no resumo com "Esta OB já está no processo (número)." e os botões "Abrir o processo" e "Incluir". "Incluir" põe essa OB no processo. "Parar" termina depois da OB da vez.
 
 ### T628 – Nível Público ao enviar por e-mail (v0.56.3)
 F: Em um documento da árvore, clique em "Enviar Documento por Correio Eletrônico". Repita com o processo selecionado ("Enviar Correspondência Eletrônica" do processo todo).
@@ -1690,7 +1601,6 @@ E: O cadastro vem com os dados da chave e, do OCR, emissão e valor, com o aviso
 ### T573 – OCR no Chrome (v0.54.5)
 F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensions, modo desenvolvedor), com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem sem código de barras legível.
 E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
-
 
 ### T574 – Lista de contratos sem unidade lida: sempre há um caminho (v0.54.6)
 F: Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
