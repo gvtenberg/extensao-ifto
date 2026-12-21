@@ -58,7 +58,7 @@
        o verde escuro cheio fica para os botões de confirmação das outras janelas. */
     .principal { font-weight: 600; }
     .principal:hover, .secundario:hover { filter: brightness(.95); }
-    /* v0.56.4 (spec desfazer-refazer-correcao-automatica, D1): "Desfazer" é cinza (nada a clicar); o verde fica para o que ainda pede um clique. */
+    /* v0.56.4 (spec desfazer-refazer-correcao-automatica, D1): o botão que desfaz é cinza (nada a clicar); o verde fica para o que ainda pede um clique. */
     .principal.neutro { background: var(--cartao); border-color: var(--borda-forte); color: var(--texto); font-weight: 400; }
     /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso (.secundario). */
     .principal:disabled, .secundario:disabled { opacity: .55; cursor: default; }
@@ -236,8 +236,9 @@
   // v0.56.4 (spec desfazer-refazer-correcao-automatica): aviso do que a extensão já fez, com "Desfazer" (cinza) e,
   // depois de desfeito, "Refazer" (verde). A frase fica sempre à vista; a explicação, a lista e o lembrete de Salvar
   // ficam atrás do (?). "desfazer" e "refazer" devolvem { ok, erro } e ainda { nada } (nada a refazer), { cancelou }
-  // (a pessoa disse não) ou { semBotao } (só a falha que não tem nova tentativa). O aviso não conta no número do ícone.
-  function avisoDeDesfazer (caixa, { feito, desfeito, desfazer, refazer }) {
+  // (a pessoa disse não) ou { semBotao } (só a falha que não tem nova tentativa: mostra só o erro). "aoMudar(desfeito)" roda a cada
+  // mudança de estado (mostra ou esconde o que só vale num deles). O aviso não conta no número do ícone.
+  function avisoDeDesfazer (caixa, { feito, desfeito, desfazer, refazer, aoMudar = () => {} }) {
     const { botao } = caixa
     const frase = criar('p', { className: 'estado' })
     caixa.corpo.prepend(frase)
@@ -249,6 +250,7 @@
       botao.classList.toggle('neutro', !desfeita)
       botao.disabled = false
       caixa.resolver()
+      aoMudar(desfeita)
     }
     mostrarEstado()
     botao.addEventListener('click', async () => {
@@ -262,7 +264,8 @@
         log.erro(`não consegui ${verbo}:`, resultado.erro)
         mostrarEstado()
         frase.className = 'estado erro'
-        frase.textContent = `Não consegui ${verbo}. ${resultado.erro || ''}`.trim()
+        // "semBotao": o editor se perdeu; só resta a instrução (F5), sem nova tentativa.
+        frase.textContent = resultado.semBotao ? resultado.erro : `Não consegui ${verbo}. ${resultado.erro || ''}`.trim()
         if (resultado.semBotao) botao.remove()
         return
       }

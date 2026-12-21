@@ -93,7 +93,7 @@ None open. All answers are of 21/12/2026 (user).
   - New: undo, redo and undo again, checking the editor text each time; typed text kept; "Nada a corrigir."; a failure keeps the button; undo during a style re-check; both corrections undone and redone in both orders; no number in the icon while undone.
   - Existing ones that change: T409, T410 and T411 (`sei-editor-3`) look for the old button names; T409 also expects the first sentence hidden; T452 (same test) expects every `.principal` button to be green. T165 (`sei-editor-1`) and T270 (`sei-editor-2`) must still pass.
   - The test helpers find a notice's button by `.principal`: update them if the grey button gets another class.
-- [ ] **Stage 2 – Restaurar and Colar.** Browser tests first:
+- [x] **Stage 2 – Restaurar and Colar.** Browser tests first:
   - New: undo and redo in each; redo with and without text typed after the undo (D9); undo in each with and without text typed before it, and "Cancelar" changes nothing (D10); Restaurar brings the newest saved version; the yellow result (text not equal to the saved version) keeps its warning and "Desfazer"; the confirmation of a document saved later in the SEI.
   - Existing ones that change: T193, T194 and T209 (one test in `sei-editor-2`: after the undo it looks for "Restaurar…" and it waits for "Conferido" in the notice). Check T198 (Colar, `sei-listas-b4`).
 

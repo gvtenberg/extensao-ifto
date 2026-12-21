@@ -194,3 +194,79 @@ test('T198 – Copiar e colar conteúdo entre janelas do editor: copia o texto m
     assert.match(await esperarCaixa(pagina, /outro documento/), /O conteúdo copiado é de outro documento/, comConsola(r, await caixaDe(pagina)))
   } finally { await r.fechar() }
 })
+
+// ---------- v0.56.4 (spec desfazer-refazer-correcao-automatica, etapa 2): Desfazer e Refazer de Colar conteúdo ----------
+// O título "Tx…" ganha o número de cartão (Tnnn) na hora do merge.
+const avisoDaColagem = pagina => pagina.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="avisos"]')
+  const i = h && h.shadowRoot.querySelector('.aviso-item[data-nome="copia-manual"]')
+  if (!i) return null
+  return { estado: (i.querySelector('.estado') || {}).textContent, botoes: [...i.querySelectorAll('button.principal, button.secundario')].filter(b => b.checkVisibility()).map(b => b.textContent), cinza: Boolean(i.querySelector('.principal.neutro')), resolvido: Boolean(i.dataset.resolvido) }
+})
+const esperarColagem = async (pagina, frase) => { await esperar(pagina, async () => (await avisoDaColagem(pagina))?.estado === frase, 100); return avisoDaColagem(pagina) }
+const clicarNaColagem = (pagina, texto) => pagina.evaluate(texto => { const b = [...document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelectorAll('.aviso-item[data-nome="copia-manual"] button')].find(x => x.textContent === texto); b.click() }, texto)
+
+test('Tx11 – Colar conteúdo: Desfazer e Refazer com a mesma colagem; o que foi escrito depois pede confirmação', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { salvamentoAutomatico: false, copiarColarConteudo: true, conferirProcesso: false, conferirData: false, conferirCargo: false })
+    let pagina = await abrirEditor(r, DESPACHO)
+    await esperar(pagina, async () => (await pagina.evaluate(() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Copiar conteúdo'))), 60)
+    const secao = await secaoMaior(pagina)
+    await pagina.evaluate(([n, t]) => window.infraEditor.editor.data.set({ [n]: `<p>${t}</p>` }), [secao, TEXTO_COPIADO])
+    await clicarNoBotao(pagina, 'Copiar conteúdo')
+    await esperarCaixa(pagina, /Conteúdo copiado/)
+    await pagina.close()
+    pagina = await abrirEditor(r, DESPACHO)
+    const dialogos = { modo: 'aceitar', mensagens: [] }
+    pagina.on('dialog', d => { dialogos.mensagens.push(d.message()); return dialogos.modo === 'recusar' ? d.dismiss() : d.accept() })
+    await esperar(pagina, async () => (await pagina.evaluate(() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Colar conteúdo'))), 60)
+    const temColado = async () => (await textoDaSecao(pagina, secao)).includes(TEXTO_COPIADO)
+    const digitar = frase => pagina.evaluate(([n, t]) => { const e = window.infraEditor.editor; const raiz = e.model.document.getRoot(n); e.model.change(w => { const p = w.createElement('paragraph'); w.insertText(t, p); w.insert(p, raiz, 'end') }) }, [secao, frase])
+    await clicarNoBotao(pagina, 'Colar conteúdo')
+    let a = await esperarColagem(pagina, '✓ Conteúdo colado.')
+    assert.deepEqual({ botoes: a.botoes, cinza: a.cinza, resolvido: a.resolvido }, { botoes: ['Desfazer'], cinza: true, resolvido: true }, comConsola(r, a))
+    assert.equal(await temColado(), true)
+    dialogos.mensagens.length = 0 // a primeira pergunta é a de colar
+    // Desfazer sem ter escrito: não pergunta.
+    await clicarNaColagem(pagina, 'Desfazer')
+    a = await esperarColagem(pagina, 'Colagem desfeita.')
+    assert.deepEqual({ botoes: a.botoes, cinza: a.cinza, resolvido: a.resolvido }, { botoes: ['Refazer'], cinza: false, resolvido: true }, comConsola(r, a))
+    assert.equal(await temColado(), false)
+    assert.deepEqual(dialogos.mensagens, [])
+    // Refazer sem ter escrito: não pergunta; cola o mesmo conteúdo.
+    await clicarNaColagem(pagina, 'Refazer')
+    await esperarColagem(pagina, '✓ Conteúdo colado.')
+    assert.equal(await temColado(), true)
+    assert.deepEqual(dialogos.mensagens, [])
+    // D10: escreveu depois de colar: Desfazer pergunta; "não" não muda nada.
+    await digitar('Escrito depois de colar.')
+    dialogos.modo = 'recusar'
+    await clicarNaColagem(pagina, 'Desfazer')
+    await esperar(pagina, async () => dialogos.mensagens.length > 0, 40)
+    await pagina.waitForTimeout(500)
+    assert.equal(dialogos.mensagens[0], 'O que você escreveu depois de colar sai do editor. Desfazer mesmo assim?')
+    assert.equal(await temColado(), true)
+    assert.equal((await avisoDaColagem(pagina)).estado, '✓ Conteúdo colado.')
+    dialogos.modo = 'aceitar'
+    await clicarNaColagem(pagina, 'Desfazer')
+    await esperarColagem(pagina, 'Colagem desfeita.')
+    assert.equal(await temColado(), false)
+    // D9: escreveu depois de desfazer: Refazer pergunta.
+    await digitar('Escrito depois de desfazer.')
+    dialogos.mensagens.length = 0
+    dialogos.modo = 'recusar'
+    await clicarNaColagem(pagina, 'Refazer')
+    await esperar(pagina, async () => dialogos.mensagens.length > 0, 40)
+    await pagina.waitForTimeout(500)
+    assert.equal(dialogos.mensagens[0], 'O que você escreveu depois de desfazer sai do editor. Refazer mesmo assim?')
+    assert.equal(await temColado(), false)
+    dialogos.modo = 'aceitar'
+    await clicarNaColagem(pagina, 'Refazer')
+    await esperarColagem(pagina, '✓ Conteúdo colado.')
+    assert.equal(await temColado(), true)
+    // Fechar o aviso o tira de vez (passageiro), com o Desfazer.
+    await pagina.evaluate(() => document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelector('.aviso-item[data-nome="copia-manual"] .fechar').click())
+    assert.equal(await avisoDaColagem(pagina), null)
+  } finally { await r.fechar() }
+})
