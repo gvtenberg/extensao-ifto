@@ -1,0 +1,266 @@
+// Peças comuns dos testes do cadastro do Instrumento de Cobrança (arquivos contratos-ic-e4, e9 a e13). Não é teste.
+// Divididos em vários arquivos para rodarem em paralelo (cada arquivo roda os seus testes um depois do outro).
+// Spec testes-no-navegador (etapa 6, grupo E): preenchimento do cadastro do Instrumento de Cobrança (T376, T377, T396, T398, T466).
+// Fluxo inteiro: botão do SEI > "Abrir o cadastro" > aba do Contratos.gov.br (falso: página salva + os scripts salvos do site).
+// O preenchimento para quando o site precisaria de respostas de rede (itens, empenho): aqui só se confere o começo (unidade
+// descentralizada e o quadro). Nada é salvo: POSTs do site falso são anotados.
+/* global ExtensaoIFTO, levarParaOSei, chrome */
+const fs = require('fs')
+const path = require('path')
+const assert = require('node:assert')
+// O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
+// (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
+require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
+const { textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+
+const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
+const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
+const PROCESSO = 'paginas-sei/SEI - 23236.010039_2022-91.html'
+const NOTA = 'notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf'
+const CONTRATO = { id: '144270', processo: '23236.010039/2022-91', tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '00011/2022', cnpj: '', fornecedor: 'RG SEGURANCA E VIGILANCIA LTDA' }
+// Respostas do site (select2 do Backpack) montadas das páginas salvas do contrato 144270 (ic-preenchido-contrato-144270).
+const ITENS = [{ id: 4892196, descricao_itens_para_inst_cobranca: 'Serviço - 00002 - SERVIÇO DE VIGILÂNCIA ARMADA' }, { id: 4892197, descricao_itens_para_inst_cobranca: 'Serviço - 00003 - SERVIÇO DE VIGILÂNCIA ARMADA' }]
+const EMPENHOS = [{ id: 14237423, descricao: '2026NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/2026 - Saldo Empenho a Liquidar: 78,62' }]
+const SUBS = [{ id: 3197, descricao_subelemento: '03 - VIGILANCIA OSTENSIVA' }]
+// Linha do item que o site põe na grade (do contrato 144270; serviço: tipo_item_id 150).
+const GRADE = { id: 4892196, saldoable_id: 99, valorunitario: '42.705,0200', quantidade: '1.00000000000000000', descricao_item: 'SERVIÇO DE VIGILÂNCIA ARMADA', descricaodetalhadaitem: 'Vigilância', tipo: 'Serviço', tipo_item_id: 150, numero_item_compra: '2', historico_contrato: 'Termo Aditivo - 00002/2026' }
+const FALTA = faltam(CADASTRO, UNIDADES, PROCESSO, NOTA)
+
+// Contratos.gov.br falso: a entrada automática leva ao cadastro; os scripts e estilos vêm da pasta salva; o resto fica vazio.
+async function servirCadastro (r, { temUg = true } = {}) {
+  r.enviados = []
+  r.estado = { temUg, paginas: {}, apis: [], saldoPedidos: [], leituras: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
+  const pasta = path.join(SALVOS, CADASTRO.replace(/\.html$/, '_files'))
+  const salvos = fs.readdirSync(pasta)
+  await r.contexto.route(u => /^contratos\.(comprasnet|sistema)\.gov\.br$/.test(u.host), async rota => {
+    const pedido = rota.request()
+    const url = new URL(pedido.url())
+    if (r.estado.paginas && r.estado.paginas[url.pathname]) { const pg = r.estado.paginas[url.pathname]; return rota.fulfill(respostaHtml(typeof pg === 'function' ? pg() : lerSalvo(pg))) }
+    if (/autenticarautomatica/.test(url.pathname)) return rota.fulfill({ status: 302, headers: { location: (/^meus-contratos/.test(url.searchParams.get('destino')) ? 'https://contratos.sistema.gov.br/' : 'https://contratos.comprasnet.gov.br/') + url.searchParams.get('destino') }, body: '' })
+    if (/instrumento-cobranca\/create$/.test(url.pathname)) { const html = lerSalvo(CADASTRO); return rota.fulfill(respostaHtml(r.estado.temUg ? html : html.replace(/<option value="9298">158336 - [^<]*<\/option>/, ''))) }
+    if (/^\/api\/lista(itens|empenhos|subelemento)paraInstrumentoCobranca$/i.test(url.pathname.replace(/paraInstrumentocobranca/i, 'paraInstrumentoCobranca')) || /^\/api\/lista(itens|empenhos|subelemento)parainstrumentocobranca$/.test(url.pathname)) {
+      const qual = /itens/.test(url.pathname) ? 'itens' : /empenhos/.test(url.pathname) ? 'empenhos' : 'sub'
+      r.estado.apis.push(qual)
+      // v0.57.0: a leitura da extensão manda "page" com número; a pesquisa do select2 do site manda "page" vazio.
+      if (qual === 'empenhos' && /(^|&)page=\d+/.test(pedido.postData() || '')) {
+        const pagina = Number(/(^|&)page=(\d+)/.exec(pedido.postData())[2])
+        r.estado.leituras.push(pedido.postData())
+        if (r.estado.atrasoNaLeitura) r.estado.atrasoSaldo = r.estado.atrasoNaLeitura
+        if (r.estado.listaFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+        const paginas = r.estado.paginasEmpenhos
+        if (paginas) return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: pagina, last_page: paginas.length, data: paginas[pagina - 1] || [] }) })
+      }
+      return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: 1, last_page: 1, data: r.estado.respostas[qual] }) })
+    }
+    if (url.pathname === '/api/instrumento-cobranca/carregarItensGridParaInstCobranca') { r.estado.apis.push('grade'); return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.searchParams.get('saldohistoricoitem_id') ? r.estado.respostas.grade : []) }) }
+    if (/^\/consultasaldocontabilempenho\//.test(url.pathname)) {
+      // v0.57.0: /<id>/0 é a consulta direta da extensão; /<id>/<subelemento> é a do próprio site.
+      const [, , id, sub] = url.pathname.split('/')
+      r.estado.saldoPedidos.push(url.pathname)
+      const direto = sub === '0'
+      if (direto && r.estado.atrasoSaldo) await new Promise(resolver => setTimeout(resolver, r.estado.atrasoSaldo))
+      // v0.57.1: a primeira consulta direta devolve um saldo velho; a do site (com o subelemento) e as seguintes, o certo.
+      if (direto && r.estado.diretoVelho) { const velho = r.estado.diretoVelho; r.estado.diretoVelho = null; return rota.fulfill({ status: 200, contentType: 'text/plain', body: velho }) }
+      if (direto && r.estado.diretoFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+      if (!direto && r.estado.siteFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+      if ((direto && r.estado.diretoVazio) || (r.estado.saldoVazioIds || []).includes(id)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: '' })
+      return rota.fulfill({ status: 200, contentType: 'text/plain', body: (r.estado.saldoPorId || {})[id] || r.estado.saldo || '78,62' })
+    }
+    if (url.pathname === '/api/unidade') return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 9298, codigo: '158336', nomeresumido: 'IFTO/CAMPUS PALMAS' }] }) })
+    if (/contratounidadedescentralizada\/create$/.test(url.pathname)) return rota.fulfill(respostaHtml(lerSalvo(UNIDADES)))
+    if (/contratounidadedescentralizada$/.test(url.pathname)) {
+      r.enviados.push({ metodo: pedido.method(), dados: pedido.postData() })
+      if (pedido.method() === 'POST') r.estado.temUg = true
+      return rota.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>ok</body></html>' })
+    }
+    const ext = path.extname(url.pathname)
+    const achado = ext && salvos.find(f => f.replace(/_6FLK/, '') === path.basename(url.pathname))
+    if (achado) return rota.fulfill({ status: 200, contentType: ext === '.css' ? 'text/css' : 'text/javascript', body: fs.readFileSync(path.join(pasta, achado)) })
+    if (pedido.method() === 'POST') r.enviados.push({ metodo: 'POST', dados: pedido.postData(), url: pedido.url() })
+    return rota.fulfill({ status: 200, contentType: 'text/html', body: '<html><body></body></html>' })
+  })
+}
+
+// Do botão do SEI até a aba do cadastro; devolve a aba.
+async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '' } = {}) {
+  await configurar(r, { instrumentoCobranca: true, contratosIc: [contrato] })
+  const abas = []
+  r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
+  const pagina = await abrirSei(r, rel, { arquivos })
+  pagina.on('dialog', d => d.accept()) // "Abrir o cadastro assim mesmo" pergunta antes
+  await esperar(pagina, async () => (await botoesDaBarra(pagina)).includes('Instrumento de Cobrança'), 80)
+  await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(x => x.textContent.trim() === 'Instrumento de Cobrança').click())
+  let j = await esperarJanela(pagina, x => x.botoes.some(b => /^Nota /.test(b.texto) || b.texto.startsWith('Abrir o cadastro')))
+  if (j && j.botoes.some(b => /^Nota /.test(b.texto))) { await naJanela(pagina, { clicar: 'Nota ' + nota }); j = await esperarJanela(pagina, x => x.botoes.some(b => b.texto.startsWith('Abrir o cadastro'))) }
+  assert.ok(j, comConsola(r, 'sem o botão "Abrir o cadastro"'))
+  if (process.env.DEBUGIC) console.log('BOTOES', JSON.stringify(j.botoes))
+  if (process.env.DEBUGIC) console.log('JANELA SEI', await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ')))
+  await naJanela(pagina, { clicar: 'Abrir o cadastro' })
+  // Notas que não batem com o ateste pedem um segundo clique.
+  const segunda = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo'), 15)
+  if (segunda && segunda.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo')) await naJanela(pagina, { clicar: 'Abrir o cadastro assim mesmo' })
+  await esperar(pagina, async () => abas.some(a => /instrumento-cobranca\/create/.test(a.url())), 80)
+  const aba = abas.filter(a => /instrumento-cobranca\/create/.test(a.url())).pop()
+  assert.ok(aba, comConsola(r, 'a aba do cadastro não abriu: ' + abas.map(a => a.url()).join(' , ')))
+  return aba
+}
+const quadro = aba => aba.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="preencher-ic"]')
+  if (!h) return null
+  const raiz = h.shadowRoot
+  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()), vermelhos: [...raiz.querySelectorAll('.aviso.vermelho')].map(a => a.textContent) }
+}).catch(() => null)
+const esperarQuadro = async (aba, cond, vezes = 100) => { let q = null; for (let i = 0; i < vezes && !(q && cond(q)); i++) { await aba.waitForTimeout(200); q = await quadro(aba) } return q }
+
+// Espera o fim do preenchimento (o quadro deixa de dizer "Preenchendo").
+const esperarFim = (aba, vezes = 400) => esperarQuadro(aba, x => /Cadastro preenchido|Não preenchi|Não consegui preencher/.test(x.texto), vezes)
+const valores = aba => aba.evaluate(() => Object.fromEntries([...document.querySelectorAll('input[name], select[name]')].filter(e => e.name).map(e => [e.name, e.tagName === 'SELECT' ? (e.selectedOptions[0] || {}).textContent : e.value])))
+
+const P021489 = 'paginas-sei/SEI - 23236.021489_2026-32.html' // salvo de novo em 21/12/2026: a nota 7600 saiu da árvore, ficou a 7679
+const ATESTE_7679 = 'paginas-sei/Ateste-NOTA_7679.html'
+const SEM_ANEXO_E_FOLHA = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo Outro '], [/Folha de Encaminhamento/g, 'Folha Outra']]
+// Ateste mínimo escrito só durante o teste (valor e empresa da nota usada no lugar da nota 7679).
+function escreverAteste (cnpj, numero, sei, valor) {
+  const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
+  fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
+  return nome
+}
+
+const P2195 = 'paginas-sei/SEI - 23236.023830_2025-11.html'
+const ARVORE_2195 = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html'
+const ATESTE_2195 = 'paginas-sei/ateste-sei-3388446.html'
+const IMG = 'notas-fiscais/Nota_Fiscal_Qualividros-img.pdf'
+// A árvore da página só traz 14 documentos e 9 pastas fechadas: o SEI devolve as pastas pedidas (procedimento_paginar) com os nós da árvore completa salva.
+async function pastasDaArvoreCompleta (r, trocas = []) {
+  const linhas = trocas.reduce((texto, [de, para]) => texto.replace(de, para), lerSalvo(ARVORE_2195)).split('\n')
+  await responderAcao(r, 'procedimento_paginar', pedido => {
+    const pasta = (/hdnPastaAtual=(PASTA\d+)/.exec(pedido.postData() || '') || [])[1]
+    if (!pasta) return ''
+    const nos = []
+    linhas.forEach(l => { const m = /^\s*Nos\[(\d+)\]\s*=\s*new infraArvoreNo\("DOCUMENTO","\d+","([^"]+)"/.exec(l); if (m && m[2] === pasta) nos.push(m[1]) })
+    return nos.map((k, i) => linhas.filter(l => new RegExp('^\\s*Nos\\[' + k + '\\]').test(l)).map(l => l.replace('Nos[' + k + ']', 'Nos[' + (i + 1) + ']')).join('\n')).join('\n') + '\n'
+  })
+}
+// ---------- T387: nota de material → "Abrir Contratos.gov.br" → lista pelo empenho → contrato do tipo Empenho → cadastro ----------
+const LISTA_174 = 'paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html' // 2026NE000174 de HM, UG 158336
+const HM = 'notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf'
+// Ateste mínimo da nota 3626 (HM) com o empenho 2026NE174, escrito só durante o teste.
+function atesteHm () {
+  const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
+  fs.writeFileSync(path.join(SALVOS, nome), '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA</p><p>CNPJ: 14.159.957/0006-02</p><p>Número da nota fiscal: 3.626 ( 3384844 )</p><p>Nota de Empenho: 2026NE174 ( 3615117 )</p><p>Valor da nota fiscal: R$ 914,60 (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>', 'utf8')
+  return nome
+}
+const textoDoHtml = rel => textoSalvo(rel).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/(p|div|tr|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ')
+const corpoDaJanela = pagina => pagina.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); return h ? h.shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ') : '' })
+// CNPJ selecionado no ateste (menu do botão direito) → "Incluir" → janela das notas.
+async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arquivos, trocas }) {
+  await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })
+  await fingirPermissao(r)
+  await pastasDaArvoreCompleta(r, trocas)
+  const pagina = await abrirSei(r, P2195, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
+  await pagina.waitForTimeout(3000)
+  await r.fundo.evaluate(async ([cnpj, texto, id]) => {
+    const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(cnpj) // eslint-disable-line no-undef
+    const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' }) // eslint-disable-line no-undef
+    await levarParaOSei({ tipo: 'sicafCnpj', cnpj: achado ? achado.cnpj : null, valido: Boolean(achado && achado.valido), texto: cnpj, origem: 'menu', endereco: 'https://sei.ifto.edu.br/sei/controlador.php?acao=documento_visualizar&id_documento=' + id, textoDoDocumento: texto }, aba) // eslint-disable-line no-undef
+  }, [cnpj, textoDoHtml(ateste), idAteste])
+  assert.ok(await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
+  await naJanela(pagina, { clicar: 'Incluir' })
+  await esperar(pagina, async () => /\(material\)/.test(await corpoDaJanela(pagina)), 80)
+  return pagina
+}
+
+// ---------- T406: o mesmo caminho do T387, mas o contrato do tipo Empenho (1086787) ainda sem a UG 158336 ----------
+// Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
+async function cadastroDeMaterialSemUg (r) {
+  const ateste = atesteHm()
+  await servirCadastro(r, { temUg: false })
+  r.estado.paginas['/gescon/contrato'] = LISTA_174
+  r.estado.respostas.itens = [ITENS[0]]
+  const abas = []
+  r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
+  const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': HM }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo Outro ']] })
+  await sei.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
+  await esperar(sei, async () => abas.some(a => /gescon\/contrato/.test(a.url())), 100)
+  const lista = abas.find(a => /gescon\/contrato/.test(a.url()))
+  assert.ok(lista, comConsola(r, 'a lista de contratos não abriu'))
+  // Sem a UG no contrato, a extensão lê o cadastro e avisa na própria lista (não abre o cadastro sozinha).
+  return { aba: lista, ateste }
+}
+const SEM_UG = { skip: faltam(P2195, ARVORE_2195, LISTA_174, HM, CADASTRO) }
+
+// A janela da lista de contratos (antes do cadastro): texto, botões e links.
+const janelaDaLista = aba => aba.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="lista-contratos"]')
+  if (!h) return null
+  const raiz = h.shadowRoot
+  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()) }
+}).catch(() => null)
+async function esperarAvisoDaUg (aba) {
+  let j = null
+  for (let i = 0; i < 150 && !(j && /Falta a UG no contrato/.test(j.texto)); i++) { await aba.waitForTimeout(200); j = await janelaDaLista(aba) }
+  return j
+}
+
+// ---------- T371: só empenho do campus (UG 158336); 2026, depois 2025 e 2024 ----------
+// v0.57.0: os anos saem da data de hoje (antes 2026, 2025 e 2024 fixos: o teste falharia a partir de 01/01/2027).
+const ANO = new Date().getFullYear()
+async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento, extra) {
+  const r = await abrirNavegador()
+  try {
+    await servirCadastro(r, { temUg: true })
+    r.estado.respostas.itens = [ITENS[0]]
+    r.estado.respostas.empenhos = empenhos
+    if (saldo) r.estado.saldo = saldo
+    r.estado.saldoPorId = saldoPorId
+    Object.assign(r.estado, extra)
+    // Empenho achado nos documentos do processo (o que o SEI manda junto com os dados da nota).
+    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
+    const aba = await abrirCadastro(r)
+    const q = await esperarFim(aba, 300)
+    assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
+    return { q, v: await valores(aba), consola: [...r.consola] }
+  } finally { await r.fechar() }
+}
+
+// ---------- T414: só o contrato da UG 158336 vira botão; o de outra unidade fica atrás de "Mostrar contratos de outras unidades" ----------
+// Lista salva com a linha do 2026NE000174 repetida: mais uma da UG 158336 (para não abrir sozinha) e uma da Reitoria.
+function listaComTresContratos () {
+  const html = lerSalvo(LISTA_174)
+  const a = html.indexOf('<tr role="row"', html.indexOf('id="crudTable"'))
+  const b = html.indexOf('</tr>', html.indexOf('Visualizar', a)) + 5
+  const linha = html.slice(a, b)
+  const copia = (id, ug) => linha.replace(/1086787/g, id).replace(/158336 - IFTO\/CAMPUS PALMAS/g, ug)
+  return html.slice(0, b) + copia('1086788', '158336 - IFTO/CAMPUS PALMAS') + copia('1086789', '158131 - IFTO/REITORIA') + html.slice(b)
+}
+
+// v0.55.7: o site só escreve o saldo depois do subelemento; com saldo 0,00 a extensão troca pelo outro do campus.
+const doCampus = (id, numero) => ({ id, descricao: `${numero} - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO}` })
+const DOIS = [doCampus(1, `${ANO}NE000013`), doCampus(2, `${ANO}NE000116`)]
+
+// ---------- v0.57.0 (spec consulta-direta-saldo-empenho): saldo pela consulta direta, lista e troca por clique ----------
+const campusNe = (id, ano, numero, extra = '') => ({ id, descricao: `${ano}NE${String(numero).padStart(6, '0')} - (UG 158336${extra}) - 13.019.295/0002-70 - 15/01/${ano}` })
+// Abre o cadastro com o site falso preparado por `preparar(r)`; `usar({ r, aba, q })` roda com o cadastro já preenchido.
+async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300 }, usar) {
+  const r = await abrirNavegador()
+  try {
+    await servirCadastro(r, { temUg: true })
+    r.estado.respostas.itens = [ITENS[0]]
+    r.estado.respostas.empenhos = empenhos
+    preparar(r)
+    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
+    const aba = await abrirCadastro(r)
+    const q = await esperarFim(aba, vezes)
+    assert.ok(q && /Cadastro preenchido|Não preenchi|Não consegui preencher/.test(q.texto), comConsola(r, 'o quadro final não apareceu: ' + (q && q.texto)))
+    return await usar({ r, aba, q })
+  } finally { await r.fechar() }
+}
+const NO_QUADRO = '[data-extensao-ifto="preencher-ic"]'
+// Linhas da lista "Empenhos do campus" da janela: texto, se é botão, se está ligado e se está em cinza.
+const linhasDaLista = aba => aba.evaluate(seletor => { const h = document.querySelector(seletor); return h ? [...h.shadowRoot.querySelectorAll('.lista-empenhos li')].map(li => { const b = li.querySelector('button'); return { texto: li.textContent.replace(/\s+/g, ' ').trim(), botao: Boolean(b), desligado: Boolean(b && b.disabled), cinza: Boolean(li.querySelector('.zero')) } }) : [] }, NO_QUADRO)
+const esperarLista = async (aba, cond, vezes = 150) => { let l = []; for (let i = 0; i < vezes && !cond(l); i++) { await aba.waitForTimeout(200); l = await linhasDaLista(aba) } return l }
+const clicarNoEmpenho = (aba, numero) => aba.evaluate(([seletor, n]) => { const h = document.querySelector(seletor); const b = [...h.shadowRoot.querySelectorAll('.lista-empenhos button')].find(x => x.textContent.startsWith(n + ' ')); if (b) b.click(); return Boolean(b) }, [NO_QUADRO, numero])
+const doBloco = aba => aba.evaluate(seletor => document.querySelector(seletor).shadowRoot.querySelector('.empenhos').innerText.replace(/\s+/g, ' '), NO_QUADRO)
+const pedidosDiretos = r => r.estado.saldoPedidos.filter(p => p.endsWith('/0'))
+
+module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, SEM_UG, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }

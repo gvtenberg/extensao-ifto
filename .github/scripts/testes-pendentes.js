@@ -106,7 +106,28 @@ function planoDosCartoes (itens, cartoes) {
   const criar = itens.filter(i => !comCartao.has(chave(i.numero, i.titulo)))
     .map(item => ({ item, numeroRepetido: numerosComCartao.has(item.numero) || itens.filter(i => i.numero === item.numero).length > 1 }))
   const fechar = cartoes.filter(c => c.state === 'open' && numeroDoCartao(c) && !noArquivo.has(chave(numeroDoCartao(c), tituloDoCartao(c))))
-  return { criar, fechar }
+  // 21/12/2026: cartão aberto do mesmo teste (número + título) com outro texto de F:/E: = atualizar o corpo.
+  const atualizar = []
+  for (const cartao of cartoes.filter(c => c.state === 'open' && numeroDoCartao(c))) {
+    const item = itens.find(i => chave(i.numero, i.titulo) === chave(numeroDoCartao(cartao), tituloDoCartao(cartao)))
+    const corpo = item && corpoAtualizado(cartao.body, item)
+    if (corpo) atualizar.push({ cartao, item, corpo })
+  }
+  return { criar, fechar, atualizar }
 }
 
-module.exports = { SECAO_PASSARAM, apagarTestes, lerTestes, corpoDoCartao, resultadoDoCartao, numeroDoCartao, planoDosCartoes }
+// Troca só a parte de cima do cartão (seção e passos, até o "---"); as caixinhas marcadas e o aviso de número
+// repetido ficam como estão. Devolve o corpo novo, ou null se o texto do teste não mudou.
+const SEPARADOR = '\n---\n'
+function corpoAtualizado (corpoAtual, item) {
+  const atual = corpoAtual || ''
+  const fimAtual = atual.indexOf(SEPARADOR)
+  if (fimAtual < 0) return null
+  const novo = corpoDoCartao(item)
+  const aviso = atual.startsWith('> ⚠️') ? atual.slice(0, atual.indexOf('**Seção:**')) : ''
+  const topoNovo = novo.slice(0, novo.indexOf(SEPARADOR))
+  if (atual.slice(aviso.length, fimAtual) === topoNovo) return null
+  return aviso + topoNovo + atual.slice(fimAtual)
+}
+
+module.exports = { SECAO_PASSARAM, apagarTestes, lerTestes, corpoDoCartao, corpoAtualizado, resultadoDoCartao, numeroDoCartao, planoDosCartoes }

@@ -87,6 +87,28 @@ test('planoDosCartoes: número igual com outro título também ganha cartão; fe
   assert.deepEqual(fechar.map(c => c.title), ['T11 – Outro teste do dono (v1)', 'T09 – Saiu (v1)'])
 })
 
+test('planoDosCartoes: teste com outro F:/E: atualiza o cartão aberto e mantém a caixinha marcada e o aviso', () => {
+  const { planoDosCartoes, corpoDoCartao } = require('../.github/scripts/testes-pendentes.js')
+  const velho = { numero: 'T20', titulo: 'Desfazer (v1)', secao: 'Editor', texto: 'F: clique.\nE: some.' }
+  const novo = { ...velho, texto: 'F: (Mudou na v2.) clique duas vezes.\nE: some e volta.' }
+  const aviso = '> ⚠️ Este número já foi usado.\n\n'
+  const marcado = aviso + corpoDoCartao(velho).replace('- [ ] ✅ Passou', '- [x] ✅ Passou')
+  const cartoes = [
+    { number: 1, title: 'T20 – Desfazer (v1)', state: 'open', body: marcado },
+    { number: 2, title: 'T21 – Igual (v1)', state: 'open', body: corpoDoCartao({ ...velho, numero: 'T21', titulo: 'Igual (v1)' }) },
+    { number: 3, title: 'T22 – Fechado (v1)', state: 'closed', body: corpoDoCartao({ ...velho, numero: 'T22', titulo: 'Fechado (v1)' }) }
+  ]
+  const itens = [novo, { ...velho, numero: 'T21', titulo: 'Igual (v1)' }, { ...novo, numero: 'T22', titulo: 'Fechado (v1)' }]
+  const { criar, atualizar } = planoDosCartoes(itens, cartoes)
+  assert.deepEqual(criar, [])
+  assert.deepEqual(atualizar.map(a => a.cartao.number), [1])
+  const corpo = atualizar[0].corpo
+  assert.ok(corpo.startsWith(aviso), corpo)
+  assert.match(corpo, /clique duas vezes/)
+  assert.match(corpo, /- \[x\] ✅ Passou/)
+  assert.doesNotMatch(corpo, /F: clique\./)
+})
+
 // v0.55.0: o cartão do GitHub é ligado ao teste por número e título. Mudar o título de um número que já está no master
 // cria um cartão novo com o mesmo número e deixa a Action "Cartões de teste" vermelha (T158 e T368 na v0.55.0).
 // Para mudar o texto de um teste antigo, mexa só no F:/E: (ou ponha a mudança no começo do F:), nunca no título.

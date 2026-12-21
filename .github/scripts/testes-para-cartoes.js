@@ -33,7 +33,7 @@ async function todosOsCartoes () {
   await chamar('POST', '/labels', { name: 'pergunta', color: '1d76db', description: 'Pergunta para o usuário responder' })
 
   const itens = lerTestes(fs.readFileSync('TESTES-PENDENTES.md', 'utf8'))
-  const { criar, fechar } = planoDosCartoes(itens, await todosOsCartoes())
+  const { criar, fechar, atualizar } = planoDosCartoes(itens, await todosOsCartoes())
   const repetidos = []
 
   for (const { item, numeroRepetido } of criar) {
@@ -50,6 +50,13 @@ async function todosOsCartoes () {
     // O GitHub ordena os cartões pela hora de criação, só até o segundo: cartões do mesmo segundo
     // aparecem fora de ordem. Esperar 1,1 s entre um e outro mantém a ordem dos números.
     await new Promise(pronto => setTimeout(pronto, 1100))
+  }
+
+  // Teste que mudou no TESTES-PENDENTES.md (mesmo número e título): o cartão ganha o texto novo e um comentário.
+  for (const { cartao, item, corpo } of atualizar) {
+    await chamar('PATCH', `/issues/${cartao.number}`, { body: corpo })
+    await chamar('POST', `/issues/${cartao.number}/comments`, { body: 'O texto deste teste mudou no TESTES-PENDENTES.md. Confira os passos de novo.' })
+    console.log(`Cartão atualizado: ${item.numero} – ${item.titulo}`)
   }
 
   for (const cartao of fechar) {
