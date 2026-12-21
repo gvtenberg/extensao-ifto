@@ -222,7 +222,7 @@
       if (parado) throw erro
       console.log(`Extensão IFTO: empenho sem saldo ${semSaldo}: não li a lista de ${ano} (${erro.message}); procuro escolhendo um por um`)
     }
-    if (!outros) return trocarEscolhendoUmPorUm(texto, alvo, semSaldo, ano)
+    if (!outros) return trocarEscolhendoUmPorUm(texto, alvo, semSaldo, anosDaBusca)
     const lidos = await comLimite(outros, async item => ({ item, saldo: await saldoDireto(item.id, regras.normalizarEmpenho(item.descricao)) }))
     conferirParado()
     const servem = lidos.filter(lido => lido.saldo != null && lido.saldo > 0 && lido.saldo >= (alvo || 0))
@@ -233,13 +233,16 @@
     return { texto: escolhido.texto, id: escolhido.valor, saldo: servem[0].saldo, semSaldo, trocado: true }
   }
   // O laço de antes (v0.55.7), só quando a lista de empenhos do site não pôde ser lida.
-  async function trocarEscolhendoUmPorUm (texto, alvo, semSaldo, ano) {
-    const lista = await escolherNaBusca(NOME_EMPENHO, () => false, ano + 'NE')
+  // v0.57.1: procura nos anos pedidos (o do empenho sem saldo e o atual), como o caminho com a lista.
+  async function trocarEscolhendoUmPorUm (texto, alvo, semSaldo, anos) {
     const servem = []
-    for (const numero of regras.empenhosDoAno(lista.textos, ano).map(regras.normalizarEmpenho).filter(numero => numero !== semSaldo)) {
-      if (!(await escolherPorNumero(numero)).achou) continue
-      const { saldo } = await lerSaldoPeloSite()
-      if (saldo != null && saldo > 0 && saldo >= (alvo || 0)) servem.push(numero)
+    for (const ano of anos) {
+      const lista = await escolherNaBusca(NOME_EMPENHO, () => false, ano + 'NE')
+      for (const numero of regras.empenhosDoAno(lista.textos, ano).map(regras.normalizarEmpenho).filter(numero => numero !== semSaldo)) {
+        if (!(await escolherPorNumero(numero)).achou) continue
+        const { saldo } = await lerSaldoPeloSite()
+        if (saldo != null && saldo > 0 && saldo >= (alvo || 0)) servem.push(numero)
+      }
     }
     const fica = servem.length === 1 ? servem[0] : semSaldo
     const volta = await escolherPorNumero(fica)

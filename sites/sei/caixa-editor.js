@@ -307,9 +307,10 @@
       refazer: async () => {
         const antes = await fotografar()
         const resultado = await corrigir()
-        if (!resultado || !resultado.ok) return resultado
+        if (!resultado || !resultado.ok || resultado.nada) return resultado // v0.57.1: "Nada a corrigir." também na primeira vez
         const depois = await fotografar()
-        mudancas = antes && depois ? depois.filter(d => (antes.find(a => a.nome === d.nome) || {}).html !== d.html).map(d => ({ secao: d.nome, antes: antes.find(a => a.nome === d.nome).html, depois: d.html })) : null
+        const antesDe = nome => (antes.find(a => a.nome === nome) || { html: '' }).html // parte nova no editor: antes vazio
+        mudancas = antes && depois ? depois.filter(d => antesDe(d.nome) !== d.html).map(d => ({ secao: d.nome, antes: antesDe(d.nome), depois: d.html })) : null
         vezes++
         return vezes > 1 && mudancas && !mudancas.length ? { ok: true, nada: true } : { ok: true }
       },

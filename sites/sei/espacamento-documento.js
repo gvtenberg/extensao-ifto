@@ -30,7 +30,8 @@
     caixaEditor.corrigirComDesfazer(caixa, {
       feito: '✓ Linha em branco adicionada.',
       desfeito: 'Linha em branco de volta como estava.',
-      corrigir: async () => {
+      // v0.57.1: espera a vez do espaçamento automático (naFila), como o Desfazer e o Refazer dele.
+      corrigir: () => naFila(async () => {
         await automatico
         const agora = await caixaEditor.pedirAoFundo('espacamentoMedir')
         const linhas = agora && agora.ok ? regras.linhasQueFaltam(agora.documento) : []
@@ -45,7 +46,7 @@
         }
         log('linhas em branco adicionadas perto de quem assina')
         return { ok: true }
-      }
+      })
     })
   }
 
