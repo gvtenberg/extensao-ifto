@@ -247,9 +247,17 @@
   }
   // v0.57.0 (etapa 3): subelemento, saldo e valor da linha do empenho; usada no primeiro preenchimento e na troca por
   // clique. soSeVazio: o valor que já está no campo nunca é trocado.
-  async function completarLinhaDoEmpenho ({ id, numero, valor, saldo, limiteSub, soSeVazio }) {
+  // v0.57.1 (usuário, 21/12/2026: o saldo direto veio 82,77 e o texto do site, depois do subelemento, 42.790,67): com o saldo
+  // abaixo da nota, olha de novo pelo texto do site antes de avisar; sem o texto, lê direto outra vez.
+  async function completarLinhaDoEmpenho ({ id, numero, valor, saldo, alvo, limiteSub, soSeVazio }) {
     const opcoesSub = await escolherSubelemento(limiteSub)
-    const lido = saldo === undefined ? await saldoDaLinha(id, numero, limiteSub) : saldo
+    let lido = saldo === undefined ? await saldoDaLinha(id, numero, limiteSub) : saldo
+    if (lido != null && alvo != null && lido < alvo && opcoesSub && opcoesSub.length === 1) {
+      const doSite = await esperarSaldoDoSite()
+      const novo = doSite != null ? doSite : await saldoDireto(id, numero)
+      console.log(`Extensão IFTO: saldo do empenho ${numero} abaixo da nota (${valorDe(lido)}); li de novo: ${novo == null ? 'não li' : valorDe(novo)} (${doSite != null ? 'texto do site' : 'consulta direta'})`)
+      if (novo != null) lido = novo
+    }
     const el = campo(NOME_VALOR_EMPENHO)
     const jaTem = soSeVazio && el && el.value.trim() !== ''
     const valorOk = jaTem ? true : await escreverValorFirme(NOME_VALOR_EMPENHO, valor)
@@ -484,8 +492,9 @@
         // v0.41.2 (usuário, 03/12/2026): o aviso mostra o empenho na forma curta (2026NE123; o site só pesquisa a longa,
         // 2026NE000123), que já diz o ano; de ano anterior (restos a pagar) pede conferência.
         const numero = regras.normalizarEmpenho(conferido.texto)
-        const linha = await completarLinhaDoEmpenho({ id: conferido.id, numero, valor: plano.valor, saldo: conferido.saldo, limiteSub: 60000 })
-        const { saldo, semSaldo, trocado } = conferido
+        const linha = await completarLinhaDoEmpenho({ id: conferido.id, numero, valor: plano.valor, saldo: conferido.saldo, alvo, limiteSub: 60000 })
+        const { semSaldo, trocado } = conferido
+        const saldo = linha.saldo
         for (const item of itensDoEmpenho({ numero, anoAtual: anos[0], saldo, alvo, semSaldo, trocado, opcoesSub: linha.opcoesSub, valorOk: linha.valorOk, temValor: Boolean(plano.valor) })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
       } else anotar('Empenho', nomeEmpenho, false, motivo)
     } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
@@ -529,9 +538,9 @@
     const busca = await escolherPorNumero(numero)
     if (!busca.achou) { console.log(`Extensão IFTO: troca de empenho: o site não mostrou o ${numero}`); return { ok: false, erro: 'o site não mostrou esse empenho' } }
     const curto = regras.normalizarEmpenho(busca.texto)
-    const linha = await completarLinhaDoEmpenho({ id: busca.valor, numero: curto, valor, limiteSub: 15000, soSeVazio: true })
-    conferirParado()
     const alvo = regras.centavos((campo(NOME_VALOR_EMPENHO) || {}).value || valor)
+    const linha = await completarLinhaDoEmpenho({ id: busca.valor, numero: curto, valor, alvo, limiteSub: 15000, soSeVazio: true })
+    conferirParado()
     console.log(`Extensão IFTO: troca de empenho: ${curto} (id ${busca.valor}), saldo ${linha.saldo == null ? 'não lido' : valorDe(linha.saldo)}, subelementos ${linha.opcoesSub ? linha.opcoesSub.length : 0}`)
     return { ok: true, itens: itensDoEmpenho({ numero: curto, anoAtual: regras.anosDoEmpenho()[0], saldo: linha.saldo, alvo, opcoesSub: linha.opcoesSub, valorOk: linha.valorOk, temValor: Boolean(valor) }) }
   }

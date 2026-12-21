@@ -58,6 +58,8 @@ async function servirCadastro (r, { temUg = true } = {}) {
       r.estado.saldoPedidos.push(url.pathname)
       const direto = sub === '0'
       if (direto && r.estado.atrasoSaldo) await new Promise(resolver => setTimeout(resolver, r.estado.atrasoSaldo))
+      // v0.57.1: a primeira consulta direta devolve um saldo velho; a do site (com o subelemento) e as seguintes, o certo.
+      if (direto && r.estado.diretoVelho) { const velho = r.estado.diretoVelho; r.estado.diretoVelho = null; return rota.fulfill({ status: 200, contentType: 'text/plain', body: velho }) }
       if (direto && r.estado.diretoFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
       if (!direto && r.estado.siteFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
       if ((direto && r.estado.diretoVazio) || (r.estado.saldoVazioIds || []).includes(id)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: '' })
@@ -439,7 +441,7 @@ test('T422 – Nota de material em PDF só com imagem (nota 2195): aviso no cons
 // ---------- T371: só empenho do campus (UG 158336); 2026, depois 2025 e 2024 ----------
 // v0.57.0: os anos saem da data de hoje (antes 2026, 2025 e 2024 fixos: o teste falharia a partir de 01/01/2027).
 const ANO = new Date().getFullYear()
-async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento) {
+async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento, extra) {
   const r = await abrirNavegador()
   try {
     await servirCadastro(r, { temUg: true })
@@ -447,6 +449,7 @@ async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento) {
     r.estado.respostas.empenhos = empenhos
     if (saldo) r.estado.saldo = saldo
     r.estado.saldoPorId = saldoPorId
+    Object.assign(r.estado, extra)
     // Empenho achado nos documentos do processo (o que o SEI manda junto com os dados da nota).
     if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
     const aba = await abrirCadastro(r)
@@ -464,6 +467,15 @@ test('T371 – Instrumento de Cobrança escolhe só empenho do campus: de outra 
   const doAnoAtual = await cadastroComEmpenhos([{ id: 4, descricao: `${ANO}NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 78,62` }], '78,62')
   assert.match(doAnoAtual.q.texto, new RegExp(`Empenho ${ANO}NE13\\b`), doAnoAtual.q.texto)
   assert.match(doAnoAtual.q.texto, /saldo do empenho no sistema \(R\$ 78,62\) menor que o valor da nota \(R\$ 42\.705,02\)/, doAnoAtual.q.texto)
+})
+
+test('T659 – Instrumento de Cobrança: saldo direto velho (82,77) abaixo da nota; depois do subelemento o site mostra o certo e o aviso amarelo não aparece', { skip: FALTA }, async () => {
+  const velho = await cadastroComEmpenhos([{ id: 4, descricao: `${ANO}NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 42.790,67` }], '42.790,67', undefined, undefined, { diretoVelho: '82,77' })
+  assert.match(velho.q.texto, new RegExp(`Empenho ${ANO}NE13\\b`), velho.q.texto)
+  assert.ok(!/menor que o valor da nota/.test(velho.q.texto), velho.q.texto)
+  assert.ok(velho.consola.some(l => /li de novo: 42\.790,67/.test(l)), velho.consola.join('\n').slice(-600))
+  const certo = await cadastroComEmpenhos([{ id: 4, descricao: `${ANO}NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 78,62` }], '78,62')
+  assert.match(certo.q.texto, /menor que o valor da nota/, certo.q.texto)
 })
 
 // ---------- T414: só o contrato da UG 158336 vira botão; o de outra unidade fica atrás de "Mostrar contratos de outras unidades" ----------

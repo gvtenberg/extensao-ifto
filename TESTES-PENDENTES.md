@@ -1946,3 +1946,7 @@ E: A linha entra, sai e entra de novo. O aviso diz "✓ Linha em branco adiciona
 ### T658 – Desfazer do cabeçalho e da linha em branco juntos (v0.57.1)
 F: Num ofício com o cabeçalho a corrigir e sem linha em branco perto de quem assina, clique em "Corrigir cabeçalho" e em "Adicionar linha em branco…". Depois clique em "Desfazer" em cada um, em "Refazer" em cada um e em "Desfazer" de novo, em qualquer ordem.
 E: Nenhum Desfazer mostra "Não consegui desfazer". Cada um desfaz só a sua mudança e o outro aviso continua como estava.
+
+### T659 – Aviso de saldo baixo confere de novo antes de aparecer (v0.57.1)
+F: Cadastre um Instrumento de Cobrança com um empenho cujo saldo no site é maior que a nota. Olhe o quadro e o console (F12 > Console).
+E: Não aparece o aviso amarelo "saldo do empenho no sistema … menor que o valor da nota" quando o saldo real cobre a nota. Se a primeira leitura vier baixa, o console mostra "li de novo". Com saldo realmente menor que a nota, o aviso amarelo continua.
