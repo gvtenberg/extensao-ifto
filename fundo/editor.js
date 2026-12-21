@@ -239,6 +239,8 @@ async function vaziasDoCabecalhoNoEditor (remetente) {
   }
   return { ok: false, erro: 'O texto do editor mudou várias vezes enquanto a extensão trabalhava.' }
 }
+// v0.57.1: o texto de uma parte sem o bloco do espaçamento automático e sem o "data-c" (o editor troca sozinho).
+const semBlocoEDataC = html => globalThis.ExtensaoIFTO.espacamentoDocumento.tirarEspacamento(html).replace(/ data-c="\d+"/g, '')
 // "Desfazer": põe de volta o cabeçalho de antes, só se a pessoa não mexeu nele depois.
 async function desfazerVaziasDoCabecalho (remetente, recado) {
   const rodar = rodarNoEditor(remetente)
@@ -249,7 +251,7 @@ async function desfazerVaziasDoCabecalho (remetente, recado) {
     const { tirarEspacamento } = globalThis.ExtensaoIFTO.espacamentoDocumento
     const lido = await rodar(globalThis.ExtensaoIFTO.editorLer)
     const atual = lido.ok && lido.secoes.find(outra => outra.nome === recado.secao)
-    if (atual && tirarEspacamento(atual.html) === tirarEspacamento(recado.depois)) {
+    if (atual && semBlocoEDataC(atual.html) === semBlocoEDataC(recado.depois)) {
       const semBloco = tirarEspacamento(recado.antes)
       const onde = atual.html.length - tirarEspacamento(atual.html).length ? atual.html.search(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?extensao-ifto: espacamento/i) : -1
       const bloco = onde < 0 ? '' : atual.html.slice(onde, onde + atual.html.length - tirarEspacamento(atual.html).length)
@@ -270,6 +272,9 @@ async function secoesDoEditor (remetente) {
 }
 async function desfazerSecoes (remetente, recado) {
   for (const mudanca of recado.mudancas || []) {
+    // v0.57.1: se só o bloco do espaçamento automático ou o número "data-c" (o editor troca sozinho) mudou nessa parte,
+    // não é desta correção: fica como está (antes, a linha em branco perto de quem assina e o cabeçalho brigavam pela parte do bloco).
+    if (semBlocoEDataC(mudanca.antes) === semBlocoEDataC(mudanca.depois)) continue
     const desfeito = await desfazerVaziasDoCabecalho(remetente, mudanca)
     if (!desfeito.ok) return desfeito
   }

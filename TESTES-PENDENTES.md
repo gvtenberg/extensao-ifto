@@ -1942,3 +1942,7 @@ E: O cabeçalho é corrigido, volta como estava e é corrigido de novo.
 ### T657 – Linha em branco perto de quem assina com Desfazer e Refazer (v0.57.1)
 F: Num documento sem linha em branco perto de quem assina, clique em "Adicionar linha em branco…", depois em "Desfazer" e em "Refazer".
 E: A linha entra, sai e entra de novo. O aviso diz "✓ Linha em branco adicionada." e os botões são os mesmos dos outros avisos.
+
+### T658 – Desfazer do cabeçalho e da linha em branco juntos (v0.57.1)
+F: Num ofício com o cabeçalho a corrigir e sem linha em branco perto de quem assina, clique em "Corrigir cabeçalho" e em "Adicionar linha em branco…". Depois clique em "Desfazer" em cada um, em "Refazer" em cada um e em "Desfazer" de novo, em qualquer ordem.
+E: Nenhum Desfazer mostra "Não consegui desfazer". Cada um desfaz só a sua mudança e o outro aviso continua como estava.

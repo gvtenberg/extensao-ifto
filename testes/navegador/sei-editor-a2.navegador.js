@@ -250,3 +250,30 @@ test('T296 – Cabeçalho corrigido não pede para guardar de novo; cabeçalho f
     assert.deepEqual((await unidadesGuardadas()).find(x => x.sigla === UNIDADE).linhas, ['Diretoria Guardada Antes'])
   } finally { await p.close() }
 })
+
+for (const ordem of [['conferir-cabecalho', 'linhas-em-branco'], ['linhas-em-branco', 'conferir-cabecalho']]) {
+  test(`T658 – cabeçalho e linha em branco perto de quem assina: cada Desfazer e Refazer funciona (${ordem[0] === 'conferir-cabecalho' ? 'cabeçalho' : 'linha'} primeiro)`, { skip: faltam(OFICIO) }, async () => {
+    await configurar(r, { unidades: [{ sigla: UNIDADE, linhas: ['Gabinete Teste da Unidade'] }] })
+    const p = await abrirEditor(OFICIO, '3412517')
+    try {
+      await esperarAviso(p, 'conferir-cabecalho')
+      await esperarAviso(p, 'linhas-em-branco')
+      await p.waitForTimeout(1500)
+      const passo = async (nome, botao, espera) => {
+        await clicarAviso(p, nome, botao)
+        await esperar(p, async () => (((await avisos(p)).find(a => a.nome === nome) || {}).botoes || []).includes(espera), 60)
+        assert.ok(!/Não consegui/.test(((await avisos(p)).find(a => a.nome === nome) || {}).texto || ''), nome + ' ' + botao)
+      }
+      const [a, b] = ordem
+      const inicio = nome => nome === 'conferir-cabecalho' ? 'Corrigir cabeçalho' : 'Adicionar'
+      await passo(a, inicio(a), 'Desfazer')
+      await passo(b, inicio(b), 'Desfazer')
+      await passo(a, 'Desfazer', 'Refazer')
+      await passo(b, 'Desfazer', 'Refazer')
+      await passo(a, 'Refazer', 'Desfazer')
+      await passo(b, 'Refazer', 'Desfazer')
+      await passo(b, 'Desfazer', 'Refazer')
+      await passo(a, 'Desfazer', 'Refazer')
+    } finally { await p.close() }
+  })
+}
