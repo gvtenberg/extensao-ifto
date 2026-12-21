@@ -93,6 +93,8 @@
     conferirItalico: true,
     // v0.39.0: liberar Retrato/Paisagem na impressão (sistema.gov.br: contratos, atas e compras; nos outros sites, com a permissão dada).
     impressaoPaisagem: true,
+    // v0.56.2: imprimir a página inteira do SEI (ex.: Estatísticas da Unidade), não só a área visível da tela.
+    impressaoPaginaInteira: true,
     // v0.45.0 (spec titulo-vertical-compras): botão "Título vertical" no editor de documentos do Compras (com a permissão do Compras).
     tituloVertical: true,
     espacamentoDocumento: true,
@@ -129,6 +131,8 @@
     // incluir sem pedir confirmação (D14) e concluir os processos depois de incluir (D15), as duas desligadas.
     ordensBancarias: 'automatica',
     ordensBancariasSemConfirmar: false,
+    // v0.56.2: ler o PDF das Ordens Bancárias também ao arrastar arquivos para a árvore ou para um documento em branco (desligado: só o botão "Ordens Bancárias" lê).
+    ordensBancariasArrastar: false,
     // v0.44.0 (spec ordens-bancarias-conclusao, D8): fora da página de configurações; o valor guardado é ignorado.
     ordensBancariasConcluir: false,
     // v0.44.0 (spec mensagens-console, R6): botões "Copiar diagnóstico" e "Apagar diagnóstico" na janela do ícone.

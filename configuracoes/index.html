@@ -204,6 +204,12 @@
             <span>Abrir a cópia de documento externo para alteração
               <span class="dica">Depois de duplicar um documento externo, abre a página "Alterar Registro de Documento Externo" da cópia (a mesma em que se anexa o arquivo), para você mudar o nome na árvore e os outros dados.</span></span>
           </label>
+          <!-- v0.56.2. -->
+          <label class="opcao">
+            <input type="checkbox" id="impressaoPaginaInteira">
+            <span>Imprimir a página inteira do SEI
+              <span class="dica">Ao imprimir ou salvar em PDF uma página do SEI com rolagem própria (como Estatísticas da Unidade), sai a página toda e não só a parte que aparece na tela.</span></span>
+          </label>
         </div>
         <div class="cartao">
           <h3>Editor do SEI</h3>
@@ -467,6 +473,12 @@
           <label class="opcao"><input type="radio" name="ordensBancarias" value="automatica"><span>Automática (só na CEF)</span></label>
           <label class="opcao"><input type="radio" name="ordensBancarias" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
           <label class="opcao"><input type="radio" name="ordensBancarias" value="desligada"><span>Desligada</span></label>
+          <!-- v0.56.2. -->
+          <label class="opcao">
+            <input type="checkbox" id="ordensBancariasArrastar">
+            <span>Reconhecer Ordens Bancárias ao arrastar arquivos
+              <span class="dica">Desligada: arrastar um arquivo para a árvore do processo ou para um documento em branco não lê o PDF; só o botão "Ordens Bancárias" lê. Ligada: o PDF arrastado é lido e, se for Ordem Bancária, ganha o tipo, o nome e o documento em branco da mesma nota fiscal.</span></span>
+          </label>
           <!-- v0.44.0 (spec ordens-bancarias-conclusao, D9): "Incluir todas" na janela. -->
           <label class="opcao">
             <input type="checkbox" id="ordensBancariasSemConfirmar">

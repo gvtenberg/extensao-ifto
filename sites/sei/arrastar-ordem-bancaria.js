@@ -8,10 +8,10 @@
   const log = ExtensaoIFTO.registro.criar('Ordens Bancárias (arrastar)')
   const ehPdf = arquivo => /\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf'
 
-  // A1: só onde "Ordens Bancárias" está ligada para esta unidade e o arrastar arquivos está ligado.
+  // A1: só onde "Ordens Bancárias" está ligada para esta unidade, o arrastar arquivos está ligado e a pessoa ligou a leitura ao arrastar (v0.56.2).
   function ligada (opcoes) {
     const campo = document.getElementById('lnkInfraUnidade')
-    return Boolean(opcoes && opcoes.arrastarArquivos && campo && ExtensaoIFTO.ordemBancaria && ExtensaoIFTO.sei.funcaoLigada(opcoes, 'ordensBancarias', campo.textContent.trim()))
+    return Boolean(opcoes && opcoes.arrastarArquivos && opcoes.ordensBancariasArrastar && campo && ExtensaoIFTO.ordemBancaria && ExtensaoIFTO.sei.funcaoLigada(opcoes, 'ordensBancarias', campo.textContent.trim()))
   }
 
   // A2: os dados da OB do PDF; null se não for PDF, não der para ler ou não for OB do SIAFI.

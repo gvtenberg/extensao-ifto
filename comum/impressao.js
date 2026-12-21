@@ -3,6 +3,10 @@
 // "size: auto" devolve a escolha (orientação e tamanho do papel) à tela de impressão do navegador.
 (function (raiz) {
   const ESTILO_LIBERAR = '@page { size: auto !important; }'
+  // v0.56.2: página inteira ao imprimir no SEI. Telas como "Estatísticas da Unidade" travam a altura na tela
+  // (100vh) e rolam só por dentro; o navegador imprime só o que cabe na tela. Na impressão a altura volta a crescer.
+  // Os gráficos têm largura fixa (1910px): sem tirá-la, o navegador encolhe a página toda e o texto sai minúsculo.
+  const ESTILO_PAGINA_INTEIRA = '@media print { html, body, html body #divInfraAreaGlobal, html body #divInfraAreaTela, html body #divInfraAreaTelaD { height: auto !important; max-height: none !important; overflow: visible !important; } .divAreaGrafico { width: auto !important; } }'
   // Site onde funciona sozinho (manifest.json); nos outros, só com a permissão opcional dada pela pessoa.
   // v0.39.0 (01/12/2026, usuário): todo o sistema.gov.br (contratos, atas e compras).
   const ORIGENS_SISTEMA_GOV = Object.freeze(['*://*.sistema.gov.br/*'])
@@ -28,7 +32,13 @@
     const lido = await navegador.storage.local.get(CHAVE_PROPRIAS)
     await navegador.storage.local.set({ [CHAVE_PROPRIAS]: { ...(lido[CHAVE_PROPRIAS] || {}), [nome]: Boolean(sim) } })
   }
-  const api = { ESTILO_LIBERAR, ORIGENS_SISTEMA_GOV, ORIGENS_TODOS, ehPaginaDaWeb, acessoProprio, temAcessoProprio, anotarAcessoProprio }
+  // v0.56.2: põe o estilo no fim da página, e de novo antes de imprimir, para vencer o estilo do site carregado depois.
+  function manterNoFim (estilo) {
+    const porNoFim = () => (document.head || document.documentElement).appendChild(estilo)
+    porNoFim()
+    window.addEventListener('beforeprint', porNoFim)
+  }
+  const api = { manterNoFim, ESTILO_LIBERAR, ESTILO_PAGINA_INTEIRA, ORIGENS_SISTEMA_GOV, ORIGENS_TODOS, ehPaginaDaWeb, acessoProprio, temAcessoProprio, anotarAcessoProprio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { impressao: api })
 })(globalThis)

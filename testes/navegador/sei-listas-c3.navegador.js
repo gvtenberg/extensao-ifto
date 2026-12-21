@@ -24,7 +24,7 @@ async function soltarReais (quadro, arquivos) {
     document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: dados, bubbles: true, cancelable: true }))
   }, lista)
 }
-async function arrastar (r, arquivos, { rel = PROCESSO, config = { ordensBancarias: 'sempre' } } = {}) {
+async function arrastar (r, arquivos, { rel = PROCESSO, config = { ordensBancarias: 'sempre', ordensBancariasArrastar: true } } = {}) {
   await configurar(r, config)
   await seiFalso(r, { processo: 3584328 })
   await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
@@ -98,7 +98,7 @@ test('T521 – OB arrastada desmarcada com o motivo (já no processo, de outro p
 test('T521 – "Ordens Bancárias" desligada: a OB arrastada é um arquivo como os outros (nenhum aviso de OB nem "Incluir mesmo assim")', { skip: SEM }, async () => {
   const r = await abrirNavegador()
   try {
-    const { janela } = await arrastar(r, [{ rel: obPdf('627') }, { rel: obPdf('672') }], { config: { ordensBancarias: 'desligada' } })
+    const { janela } = await arrastar(r, [{ rel: obPdf('627') }, { rel: obPdf('672') }], { config: { ordensBancarias: 'desligada', ordensBancariasArrastar: true } })
     assert.ok(janela && janela.cartoes.length === 2, comConsola(r, janela))
     for (const c of janela.cartoes) {
       assert.ok(!/Incluir mesmo assim|Já existe a Ordem Bancária|Esta OB é do processo|Mesma OB do arquivo/.test(c.texto), 'tratou como OB: ' + c.texto)
@@ -113,7 +113,7 @@ const EM_BRANCO = '3670301' // "Minuta Termo de Convênio", externo em branco
 test('T522 – PDF de OB solto num documento em branco de outra NF/processo: aviso amarelo, mas ainda dá para anexar e o nome fica', { skip: faltam(BRANCO, obPdf('627')) }, async () => {
   const r = await abrirNavegador()
   try {
-    await configurar(r, { ordensBancarias: 'sempre' })
+    await configurar(r, { ordensBancarias: 'sempre', ordensBancariasArrastar: true })
     await seiFalso(r)
     const pagina = await abrirSei(r, BRANCO)
     await pagina.waitForTimeout(2000)

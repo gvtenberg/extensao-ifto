@@ -17,7 +17,8 @@
 
   function ehOrdemBancaria (texto) {
     const limpo = textoLimpo(texto)
-    return /CONSULTA ORDEM BANCARIA|CONSULTA-CONOB/.test(limpo) && /NUMERO ?: ?\d{4}OB\d{6}/.test(limpo)
+    // v0.56.2: o CONOB e o CONDOC geram o mesmo PDF; o CONDOC serve para qualquer documento, então o número "AAAAOB000000" decide.
+    return /CONSULTA ORDEM BANCARIA|CONSULTA-CONOB|CONSULTA-CONDOC/.test(limpo) && /NUMERO ?: ?\d{4}OB\d{6}/.test(limpo)
   }
 
   // D3: campos da OB. null se o texto não for de uma OB do SIAFI.

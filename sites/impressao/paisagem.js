@@ -10,8 +10,6 @@
   const estilo = document.createElement('style')
   estilo.dataset.extensaoIfto = 'impressao-paisagem'
   estilo.textContent = globalThis.ExtensaoIFTO.impressao.ESTILO_LIBERAR
-  const porNoFim = () => (document.head || document.documentElement).appendChild(estilo)
-  porNoFim()
-  window.addEventListener('beforeprint', porNoFim)
+  globalThis.ExtensaoIFTO.impressao.manterNoFim(estilo)
   log('Retrato/Paisagem liberado nesta página.')
 })()
