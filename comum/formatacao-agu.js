@@ -100,7 +100,7 @@
     return { antes: inicio, riscado: curto, depois: fim }
   }
 
-  const api = { OBJETO, textoComparavel, ehJustificativa, ehLinkComentarioWord, textoDoLinkSai, tipoDaCor, espacoAoJuntar, ficouSemTexto, trechoComVolta }
+  const api = { OBJETO, ehJustificativa, ehLinkComentarioWord, textoDoLinkSai, tipoDaCor, espacoAoJuntar, ficouSemTexto, trechoComVolta }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { formatacaoAgu: api })
 })(globalThis)

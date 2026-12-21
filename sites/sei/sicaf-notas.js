@@ -48,7 +48,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       if (!chave || !ExtensaoIFTO.chaveNota.chaveValida(chave)) return null
       const site = nfse ? 'site da NFS-e' : 'Portal da NF-e'
       escreverNoBotao(`Conferindo a nota no ${site}…`)
-      const resultado = await ExtensaoIFTO.notaImagem.conferirNoPortal(nota, chave)
+      const resultado = await ExtensaoIFTO.notaImagem.conferirNotaNoPortal(nota, chave)
       if (resultado.cancelado) throw Object.assign(new Error('Conferência no Portal da NF-e cancelada pela pessoa.'), { cancelado: true })
       const sei = { numero: dados.numero, serie: dados.serie, emissao: dados.emissao, valor: dados.daChave ? '' : dados.valor, cnpjs: leitura.texto ? regras.acharCnpjs(leitura.texto, { semPontos: true }) : [] }
       return { resultado, avisos: ExtensaoIFTO.portalNfe.avisosDoPortal(resultado, sei, site) }
@@ -200,7 +200,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const quadro = document.getElementById('ifrArvore')
       const endereco = quadro && quadro.getAttribute('src')
       if (!endereco) return lida.documentos
-      const nova = ExtensaoIFTO.sei.lerArvore((await seiPedidos.pedir(endereco)).html)
+      const nova = ExtensaoIFTO.sei.lerArvore((await seiPedidos.pedirAoSei(endereco)).html)
       return nova.idProcesso === lida.idProcesso ? nova.documentos : lida.documentos
     }
 

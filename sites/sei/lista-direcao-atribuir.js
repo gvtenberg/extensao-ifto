@@ -9,7 +9,7 @@
   async function lerTela (lida) {
     if (!lida || !lida.linkAtribuir) throw new Error('O SEI não mostra "Atribuir Processo": o processo não está aberto na sua unidade.')
     log('lendo a tela "Atribuir Processo" do processo', lida.numero)
-    const pagina = await seiPedidos.pedir(lida.linkAtribuir)
+    const pagina = await seiPedidos.pedirAoSei(lida.linkAtribuir)
     const formulario = seiPedidos.lerHtml(pagina.html).getElementById('frmAtividadeAtribuir')
     const lista = formulario && formulario.querySelector('#selAtribuicao')
     const campo = formulario && formulario.querySelector('#hdnIdProtocolo')

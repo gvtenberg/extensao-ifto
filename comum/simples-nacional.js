@@ -122,7 +122,7 @@
     if (/ocorreu um erro/i.test(texto)) return `o site está com problema e não fez a consulta (ele respondeu: "${texto}"). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde.`
     return texto
   }
-  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerLinhas, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoPdfSimples, nomeDaConsulta }
+  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoPdfSimples, nomeDaConsulta }
   if (ehNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { simplesNacional: api })
 })(globalThis)

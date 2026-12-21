@@ -44,7 +44,7 @@ function trocarEmpenhoIc (remetente, recado) {
 
 // v0.41.0 (usuário, 02/12/2026): abre a tela de cadastro do contrato numa aba nova, a pedido do SEI, quando a busca
 // não achou o Instrumento de Cobrança da nota (o SEI já guardou os dados da nota para a tela se preencher).
-async function abrirCadastroIc (recado) {
+async function abrirCadastroIcNumaAba (recado) {
   if (!/^\d+$/.test(String(recado.id || ''))) { logFundo.erro('abrir o cadastro do Instrumento de Cobrança: pedido sem o ID do contrato'); return { ok: false, erro: 'Contrato sem ID.' } }
   logFundo('abrir o cadastro do Instrumento de Cobrança: contrato', recado.id, '· aba da lista:', recado.aba != null ? recado.aba : 'nenhuma (abre outra)')
   const regrasIc = globalThis.ExtensaoIFTO.instrumentoCobranca

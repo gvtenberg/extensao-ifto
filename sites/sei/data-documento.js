@@ -22,10 +22,10 @@
     caixaEditor.tirarAviso('data-documento')
     if (!conferido || conferido.certo) { log('data do documento confere'); return false }
     log.erro('data a corrigir:', conferido.problemas)
-    avisar(conferido)
+    mostrarAviso(conferido)
     return true
   }
-  function avisar (conferido) {
+  function mostrarAviso (conferido) {
     const caixa = caixaEditor.criarCaixa('data-documento', 'A data do documento precisa de correção:', `Corrigir data para ${conferido.nova}`)
     const lista = caixaEditor.criar('ul')
     for (const problema of conferido.problemas) lista.append(caixaEditor.criar('li', { textContent: problema }))

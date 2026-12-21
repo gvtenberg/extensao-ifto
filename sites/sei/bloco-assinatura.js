@@ -23,7 +23,7 @@
   const lidos = new Map()
   function conferirDocumento (link) {
     if (!lidos.has(link)) {
-      const leitura = Promise.race([seiPedidos.pedir(link), tempo(20000)])
+      const leitura = Promise.race([seiPedidos.pedirAoSei(link), tempo(20000)])
         .then(({ html }) => ({ problemas: regras.problemasParaAssinar(html, opcoes, new Date(), sigla), numero: regras.numeroSeiDoDocumento(html) }))
         .catch(() => null)
       lidos.set(link, leitura)
@@ -33,7 +33,7 @@
   async function documentosDoBlocoNumero (idBloco) {
     const link = [...document.querySelectorAll('a[href*="rel_bloco_protocolo_listar"]')].find(a => new RegExp('[?&]id_bloco=' + idBloco + '(&|$)').test(a.href))
     if (!link) return []
-    const { html } = await seiPedidos.pedir(link.href)
+    const { html } = await seiPedidos.pedirAoSei(link.href)
     return regras.documentosDoBloco(html)
   }
   const documentosDaPagina = naListaDeBlocos ? [] : regras.documentosDoBloco([...document.scripts].map(script => script.textContent).join('\n'))

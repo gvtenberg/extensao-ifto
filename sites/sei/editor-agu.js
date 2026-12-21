@@ -135,7 +135,7 @@
     return { ...tipos, cores: mapa.grupos.cores.length, brancos: mapa.grupos.brancos.length, marcas: mapa.grupos.marcas.length, word: mapa.grupos.word.length }
   }
 
-  function avisar (resultado) {
+  function mostrarAviso (resultado) {
     raiz.postMessage({ extensaoIftoAgu: true, ...resultado }, raiz.location.origin)
   }
 
@@ -148,11 +148,11 @@
         let espera = null
         ed.model.document.on('change:data', () => {
           clearTimeout(espera)
-          espera = setTimeout(() => { try { avisar(contar(mapear(ed))) } catch (erro) { console.warn('Extensão IFTO: editor, formatação da AGU: não consegui contar:', erro && erro.message) } }, 1500)
+          espera = setTimeout(() => { try { mostrarAviso(contar(mapear(ed))) } catch (erro) { console.warn('Extensão IFTO: editor, formatação da AGU: não consegui contar:', erro && erro.message) } }, 1500)
         })
       }
       const resultado = contar(mapear(ed))
-      avisar(resultado)
+      mostrarAviso(resultado)
       return { ok: true, erro: '', ...resultado }
     } catch (erro) {
       console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)

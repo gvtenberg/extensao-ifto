@@ -63,13 +63,13 @@
     return [...(enviadas || [])].sort((a, b) => String(b.em).localeCompare(String(a.em))).find(lista => naLista(lista.itens, documento)) || null
   }
   // Entra junto dos outros do mesmo processo (uma linha por processo no texto); repetido não entra.
-  function adicionar (itens, novo) {
+  function adicionarItem (itens, novo) {
     if (!novo.documento || !novo.processo || naLista(itens, novo.documento)) return itens
     const ultimo = itens.map(item => item.processo).lastIndexOf(novo.processo)
     const posicao = ultimo === -1 ? itens.length : ultimo + 1
     return [...itens.slice(0, posicao), novo, ...itens.slice(posicao)]
   }
-  const remover = (itens, documento) => itens.filter(item => item.documento !== documento)
+  const removerItem = (itens, documento) => itens.filter(item => item.documento !== documento)
   // Sobe (-1) ou desce (1) o documento dentro do processo dele.
   function moverDocumento (itens, documento, passo) {
     const posicao = itens.findIndex(item => item.documento === documento)
@@ -129,7 +129,7 @@
     const pessoa = quemAssina(opcoes, hoje)
     return Boolean(opcoes.direcaoAtribuir && matricula && limpar(opcoes.direcaoChefeMatricula) === matricula && pessoa && pessoa.matricula)
   }
-  const ligada = (opcoes, unidade) => Boolean(opcoes.listaDirecao) && sei.ligadaNaUnidade('automatica', unidade, sei.UNIDADE_DIRECAO_GERAL)
+  const listaLigada = (opcoes, unidade) => Boolean(opcoes.listaDirecao) && sei.ligadaNaUnidade('automatica', unidade, sei.UNIDADE_DIRECAO_GERAL)
 
   // ---------- Tela "Atribuir Processo" ----------
   // Opções da lista do SEI: { valor (número interno), texto ("matrícula - nome"), marcada }.
@@ -150,8 +150,8 @@
   }
 
   const api = {
-    numeroDoDocumento, assinadoPor, itemDoDocumento, arrumarComentario, itemDeCiencia, textoParaCopiar, naLista, enviadaCom, adicionar, remover,
-    moverDocumento, porProcesso, moverProcesso, enviadasNoPrazo, dataEmTexto, quemAssina, matriculaDoUsuario, podeAtribuir, ligada,
+    numeroDoDocumento, assinadoPor, itemDoDocumento, arrumarComentario, itemDeCiencia, textoParaCopiar, naLista, enviadaCom, adicionarItem, removerItem,
+    moverDocumento, porProcesso, moverProcesso, enviadasNoPrazo, dataEmTexto, quemAssina, matriculaDoUsuario, podeAtribuir, listaLigada,
     lerPessoas, decidirAtribuicao
   }
   if (noNode) module.exports = api

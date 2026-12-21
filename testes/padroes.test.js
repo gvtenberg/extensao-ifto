@@ -40,8 +40,8 @@ const SO_AQUI = [
   // v0.55.0 (spec consulta-habilitacao-licitacao): PDF montado pela extensão (pdf-lib) e captura do PDF do SICAF têm um lugar só.
   { padrao: /PDFDocument\.(create|load)|PDFLib\./, onde: ['comum/pdf-relatorio.js'], use: 'pdfRelatorio.montarPdf (comum/pdf-relatorio.js)' },
   { padrao: /abrirRelatorio\$/, onde: ['sites/sicaf/relatorio.js'], use: 'sicafRelatorio.pegarPdf (sites/sicaf/relatorio.js)' },
-  // v0.55.3: espera simples. Exceções: esperas que param junto com o fluxo.
-  { padrao: /(const|function) esperar\b/, onde: ['comum/ajudas.js', 'sites/contratos/ic-pagina.js', 'sites/compras/aviso.js'], use: 'ajudas.esperar (comum/ajudas.js)' },
+  // v0.55.3: espera simples. v0.57.2: as esperas que param junto com o fluxo chamam-se esperarOuParar.
+  { padrao: /(const|function) esperar\b/, onde: ['comum/ajudas.js'], use: 'ajudas.esperar (comum/ajudas.js)' },
   // v0.55.4: funções que estavam iguais em vários arquivos.
   { padrao: /\\d\{6,10\}-\\d\{1,2\}/, onde: ['comum/ajudas.js'], use: 'ajudas.nossoNumeroDoBoleto (comum/ajudas.js)' },
   { padrao: /replace\(\/\^0\+\(\?=/, onde: ['comum/ajudas.js'], use: 'ajudas.semZeros ou tirarZeros (comum/ajudas.js)' },
@@ -70,7 +70,7 @@ const SO_AQUI = [
   { padrao: /frameIds: \[remetente\.frameId/, onde: ['fundo/base.js'], use: 'abaQuePediu (fundo/base.js)' },
   { padrao: /saldo >= \(|'contratofaturasempenhos\[0\]\[(empenho|subelemento)\]'/, onde: ['comum/ic-preencher.js'], use: 'instrumentoCobranca.cobreANota, NOME_EMPENHO, NOME_SUBELEMENTO (comum/ic-preencher.js)' },
   // Exceções: esconder-email.js roda no quadro da árvore, sem sei-pedidos.js (usuário, 21/12/2026); busca-tcu.js pede ao site do TCU.
-  { padrao: /credentials: 'same-origin'/, onde: ['sites/sei/sei-pedidos.js', 'sites/sei/esconder-email.js', 'fundo/busca-tcu.js'], use: 'seiPedidos.pedir (sites/sei/sei-pedidos.js)' },
+  { padrao: /credentials: 'same-origin'/, onde: ['sites/sei/sei-pedidos.js', 'sites/sei/esconder-email.js', 'fundo/busca-tcu.js'], use: 'seiPedidos.pedirAoSei (sites/sei/sei-pedidos.js)' },
   // comum/janela-movel.js também é posto em páginas sem comum/ajudas.js.
   { padrao: /document\.createElement\('button'\)/, onde: ['comum/janela-movel.js'], use: 'ajudas.criarElemento (comum/ajudas.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da

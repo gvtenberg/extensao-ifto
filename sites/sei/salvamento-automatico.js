@@ -117,7 +117,7 @@
       const ok = await guardar({ id, titulo, versaoSei: base.versaoSei, salvaEm: agora, secoes: lido.secoes, comentarios: lido.comentarios })
       if (ok) log('cópia guardada neste computador:', lido.secoes ? Object.keys(lido.secoes).length : 0, 'seção(ões)')
       else log.erro('não guardei a cópia: pouco espaço no navegador')
-      if (ok) indicar('Salvo neste computador ' + regras.quando(agora))
+      if (ok) indicar('Salvo neste computador ' + regras.quandoFoiGuardada(agora))
       else indicar('Não foi possível salvar neste computador: pouco espaço no navegador.', 'erro', null, '⚠ Pouco espaço para salvar (clique para ver)')
     } finally {
       guardando = false
@@ -302,7 +302,7 @@
     lembrar()
     // Salvo no SEI depois da cópia (por outra pessoa ou outra janela): restaurar apagaria isso.
     const conflito = Boolean(copia.versaoSei && atual.versaoSei && copia.versaoSei !== atual.versaoSei)
-    const oferta = 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quando(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.'
+    const oferta = 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quandoFoiGuardada(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.'
     const caixa = caixaEditor.criarCaixa('salvamento-automatico', oferta, 'Restaurar versão salva neste computador')
     avisoDaVersao = caixa
     const salvoDepois = 'documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois.'
@@ -373,7 +373,7 @@
       await apagar(id)
       const lido = await pedirAoFundo('salvamentoLer', { desde: false })
       if (lido.ok) base = lido
-      indicar('Salvo no SEI ' + regras.quando(Date.now()) + '. A versão deste computador foi apagada.', '', null, 'Salvo no SEI ' + regras.quando(Date.now()))
+      indicar('Salvo no SEI ' + regras.quandoFoiGuardada(Date.now()) + '. A versão deste computador foi apagada.', '', null, 'Salvo no SEI ' + regras.quandoFoiGuardada(Date.now()))
     })
     // O editor e as outras ajudas da extensão terminam de abrir antes da primeira leitura.
     await esperar(5000)
@@ -414,7 +414,7 @@
       if (!lido.ok) return caixa.mostrar('erro', 'Não consegui copiar: ' + lido.erro, caixa.botao)
       try {
         await armazem.set({ copiaManual: { id, titulo, salvaEm: Date.now(), secoes: lido.secoes, comentarios: lido.comentarios } })
-        caixa.mostrar('ok', 'Conteúdo copiado ' + regras.quando(Date.now()) + '. Para colar, abra este documento em outra janela do editor e clique em "Colar conteúdo".', caixa.botao)
+        caixa.mostrar('ok', 'Conteúdo copiado ' + regras.quandoFoiGuardada(Date.now()) + '. Para colar, abra este documento em outra janela do editor e clique em "Colar conteúdo".', caixa.botao)
       } catch (erro) {
         caixa.mostrar('erro', 'Não consegui copiar: pouco espaço no navegador.', caixa.botao)
       }
@@ -427,7 +427,7 @@
       if (copiaManual.id !== id) return caixa.mostrar('aviso', 'O conteúdo copiado é de outro documento (' + copiaManual.titulo + '). Só é possível colar no mesmo documento.', caixa.botao)
       const atual = await pedirAoFundo('salvamentoLer', { desde: false })
       if (atual.ok && regras.mesmoConteudo(copiaManual, atual)) return caixa.mostrar('ok', 'Esta janela já tem o mesmo conteúdo copiado.', caixa.botao)
-      if (!window.confirm('Trocar o texto desta janela pelo conteúdo copiado ' + regras.quando(copiaManual.salvaEm) + '? Depois você confere e clica em Salvar (há o botão Desfazer).')) return caixa.remover()
+      if (!window.confirm('Trocar o texto desta janela pelo conteúdo copiado ' + regras.quandoFoiGuardada(copiaManual.salvaEm) + '? Depois você confere e clica em Salvar (há o botão Desfazer).')) return caixa.remover()
       await trocarTexto(caixa, copiaManual, {
         nome: 'copia-manual',
         passageiro: true,

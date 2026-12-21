@@ -91,7 +91,7 @@ function tratarRecado (recado, remetente) {
     // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
     // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
     case 'manterAcordado': return Promise.resolve({ ok: true })
-    case 'icAbrirCadastro': return abrirCadastroIc(recado)
+    case 'icAbrirCadastro': return abrirCadastroIcNumaAba(recado)
     case 'icFecharAba': return fecharAbaIc(recado)
     case 'icPular': return pularIc()
     case 'icCancelar': return cancelarFluxoIc()
@@ -114,7 +114,7 @@ function tratarRecado (recado, remetente) {
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     case 'tcuCancelar': return cancelarTcu()
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba aberta pela extensão).
-    case 'portalConferir': return conferirNoPortal(recado.chave, aba)
+    case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba)
     case 'portalLido': case 'portalFalhou': case 'portalCancelar': return Promise.resolve(receberDoPortal(recado, aba))
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)

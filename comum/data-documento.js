@@ -151,7 +151,7 @@
     return null
   }
 
-  const api = { ehOficioOuPortaria, ehLinhaDaData, acharData, dataPassou, dataCurta, textoDoParagrafo, datasDoDocumento, conferirData, fraseAntesDeAssinar, corrigirData }
+  const api = { ehOficioOuPortaria, ehLinhaDaData, acharData, dataPassou, dataCurta, datasDoDocumento, conferirData, fraseAntesDeAssinar, corrigirData }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { dataDocumento: api })
 })(globalThis)

@@ -27,7 +27,7 @@
     publico.click()
     log('nível Público marcado.')
     // Na janela de e-mail o aviso fica logo acima do Nível de Acesso.
-    avisar('Nível de acesso Público marcado pela extensão: confira antes de salvar.', 'feito', 'documento-externo', regras.ehEnvioDeEmail(location.href) ? document.getElementById('divNivelAcesso') : null)
+    mostrarAviso('Nível de acesso Público marcado pela extensão: confira antes de salvar.', 'feito', 'documento-externo', regras.ehEnvioDeEmail(location.href) ? document.getElementById('divNivelAcesso') : null)
     return
   }
 
@@ -71,7 +71,7 @@
       } else publico.click()
     }
     log('preenchido - data', falta.data, ', formato', falta.formato, ', nível', falta.nivel)
-    avisar('Preenchido pela extensão: confira a data, o formato e o nível de acesso.')
+    mostrarAviso('Preenchido pela extensão: confira a data, o formato e o nível de acesso.')
   }
 
   // Opção de uma lista do SEI pelo nome (igual, ou só contendo o texto); devolve se escolheu.
@@ -98,7 +98,7 @@
       if (Date.now() - inicio < 10000) return
       clearInterval(vez)
       log.erro('a hipótese legal escolhida nas configurações não está na lista do SEI.')
-      avisar(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
+      mostrarAviso(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
     }, 400)
   }
 
@@ -111,7 +111,7 @@
 
     // Acima do limite o SEI recusa: a extensão não deixa enviar e mostra as dicas.
     const avisos = regras.avisosDoArquivo({ nome: arquivo.name, tamanho: arquivo.size })
-    for (const aviso of avisos) avisar(aviso.partes, aviso.nivel, 'documento-externo-arquivo')
+    for (const aviso of avisos) mostrarAviso(aviso.partes, aviso.nivel, 'documento-externo-arquivo')
     log('tamanho', arquivo.size, 'bytes;', avisos.length, 'aviso(s)')
     if (avisos.some(aviso => aviso.nivel === 'erro')) {
       evento.stopImmediatePropagation()
@@ -127,9 +127,9 @@
           lista.items.add(new File([arquivo], novoNome, { type: arquivo.type, lastModified: arquivo.lastModified }))
           campo.files = lista.files
           arquivo = campo.files[0]
-          avisar(`O SEI não aceita "#" no nome do arquivo: a extensão trocou por "_" (${novoNome}).`, 'feito', 'documento-externo-arquivo')
+          mostrarAviso(`O SEI não aceita "#" no nome do arquivo: a extensão trocou por "_" (${novoNome}).`, 'feito', 'documento-externo-arquivo')
         } catch (erro) {
-          avisar('O SEI não aceita "#" no nome do arquivo. Renomeie o arquivo no computador, sem "#", e escolha de novo.', 'erro', 'documento-externo-arquivo')
+          mostrarAviso('O SEI não aceita "#" no nome do arquivo. Renomeie o arquivo no computador, sem "#", e escolha de novo.', 'erro', 'documento-externo-arquivo')
           evento.stopImmediatePropagation()
           campo.value = ''
           return
@@ -163,13 +163,13 @@
       feito.push(`Nome na Árvore "${achado.nomeArvore}"`)
     }
     if ((!lista.value || lista.value === 'null') && achado.sugestoes) {
-      avisar(`Escolha o tipo do documento. Os que combinam com o nome do arquivo: ${achado.sugestoes.join('; ')}.`, 'dica', 'documento-externo-arquivo')
+      mostrarAviso(`Escolha o tipo do documento. Os que combinam com o nome do arquivo: ${achado.sugestoes.join('; ')}.`, 'dica', 'documento-externo-arquivo')
     }
     log('tipo e nome pelo nome do arquivo -', feito.length ? 'escolhidos ' + feito.length : 'nada escolhido')
-    if (feito.length) avisar(`Pelo nome do arquivo, a extensão escolheu ${feito.join(' e ')}: confira antes de salvar.`, 'feito', 'documento-externo-arquivo')
+    if (feito.length) mostrarAviso(`Pelo nome do arquivo, a extensão escolheu ${feito.join(' e ')}: confira antes de salvar.`, 'feito', 'documento-externo-arquivo')
   }
 
-  function avisar (texto, nivel = 'feito', marca = 'documento-externo', antesDe = null) {
+  function mostrarAviso (texto, nivel = 'feito', marca = 'documento-externo', antesDe = null) {
     regras.avisarNoFormulario(document, texto, nivel, marca, antesDe)
   }
 })()

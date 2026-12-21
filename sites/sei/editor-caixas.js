@@ -58,11 +58,11 @@
 
   // Texto do parágrafo, com cada objeto (bloco de estilo, imagem, quebra de linha) como um caractere só, para as
   // posições baterem com as do modelo.
-  const textoDoParagrafo = p => [...p.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : OBJETO).join('')
+  const textoDoParagrafoDoEditor = p => [...p.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : OBJETO).join('')
   const dentroDeTabela = p => Boolean(p.findAncestor && p.findAncestor('tableCell'))
 
   function numeroDoParagrafo (p) {
-    const texto = textoDoParagrafo(p)
+    const texto = textoDoParagrafoDoEditor(p)
     const pular = texto.length - texto.replace(/^￼+/, '').length
     const lido = regras().lerNumeroDigitado(texto.slice(pular))
     return lido ? { ...lido, pular, resto: texto.slice(pular + lido.tamanho) } : null
@@ -124,7 +124,7 @@
     return { caixas: caixasQueAtrapalham(ed).length, digitados: listarCom(ed).filter(item => item.estilo).length }
   }
 
-  function avisar (resultado) {
+  function mostrarAviso (resultado) {
     raiz.postMessage({ extensaoIftoCaixas: true, ...resultado }, raiz.location.origin)
   }
 
@@ -137,11 +137,11 @@
         let espera = null
         ed.model.document.on('change:data', () => {
           clearTimeout(espera)
-          espera = setTimeout(() => { try { avisar(contar(ed)) } catch (erro) { console.warn('Extensão IFTO: editor, caixas escondidas: não consegui contar:', erro && erro.message) } }, 1500)
+          espera = setTimeout(() => { try { mostrarAviso(contar(ed)) } catch (erro) { console.warn('Extensão IFTO: editor, caixas escondidas: não consegui contar:', erro && erro.message) } }, 1500)
         })
       }
       const resultado = contar(ed)
-      avisar(resultado)
+      mostrarAviso(resultado)
       return { ok: true, erro: '', ...resultado }
     } catch (erro) {
       console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
@@ -243,5 +243,5 @@
     }
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorCaixas: { preparar, tirar, listar, irPara, converter, raizesEditaveis, textoDoParagrafo, destacar } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorCaixas: { preparar, tirar, listar, irPara, converter, raizesEditaveis, textoDoParagrafoDoEditor, destacar } })
 })(globalThis)

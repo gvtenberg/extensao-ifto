@@ -88,6 +88,6 @@ test('Receita: nome e porte lidos das seções da página (D16)', () => {
 
 test('resumo da janela: prontas e falhas (D18)', () => {
   const linhas = [{ ...h.linhaNova('tcu', 'TCU'), estado: 'salvo' }, { ...h.linhaNova('receita', 'R'), estado: 'erro', motivo: 'x' }, h.linhaNova('simples', 'S')]
-  assert.deepEqual(h.resumo(linhas), { prontas: 1, falhas: 1, total: 3 })
+  assert.deepEqual(h.resumoDaConsulta(linhas), { prontas: 1, falhas: 1, total: 3 })
   assert.deepEqual(h.idsComFalha(linhas), ['receita'])
 })

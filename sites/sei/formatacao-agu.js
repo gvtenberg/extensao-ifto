@@ -10,7 +10,7 @@
   if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'formatacaoAgu', await caixaEditor.unidadeAberta())) return
 
   const log = globalThis.ExtensaoIFTO.registro.criar('formatação da AGU') // v0.49.0 (spec mensagens-console, etapa 4)
-  const pedir = (acao, dado) => caixaEditor.pedirAoFundo('aguNoEditor', { acao, dado })
+  const pedirAoEditor = (acao, dado) => caixaEditor.pedirAoFundo('aguNoEditor', { acao, dado })
   const DESFAZER = 'Confira o texto e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
   let aviso = null
   let ocupado = false
@@ -19,7 +19,7 @@
   const { plural } = caixaEditor // v0.43.2 (refactor): versão comum
   const { listaEmTexto } = globalThis.ExtensaoIFTO.ajudas
 
-  function resumo (c) {
+  function resumoDasMarcas (c) {
     const partes = []
     if (c.riscado) partes.push(`${c.riscado} ${plural(c.riscado, 'trecho riscado', 'trechos riscados')}`)
     if (c.justificativa) partes.push(`${c.justificativa} "Justificativa Modificação Item(ns)"`)
@@ -43,7 +43,7 @@
       aviso.remover()
       aviso = null
     }
-    const partes = resumo(contas)
+    const partes = resumoDasMarcas(contas)
     if (!partes.length) { if (aviso) { aviso.remover(); aviso = null } return }
     const texto = `Este documento tem marcas da AGU: ${listaEmTexto(partes)}.`
     if (!aviso) log('marcas da AGU achadas:', partes.join('; '))
@@ -65,7 +65,7 @@
     essa.botao.disabled = true
     let lido
     try {
-      lido = await pedir('listar')
+      lido = await pedirAoEditor('listar')
     } catch (erro) {
       lido = { ok: false, erro: erro.message }
     } finally {
@@ -79,12 +79,12 @@
       explicacao: 'Tudo o que está marcado sai do texto. Clique numa linha para ver o trecho no documento; desmarque o que deve ficar.' + baloes,
       itens: [...linhasDosGrupos(lido), ...daLista],
       rotuloDoBotao: 'Remover os marcados',
-      aoIr: id => pedir('ir', id),
+      aoIr: id => pedirAoEditor('ir', id),
       aoConfirmar: async ids => {
         ocupado = true
         let resposta
         try {
-          resposta = await pedir('remover', ids)
+          resposta = await pedirAoEditor('remover', ids)
         } catch (erro) {
           resposta = { ok: false, erro: erro.message }
         } finally {
@@ -116,7 +116,7 @@
     if (evento.source !== window || !evento.data || !evento.data.extensaoIftoAgu) return
     mostrar(evento.data)
   })
-  const preparar = () => pedir('preparar').catch(erro => log.erro('não consegui preparar:', erro && erro.message))
+  const preparar = () => pedirAoEditor('preparar').catch(erro => log.erro('não consegui preparar:', erro && erro.message))
   preparar()
   caixaEditor.quandoRemontar(preparar)
 })()

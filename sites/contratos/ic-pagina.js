@@ -9,13 +9,13 @@
   // um evento do documento; toda espera confere o aviso e interrompe o preenchimento.
   let parado = false
   document.addEventListener('extensao-ifto-ic-parar', () => { parado = true })
-  const esperar = ms => new Promise((resolver, rejeitar) => setTimeout(() => parado ? rejeitar(new Error('preenchimento parado pela pessoa')) : resolver(), ms))
+  const esperarOuParar = ms => new Promise((resolver, rejeitar) => setTimeout(() => parado ? rejeitar(new Error('preenchimento parado pela pessoa')) : resolver(), ms))
   async function ate (teste, limite = 8000, passo = 150) {
     const fim = Date.now() + limite
     while (Date.now() < fim) {
       const valor = teste()
       if (valor) return valor
-      await esperar(passo)
+      await esperarOuParar(passo)
     }
     return null
   }
@@ -49,7 +49,7 @@
   async function escreverValorFirme (nome, valor) {
     if (!valor) return false
     escreverValor(nome, valor)
-    await esperar(1200)
+    await esperarOuParar(1200)
     const el = campo(nome)
     if (el && regras.mesmoValor(el.value, valor)) return true
     console.log(`Extensão IFTO: o site trocou o valor de ${nome} para "${el ? el.value : '(campo sumiu)'}"; escrevo de novo`)
@@ -83,7 +83,7 @@
     if (pesquisa) {
       pesquisa.value = termo
       for (const tipo of ['input', 'keyup']) pesquisa.dispatchEvent(new Event(tipo, { bubbles: true }))
-      await esperar(1000)
+      await esperarOuParar(1000)
     }
     return (await ate(opcoesProntas, 30000) || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
   }
@@ -110,7 +110,7 @@
     if (!alvo) {
       const fim = Date.now() + 6000
       while (!alvo && Date.now() < fim) {
-        await esperar(500)
+        await esperarOuParar(500)
         const agora = (opcoesProntas() || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message') && !regras.ehOpcaoTodos(el.textContent))
         if (!agora.length) continue
         textos = agora.map(el => el.textContent.trim())
@@ -120,7 +120,7 @@
     }
     if (!alvo) { await fecharBusca(seletor); return { achou: false, textos } }
     jq()(alvo).trigger('mouseup')
-    await esperar(400)
+    await esperarOuParar(400)
     await fecharBusca(seletor)
     return { achou: true, textos, texto: alvo.textContent.trim(), valor: seletor.value }
   }
@@ -338,7 +338,7 @@
       const apareceu = await ate(() => linhasDoItem().length > quantas, 15000)
       console.log(`Extensão IFTO: linha ${quantas + 1} do item ${apareceu ? 'criada com o botão de copiar' : 'não apareceu em 15 s'}`)
       if (!apareceu) return emBranco(`as linhas do item não apareceram (${quantas} de ${itens.linhas.length}): preencha à mão, uma linha por produto da nota`)
-      await esperar(500)
+      await esperarOuParar(500)
     }
     const nomes = linhasDoItem()
     if (nomes.length > itens.linhas.length) return emBranco(`o item tem ${nomes.length} linhas e a nota ${itens.linhas.length} produtos: apague as linhas a mais e preencha à mão`)
@@ -356,7 +356,7 @@
     anotar(`Item: ${itens.linhas.length} linha(s), uma por produto da nota`, nomeUnitario, aceitou, 'o site não aceitou o valor unitário ou a quantidade de alguma linha: confira cada linha com a nota')
     for (const aviso of itens.avisos) anotar('Item: valor unitário', nomeUnitario, true, aviso, 'amarelo')
     // D6: a soma dos totais lidos de volta tem de dar o valor da nota (o site recalcula cada linha).
-    await esperar(500)
+    await esperarOuParar(500)
     const totais = nomes.slice(0, itens.linhas.length).map(nome => (campo(`${nome}[valortotal_faturado]`) || {}).value || '')
     const soma = totais.reduce((total, valor) => total + (regras.centavos(valor) || 0), 0)
     console.log('Extensão IFTO: totais das linhas do item lidos do site:', totais, '; soma', regras.valorDeCentavos(soma), '; nota', plano.valor)
@@ -376,7 +376,7 @@
     } else {
       anotar('Item: quantidade e valor unitário', quantidade, true, produtos.length ? `a nota tem ${produtos.length} produtos: confira a quantidade e o valor unitário com a nota` : `deixei o que o site pôs (${doSite.quantidade || '?'} × R$ ${doSite.unitario || '?'}): confira com a nota`, 'amarelo')
     }
-    await esperar(1000)
+    await esperarOuParar(1000)
     const totalLido = campo(total).value.trim()
     console.log('Extensão IFTO: item de material:', { produtos: produtos.length, quantidade: campo(quantidade).value, unitario: campo(unitario).value, total: totalLido, nota: plano.valor || '(sem valor)' })
     if (!plano.valor) anotar('Valor total do item', total, false, `não tenho o valor da nota: confira se R$ ${totalLido || '(em branco)'} é o valor da nota`)
@@ -419,7 +419,7 @@
     const termo = historico ? regras.historicoMaisRecente(opcoesDe(historico)) : null
     anotar('Histórico do contrato', 'contratohistorico_id', Boolean(termo) && escolherNaLista('contratohistorico_id', termo), 'escolha na tela')
     if (termo) {
-      await esperar(1500)
+      await esperarOuParar(1500)
       const busca = await escolherNaBusca('contratoitem_id', (textoItem, quantos) => quantos === 1 || (plano.itemSalvo && textoItem === plano.itemSalvo))
       if (busca.achou) escolhidos.item = busca.texto
       anotar('Itens do histórico', 'contratoitem_id', busca.achou, busca.textos.length > 1 ? 'há mais de um item: escolha o certo (a extensão guarda a escolha)' : 'o site não mostrou item')
@@ -427,7 +427,7 @@
       if (plano.produtos && busca.textos.length > 1 && plano.produtos.length > 1) anotar('Item: produtos da nota', 'contratoitem_id', true, `a nota tem ${plano.produtos.length} produtos: divida o item à mão, uma linha por produto`, 'amarelo')
       if (busca.achou && plano.produtos && busca.textos.length === 1) {
         if (await ate(() => linhaDe('contratofaturasitem', 0, 'valorunitario_faturado'), 20000)) {
-          await esperar(1500)
+          await esperarOuParar(1500)
           await preencherProdutos(plano, anotar)
         } else anotar('Item: valores', 'contratofaturasitem[0][valorunitario_faturado]', false, 'a linha do item não apareceu: preencha à mão, uma linha por produto da nota')
       } else if (busca.achou) {
@@ -440,7 +440,7 @@
           // v0.41.2 (usuário, 03/12/2026, F19 e F20): o site às vezes preenche sozinho o valor e a quantidade do item.
           // v0.43.0 (usuário, 04/12/2026): o site pode levar mais de 1 s: espera o valor aparecer (até 5 s).
           await ate(() => campo(unitario) && campo(unitario).value.trim(), 5000)
-          await esperar(500)
+          await esperarOuParar(500)
           const doSite = { unitario: campo(unitario).value.trim(), quantidade: campo(quantidade).value.trim() }
           console.log('Extensão IFTO: item preenchido pelo site:', doSite, '; nota', plano.valor || '(sem valor)', plano.material ? '(material)' : '')
           if (plano.material) await itemDeMaterial(plano, anotar, doSite, { unitario, quantidade, total })
@@ -453,7 +453,7 @@
           escreverValor(total, plano.valor)
           anotar('Item: valores', unitario, unitarioOk && quantidadeOk, 'o site não aceitou o valor unitário ou a quantidade: preencha à mão (quantidade 1, valor = valor da nota)')
           // F21: o valor total tem de ser o da nota; o site pode recalcular depois de escrever.
-          await esperar(500)
+          await esperarOuParar(500)
           const totalLido = campo(total).value.trim()
           if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija`)
           }

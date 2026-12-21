@@ -72,7 +72,7 @@
     // v0.44.0 (etapa 4): logo depois de incluir Sicaf e Consulta a árvore da tela pode ser a de antes; lê de novo no SEI.
     const endereco = document.getElementById('ifrArvore').getAttribute('src')
     if (endereco) {
-      const nova = await seiPedidos.pedir(endereco).then(pagina => ExtensaoIFTO.sei.lerArvore(pagina.html)).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
+      const nova = await seiPedidos.pedirAoSei(endereco).then(pagina => ExtensaoIFTO.sei.lerArvore(pagina.html)).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
       if (nova && nova.idProcesso === lida.idProcesso) lida = { ...lida, documentos: nova.documentos }
     }
     let documentos = lida.documentos
@@ -87,7 +87,7 @@
     const ultima = folhas[folhas.length - 1] || null
     const atestes = {}
     for (const doc of sicaf.trechoPendente(documentos).filter(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')) {
-      atestes[doc.id] = await seiPedidos.pedir(doc.link).then(pagina => sicaf.lerAteste(ajudas.textoDoHtml(pagina.html, { linhas: true }))).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
+      atestes[doc.id] = await seiPedidos.pedirAoSei(doc.link).then(pagina => sicaf.lerAteste(ajudas.textoDoHtml(pagina.html, { linhas: true }))).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
     }
     if (aberta.cancelada) return null
     const situacao = sicaf.situacaoDoProcesso(documentos, { atestes })
@@ -115,7 +115,7 @@
     let modeloHtml = ''
     let folhaLida = null
     if (ultima) {
-      modeloHtml = (await seiPedidos.pedir(ultima.link)).html
+      modeloHtml = (await seiPedidos.pedirAoSei(ultima.link)).html
       folhaLida = regras.lerFolha(modeloHtml)
       if (!folhaLida) throw new Error(`Não encontrei a tabela da Folha ${sicaf.numeroSei(ultima.rotulo) || ''} para usar de modelo. Abra essa Folha e confira a tabela.`)
     }

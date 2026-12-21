@@ -17,14 +17,14 @@
   const ID = 'compras-ifto'
 
   let opcoes = await configuracoes.lerConfiguracoes()
-  const ligada = () => ExtensaoIFTO.sei.funcaoLigada(opcoes, 'comprasIfto', unidade)
+  const funcaoLigada = () => ExtensaoIFTO.sei.funcaoLigada(opcoes, 'comprasIfto', unidade)
   const lerPecas = async () => (await navegador.storage.local.get('pecasCompras')).pecasCompras || []
   const gravarPecas = pecasCompras => navegador.storage.local.set({ pecasCompras })
 
   // ---------- Botão na barra ----------
   const botao = barra.botao(ID, { texto: 'Peças do Compras IFTO', titulo: 'Incluir neste processo as peças enviadas pelo Compras IFTO', ordem: 20, aoClicar: () => abrirLista() })
   async function desenhar () {
-    const pecas = ligada() ? await lerPecas() : []
+    const pecas = funcaoLigada() ? await lerPecas() : []
     // v0.43.2 (usuário, 04/12/2026): só com o processo aberto nesta unidade (fechado, o SEI não deixa incluir).
     const mostrar = pecas.length > 0 && ExtensaoIFTO.sei.processoAbertoNaPagina(document)
     if (mostrar) botao.lastChild.textContent = ` ${pecas.length} ${pecas.length === 1 ? 'peça' : 'peças'} do Compras IFTO`
@@ -86,7 +86,7 @@
     if (janelaAberta) janelaAberta.fechar()
     const lida = seiPedidos.arvoreAberta()
     if (!lida) return
-    if (!ligada()) return
+    if (!funcaoLigada()) return
     const espera = janela.abrir({ titulo: peca.titulo, conteudo: [criar('p', { textContent: 'Lendo os tipos de documento do SEI…' })], botoes: [] })
     let incluir
     try {
@@ -233,7 +233,7 @@
     // Sem o link do editor na resposta: procura o documento novo na árvore e abre a página dele.
     const novo = await documentoNovo(lida, links.idDocumento)
     if ((!links.urlEditor || !links.linkVer) && novo && novo.linkArvore) {
-      const daArvore = await seiPedidos.pedir(new URL(novo.linkArvore, location.href).href)
+      const daArvore = await seiPedidos.pedirAoSei(new URL(novo.linkArvore, location.href).href)
       const outros = regras.linksDoDocumento(daArvore.html, daArvore.endereco)
       links = { urlEditor: links.urlEditor || outros.urlEditor, linkVer: links.linkVer || outros.linkVer, idDocumento: links.idDocumento || outros.idDocumento || novo.id }
     }
@@ -271,7 +271,7 @@
     if (andamento.cancelada) return log('inclusão cancelada pela pessoa; o documento já criado fica no processo sem o texto.')
     await navegador.storage.local.set({ comprasCriados: regras.lembrarCriado(comprasCriados, { idProcesso: lida.idProcesso, idTipo: tipo.id, data: hoje }) })
     const nome = criado.rotulo || `${tipo.nome} (novo)`
-    const terminar = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
+    const mostrarFim = (lista, botoes = [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }]) => { andamento.trocarConteudo(lista); andamento.trocarBotoes(botoes) }
     // v0.43.0 (usuário, 04/12/2026: todo documento que a extensão inclui no SEI abre à direita): abre o criado.
     const abrirCriado = () => {
       log('abrir o documento criado:', criado.idDocumento || '(sem número; só recarrego a árvore)')
@@ -282,7 +282,7 @@
 
     // v0.21.0 (etapa 3): texto no corpo e Salvar, numa janela do editor aberta pela extensão (nunca assina).
     if (!criado.urlEditor) {
-      terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
+      mostrarFim([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o editor dele para colocar o texto.` }), criar('p', { className: 'apoio', textContent: aMao })])
       abrirCriado()
       return
     }
@@ -296,7 +296,7 @@
     if (andamento.cancelada) return log('inclusão cancelada pela pessoa no editor.')
     const sobreOEditor = resultado.editor ? criar('p', { className: 'apoio', textContent: `Editor do SEI: ${resultado.editor}; seções: ${(resultado.secoes || []).join(', ') || '—'}${resultado.corpo ? '; texto posto em: ' + resultado.corpo : ''}.` }) : null
     if (!resultado.ok) {
-      terminar([
+      mostrarFim([
         criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas o texto não foi salvo. ${resultado.erro || ''}` }),
         criar('p', { className: 'apoio', textContent: 'Se a janela do editor ficou aberta, confira o texto nela e clique em Salvar. Senão: ' + aMao }),
         sobreOEditor
@@ -308,19 +308,19 @@
     let conferido = null
     if (criado.linkVer) {
       try {
-        const pagina = await seiPedidos.pedir(new URL(criado.linkVer, location.href).href)
+        const pagina = await seiPedidos.pedirAoSei(new URL(criado.linkVer, location.href).href)
         const texto = seiPedidos.lerHtml(pagina.html).body.textContent
         conferido = regras.contemTrecho(texto, regras.trechoParaConferir(seiPedidos.lerHtml(html).body.textContent))
       } catch (erro) { conferido = null }
     }
     if (conferido === false) {
-      terminar([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o texto da peça nele depois de salvar. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
+      mostrarFim([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o texto da peça nele depois de salvar. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
       abrirCriado()
       return
     }
     await gravarPecas(regras.tirarPeca(await lerPecas(), peca.id))
     abrirCriado()
-    terminar([
+    mostrarFim([
       criar('p', { className: 'aviso verde', textContent: `Pronto: ${nome} criado com o texto da peça e salvo. Ele não foi assinado.` }),
       criar('p', { className: 'apoio', textContent: conferido ? 'O texto foi conferido no SEI. Abra o documento na árvore para revisar e assinar.' : 'Abra o documento na árvore para revisar o texto e assinar.' }),
       sobreOEditor

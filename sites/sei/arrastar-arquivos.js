@@ -235,7 +235,7 @@
     if (cancelado) return
     // v0.48.0 (spec ordens-bancarias-arrastar): OB do SIAFI arrastada ganha tipo, nome e documento em branco da mesma NF.
     let obs = new Map()
-    if (ExtensaoIFTO.arrastarOrdemBancaria.ligada(opcoes) && tipos.includes(ExtensaoIFTO.ordemBancaria.TIPO)) {
+    if (ExtensaoIFTO.arrastarOrdemBancaria.obLigada(opcoes) && tipos.includes(ExtensaoIFTO.ordemBancaria.TIPO)) {
       esta.trocarConteudo([criar('p', { textContent: 'Lendo os arquivos…' })])
       try { obs = await ExtensaoIFTO.arrastarOrdemBancaria.ler(arquivos, lida, () => !cancelado) } catch (erro) { log.erro('Ordens Bancárias (arrastar): não consegui conferir as OBs:', erro) }
       if (cancelado) return

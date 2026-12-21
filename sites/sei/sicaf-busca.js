@@ -198,7 +198,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
 
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
     // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
-    async function buscarTcu (fornecedores) {
+    async function consultarTcu (fornecedores) {
       if (!fornecedores.length) return
       log('consultando o TCU:', fornecedores.length, 'CNPJ(s)')
       // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
@@ -242,6 +242,6 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       aberta.trocarBotoes([{ texto: 'Voltar', aoClicar: j => { j.fechar(); voltar() } }, { texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }
 
-    return { buscarNoSicaf, aoChegarDoSicaf, linkDoPdf, buscarTcu, buscarFornecedores }
+    return { buscarNoSicaf, aoChegarDoSicaf, linkDoPdf, consultarTcu, buscarFornecedores }
   }
 }

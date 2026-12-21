@@ -52,11 +52,11 @@
     const bloco = { ...descritor(elemento), raiz: raizDoTexto, secao, posicao, vazio: false, outro: false }
     const embrulho = bloco.tag === 'div' && !bloco.classes.length
     const filhos = embrulho ? [...elemento.children] : []
-    const paragrafos = bloco.tag === 'p' ? [elemento] : filhos
-    if (!paragrafos.length || paragrafos.some(p => p.tagName !== 'P')) return { ...bloco, outro: true }
+    const paragrafosDoBloco = bloco.tag === 'p' ? [elemento] : filhos
+    if (!paragrafosDoBloco.length || paragrafosDoBloco.some(p => p.tagName !== 'P')) return { ...bloco, outro: true }
     // v0.37.0: classes dos parágrafos de dentro da caixa (rodapé dentro de <div>, T249).
     if (embrulho) bloco.classesDentro = [...new Set(filhos.flatMap(filho => descritor(filho).classes))]
-    const comTexto = paragrafos.filter(temConteudo)
+    const comTexto = paragrafosDoBloco.filter(temConteudo)
     // v0.33.0: linha em branco: altura e margens (contam no documento salvo); semNada = só a linha vazia que o
     // editor mostra (<br data-cke-filler>): a seção feita só disso não é salva.
     if (!comTexto.length) {
@@ -137,16 +137,16 @@
   function lugarDoBloco (editor) {
     const modelo = editor.model
     const editaveis = secoes(editor).filter(secao => secaoEditavel(editor, secao))
-    const paragrafos = secao => [...modelo.createRangeIn(modelo.document.getRoot(secao.nome))]
+    const paragrafosDoBloco = secao => [...modelo.createRangeIn(modelo.document.getRoot(secao.nome))]
       .map(({ item }) => item).filter(item => item.is('element', 'paragraph'))
     const semTexto = paragrafo => [...paragrafo.getChildren()].every(filho => !filho.is('$text') || !filho.data.replace(INVISIVEIS, ''))
     for (const secao of editaveis) {
-      const brasao = paragrafos(secao).find(p => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(p.getAttribute('estilo') || '') && semTexto(p))
+      const brasao = paragrafosDoBloco(secao).find(p => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(p.getAttribute('estilo') || '') && semTexto(p))
       if (brasao) return brasao
     }
     const corpo = editaveis.find(secao => secao.dom.classList.contains('infra-editor__secao-principal'))
     for (const secao of [corpo, ...editaveis].filter(Boolean)) {
-      const primeiro = paragrafos(secao)[0]
+      const primeiro = paragrafosDoBloco(secao)[0]
       if (primeiro) return primeiro
     }
     return null

@@ -50,17 +50,17 @@
   }
   // Botão do painel: o erro aparece no painel em vez de o clique não fazer nada.
   const seguro = acao => async () => {
-    try { await acao() } catch (erro) { log.erro('ação do painel falhou'); avisar(erro.message, 'vermelho') }
+    try { await acao() } catch (erro) { log.erro('ação do painel falhou'); mostrarAviso(erro.message, 'vermelho') }
   }
-  function avisar (texto, cor = 'amarelo') {
+  function mostrarAviso (texto, cor = 'amarelo') {
     aviso = texto ? { texto, cor } : null
     abrirPainel()
   }
 
-  const ligada = () => regras.ligada(opcoes, unidade)
+  const ligada = () => regras.listaLigada(opcoes, unidade)
   const assinante = () => regras.quemAssina(opcoes, new Date())
   const podeAtribuir = () => regras.podeAtribuir(opcoes, matricula, new Date())
-  const quando = em => new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const diaEHora = em => new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const quantos = n => n === 1 ? '1 documento' : `${n} documentos`
 
   // ---------- Adicionar ----------
@@ -69,7 +69,7 @@
     const pessoa = assinante()
     if (pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && !window.confirm(`${documento.rotulo}: já assinado por ${pessoa.nome}. Adicionar mesmo assim?`)) return false
     const enviada = regras.enviadaCom(enviadas, numero)
-    return !enviada || window.confirm(`${documento.rotulo}: já foi na lista enviada em ${quando(enviada.em)}. Adicionar de novo?`)
+    return !enviada || window.confirm(`${documento.rotulo}: já foi na lista enviada em ${diaEHora(enviada.em)}. Adicionar de novo?`)
   }
   async function adicionarDocumentos (lida, documentos, soCiencia) {
     await esperarFila()
@@ -78,16 +78,16 @@
     const novos = []
     for (const documento of documentos) {
       const item = regras.itemDoDocumento(documento, lida.numero, lida.idProcesso, soCiencia)
-      if (!item.documento || !item.processo) { avisar(`Não consegui ler o número de "${documento.rotulo}".`, 'vermelho'); continue }
+      if (!item.documento || !item.processo) { mostrarAviso(`Não consegui ler o número de "${documento.rotulo}".`, 'vermelho'); continue }
       if (regras.naLista(lista.itens, item.documento)) {
-        if (documentos.length === 1) { avisar(`${documento.rotulo} já está na lista.`); return }
+        if (documentos.length === 1) { mostrarAviso(`${documento.rotulo} já está na lista.`); return }
         continue
       }
       if (confirmarDocumento(documento, item.documento)) novos.push(item)
     }
     if (!novos.length) return
     await alterar(atual => {
-      for (const item of novos) atual.itens = regras.adicionar(atual.itens, item)
+      for (const item of novos) atual.itens = regras.adicionarItem(atual.itens, item)
       atual.copiada = false
       // Voltou à lista antes de a pessoa devolver a atribuição: continua como estava.
       const guardado = atual.desfazer.find(d => d.processo === lida.numero)
@@ -96,7 +96,7 @@
         atual.desfazer = atual.desfazer.filter(d => d !== guardado)
       }
     })
-    avisar(novos.length === 1 ? `Adicionado: ${novos[0].nome}.` : `${novos.length} documentos adicionados.`, 'verde')
+    mostrarAviso(novos.length === 1 ? `Adicionado: ${novos[0].nome}.` : `${novos.length} documentos adicionados.`, 'verde')
     await atribuirProcesso(lida)
   }
 
@@ -208,7 +208,7 @@
   // ---------- Adicionar vários ----------
   async function adicionarVarios () {
     let lida = seiPedidos.arvoreAberta()
-    if (!lida) { avisar('Abra um processo e espere a árvore aparecer.'); return }
+    if (!lida) { mostrarAviso('Abra um processo e espere a árvore aparecer.'); return }
     const aberta = janela.abrir({ titulo: 'Adicionar vários', conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })] })
     try {
       let falhou = false
@@ -221,7 +221,7 @@
         const numero = regras.numeroDoDocumento(documento.rotulo)
         const caixa = criar('input', { type: 'checkbox', disabled: regras.naLista(lista.itens, numero) })
         const enviada = regras.enviadaCom(enviadas, numero)
-        const notas = [caixa.disabled && 'já está na lista', pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && `já assinado por ${pessoa.nome}`, enviada && `enviado em ${quando(enviada.em)}`].filter(Boolean)
+        const notas = [caixa.disabled && 'já está na lista', pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && `já assinado por ${pessoa.nome}`, enviada && `enviado em ${diaEHora(enviada.em)}`].filter(Boolean)
         return { caixa, documento, linha: criar('label', { className: 'escolha' }, [caixa, criar('span', {}, [documento.rotulo, notas.length ? criar('span', { className: 'apoio', textContent: ` (${notas.join('; ')})` }) : null])]) }
       })
       aberta.trocarConteudo([
@@ -284,7 +284,7 @@
         aoClicar: async j => {
           const temSubstituto = substituto.campo.value !== ''
           let problema = ''
-          if (temSubstituto && !fim.value) problema = 'Preencha até quando o substituto assina.'
+          if (temSubstituto && !fim.value) problema = 'Preencha até diaEHora o substituto assina.'
           else if (temSubstituto && inicio.value > fim.value) problema = 'A data inicial do substituto está depois da final.'
           erro.hidden = !problema
           erro.textContent = problema
@@ -325,7 +325,7 @@
     if (faltam.length && !window.confirm(`Processos não atribuídos a ${assinante().nome || 'quem assina'}:\n${faltam.join('\n')}\n\nCopiar a lista mesmo assim?`)) return
     await copiar(regras.textoParaCopiar(lista.itens))
     await alterar(atual => { atual.copiada = true })
-    avisar('Lista copiada. Cole no WhatsApp (Ctrl+V).', 'verde')
+    mostrarAviso('Lista copiada. Cole no WhatsApp (Ctrl+V).', 'verde')
   }
   async function enviei () {
     await esperarFila()
@@ -338,11 +338,11 @@
       Object.assign(atual, { itens: [], atribuicoes: {}, copiada: false })
     })
     log('lista guardada como enviada')
-    avisar('Lista guardada em "Listas enviadas". Pode começar outra.', 'verde')
+    mostrarAviso('Lista guardada em "Listas enviadas". Pode começar outra.', 'verde')
   }
   async function removerItem (item) {
     await alterar(atual => {
-      atual.itens = regras.remover(atual.itens, item.documento)
+      atual.itens = regras.removerItem(atual.itens, item.documento)
       atual.copiada = false
       const registro = atual.atribuicoes[item.processo]
       if (registro && !atual.itens.some(outro => outro.processo === item.processo)) {
@@ -365,7 +365,7 @@
       alterar(atual => {
         const gravado = atual.itens.find(i => i.documento === item.documento)
         if (gravado && gravado.comentario !== novo) { gravado.comentario = novo; atual.copiada = false }
-      }).catch(erro => avisar(erro.message, 'vermelho'))
+      }).catch(erro => mostrarAviso(erro.message, 'vermelho'))
     })
     return [
       criar('div', { className: 'linha' }, [
@@ -431,8 +431,8 @@
       if (verEnviadas) {
         for (const enviada of enviadas) {
           partes.push(criar('div', { className: 'linha' }, [
-            criar('span', { className: 'apoio', textContent: `${quando(enviada.em)} · ${quantos(enviada.itens.length)}` }),
-            botaoPequeno('Copiar de novo', enviada.texto, async () => { await copiar(enviada.texto); avisar('Lista enviada copiada.', 'verde') })
+            criar('span', { className: 'apoio', textContent: `${diaEHora(enviada.em)} · ${quantos(enviada.itens.length)}` }),
+            botaoPequeno('Copiar de novo', enviada.texto, async () => { await copiar(enviada.texto); mostrarAviso('Lista enviada copiada.', 'verde') })
           ]))
         }
       }

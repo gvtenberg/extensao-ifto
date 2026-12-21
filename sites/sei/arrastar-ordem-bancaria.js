@@ -9,7 +9,7 @@
   const ehPdf = arquivo => /\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf'
 
   // A1: só onde "Ordens Bancárias" está ligada para esta unidade, o arrastar arquivos está ligado e a pessoa ligou a leitura ao arrastar (v0.56.2).
-  function ligada (opcoes) {
+  function obLigada (opcoes) {
     const campo = document.getElementById('lnkInfraUnidade')
     return Boolean(opcoes && opcoes.arrastarArquivos && opcoes.ordensBancariasArrastar && campo && ExtensaoIFTO.ordemBancaria && ExtensaoIFTO.sei.funcaoLigada(opcoes, 'ordensBancarias', campo.textContent.trim()))
   }
@@ -59,7 +59,7 @@
       for (const doc of candidatos.vazios.filter(doc => mesmoProcesso && !usados.has(doc.id))) {
         let daUnidade = null
         try {
-          daUnidade = regras.criadoPorEstaUnidade((await ExtensaoIFTO.seiPedidos.pedir(doc.linkAlterar)).html, location.href)
+          daUnidade = regras.criadoPorEstaUnidade((await ExtensaoIFTO.seiPedidos.pedirAoSei(doc.linkAlterar)).html, location.href)
         } catch (erro) {
           log.erro(`não consegui abrir o documento vazio ${doc.rotulo} para ver a unidade que o criou:`, erro)
         }
@@ -67,7 +67,7 @@
       }
       const linha = regras.linhaArrastada({ dados, processo: lida.numero || '', vazios, comArquivo: candidatos.comArquivo, repetida: repetida ? nota : '' })
       if (!linha.fora && linha.acao === 'anexar') usados.add(linha.doc.id)
-      log('conferência:', { arquivo: arquivos[posicao].name, processo: dados.processo, ob: dados.ob, nf: dados.nf, vazios: vazios.map(item => ({ documento: regras.numeroSei(item.doc), daUnidade: item.daUnidade })), comArquivo: candidatos.comArquivo.map(regras.numeroSei), acao: linha.acao, desmarcada: linha.fora, nota: linha.nota })
+      log('conferência:', { arquivo: arquivos[posicao].name, processo: dados.processo, ob: dados.ob, nf: dados.nf, vazios: vazios.map(item => ({ documento: regras.numeroSeiDoDoc(item.doc), daUnidade: item.daUnidade })), comArquivo: candidatos.comArquivo.map(regras.numeroSeiDoDoc), acao: linha.acao, desmarcada: linha.fora, nota: linha.nota })
       resultado.set(arquivos[posicao], linha)
     }
     return resultado
@@ -75,7 +75,7 @@
 
   // A8: PDF solto num documento em branco aberto: texto do aviso ('' = nada a avisar).
   async function avisoDoVazio (arquivo, alvo, opcoes) {
-    if (!ligada(opcoes)) return ''
+    if (!obLigada(opcoes)) return ''
     const dados = await lerPdf(arquivo)
     if (!dados) return ''
     const aviso = ExtensaoIFTO.ordemBancaria.avisoDoVazio({ dados, processo: (ExtensaoIFTO.seiPedidos.arvoreAberta() || {}).numero || '', rotulo: alvo.rotulo })
@@ -83,5 +83,5 @@
     return aviso
   }
 
-  ExtensaoIFTO.arrastarOrdemBancaria = { ligada, ler, avisoDoVazio }
+  ExtensaoIFTO.arrastarOrdemBancaria = { obLigada, ler, avisoDoVazio }
 })()

@@ -35,7 +35,7 @@
 
   // Documentos com cópia vencida (mais de 7 dias sem mudar).
   function vencidas (indice, agora) {
-    return Object.entries(indice || {}).filter(([, quando]) => agora - quando > DIAS * 86400000).map(([id]) => id)
+    return Object.entries(indice || {}).filter(([, quandoFoiGuardada]) => agora - quandoFoiGuardada > DIAS * 86400000).map(([id]) => id)
   }
 
   // Documentos do mais antigo para o mais novo (para liberar espaço, D10), sem o documento aberto.
@@ -49,7 +49,7 @@
   }
 
   // "hoje às 10:42" ou "18/11/2026 às 10:42".
-  function quando (ms, agora = Date.now()) {
+  function quandoFoiGuardada (ms, agora = Date.now()) {
     const d = new Date(ms)
     const dois = (typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei).doisDigitos // v0.43.2 (refactor): ajuda comum (comum/sei.js)
     const hora = dois(d.getHours()) + ':' + dois(d.getMinutes())
@@ -59,7 +59,7 @@
   }
 
   // Blocos do texto (parágrafo, título, item de lista, célula de tabela, figura), na ordem.
-  function paragrafos (html) {
+  function listaDeParagrafos (html) {
     const blocos = []
     const busca = /<(p|h[1-6]|li|td|th|figure|blockquote|pre)\b[^>]*>[\s\S]*?<\/\1>/gi
     let achado
@@ -70,8 +70,8 @@
   // Diferenças entre o texto do SEI (antes) e o da cópia (depois), parágrafo a parágrafo.
   // Devolve [{ tipo: 'novo'|'removido'|'mudado', numero, antes, depois, soFormatacao }], só o que mudou.
   function diferencas (htmlAntes, htmlDepois) {
-    const a = paragrafos(htmlAntes)
-    const b = paragrafos(htmlDepois)
+    const a = listaDeParagrafos(htmlAntes)
+    const b = listaDeParagrafos(htmlDepois)
     // Começo e fim iguais ficam de fora (quase sempre sobra pouco para comparar).
     let ini = 0
     while (ini < a.length && ini < b.length && a[ini].html === b[ini].html) ini++
@@ -122,18 +122,18 @@
     const indice = { ...(indiceNovo || {}) }
     const gravar = {}
     const apagar = [ANTIGOS.indice]
-    for (const [doc, quando] of Object.entries(indiceAntigo || {})) {
+    for (const [doc, quandoFoiGuardada] of Object.entries(indiceAntigo || {})) {
       apagar.push(ANTIGOS.prefixo + doc, ANTIGOS.janela + doc)
       const copia = copias[ANTIGOS.prefixo + doc]
       if (!copia || doc in indice) continue // a versão com o nome novo ganha
       gravar[chave(doc)] = copia
-      indice[doc] = quando
+      indice[doc] = quandoFoiGuardada
     }
     gravar[INDICE] = indice
     return { gravar, apagar }
   }
 
-  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, idDoEndereco, comentariosNormais, mesmoConteudo, vencidas, maisAntigas, janelaViva, quando, paragrafos, diferencas }
+  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, idDoEndereco, comentariosNormais, mesmoConteudo, vencidas, maisAntigas, janelaViva, quandoFoiGuardada, listaDeParagrafos, diferencas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { salvamentoAutomatico: api })
 })(globalThis)

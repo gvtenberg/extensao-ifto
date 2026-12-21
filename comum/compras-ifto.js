@@ -181,7 +181,7 @@
 
   const api = {
     ORIGEM_COMPRAS, ORIGENS_COMPRAS, MAXIMO_HTML, MAXIMO_PECAS,
-    ehDoCompras, lerPeca, juntarPeca, tirarPeca, palavrasSemAcento, sugerirTipo, lerTipos, compararNup,
+    ehDoCompras, lerPeca, juntarPeca, tirarPeca, sugerirTipo, lerTipos, compararNup,
     repetidos, lembrarCriado, linksDoDocumento, filtrarEstilo, atributoPermitido, limparHtml, trechoParaConferir, contemTrecho
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

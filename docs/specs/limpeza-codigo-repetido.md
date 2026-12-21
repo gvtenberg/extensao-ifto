@@ -32,6 +32,7 @@ None open.
 - D7 – Own round `rodada/v0.57.2`, started from `rodada/v0.57.1` before its merge; updated when v0.57.1 enters master (user, 21/12/2026).
 - D8 – At the end of the round: `/simplify` once over the whole v0.57.2 diff (report only), then the code review.
 - D9 – Item 9 (`esconder-email.js` fetches by hand) stays: it runs in the tree frame, where `sei-pedidos.js` is not loaded (user, 21/12/2026).
+- D10 – New rules so repeats do not come back (user, 21/12/2026; the code had been cleaned about 3 weeks earlier and the same work was needed again). The current test sees only identical function bodies and identical names; the 4 searches of stages 4-7 found 98 near-repeats it cannot see. Chosen: (a) a **near-repeat detector** in `npm test`: blocks of about 6 lines that are the same in 2 files after normalizing names and spaces fail; the repeats found when it starts go to a list that only shrinks; (b) a **reuse review per round**: before `publicar-tudo`, a report-only search for repeats over the round's diff; `publicar-tudo` stops without it. Not chosen: "API only inside its helper" and "name that no longer exists in the api". Done at the end of the spec (stage 9).
 
 ## 5. What changes
 
@@ -47,12 +48,13 @@ Each stage: read the group, run the agent (report only), merge the lists, join "
 
 - [x] Stage 1 – The 20 items found in the v0.57.1 code (section 8): copy to clipboard, `acaoDe` in `comum/documento-externo.js`, `extrairEmails`, queue, `empenhosNaPagina`, IC field names, keep-once filter, `chaveDoEmpenho` name, `seiPedidos.pedir`, reply to "ok or error", "saldo covers the note", box text update in numbering, settings listener, buttons with `criarElemento`.
 - [x] Stage 2 – The 92 known name repeats, first half (alphabetical by file): use the helper or rename (D2).
-- [ ] Stage 3 – The 92 known name repeats, second half; the known list ends empty.
+- [x] Stage 3 – The 92 known name repeats, second half; the known list ends empty.
 - [ ] Stage 4 – Group SEI editor: `sites/sei/editor-*`, `caixa-editor`, `conferir-documento`, `data-documento`, `espacamento-documento`, `numeracao-*`, `minuta-edital`, `salvamento-automatico`, `formatacao-agu`, `tabelas`, matching `comum/` files, `fundo/editor.js`.
 - [ ] Stage 5 – Group SEI tree and documents: `sei-pedidos`, `arrastar-*`, `menu-*`, `documento-*`, `duplicar-documento`, `dados-processo`, `nota-*`, `chave-imagem`, `pdf-texto`, `ordem-bancaria`, `folha-encaminhamento`, `conferir-incluidos`, matching `comum/` files.
 - [ ] Stage 6 – Group SICAF, IC and habilitação: `sites/sei/sicaf-*`, `instrumento-cobranca`, `cnpj-selecionado`, `habilitacao`, `compras-ifto`, `sites/contratos`, `sites/sicaf`, `sites/compras` and the small sites, matching `comum/` files.
 - [ ] Stage 7 – Group lists, signing, bar, settings and background: `lista-*`, `assinar-*`, `bloco-*`, `janela-assinar`, `barra-extensao`, `todas-as-paginas`, `comum/configuracoes.js`, `comum/registro.js`, the rest of `fundo/`.
 - [ ] Stage 8 – `/simplify` over the whole round (report only), code review, the manual card.
+- [ ] Stage 9 – Rules against new repeats (D10): the near-repeat detector with its shrink-only list, and the reuse review that `publicar-tudo` requires; rule lines in `AGENTS.md` and `docs/regras/`.
 
 ## 7. Manual tests
 

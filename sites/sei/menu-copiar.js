@@ -29,7 +29,7 @@
   }
 
   // Mesma mensagem e mesmo lugar do SEI ("Texto copiado." ao lado da opção clicada).
-  function avisar (opcao) {
+  function mostrarAviso (opcao) {
     const antiga = document.getElementById('divMsgClipboard')
     if (antiga) antiga.remove()
     const aviso = document.createElement('div')
@@ -53,7 +53,7 @@
     evento.stopImmediatePropagation()
     log('opção', opcao.getAttribute('tipo') || 'texto', 'copiada.')
     copiar(opcao.getAttribute('data-clipboard-text'))
-    avisar(opcao)
+    mostrarAviso(opcao)
     clearTimeout(fechamento)
     fechamento = setTimeout(fechar, ESPERA_PARA_FECHAR)
   }, true)

@@ -106,7 +106,7 @@
 
   // ---------- Fase 1: escolher e ler os PDFs (D1, D3 a D6) ----------
   const seletor = criar('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true })
-  seletor.addEventListener('change', () => { const arquivos = [...seletor.files]; seletor.value = ''; adicionar(arquivos).catch(erro => mostrarErro(erro.message)) })
+  seletor.addEventListener('change', () => { const arquivos = [...seletor.files]; seletor.value = ''; adicionarArquivos(arquivos).catch(erro => mostrarErro(erro.message)) })
 
   async function lerArquivo (arquivo) {
     const item = { arquivo: arquivo.name, base64: '', dados: null, nome: '', nota: '', erro: '', estado: 'pendente', resultado: '', idDocumento: '' }
@@ -135,7 +135,7 @@
   }
   // Revisão: uma leitura por vez (dois arrastos seguidos não se misturam); fechada a janela no meio, para.
   const naFila = globalThis.ExtensaoIFTO.ajudas.emFila()
-  const adicionar = arquivos => naFila(() => adicionarAgora(arquivos))
+  const adicionarArquivos = arquivos => naFila(() => adicionarAgora(arquivos))
   async function adicionarAgora (arquivos) {
     if (!arquivos.length || !aberta) return
     if (!estado) estado = { fase: 'lista', itens: [], posicao: 0, abrindo: '', aba: ABA }
@@ -232,7 +232,7 @@
       if (estado && estado.fase !== 'lista') return
       evento.preventDefault()
       marcar(false)
-      adicionar([...evento.dataTransfer.files]).catch(erro => mostrarErro(erro.message))
+      adicionarArquivos([...evento.dataTransfer.files]).catch(erro => mostrarErro(erro.message))
     })
   }
 
@@ -312,7 +312,7 @@
       if (!continua()) return
       let daUnidade = null
       try {
-        daUnidade = regras.criadoPorEstaUnidade((await seiPedidos.pedir(doc.linkAlterar)).html, location.href)
+        daUnidade = regras.criadoPorEstaUnidade((await seiPedidos.pedirAoSei(doc.linkAlterar)).html, location.href)
       } catch (erro) {
         avisoLog(`não consegui abrir o documento vazio ${doc.rotulo} para ver a unidade que o criou:`, erro && erro.message)
       }

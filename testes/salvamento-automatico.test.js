@@ -38,8 +38,8 @@ test('outra janela do mesmo documento: viva só se deu sinal há menos de 70 s',
 
 test('hora da cópia: "hoje às" ou a data', () => {
   const agora = new Date(2026, 10, 19, 15, 0).getTime()
-  assert.equal(r.quando(new Date(2026, 10, 19, 10, 42).getTime(), agora), 'hoje às 10:42')
-  assert.equal(r.quando(new Date(2026, 10, 18, 9, 5).getTime(), agora), '18/11/2026 às 09:05')
+  assert.equal(r.quandoFoiGuardada(new Date(2026, 10, 19, 10, 42).getTime(), agora), 'hoje às 10:42')
+  assert.equal(r.quandoFoiGuardada(new Date(2026, 10, 18, 9, 5).getTime(), agora), '18/11/2026 às 09:05')
 })
 
 test('diferenças: parágrafo novo, removido, mudado e só de formatação', () => {
@@ -56,7 +56,7 @@ test('diferenças: parágrafo novo, removido, mudado e só de formatação', () 
 })
 
 test('diferenças: tabela conta cada célula, sem repetir o parágrafo de dentro', () => {
-  const blocos = r.paragrafos('<p>Antes</p><table><tr><td><p>c1</p></td><td>c2</td></tr></table>')
+  const blocos = r.listaDeParagrafos('<p>Antes</p><table><tr><td><p>c1</p></td><td>c2</td></tr></table>')
   assert.deepEqual(blocos.map(b => b.texto), ['Antes', 'c1', 'c2'])
 })
 

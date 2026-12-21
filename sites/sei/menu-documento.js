@@ -23,7 +23,7 @@
     for (const numero of numeros) {
       if (!pastas[numero] || !pastas[numero].link) continue
       const corpo = documentosPagamento.montarCorpo([['hdnPastaAtual', 'PASTA' + numero], ['hdnProtocolos', pastas[numero].protocolos], ['hdnArvore', campoArvore ? campoArvore.value : '']])
-      const { html } = await seiPedidos.pedir(pastas[numero].link, corpo)
+      const { html } = await seiPedidos.pedirAoSei(pastas[numero].link, corpo)
       if (!/infraArvoreNo\(/.test(html)) throw new Error(`o SEI não abriu a pasta ${numero} do processo`)
       // A resposta da pasta pode vir com as aspas em código de página (&#39;, &quot;): o SEI a lê já convertida.
       const texto = html.replace(/\r/g, '').replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"') + '\n'

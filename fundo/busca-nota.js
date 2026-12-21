@@ -46,7 +46,7 @@ async function abrirConferencia (chave, aba, via) {
   })
 }
 
-async function conferirNoPortal (chave, aba) {
+async function conferirNoPortalNaAba (chave, aba) {
   const primeiro = await abrirConferencia(chave, aba, 'portal')
   if (!primeiro.falhou || ehNfse(chave)) return primeiro
   logPortal('Portal da NF-e falhou (', primeiro.falhou, '): tento o meudanfe')

@@ -53,7 +53,7 @@
   async function lerCadastro (documento) {
     if (!documento.linkCadastro) return null
     try {
-      const pagina = await seiPedidos.pedir(new URL(documento.linkCadastro, location.href).href)
+      const pagina = await seiPedidos.pedirAoSei(new URL(documento.linkCadastro, location.href).href)
       const formulario = seiPedidos.lerHtml(pagina.html).getElementById('frmDocumentoCadastro')
       if (!formulario) return null
       const valor = nome => { const campo = formulario.querySelector('#' + nome); return campo ? campo.getAttribute('value') || '' : '' }
@@ -102,7 +102,7 @@
       aoFechar: () => { cancelado = true; terminar() }
     })
     cancelarAnterior = () => { cancelado = true; terminar(); aberta.fechar(); aoInterromper() }
-    const avisar = texto => {
+    const mostrarAviso = texto => {
       aoInterromper()
       aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: texto })])
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
@@ -119,14 +119,14 @@
         if (cancelado) return
         tipo = regras.acharTipo(incluir.tipos, cadastro && cadastro.idSerie, documento.rotulo)
       }
-      if (!tipo) { avisar(`O tipo de "${documento.rotulo}" não aparece em "Incluir Documento" nesta unidade. Nada foi aberto.`); return }
+      if (!tipo) { mostrarAviso(`O tipo de "${documento.rotulo}" não aparece em "Incluir Documento" nesta unidade. Nada foi aberto.`); return }
       const { pagina, formulario } = await seiPedidos.formularioDoTipo(incluir, tipo.id)
       if (cancelado) return
-      if (!formulario.querySelector('#optProtocoloDocumentoTextoBase')) { avisar(`O SEI não deixa usar um documento como modelo no tipo "${tipo.nome}". Nada foi aberto.`); return }
+      if (!formulario.querySelector('#optProtocoloDocumentoTextoBase')) { mostrarAviso(`O SEI não deixa usar um documento como modelo no tipo "${tipo.nome}". Nada foi aberto.`); return }
       // O processo pode ter sido trocado enquanto o SEI respondia.
       const agora = seiPedidos.arvoreAberta()
       const quadro = quadroDoDocumento()
-      if (!agora || agora.idProcesso !== lida.idProcesso || !quadro) { avisar('O processo aberto mudou. Abra-o de novo e tente outra vez.'); return }
+      if (!agora || agora.idProcesso !== lida.idProcesso || !quadro) { mostrarAviso('O processo aberto mudou. Abra-o de novo e tente outra vez.'); return }
 
       const acao = endereco => new URL(endereco, pagina.endereco).searchParams.get('acao')
       const destino = new URL(acao(pagina.endereco) === 'documento_gerar' ? pagina.endereco : formulario.getAttribute('action'), pagina.endereco).href
@@ -163,7 +163,7 @@
         documentoExterno.avisarNoFormulario(documentoDoQuadro, 'A extensão não conseguiu preencher tudo: confira cada campo antes de salvar.', 'erro', 'duplicar-documento')
       }
     } catch (erro) {
-      if (!cancelado) avisar(erro.message)
+      if (!cancelado) mostrarAviso(erro.message)
     }
   }
 

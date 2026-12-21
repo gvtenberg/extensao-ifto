@@ -95,7 +95,7 @@ async function rodarFila (t, ids, portais = []) {
   } finally {
     t.rodando = false
     t.fim = true
-    logHab('fila terminada:', JSON.stringify(hab.resumo(t.linhas)))
+    logHab('fila terminada:', JSON.stringify(hab.resumoDaConsulta(t.linhas)))
   }
 }
 

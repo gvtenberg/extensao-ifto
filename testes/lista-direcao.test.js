@@ -81,14 +81,14 @@ test('comentário: ciência sempre presente no item só de ciência', () => {
 
 test('lista: junta por processo, não repete, remove e muda a ordem', () => {
   let itens = []
-  for (const novo of [item(P1, '1000001'), item(P2, '1000002'), item(P1, '1000003'), item(P1, '1000001')]) itens = r.adicionar(itens, novo)
+  for (const novo of [item(P1, '1000001'), item(P2, '1000002'), item(P1, '1000003'), item(P1, '1000001')]) itens = r.adicionarItem(itens, novo)
   const numeros = lista => lista.map(i => i.documento).join()
   assert.equal(numeros(itens), '1000001,1000003,1000002')
   assert.equal(numeros(r.moverDocumento(itens, '1000003', -1)), '1000003,1000001,1000002')
   assert.equal(numeros(r.moverDocumento(itens, '1000003', 1)), numeros(itens))
   assert.equal(numeros(r.moverProcesso(itens, P2, -1)), '1000002,1000001,1000003')
   assert.equal(numeros(r.moverProcesso(itens, P2, 1)), numeros(itens))
-  assert.equal(numeros(r.remover(itens, '1000001')), '1000003,1000002')
+  assert.equal(numeros(r.removerItem(itens, '1000001')), '1000003,1000002')
 })
 
 test('lista enviada mais recente com o documento', () => {
@@ -142,7 +142,7 @@ test('atribuição: já está, atribuir, perguntar e fora da lista', () => {
 })
 
 test('função só na Direção-geral e só ligada', () => {
-  assert.equal(r.ligada(PADROES, 'PAL/REI/IFTO'), true)
-  assert.equal(r.ligada(PADROES, 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
-  assert.equal(r.ligada({ ...PADROES, listaDirecao: false }, 'PAL/REI/IFTO'), false)
+  assert.equal(r.listaLigada(PADROES, 'PAL/REI/IFTO'), true)
+  assert.equal(r.listaLigada(PADROES, 'CGOC/GAC/DAP/PAL/REI/IFTO'), false)
+  assert.equal(r.listaLigada({ ...PADROES, listaDirecao: false }, 'PAL/REI/IFTO'), false)
 })

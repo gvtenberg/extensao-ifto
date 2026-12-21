@@ -10,7 +10,7 @@
   if (!opcoes.numeracaoEdital) return
 
   const log = globalThis.ExtensaoIFTO.registro.criar('numeração das caixas') // v0.49.0 (spec mensagens-console, etapa 4)
-  const pedir = (acao, dado) => caixaEditor.pedirAoFundo('caixasNoEditor', { acao, dado })
+  const pedirAoEditor = (acao, dado) => caixaEditor.pedirAoFundo('caixasNoEditor', { acao, dado })
   const DESFAZER = 'Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
   const avisos = { caixas: null, digitados: null }
   let ocupado = false
@@ -39,7 +39,7 @@
       desfeito: 'Texto de volta nas caixas escondidas.',
       corrigir: async () => {
         ocupado = true
-        const resultado = await pedir('tirar')
+        const resultado = await pedirAoEditor('tirar')
         ocupado = false
         if (!resultado || !resultado.ok) { log.erro('não consegui tirar o texto das caixas:', resultado && resultado.erro); return caixaEditor.falha(resultado) }
         log('texto retirado das caixas escondidas')
@@ -61,7 +61,7 @@
   // D5: lista para revisar antes de converter (abre só com o clique).
   async function abrirRevisao (aviso) {
     aviso.botao.disabled = true
-    const lido = await pedir('listar')
+    const lido = await pedirAoEditor('listar')
     aviso.botao.disabled = false
     if (!lido || !lido.ok) { log.erro('não consegui listar os números digitados:', lido && lido.erro); aviso.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return }
     const itens = lido.itens.map(item => {
@@ -81,10 +81,10 @@
       explicacao: 'Os parágrafos marcados perdem o número digitado e ganham a numeração automática. Clique numa linha para ver o parágrafo no texto; desmarque o que deve ficar como está. Em laranja: o número vai mudar.' + caixas,
       itens,
       rotuloDoBotao: 'Converter os marcados',
-      aoIr: id => pedir('ir', id),
+      aoIr: id => pedirAoEditor('ir', id),
       aoConfirmar: async ids => {
         ocupado = true
-        const resposta = await pedir('converter', ids)
+        const resposta = await pedirAoEditor('converter', ids)
         ocupado = false
         if (!resposta || !resposta.ok) { log.erro('não consegui converter:', resposta && resposta.erro); painel.mostrar('erro', 'Não consegui converter. ' + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
         painel.fechar()
@@ -109,7 +109,7 @@
     if (evento.source !== window || !evento.data || !evento.data.extensaoIftoCaixas) return
     mostrar(evento.data)
   })
-  const preparar = () => pedir('preparar').catch(() => {})
+  const preparar = () => pedirAoEditor('preparar').catch(() => {})
   preparar()
   caixaEditor.quandoRemontar(preparar)
 })()

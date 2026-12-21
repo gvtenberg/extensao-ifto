@@ -50,11 +50,11 @@
         aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }, { texto: 'Abrir o cadastro assim mesmo', aoClicar: j => { j.fechar(); salvos.length === 1 ? abrirCadastro(salvos[0]) : escolher(salvos) } }])
         return
       }
-      if (semIc.length === 1) { await conferirNota(semIc[0], salvos, resultado, aberta); return }
+      if (semIc.length === 1) { await conferirNotaNoContratos(semIc[0], salvos, resultado, aberta); return }
       // D7: uma nota de cada vez.
       aberta.trocarConteudo([criar('p', { textContent: 'Escolha a nota do Instrumento de Cobrança (uma de cada vez):' })])
       aberta.trocarBotoes([
-        ...semIc.map(nota => ({ texto: `Nota ${nota.numeroIc || nota.numero || '?'}${nota.fornecedor ? ' – ' + nota.fornecedor : ''}`, aoClicar: () => conferirNota(nota, salvos, resultado, aberta) })),
+        ...semIc.map(nota => ({ texto: `Nota ${nota.numeroIc || nota.numero || '?'}${nota.fornecedor ? ' – ' + nota.fornecedor : ''}`, aoClicar: () => conferirNotaNoContratos(nota, salvos, resultado, aberta) })),
         { texto: 'Cancelar', aoClicar: j => j.fechar() }
       ])
     } catch (erro) {
@@ -66,7 +66,7 @@
   }
 
   // v0.55.1: erro em qualquer passo (também pelos botões de nota) aparece na janela.
-  async function conferirNota (nota, salvos, resultado, aberta) {
+  async function conferirNotaNoContratos (nota, salvos, resultado, aberta) {
     try {
       await conferirNotaEContrato(nota, salvos, resultado, aberta)
     } catch (erro) {

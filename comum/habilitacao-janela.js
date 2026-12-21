@@ -162,7 +162,7 @@
       })
     }
     function telaFinal (estado, salvou) {
-      const { prontas, falhas } = regras.resumo(estado.linhas)
+      const { prontas, falhas } = regras.resumoDaConsulta(estado.linhas)
       const pasta = salvou && salvou.pasta
       const mensagens = []
       if (salvou && salvou.erro) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: salvou.erro }))

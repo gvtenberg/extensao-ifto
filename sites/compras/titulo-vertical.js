@@ -182,7 +182,7 @@
 
   // ---------- Botão na barra do editor ----------
   let aviso = null
-  function avisar (texto) {
+  function mostrarAviso (texto) {
     if (aviso && aviso.aberto) aviso.fechar()
     aviso = ExtensaoIFTO.quadro.criarQuadro({ titulo: 'Título vertical', recolher: true, focar: false })
     const p = document.createElement('p')
@@ -206,12 +206,12 @@
     try {
       const celulas = celulasSelecionadas(editor)
       log(`botão clicado; ${celulas.length} célula(s) selecionada(s)`)
-      if (!celulas.length) { avisar('Selecione as células do título.'); return }
+      if (!celulas.length) { mostrarAviso('Selecione as células do título.'); return }
       editor.fire('saveSnapshot')
       const resultado = executar(celulas)
       if (!resultado.feitas) {
         log('nada mudou')
-        avisar(resultado.acao === 'nada' ? 'Nenhuma célula com texto.' : 'Não consegui mudar as células.')
+        mostrarAviso(resultado.acao === 'nada' ? 'Nenhuma célula com texto.' : 'Não consegui mudar as células.')
         return
       }
       editor.fire('saveSnapshot')
@@ -219,7 +219,7 @@
       log(`${resultado.acao === 'converter' ? 'convertidas' : 'desfeitas'}: ${resultado.feitas} de ${resultado.total}`)
     } catch (erro) {
       console.error('Extensão IFTO: título vertical: falhou:', erro)
-      avisar('Não consegui. Veja o Console (F12).')
+      mostrarAviso('Não consegui. Veja o Console (F12).')
     }
   }
   function colocarBotao (editor) {

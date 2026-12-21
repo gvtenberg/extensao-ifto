@@ -27,7 +27,7 @@
   }
 
   // O SEI responde em ISO-8859-1: lê os bytes e decodifica (o .text() leria como UTF-8).
-  async function pedir (endereco, corpo, cache = 'default') {
+  async function pedirAoSei (endereco, corpo, cache = 'default') {
     const resposta = await responder(endereco, {
       method: corpo ? 'POST' : 'GET',
       cache,
@@ -103,7 +103,7 @@
   }
   async function enviar (formulario, enderecoDaPagina, novos) {
     const destino = new URL(formulario.getAttribute('action'), enderecoDaPagina).href
-    return pedir(destino, montarCorpo(trocarCampos(camposDoFormulario(formulario), novos)))
+    return pedirAoSei(destino, montarCorpo(trocarCampos(camposDoFormulario(formulario), novos)))
   }
 
   // Inclui documentos externos um a um, enviando os formulários do SEI direto (v0.9.0, decisão D8 da spec
@@ -119,7 +119,7 @@
   // nada é gravado no SEI antes do Salvar).
   async function abrirExternoNovo (lida) {
     if (!lida.linkIncluir) throw new Error('Não encontrei "Incluir Documento" na árvore do processo.')
-    const inicio = await pedir(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
+    const inicio = await pedirAoSei(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
     const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')
     const emBranco = await enviar(escolherTipo, inicio.endereco, { hdnIdSerie: '-1' })
@@ -129,7 +129,7 @@
   // Página "Incluir Documento" do processo: tipos e formulário de cada tipo (saiu de compras-ifto.js na v0.36.0).
   async function abrirIncluir (lida) {
     if (!lida.linkIncluir) throw new Error('Não encontrei "Incluir Documento" na árvore do processo.')
-    const inicio = await pedir(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
+    const inicio = await pedirAoSei(new URL(lida.linkIncluir.replace(/&amp;/g, '&'), location.href).href)
     const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')
     return { inicio, escolherTipo, tipos: ExtensaoIFTO.comprasIfto.lerTipos(inicio.html) }
@@ -230,7 +230,7 @@
   // branco sem nome nem arquivo: nada a mudar.
   async function alterarExterno (existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf) {
     if (!nomeArvore && !arquivo) return
-    const pagina = await pedir(existente.linkAlterar)
+    const pagina = await pedirAoSei(existente.linkAlterar)
     const paginaLida = lerHtml(pagina.html)
     const formulario = paginaLida.getElementById('frmDocumentoCadastro')
     if (!formulario) throw new Error(`O SEI não abriu o ${tipo} em branco (${existente.sei}) para alterar.`)
@@ -281,7 +281,7 @@
   }
   const lerDocumentoDaArvore = (...partes) => ExtensaoIFTO.sei.lerDocumentoDaArvore(...partes)
   async function lerArvoreAtual (lida) {
-    const { html } = await pedir(lida.enderecoArvore, null, 'no-store')
+    const { html } = await pedirAoSei(lida.enderecoArvore, null, 'no-store')
     const atual = lerDocumentoDaArvore(lerHtml(html), lida.enderecoArvore)
     return atual?.idProcesso === lida.idProcesso ? atual : null
   }
@@ -462,7 +462,7 @@
   // Depois abre o novo na árvore.
   async function duplicarExterno (lida, documento) {
     const regras = ExtensaoIFTO.duplicarDocumento
-    const original = await pedir(new URL(documento.linkAlterar, location.href).href)
+    const original = await pedirAoSei(new URL(documento.linkAlterar, location.href).href)
     const doOriginal = formularioDoExterno(original)
     if (!doOriginal) throw new Error(`O SEI não abriu o cadastro de ${documento.rotulo}.`)
     // v0.41.2: escolhas travadas (disabled) do original, que o leitor de formulário pula.
@@ -634,7 +634,7 @@
       throw new Error('O SEI não mostrou a ação esperada para este processo.')
     }
     log('solicitando ao SEI:', acao, lida.numero)
-    const resposta = await pedir(endereco.href)
+    const resposta = await pedirAoSei(endereco.href)
     log('o SEI respondeu à ação:', acao, lida.numero)
     const atual = await lerArvoreAtual(lida)
     log('situação depois da ação:', lida.numero, atual?.processoAberto)
@@ -658,5 +658,5 @@
     return ''
   }
 
-  ExtensaoIFTO.seiPedidos = { alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  ExtensaoIFTO.seiPedidos = { alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()

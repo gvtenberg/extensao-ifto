@@ -30,7 +30,7 @@
     return { quebrados: achados.length, exemplos: achados.slice(0, 3).map(p => p.textContent.trim().slice(0, 40)) }
   }
 
-  function avisar (resultado) {
+  function mostrarAviso (resultado) {
     raiz.postMessage({ extensaoIftoNumeracao: true, ...resultado }, raiz.location.origin)
   }
 
@@ -47,11 +47,11 @@
         let espera = null
         editor.model.document.on('change:data', () => {
           clearTimeout(espera)
-          espera = setTimeout(() => avisar(procurar()), 1500)
+          espera = setTimeout(() => mostrarAviso(procurar()), 1500)
         })
       }
       const resultado = procurar()
-      avisar(resultado)
+      mostrarAviso(resultado)
       return { ok: true, erro: '', ...resultado }
     } catch (erro) {
       console.warn('Extensão IFTO: editor, numeração do edital: falhou:', erro.message)

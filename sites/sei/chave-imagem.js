@@ -7,7 +7,7 @@
   const log = ExtensaoIFTO.registro.criar('chave da nota em imagem')
   const ESCALAS = [3, 4]
 
-  function decodificar (cinza, largura, altura, formatos) {
+  function lerCodigos (cinza, largura, altura, formatos) {
     const Z = globalThis.ZXing
     const fonte = new Z.RGBLuminanceSource(cinza, largura, altura)
     for (const Binarizador of [Z.HybridBinarizer, Z.GlobalHistogramBinarizer]) {
@@ -64,17 +64,17 @@
         const { cinza, largura, altura } = await desenharPagina(pagina, escala)
         // 1) a página inteira e pedaços dela (acha o QR do DANFSe); 2) só as faixas com barras (DANFE, sem a moldura da nota)
         const formatos = [Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.CODE_128]
-        const doQr = chaveNota.chaveNoTexto(decodificar(cinza, largura, altura, formatos))
+        const doQr = chaveNota.chaveNoTexto(lerCodigos(cinza, largura, altura, formatos))
         if (doQr) return { chave: doQr, origem: 'qr', escala }
         for (const pedaco of codigoBarras.REGIOES_DO_QR) {
           const parte = codigoBarras.regiao(cinza, largura, altura, pedaco)
-          const chave = chaveNota.chaveNoTexto(decodificar(parte.cinza, parte.largura, parte.altura, formatos))
+          const chave = chaveNota.chaveNoTexto(lerCodigos(parte.cinza, parte.largura, parte.altura, formatos))
           if (chave) return { chave, origem: 'qr', escala }
         }
         const faixas = codigoBarras.acharBarras(cinza, largura, altura)
         for (const faixa of faixas) {
           const recorte = codigoBarras.recortar(cinza, largura, faixa)
-          const chave = chaveNota.chaveNoTexto(decodificar(recorte.cinza, recorte.largura, recorte.altura, [Z.BarcodeFormat.CODE_128]))
+          const chave = chaveNota.chaveNoTexto(lerCodigos(recorte.cinza, recorte.largura, recorte.altura, [Z.BarcodeFormat.CODE_128]))
           if (chave) return { chave, origem: 'barras', escala }
         }
         log('escala', escala, ': sem chave;', faixas.length, 'faixa(s) com barras')

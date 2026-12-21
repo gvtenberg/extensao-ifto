@@ -42,7 +42,7 @@
   quadro.focar()
 
   // Depois de fechado, nenhuma espera termina: o fluxo para onde estava e não clica mais.
-  const esperar = ms => new Promise(pronto => setTimeout(() => { if (!parado) pronto() }, ms))
+  const esperarOuParar = ms => new Promise(pronto => setTimeout(() => { if (!parado) pronto() }, ms))
   // Passos no console (F12), para saber onde parou se o SICAF não abrir.
   const registrar = passo => console.info('[extensão IFTO] Área de Trabalho:', passo)
   // Tenta várias vezes (as páginas montam os botões aos poucos).
@@ -51,7 +51,7 @@
       if (parado) return null
       const achado = achar()
       if (achado) return achado
-      await esperar(500)
+      await esperarOuParar(500)
     }
     return null
   }
@@ -87,7 +87,7 @@
       if (dados.clicar) {
         serpro.click()
         // Se o Gov.br mostrar o erro da verificação ("Tente novamente"), o aviso diz onde clicar.
-        await esperar(3000)
+        await esperarOuParar(3000)
         const erro = document.getElementById('hcaptcha-error')
         if (erro && erro.style.display === 'flex') escrever('loginGovBrManual')
         return
@@ -109,7 +109,7 @@
   // v0.21.6: se o SICAF não abrir em 20 segundos, o aviso diz onde clicar (antes ficava parado em "Abrindo…").
   function peloMenu () {
     abrirSicafPeloMenu().then(async abriu => {
-      if (abriu) await esperar(20000)
+      if (abriu) await esperarOuParar(20000)
       escrever('menuManual')
     })
   }
@@ -136,7 +136,7 @@
     // O botão com o nome só aparece quando o login terminou (até 15 segundos).
     const menu = await tentar(() => document.getElementById('avatar-dropdown-trigger'), 30)
     if (!menu) { registrar('botão com o nome não apareceu'); return false }
-    await esperar(1000)
+    await esperarOuParar(1000)
     if (!itemDoSicaf()) menu.click()
     // A lista de sistemas do menu tem rolagem própria: rola aos poucos até o "SICAF" aparecer.
     const item = await tentar(() => {

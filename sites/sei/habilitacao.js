@@ -11,7 +11,7 @@
   const log = ExtensaoIFTO.registro.criar('habilitação no SEI')
   const unidade = campoUnidade.textContent.trim()
   let opcoes = await configuracoes.lerConfiguracoes()
-  const ligada = () => sei.funcaoLigada(opcoes, 'consultarHabilitacao', unidade)
+  const funcaoLigada = () => sei.funcaoLigada(opcoes, 'consultarHabilitacao', unidade)
 
   const ID = 'habilitacao'
   barra.botao(ID, {
@@ -31,7 +31,7 @@
       incluir: (itens, aberta) => seiPedidos.incluirNaJanela(itens, aberta, item => item.nomeArvore)
     })
   })
-  const desenhar = () => barra.mostrar(ID, ligada())
+  const desenhar = () => barra.mostrar(ID, funcaoLigada())
   desenhar()
   configuracoes.quandoMudarem(novas => { opcoes = novas; desenhar() })
 })()

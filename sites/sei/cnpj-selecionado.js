@@ -67,7 +67,7 @@
   }
 
   // v0.16.0: unidade aberta no SEI (quadro principal, mesmo site). "Automática" = botão só na CGOC.
-  function unidadeAberta () {
+  function unidadeDaPagina () {
     try {
       const campo = window.top.document.getElementById('lnkInfraUnidade')
       return campo ? campo.textContent.trim() : ''
@@ -78,7 +78,7 @@
 
   function conferir () {
     // v0.40.0 (D2, D3): as configurações decidem, em qualquer unidade; nada marcado = nenhum botão.
-    const documentos = regras.documentosDoCnpj(opcoes, unidadeAberta())
+    const documentos = regras.documentosDoCnpj(opcoes, unidadeDaPagina())
     if (!documentos.length) { esconder(); return }
     const selecao = window.getSelection()
     const texto = selecao && selecao.rangeCount ? selecao.toString() : ''
