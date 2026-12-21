@@ -111,6 +111,21 @@ test('planoDosCartoes: teste com outro F:/E: atualiza o cartão aberto não resp
   assert.doesNotMatch(corpo, /F: clique\./)
 })
 
+// v0.57.1 (code review): o corpo vindo do GitHub com CRLF ou espaços cortados não conta como texto novo; aviso sem a
+// linha "Seção" não embaralha o cartão; mudar só a seção atualiza o cartão sem o comentário de passos novos.
+test('corpoAtualizado: CRLF, espaços, aviso sem Seção e mudança só de seção', () => {
+  const { corpoAtualizado, corpoDoCartao } = require('../.github/scripts/testes-pendentes.js')
+  const item = { numero: 'T30', titulo: 'Passos (v1)', secao: 'Editor', texto: 'F: clique.\nE: some.' }
+  const corpo = corpoDoCartao(item)
+  assert.equal(corpoAtualizado(corpo.replace(/\n/g, '\r\n'), item), null)
+  assert.equal(corpoAtualizado(corpo.replace(/\n\n/g, ' \n\n').trim(), item), null)
+  assert.equal(corpoAtualizado('> ⚠️ Número repetido.\n\nTexto mexido à mão\n---\nresto', item), null)
+  const outraSecao = corpoAtualizado(corpo, { ...item, secao: 'Listas' })
+  assert.equal(outraSecao.comentar, false)
+  assert.match(outraSecao.corpo, /\*\*Seção:\*\* Listas/)
+  assert.equal(corpoAtualizado(corpo, { ...item, texto: 'F: clique duas vezes.\nE: some.' }).comentar, true)
+})
+
 // v0.55.0: o cartão do GitHub é ligado ao teste por número e título. Mudar o título de um número que já está no master
 // cria um cartão novo com o mesmo número e deixa a Action "Cartões de teste" vermelha (T158 e T368 na v0.55.0).
 // Para mudar o texto de um teste antigo, mexa só no F:/E: (ou ponha a mudança no começo do F:), nunca no título.

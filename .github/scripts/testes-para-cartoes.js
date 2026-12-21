@@ -53,10 +53,17 @@ async function todosOsCartoes () {
   }
 
   // Teste que mudou no TESTES-PENDENTES.md (mesmo número e título): o cartão ganha o texto novo e um comentário.
-  for (const { cartao, item, corpo } of atualizar) {
-    await chamar('PATCH', `/issues/${cartao.number}`, { body: corpo })
-    await chamar('POST', `/issues/${cartao.number}/comments`, { body: 'O texto deste teste mudou no TESTES-PENDENTES.md. Confira os passos de novo.' })
-    console.log(`Cartão atualizado: ${item.numero} – ${item.titulo}`)
+  // v0.57.1 (code review): pausa como na criação (limite do GitHub) e um cartão com erro não impede os outros nem o
+  // fechamento dos resolvidos. Comentário só quando os passos F:/E: mudaram.
+  for (const { cartao, item, corpo, comentar } of atualizar) {
+    try {
+      await chamar('PATCH', `/issues/${cartao.number}`, { body: corpo })
+      if (comentar) await chamar('POST', `/issues/${cartao.number}/comments`, { body: 'O texto deste teste mudou no TESTES-PENDENTES.md. Confira os passos de novo.' })
+      console.log(`Cartão atualizado: ${item.numero} – ${item.titulo}`)
+    } catch (erro) {
+      console.log(`::warning title=Cartão não atualizado::${item.numero} – ${item.titulo}: ${erro.message}`)
+    }
+    await new Promise(pronto => setTimeout(pronto, 1100))
   }
 
   for (const cartao of fechar) {
