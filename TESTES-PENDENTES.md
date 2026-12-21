@@ -1859,7 +1859,7 @@ F: Num cadastro com uma linha de empenho, clique em outro empenho da lista.
 E: O campo do empenho no site muda, o subelemento e o saldo se atualizam e a lista marca o novo "em uso". Nada é salvo. Valor já digitado no campo do empenho não muda. Se o site não escolher o subelemento, aparece "Escolha o subelemento.". Com duas linhas de empenho, a lista só mostra, sem clique.
 
 ### T637 – Saldo igual ao SIAFI (Crítico) (v0.57.0)
-F: Escolha um empenho que teve reforço, anulação ou apropriação no mesmo dia. Compare o saldo da lista da janela com o do SIAFI.
+F: Escolha um empenho que teve reforço, anulação ou apropriação no mesmo dia. Compare o saldo da lista da janela com o do SIAFI. Se a primeira leitura vier diferente, o console (F12 > Console) mostra "li de novo" e "saldo velho do empenho …" com a hora: anote o empenho, a hora e os valores no cartão.
 E: Os dois valores são iguais. Se não forem, anote o empenho e os dois valores no cartão.
 
 ## Desfazer e Refazer nos avisos do editor (v0.57.1)

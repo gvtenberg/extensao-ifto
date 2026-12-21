@@ -256,6 +256,8 @@
       const doSite = await esperarSaldoDoSite()
       const novo = doSite != null ? doSite : await saldoDireto(id, numero)
       console.log(`Extensão IFTO: saldo do empenho ${numero} abaixo da nota (${valorDe(lido)}); li de novo: ${novo == null ? 'não li' : valorDe(novo)} (${doSite != null ? 'texto do site' : 'consulta direta'})`)
+      // v0.57.1: anota a hora e o empenho quando a primeira leitura veio diferente, para achar o padrão do valor velho.
+      if (novo != null && novo !== lido) console.log(`Extensão IFTO: saldo velho do empenho ${numero} (id ${id}): primeira leitura ${valorDe(lido)}, depois ${valorDe(novo)}, às ${new Date().toLocaleTimeString('pt-BR')}`)
       if (novo != null) lido = novo
     }
     const el = campo(NOME_VALOR_EMPENHO)

@@ -473,6 +473,7 @@ test('T659 – Instrumento de Cobrança: saldo direto velho (82,77) abaixo da no
   const velho = await cadastroComEmpenhos([{ id: 4, descricao: `${ANO}NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 42.790,67` }], '42.790,67', undefined, undefined, { diretoVelho: '82,77' })
   assert.match(velho.q.texto, new RegExp(`Empenho ${ANO}NE13\\b`), velho.q.texto)
   assert.ok(!/menor que o valor da nota/.test(velho.q.texto), velho.q.texto)
+  assert.ok(velho.consola.some(l => /saldo velho do empenho .*primeira leitura 82,77, depois 42\.790,67, às \d/.test(l)), velho.consola.join('\n').slice(-600))
   assert.ok(velho.consola.some(l => /li de novo: 42\.790,67/.test(l)), velho.consola.join('\n').slice(-600))
   const certo = await cadastroComEmpenhos([{ id: 4, descricao: `${ANO}NE000013 - (UG 158336) - 13.019.295/0002-70 - 15/01/${ANO} - Saldo Empenho a Liquidar: 78,62` }], '78,62')
   assert.match(certo.q.texto, /menor que o valor da nota/, certo.q.texto)
