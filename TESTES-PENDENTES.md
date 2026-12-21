@@ -506,29 +506,11 @@ E: O aviso aparece na página do documento e no editor; o botão deixa "Diretora
 ### T246 – Cargo da diretora-geral antes de assinar (v0.35.2)
 F: Primeiro escreva a pessoa e o cargo em "Pessoas e cargos" (configurações). Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor, na lista de assinaturas e no Bloco de assinatura; responda "Não, corrigir antes".
 E: Aparece "Assinar mesmo assim?" com o cargo errado. Só a falta de itálico em outras partes do texto não pergunta.
-## Espaço, linhas em branco e padrão da unidade (v0.35.3)
-### T249 – Espaço antes da data na Solicitação de nota de empenho (v0.35.3)
-F: Na DAP/PAL/REI/IFTO, abra no editor uma Solicitação de nota de empenho não assinada com duas pessoas que assinam. Se aparecer a caixa "Falta linha em branco perto de quem assina:", clique em "Adicionar linha em branco perto de quem assina"; depois clique em Salvar e veja o documento na árvore.
-E: Há uma linha em branco entre o nome do último que assina ("Ordenador de despesa") e o rodapé, sem somar com o espaço automático; a caixa só lista onde falta.
 ## Documentos externos e linhas de quem assina (v0.36.1)
 > Entre no SEI com a extensão na versão 0.36.1 e abra um processo de teste da sua unidade.
 ### T261 – Mensagem ao anexar em documento em branco e erro na inclusão (v0.36.1)
 F: Solte um PDF na página de um documento externo em branco e clique em "Anexar"; em outra vez, inclua três arquivos e clique em "Parar" no meio.
 E: Ao anexar, a mensagem some sozinha e o documento abre com o arquivo. Ao parar, a janela continua aberta com o aviso.
-## Avisos, capa e sites fora do ar (v0.36.2)
-> Entre no SEI com a extensão na versão 0.36.2 e use documentos de teste não assinados da sua unidade.
-### T271 – Site fora do ar antes da busca (v0.36.2)
-F: Clique para buscar SICAF e Simples com um dos sites fora do ar. Se os dois estiverem no ar, só confira se a busca começa normalmente.
-E: Em até 10 segundos aparece qual site não está respondendo, com "Cancelar", "Pular" e "Tentar assim mesmo". Pular segue com o outro site. Com os dois no ar, a busca abre sozinha.
-## Nada mudou na tela (v0.36.3)
-### T274 – SICAF e Simples iguais a antes (v0.36.3)
-F: Busque SICAF e Simples de um fornecedor e veja a janela "Incluir no processo" (não precisa incluir).
-E: Aparecem os PDFs obtidos, os avisos e a lista "Será incluído" como antes.
-
-### T275 – Arrastar vários arquivos: motivo quando o SEI não salva (v0.36.4)
-F: Arraste para a árvore os 4 PDFs de antes (nota fiscal, documento, nota fiscal, documento), escolha os tipos e clique em "Incluir no processo".
-E: Ou os 4 entram, ou a mensagem diz o motivo (por exemplo, que o tipo exige o "Número"), e não só "O SEI não salvou o documento".
-
 ## Enter na janela de arrastar arquivos (v0.37.0)
 > Entre no SEI com a extensão na versão 0.37.0 e abra um processo de teste da sua unidade.
 ### T281 – Enter no Nome na Árvore inclui o documento (v0.37.0)
