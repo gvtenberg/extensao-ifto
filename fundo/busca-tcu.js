@@ -7,7 +7,7 @@ let abaTcu = null
 let tcuCancelado = false
 function cancelarTcu () {
   tcuCancelado = true
-  if (abaTcu != null) navegador.tabs.remove(abaTcu).catch(() => {})
+  fecharAba(abaTcu)
   logFundo('TCU: consulta cancelada pela pessoa.')
   return { ok: true }
 }
@@ -115,7 +115,7 @@ async function buscarTcu (cnpjs) {
   } catch (erro) {
     for (const cnpj of lista) resultados[cnpj] = { erro: 'Não consegui abrir o site do TCU: ' + (erro && erro.message) }
   } finally {
-    if (abaTcu != null) navegador.tabs.remove(abaTcu).catch(() => {})
+    fecharAba(abaTcu)
     abaTcu = null
   }
   return { resultados }

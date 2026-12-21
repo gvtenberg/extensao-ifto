@@ -6,7 +6,7 @@ const logSicaf = globalThis.ExtensaoIFTO.registro.criar('busca no SICAF') // v0.
 // v0.18.2: memória antiga dos PDFs do dia (até v0.18.1): apagada sempre que a extensão começa.
 navegador.storage.local.remove(['sicafPdfs', 'simplesPdfs'])
 // Busca que ficou pela metade (navegador fechado): os PDFs dela também saem.
-navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove('sicafTarefa'))
+apagarAoIniciar('sicafTarefa')
 const temPermissao = () => navegador.permissions.contains({ origins: [...regras.ORIGENS_COMPRAS, ...simples.ORIGENS_SIMPLES], permissions: ['downloads'] })
 
 const lerTarefa = () => lerTarefaGuardada(CHAVE_TAREFA)
@@ -45,7 +45,7 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
     }
   }
   const endereco = tarefa.fase === 'sicaf' ? regras.URL_CONSULTA_SICAF : simples.URL_CONSULTA_SIMPLES
-  const aba = await navegador.tabs.create({ url: endereco, windowId: abaSei.windowId, index: abaSei.index + 1, active: true })
+  const aba = await navegador.tabs.create({ url: endereco, ...aoLadoDe(abaSei) })
   tarefa.idAbaSicaf = aba.id
   await gravarTarefa(tarefa)
   return { ok: true, faltam: tarefa.faltam.length + tarefa.simplesFaltam.length }
@@ -117,7 +117,7 @@ async function encerrarBuscaNoPrazo () {
 }
 async function fecharAbaDaBusca (tarefa) {
   // A aba pode já ter sido fechada pela pessoa: nos dois casos, nada a fazer.
-  try { if (tarefa.idAbaSicaf != null) await navegador.tabs.remove(tarefa.idAbaSicaf) } catch (erro) { /* aba já fechada */ }
+  await fecharAba(tarefa.idAbaSicaf)
   try { await navegador.tabs.update(tarefa.idAbaSei, { active: true }) } catch (erro) { /* aba já fechada */ }
 }
 // Aba do SEI fechada: a busca não tem para onde voltar e é esquecida.
@@ -146,7 +146,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (simples.ehSiteDoSimples(aba.url)) {
     const tarefa = await lerTarefa()
     if (tarefa && tarefa.fase === 'simples' && idDaAba === tarefa.idAbaSicaf) {
-      await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/simples-nacional.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/simples-nacional/consulta.js'])
+      await injetar(idDaAba, [...ARQUIVOS_REGRAS_SICAF, 'comum/simples-nacional.js', 'comum/pdf-texto.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/simples-nacional/consulta.js'])
     }
     return
   }
@@ -173,7 +173,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   // v0.37.0 (T299): até 60 segundos depois do clique no menu da Área de Trabalho, uma página pública do SICAF
   // pode ser a de entrada (ainda preparando a sessão): espera nela em vez de voltar ao login.
   if (pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000) {
-    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ARQUIVOS_CONSULTA_SICAF)
     return
   }
   if (pagina === 'acessoNegado' || pagina === 'sicafPublico') {
@@ -189,13 +189,13 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
       await navegador.tabs.update(idDaAba, { url: regras.URL_AREA_DE_TRABALHO })
     } else {
       logSicaf.erro('o SICAF não abriu depois de', tarefa.idasAreaDeTrabalho, 'tentativas pela Área de Trabalho; peço o passo à pessoa')
-      await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js'], { modo: 'naoAbriu' })
+      await injetar(idDaAba, ARQUIVOS_AVISO_COMPRAS, { modo: 'naoAbriu' })
     }
   } else if (pagina === 'login') {
     const clicar = !tarefa.cliqueiEntrar
     logSicaf('página de login do Compras;', clicar ? 'clico em "Entrar com Gov.br"' : 'já cliquei antes, espero a pessoa')
     if (clicar) { tarefa.cliqueiEntrar = true; await gravarTarefa(tarefa) }
-    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js'], { modo: 'login', clicar })
+    await injetar(idDaAba, ARQUIVOS_AVISO_COMPRAS, { modo: 'login', clicar })
   } else if (pagina === 'loginGovBr') {
     // v0.21.2 / v0.21.3: ver clicarSerproId (fundo/base.js).
     await clicarSerproId(idDaAba, tarefa, () => gravarTarefa(tarefa))
@@ -213,9 +213,9 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (areaEmAndamento.has(idDaAba)) return
     areaEmAndamento.add(idDaAba)
     // Página ainda carregando e o navegador recusou: tenta de novo quando ela terminar de abrir.
-    if (!(await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
+    if (!(await injetar(idDaAba, ARQUIVOS_AVISO_COMPRAS, { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
   } else {
-    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js'])
+    await injetar(idDaAba, ARQUIVOS_CONSULTA_SICAF)
   }
 })
 

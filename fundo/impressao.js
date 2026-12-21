@@ -10,8 +10,6 @@ async function liberarImpressao (idDaAba) {
     // Sem permissão, página do navegador ou aba fechada: nada a fazer.
   }
 }
-navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
-  if (mudanca.status !== 'complete' || !aba.url || !impressao.ehPaginaDaWeb(aba.url)) return
-  if (!(await navegador.permissions.contains({ origins: impressao.ORIGENS_TODOS }).catch(() => false))) return
-  liberarImpressao(idDaAba)
+aoAbrirPagina('impressão', impressao.ehPaginaDaWeb, async idDaAba => {
+  if (await navegador.permissions.contains({ origins: impressao.ORIGENS_TODOS }).catch(() => false)) liberarImpressao(idDaAba)
 })

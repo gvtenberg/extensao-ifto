@@ -64,7 +64,7 @@ function tratarRecado (recado, remetente) {
       func: pasta => { if (typeof globalThis.abrirFecharPasta === 'function' && document.getElementById('anchor' + pasta)) { globalThis.abrirFecharPasta(pasta); return true } return false },
       args: [recado.pasta]
     }).then(resultados => ({ ok: resultados.some(r => r.result === true) }))
-    case 'abrirConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#' + (recado.grupo || 'sicaf')) }).then(() => ({ ok: true }))
+    case 'abrirConfiguracoes': return abrirConfiguracoes(recado.grupo || 'sicaf')
     case 'sicafBuscar': return iniciarBusca(recado.cnpjs || [], aba, recado.cnpjsSimples, recado.pular)
     case 'sitesRespondem': return sitesRespondem(recado.sites || [])
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
@@ -122,7 +122,7 @@ function tratarRecado (recado, remetente) {
     case 'comprasCancelar': return cancelarEditor()
     // v0.43.0 (spec folha-encaminhamento, etapa 3): escrever a Folha nova na cópia aberta no editor (sem salvar).
     case 'folhaNoEditor': return folhaNoEditor(remetente)
-    case 'comprasConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#compras') }).then(() => ({ ok: true }))
+    case 'comprasConfiguracoes': return abrirConfiguracoes('compras')
     // v0.22.0 (spec minuta-edital): marca MINUTA dos editais, no editor do SEI de onde veio o recado.
     case 'minutaVerificar': return minutaNoEditor(remetente, false)
     case 'minutaRemover': return minutaNoEditor(remetente, true)
@@ -172,19 +172,16 @@ function tratarRecado (recado, remetente) {
 }
 
 
+// v0.57.2: abre a página de configurações no grupo pedido (antes escrito nos dois recados).
+const abrirConfiguracoes = grupo => navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#' + grupo) }).then(() => ({ ok: true }))
+
 // Leva o CNPJ para a página principal do SEI (quadro 0) da aba; se a aba não tem a página da extensão
 // (PDF aberto sozinho numa aba), usa a aba do SEI usada por último e a traz para a frente.
 async function levarParaOSei (recado, aba) {
   if (aba && aba.id >= 0 && await entregar(aba.id, recado)) return
-  const abas = await navegador.tabs.query({ url: PAGINAS_DO_SEI })
-  abas.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
-  logFundo('a aba de origem não recebeu o recado', recado.tipo + '; tento as outras abas do SEI (' + abas.length + ')')
-  for (const outra of abas) {
-    if (aba && outra.id === aba.id) continue
-    if (await entregar(outra.id, recado)) {
-      await navegador.tabs.update(outra.id, { active: true })
-      if (outra.windowId !== undefined) await navegador.windows.update(outra.windowId, { focused: true })
-      return
-    }
-  }
+  logFundo('a aba de origem não recebeu o recado', recado.tipo + '; tento as outras abas do SEI')
+  const outra = await entregarAUmaAbaDoSei(recado, { url: PAGINAS_DO_SEI, recentesPrimeiro: true, sem: aba })
+  if (!outra) return
+  await navegador.tabs.update(outra.id, { active: true })
+  if (outra.windowId !== undefined) await navegador.windows.update(outra.windowId, { focused: true })
 }

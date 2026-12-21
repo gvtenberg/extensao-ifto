@@ -12,15 +12,4 @@ async function porTituloVertical (idDaAba) {
     logFundo.erro('título vertical: não consegui preparar a aba', idDaAba, '-', erro.message)
   }
 }
-navegador.tabs.onUpdated.addListener((idDaAba, mudanca, aba) => {
-  if (mudanca.status === 'complete' && aba.url && tituloVertical.ehEditorDoCompras(aba.url)) porTituloVertical(idDaAba)
-})
-if (navegador.permissions && navegador.permissions.onAdded) {
-  navegador.permissions.onAdded.addListener(async () => {
-    try {
-      for (const aba of await navegador.tabs.query({ url: tituloVertical.ORIGENS_EDITOR })) if (aba.url && tituloVertical.ehEditorDoCompras(aba.url)) porTituloVertical(aba.id)
-    } catch (erro) {
-      logFundo.erro('título vertical: não consegui preparar as abas abertas:', erro.message)
-    }
-  })
-}
+aoAbrirPagina('título vertical', tituloVertical.ehEditorDoCompras, porTituloVertical, { origens: tituloVertical.ORIGENS_EDITOR })

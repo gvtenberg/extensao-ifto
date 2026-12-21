@@ -71,7 +71,7 @@ async function ehAbaDoContratos (id) {
 
 // A aba da busca ficou aberta, mas nenhuma nota precisou de cadastro (ex.: mais de um contrato): fecha.
 async function fecharAbaIc (recado) {
-  try { if (recado.aba != null && await ehAbaDoContratos(recado.aba)) await navegador.tabs.remove(recado.aba) } catch (erro) { /* já fechada */ }
+  if (recado.aba != null && await ehAbaDoContratos(recado.aba)) await fecharAba(recado.aba)
   return { ok: true }
 }
 

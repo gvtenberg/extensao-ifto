@@ -5,11 +5,14 @@
 // Devolve { ok, erro, marcas, removidas, restou, trechos }.
 // v0.23.0: roda uma das funções de editor-minuta.js na janela do editor de onde veio o recado (MINUTA e data).
 function rodarNoEditor (remetente) {
-  const alvo = abaQuePediu(remetente)
+  return rodarNoAlvo(abaQuePediu(remetente))
+}
+// v0.57.2: o mesmo, para uma aba que já se sabe qual é (alvo de executeScript: { tabId } ou o quadro).
+function rodarNoAlvo (alvo) {
   return async (func, args = []) => {
     await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js'] }) // v0.55.4: editor-minuta.js usa
     const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func, args })
-    return (execucao && execucao.result) || { ok: false, erro: 'O editor do SEI não respondeu.' }
+    return (execucao && execucao.result) || { ok: false, semResposta: true, erro: 'O editor do SEI não respondeu.' }
   }
 }
 

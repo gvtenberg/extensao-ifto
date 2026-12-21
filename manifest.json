@@ -120,7 +120,7 @@
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "sites/sei/lista-assinaturas-teclas.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/lista-assinaturas.js", "sites/sei/lista-assinaturas-teclas.js"]
     },
     {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],

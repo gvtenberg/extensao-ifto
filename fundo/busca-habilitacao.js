@@ -161,7 +161,7 @@ async function irParaNivel1 (tarefa, idDaAba) {
   try { await navegador.tabs.update(idDaAba, { url: regras.URL_NIVEL1_SICAF }) } catch (erro) { logHab.erro('não consegui abrir o Nível I:', erro && erro.message); await terminar(tarefa) }
 }
 function injetarNivel1 (idDaAba) {
-  return injetar(idDaAba, [...ARQUIVOS_DA_PAGINA, 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/nivel1.js'])
+  return injetar(idDaAba, [...ARQUIVOS_DA_PAGINA, ...ARQUIVOS_REGRAS_SICAF.filter(arquivo => !ARQUIVOS_DA_PAGINA.includes(arquivo)), 'sites/sicaf/relatorio.js', 'sites/sicaf/nivel1.js'])
 }
 async function nivel1QualCnpj (aba) {
   const tarefa = await lerTarefa()
@@ -223,15 +223,15 @@ function emAba (t, site, { url, dados, limiteMs }) {
       if (t.passo !== passo) return
       clearTimeout(passo.relogio)
       t.passo = null
-      if (passo.idAba != null) { t.abas.delete(passo.idAba); navegador.tabs.remove(passo.idAba).catch(() => {}) }
+      if (passo.idAba != null) { t.abas.delete(passo.idAba); fecharAba(passo.idAba) }
       trazerAbaParaFrente(t.idAbaSei)
       resolver(resultado)
     }
     passo.encerrar = encerrar
     passo.relogio = setTimeout(() => encerrar({ erro: 'Passou do tempo de espera (' + Math.round(limiteMs / 60000) + ' minutos).' }), limiteMs)
     t.passo = passo
-    navegador.tabs.create({ url, windowId: t.windowId, index: t.indiceDaAba + 1, active: true }).then(aba => {
-      if (t.passo !== passo) { navegador.tabs.remove(aba.id).catch(() => {}); return }
+    navegador.tabs.create({ url, ...aoLadoDe({ windowId: t.windowId, index: t.indiceDaAba }) }).then(aba => {
+      if (t.passo !== passo) { fecharAba(aba.id); return }
       passo.idAba = aba.id
       t.abas.add(aba.id)
       if (aba.status === 'complete') injetarDoPasso(passo)
@@ -398,7 +398,7 @@ async function descartar () {
   if (!t) return
   t.cancelado = true
   if (t.passo) t.passo.encerrar({ erro: 'Cancelado.' })
-  for (const idDaAba of [...t.abas]) navegador.tabs.remove(idDaAba).catch(() => {})
+  for (const idDaAba of [...t.abas]) fecharAba(idDaAba)
   if (t.esperaSicaf) { await cancelarBusca(); t.esperaSicaf({ demorou: true }) }
   cancelarTcu()
 }
@@ -422,6 +422,4 @@ async function porHabilitacaoNoCompras (idDaAba) {
     logHab.erro('não consegui pôr o botão no Compras, aba', idDaAba, '-', erro && erro.message)
   }
 }
-navegador.tabs.onUpdated.addListener((idDaAba, mudanca, aba) => {
-  if ((mudanca.status === 'complete' || mudanca.url) && aba.url && hab.ehPaginaDeSelecao(aba.url)) porHabilitacaoNoCompras(idDaAba)
-})
+aoAbrirPagina('habilitação', hab.ehPaginaDeSelecao, porHabilitacaoNoCompras, { comMudancaDeUrl: true })

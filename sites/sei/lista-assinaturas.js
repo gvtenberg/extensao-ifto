@@ -452,8 +452,7 @@
     return true
   }
   document.addEventListener('keydown', evento => {
-    if (!evento.altKey || evento.ctrlKey || evento.shiftKey || evento.metaKey) return
-    const acao = { ArrowRight: 'proximo', ArrowLeft: 'anterior' }[evento.key]
+    const acao = regras.acaoDaTecla(evento)
     if (acao && atalho(acao)) evento.preventDefault()
   }, true)
   window.addEventListener('message', evento => {

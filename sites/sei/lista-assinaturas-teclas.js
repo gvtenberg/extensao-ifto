@@ -13,8 +13,7 @@
     if (area === 'local' && mudancas[CHAVE]) temLista = Boolean(mudancas[CHAVE].newValue)
   })
   document.addEventListener('keydown', evento => {
-    if (!temLista || !evento.altKey || evento.ctrlKey || evento.shiftKey || evento.metaKey) return
-    const acao = { ArrowRight: 'proximo', ArrowLeft: 'anterior' }[evento.key]
+    const acao = temLista ? globalThis.ExtensaoIFTO.listaAssinaturas.acaoDaTecla(evento) : ''
     if (!acao) return
     try {
       if (window.top.location.origin !== location.origin) return

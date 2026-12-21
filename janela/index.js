@@ -28,11 +28,11 @@
     }
   }
   botaoDesativar.addEventListener('click', async () => {
-    await sei.gravarEscolhaNoSei((await sei.estadoAtualNoSei()).versao, false)
+    await sei.trocarEscolhaNoSei(false)
     mostrarSei()
   })
   botaoAtivar.addEventListener('click', async () => {
-    await sei.gravarEscolhaNoSei((await sei.estadoAtualNoSei()).versao, true)
+    await sei.trocarEscolhaNoSei(true)
     mostrarSei()
   })
   await mostrarSei()

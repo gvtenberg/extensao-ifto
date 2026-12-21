@@ -20,6 +20,14 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.57.2 (spec limpeza-codigo-repetido, etapa 7): passos do fundo, da lista de assinaturas e das configurações.
+  { padrao: /runtime\.onStartup\.addListener\(\(\) => navegador\.storage/, onde: ['fundo/base.js'], use: 'apagarAoIniciar(chave) (fundo/base.js)' },
+  { padrao: /navegador\.tabs\.remove\(/, onde: ['fundo/base.js'], use: 'fecharAba(idDaAba) (fundo/base.js)' },
+  { padrao: /windowId: \w+\.windowId, index: \w+\.index \+ 1/, onde: ['fundo/base.js'], use: 'aoLadoDe(aba) (fundo/base.js)' },
+  { padrao: /tabs\.query\(\{ url: 'https:\/\/sei\.ifto/, onde: ['fundo/base.js'], use: 'entregarAUmaAbaDoSei (fundo/base.js)' },
+  { padrao: /configuracoes\/index\.html#/, onde: ['fundo/fundo.js'], use: 'abrirConfiguracoes(grupo) (fundo/fundo.js)' },
+  { padrao: /\{ ArrowRight: 'proximo', ArrowLeft: 'anterior' \}/, onde: ['comum/lista-assinaturas.js'], use: 'listaAssinaturas.acaoDaTecla (comum/lista-assinaturas.js)' },
+  { padrao: /gravarEscolhaNoSei\(\(await/, onde: ['comum/sei.js'], use: 'sei.trocarEscolhaNoSei (comum/sei.js)' },
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 4): passos do editor do SEI que estavam copiados em 5 a 30 funções.
   { padrao: /console\.warn\(`Extensão IFTO: editor, \$\{/, onde: ['comum/ajudas.js'], use: 'ajudas.noEditor / falhaNoEditor / vigiarEditor (comum/ajudas.js)' },
   { padrao: /getAttribute\('contenteditable'\) === 'true'/, onde: ['comum/ajudas.js'], use: 'ajudas.raizEditavel (comum/ajudas.js)' },
