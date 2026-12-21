@@ -8,8 +8,7 @@
   const CLASSE = 'IFTO_Tabela_Texto_Centralizado'
 
   const semAcento = texto => ajudas.semAcento(texto).toLowerCase()
-  const { escapar, empenhoCurto } = ajudas
-  const { doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { escapar, empenhoCurto, doisDigitos: dois } = ajudas
   const entidades = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
   const texto = html => String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, '')
     .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, trecho => entidades[trecho]).replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()
@@ -58,8 +57,8 @@
   // D4: mesma empresa pelo CNPJ (quando os dois existem) ou pelo nome (igual, ou um dentro do outro).
   function mesmaEmpresa (a, b) {
     if (!a || !b) return false
-    const cnpjA = String(a.cnpj || '').replace(/\D/g, '')
-    const cnpjB = String(b.cnpj || '').replace(/\D/g, '')
+    const cnpjA = ajudas.soDigitos(a.cnpj)
+    const cnpjB = ajudas.soDigitos(b.cnpj)
     if (cnpjA.length === 14 && cnpjB.length === 14) return cnpjA === cnpjB
     const nomeA = semPontuacao(a.nome)
     const nomeB = semPontuacao(b.nome)

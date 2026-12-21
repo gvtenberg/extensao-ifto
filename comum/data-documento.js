@@ -28,7 +28,7 @@
     return doDocumento < hoje.getFullYear() * 10000 + (hoje.getMonth() + 1) * 100 + hoje.getDate()
   }
 
-  const { doisDigitos } = regrasSei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const dataCurta = data => doisDigitos(data.dia) + '/' + doisDigitos(data.mes) + '/' + data.ano
 
   // ---- v0.26.9 (spec conferir-documento, etapa 8): conferir a data de todo documento ainda não assinado ----

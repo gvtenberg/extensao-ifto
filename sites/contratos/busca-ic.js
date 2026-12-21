@@ -5,7 +5,7 @@
   if (window.top !== window || globalThis.extensaoIftoBuscaIc) return
   globalThis.extensaoIftoBuscaIc = true
   const { instrumentoCobranca: regras, pdfTexto, sicaf } = globalThis.ExtensaoIFTO
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 

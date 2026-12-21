@@ -2,17 +2,12 @@
 // CNPJ e empenho pendentes, procura na lista de contratos, Instrumento de Cobrança que já existe no site e seu PDF, conferências
 // antes do cadastro. Só mudou de lugar. Também guarda as ajudas de texto e valor que as outras partes usam.
 (function (raiz) {
-  const { semAcento, soDigitos, doisDigitos, semZeros, empenhoCurto: normalizarEmpenho } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, soDigitos, doisDigitos, semZeros, empenhoCurto: normalizarEmpenho, centavos } = ajudas
   const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // "PRESTAÇÃO DE SERVIÇOS" e "Prestação de serviços" são o mesmo tipo; aceita o começo ("Pequenos credores").
   const simples = texto => semAcento(texto).toUpperCase().replace(/\s+/g, ' ').trim()
-  // "R$ 42.705,02" → 4270502 (centavos); sem valor: null.
-  function centavos (texto) {
-    const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/.exec(String(texto || ''))
-    return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
-  }
-
   // Acesso opcional, pedido só a quem liga a função nas configurações.
   // v0.40.0 (etapa 2): também contratos.comprasnet.gov.br, onde fica a entrada (login) do site.
   const ORIGENS_CONTRATOS = Object.freeze(['*://contratos.sistema.gov.br/*', '*://contratos.comprasnet.gov.br/*'])
@@ -331,7 +326,7 @@
     if (!contrato.cnpj) return [{ nivel: 'amarelo', texto: `O ${nome} foi salvo sem o CNPJ: confira se é da empresa da nota. Para guardar o CNPJ, abra a tela de cadastro do contrato no site e salve de novo.` }]
     if (!cnpj) return [{ nivel: 'amarelo', texto: `Não encontrei o CNPJ da nota para conferir com o do ${nome} (${contrato.cnpj}).` }]
     if (soDigitos(cnpj) === soDigitos(contrato.cnpj)) return []
-    const formatar = valor => soDigitos(valor).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+    const formatar = ajudas.formatarCnpj
     return [{ nivel: 'vermelho', duplo: true, texto: `CNPJ da nota diferente do contrato: nota ${formatar(cnpj)}, ${nome} ${formatar(contrato.cnpj)}. O pagamento ficaria registrado no contrato de outra empresa.` }]
   }
   // v0.41.1 (usuário, 02/12/2026): o site Contratos só acha empenho pela forma longa (2026NE000025), não pela curta (2026NE25).
@@ -339,7 +334,9 @@
   const empenhoCombina = (textoDaOpcao, empenho) => Boolean(empenho) && normalizarEmpenho(textoDaOpcao) === normalizarEmpenho(empenho)
   const UG_CAMPUS = '158336'
 
-  const api = { cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
+  // v0.57.2: o Instrumento de Cobrança vindo do fundo (arquivo em texto) como o resto do código usa (bytes). Antes, escrito em instrumento-cobranca.js e sicaf-ic.js.
+  const icComBytes = ic => ({ bytes: ajudas.deBase64(ic.arquivo), nomeDoArquivo: ic.nomeDoArquivo, numero: ic.numero, situacao: ic.situacao, valor: ic.valor })
+  const api = { icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icContratos: api })
 })(globalThis)

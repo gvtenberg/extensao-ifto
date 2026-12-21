@@ -9,7 +9,7 @@
   const { sicaf, simplesNacional: simples, pdfTexto } = globalThis.ExtensaoIFTO
   // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
   const { pedirOuErro: enviar } = globalThis.ExtensaoIFTO.recadoFundo
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })
 

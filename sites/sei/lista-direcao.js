@@ -10,9 +10,8 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('lista da direção') // v0.49.0 (spec mensagens-console, etapa 3): processos e documentos, sem nomes de pessoas
   const CHAVE = 'listaDirecao'
   const ENVIADAS = 'listaDirecaoEnviadas'
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!campoUnidade || !barra) return
-  const unidade = campoUnidade.textContent.trim()
+  const unidade = globalThis.ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!unidade || !barra) return
   const campoUsuario = document.getElementById('lnkUsuarioSistema')
   const matricula = regras.matriculaDoUsuario(campoUsuario && campoUsuario.title)
 

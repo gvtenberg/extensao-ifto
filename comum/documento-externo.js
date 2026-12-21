@@ -3,7 +3,9 @@
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // v0.27.0: "Nome na Árvore" de até 50 letras (mesma regra do SICAF).
-  const { nomeNaArvore, doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const seiDaPagina = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { nomeNaArvore } = seiDaPagina
+  const { doisDigitos: dois } = ajudas
   // v0.57.2: "acao" do endereço do SEI ('' se o endereço não for válido). Antes, uma cópia em cada função abaixo.
   function acaoDe (endereco) {
     try { return new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') || '' } catch (erro) { return '' }
@@ -55,7 +57,7 @@
     return (mb < 0.1 ? '0,1' : mb.toFixed(1).replace('.', ',')) + ' MB'
   }
 
-  const ehPdf = nome => /\.pdf$/i.test(String(nome || ''))
+  const terminaEmPdf = nome => /\.pdf$/i.test(String(nome || ''))
 
   // Avisos sobre o arquivo: [{ nivel: 'erro' | 'dica', partes: [texto | { texto, endereco }] }].
   // "erro" = acima do limite: o SEI recusa, então a extensão não envia (D10, D11, D13: as duas dicas sempre).
@@ -65,10 +67,10 @@
     if (tamanho > LIMITE_SEI) {
       const partes = [`O arquivo "${nome}" tem ${quanto} e o SEI só aceita até 10 MB. `]
       // P4: o ilovepdf falha em PDF com imagens ou texto que ele não comprime; o pdf24.org resolveu todos.
-      if (ehPdf(nome)) partes.push('Diminua o PDF antes de anexar: ', PDF24, ' (diminui mais, até PDF com imagens) ou ', ILOVEPDF, ' (mais rápido).')
+      if (terminaEmPdf(nome)) partes.push('Diminua o PDF antes de anexar: ', PDF24, ' (diminui mais, até PDF com imagens) ou ', ILOVEPDF, ' (mais rápido).')
       else partes.push('Compacte o arquivo (.zip) ou salve a planilha ou a imagem como PDF e diminua o PDF no ', PDF24, '.')
       avisos.push({ nivel: 'erro', partes })
-    } else if (ehPdf(nome) && tamanho > DICA_PDF_ACIMA) {
+    } else if (terminaEmPdf(nome) && tamanho > DICA_PDF_ACIMA) {
       avisos.push({ nivel: 'dica', partes: [`Dica: o PDF "${nome}" tem ${quanto}. Para ocupar menos espaço no SEI, é possível diminuí-lo no `, PDF24, ' ou no ', ILOVEPDF, ' antes de anexar.'] })
     }
     return avisos
@@ -159,7 +161,7 @@
     const tipoDaSigla = sigla && achar(sigla.tipo)
     if (tipoDaSigla) {
       const cnpj = sigla.cnpj && (bruto.match(/\d{14}/) || [])[0]
-      const resto = cnpj ? cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+      const resto = cnpj ? ajudas.formatarCnpj(cnpj)
         : sigla.manterNome ? semExtensao : limpar(bruto.slice(sigla.fim)).replace(/^[\s\-–—.,;:]+/, '')
       return { tipo: tipoDaSigla, origem: 'nome', nomeArvore: nomeNaArvore(resto) }
     }
@@ -262,8 +264,7 @@
     try { id = new URL(enderecoDaPagina).searchParams.get('id_documento') } catch (erro) { return null }
     const doc = id && (documentos || []).find(item => item.id === id)
     if (!doc || !doc.semConteudo || doc.temArquivo || !doc.linkAlterar) return null
-    const sei = (/\((\d+)\)\s*$/.exec(doc.rotulo || '') || [])[1] || ''
-    return { id, sei, rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
+    return { id, sei: seiDaPagina.numeroSeiDoRotulo(doc.rotulo), rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
   }
 
   const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, ehEnvioDeEmail, dataDeHoje, oQuePreencher, textoParaComparar, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }

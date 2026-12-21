@@ -118,7 +118,7 @@
     return geradora === atual
   }
 
-  const numeroSeiDoDoc = doc => (/\((\d+)\)\s*$/.exec((doc && doc.rotulo) || '') || [])[1] || ''
+  const numeroSeiDoDoc = doc => sei.numeroSeiDoRotulo(doc && doc.rotulo)
 
   // D7 a D11: decisão para uma OB. vazios: [{ doc, daUnidade }] na ordem da árvore (daUnidade de criadoPorEstaUnidade;
   // null = não deu para conferir: não é usado, para nunca pôr o PDF num documento de outra unidade).

@@ -293,9 +293,7 @@
   function arquivoDoPacote (arquivo) {
     const entrada = campo('arquivo_do_instrumento_de_cobranca')
     if (!entrada || !arquivo) return false
-    const texto = atob(arquivo.base64)
-    const bytes = new Uint8Array(texto.length)
-    for (let posicao = 0; posicao < texto.length; posicao++) bytes[posicao] = texto.charCodeAt(posicao)
+    const bytes = globalThis.ExtensaoIFTO.ajudas.deBase64(arquivo.base64)
     const lista = new DataTransfer()
     lista.items.add(new File([bytes], arquivo.nome, { type: 'application/pdf' }))
     entrada.files = lista.files

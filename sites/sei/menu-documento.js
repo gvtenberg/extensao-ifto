@@ -131,7 +131,7 @@
   }
 
   // v0.55.2: árvore com as pastas de antes abertas; se o SEI não abrir, a mesma árvore (usado por Sicaf, Folha e empenhos).
-  const arvoreCompletaOuMesma = lida => arvoreCompleta(lida).catch(() => lida)
+  const arvoreCompletaOuMesma = lida => arvoreCompleta(lida).catch(erro => { log.erro('não consegui abrir as pastas fechadas:', erro && erro.message); return lida })
 
   ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta, arvoreCompletaOuMesma }
 })()

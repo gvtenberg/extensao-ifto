@@ -107,7 +107,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
       aberta.fechar()
       for (const nota of todas) {
         const achado = resultados[nota.id] || { erro: 'O Contratos.gov.br não respondeu.' }
-        if (achado.arquivo) nota.ic = { bytes: regras.deBase64(achado.arquivo), nomeDoArquivo: achado.nomeDoArquivo, numero: achado.numero, situacao: achado.situacao, valor: achado.valor }
+        if (achado.arquivo) nota.ic = globalThis.ExtensaoIFTO.icContratos.icComBytes(achado)
         else if (achado.nenhum) nota.icNenhum = true
         if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
         else nota.icErro = achado.erro || 'O Contratos.gov.br não respondeu.'
@@ -288,7 +288,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
     // v0.45.0 (F15): notas de material à espera do contrato do tipo Empenho escolhido no site (chave: processo + empenho).
     const esperandoEmpenho = new Map()
-    const chaveDoEmpenho = (processo, empenho) => String(processo || '').replace(/\D/g, '') + '|' + regrasIc.normalizarEmpenho(empenho)
+    const chaveDoEmpenho = (processo, empenho) => globalThis.ExtensaoIFTO.ajudas.soDigitos(processo) + '|' + regrasIc.normalizarEmpenho(empenho)
     function avisoSemContrato (nota) {
       const { processo, cnpj, empresa, conferencia = {}, pedirEmpenho } = nota.icSemContrato
       let { empenho } = nota.icSemContrato

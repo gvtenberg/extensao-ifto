@@ -387,8 +387,7 @@
           arquivo: { bytes: await linha.arquivo.arrayBuffer(), nome: linha.nome, tipo: linha.arquivo.type || 'application/octet-stream' }
         })))
       } catch (erro) {
-        j.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler os arquivos do computador. Arraste de novo.' })])
-        j.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: k => k.fechar() }])
+        j.mostrarAviso('Não consegui ler os arquivos do computador. Arraste de novo.')
         return
       }
       seiPedidos.incluirNaJanela(itens, j, item => item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : ''))

@@ -10,8 +10,8 @@
   if (!regras.ehEdital(document.title)) return
 
   const opcoes = await configuracoes.lerConfiguracoes()
-  const { criarCaixa, pedirAoFundo: pedir, criar, corrigirComDesfazer, unidadeAberta } = globalThis.ExtensaoIFTO.caixaEditor
-  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'minutaEdital', await unidadeAberta())) return
+  const { criarCaixa, pedirAoFundo: pedir, criar, corrigirComDesfazer } = globalThis.ExtensaoIFTO.caixaEditor
+  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'minutaEdital', await globalThis.ExtensaoIFTO.sei.unidadeAberta())) return
 
   const log = globalThis.ExtensaoIFTO.registro.criar('marca MINUTA do edital') // v0.49.0 (spec mensagens-console, etapa 4)
   const verificado = await pedir('minutaVerificar')

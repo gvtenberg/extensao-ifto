@@ -21,41 +21,18 @@
   }
   function mostrar (cnpj, retangulo, documentos) {
     esconder()
-    hospedeiro = document.createElement('div')
-    hospedeiro.dataset.extensaoIfto = 'cnpj-selecionado'
-    const raiz = hospedeiro.attachShadow({ mode: 'open' })
-    const estilo = document.createElement('style')
-    estilo.textContent = `
-      :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
-      .botoes { position: fixed; z-index: 2147483000; display: flex; gap: 6px; }
-      button { display: flex; align-items: center; gap: 6px; padding: 4px 8px;
-        border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo); color: var(--marca); font: 13px/1.4 system-ui, sans-serif;
-        cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
-      button:hover { filter: brightness(.95); }
-      button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
-      /* v0.43.0: cores da lista única (comum/quadro.js) */
-      .marca { background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
-    `
     // v0.40.0 (spec documentos-do-cnpj, D1): um botão só. Um documento ligado nas configurações = vai direto
     // ("Incluir SICAF"); mais de um = "Incluir documentos", que abre a janela com as caixas.
     const texto = regras.textoDoBotaoCnpj(documentos)
-    const { criarElemento } = ExtensaoIFTO.ajudas
-    const caixa = criarElemento('div', { className: 'botoes' })
-    const marca = criarElemento('span', { className: 'marca', textContent: 'IFTO' })
-    const botao = criarElemento('button', { type: 'button', title: (documentos.length === 1 ? texto : 'Escolher os documentos a incluir') + ' do CNPJ ' + regras.formatarCnpj(cnpj) }, [marca, ' ' + texto])
-    // mousedown não pode apagar a seleção antes do clique.
-    botao.addEventListener('mousedown', evento => evento.preventDefault())
-    botao.addEventListener('click', () => {
-      esconder()
-      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() }) // v0.44.0: comum/recado-fundo.js
+    hospedeiro = ExtensaoIFTO.quadro.botaoNaSelecao({
+      texto,
+      titulo: (documentos.length === 1 ? texto : 'Escolher os documentos a incluir') + ' do CNPJ ' + regras.formatarCnpj(cnpj),
+      retangulo,
+      aoClicar: () => {
+        esconder()
+        globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCnpj', cnpj, origem: 'selecao', ...ondeFoiSelecionado() }) // v0.44.0: comum/recado-fundo.js
+      }
     })
-    caixa.append(botao)
-    const topo = Math.min(retangulo.bottom + 6, window.innerHeight - 34)
-    const esquerda = Math.min(Math.max(retangulo.left, 4), window.innerWidth - 200)
-    Object.assign(caixa.style, { top: Math.max(topo, 4) + 'px', left: Math.max(esquerda, 4) + 'px' })
-    raiz.append(estilo, caixa)
-    document.documentElement.append(hospedeiro)
-    ExtensaoIFTO.quadro.evitarSobreposicao(caixa)
   }
 
   // v0.40.0 (spec documentos-do-cnpj, D8, D12, D13): o documento onde o CNPJ foi selecionado (ateste ou nota),
@@ -66,19 +43,9 @@
     return { endereco: location.href, textoDoDocumento: texto }
   }
 
-  // v0.16.0: unidade aberta no SEI (quadro principal, mesmo site). "Automática" = botão só na CGOC.
-  function unidadeDaPagina () {
-    try {
-      const campo = window.top.document.getElementById('lnkInfraUnidade')
-      return campo ? campo.textContent.trim() : ''
-    } catch (erro) {
-      return ''
-    }
-  }
-
   function conferir () {
     // v0.40.0 (D2, D3): as configurações decidem, em qualquer unidade; nada marcado = nenhum botão.
-    const documentos = regras.documentosDoCnpj(opcoes, unidadeDaPagina())
+    const documentos = regras.documentosDoCnpj(opcoes, ExtensaoIFTO.sei.unidadeDaPagina(window.top))
     if (!documentos.length) { esconder(); return }
     const selecao = window.getSelection()
     const texto = selecao && selecao.rangeCount ? selecao.toString() : ''

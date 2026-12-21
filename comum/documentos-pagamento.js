@@ -82,7 +82,7 @@
   const numeroObrigatorio = html => /<label[^>]*id="lblNumero"[^>]*class="[^"]*infraLabelObrigatorio/i.test(html || '') ||
     /<label[^>]*class="[^"]*infraLabelObrigatorio[^"]*"[^>]*id="lblNumero"/i.test(html || '')
 
-  const api = { TIPOS, lerArvore, documentosEmBranco, opcaoPeloNome, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
+  const api = { TIPOS, lerArvore, documentosEmBranco, opcaoPeloNome, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentosPagamento: api })
 })(globalThis)

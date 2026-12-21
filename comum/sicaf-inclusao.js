@@ -1,11 +1,11 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: caixas escolhidas, SICAF no Compras.gov.br, inclusão dos documentos no SEI, envio (upload) e andamento da busca. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { soDigitos } = ajudas
-  const { nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { soDigitos, doisDigitos: dois, escapar, paraBase64, deBase64 } = ajudas // v0.57.2: paraBase64 e deBase64 ficam em comum/ajudas.js (re-exportados abaixo)
+  const { nomeNaArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const { normalizar, textoEmLinhas } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { palavras, nomesParecidos, nomeNoTexto } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
-  const { tipoNaArvore, numeroSei, trechoPendente, raizDoCnpj, SEM_NOME } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
+  const { tipoNaArvore, numeroSei, ultimaFolha, trechoPendente, raizDoCnpj, SEM_NOME } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
 
   // Caixas guardadas por processo: [{ processo, sicaf, simples, tcu, anexo }]. escolhas null = esquece o processo.
   const mesmoProcessoSei = (a, b) => soDigitos(a).length === 17 && soDigitos(a) === soDigitos(b)
@@ -100,20 +100,6 @@
     return { cnpj: cnpj ? soDigitos(cnpj) : null, razaoSocial: razao ? razao.trim() : '' }
   }
 
-  // Arquivo entre a página do SICAF, a extensão e o SEI: em texto (base64).
-  function paraBase64 (bytes) {
-    const lista = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
-    let binario = ''
-    for (let i = 0; i < lista.length; i += 0x8000) binario += String.fromCharCode.apply(null, lista.subarray(i, i + 0x8000))
-    return btoa(binario)
-  }
-  function deBase64 (texto) {
-    const binario = atob(texto || '')
-    const lista = new Uint8Array(binario.length)
-    for (let i = 0; i < binario.length; i++) lista[i] = binario.charCodeAt(i)
-    return lista
-  }
-
   // ---------- Inclusão no SEI (etapa 5) ----------
   // Decisão D3: "Sicaf <razão social do SICAF>" (sem o ponto final de "LTDA.").
   const nomeDoSicaf = nome => nomeNaArvore(String(nome || '').replace(/\.\s*$/, ''))
@@ -178,8 +164,7 @@
 
   function semPdfNomeados (documentos) {
     const lista = documentos || []
-    let ultimaFolha = -1
-    lista.forEach((doc, posicao) => { if (tipoNaArvore(doc.rotulo) === 'folha') ultimaFolha = posicao })
+    const aUltimaFolha = ultimaFolha(lista)
     const achados = []
     lista.forEach((doc, posicao) => {
       const tipo = tipoNaArvore(doc.rotulo)
@@ -187,7 +172,7 @@
       const outro = tipo === 'sicaf' ? lista[posicao + 1] : lista[posicao - 1]
       const vizinho = outro && outro.temArquivo && tipoNaArvore(outro.rotulo) === (tipo === 'sicaf' ? 'consulta' : 'sicaf') ? outro : null
       const nome = nomeDoDocumento(doc.rotulo)
-      achados.push({ tipo, doc, vizinho, nome, antesDaFolha: posicao < ultimaFolha, outraUnidade: !doc.linkAlterar })
+      achados.push({ tipo, doc, vizinho, nome, antesDaFolha: posicao < aUltimaFolha, outraUnidade: !doc.linkAlterar })
     })
     return achados
   }

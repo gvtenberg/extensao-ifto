@@ -5,7 +5,7 @@
   if (globalThis.extensaoIftoPortalRodando) return
   globalThis.extensaoIftoPortalRodando = true
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sei: { esperar } } = ExtensaoIFTO
+  const { ajudas: { esperar } } = ExtensaoIFTO
   const log = ExtensaoIFTO.registro.criar('habilitação, Portal da Transparência')
   const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
   if (!pedido || pedido.fim) return

@@ -11,7 +11,7 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('documento externo') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
-  const { documentoExterno: regras, configuracoes } = globalThis.ExtensaoIFTO
+  const { documentoExterno: regras, configuracoes, ajudas } = globalThis.ExtensaoIFTO
   // v0.33.0: o processo novo recebe o mesmo cuidado do documento interno novo (só o nível Público).
   const interno = regras.ehDocumentoInternoNovo(location.href) || regras.ehProcessoNovo(location.href) || regras.ehEnvioDeEmail(location.href)
   if (!interno && !regras.ehDocumentoExternoNovo(location.href)) return
@@ -92,14 +92,11 @@
   // A lista "Hipótese Legal" chega do SEI depois de marcar Restrito: espera até 10 segundos.
   function escolherHipoteseLegal () {
     if (!opcoes.externoHipoteseLegal) return
-    const inicio = Date.now()
-    const vez = setInterval(() => {
-      if (escolherNaLista('selHipoteseLegal', opcoes.externoHipoteseLegal, false)) return clearInterval(vez)
-      if (Date.now() - inicio < 10000) return
-      clearInterval(vez)
+    ajudas.esperarAte(() => escolherNaLista('selHipoteseLegal', opcoes.externoHipoteseLegal, false), { limite: 10000, passo: 400 }).then(achou => {
+      if (achou) return
       log.erro('a hipótese legal escolhida nas configurações não está na lista do SEI.')
       mostrarAviso(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
-    }, 400)
+    })
   }
 
   // Escolha do arquivo ("Anexar Arquivo..."): roda antes do envio do próprio SEI (onchange do campo).

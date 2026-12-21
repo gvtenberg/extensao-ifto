@@ -2,7 +2,7 @@
 // itens repetidos, texto para o WhatsApp, quem assina hoje e a tela "Atribuir Processo" do SEI. Testadas no Node.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento, moverNaLista } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, moverNaLista, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const listaAssinaturas = noNode ? require('./lista-assinaturas.js') : raiz.ExtensaoIFTO.listaAssinaturas
@@ -104,8 +104,7 @@
 
   // ---------- Quem assina ----------
   function diaDe (data) {
-    const dois = sei.doisDigitos // v0.43.2 (refactor): ajuda comum (comum/sei.js)
-    return `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(data.getDate())}`
+    return `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}-${doisDigitos(data.getDate())}`
   }
   const dataEmTexto = dia => String(dia || '').split('-').reverse().join('/')
   // D12: substituto com data final (que conta); sem data inicial, já vale. Fora do período, o diretor.

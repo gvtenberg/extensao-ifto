@@ -14,10 +14,9 @@
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela, instrumentoCobranca: regrasIc, ajudas } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
   const quadroArvore = document.getElementById('ifrArvore')
-  if (!barra || !campoUnidade) return
-  const unidade = campoUnidade.textContent.trim()
+  if (!barra || !unidade) return
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
 
@@ -106,7 +105,7 @@
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 5): leitura da seleção e janela do CNPJ em sicaf-cnpj.js. A leitura do
   // processo (lerAteste, textoDoDocumento, comPastasAnteriores) é criada mais abaixo: vai embrulhada.
-  partes.cnpj = ExtensaoIFTO.sicafCnpj.criar({ regras, janela, unidade, criar, opcoes: () => opcoes, partes, oQueDos, lerAteste: doc => lerAteste(doc), textoDoDocumento: doc => textoDoDocumento(doc), comPastasAnteriores: lida => comPastasAnteriores(lida), arvoreDoTrecho, jaNoProcesso })
+  partes.cnpj = ExtensaoIFTO.sicafCnpj.criar({ regras, janela, unidade, criar, opcoes: () => opcoes, partes, oQueDos, lerAteste: doc => atesteDoDocumento(doc), textoDoDocumento: doc => textoDoDocumento(doc), comPastasAnteriores: lida => comPastasAnteriores(lida), arvoreDoTrecho, jaNoProcesso })
 
   // v0.49.0 (spec ateste-nao-confiavel, etapa 2): a nota de empenho (PDF) da nota fiscal, achada pelo nome na árvore.
   partes.empenhoRegras = ExtensaoIFTO.notaEmpenho // regras puras (comum/nota-empenho.js), lidas pelas outras partes
@@ -151,24 +150,10 @@
     }
     return lidos.get(chave)
   }
-  const lerAteste = doc => lerUmaVez('ateste' + doc.id, () => seiPedidos.pedirAoSei(doc.link).then(pagina => regras.lerAteste(ajudas.textoDoHtml(pagina.html, { linhas: true })))).catch(() => [])
+  const atesteDoDocumento = doc => lerUmaVez('ateste' + doc.id, () => seiPedidos.lerAtesteDoSei(doc)).catch(() => [])
   // Texto do PDF (nota, Sicaf, Consulta); null quando não abriu.
   // v0.41.0: a leitura guarda também os pedaços com a posição (para as faturas do Instrumento de Cobrança).
-  // v0.41.0 (correção, 02/12/2026): documento de pasta antiga pode estar na árvore sem o endereço do arquivo (nota 9583
-  // do 23236.001586/2022-85, pasta 49): abre só a pasta dele no SEI (como o clique na pasta) e pega o endereço lá.
-  async function comEndereco (doc) {
-    if (doc.link) return doc
-    const lida = seiPedidos.arvoreAberta()
-    const pasta = Number(String(doc.pasta || '').replace('PASTA', '')) || null
-    log.erro('documento sem o endereço do arquivo na árvore; abrindo a pasta dele.', { documento: doc.rotulo, pasta: doc.pasta || 'nenhuma' })
-    if (!lida) return doc
-    const aberta = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida, pasta)
-    const achado = aberta.documentos.find(outro => outro.id === doc.id && outro.link)
-    if (achado) doc.link = achado.link
-    return doc
-  }
-  // v0.54.0 (spec nota-imagem): PDF sem texto guarda os bytes, para a nota em imagem ter a chave lida (leituraDaNota).
-  const leituraDoDocumento = doc => lerUmaVez('leitura' + doc.id, () => comEndereco(doc).then(comLink => seiPedidos.baixarPdf(comLink.link)).then(bytes => pdfTexto.lerPdf(bytes).then(leitura => leitura.texto.trim() ? leitura : { ...leitura, bytes })))
+  const leituraDoDocumento = doc => lerUmaVez('leitura' + doc.id, () => seiPedidos.leituraDoDocumento(doc))
   const leituraDaNota = doc => lerUmaVez('leituraNota' + doc.id, () => leituraDoDocumento(doc).then(leitura => ExtensaoIFTO.notaImagem.completar(leitura, doc, { ocr: ExtensaoIFTO.sei.funcaoLigada(opcoes, 'lerNotaImagem', unidade) })))
   const textoDoDocumento = doc => leituraDoDocumento(doc).then(leitura => leitura.texto)
   // CNPJs dentro do PDF do Sicaf ou da Consulta; null quando não abriu (aviso na janela).
@@ -207,7 +192,7 @@
     const peloNome = new Set()
     if (naoLidos.length) {
       const atestes = {}
-      for (const doc of inicial.atestes) atestes[doc.id] = await lerAteste(doc)
+      for (const doc of inicial.atestes) atestes[doc.id] = await atesteDoDocumento(doc)
       const cnpjsDasNotas = {}
       const textosDasNotas = {}
       for (const nota of inicial.notas) {
@@ -248,7 +233,7 @@
     const { inicial, cnpjsDosSicafs, cnpjsDasConsultas, cnpjsComSicaf, raizesComConsulta, naoLidos, nomeados } = existentes
     if (!inicial.notas.length) return { lida, situacao: inicial, cnpjsComSicaf, raizesComConsulta, naoLidos, nomeados }
     const atestes = {}
-    for (const doc of inicial.atestes) atestes[doc.id] = await lerAteste(doc)
+    for (const doc of inicial.atestes) atestes[doc.id] = await atesteDoDocumento(doc)
     // v0.18.2: CNPJ do emitente lido na própria nota (o mesmo que a busca usa).
     const cnpjsDasNotas = {}
     for (const nota of inicial.notas) cnpjsDasNotas[nota.id] = await textoDoDocumento(nota).then(regras.cnpjsDaNota, () => [])
@@ -296,7 +281,7 @@
   quadroArvore.addEventListener('load', atualizarDepois)
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 1): notas sem SICAF e preparo do Instrumento de Cobrança em sicaf-notas.js.
-  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, notaEmpenho: ExtensaoIFTO.notaEmpenho, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, funcaoLigada: nome => ExtensaoIFTO.sei.funcaoLigada(opcoes, nome, unidade), comEndereco, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
+  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, notaEmpenho: ExtensaoIFTO.notaEmpenho, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, funcaoLigada: nome => ExtensaoIFTO.sei.funcaoLigada(opcoes, nome, unidade), leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
 
   configuracoes.quandoMudarem(novas => { opcoes = novas; atualizarDepois() })
 

@@ -48,8 +48,7 @@
           const corpo = new URLSearchParams(new FormData(formulario, botao)).toString()
           const resposta = await pedirComoAPagina(formulario.action, corpo)
           const bytes = new Uint8Array(await resposta.arrayBuffer())
-          const ehPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 // "%PDF"
-          if (!resposta.ok || !ehPdf) throw new Error('O SICAF não devolveu o PDF.')
+          if (!resposta.ok || !ExtensaoIFTO.ajudas.ehPdf(bytes)) throw new Error('O SICAF não devolveu o PDF.')
           resolver(bytes)
         } catch (erro) {
           recusar(erro)
@@ -61,5 +60,36 @@
     })
   }
 
-  ExtensaoIFTO.sicafRelatorio = { falhasDoSistema, textoDosErros, pedirComoAPagina, pegarPdf }
+  // v0.57.2: pegarPdf com novas tentativas quando o SICAF diz "falha do sistema" (falha.deNovo): espera "espera" ms antes de cada
+  // uma. acharElemento() devolve o link ou botão de cada vez (a página pode ter se refeito). parou() vira verdadeiro quando
+  // a página está saindo: devolve null. Antes, o mesmo laço em consulta.js (duas vezes).
+  async function pegarPdfComNovasTentativas (acharElemento, { tentativas = 3, espera = 1000, parou = () => false } = {}) {
+    for (let vez = 0; vez < tentativas; vez++) {
+      await ExtensaoIFTO.ajudas.esperar(espera)
+      if (parou()) return null
+      try { return await pegarPdf(acharElemento()) } catch (falha) { if (!falha.deNovo || vez === tentativas - 1) throw falha }
+    }
+    return null
+  }
+
+  // v0.57.2: escreve o CNPJ no campo da pesquisa do SICAF como a pessoa faria e clica em Pesquisar. O campo tem máscara
+  // do próprio SICAF, que ao receber o foco reescreve o campo um pouco depois e podia apagar o número (T271): espera,
+  // escreve e confere; só pesquisa com o número certo. aoPesquisar() avisa o fundo antes do clique.
+  async function pesquisarCnpj ({ campo, botao, cnpj, mensagemSeRecusar, aoPesquisar }) {
+    const { esperar, soDigitos } = ExtensaoIFTO.ajudas
+    const { formatarCnpj } = ExtensaoIFTO.sicaf
+    campo.focus()
+    await esperar(400)
+    for (const valor of [formatarCnpj(cnpj), cnpj]) {
+      campo.value = valor
+      for (const tipo of ['input', 'keyup', 'change']) campo.dispatchEvent(new Event(tipo, { bubbles: true }))
+      await esperar(400)
+      if (soDigitos(campo.value) === cnpj) break
+    }
+    if (soDigitos(campo.value) !== cnpj) throw new Error(mensagemSeRecusar)
+    await aoPesquisar()
+    botao.click()
+  }
+
+  ExtensaoIFTO.sicafRelatorio = { falhasDoSistema, textoDosErros, pedirComoAPagina, pegarPdf, pegarPdfComNovasTentativas, pesquisarCnpj }
 })()

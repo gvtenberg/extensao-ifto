@@ -105,8 +105,8 @@
 
   // D5: NUP da peça × número do processo aberto no SEI (só os dígitos contam).
   function compararNup (nupDaPeca, numeroDoSei) {
-    const a = String(nupDaPeca || '').replace(/\D/g, '')
-    const b = String(numeroDoSei || '').replace(/\D/g, '')
+    const a = ajudas().soDigitos(nupDaPeca)
+    const b = ajudas().soDigitos(numeroDoSei)
     if (!a || !b) return 'sem'
     return a === b ? 'igual' : 'diferente'
   }

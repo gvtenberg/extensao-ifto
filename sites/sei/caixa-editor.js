@@ -354,7 +354,6 @@
   const pedirAoFundo = (tipo, extras = {}) => raiz.ExtensaoIFTO.recadoFundo.pedir({ ...extras, tipo }, TEXTOS_DO_EDITOR)
 
   // v0.35.2: a leitura da unidade fica em comum/sei.js.
-  const unidadeAberta = () => raiz.ExtensaoIFTO.sei.unidadeAberta()
 
   // v0.31.1: as ajudas que se ligam ao editor (tabelas, números longos, ★) entram nesta lista. Quando o editor é
   // montado de novo (restaurar ou colar uma versão salva), todas se ligam de novo, sem uma lista à parte para cada ajuda.
@@ -377,5 +376,5 @@
   // v0.43.2 (refactor): "1 trecho" ou "2 trechos", usado pela numeração das caixas e pela formatação da AGU.
   const plural = (n, um, varios) => n === 1 ? um : varios
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { falha, plural, TEXTO_SALVAR, TEXTO_DESFAZER, ouvirEditor, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { falha, plural, TEXTO_SALVAR, TEXTO_DESFAZER, ouvirEditor, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, quandoRemontar, editorRemontado } })
 })(globalThis)

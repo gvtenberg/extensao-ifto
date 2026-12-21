@@ -8,7 +8,7 @@ test('tipos na ordem: Sicaf, Consulta, Anexo', () => {
 })
 
 // v0.8.0: leitura da árvore do processo (formato do SEI 5.0.4, quadro ifrArvore).
-const { lerArvore, documentosEmBranco, opcaoPeloNome, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio } = require('../comum/documentos-pagamento.js')
+const { lerArvore, documentosEmBranco, opcaoPeloNome, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio } = require('../comum/documentos-pagamento.js')
 const arvore = [
   'Nos[0] = new infraArvoreNo("PROCESSO","3479546",null,"controlador.php?acao=arvore_visualizar","ifrVisualizacao","23236.012523/2026-88","Gestão","svg/processo.svg?25",null,null,true,true,null,null,null,null);',
   'Nos[1] = new infraArvoreNo("PASTA","PASTA2","3479546","javascript:abrirFecharPasta(\'PASTA2\')",null,"II","II",null,null,null,true,true,null,null,null);',
@@ -54,7 +54,6 @@ test('acharOpcao pelo nome exato do tipo', () => {
 
 // v0.9.0: texto curto (decisão D9).
 test('texto da confirmação, curto, com e sem avisos', () => {
-  assert.equal(listaEmTexto(['Sicaf', 'Consulta', 'Anexo']), 'Sicaf, Consulta e Anexo')
   assert.equal(textoDaConfirmacao({}), 'Incluir Sicaf, Consulta e Anexo neste processo?')
   const emBranco = [{ rotulo: 'Anexo (3)' }, { rotulo: 'Sicaf (1)' }, { rotulo: 'Sicaf (2)' }]
   assert.equal(textoDaConfirmacao({ jaIncluidosHoje: true, emBranco }), 'Este processo já tem Sicaf e Anexo sem arquivo. Incluir mais três?')

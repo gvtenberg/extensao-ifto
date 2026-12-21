@@ -65,6 +65,11 @@ const SO_AQUI = [
   { padrao: /consultasaldocontabilempenho/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.enderecoDoSaldo e lerSaldo (comum/saldo-empenho.js)' },
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 1): passos que estavam escritos em vários arquivos.
   { padrao: /execCommand\('copy'\)|clipboard\.writeText\(/, onde: ['comum/ajudas.js'], use: 'ajudas.copiarTexto (comum/ajudas.js)' },
+  // v0.57.2 (etapa 5): unidade do SEI, texto da resposta, PDF no pdf.js, só os números.
+  { padrao: /getElementById\('lnkInfraUnidade'\)/, onde: ['comum/sei.js', 'sites/sei/barra-extensao.js', 'sites/sei/todas-as-paginas.js'], use: 'sei.unidadeDaPagina (comum/sei.js)' },
+  { padrao: /charset=\(\[\^;\]\+\)/, onde: ['comum/sei.js'], use: 'sei.htmlDaResposta (comum/sei.js)' },
+  { padrao: /getDocument\(\{ data:/, onde: ['sites/sei/pdf-texto.js'], use: 'pdfTexto.comPdf (sites/sei/pdf-texto.js)' },
+  { padrao: /replace\(\/\\D\/g, ''\)/, onde: ['comum/ajudas.js'], use: 'ajudas.soDigitos (comum/ajudas.js)' },
   // comum/registro.js carrega antes de comum/ajudas.js e não depende de nada.
   { padrao: /= Promise\.resolve\(\)\s*$/m, onde: ['comum/ajudas.js', 'comum/registro.js', 'sites/sei/espacamento-documento.js' /* guarda a promessa do espaçamento, não é fila */], use: 'ajudas.emFila (comum/ajudas.js)' },
   // sei-pedidos.js: quadros já visitados numa busca, não uma lista filtrada.

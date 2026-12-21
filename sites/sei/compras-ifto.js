@@ -8,10 +8,9 @@
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { comprasIfto: regras, configuracoes, barra, seiPedidos, janela } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
   const quadroArvore = document.getElementById('ifrArvore')
-  if (!barra || !campoUnidade || !quadroArvore) return
-  const unidade = campoUnidade.textContent.trim()
+  if (!barra || !unidade || !quadroArvore) return
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   const ID = 'compras-ifto'
@@ -263,8 +262,7 @@
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
     } catch (erro) {
       if (andamento.cancelada) return
-      andamento.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'O documento não foi criado: ' + erro.message }), criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
-      andamento.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+      andamento.mostrarAviso('O documento não foi criado: ' + erro.message, 'vermelho', [criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')

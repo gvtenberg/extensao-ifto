@@ -6,10 +6,9 @@
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { configuracoes, barra, seiPedidos, janela, habilitacaoJanela, sei } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!barra || !campoUnidade || !habilitacaoJanela) return
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!barra || !unidade || !habilitacaoJanela) return
   const log = ExtensaoIFTO.registro.criar('habilitação no SEI')
-  const unidade = campoUnidade.textContent.trim()
   let opcoes = await configuracoes.lerConfiguracoes()
   const funcaoLigada = () => sei.funcaoLigada(opcoes, 'consultarHabilitacao', unidade)
 

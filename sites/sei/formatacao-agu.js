@@ -7,7 +7,7 @@
   if (window.top !== window) return
   const { configuracoes, caixaEditor, painelRevisao, formatacaoAgu: regras } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'formatacaoAgu', await caixaEditor.unidadeAberta())) return
+  if (!globalThis.ExtensaoIFTO.sei.funcaoLigada(opcoes, 'formatacaoAgu', await globalThis.ExtensaoIFTO.sei.unidadeAberta())) return
 
   const log = globalThis.ExtensaoIFTO.registro.criar('formatação da AGU') // v0.49.0 (spec mensagens-console, etapa 4)
   const pedirAoEditor = (acao, dado) => caixaEditor.pedirAoFundo('aguNoEditor', { acao, dado })

@@ -7,10 +7,10 @@
   const regras = globalThis.ExtensaoIFTO.sicaf
   // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
   const { pedirOuErro: enviar } = globalThis.ExtensaoIFTO.recadoFundo
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas
   // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): captura do PDF em sites/sicaf/relatorio.js (a mesma dos outros relatórios e do Nível I).
-  const { textoDosErros, pegarPdf: capturar } = globalThis.ExtensaoIFTO.sicafRelatorio
-  const pegarPdf = (linha, limiteMs) => capturar(linha.link, limiteMs)
+  const { sicafRelatorio } = globalThis.ExtensaoIFTO
+  const { textoDosErros } = sicafRelatorio
 
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
@@ -50,19 +50,9 @@
     // v0.37.0 (T274, SICAF-falha-sistema.html): clicando logo que o resultado aparece, o SICAF às vezes responde
     // "Não foi possível realizar a operação devido a falha do sistema". Espera como uma pessoa e, com essa falha,
     // tenta de novo mais duas vezes, cada vez esperando mais.
-    let bytes = null
     // v0.40.0 (pedido do usuário, 01/12/2026): 1 segundo antes de cada tentativa (antes 2,5 s, 6 s e 12 s).
-    const ESPERAS = [1000, 1000, 1000]
-    for (const [vez, espera] of ESPERAS.entries()) {
-      await esperar(espera)
-      if (saindo) return
-      try {
-        bytes = await pegarPdf(linhaDoCnpj() || linha)
-        break
-      } catch (falha) {
-        if (!falha.deNovo || vez === ESPERAS.length - 1) throw falha
-      }
-    }
+    const bytes = await sicafRelatorio.pegarPdfComNovasTentativas(() => (linhaDoCnpj() || linha).link, { parou: () => saindo })
+    if (!bytes) return
     // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): outros relatórios da mesma linha, só quando pedidos.
     const relatorios = pedido.relatorios && pedido.relatorios.length ? await relatoriosExtras(pedido.relatorios) : undefined
     await enviar({ tipo: 'sicafPdf', cnpj, nome: linha.nome, arquivo: regras.paraBase64(bytes), relatorios })
@@ -87,11 +77,7 @@
         let link = null
         for (let vez = 0; vez < 30 && !link && !saindo; vez++) { link = document.querySelector(`a[id$=":${sufixo}"]`); if (!link) await esperar(500) }
         if (!link) throw new Error('Não achei este relatório na página do SICAF.')
-        let bytes = null
-        for (let tentativa = 0; tentativa < 3 && !bytes; tentativa++) {
-          await esperar(1000)
-          try { bytes = await pegarPdf({ link: document.querySelector(`a[id$=":${sufixo}"]`) || link }) } catch (falha) { if (!falha.deNovo || tentativa === 2) throw falha }
-        }
+        const bytes = await sicafRelatorio.pegarPdfComNovasTentativas(() => document.querySelector(`a[id$=":${sufixo}"]`) || link)
         resultados[id] = { arquivo: regras.paraBase64(bytes) }
         console.info('Extensão IFTO: habilitação SICAF:', id, 'recebido')
       } catch (erro) {
@@ -129,19 +115,13 @@
     // v0.37.0 (T271): o campo tem máscara do próprio SICAF, que ao receber o foco reescreve o campo um pouco
     // depois e podia apagar o número ("Campo CNPJ inválido" com o campo vazio). Espera a máscara, escreve e
     // confere; só pesquisa com o número certo no campo.
-    campo.focus()
-    await esperar(400)
-    for (const valor of [regras.formatarCnpj(cnpj), cnpj]) {
-      campo.value = valor
-      campo.dispatchEvent(new Event('input', { bubbles: true }))
-      campo.dispatchEvent(new Event('keyup', { bubbles: true }))
-      campo.dispatchEvent(new Event('change', { bubbles: true }))
-      await esperar(400)
-      if (regras.soDigitos(campo.value) === cnpj) break
-    }
-    if (regras.soDigitos(campo.value) !== cnpj) throw new Error('O campo CNPJ da página do SICAF não aceitou o número. Tente de novo; se repetir, pesquise à mão.')
-    await enviar({ tipo: 'sicafPesquisei', cnpj })
-    botao.click()
+    await sicafRelatorio.pesquisarCnpj({
+      campo,
+      botao,
+      cnpj,
+      mensagemSeRecusar: 'O campo CNPJ da página do SICAF não aceitou o número. Tente de novo; se repetir, pesquise à mão.',
+      aoPesquisar: () => enviar({ tipo: 'sicafPesquisei', cnpj })
+    })
   }
 
   function mostrarAviso (mensagem) {

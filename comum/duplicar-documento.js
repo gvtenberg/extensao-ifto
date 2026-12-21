@@ -3,6 +3,7 @@
   const no = typeof module !== 'undefined' && module.exports
   const { textoParaComparar } = no ? require('./documento-externo.js') : raiz.ExtensaoIFTO.documentoExterno
   const { numeroDoDocumento } = no ? require('./lista-direcao.js') : raiz.ExtensaoIFTO.listaDirecao
+  const { semRepetir } = no ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // D5: só documentos feitos no editor do SEI, com número, em processo que tem "Incluir Documento".
   function podeDuplicar (lida, documento) {
@@ -31,7 +32,7 @@
   }
   const listaDoCampo = itens => itens.map(item => item.id + '±' + item.nome).join('¥')
   // D7: sem repetidos.
-  const semRepetidos = itens => itens.filter((item, i) => item.id && itens.findIndex(outro => outro.id === item.id) === i)
+  const semRepetidos = itens => semRepetir(itens.filter(item => item.id), item => item.id)
 
   // D3: nível do original. "0" público, "1" restrito (com hipótese legal); sigiloso e desconhecido não são copiados.
   function nivelACopiar (cadastro) {

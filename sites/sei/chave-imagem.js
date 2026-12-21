@@ -54,12 +54,9 @@
   async function lerLocal (bytes, { ocr = false } = {}) {
     const { chaveNota, codigoBarras } = ExtensaoIFTO
     if (!globalThis.ZXing) { log.erro('o leitor de código de barras não foi carregado'); return null }
-    const pdfjs = await ExtensaoIFTO.pdfTexto.carregar()
-    const dados = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0))
-    const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false })
     const Z = globalThis.ZXing
-    try {
-      const pagina = await (await tarefa.promise).getPage(1)
+    return ExtensaoIFTO.pdfTexto.comPdf(bytes, async documento => {
+      const pagina = await documento.getPage(1)
       for (const escala of ESCALAS) {
         const { cinza, largura, altura } = await desenharPagina(pagina, escala)
         // 1) a página inteira e pedaços dela (acha o QR do DANFSe); 2) só as faixas com barras (DANFE, sem a moldura da nota)
@@ -81,24 +78,17 @@
       }
       if (ocr && temOcr()) return await lerPeloOcr(pagina).catch(erro => { log.erro('OCR falhou:', erro && erro.message); return null })
       return null
-    } finally {
-      tarefa.destroy().catch(() => {})
-    }
+    })
   }
 
   // v0.54.5 (etapa 5, D1 passo 4): texto da página 1 pelo OCR (só as palavras seguras), para a nota que tem chave mas cujo site
   // oficial falhou. Roda onde o pdf.js roda (Firefox: fundo; Chrome: página, que manda a imagem ao fundo).
   async function lerTextoLocal (bytes) {
     if (!temOcr()) return ''
-    const pdfjs = await ExtensaoIFTO.pdfTexto.carregar()
-    const dados = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0))
-    const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false })
-    try {
-      const { tela } = await desenharPagina(await (await tarefa.promise).getPage(1), 3)
+    return ExtensaoIFTO.pdfTexto.comPdf(bytes, async documento => {
+      const { tela } = await desenharPagina(await documento.getPage(1), 3)
       return (await (ExtensaoIFTO.ocrNota || ocrDaPagina).lerTexto(tela)).confiavel || ''
-    } finally {
-      tarefa.destroy().catch(() => {})
-    }
+    })
   }
   // Nunca falha: sem OCR ou com erro devolve ''.
   async function lerTextoOcr (bytes) {

@@ -123,7 +123,7 @@
 
   const avisosDaCapa = conferido => conferido.diferencas.map(item => `${item.nome}: a capa diz "${item.escrito || '(vazio)'}", mas o processo tem "${item.certo}".`)
 
-  const escapar = valor => (doNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei).escapar(valor) // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { escapar } = ajudas
 
   // Capa corrigida com os dados do processo (só os campos diferentes); o número do processo é corrigido à parte
   // ("Corrigir o número do processo"). Devolve o html novo ou null.

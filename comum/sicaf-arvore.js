@@ -66,9 +66,13 @@
   // Pendentes (decisão D10): tudo o que vem depois da última Folha de Encaminhamento (ou tudo, sem folha).
   function trechoPendente (documentos) {
     const lista = documentos || []
+    return lista.slice(ultimaFolha(lista) + 1)
+  }
+  // v0.57.2: posição da última Folha de Encaminhamento da lista; -1 sem folha (antes, o mesmo laço em 3 arquivos).
+  function ultimaFolha (documentos) {
     let ultima = -1
-    lista.forEach((doc, posicao) => { if (tipoNaArvore(doc.rotulo) === 'folha') ultima = posicao })
-    return lista.slice(ultima + 1)
+    ;(documentos || []).forEach((doc, posicao) => { if (tipoNaArvore(doc.rotulo) === 'folha') ultima = posicao })
+    return ultima
   }
   // v0.41.0 (correção, usuário 02/12/2026: processo 23236.001586/2022-85 com a Consulta depois da nota e do ateste
   // não achava): Consultas do Simples com PDF para conferir a nota, na ordem de tentar. Primeiro as de depois da
@@ -193,7 +197,7 @@
   // o nome é só o reserva (ver doFornecedor). Devolve { tipo, doc, vizinho, nome, antesDaFolha, outraUnidade }.
   const SEM_NOME = /^(Sicaf|Consulta|Anexo)\s*\(?\d+\)?$/i
 
-  const api = { raizDoCnpj, tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
+  const api = { raizDoCnpj, tipoNaArvore, processoDeContrato, numeroSei, ultimaFolha, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafArvore: api })
 })(globalThis)

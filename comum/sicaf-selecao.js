@@ -4,7 +4,7 @@
   const { soDigitos } = ajudas
   const { cnpjMatriz, mesmoNumero, semZerosIc } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { nomesParecidos } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
-  const { atesteDeMaterial, tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, raizDoCnpj, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
+  const { atesteDeMaterial, tipoNaArvore, ultimaFolha, numeroSei, lerRotuloDaNota, numeroDoIc, raizDoCnpj, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
   const { nomeDoDocumento } = typeof module !== 'undefined' && module.exports ? require('./sicaf-inclusao.js') : raiz.ExtensaoIFTO.regrasSicafInclusao
 
   // ---------- Documentos do CNPJ selecionado (v0.40.0, spec documentos-do-cnpj) ----------
@@ -167,7 +167,7 @@
       const proxima = lista.findIndex((doc, posicao) => posicao > inicio && ehFolha(doc))
       if (proxima >= 0) fim = proxima
     } else {
-      lista.forEach((doc, posicao) => { if (ehFolha(doc)) inicio = posicao })
+      inicio = ultimaFolha(lista)
     }
     const trecho = lista.slice(inicio + 1, fim).filter(doc => !soComPdf || doc.temArquivo || doc.feitoNoSei)
     const achar = tipo => trecho.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null

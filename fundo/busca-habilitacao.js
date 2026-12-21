@@ -34,7 +34,7 @@ function novoTrabalho (recado, aba) {
   const ids = hab.emOrdem(recado.ids)
   return {
     numero: `${Date.now()}-${++trabalhos}`,
-    cnpj: String(recado.cnpj || '').replace(/\D/g, ''),
+    cnpj: globalThis.ExtensaoIFTO.ajudas.soDigitos(recado.cnpj),
     idAbaSei: aba.id, windowId: aba.windowId, indiceDaAba: aba.index,
     ids,
     linhas: ids.map(id => hab.linhaNova(id, hab.porId(id).rotulo)),

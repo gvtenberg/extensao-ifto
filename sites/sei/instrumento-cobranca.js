@@ -8,10 +8,9 @@
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { sicaf, instrumentoCobranca: regras, configuracoes, barra, seiPedidos, janela } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
   const quadroArvore = document.getElementById('ifrArvore')
-  if (!barra || !campoUnidade || !quadroArvore) return
-  const unidade = campoUnidade.textContent.trim()
+  if (!barra || !unidade || !quadroArvore) return
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   let opcoes = await configuracoes.lerConfiguracoes()
@@ -225,7 +224,7 @@
     mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
   const numeroDoRecado = recado => globalThis.ExtensaoIFTO.ajudas.semZeros(recado.numero)
-  const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })
+  const icDoRecado = recado => globalThis.ExtensaoIFTO.icContratos.icComBytes(recado.ic)
   // Linhas da janela e documentos a incluir, com a árvore de agora.
   async function montarSalvos () {
     const notas = ExtensaoIFTO.notasDoProcesso
@@ -236,7 +235,7 @@
     // Anexo à vista, lê as pastas de antes (o mesmo pedido que o SEI faz ao clicar na pasta) e procura de novo.
     let completa = null
     const lerPastasAnteriores = async () => {
-      if (!completa) completa = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).catch(() => lida)
+      if (!completa) completa = await ExtensaoIFTO.menuDocumento.arvoreCompletaOuMesma(lida)
       return completa
     }
     const linhas = []

@@ -11,9 +11,8 @@
   const CHAVE = 'listaAssinaturas'
 
   // Só nas páginas completas do SEI (com a unidade no alto); janelinhas e telas de entrada ficam de fora.
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!campoUnidade) return
-  const unidade = campoUnidade.textContent.trim()
+  const unidade = globalThis.ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!unidade) return
 
   let opcoes = await configuracoes.lerConfiguracoes()
   let estado = await lerEstado()
@@ -384,8 +383,7 @@
   async function agirEAvancar (tipo) {
     log('clicando em', tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento', '- item', estado.posicao + 1)
     // v0.54.6 (revisão de segurança): guarda o documento mostrado agora; a janela de assinatura só é clicada se for o mesmo.
-    let documento = null
-    try { documento = new URL(document.getElementById('ifrConteudoVisualizacao').contentWindow.location.href).searchParams.get('id_documento') } catch (erro) { /* sem documento: vale só o tempo */ }
+    const documento = seiPedidos.documentoADireita() // sem documento (null): vale só o tempo
     estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia', documento }
     await gravarEstado()
     // v0.55.1: cancelar a ciência e clicar em outro documento não marca o item como feito.

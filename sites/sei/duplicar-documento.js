@@ -7,7 +7,7 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('Duplicar documento') // v0.49.0 (spec mensagens-console)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { duplicarDocumento: regras, documentoExterno, menuDocumento, configuracoes, janela, seiPedidos } = globalThis.ExtensaoIFTO
+  const { duplicarDocumento: regras, documentoExterno, menuDocumento, configuracoes, janela, seiPedidos, ajudas } = globalThis.ExtensaoIFTO
   if (!menuDocumento || !document.getElementById('ifrArvore')) return
   const { criar } = janela
   const TITULO = 'Duplicar documento'
@@ -43,8 +43,7 @@
       if (opcoes.duplicarExternoAlterar && salvo && salvo.id) await seiPedidos.abrirAlterarExterno(salvo.id)
       else if (opcoes.duplicarExternoAlterar) log.erro('duplicar documento externo: o SEI não informou o número da cópia; a página de alterar não foi aberta.')
     } catch (erro) {
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
-      aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+      aberta.mostrarAviso(erro.message)
     }
   }
 
@@ -53,10 +52,10 @@
   async function lerCadastro (documento) {
     if (!documento.linkCadastro) return null
     try {
-      const pagina = await seiPedidos.pedirAoSei(new URL(documento.linkCadastro, location.href).href)
+      const pagina = await seiPedidos.pedirAoSei(documento.linkCadastro)
       const formulario = seiPedidos.lerHtml(pagina.html).getElementById('frmDocumentoCadastro')
       if (!formulario) return null
-      const valor = nome => { const campo = formulario.querySelector('#' + nome); return campo ? campo.getAttribute('value') || '' : '' }
+      const valor = nome => seiPedidos.valorDoCampo(formulario, '#' + nome)
       if (valor('hdnIdDocumento') !== documento.id) return null
       const lista = nome => {
         const doCampo = regras.lerListaDoCampo(valor('hdn' + nome))
@@ -104,8 +103,7 @@
     cancelarAnterior = () => { cancelado = true; terminar(); aberta.fechar(); aoInterromper() }
     const mostrarAviso = texto => {
       aoInterromper()
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: texto })])
-      aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+      aberta.mostrarAviso(texto)
     }
     try {
       const [primeiro, cadastro] = await Promise.all([seiPedidos.abrirIncluir(lida), lerCadastro(documento)])
@@ -128,8 +126,7 @@
       const quadro = quadroDoDocumento()
       if (!agora || agora.idProcesso !== lida.idProcesso || !quadro) { mostrarAviso('O processo aberto mudou. Abra-o de novo e tente outra vez.'); return }
 
-      const acao = endereco => new URL(endereco, pagina.endereco).searchParams.get('acao')
-      const destino = new URL(acao(pagina.endereco) === 'documento_gerar' ? pagina.endereco : formulario.getAttribute('action'), pagina.endereco).href
+      const destino = new URL(documentoExterno.ehDocumentoInternoNovo(pagina.endereco) ? pagina.endereco : formulario.getAttribute('action'), pagina.endereco).href
 
       const documentoDoQuadro = await new Promise((resolve, reject) => {
         const relogio = setTimeout(() => { limpar(); reject(new Error('O SEI demorou demais para abrir o formulário: ele pode estar lento ou fora do ar. Tente de novo daqui a pouco.')) }, ESPERA_FORMULARIO)
@@ -233,25 +230,23 @@
 
   // A sugestão do SEI pode vir marcada: se a do original não estiver na lista, fica sem escolha.
   async function escolherHipotese (pagina, id) {
-    const fim = Date.now() + ESPERA_HIPOTESE
-    while (Date.now() < fim) {
+    const pronta = await ajudas.esperarAte(() => {
       const lista = pagina.getElementById('selHipoteseLegal')
-      if (!lista || !pagina.defaultView || !pagina.getElementById('optRestrito').checked) return true
-      const chegou = [...lista.options].some(opcao => opcao.value && opcao.value !== 'null')
-      if (chegou) {
-        const tem = id && [...lista.options].some(opcao => opcao.value === id)
-        lista.value = tem ? id : 'null'
-        lista.dispatchEvent(new Event('change', { bubbles: true }))
-        // A lista pode chegar do SEI mais uma vez (com a sugestão dele): confere por 3 segundos.
-        const escolhida = lista.selectedOptions[0]
-        for (let vez = 0; vez < 10; vez++) {
-          await new Promise(resolve => setTimeout(resolve, 300))
-          if (escolhida && !escolhida.isConnected) lista.value = tem ? id : 'null'
-        }
-        return Boolean(tem)
-      }
-      await new Promise(resolve => setTimeout(resolve, 300))
+      if (!lista || !pagina.defaultView || !pagina.getElementById('optRestrito').checked) return { semLista: true }
+      return [...lista.options].some(opcao => opcao.value && opcao.value !== 'null') ? { lista } : null
+    }, { limite: ESPERA_HIPOTESE, passo: 300 })
+    if (!pronta) return false
+    if (pronta.semLista) return true
+    const { lista } = pronta
+    const tem = id && [...lista.options].some(opcao => opcao.value === id)
+    lista.value = tem ? id : 'null'
+    lista.dispatchEvent(new Event('change', { bubbles: true }))
+    // A lista pode chegar do SEI mais uma vez (com a sugestão dele): confere por 3 segundos.
+    const escolhida = lista.selectedOptions[0]
+    for (let vez = 0; vez < 10; vez++) {
+      await ajudas.esperar(300)
+      if (escolhida && !escolhida.isConnected) lista.value = tem ? id : 'null'
     }
-    return false
+    return Boolean(tem)
   }
 })()

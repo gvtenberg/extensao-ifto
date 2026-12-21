@@ -85,7 +85,7 @@
     }
   }
   if (!configuracoes.conferirCabecalho && !configuracoes.conferirRodape && !configuracoes.conferirCargo) return
-  const sigla = regras.siglaDaUnidade(await caixaEditor.unidadeAberta())
+  const sigla = regras.siglaDaUnidade(await globalThis.ExtensaoIFTO.sei.unidadeAberta())
   if (!regras.ehUnidadePalmas(sigla)) return
   // v0.35.2: cargo da diretora-geral (só na Direção-geral).
   const cargo = configuracoes.conferirCargo ? regras.conferirCargo(secoes, sigla, configuracoes.cargosPorUnidade) : null

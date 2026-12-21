@@ -252,14 +252,31 @@
     const { unidadesSei = {} } = await navegador().storage.local.get('unidadesSei')
     if (numero && unidadesSei[numero]) return unidadesSei[numero]
     for (const janela of [window.opener, window.top]) {
-      try {
-        const campo = janela && janela.top.document.getElementById('lnkInfraUnidade')
-        if (campo) return campo.textContent.trim()
-      } catch (erro) {
-        // Janela de outro site ou já fechada: tenta a próxima.
-      }
+      const nome = janela && unidadeDaPagina(janela.top)
+      if (nome) return nome
     }
     return ''
+  }
+
+  // v0.57.2: o texto da resposta do SEI (fetch). O SEI responde em ISO-8859-1: lê os bytes e decodifica
+  // (o .text() leria como UTF-8). Antes, o mesmo código em sei-pedidos.js e dados-processo.js.
+  async function htmlDaResposta (resposta) {
+    const conjunto = (/charset=([^;]+)/i.exec(resposta.headers.get('content-type') || '') || [])[1]
+    return new TextDecoder(/utf-?8/i.test(conjunto || '') ? 'utf-8' : 'windows-1252').decode(await resposta.arrayBuffer())
+  }
+
+  // v0.57.2: número SEI entre parênteses no fim do nome do documento na árvore ("Anexo (3375105)"); '' se não houver.
+  const numeroSeiDoRotulo = rotulo => (/\((\d+)\)\s*$/.exec(rotulo || '') || [])[1] || ''
+
+  // v0.57.2 (spec limpeza-codigo-repetido): nome da unidade que o SEI mostra no alto da página da janela dada
+  // (a atual, ou a de cima: window.top); '' se não houver ou se a janela for de outro site ou já estiver fechada.
+  function unidadeDaPagina (janela = window) {
+    try {
+      const campo = janela.document.getElementById('lnkInfraUnidade')
+      return campo ? campo.textContent.trim() : ''
+    } catch (erro) {
+      return ''
+    }
   }
 
   // v0.22.0: unidade do SEI pelo número dela (infra_unidade_atual), lido no endereço ou no link da unidade.
@@ -316,10 +333,7 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  // v0.43.3 (spec juntar-ajudas, D1): agora em comum/ajudas.js; sei.esperar, sei.escapar e sei.doisDigitos continuam.
-  const { esperar, doisDigitos, escapar } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-
-  const api = { esperar, doisDigitos, escapar, linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
+  const api = { linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

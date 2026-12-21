@@ -1,7 +1,7 @@
 // v0.50.0 (spec dividir-instrumento-cobranca, etapa 1): leitura da nota para o Instrumento de Cobrança (modelo, número, emissão,
 // referência, valor, optante pelo Simples e o resumo para a janela do SEI), sem página. Só mudou de lugar.
 (function (raiz) {
-  const { soDigitos, doisDigitos, nossoNumeroDoBoleto } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { soDigitos, doisDigitos, nossoNumeroDoBoleto, valorDeCentavos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { chaveDaNota, numeroDaChaveNfse } = typeof module !== 'undefined' && module.exports ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota // v0.54.0: mudou para comum/chave-nota.js
   const { simples, semZeros, centavos } = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
 
@@ -314,12 +314,7 @@
 
   // "29430,00" → "29.430,00" (o formato do site); sem valor: ''.
   const valorNoSite = texto => valorDeCentavos(centavos(texto))
-  // 7862 → "78,62" (v0.41.2: usado também no aviso de saldo do empenho).
-  function valorDeCentavos (total) {
-    if (total == null) return ''
-    const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-    return `${inteiro},${String(total % 100).padStart(2, '0')}`
-  }
+
   const api = { MESES, modeloDaNota, numeroDaChaveNfse, referenciaDaNota, lerPelaPosicao, lerNotaParaIc, notaPeloSei, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, resumoDaNota, valorNoSite, valorDeCentavos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icNota: api })

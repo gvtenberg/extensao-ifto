@@ -45,9 +45,10 @@
   // v0.57.2: a promessa, ou null se não terminar em "ms" milissegundos (antes, um Promise.race em cada tela).
   const comPrazo = (promessa, ms) => Promise.race([promessa, esperar(ms).then(() => null)])
   // v0.57.2: espera até "teste()" devolver algo; olha a cada "passo" ms; null depois do "limite" (ms). Antes, um laço em cada tela.
-  async function esperarAte (teste, { limite = 30000, passo = 300 } = {}) {
+  // continua() (opcional): quando devolve falso, para e devolve null (a janela foi fechada, a página mudou…).
+  async function esperarAte (teste, { limite = 30000, passo = 300, continua = () => true } = {}) {
     const fim = Date.now() + limite
-    while (Date.now() < fim) {
+    while (Date.now() < fim && continua()) {
       const achado = await teste()
       if (achado) return achado
       await esperar(passo)
@@ -135,6 +136,61 @@
   // (2026-1238, 63, "ABC") fica como está.
   const numeroComMilhar = numero => /^\d{4,}$/.test(String(numero == null ? '' : numero).trim()) ? String(numero).trim().replace(/\B(?=(\d{3})+$)/g, '.') : String(numero == null ? '' : numero)
 
+  // Arquivo entre a página, a extensão e o SEI: em texto (base64). (Antes em comum/sicaf-inclusao.js; a mesma conta também
+  // estava escrita nas páginas da NFS-e e do Instrumento de Cobrança.)
+  function paraBase64 (bytes) {
+    const lista = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+    let binario = ''
+    for (let i = 0; i < lista.length; i += 0x8000) binario += String.fromCharCode.apply(null, lista.subarray(i, i + 0x8000))
+    return btoa(binario)
+  }
+  function deBase64 (texto) {
+    const binario = atob(texto || '')
+    const lista = new Uint8Array(binario.length)
+    for (let i = 0; i < binario.length; i++) lista[i] = binario.charCodeAt(i)
+    return lista
+  }
+  // Os bytes são de um PDF? Sem "procurarAte": têm de começar com "%PDF"; com ele, "%PDF" pode estar nos primeiros N bytes
+  // (o SEI às vezes põe uma linha antes).
+  function ehPdf (bytes, procurarAte = 0) {
+    const inicio = new TextDecoder('latin1').decode(new Uint8Array(bytes).slice(0, procurarAte || 4))
+    return procurarAte ? inicio.includes('%PDF') : inicio === '%PDF'
+  }
+
+  // Dinheiro em centavos (antes em ic-contratos.js e ic-nota.js; nota-empenho.js e sicaf-ateste.js tinham a sua conta).
+  // "R$ 42.705,02" → 4270502; sem valor: null.
+  function centavos (texto) {
+    const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/.exec(String(texto || ''))
+    return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
+  }
+  // 7862 → "78,62", 2942705 → "29.427,05"; sem valor (null): ''.
+  function valorDeCentavos (total) {
+    if (total == null) return ''
+    const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    return `${inteiro},${String(total % 100).padStart(2, '0')}`
+  }
+  // v0.57.2: CNPJ (antes em comum/sicaf-cnpj.js; formatar o número também estava escrito em 3 outros arquivos).
+  // Dígitos verificadores (módulo 11). Sequências iguais (00000000000000…) não valem.
+  function cnpjValido (cnpj) {
+    const n = soDigitos(cnpj)
+    if (n.length !== 14 || /^(\d)\1{13}$/.test(n)) return false
+    const digito = tamanho => {
+      let soma = 0
+      let peso = tamanho - 7
+      for (let i = 0; i < tamanho; i++) {
+        soma += Number(n[i]) * peso--
+        if (peso < 2) peso = 9
+      }
+      const resto = soma % 11
+      return resto < 2 ? 0 : 11 - resto
+    }
+    return digito(12) === Number(n[12]) && digito(13) === Number(n[13])
+  }
+  function formatarCnpj (cnpj) {
+    const n = soDigitos(cnpj)
+    if (n.length !== 14) return String(cnpj || '')
+    return `${n.slice(0, 2)}.${n.slice(2, 5)}.${n.slice(5, 8)}/${n.slice(8, 12)}-${n.slice(12)}`
+  }
   // v0.55.4: funções que estavam iguais em dois ou mais arquivos.
   const tirarZeros = texto => String(texto || '').replace(/^0+(?=\d)/, '') // "001" → "1"
   const semZeros = texto => tirarZeros(soDigitos(texto)) // "5.971" ou "005971" → "5971"
@@ -243,7 +299,7 @@
     try { await navigator.clipboard.writeText(texto); return true } catch (erro) { return false }
   }
 
-  const api = { semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  const api = { centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

@@ -50,7 +50,7 @@
       const ids = new Set(itens.map(regras.idDoItemDoBloco))
       return documentosDaPagina.filter(doc => ids.has(doc.id))
     }
-    const listas = await Promise.all(itens.map(id => documentosDoBlocoNumero(String(id).replace(/\D/g, '')).catch(() => [])))
+    const listas = await Promise.all(itens.map(id => documentosDoBlocoNumero(globalThis.ExtensaoIFTO.ajudas.soDigitos(id)).catch(() => [])))
     return listas.flat()
   }
 

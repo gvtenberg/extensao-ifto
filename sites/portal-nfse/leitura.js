@@ -13,11 +13,9 @@
       if (!link || new URL(link.href).origin !== location.origin) { log('sem link do DANFSe na página'); return '' }
       const resposta = await fetch(link.href, { credentials: 'include' })
       const bytes = new Uint8Array(await resposta.arrayBuffer())
-      if (!resposta.ok || String.fromCharCode(...bytes.slice(0, 4)) !== '%PDF') { log.erro('o download do DANFSe não deu um PDF (resposta', resposta.status + ')'); return '' }
-      let texto = ''
-      for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+      if (!resposta.ok || !ExtensaoIFTO.ajudas.ehPdf(bytes)) { log.erro('o download do DANFSe não deu um PDF (resposta', resposta.status + ')'); return '' }
       log('DANFSe baixado:', bytes.length, 'bytes')
-      return btoa(texto)
+      return ExtensaoIFTO.ajudas.paraBase64(bytes)
     } catch (erro) { log.erro('não baixei o DANFSe:', erro && erro.message); return '' }
   }
   const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'portal-nfse', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }

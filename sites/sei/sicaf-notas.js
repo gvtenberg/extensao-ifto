@@ -3,7 +3,7 @@
 // do cadastro do Instrumento de Cobrança (pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura).
 // sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
 globalThis.ExtensaoIFTO.sicafNotas = {
-  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, guardarPacote, escreverNoBotao, funcaoLigada, comEndereco, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, guardarPacote, escreverNoBotao, funcaoLigada, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
     const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
@@ -233,7 +233,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const empenhoDoPdf = nota.empenhoDados && nota.empenhoDados.escolhido ? (nota.empenhoDados.escolhido.numeros || [nota.empenhoDados.escolhido.numero])[0] : ''
       const empenho = empenhoDoPdf || regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
       if (empenhoDoPdf) log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- empenho do cadastro: o da nota de empenho (PDF)', empenhoDoPdf)
-      const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await comEndereco(nota)).link))))
+      const base64 = await passo('baixar o PDF da nota', async () => regras.paraBase64(new Uint8Array(await seiPedidos.baixarPdf((await seiPedidos.comEndereco(nota)).link))))
       // v0.47.0 (spec ic-produtos-da-nota, etapa 2, D1–D2): nota de material: produtos do DANFE (mesma leitura do PDF,
       // já guardada) para uma linha do item por produto; contrato do tipo Empenho fica como antes.
       const material = Boolean(nota.ateste && nota.ateste.material)

@@ -133,7 +133,12 @@
           return botao
         })
       },
-      trocarConteudo (lista) { corpo.replaceChildren(...lista) }
+      trocarConteudo (lista) { corpo.replaceChildren(...lista) },
+      // v0.57.2: o fim de um fluxo: só a mensagem (vermelha por padrão, ou 'verde'), mais o que vier em depois, e o botão Fechar.
+      mostrarAviso (texto, cor = 'vermelho', depois = []) {
+        api.trocarConteudo([criar('p', { className: 'aviso ' + cor, textContent: texto }), ...depois])
+        api.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+      }
     }
     hospedeiro.addEventListener('extensao-ifto-fechar', () => quadro.fechar())
     noLugar(janela)
