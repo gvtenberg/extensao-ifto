@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.57.2 (etapa 8): limite de tempo de uma promessa escrito à mão.
+  { padrao: /Promise\.race\(/, onde: ['comum/ajudas.js', 'comum/recado-fundo.js' /* apaga o relógio e responde com o motivo */], use: 'ajudas.comPrazo(promessa, ms) (comum/ajudas.js)' },
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 7): passos do fundo, da lista de assinaturas e das configurações.
   { padrao: /runtime\.onStartup\.addListener\(\(\) => navegador\.storage/, onde: ['fundo/base.js'], use: 'apagarAoIniciar(chave) (fundo/base.js)' },
   { padrao: /navegador\.tabs\.remove\(/, onde: ['fundo/base.js'], use: 'fecharAba(idDaAba) (fundo/base.js)' },

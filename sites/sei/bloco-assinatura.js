@@ -11,13 +11,12 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('bloco de assinatura') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
-  const { configuracoes, conferirDocumento: regras, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
+  const { ajudas, configuracoes, conferirDocumento: regras, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!regras.confereAoAssinar(opcoes) || !seiPedidos) return
   // v0.35.2: unidade aberta, para o cargo da diretora-geral.
   const sigla = await globalThis.ExtensaoIFTO.sei.unidadeAberta().catch(() => '')
   const naListaDeBlocos = /[?&]acao=bloco_assinatura_listar/.test(location.href)
-  const tempo = ms => new Promise((resolve, recusar) => setTimeout(() => recusar(new Error('tempo')), ms))
 
   // Cada documento é lido uma vez só (o mesmo pedido serve a vários cliques).
   const lidos = new Map()
@@ -49,7 +48,7 @@
       const ids = new Set(itens.map(regras.idDoItemDoBloco))
       return documentosDaPagina.filter(doc => ids.has(doc.id))
     }
-    const listas = await Promise.all(itens.map(id => documentosDoBlocoNumero(globalThis.ExtensaoIFTO.ajudas.soDigitos(id)).catch(() => [])))
+    const listas = await Promise.all(itens.map(id => documentosDoBlocoNumero(ajudas.soDigitos(id)).catch(() => [])))
     return listas.flat()
   }
 
@@ -67,7 +66,8 @@
     document.documentElement.style.cursor = 'progress'
     let resultados = []
     try {
-      const documentos = await Promise.race([documentosDoClique(alvo), tempo(25000)])
+      const documentos = await ajudas.comPrazo(documentosDoClique(alvo), 25000)
+      if (!documentos) throw new Error('a lista de documentos demorou mais de 25 s')
       resultados = await Promise.all(documentos.map(doc => conferirDocumento(doc.link)))
     } catch (erro) {
       log.erro('não consegui conferir os documentos do bloco:', erro && erro.message)

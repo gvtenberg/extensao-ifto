@@ -24,8 +24,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       const cancelar = { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.cancelar(); if (voltar) voltar() } }
       aberta.trocarConteudo([criar('p', { textContent: `Conferindo se ${sites.length > 1 ? 'os sites respondem' : 'o site responde'} (até ${regras.LIMITE_DA_RESPOSTA_MS / 1000} segundos)…` })])
       aberta.trocarBotoes([cancelar])
-      const limite = new Promise(resolve => setTimeout(() => resolve(null), regras.LIMITE_DA_RESPOSTA_MS + 5000))
-      const respostas = await Promise.race([pedirAoFundo({ tipo: 'sitesRespondem', sites }), limite])
+      const respostas = await globalThis.ExtensaoIFTO.ajudas.comPrazo(pedirAoFundo({ tipo: 'sitesRespondem', sites }), regras.LIMITE_DA_RESPOSTA_MS + 5000)
       if (!aberta.corpo.isConnected) return null
       const fora = sites.filter(site => respostas && respostas[site] === false)
       log('sites conferidos:', sites.join(', '), '- fora do ar:', fora.length ? fora.join(', ') : 'nenhum', respostas ? '' : '(sem resposta do fundo)')
