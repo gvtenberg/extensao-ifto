@@ -40,3 +40,13 @@ test('impressão: o padrão do manifest cobre contratos, atas e compras do siste
   assert.ok(re.test('https://compras.sistema.gov.br/'))
   assert.ok(!re.test('https://sei.ifto.edu.br/sei/'))
 })
+
+// v0.56.2: página inteira ao imprimir no SEI.
+test('impressão: a altura da tela do SEI volta a crescer na impressão, ligada por padrão', () => {
+  assert.equal(PADROES.impressaoPaginaInteira, true)
+  assert.match(impressao.ESTILO_PAGINA_INTEIRA, /^@media print/)
+  for (const id of ['divInfraAreaGlobal', 'divInfraAreaTela', 'divInfraAreaTelaD']) assert.match(impressao.ESTILO_PAGINA_INTEIRA, new RegExp('#' + id))
+  assert.match(impressao.ESTILO_PAGINA_INTEIRA, /height:\s*auto\s*!important/)
+  assert.match(impressao.ESTILO_PAGINA_INTEIRA, /\.divAreaGrafico\s*{\s*width:\s*auto\s*!important/)
+  assert.match(impressao.ESTILO_PAGINA_INTEIRA, /overflow:\s*visible\s*!important/)
+})

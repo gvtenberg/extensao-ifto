@@ -310,3 +310,12 @@ test('OB com a mesma NF já no processo: não conclui sozinha (pode ser outra OB
   assert.equal(ob.podeConcluirSozinho([{ processo: 'p', estado: 'incluida' }, { processo: 'p', estado: 'jaNoProcesso' }], 'p'), true)
   assert.equal(ob.podeConcluirSozinho([{ processo: 'p', estado: 'pulada' }], 'p'), false)
 })
+
+// v0.56.2: o CONDOC gera o mesmo PDF com outro título; os dois contam como OB, e um CONDOC de outro documento não.
+test('reconhece a OB do CONOB e do CONDOC', () => {
+  const condoc = PDF_NF.replace(/CONSULTA-CONOB   \(CONSULTA   ORDEM   BANCARIA\)/g, 'CONSULTA-CONDOC   (CONSULTA   DOCUMENTO)')
+  assert.notEqual(ob.lerOrdemBancaria(condoc), null)
+  assert.equal(ob.lerOrdemBancaria(condoc).ob, '2026OB000627')
+  const ne = '__ SIAFI2026-DOCUMENTO-CONSULTA-CONDOC (CONSULTA DOCUMENTO)___\nDATA EMISSAO : 23Nov26 NUMERO : 2026NE000084'
+  assert.equal(ob.lerOrdemBancaria(ne), null)
+})

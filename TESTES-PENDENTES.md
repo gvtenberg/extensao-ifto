@@ -1798,3 +1798,25 @@ E: Sem escolha, aparece "Escolha uma apropriação antes.". Com a escolha, o nom
 ### T622 – Apagar um nome (v0.56.1)
 F: Em Configurações, apague a linha de um código e abra a janela de novo.
 E: O código volta a aparecer só com o número.
+
+## Imprimir a página inteira do SEI (v0.56.2)
+### T623 – Estatísticas da Unidade em PDF (v0.56.2)
+F: No SEI, abra Estatísticas > Unidade, gere o relatório de um período e imprima (Ctrl+P) escolhendo "Salvar como PDF".
+E: O PDF tem a página toda (filtros, tabelas e gráficos), não só a parte que aparecia na tela.
+
+### T624 – Desligar a opção (v0.56.2)
+F: Em Configurações, desmarque "Imprimir a página inteira do SEI", recarregue a tela de Estatísticas da Unidade e imprima de novo.
+E: Volta a sair só a área visível, como antes.
+
+## Ordens Bancárias ao arrastar (v0.56.2)
+### T625 – Arrastar a OB com a opção desligada (v0.56.2)
+F: Em Configurações > Execução Financeira, deixe "Reconhecer Ordens Bancárias ao arrastar arquivos" desmarcada. No SEI, arraste o PDF de uma Ordem Bancária para a árvore do processo.
+E: A extensão não lê o PDF: o arquivo entra como um arquivo comum, sem tipo "Ordem Bancária" nem nome da empresa.
+
+### T626 – Arrastar a OB com a opção ligada (v0.56.2)
+F: Marque "Reconhecer Ordens Bancárias ao arrastar arquivos", salve e arraste o mesmo PDF para a árvore do processo.
+E: A linha vem com o tipo "Ordem Bancária" e o nome da empresa e da nota, como antes da v0.56.2.
+
+### T627 – PDF da OB gerado pelo CONDOC (v0.56.2)
+F: No botão "Ordens Bancárias", escolha um PDF de Ordem Bancária impresso pelo CONDOC do SIAFI (número no formato 2026OB000000).
+E: A extensão lê o PDF como Ordem Bancária (processo, OB, empresa e valor). Um PDF do CONDOC de outro tipo de documento continua não reconhecido.
