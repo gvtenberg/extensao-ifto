@@ -39,7 +39,7 @@ const PORTAL = { chave: '1', modelo: '55', serie: '1', numero: '9852', emissao: 
 
 test('Portal: nota igual à do SEI não tem aviso; nota em imagem (só a chave) também não', () => {
   const sei = { numero: '9852', serie: '1', emissao: '24/09/2026', valor: '24.868,02', cnpjs: ['19444651000107', '10742006000350'] }
-  assert.deepEqual(portalNfe.diferencas(PORTAL, sei), [])
+  assert.deepEqual(portalNfe.diferencasDaNota(PORTAL, sei), [])
   assert.deepEqual(portalNfe.avisosDoPortal({ portal: PORTAL }, sei), [])
   assert.deepEqual(portalNfe.avisosDoPortal({ portal: PORTAL }, {}), [])
 })
@@ -54,7 +54,7 @@ test('Portal: nota do SEI diferente (valor mexido) vira aviso vermelho com os do
 })
 
 test('Portal: CNPJ trocado e número diferente aparecem juntos; só número e data pedem uma confirmação', () => {
-  const trocado = portalNfe.diferencas(PORTAL, { numero: '9853', cnpjs: ['11222333000181', '10742006000350'] })
+  const trocado = portalNfe.diferencasDaNota(PORTAL, { numero: '9853', cnpjs: ['11222333000181', '10742006000350'] })
   assert.deepEqual(trocado.map(d => d.campo), ['CNPJ do emitente', 'número'])
   const leve = portalNfe.avisosDoPortal({ portal: PORTAL }, { numero: '9853', emissao: '25/09/2026' })
   assert.equal(leve.length, 1)

@@ -101,7 +101,7 @@
   const formatarData = data => String(data || '')
   // Diferenças entre o Portal e a nota do SEI. sei: { numero, serie, emissao, valor, cnpjs (só números, do texto do PDF) }.
   // Só compara o que a nota do SEI tem. [{ campo, sei, portal, grave }]; grave = CNPJ ou valor (duas confirmações).
-  function diferencas (portal, sei) {
+  function diferencasDaNota (portal, sei) {
     const lista = []
     const { centavos, valorDeCentavos } = valores()
     const s = sei || {}
@@ -125,7 +125,7 @@
     // D5a: o XML do meudanfe nunca diz que a nota foi cancelada depois; sem o Portal, a pessoa tem de confirmar.
     if (portal.origem === 'meudanfe') avisos.push({ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.`, duplo: true })
     if (portal.cancelada) avisos.push({ nivel: 'vermelho', texto: `Nota fiscal cancelada pelo emitente${portal.canceladaEm ? ' em ' + portal.canceladaEm : ''}.`, duplo: true })
-    const diferentes = diferencas(portal, sei)
+    const diferentes = diferencasDaNota(portal, sei)
     if (diferentes.length) {
       const lado = site === 'Portal da NF-e' ? 'Portal' : 'site'
       const partes = diferentes.map(d => `${d.campo} (nota: ${d.sei}; ${lado}: ${d.portal})`)
@@ -135,7 +135,7 @@
     return avisos
   }
 
-  const api = { ENDERECO_PORTAL, ENDERECO_NFSE, ENDERECO_MEUDANFE, ENDERECO_XML_MEUDANFE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencas, avisosDoPortal }
+  const api = { ENDERECO_PORTAL, ENDERECO_NFSE, ENDERECO_MEUDANFE, ENDERECO_XML_MEUDANFE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencasDaNota, avisosDoPortal }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfe: api })
 })(globalThis)

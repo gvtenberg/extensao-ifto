@@ -61,7 +61,7 @@ async function iniciarHabilitacao (recado, aba) {
 
 // ---------- Fila ----------
 const linhaDe = (t, id) => t.linhas.find(linha => linha.id === id)
-function marcar (t, id, estado, motivo = '') {
+function marcarLinha (t, id, estado, motivo = '') {
   const linha = linhaDe(t, id)
   if (!linha) return
   linha.estado = estado
@@ -69,13 +69,13 @@ function marcar (t, id, estado, motivo = '') {
   if (estado === 'erro') logHab.erro(linha.rotulo + ':', motivo)
   else logHab(linha.rotulo + ':', estado)
 }
-function guardar (t, idDaLinha, nome, base64) {
+function guardarArquivo (t, idDaLinha, nome, base64) {
   t.arquivos.set(nome, { base64, idDaLinha, salvo: false })
   const linha = linhaDe(t, idDaLinha)
   if (linha && !linha.arquivos.includes(nome)) linha.arquivos.push(nome)
 }
 const comecar = (t, ids) => { for (const id of ids) { const linha = linhaDe(t, id); if (linha) Object.assign(linha, { estado: 'andando', motivo: '' }) } }
-const falharTodas = (t, ids, motivo) => { for (const id of ids) marcar(t, id, 'erro', motivo) }
+const falharTodas = (t, ids, motivo) => { for (const id of ids) marcarLinha(t, id, 'erro', motivo) }
 
 async function rodarFila (t, ids, portais = []) {
   t.rodando = true
@@ -91,7 +91,7 @@ async function rodarFila (t, ids, portais = []) {
     if (ids.includes('simples') && !t.cancelado) await passoSimples(t)
   } catch (erro) {
     logHab.erro('a fila parou por erro:', erro && erro.message)
-    for (const linha of t.linhas) if (linha.estado === 'andando' || linha.estado === 'espera') marcar(t, linha.id, 'erro', 'A consulta parou por um erro. Tente de novo.')
+    for (const linha of t.linhas) if (linha.estado === 'andando' || linha.estado === 'espera') marcarLinha(t, linha.id, 'erro', 'A consulta parou por um erro. Tente de novo.')
   } finally {
     t.rodando = false
     t.fim = true
@@ -131,7 +131,7 @@ function aplicarSicaf (t, sicaf, precisaCpf, { tarefa, demorou } = {}) {
   if (situacao && situacao.nome) t.nomes.sicaf = situacao.nome
   for (const id of sicaf) {
     const achado = id === 'sicaf-situacao' ? (situacao ? { arquivo: situacao.arquivo } : { erro: (tarefa.erros || {})[t.cnpj] || semResposta }) : (extras[id] || { erro: semResposta })
-    if (achado.arquivo) { guardar(t, id, hab.nomeDoArquivo(id), achado.arquivo); marcar(t, id, 'salvo') } else marcar(t, id, 'erro', achado.erro || semResposta)
+    if (achado.arquivo) { guardarArquivo(t, id, hab.nomeDoArquivoDaConsulta(id), achado.arquivo); marcarLinha(t, id, 'salvo') } else marcarLinha(t, id, 'erro', achado.erro || semResposta)
   }
   if (!precisaCpf) return
   const nivel1 = tarefa.habilitacao && tarefa.habilitacao.nivel1Resultado
@@ -139,11 +139,11 @@ function aplicarSicaf (t, sicaf, precisaCpf, { tarefa, demorou } = {}) {
   t.cpfs = nivel1.cpfs || []
   logHab('CPFs do responsável legal lidos no SICAF:', t.cpfs.length, '-', t.cpfs.map(hab.cpfParaConsole).join(', '))
   // O PDF do Nível I só é guardado quando há CPF a consultar (D9).
-  if (t.cpfs.length && nivel1.arquivo) guardar(t, t.ids.find(id => hab.porId(id).porCpf), hab.nomeDoArquivo('nivel1'), nivel1.arquivo)
+  if (t.cpfs.length && nivel1.arquivo) guardarArquivo(t, t.ids.find(id => hab.porId(id).porCpf), hab.nomeDoArquivoDaConsulta('nivel1'), nivel1.arquivo)
   if (!t.cpfs.length) falharCpf(t, 'O SICAF não mostrou o CPF do responsável legal.')
 }
 // Linhas que dependem do CPF ficam com o motivo (a consulta por CNPJ não depende disso).
-function falharCpf (t, motivo) { for (const id of t.ids.filter(id => hab.porId(id).porCpf)) marcar(t, id, 'erro', motivo) }
+function falharCpf (t, motivo) { for (const id of t.ids.filter(id => hab.porId(id).porCpf)) marcarLinha(t, id, 'erro', motivo) }
 
 // ---------- Nível I do SICAF (D9) ----------
 // Depois dos relatórios, a mesma aba vai à página do Nível I; o script dela devolve os CPFs e o PDF.
@@ -187,13 +187,13 @@ async function nivel1Resultado (recado, aba) {
 async function passoTcu (t) {
   comecar(t, ['tcu'])
   const { semPermissao, resultados } = await buscarTcu([t.cnpj])
-  if (semPermissao) return marcar(t, 'tcu', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
+  if (semPermissao) return marcarLinha(t, 'tcu', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
   const achado = resultados && resultados[t.cnpj]
-  if (!achado || achado.erro) return marcar(t, 'tcu', 'erro', (achado && achado.erro) || 'O site do TCU não respondeu.')
+  if (!achado || achado.erro) return marcarLinha(t, 'tcu', 'erro', (achado && achado.erro) || 'O site do TCU não respondeu.')
   if (achado.razaoSocial) t.nomes.tcu = achado.razaoSocial
   t.avisos.push(...(achado.avisos || []))
-  guardar(t, 'tcu', hab.nomeDoArquivo('tcu'), achado.arquivo)
-  marcar(t, 'tcu', 'salvo')
+  guardarArquivo(t, 'tcu', hab.nomeDoArquivoDaConsulta('tcu'), achado.arquivo)
+  marcarLinha(t, 'tcu', 'salvo')
 }
 
 // ---------- Simples Nacional (D20) ----------
@@ -201,17 +201,17 @@ async function passoSimples (t) {
   comecar(t, ['simples'])
   const aba = { id: t.idAbaSei, windowId: t.windowId, index: t.indiceDaAba }
   const resposta = await iniciarBusca([], aba, [t.cnpj], null, { habilitacao: { soSimples: true } })
-  if (resposta && resposta.semPermissao) return marcar(t, 'simples', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
-  if (resposta && resposta.ocupado) return marcar(t, 'simples', 'erro', SICAF_OCUPADO)
+  if (resposta && resposta.semPermissao) return marcarLinha(t, 'simples', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
+  if (resposta && resposta.ocupado) return marcarLinha(t, 'simples', 'erro', SICAF_OCUPADO)
   const limite = new Promise(resolver => { t.esperaSicaf = resolver })
   const relogio = setTimeout(encerrarBuscaNoPrazo, LIMITE_SIMPLES_MS)
   const { tarefa, demorou } = await limite
   clearTimeout(relogio)
   t.esperaSicaf = null
   const consulta = tarefa && (tarefa.consultas || {})[t.cnpj]
-  if (!consulta) return marcar(t, 'simples', 'erro', (tarefa && (tarefa.simplesErros || {})[t.cnpj]) || (demorou ? 'O Simples Nacional não respondeu a tempo.' : 'A consulta do Simples Nacional não foi feita.'))
-  guardar(t, 'simples', hab.nomeDoArquivo('simples'), consulta.arquivo)
-  marcar(t, 'simples', 'salvo')
+  if (!consulta) return marcarLinha(t, 'simples', 'erro', (tarefa && (tarefa.simplesErros || {})[t.cnpj]) || (demorou ? 'O Simples Nacional não respondeu a tempo.' : 'A consulta do Simples Nacional não foi feita.'))
+  guardarArquivo(t, 'simples', hab.nomeDoArquivoDaConsulta('simples'), consulta.arquivo)
+  marcarLinha(t, 'simples', 'salvo')
 }
 
 // ---------- Sites com aba: CGU, Receita, Portal da Transparência ----------
@@ -286,9 +286,9 @@ async function passoCgu (t, ids) {
   // v0.55.1: linha que já falhou (CPF não lido no SICAF) continua com o motivo dela.
   comecar(t, ids.filter(id => linhaDe(t, id).estado !== 'erro'))
   const trabalhos = []
-  if (ids.includes('cgu-cnpj')) trabalhos.push({ id: 'cgu-cnpj', documento: t.cnpj, arquivo: hab.nomeDoArquivo('cgu-cnpj') })
+  if (ids.includes('cgu-cnpj')) trabalhos.push({ id: 'cgu-cnpj', documento: t.cnpj, arquivo: hab.nomeDoArquivoDaConsulta('cgu-cnpj') })
   if (ids.includes('cgu-cpf') && linhaDe(t, 'cgu-cpf').estado !== 'erro') {
-    for (const cpf of t.cpfs) trabalhos.push({ id: 'cgu-cpf', documento: cpf, arquivo: hab.nomeDoArquivo('cgu-cpf', cpf) })
+    for (const cpf of t.cpfs) trabalhos.push({ id: 'cgu-cpf', documento: cpf, arquivo: hab.nomeDoArquivoDaConsulta('cgu-cpf', cpf) })
   }
   const falhas = {}
   for (const item of trabalhos) {
@@ -297,12 +297,12 @@ async function passoCgu (t, ids) {
     const cpf = item.id === 'cgu-cpf' ? hab.cpfParaConsole(item.documento) : ''
     if (r.erro || !r.arquivo) { falhas[item.id] = (falhas[item.id] ? falhas[item.id] + ' ' : '') + (cpf ? cpf + ': ' : '') + (r.erro || 'A CGU não devolveu o PDF.'); continue }
     if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
-    guardar(t, item.id, item.arquivo, r.arquivo)
+    guardarArquivo(t, item.id, item.arquivo, r.arquivo)
     if (r.links && r.links.length) await passoPortal(t, item.id, hab.portalDaSancao(r.links))
   }
   for (const id of ids) {
-    if (falhas[id]) marcar(t, id, 'erro', falhas[id])
-    else if (linhaDe(t, id).estado === 'andando') marcar(t, id, linhaDe(t, id).arquivos.length ? 'salvo' : 'erro', linhaDe(t, id).arquivos.length ? '' : 'Nada foi consultado.')
+    if (falhas[id]) marcarLinha(t, id, 'erro', falhas[id])
+    else if (linhaDe(t, id).estado === 'andando') marcarLinha(t, id, linhaDe(t, id).arquivos.length ? 'salvo' : 'erro', linhaDe(t, id).arquivos.length ? '' : 'Nada foi consultado.')
   }
 }
 
@@ -314,25 +314,25 @@ async function passoPortal (t, idDaLinhaCgu, sancao) {
   // origem e sancao: o "Tentar de novo" refaz só o Portal.
   Object.assign(linhaDe(t, id), { estado: 'andando', motivo: '', origem: idDaLinhaCgu, sancao })
   const r = await emAba(t, 'portal', { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, limiteMs: LIMITE_PORTAL_MS })
-  if (r.erro) return marcar(t, id, 'erro', r.erro)
+  if (r.erro) return marcarLinha(t, id, 'erro', r.erro)
   if (r.tabela && hab.sancoesIncompletas(r.info, r.tabela.linhas.length)) {
     r.info += ' - ATENÇÃO: este arquivo tem só as sanções da primeira página.'
     t.avisos.push({ texto: 'Portal da Transparência: o PDF tem só parte das sanções. Confira no site.', link: sancao.endereco })
   }
-  guardar(t, id, hab.nomeDoPortal(sancao.documento), await pdfDoResultado(r, 'Portal da Transparência - Consulta de Sanções'))
-  marcar(t, id, 'salvo')
+  guardarArquivo(t, id, hab.nomeDoPortal(sancao.documento), await pdfDoResultado(r, 'Portal da Transparência - Consulta de Sanções'))
+  marcarLinha(t, id, 'salvo')
 }
 
 // Receita (D16): a pessoa resolve o captcha e clica em Consultar; a extensão monta o PDF da página do comprovante.
 async function passoReceita (t) {
   comecar(t, ['receita'])
   const r = await emAba(t, 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000 })
-  if (r.erro) return marcar(t, 'receita', 'erro', r.erro)
+  if (r.erro) return marcarLinha(t, 'receita', 'erro', r.erro)
   const dados = hab.dadosDoComprovante(r.secoes)
   if (dados.nome) t.nomes.receita = dados.nome
-  if (dados.cnpj && dados.cnpj !== t.cnpj) return marcar(t, 'receita', 'erro', 'A Receita mostrou outro CNPJ.')
-  guardar(t, 'receita', hab.nomeDoArquivo('receita'), await pdfDoResultado(r, 'Comprovante de Inscrição e de Situação Cadastral'))
-  marcar(t, 'receita', 'salvo')
+  if (dados.cnpj && dados.cnpj !== t.cnpj) return marcarLinha(t, 'receita', 'erro', 'A Receita mostrou outro CNPJ.')
+  guardarArquivo(t, 'receita', hab.nomeDoArquivoDaConsulta('receita'), await pdfDoResultado(r, 'Comprovante de Inscrição e de Situação Cadastral'))
+  marcarLinha(t, 'receita', 'salvo')
 }
 
 // ---------- Estado, arquivos, salvar, repetir, cancelar (a janela) ----------

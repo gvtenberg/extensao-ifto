@@ -130,10 +130,10 @@
 
   // Texto de uma página HTML do SEI (documento feito no SEI), com uma linha por parágrafo.
   // v0.43.3 (spec juntar-texto-do-html): comum/ajudas.js (antes, uma cópia aqui).
-  const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
+  const textoEmLinhas = html => ajudas.textoDoHtml(html, { linhas: true })
 
 
-  const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoDoHtml }
+  const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoEmLinhas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafCnpj: api })
 })(globalThis)

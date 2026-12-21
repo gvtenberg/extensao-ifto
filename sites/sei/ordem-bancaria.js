@@ -129,7 +129,7 @@
     else if (!dados) item.erro = 'Este PDF não é uma Ordem Bancária do SIAFI.'
     else if (!dados.processo) item.erro = 'Não encontrei o número do processo no PDF.'
     item.dados = dados
-    if (dados) item.nome = regras.nomeNaArvore(dados)
+    if (dados) item.nome = regras.nomeDaOrdemNaArvore(dados)
     if (!item.erro) item.base64 = sicaf.paraBase64(bytes)
     return item
   }
@@ -176,7 +176,7 @@
       cabecalho = criar('h2', {}, [criar('label', { className: 'escolha' }, [caixa, titulo])])
     }
     const filhos = [cabecalho]
-    if (dados.ob) filhos.push(criar('p', { className: 'detalhe', textContent: [regras.nomeDaEmpresa(dados.favorecido), dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') }))
+    if (dados.ob) filhos.push(criar('p', { className: 'detalhe', textContent: [regras.nomeDoFavorecido(dados.favorecido), dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') }))
     // Normalização: na lista o nome é só texto (lista simples); ele pode ser mudado em cada parada.
     if (!item.erro) filhos.push(criar('p', { className: 'detalhe', textContent: `Nome na árvore: ${item.nome}` }))
     if (item.erro) filhos.push(criar('p', { className: 'aviso vermelho', textContent: item.erro }))
@@ -477,7 +477,7 @@
     ])
   }
 
-  const numeroSei = regras.numeroSei
+  const numeroSei = regras.numeroSeiDoDoc
   function textoDaDecisao (decisao) {
     if (decisao.acao === 'naoEnviar') return criar('p', { className: 'aviso vermelho', textContent: decisao.motivo })
     // Normalização: antes do clique, o que vai ser feito é texto comum; verde fica para o que já foi feito.
@@ -506,7 +506,7 @@
     const concluido = Boolean(estado.concluidos?.includes(dados.processo))
     const conteudo = [
       criar('p', { className: 'apoio', textContent: `OB ${numero} de ${paradas.length} · processo ${dados.processo}` }),
-      criar('h2', { textContent: regras.nomeDaEmpresa(dados.favorecido) || dados.favorecido }),
+      criar('h2', { textContent: regras.nomeDoFavorecido(dados.favorecido) || dados.favorecido }),
       criar('p', { className: 'detalhe', textContent: [`OB ${dados.ob}`, dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') })
     ]
     if (situacao === 'incluida') conteudo.push(criar('p', { className: 'aviso verde', textContent: `Pronto: ${item.resultado}.` }))
@@ -518,7 +518,7 @@
       const { decisao } = conferencia
       if (decisao.acao !== 'naoEnviar') {
         const campo = criar('input', { type: 'text', value: decisao.acao === 'anexar' ? decisao.doc.rotulo.replace(/^Ordem Bancária\s*/i, '').replace(/\s*\(\d+\)\s*$/, '') : item.nome, maxLength: 50, disabled: decisao.acao === 'anexar' })
-        campo.addEventListener('change', seguro(async () => { item.nome = sei.nomeNaArvore(campo.value) || regras.nomeNaArvore(dados); campo.value = item.nome; await gravar() }))
+        campo.addEventListener('change', seguro(async () => { item.nome = sei.nomeNaArvore(campo.value) || regras.nomeDaOrdemNaArvore(dados); campo.value = item.nome; await gravar() }))
         conteudo.push(criar('label', {}, ['Nome na árvore', campo]))
       }
       conteudo.push(textoDaDecisao(decisao))

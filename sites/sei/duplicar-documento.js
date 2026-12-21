@@ -59,7 +59,7 @@
       const valor = nome => { const campo = formulario.querySelector('#' + nome); return campo ? campo.getAttribute('value') || '' : '' }
       if (valor('hdnIdDocumento') !== documento.id) return null
       const lista = nome => {
-        const doCampo = regras.lerLista(valor('hdn' + nome))
+        const doCampo = regras.lerListaDoCampo(valor('hdn' + nome))
         const daTela = [...formulario.querySelectorAll(`#sel${nome} option`)].map(opcao => ({ id: opcao.getAttribute('value') || '', nome: opcao.textContent.trim() }))
         return regras.semRepetidos(doCampo.length ? doCampo : daTela)
       }

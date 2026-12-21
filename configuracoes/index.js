@@ -332,13 +332,13 @@
 
   // v0.27.2 (spec base-e-sei, etapa 5): baixar e carregar a cópia das configurações. Lê do navegador na hora
   // (pega também o que outra aba gravou). Nada muda antes da confirmação.
-  const { paraArquivo, doArquivo, nomeDoArquivo } = globalThis.ExtensaoIFTO.configuracoes
+  const { paraArquivo, doArquivo, nomeDaCopia } = globalThis.ExtensaoIFTO.configuracoes
   document.getElementById('baixarCopia').addEventListener('click', async () => {
     const texto = paraArquivo(await lerConfiguracoes(), navegador.runtime.getManifest().version)
     const endereco = URL.createObjectURL(new Blob([texto], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = endereco
-    link.download = nomeDoArquivo()
+    link.download = nomeDaCopia()
     document.body.append(link)
     link.click()
     link.remove()

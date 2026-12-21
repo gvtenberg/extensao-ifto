@@ -86,7 +86,7 @@
     return `${pasta}/${final}`
   }
   const nomeComCpf = (modelo, cpf) => modelo.replace('{cpf}', formatarCpf(cpf))
-  function nomeDoArquivo (id, cpf) {
+  function nomeDoArquivoDaConsulta (id, cpf) {
     const modelo = NOMES_FIXOS[id] || (porId(id) || {}).arquivo
     return modelo ? nomeComCpf(modelo, cpf) : ''
   }
@@ -118,7 +118,7 @@
   }
   const enderecoDoPortal = documento => 'https://portaltransparencia.gov.br/sancoes/consulta?cpfCnpj=' + soDigitos(documento)
   // Nome do arquivo do Portal: por CNPJ (14 números) ou por CPF.
-  const nomeDoPortal = documento => soDigitos(documento).length === 11 ? nomeDoArquivo('portalCpf', documento) : nomeDoArquivo('portalCnpj')
+  const nomeDoPortal = documento => soDigitos(documento).length === 11 ? nomeDoArquivoDaConsulta('portalCpf', documento) : nomeDoArquivoDaConsulta('portalCnpj')
 
   // ---------- Receita (D16) ----------
   // Seções lidas da página ({ titulo, linhas }): empresa e porte (a pessoa confere o porte no arquivo).
@@ -132,9 +132,9 @@
 
   // ---------- Incluir no processo (D5) e página do Compras (D14) ----------
   // Tipo do documento externo no SEI: o SICAF tem o seu ("Sicaf"); as outras consultas entram como "Consulta".
-  const tipoNoSei = nomeDoArquivo => /^SICAF\b/i.test(nomeDoArquivo) ? 'Sicaf' : 'Consulta'
+  const tipoNoSei = nomeDoArquivoDaConsulta => /^SICAF\b/i.test(nomeDoArquivoDaConsulta) ? 'Sicaf' : 'Consulta'
   // Nome na árvore do SEI: o nome do arquivo sem ".pdf" e sem número de CPF, e a empresa (o SEI corta em 50 letras).
-  const nomeParaArvore = (nomeDoArquivo, empresa) => `${nomeDoArquivo.replace(/\.pdf$/i, '').replace(/\s+CPF\s+[\d.-]+$/i, ' CPF')} ${empresa || ''}`.trim()
+  const nomeParaArvore = (nomeDoArquivoDaConsulta, empresa) => `${nomeDoArquivoDaConsulta.replace(/\.pdf$/i, '').replace(/\s+CPF\s+[\d.-]+$/i, ' CPF')} ${empresa || ''}`.trim()
   // Página do pregão em andamento no Compras.gov.br, onde a seleção de um CNPJ mostra "Consultar habilitação".
   const ehPaginaDeSelecao = endereco => /^https:\/\/cnetmobile\.estaleiro\.serpro\.gov\.br\/comprasnet-web\/seguro\/governo\/selecao-fornecedores\//.test(String(endereco || ''))
 
@@ -155,7 +155,7 @@
   const api = {
     ORIGENS_HABILITACAO, ESPERA_CAPTCHA_MS, VERIFICACOES, TEXTO_DO_ESTADO,
     porId, idsMarcadosAoAbrir, emOrdem, precisaDeCpf, cpfValido, formatarCpf, cpfParaConsole, cpfsDoNivel1,
-    pastaDaEmpresa, nomeDoArquivo, nomeDaEmpresa, conflitos, regexDaPasta,
+    pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, conflitos, regexDaPasta,
     tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumo, sancoesIncompletas, idsComFalha, validar
   }
   if (ehNode) module.exports = api

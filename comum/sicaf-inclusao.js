@@ -3,7 +3,7 @@
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { soDigitos } = ajudas
   const { nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
-  const { normalizar, textoDoHtml } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
+  const { normalizar, textoEmLinhas } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { palavras, nomesParecidos, nomeNoTexto } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
   const { tipoNaArvore, numeroSei, trechoPendente, raizDoCnpj, SEM_NOME } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
 
@@ -82,7 +82,7 @@
   }
 
   // Nome do PDF como o SICAF dá (decisão D5): consultarSituacaoFornecedor_<CNPJ>_<aaaa-mm-dd>.pdf
-  function nomeDoArquivo (cnpj, agora = new Date()) {
+  function nomeDoPdfSicaf (cnpj, agora = new Date()) {
     return `consultarSituacaoFornecedor_${soDigitos(cnpj)}_${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.pdf`
   }
 
@@ -325,7 +325,7 @@
   // Envio do arquivo ao SEI ("Anexar Arquivo..."): o SEI responde "nome_upload#nome#tipo#tamanho#data_hora#"
   // (InfraUpload.js do SEI 5.0.4) ou "ERRO#mensagem".
   function lerRespostaDoUpload (texto) {
-    const limpo = textoDoHtml(texto).replace(/\n/g, ' ').trim()
+    const limpo = textoEmLinhas(texto).replace(/\n/g, ' ').trim()
     const partes = limpo.split('#')
     if (partes[0] === 'ERRO') return { erro: partes[1] || 'O SEI não aceitou o arquivo.' }
     if (partes.length < 5) return { erro: 'O SEI não aceitou o arquivo.' }
@@ -449,7 +449,7 @@
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
-  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
+  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoPdfSicaf, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafInclusao: api })
 })(globalThis)

@@ -10,7 +10,7 @@
   console.log('Extensão IFTO: habilitação, CGU: capturador de PDF preparado na página')
   const enviar = base64 => { console.log('Extensão IFTO: habilitação, CGU: PDF do relatório capturado (' + base64.length + ' letras em base64)'); window.postMessage({ origem: MARCA, base64 }, window.location.origin) }
 
-  function paraBase64 (bytes) {
+  function bytesParaBase64 (bytes) {
     let texto = ''
     for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
     return btoa(texto)
@@ -18,7 +18,7 @@
   function lerBlob (blob, url) {
     blob.arrayBuffer().then(buffer => {
       const bytes = new Uint8Array(buffer)
-      if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) { urlsCapturadas.add(url); enviar(paraBase64(bytes)) }
+      if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) { urlsCapturadas.add(url); enviar(bytesParaBase64(bytes)) }
     }).catch(() => {})
   }
   function procurarNoTexto (texto) {

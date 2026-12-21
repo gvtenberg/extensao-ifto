@@ -30,10 +30,10 @@ test('podeDuplicar: só documento do editor, com número e com Incluir Documento
 
 test('listas do SEI: ida e volta, sem repetidos', () => {
   const texto = '10±Campus Palmas¥20±Fundação - FAPTO'
-  assert.deepEqual(d.lerLista(texto), [{ id: '10', nome: 'Campus Palmas' }, { id: '20', nome: 'Fundação - FAPTO' }])
-  assert.equal(d.listaDoCampo(d.lerLista(texto)), texto)
-  assert.deepEqual(d.lerLista(''), [])
-  assert.equal(d.semRepetidos(d.lerLista(texto + '¥10±Campus Palmas')).length, 2)
+  assert.deepEqual(d.lerListaDoCampo(texto), [{ id: '10', nome: 'Campus Palmas' }, { id: '20', nome: 'Fundação - FAPTO' }])
+  assert.equal(d.listaDoCampo(d.lerListaDoCampo(texto)), texto)
+  assert.deepEqual(d.lerListaDoCampo(''), [])
+  assert.equal(d.semRepetidos(d.lerListaDoCampo(texto + '¥10±Campus Palmas')).length, 2)
 })
 
 test('nivelACopiar: público e restrito; sigiloso e não lido ficam sem marcar', () => {

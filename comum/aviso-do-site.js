@@ -13,7 +13,7 @@
     .janela { top: 8px; left: max(16px, calc(50vw - 190px)); width: min(380px, calc(100vw - 32px)); }
   `
   // nome: data-extensao-ifto; tipoParar: recado ao fundo que cancela a busca ('sicafCancelar' ou 'icCancelar').
-  function criar ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false }) {
+  function criarAviso ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false }) {
     const existente = document.querySelector(`[data-extensao-ifto="${nome}"]`)
     if (existente) {
       const texto = existente.shadowRoot.querySelector('.texto')
@@ -32,6 +32,6 @@
     quadro.focar()
     return texto
   }
-  ExtensaoIFTO.avisoDoSite = { criar }
-  if (typeof module !== 'undefined') module.exports = { criar }
+  ExtensaoIFTO.avisoDoSite = { criarAviso }
+  if (typeof module !== 'undefined') module.exports = { criarAviso }
 })()

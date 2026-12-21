@@ -12,7 +12,7 @@
   const pedido = await enviar({ tipo: 'nivel1QualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
   const { cnpj } = pedido
-  ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-sicaf', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo o responsável legal no SICAF (Nível I). Não feche esta aba.'
+  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-sicaf', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo o responsável legal no SICAF (Nível I). Não feche esta aba.'
 
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })

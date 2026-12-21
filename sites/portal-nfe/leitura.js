@@ -7,7 +7,7 @@
   const { chave } = globalThis.extensaoIftoAviso || {}
   const texto = ExtensaoIFTO.ajudas.textoDoHtml(document.documentElement.outerHTML)
   const portal = ExtensaoIFTO.portalNfe.lerPortal(texto)
-  const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criar({ nome: 'portal-nfe', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }
+  const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'portal-nfe', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }
 
   if (portal) {
     log('resultado lido: NF-e', portal.numero, '- situação', portal.situacao || '(não lida)', '- eventos de carta:', portal.cartas.length)

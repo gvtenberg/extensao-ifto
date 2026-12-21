@@ -241,7 +241,7 @@ async function receberPdf (recado, aba) {
   if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.faltam[tarefa.posicao] !== recado.cnpj) return { fim: true }
   logSicaf(recado.arquivo ? 'PDF do SICAF recebido' : 'SICAF sem PDF', 'do CNPJ', recado.cnpj, recado.arquivo ? '' : '- ' + (recado.erro || 'sem motivo'))
   if (recado.arquivo) {
-    const nomeDoArquivo = regras.nomeDoArquivo(recado.cnpj)
+    const nomeDoArquivo = regras.nomeDoPdfSicaf(recado.cnpj)
     // v0.55.0: na consulta de habilitação, quem salva é a janela dela (no fim, na pasta da empresa).
     const salvo = tarefa.habilitacao ? false : await salvarSeConfigurado('copiaSicaf', recado.arquivo, nomeDoArquivo)
     tarefa.pdfs[recado.cnpj] = { nome: recado.nome || '', arquivo: recado.arquivo, nomeDoArquivo, salvo }

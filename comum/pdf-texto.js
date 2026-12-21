@@ -176,7 +176,7 @@
     if (conteudo.length || !paginas.length) { paginas.push(conteudo); linksDasPaginas.push(links) }
     // Alto e pé de cada folha (como a impressão do navegador), depois de saber quantas folhas são.
     const pequeno = ESTILOS.folha
-    const marcar = (texto, i) => String(texto || '').replace('{pagina}', i + 1).replace('{total}', paginas.length)
+    const trocarPagina = (texto, i) => String(texto || '').replace('{pagina}', i + 1).replace('{total}', paginas.length)
     const cortar = (texto, largura) => {
       let saida = String(texto || '')
       while (saida && larguraDoTexto(saida, pequeno.tamanho, false) > largura) saida = saida.slice(0, -2)
@@ -185,7 +185,7 @@
     paginas.forEach((comandos, i) => {
       for (const [lado, altura] of [[topo, ALTURA - 25], [rodape, 18]]) {
         if (!lado) continue
-        const [esquerda, direita] = lado.map(texto => cortar(marcar(texto, i), util / 2 - 6))
+        const [esquerda, direita] = lado.map(texto => cortar(trocarPagina(texto, i), util / 2 - 6))
         if (esquerda) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(MARGEM)} ${n(altura)} Tm ${textoDoPdf(esquerda)} Tj ET`)
         if (direita) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(LARGURA - MARGEM - larguraDoTexto(direita, pequeno.tamanho, false))} ${n(altura)} Tm ${textoDoPdf(direita)} Tj ET`)
       }

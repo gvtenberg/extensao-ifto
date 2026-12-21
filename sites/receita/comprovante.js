@@ -11,7 +11,7 @@
   const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
   if (!pedido || pedido.fim || !pedido.documento) return
   const mostrado = ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(pedido.documento)
-  ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-receita', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = `Extensão IFTO: o CNPJ ${mostrado} já está no campo. Resolva o desafio (captcha) e clique em "Consultar". Não feche esta aba.`
+  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-receita', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = `Extensão IFTO: o CNPJ ${mostrado} já está no campo. Resolva o desafio (captcha) e clique em "Consultar". Não feche esta aba.`
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
 
   const fim = Date.now() + (pedido.esperaMs || 300000)

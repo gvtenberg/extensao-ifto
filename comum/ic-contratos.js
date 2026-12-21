@@ -101,7 +101,7 @@
   }
   // ---------- v0.45.0 (spec instrumento-cobranca-preencher, etapas 4d1–4d3, F15, F22–F25) ----------
   // Nota de material ("Ateste Fatura Materiais"): paga por um empenho que vira "contrato do tipo Empenho" no site.
-  const atesteDeMaterial = rotulo => /\bATESTE\b.*\bMATERIA/.test(simples(rotulo))
+  const ehAtesteDeMaterial = rotulo => /\bATESTE\b.*\bMATERIA/.test(simples(rotulo))
   // Empenho (forma longa, 2026NE000105) que o clique do SEI deixou para a lista procurar; '' = procurar pelo CNPJ.
   function empenhoPendente (pendente, agora = Date.now()) {
     if (!pendente || !pendente.empenho || !cnpjPendente(pendente, agora)) return ''
@@ -339,7 +339,7 @@
   const empenhoCombina = (textoDaOpcao, empenho) => Boolean(empenho) && normalizarEmpenho(textoDaOpcao) === normalizarEmpenho(empenho)
   const UG_CAMPUS = '158336'
 
-  const api = { cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, atesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
+  const api = { cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icContratos: api })
 })(globalThis)

@@ -1,7 +1,7 @@
 // v0.36.0 (spec duplicar-documento): regras para duplicar um documento do SEI, sem tocar na página.
 (function (raiz) {
   const no = typeof module !== 'undefined' && module.exports
-  const { semAcento } = no ? require('./documento-externo.js') : raiz.ExtensaoIFTO.documentoExterno
+  const { textoParaComparar } = no ? require('./documento-externo.js') : raiz.ExtensaoIFTO.documentoExterno
   const { numeroDoDocumento } = no ? require('./lista-direcao.js') : raiz.ExtensaoIFTO.listaDirecao
 
   // D5: só documentos feitos no editor do SEI, com número, em processo que tem "Incluir Documento".
@@ -14,16 +14,16 @@
   // virar "Despacho". Sem certeza, null (D6: só avisa).
   function acharTipo (tipos, idSerie, rotulo) {
     if (idSerie) return tipos.find(tipo => tipo.id === String(idSerie)) || null
-    const alvo = semAcento(rotulo)
+    const alvo = textoParaComparar(rotulo)
     const achados = tipos.filter(tipo => {
-      const nome = semAcento(tipo.nome)
+      const nome = textoParaComparar(tipo.nome)
       return alvo.startsWith(nome) && /^\s*($|[\d(]|n[º°o.]+\s*\d)/.test(alvo.slice(nome.length)) && (alvo[nome.length] === undefined || !/[a-z]/.test(alvo[nome.length]))
     })
     return achados.sort((a, b) => b.nome.length - a.nome.length)[0] || null
   }
 
   // Campo escondido das listas do SEI ("id±nome¥id±nome").
-  function lerLista (valor) {
+  function lerListaDoCampo (valor) {
     return String(valor || '').split('¥').filter(Boolean).map(item => {
       const posicao = item.indexOf('±')
       return posicao < 0 ? { id: item, nome: '' } : { id: item.slice(0, posicao), nome: item.slice(posicao + 1) }
@@ -69,7 +69,7 @@
     return copia
   }
 
-  const api = { TRAVAVEIS, podeDuplicar, podeDuplicarExterno, camposDoExterno, acharTipo, lerLista, listaDoCampo, semRepetidos, nivelACopiar, numeroDoDocumento }
+  const api = { TRAVAVEIS, podeDuplicar, podeDuplicarExterno, camposDoExterno, acharTipo, lerListaDoCampo, listaDoCampo, semRepetidos, nivelACopiar, numeroDoDocumento }
   if (no) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { duplicarDocumento: api })
 })(globalThis)

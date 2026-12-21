@@ -13,7 +13,7 @@
   const documento = pedido.documento
   const ehCpf = documento.replace(/\D/g, '').length === 11
   const mostrado = ehCpf ? habilitacao.formatarCpf(documento) : ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(documento)
-  const aviso = ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-cgu', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' })
+  const aviso = ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-cgu', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' })
   const dizer = texto => { aviso.textContent = texto }
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
 

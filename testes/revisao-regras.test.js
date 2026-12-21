@@ -35,7 +35,7 @@ const tcu = require('../comum/tcu.js')
 const tituloVertical = require('../comum/titulo-vertical.js')
 
 test('TCU: só link https vira "Consultar à mão"', () => {
-  const lido = tcu.lerResultado({ certidoes: [{ situacao: 'ERRO', linkConsultaManual: 'javascript:alert(1)' }] })
+  const lido = tcu.lerCertidaoTcu({ certidoes: [{ situacao: 'ERRO', linkConsultaManual: 'javascript:alert(1)' }] })
   assert.equal(lido.avisos.length, 1)
   for (const aviso of lido.avisos) assert.equal(aviso.link, '')
 })

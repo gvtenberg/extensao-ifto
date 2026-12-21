@@ -14,7 +14,7 @@
   const esconder = () => { if (hospedeiro) hospedeiro.remove(); hospedeiro = null }
 
   // O nome da empresa fica no mesmo cartão do CNPJ (data-test="nome-participante").
-  function nomeDaEmpresa (selecao) {
+  function nomeDaSelecao (selecao) {
     const no = selecao.anchorNode && (selecao.anchorNode.nodeType === 1 ? selecao.anchorNode : selecao.anchorNode.parentElement)
     const cartao = no && no.closest('[data-test="propostaItemEmSelecaoFornecedores"]')
     const nome = cartao && cartao.querySelector('[data-test="nome-participante"]')
@@ -59,7 +59,7 @@
     if (!achado || !achado.valido) { esconder(); return }
     const retangulo = selecao.getRangeAt(0).getBoundingClientRect()
     if (!retangulo.width && !retangulo.height) { esconder(); return }
-    mostrar(achado.cnpj, nomeDaEmpresa(selecao), retangulo)
+    mostrar(achado.cnpj, nomeDaSelecao(selecao), retangulo)
   }
   let espera = null
   document.addEventListener('selectionchange', () => { clearTimeout(espera); espera = setTimeout(conferir, 250) })

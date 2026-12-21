@@ -52,7 +52,7 @@
     const d = soDigitos(numero)
     return d.length === 17 ? `${d.slice(0, 5)}.${d.slice(5, 11)}/${d.slice(11, 15)}-${d.slice(15)}` : String(numero || '')
   }
-  const mesmoProcesso = (a, b) => soDigitos(a) !== '' && soDigitos(a) === soDigitos(b)
+  const mesmoNumeroDeProcesso = (a, b) => soDigitos(a) !== '' && soDigitos(a) === soDigitos(b)
 
   // Processo em que o documento está: a linha "Referência: Processo nº …" que o SEI põe embaixo do documento
   // (na página do documento e numa seção travada do editor).
@@ -99,7 +99,7 @@
     const processo = processoDaReferencia(secoes)
     const linha = linhaDoProcesso(secoes)
     if (!processo || !linha) return null
-    return { certo: mesmoProcesso(processo, linha.numero), processo, escrito: linha.numero, secao: linha.secao, editavel: linha.editavel, link: linha.link }
+    return { certo: mesmoNumeroDeProcesso(processo, linha.numero), processo, escrito: linha.numero, secao: linha.secao, editavel: linha.editavel, link: linha.link }
   }
 
   function avisoDoProcesso (conferido) {
@@ -582,7 +582,7 @@
   // Documento já assinado: a página do documento mostra "Documento assinado eletronicamente por".
   const estaAssinado = html => /assinado\s+eletronicamente\s+por/i.test(textoDoHtml(html))
 
-  const api = { soDigitos, siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, formatarProcesso, mesmoProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
+  const api = { soDigitos, siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, formatarProcesso, mesmoNumeroDeProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { conferirDocumento: api })
 })(globalThis)

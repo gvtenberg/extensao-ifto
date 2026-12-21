@@ -107,7 +107,7 @@
   }
 
   // Decisão D5: ConsultaOptantes_<CNPJ com 14 números>_<aaaa-mm-dd>.pdf
-  function nomeDoArquivo (cnpj, agora = new Date()) {
+  function nomeDoPdfSimples (cnpj, agora = new Date()) {
     return `ConsultaOptantes_${soDigitos(cnpj)}_${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.pdf`
   }
 
@@ -122,7 +122,7 @@
     if (/ocorreu um erro/i.test(texto)) return `o site está com problema e não fez a consulta (ele respondeu: "${texto}"). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde.`
     return texto
   }
-  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerLinhas, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoArquivo, nomeDaConsulta }
+  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerLinhas, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoPdfSimples, nomeDaConsulta }
   if (ehNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { simplesNacional: api })
 })(globalThis)

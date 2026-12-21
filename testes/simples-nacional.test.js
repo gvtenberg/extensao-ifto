@@ -76,7 +76,7 @@ test('Simples Nacional: página sem resultado ou sem "Mais informações"', () =
 
 test('Simples Nacional: nome do arquivo, nome na árvore e linha da fonte', () => {
   const agora = new Date(2026, 10, 13, 9, 5)
-  assert.equal(simples.nomeDoArquivo('14.159.957/0006-02', agora), 'ConsultaOptantes_14159957000602_2026-11-13.pdf')
+  assert.equal(simples.nomeDoPdfSimples('14.159.957/0006-02', agora), 'ConsultaOptantes_14159957000602_2026-11-13.pdf')
   const nome = simples.nomeDaConsulta('HM COMERCIO IMPORTACAO E EXPORTACAO LTDA.')
   assert.equal(nome, 'Simples Nacional HM COMERCIO IMPORTACAO E')
   assert.ok(nome.length <= 50)
@@ -132,7 +132,7 @@ test('página guardada do Simples Nacional: PDF de exemplo (se existir no comput
   assert.equal(r.valido, true)
   assert.equal(r.cnpj, '14159957000190')
   const bytes = gerarPdf(simples.paragrafosDoPdf(r, new Date(2026, 10, 13, 11, 34)), { titulo: 'Consulta Optantes' })
-  fs.writeFileSync(path.join(PASTA, 'exemplo-' + simples.nomeDoArquivo(r.cnpj, new Date(2026, 10, 13))), bytes)
+  fs.writeFileSync(path.join(PASTA, 'exemplo-' + simples.nomeDoPdfSimples(r.cnpj, new Date(2026, 10, 13))), bytes)
   assert.ok((await textoDoPdf(bytes)).saida.includes('14.159.957/0001-90'))
 })
 

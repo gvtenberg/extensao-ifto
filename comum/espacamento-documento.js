@@ -13,10 +13,10 @@
   // v0.34.2 (Notificação 3394735): depois do cabeçalho, uma linha e meia; depois do número do documento, uma linha
   // inteira mesmo quando já havia meia. Nesses dois lugares a distância menor que a desejada já recebe o espaço.
   const LINHA_DO_CABECALHO = 1.5
-  const ehDoCabecalho = bloco => (bloco.classes || []).some(classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe))
+  const blocoDoCabecalho = bloco => (bloco.classes || []).some(classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe))
   const ehIdentificador = bloco => /^Identificador/i.test(bloco.secao || '')
   function espacoDesejado (ultimo, bloco) {
-    if (ultimo.raiz !== bloco.raiz && ehDoCabecalho(ultimo)) return { limite: LINHA_DO_CABECALHO, linha: LINHA_DO_CABECALHO }
+    if (ultimo.raiz !== bloco.raiz && blocoDoCabecalho(ultimo)) return { limite: LINHA_DO_CABECALHO, linha: LINHA_DO_CABECALHO }
     if (ultimo.raiz !== bloco.raiz && ehIdentificador(ultimo)) return { limite: LINHA, linha: LINHA }
     return { limite: LIMITE, linha: LINHA }
   }
@@ -36,7 +36,7 @@
 
   // Nome de classe ou de seção no CSS, só com letras sem acento (o "ç" vira "\0000e7"): o bloco não depende
   // da codificação da página nem leva aspas ou ">" (que o editor poderia trocar por "&gt;").
-  function escapar (nome) {
+  function escaparCss (nome) {
     return String(nome).replace(/[^A-Za-z0-9_-]|^-?[0-9]/g, letra => {
       const digito = letra.length === 2 ? letra[1] : letra
       const antes = letra.length === 2 ? '-' : ''
@@ -49,7 +49,7 @@
   function seletorDe (bloco) {
     if (!bloco || !['p', 'div'].includes(bloco.tag)) return null
     if (bloco.tag === 'div' && (bloco.classes || []).length) return null
-    return bloco.tag + (bloco.classes || []).map(classe => '.' + escapar(classe)).join('')
+    return bloco.tag + (bloco.classes || []).map(classe => '.' + escaparCss(classe)).join('')
   }
 
   // Posições de uma lista de irmãos em que o seletor "a+b(+c)" acerta (a posição é a do último).
@@ -97,7 +97,7 @@
     // v0.36.2 (Despacho 3397868): e a que vem depois da caixa "Processo/Interessado/Assunto", que a pessoa não edita:
     // no documento novo ela tem uma linha em branco na primeira abertura, e o SEI a tira ao salvar.
     const ehCaixa = bloco => bloco.tag === 'div' && !bloco.vazio && !bloco.outro && !(bloco.classes || []).length
-    const some = (lista, antes) => antes.some(ehDoCabecalho) || (ehCaixa(antes[antes.length - 1]) && lista.every(bloco => bloco.editavel === false))
+    const some = (lista, antes) => antes.some(blocoDoCabecalho) || (ehCaixa(antes[antes.length - 1]) && lista.every(bloco => bloco.editavel === false))
     const fantasmas = new Set(secoes.filter(([, lista], i) => lista.every(bloco => bloco.vazio && bloco.semNada) ||
       (i > 0 && lista.every(bloco => bloco.vazio) && some(lista, secoes[i - 1][1]))).map(([raiz]) => raiz))
     return blocos.filter(bloco => !fantasmas.has(bloco.raiz))
@@ -110,7 +110,7 @@
     const caixa = { tag: 'div', classes: [] }
     const variantes = []
     for (let m = 1; m < partes.length; m++) {
-      if (partes[m].raiz === partes[m - 1].raiz || ehDoCabecalho(partes[m - 1])) continue
+      if (partes[m].raiz === partes[m - 1].raiz || blocoDoCabecalho(partes[m - 1])) continue
       const comCaixa = [...partes.slice(0, m), caixa, ...partes.slice(m)]
       if (acertos(comCaixa, blocos).length || outras.some(irmaos => acertos(comCaixa, irmaos).length)) continue
       variantes.push(comCaixa.map(seletorDe).join('+'))
@@ -225,7 +225,7 @@
     // vale no editor; no documento salvo não há essas caixas). Regra separada, porque o gerador do PDF ignora
     // a regra inteira quando não entende um dos seletores.
     const doEditor = lacunas.map(lacuna => {
-      const secao = '[aria-label=' + escapar(lacuna.secao) + ']'
+      const secao = '[aria-label=' + escaparCss(lacuna.secao) + ']'
       return '.ck-editor__editable' + secao + ' :nth-child(' + lacuna.posicao + '):not(' + secao + ' * *){margin-top:' + lacuna.margem + 'em!important}'
     })
     const css = '/* ' + MARCA + ' */' + [...finais].map(([seletor, margem]) => seletor + '{margin-top:' + margem + 'em!important}').join('') + doEditor.join('')
@@ -251,7 +251,7 @@
     return seletores.every(seletor => Math.abs(atuais.get(seletor) - novas.get(seletor)) <= 0.1)
   }
 
-  const api = { seletoresDoBloco, mesmoEspacamento, MARCA, LIMITE, LINHA, temEspacamento, tirarEspacamento, escapar, seletorDe, acertos, linhasQueFaltam, planejarEspacamento }
+  const api = { seletoresDoBloco, mesmoEspacamento, MARCA, LIMITE, LINHA, temEspacamento, tirarEspacamento, escaparCss, seletorDe, acertos, linhasQueFaltam, planejarEspacamento }
   if (doNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { espacamentoDocumento: api })
 })(globalThis)

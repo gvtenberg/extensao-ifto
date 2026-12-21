@@ -28,7 +28,7 @@
 
   // Uma gravação de cada vez, para duas linhas que chegam juntas não se apagarem.
   let fila = Promise.resolve()
-  function guardar (linha) {
+  function guardarLinha (linha) {
     if (!navegador || !navegador.storage || !navegador.storage.session) return fila
     fila = fila.then(async () => {
       const { [CHAVE]: linhas = [] } = await navegador.storage.session.get(CHAVE)
@@ -40,7 +40,7 @@
   // Falha ao mandar (extensão recarregada, fundo dormindo) não vira outra linha: fica só o console.
   function enviar (linha) {
     if (!navegador || !navegador.runtime) return
-    if (naExtensao()) { guardar(linha); return }
+    if (naExtensao()) { guardarLinha(linha); return }
     try {
       const envio = navegador.runtime.sendMessage({ tipo: 'registroLinha', linha })
       if (envio && envio.catch) envio.catch(() => {})
@@ -101,7 +101,7 @@
     return [`Extensão IFTO ${versao} – ${nomeDoNavegador}`, ...linhas.map(linha => `${linha.hora} ${linha.site} ${linha.texto}`)].join('\n')
   }
 
-  const api = { criar, guardar, novaLinha, textoDoDiagnostico, CHAVE }
+  const api = { criar, guardarLinha, novaLinha, textoDoDiagnostico, CHAVE }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { registro: api })
 })(globalThis)

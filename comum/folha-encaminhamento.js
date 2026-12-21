@@ -95,7 +95,7 @@
     return achada ? { html: achada[0], inicio: achada.index, fim: achada.index + achada[0].length } : null
   }
   const lerCelulas = linha => [...linha.matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)].map(c => ({ abre: c[1], html: c[2], texto: texto(c[2]) }))
-  const lerLinhas = tabela => [...tabela.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)].map(l => ({ abre: l[1], html: l[0], celulas: lerCelulas(l[2]) }))
+  const linhasDaTabela = tabela => [...tabela.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)].map(l => ({ abre: l[1], html: l[0], celulas: lerCelulas(l[2]) }))
 
   // Tipo de cada coluna pelo texto do cabeçalho.
   function tipoDaColuna (cabecalho) {
@@ -115,7 +115,7 @@
   function lerFolha (html) {
     const tabela = acharTabela(html)
     if (!tabela) return null
-    const linhas = lerLinhas(tabela.html)
+    const linhas = linhasDaTabela(tabela.html)
     const cabecalho = linhas[0]
     if (!cabecalho) return null
     const colunas = cabecalho.celulas.map(c => ({ titulo: umaLinha(c.html), tipo: tipoDaColuna(c.html) }))
@@ -209,7 +209,7 @@
       return linhaDaNota(nota, colunas, { ultima, abreCelulas: modelo, avisos })
     })
     // Última linha da tabela (assinatura) e abertura da tabela ficam como no modelo.
-    const linhas = lerLinhas(folha.tabela.html)
+    const linhas = linhasDaTabela(folha.tabela.html)
     const assinatura = linhas.filter(l => l.celulas.length !== colunas.length).map(l => l.html).join('')
     const abre = (/^<table\b[^>]*>(?:\s*<tbody[^>]*>)?/i.exec(folha.tabela.html) || ['<table><tbody>'])[0]
     const abreComCorpo = /<tbody/i.test(abre) ? abre : abre + '<tbody>'

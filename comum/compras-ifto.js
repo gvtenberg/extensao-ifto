@@ -51,7 +51,7 @@
 
   // Texto comparável: sem acento, minúsculo, só letras e números.
   const PALAVRAS_VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'as', 'os', 'para', 'ao', 'aos', 'na', 'no', 'em', 'com', 'por'])
-  function palavras (texto) {
+  function palavrasSemAcento (texto) {
     return semAcento(texto).toLowerCase()
       .split(/[^a-z0-9]+/).filter(palavra => palavra && !PALAVRAS_VAZIAS.has(palavra))
   }
@@ -60,11 +60,11 @@
   // que aparecem no nome (todas = 1) menos um pouco pelas palavras do nome que faltam no tipo. Abaixo de
   // metade, não sugere (a pessoa escolhe).
   function notaDoTipo (nomeDoTipo, nomes) {
-    const doTipo = palavras(nomeDoTipo)
+    const doTipo = palavrasSemAcento(nomeDoTipo)
     if (!doTipo.length) return 0
     let melhor = 0
     for (const nome of nomes) {
-      const doNome = palavras(nome)
+      const doNome = palavrasSemAcento(nome)
       if (!doNome.length) continue
       const comuns = doTipo.filter(palavra => doNome.includes(palavra)).length
       if (!comuns) continue
@@ -114,8 +114,8 @@
   // D9: documento do mesmo tipo já no processo. criadosHoje: o que a extensão criou hoje
   // [{ idProcesso, idTipo, data }]; documentos: árvore (rótulo começa pelo nome do tipo).
   function repetidos ({ documentos, criados, idProcesso, tipo, hoje }) {
-    const nomeDoTipo = palavras(tipo.nome).join(' ')
-    const naArvore = (documentos || []).filter(doc => palavras(doc.rotulo).join(' ').startsWith(nomeDoTipo)).length
+    const nomeDoTipo = palavrasSemAcento(tipo.nome).join(' ')
+    const naArvore = (documentos || []).filter(doc => palavrasSemAcento(doc.rotulo).join(' ').startsWith(nomeDoTipo)).length
     const hojeAqui = (criados || []).filter(item => item.idProcesso === idProcesso && item.idTipo === tipo.id && item.data === hoje).length
     return { naArvore, hojeAqui }
   }
@@ -176,12 +176,12 @@
   }
 
   // Trecho do começo do texto, para conferir depois que o SEI salvou (comparado sem espaços nem acentos).
-  const trechoParaConferir = texto => palavras(texto).slice(0, 12).join(' ')
-  const contemTrecho = (texto, trecho) => !trecho || palavras(decodificar(String(texto || '').replace(/<[^>]*>/g, ' '))).join(' ').includes(trecho)
+  const trechoParaConferir = texto => palavrasSemAcento(texto).slice(0, 12).join(' ')
+  const contemTrecho = (texto, trecho) => !trecho || palavrasSemAcento(decodificar(String(texto || '').replace(/<[^>]*>/g, ' '))).join(' ').includes(trecho)
 
   const api = {
     ORIGEM_COMPRAS, ORIGENS_COMPRAS, MAXIMO_HTML, MAXIMO_PECAS,
-    ehDoCompras, lerPeca, juntarPeca, tirarPeca, palavras, sugerirTipo, lerTipos, compararNup,
+    ehDoCompras, lerPeca, juntarPeca, tirarPeca, palavrasSemAcento, sugerirTipo, lerTipos, compararNup,
     repetidos, lembrarCriado, linksDoDocumento, filtrarEstilo, atributoPermitido, limparHtml, trechoParaConferir, contemTrecho
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

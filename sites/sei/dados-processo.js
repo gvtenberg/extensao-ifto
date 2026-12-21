@@ -31,7 +31,7 @@
       }
       if (dados.processo) {
         const guardados = (await navegador.storage.local.get(regras.CHAVE))[regras.CHAVE] || {}
-        await navegador.storage.local.set({ [regras.CHAVE]: regras.guardar(guardados, dados) })
+        await navegador.storage.local.set({ [regras.CHAVE]: regras.guardarDados(guardados, dados) })
       }
       return dados
     } finally {

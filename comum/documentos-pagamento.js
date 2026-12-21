@@ -18,7 +18,7 @@
   }
 
   // Opção da lista "Tipo do Documento" pelo nome exato (sem diferença de maiúsculas e espaços).
-  function acharOpcao (opcoes, nome) {
+  function opcaoPeloNome (opcoes, nome) {
     const alvo = String(nome).trim().toLowerCase()
     return (opcoes || []).find(opcao => String(opcao.texto).trim().toLowerCase() === alvo) || null
   }
@@ -82,7 +82,7 @@
   const numeroObrigatorio = html => /<label[^>]*id="lblNumero"[^>]*class="[^"]*infraLabelObrigatorio/i.test(html || '') ||
     /<label[^>]*class="[^"]*infraLabelObrigatorio[^"]*"[^>]*id="lblNumero"/i.test(html || '')
 
-  const api = { TIPOS, lerArvore, documentosEmBranco, acharOpcao, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
+  const api = { TIPOS, lerArvore, documentosEmBranco, opcaoPeloNome, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentosPagamento: api })
 })(globalThis)

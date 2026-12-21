@@ -202,7 +202,7 @@
     return JSON.stringify({ marca: MARCA_ARQUIVO, versao, data: agora.toISOString(), configuracoes: comPadroes(configuracoes) }, null, 2)
   }
   // Nome do arquivo: configuracoes-extensao-ifto-2026-11-18.json
-  function nomeDoArquivo (agora = new Date()) {
+  function nomeDaCopia (agora = new Date()) {
     const dois = doisDigitos
     return `configuracoes-extensao-ifto-${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.json`
   }
@@ -235,7 +235,7 @@
     return { configuracoes: comPadroes(aceitas), ignoradas, versao: String(lido.versao || ''), data: String(lido.data || '') }
   }
 
-  const api = { PADROES, comPadroes, lerConfiguracoes, quandoMudarem, gravarConfiguracoes, paraArquivo, nomeDoArquivo, doArquivo }
+  const api = { PADROES, comPadroes, lerConfiguracoes, quandoMudarem, gravarConfiguracoes, paraArquivo, nomeDaCopia, doArquivo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { configuracoes: api })
 })(globalThis)

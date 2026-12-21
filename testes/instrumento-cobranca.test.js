@@ -274,7 +274,7 @@ test('TCU: endereço público, permissão no mesmo botão do SICAF e nome do arq
 })
 
 test('TCU: resultado com o CNJ fora do ar = aviso amarelo com o link; o resto não avisa', () => {
-  const lido = tcu.lerResultado({ cnpj: '25.086.034/0001-71', razaoSocial: ' CIA. DE EN.ELÉTRICA DO ESTADO DO TO ', certidoes: [
+  const lido = tcu.lerCertidaoTcu({ cnpj: '25.086.034/0001-71', razaoSocial: ' CIA. DE EN.ELÉTRICA DO ESTADO DO TO ', certidoes: [
     { tipo: 'INIDONEOS', situacao: 'NADA_CONSTA' },
     { tipo: 'CNIA', situacao: 'SISTEMA_INDISPONIVEL', linkConsultaManual: 'https://cnj/x' },
     { tipo: 'CEIS', situacao: 'NADA_CONSTA' }
@@ -286,8 +286,8 @@ test('TCU: resultado com o CNJ fora do ar = aviso amarelo com o link; o resto n�
   assert.equal(lido.avisos[0].nivel, 'amarelo')
   assert.equal(lido.avisos[0].link, 'https://cnj/x')
   assert.match(lido.avisos[0].texto, /CNIA com sistema indisponível/)
-  assert.equal(tcu.lerResultado(null).valido, false)
-  assert.equal(tcu.lerResultado({ certidoes: 'x' }).valido, false)
+  assert.equal(tcu.lerCertidaoTcu(null).valido, false)
+  assert.equal(tcu.lerCertidaoTcu({ certidoes: 'x' }).valido, false)
 })
 
 test('TCU: Consulta Consolidada entra com o PDF quando veio; sem PDF, em branco como antes', () => {
@@ -642,9 +642,9 @@ test('cnpjPendente só vale por 10 minutos e a lista de recados a apagar cobre o
 
 // v0.45.0 (etapas 4d1–4d3, F15, F22–F25): nota de material e contrato do tipo Empenho
 test('ateste de material e empenho pendente (forma longa, só com CNPJ e dentro de 10 minutos)', () => {
-  assert.equal(ic.atesteDeMaterial('Ateste Fatura Materiais 3375110'), true)
-  assert.equal(ic.atesteDeMaterial('Ateste Fatura Material'), true)
-  assert.equal(ic.atesteDeMaterial('Ateste Fatura Serviços 3388682'), false)
+  assert.equal(ic.ehAtesteDeMaterial('Ateste Fatura Materiais 3375110'), true)
+  assert.equal(ic.ehAtesteDeMaterial('Ateste Fatura Material'), true)
+  assert.equal(ic.ehAtesteDeMaterial('Ateste Fatura Serviços 3388682'), false)
   const clique = { processo: '23236.010039/2022-91', cnpj: '53.885.047/0001-46', empenho: '2026NE105', quando: 1000 }
   assert.equal(ic.empenhoPendente(clique, 2000), '2026NE000105')
   assert.equal(ic.empenhoPendente({ ...clique, empenho: '' }, 2000), '')

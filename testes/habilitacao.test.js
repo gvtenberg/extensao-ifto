@@ -56,13 +56,13 @@ test('nome da empresa: SICAF, depois Receita, depois CGU (D6)', () => {
 })
 
 test('nomes dos arquivos (D7)', () => {
-  assert.equal(h.nomeDoArquivo('sicaf-ativas'), 'SICAF - Ocorrências Ativas.pdf')
-  assert.equal(h.nomeDoArquivo('tcu'), 'TCU - CNPJ.pdf')
-  assert.equal(h.nomeDoArquivo('cgu-cpf', '11144477735'), `CGU - CPF ${CPF_A}.pdf`)
-  assert.equal(h.nomeDoArquivo('nivel1'), 'SICAF - Nível I.pdf')
+  assert.equal(h.nomeDoArquivoDaConsulta('sicaf-ativas'), 'SICAF - Ocorrências Ativas.pdf')
+  assert.equal(h.nomeDoArquivoDaConsulta('tcu'), 'TCU - CNPJ.pdf')
+  assert.equal(h.nomeDoArquivoDaConsulta('cgu-cpf', '11144477735'), `CGU - CPF ${CPF_A}.pdf`)
+  assert.equal(h.nomeDoArquivoDaConsulta('nivel1'), 'SICAF - Nível I.pdf')
   assert.equal(h.nomeDoPortal('39252780000100'), 'Portal - Sanções CNPJ.pdf')
   assert.equal(h.nomeDoPortal('11144477735'), `Portal - Sanções CPF ${CPF_A}.pdf`)
-  assert.equal(h.nomeDoArquivo('nao-existe'), '')
+  assert.equal(h.nomeDoArquivoDaConsulta('nao-existe'), '')
 })
 
 test('conflitos: só arquivos que a extensão já salvou e que continuam lá (D8)', () => {

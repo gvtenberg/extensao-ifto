@@ -9,7 +9,7 @@
   const log = ExtensaoIFTO.registro.criar('habilitação, Portal da Transparência')
   const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
   if (!pedido || pedido.fim) return
-  ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-portal', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo as sanções no Portal da Transparência. Não feche esta aba.'
+  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-portal', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo as sanções no Portal da Transparência. Não feche esta aba.'
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
   const texto = elemento => (elemento.textContent || '').replace(/\s+/g, ' ').trim()
 

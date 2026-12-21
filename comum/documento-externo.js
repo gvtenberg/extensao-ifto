@@ -75,7 +75,7 @@
   }
 
   // Comparação sem acentos, maiúsculas, "_" e espaços repetidos ("Nota_fiscal" = "nota fiscal").
-  function semAcento (texto) {
+  function textoParaComparar (texto) {
     return ajudas.semAcento(texto).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
   }
 
@@ -100,7 +100,7 @@
   const LETRAS = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', c: 'cç', n: 'nñ' }
   function fimDoComeco (nome, tipo) {
     const padrao = (String(tipo || '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(palavra => [...palavra].map(letra => {
-      const base = semAcento(letra)
+      const base = textoParaComparar(letra)
       const iguais = LETRAS[base] ? '[' + LETRAS[base] + ']' : base
       return letra === base ? iguais : '(?:' + iguais + '|' + base + '[^\\x00-\\x7f]{1,3}|[^\\x00-\\x7f]{1,4}|[?_])'
     }).join('')).join('[^\\p{L}\\p{N}]+')
@@ -143,13 +143,13 @@
     const bruto = String(nomeDoArquivo || '').replace(/\.[^./\\]{1,5}$/, '').normalize('NFC').replace(/^[\x00-\x2f:-@[-`{-\x7f\s]+/, '')
     const limpar = texto => texto.replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
     const semExtensao = limpar(bruto)
-    const alvo = semAcento(semExtensao)
-    const achar = nome => (tipos || []).find(tipo => semAcento(tipo) === semAcento(nome)) || null
+    const alvo = textoParaComparar(semExtensao)
+    const achar = nome => (tipos || []).find(tipo => textoParaComparar(tipo) === textoParaComparar(nome)) || null
     let melhor = null
     let fimDoMelhor = 0
     for (const tipo of tipos || []) {
       const fim = fimDoComeco(bruto, tipo)
-      if (fim && (!melhor || semAcento(tipo).length > semAcento(melhor).length)) { melhor = tipo; fimDoMelhor = fim }
+      if (fim && (!melhor || textoParaComparar(tipo).length > textoParaComparar(melhor).length)) { melhor = tipo; fimDoMelhor = fim }
     }
     if (melhor) {
       const resto = limpar(bruto.slice(fimDoMelhor)).replace(/^[\s\-–—.,;:]+/, '')
@@ -165,7 +165,7 @@
     }
     const nomeArvore = nomeNaArvore(semExtensao)
     for (const regra of regras || []) {
-      if (!alvo.includes(semAcento(regra.contem))) continue
+      if (!alvo.includes(textoParaComparar(regra.contem))) continue
       const tipo = achar(regra.tipo)
       if (tipo) return { tipo, origem: 'regra', nomeArvore }
     }
@@ -266,7 +266,7 @@
     return { id, sei, rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
   }
 
-  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, ehEnvioDeEmail, dataDeHoje, oQuePreencher, semAcento, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
+  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, ehEnvioDeEmail, dataDeHoje, oQuePreencher, textoParaComparar, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentoExterno: api })
 })(globalThis)

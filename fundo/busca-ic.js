@@ -270,7 +270,7 @@ async function levarContratoDoEmpenho (recado, aba) {
 // v0.43.0 (usuário, 03/12/2026): pedidos de "Unidades Descentralizadas" feitos pela tela do IC
 // (contratos.sistema.gov.br), que só existem em contratos.comprasnet.gov.br. Só aceita endereços do comprasnet.
 const CAMINHOS_DO_CONTRATOS = /^\/(gescon\/contrato\/\d+\/contratounidadedescentralizada(\/create)?|api\/unidade|meus-contratos\/\d+\/instrumento-cobranca\/create)\/?$/
-async function lerContratos (recado) {
+async function lerContratosDoSite (recado) {
   const endereco = String(recado.endereco || '')
   if (!endereco.startsWith(icRegras.ORIGEM_UNIDADES + '/')) return { erro: 'endereço fora do Contratos.gov.br' }
   const opcoes = recado.opcoes || {}

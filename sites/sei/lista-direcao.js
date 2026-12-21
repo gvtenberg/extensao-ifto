@@ -356,12 +356,12 @@
 
   function linhaDoItem (item, posicao, itensDoProcesso) {
     const comentario = criar('input', { type: 'text', value: item.comentario, placeholder: 'Comentário (opcional)' })
-    const ciencia = criar('span', { className: 'apoio', textContent: ' · só para ciência', hidden: !regras.ehCiencia(item) })
+    const ciencia = criar('span', { className: 'apoio', textContent: ' · só para ciência', hidden: !regras.itemDeCiencia(item) })
     // Grava sem redesenhar: redesenhar ao sair do campo faria perder o clique no botão seguinte.
     comentario.addEventListener('change', () => {
       const novo = regras.arrumarComentario(comentario.value, item.soCiencia)
       comentario.value = novo
-      ciencia.hidden = !regras.ehCiencia({ comentario: novo })
+      ciencia.hidden = !regras.itemDeCiencia({ comentario: novo })
       alterar(atual => {
         const gravado = atual.itens.find(i => i.documento === item.documento)
         if (gravado && gravado.comentario !== novo) { gravado.comentario = novo; atual.copiada = false }

@@ -78,9 +78,9 @@
   function escolherNaLista (id, texto, exato) {
     const lista = document.getElementById(id)
     if (!lista || !texto) return false
-    const alvo = regras.semAcento(texto)
+    const alvo = regras.textoParaComparar(texto)
     const opcao = [...lista.options].find(item => {
-      const nome = regras.semAcento(item.textContent)
+      const nome = regras.textoParaComparar(item.textContent)
       return item.value !== 'null' && (exato ? nome === alvo : nome.includes(alvo))
     })
     if (!opcao) return false

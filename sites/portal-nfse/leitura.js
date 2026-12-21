@@ -20,7 +20,7 @@
       return btoa(texto)
     } catch (erro) { log.erro('não baixei o DANFSe:', erro && erro.message); return '' }
   }
-  const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criar({ nome: 'portal-nfse', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }
+  const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'portal-nfse', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }
 
   if (nota) {
     log('resultado lido: NFS-e', nota.numero, '- situação', nota.situacao || '(não lida)')

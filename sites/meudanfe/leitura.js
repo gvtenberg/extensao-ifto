@@ -13,5 +13,5 @@
     campo.dispatchEvent(new Event('change', { bubbles: true }))
   }
   log('chave no campo; esperando a pessoa resolver o desafio e clicar em BUSCAR')
-  ExtensaoIFTO.avisoDoSite.criar({ nome: 'meudanfe', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque: true }).textContent = 'O Portal da NF-e não respondeu. Resolva o desafio deste site e clique em BUSCAR: a extensão lê a nota sozinha.'
+  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'meudanfe', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque: true }).textContent = 'O Portal da NF-e não respondeu. Resolva o desafio deste site e clique em BUSCAR: a extensão lê a nota sozinha.'
 })()

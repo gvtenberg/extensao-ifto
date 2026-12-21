@@ -178,7 +178,7 @@
       // 1º: escolher o tipo (trocarSerie() do SEI), sempre a partir do formulário em branco.
       const emBranco = formularioDoExterno(paginaEmBranco)
       const lista = emBranco.querySelector('#selSerie')
-      const opcao = lista && regras.acharOpcao([...lista.options].map(item => ({ valor: item.getAttribute('value'), texto: item.textContent })), tipo)
+      const opcao = lista && regras.opcaoPeloNome([...lista.options].map(item => ({ valor: item.getAttribute('value'), texto: item.textContent })), tipo)
       if (!opcao) throw new Error(`O tipo de documento "${tipo}" não aparece na lista do SEI.`)
       pagina = await enviar(emBranco, paginaEmBranco.endereco, { hdnIdSerie: opcao.valor, selSerie: opcao.valor })
       const paginaDoTipo = lerHtml(pagina.html)

@@ -43,7 +43,7 @@
     return comentario
   }
   // O painel da direção mostra "Só dar ciência" sempre que o comentário tem a palavra.
-  const ehCiencia = item => listaAssinaturas.ehCiencia(item.comentario)
+  const itemDeCiencia = item => listaAssinaturas.ehCiencia(item.comentario)
 
   // D5: uma linha por processo; comentário diferente vai em outra linha. Fica na ordem da lista.
   function textoParaCopiar (itens) {
@@ -150,7 +150,7 @@
   }
 
   const api = {
-    numeroDoDocumento, assinadoPor, itemDoDocumento, arrumarComentario, ehCiencia, textoParaCopiar, naLista, enviadaCom, adicionar, remover,
+    numeroDoDocumento, assinadoPor, itemDoDocumento, arrumarComentario, itemDeCiencia, textoParaCopiar, naLista, enviadaCom, adicionar, remover,
     moverDocumento, porProcesso, moverProcesso, enviadasNoPrazo, dataEmTexto, quemAssina, matriculaDoUsuario, podeAtribuir, ligada,
     lerPessoas, decidirAtribuicao
   }

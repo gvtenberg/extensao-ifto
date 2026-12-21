@@ -8,7 +8,7 @@ test('tipos na ordem: Sicaf, Consulta, Anexo', () => {
 })
 
 // v0.8.0: leitura da árvore do processo (formato do SEI 5.0.4, quadro ifrArvore).
-const { lerArvore, documentosEmBranco, acharOpcao, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio } = require('../comum/documentos-pagamento.js')
+const { lerArvore, documentosEmBranco, opcaoPeloNome, listaEmTexto, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio } = require('../comum/documentos-pagamento.js')
 const arvore = [
   'Nos[0] = new infraArvoreNo("PROCESSO","3479546",null,"controlador.php?acao=arvore_visualizar","ifrVisualizacao","23236.012523/2026-88","Gestão","svg/processo.svg?25",null,null,true,true,null,null,null,null);',
   'Nos[1] = new infraArvoreNo("PASTA","PASTA2","3479546","javascript:abrirFecharPasta(\'PASTA2\')",null,"II","II",null,null,null,true,true,null,null,null);',
@@ -47,9 +47,9 @@ test('lerArvore com a árvore guardada do SEI (se existir no computador)', () =>
 
 test('acharOpcao pelo nome exato do tipo', () => {
   const opcoes = [{ valor: '583', texto: 'Protocolo de Atendimento ao Estudante - Anexo III' }, { valor: '369', texto: 'Anexo' }, { valor: '277', texto: 'Sicaf' }]
-  assert.equal(acharOpcao(opcoes, 'Anexo').valor, '369')
-  assert.equal(acharOpcao(opcoes, 'sicaf ').valor, '277')
-  assert.equal(acharOpcao(opcoes, 'Consulta'), null)
+  assert.equal(opcaoPeloNome(opcoes, 'Anexo').valor, '369')
+  assert.equal(opcaoPeloNome(opcoes, 'sicaf ').valor, '277')
+  assert.equal(opcaoPeloNome(opcoes, 'Consulta'), null)
 })
 
 // v0.9.0: texto curto (decisão D9).

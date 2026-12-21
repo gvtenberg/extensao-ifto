@@ -40,7 +40,7 @@
     const comONumero = numeroIc ? (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && numeroDoIc(doc.rotulo) === numeroIc) : []
     const notaNaArvore = docDaNota || (comONumero.length === 1 ? comONumero[0] : null)
     const nomeDaNota = notaNaArvore ? lerRotuloDaNota(notaNaArvore.rotulo).fornecedor : ''
-    const mesmaEmpresa = doc => {
+    const daMesmaEmpresa = doc => {
       const nome = lerRotuloDaNota(rotuloDoAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
       if (!nome || !fornecedor || nomesParecidos(nome, fornecedor)) return true
       if (nomeDaNota && !/\d/.test(nomeDaNota) && nomesParecidos(nome, nomeDaNota)) return true
@@ -48,7 +48,7 @@
       return !pareceEmpresa
     }
     const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
-      numeroDoAnexo(doc) === numeroIc && mesmaEmpresa(doc))
+      numeroDoAnexo(doc) === numeroIc && daMesmaEmpresa(doc))
     const anexoFeito = anexos.some(doc => doc.temArquivo)
     let anexoSemPdf = anexoFeito ? null : anexos.find(vazioComNome) || null
     if (!anexoFeito && !anexoSemPdf && numeroIc) {
