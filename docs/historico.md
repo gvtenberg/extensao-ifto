@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.56.3 (21/12/2026): duplicar documento: se o tipo ainda não foi usado na unidade, a extensão pede ao SEI a lista com todos os tipos ("Exibir todos os tipos") em vez de avisar que o tipo não aparece.
 - v0.56.2 (18/12/2026): print or PDF of SEI pages with their own scroll (e.g. Estatísticas da Unidade) now has the whole page, not only the visible area; setting `impressaoPaginaInteira` (on by default); Ordem Bancária PDF from the CONDOC recognised; new setting `ordensBancariasArrastar` (off by default) for reading the PDF when dragging; see `historico/v0.56.md`.
 - v0.56.1 (18/12/2026): spec `nomes-situacoes-apropriacao` stage 5: the window "Como deseja apropriar?" of the faturas list shows "code - company name" with the names the person saved (settings text box and "Nomear" button), saved names first as an option; see `historico/v0.56.md`.
 - v0.56.0 (18/12/2026): spec `nomes-situacoes-apropriacao` stages 1 to 3: the "Situação" lists of the apropriação (Contratos.gov.br) show "code - name" for the 77 codes (setting on by default); see `historico/v0.56.md`.

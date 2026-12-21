@@ -111,9 +111,17 @@
       aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }
     try {
-      const [incluir, cadastro] = await Promise.all([seiPedidos.abrirIncluir(lida), lerCadastro(documento)])
+      const [primeiro, cadastro] = await Promise.all([seiPedidos.abrirIncluir(lida), lerCadastro(documento)])
       if (cancelado) return
-      const tipo = regras.acharTipo(incluir.tipos, cadastro && cadastro.idSerie, documento.rotulo)
+      let incluir = primeiro
+      let tipo = regras.acharTipo(incluir.tipos, cadastro && cadastro.idSerie, documento.rotulo)
+      // v0.56.3: tipo ainda não usado na unidade: o SEI só mostra a lista completa em "Exibir todos os tipos".
+      if (!tipo) {
+        log('duplicar: o tipo não está nos já usados na unidade; pedindo a lista com todos os tipos.')
+        incluir = await seiPedidos.todosOsTiposDoIncluir(incluir)
+        if (cancelado) return
+        tipo = regras.acharTipo(incluir.tipos, cadastro && cadastro.idSerie, documento.rotulo)
+      }
       if (!tipo) { avisar(`O tipo de "${documento.rotulo}" não aparece em "Incluir Documento" nesta unidade. Nada foi aberto.`); return }
       const { pagina, formulario } = await seiPedidos.formularioDoTipo(incluir, tipo.id)
       if (cancelado) return

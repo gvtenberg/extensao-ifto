@@ -134,6 +134,14 @@
     if (!escolherTipo) throw new Error('O SEI não abriu "Incluir Documento". Confira se a sessão do SEI ainda está aberta.')
     return { inicio, escolherTipo, tipos: ExtensaoIFTO.comprasIfto.lerTipos(inicio.html) }
   }
+  // v0.56.3: a página abre só com os tipos já usados na unidade; "Exibir todos os tipos" (exibirSeries('T') do SEI)
+  // reenvia o formulário com hdnFiltroSerie = T. Devolve o mesmo formato de abrirIncluir, com a lista completa.
+  async function todosOsTiposDoIncluir (incluir) {
+    const inicio = await enviar(incluir.escolherTipo, incluir.inicio.endereco, { hdnFiltroSerie: 'T' })
+    const escolherTipo = lerHtml(inicio.html).getElementById('frmDocumentoEscolherTipo')
+    if (!escolherTipo) throw new Error('O SEI não mostrou todos os tipos de documento. Confira se a sessão do SEI ainda está aberta.')
+    return { inicio, escolherTipo, tipos: ExtensaoIFTO.comprasIfto.lerTipos(inicio.html) }
+  }
   // Formulário do documento do tipo escolhido (o SEI só devolve a tela; nada é criado aqui).
   async function formularioDoTipo (incluir, idTipo) {
     const pagina = await enviar(incluir.escolherTipo, incluir.inicio.endereco, { hdnIdSerie: idTipo })
@@ -650,5 +658,5 @@
     return ''
   }
 
-  ExtensaoIFTO.seiPedidos = { alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
+  ExtensaoIFTO.seiPedidos = { alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedir, baixar, baixarPdf, lerHtml, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno }
 })()
