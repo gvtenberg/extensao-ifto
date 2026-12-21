@@ -166,8 +166,8 @@ test('T151 – Corrigir a data no editor: vira a de hoje, no padrão ("Palmas, 0
 })
 
 // T152 não citado: desde a v0.43.0 o zero na frente do dia vale (o "E:" do teste pede o dia sem o zero).
-test('Data sem o ponto final, dia com zero: o aviso pede o ponto; corrigir mantém o dia', { skip: faltam(DESPACHO, PASTA_EDITOR) || (DIA < 2 && 'só depois do dia 1 do mês') }, async () => {
-  const dia = Math.min(DIA, 9)
+test('Data sem o ponto final, dia com zero: o aviso pede o ponto; corrigir mantém o dia', { skip: faltam(DESPACHO, PASTA_EDITOR) || ((DIA < 2 || DIA > 9) && 'só nos dias 2 a 9 do mês (o dia com zero na frente só existe até o 9; em outro dia a data escrita não é a de hoje e o aviso a troca)') }, async () => {
+  const dia = DIA
   const errada = `Palmas, 0${dia} de ${MESES[MES - 1]} de ${ANO}`
   const pagina = await abrirEditor(r, DESPACHO, { trocar: t => t.replaceAll('Palmas, 12 de novembro de 2026.', Buffer.from(errada).toString('latin1')) })
   const aviso = await esperarAviso(pagina, 'data-documento')

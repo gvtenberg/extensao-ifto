@@ -250,12 +250,13 @@ async function itensDaExtensao (pagina) {
 }
 
 // Botões visíveis da barra da extensão (no alto à direita da página principal).
-async function botoesDaBarra (pagina) {
-  return pagina.evaluate(() => {
+// "tudo": também os botões da barra recolhida (ela se recolhe sozinha enquanto há janela da extensão aberta, v0.55.5).
+async function botoesDaBarra (pagina, { tudo = false } = {}) {
+  return pagina.evaluate(tudo => {
     const barra = document.querySelector('[data-extensao-ifto="barra"]')
     if (!barra || !barra.shadowRoot) return []
-    return [...barra.shadowRoot.querySelectorAll('.botoes button')].filter(b => b.checkVisibility()).map(b => b.textContent.replace(/\s+/g, ' ').trim())
-  })
+    return [...barra.shadowRoot.querySelectorAll('.botoes button')].filter(b => tudo || b.checkVisibility()).map(b => b.textContent.replace(/\s+/g, ' ').trim())
+  }, tudo)
 }
 
 // Muda configurações da extensão (storage.local "configuracoes") antes de abrir a página.

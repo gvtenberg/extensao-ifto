@@ -182,6 +182,10 @@ test('T177 T178 – Desativar a extensão no SEI pelo ícone: nada da extensão 
     await configurar(r, { listaAssinaturas: 'sempre' })
     let sei = await abrirSei(r, ABERTO)
     await sei.waitForTimeout(2500)
+    // Desde a v0.55.5 a barra se recolhe sozinha enquanto há janela da extensão aberta (aqui, a pergunta da versão nova do SEI):
+    // a pessoa responde "Continuar usando" e a barra abre de novo.
+    await sei.evaluate(() => document.querySelector('[data-extensao-ifto="aviso-versao-sei"]').shadowRoot.querySelector('button[value="continuar"]').click())
+    await sei.waitForTimeout(800)
     assert.ok((await botoesDaBarra(sei)).includes('Lista de assinaturas'), 'sem a barra antes de desativar. Console: ' + r.consola.join(' | '))
     const icone = await abrirDaExtensao(r, 'janela/index.html')
     await icone.click('#desativar-sei')
@@ -357,7 +361,7 @@ const cartoesDasNotas = pagina => pagina.evaluate(() => {
         caixaAEsquerda: c.querySelector('input.marcar').getBoundingClientRect().right <= h2.getBoundingClientRect().left,
         marcada: c.querySelector('input.marcar').checked,
         titulo: h2.textContent,
-        botoes: [...c.querySelectorAll('button')].map(b => b.textContent.trim()),
+        botoes: [...c.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()),
         opacidade: Number(getComputedStyle(c).opacity),
         riscado: /line-through/.test(getComputedStyle(h2).textDecorationLine + getComputedStyle(c).textDecorationLine),
         altura: c.getBoundingClientRect().height
@@ -381,7 +385,8 @@ test('T160 T186 T206 – Janela das notas: caixa à esquerda do nome, linhas bai
       assert.ok(c.caixaPrimeiro && c.caixaAEsquerda, 'caixa de marcar não está à esquerda do nome: ' + JSON.stringify(c))
       assert.match(c.titulo, /^Nota \d+ – \S/, 'título da nota')
       // v0.49.0 (ateste-nao-confiavel): o campo do número SEI da nota de empenho traz o botão "Informar nº SEI" (processo sem a nota de empenho).
-      assert.deepEqual(c.botoes, ['Ver a nota', 'Informar nº SEI', 'Usar'])
+      // Botões à vista: "Usar" e "Usar mesmo assim" só aparecem depois de "Informar nº SEI" (v0.55.6; a linha fica baixa).
+      assert.deepEqual(c.botoes, ['Ver a nota', 'Informar nº SEI'])
       assert.ok(c.marcada && c.opacidade === 1 && !c.riscado, 'nota começa desmarcada ou apagada')
       // Linhas baixas: umas 10 cabem sem rolar.
       assert.ok(c.altura <= 110, 'linha da nota alta demais: ' + c.altura) // v0.49.0: 60 antes; o aviso da nota de empenho (D4) soma uma linha (só quando o PDF não está no processo)
@@ -439,7 +444,8 @@ test('T232 T233 – Adicionar à lista da direção e só para ciência: painel 
     const painel = await lerJanela(pagina)
     assert.ok(painel && /Lista para a direção/.test(painel.titulo + painel.texto), 'o painel "Lista para a direção" não abriu: ' + comConsola(r, painel))
     assert.match(painel.texto, /Folha de Encaminhamento 281/)
-    assert.ok((await botoesDaBarra(pagina)).some(b => /^Lista para a direção \(?1\)?$/.test(b)), 'botão sem a quantidade: ' + (await botoesDaBarra(pagina)).join(', '))
+    // Com o painel aberto a barra está recolhida (v0.55.5): confere os botões dela mesmo assim.
+    assert.ok((await botoesDaBarra(pagina, { tudo: true })).some(b => /^Lista para a direção \(?1\)?$/.test(b)), 'botão sem a quantidade: ' + (await botoesDaBarra(pagina, { tudo: true })).join(', '))
     // T233: documento que a unidade não assina (PDF).
     assert.ok((await opcoesDoMenu(pagina, arvore, CONSULTA)).includes('Adicionar só para ciência'), 'sem "Adicionar só para ciência"')
     await escolherNoMenu(pagina, arvore, CONSULTA, 'Adicionar só para ciência')
