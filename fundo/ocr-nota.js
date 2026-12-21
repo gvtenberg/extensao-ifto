@@ -8,7 +8,7 @@
   const PASTA = 'bibliotecas/tesseract'
   // D6: palavra que o OCR não leu com segurança fica de fora (em branco), nunca chutada. 60 de 100: "1894,5)" deu 37.
   const CONFIANCA_MINIMA = 60
-  let fila = Promise.resolve()
+  const naFila = ExtensaoIFTO.ajudas.emFila()
 
   async function ler (imagem) {
     if (!globalThis.Tesseract) throw new Error('o leitor de texto (OCR) não foi carregado')
@@ -29,10 +29,6 @@
     }
   }
   // imagem: canvas (ou o que o Tesseract aceita). Devolve { texto, confiavel }.
-  function lerTexto (imagem) {
-    const vez = fila.then(() => ler(imagem))
-    fila = vez.catch(() => {})
-    return vez
-  }
+  const lerTexto = imagem => naFila(() => ler(imagem))
   ExtensaoIFTO.ocrNota = { lerTexto }
 })()

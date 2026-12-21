@@ -32,10 +32,11 @@
     enviadas = Array.isArray(gravado[ENVIADAS]) ? gravado[ENVIADAS] : []
   }
   // Uma mudança por vez, sempre sobre o que está gravado (outra aba pode ter mudado a lista).
-  let fila = Promise.resolve()
+  const naFila = globalThis.ExtensaoIFTO.ajudas.emFila()
+  const esperarFila = () => naFila(() => {})
   let gravando = 0
   function alterar (mudar) {
-    const vez = fila.then(async () => {
+    return naFila(async () => {
       gravando++
       try {
         await ler()
@@ -46,8 +47,6 @@
         await navegador.storage.local.set(novo)
       } finally { gravando-- }
     })
-    fila = vez.catch(() => {})
-    return vez
   }
   // Botão do painel: o erro aparece no painel em vez de o clique não fazer nada.
   const seguro = acao => async () => {
@@ -73,7 +72,7 @@
     return !enviada || window.confirm(`${documento.rotulo}: já foi na lista enviada em ${quando(enviada.em)}. Adicionar de novo?`)
   }
   async function adicionarDocumentos (lida, documentos, soCiencia) {
-    await fila
+    await esperarFila()
     await ler()
     log('adicionando', documentos.length, 'documento(s) do processo', lida.numero, soCiencia ? '(só ciência)' : '')
     const novos = []
@@ -317,17 +316,10 @@
     return botao
   }
   async function copiar (texto) {
-    try { await navigator.clipboard.writeText(texto) } catch (erro) {
-      const caixa = criar('textarea', { value: texto })
-      document.body.append(caixa)
-      caixa.select()
-      const copiou = document.execCommand('copy')
-      caixa.remove()
-      if (!copiou) throw new Error('O navegador não deixou copiar. Clique no botão de novo.')
-    }
+    if (!(await globalThis.ExtensaoIFTO.ajudas.copiarTexto(texto))) throw new Error('O navegador não deixou copiar. Clique no botão de novo.')
   }
   async function copiarLista () {
-    await fila
+    await esperarFila()
     await ler()
     const faltam = podeAtribuir() ? regras.porProcesso(lista.itens).filter(g => !atribuido(g.processo)).map(g => g.processo) : []
     if (faltam.length && !window.confirm(`Processos não atribuídos a ${assinante().nome || 'quem assina'}:\n${faltam.join('\n')}\n\nCopiar a lista mesmo assim?`)) return
@@ -336,7 +328,7 @@
     avisar('Lista copiada. Cole no WhatsApp (Ctrl+V).', 'verde')
   }
   async function enviei () {
-    await fila
+    await esperarFila()
     await ler()
     if (!lista.itens.length) return
     if (!lista.copiada && !window.confirm('Esta lista ainda não foi copiada como está agora. Guardar como enviada mesmo assim?')) return

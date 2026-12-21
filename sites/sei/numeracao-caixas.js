@@ -30,7 +30,7 @@
   function avisoCaixas (n) {
     if (feito('caixas')) return
     if (!n) return tirarAviso('caixas')
-    if (avisos.caixas && avisos.caixas.item.isConnected) { avisos.caixas.corpo.querySelector('p:not(.estado)').textContent = textoCaixas(n); return }
+    if (avisos.caixas && avisos.caixas.trocarExplicacao(textoCaixas(n))) return
     const aviso = caixaEditor.criarCaixa('numeracao-caixas', textoCaixas(n), 'Tirar texto das caixas escondidas')
     avisos.caixas = aviso
     // v0.56.4: depois do clique, "✓ Texto tirado das caixas escondidas." com "Desfazer" e "Refazer".
@@ -41,7 +41,7 @@
         ocupado = true
         const resultado = await pedir('tirar')
         ocupado = false
-        if (!resultado || !resultado.ok) { log.erro('não consegui tirar o texto das caixas:', resultado && resultado.erro); return { ok: false, erro: (resultado && resultado.erro) || '' } }
+        if (!resultado || !resultado.ok) { log.erro('não consegui tirar o texto das caixas:', resultado && resultado.erro); return caixaEditor.falha(resultado) }
         log('texto retirado das caixas escondidas')
         aviso.feito = true
         return { ok: true }
@@ -52,7 +52,7 @@
   function avisoDigitados (n) {
     if (feito('digitados')) return
     if (!n) return tirarAviso('digitados')
-    if (avisos.digitados && avisos.digitados.item.isConnected) { avisos.digitados.corpo.querySelector('p:not(.estado)').textContent = textoDigitados(n); return }
+    if (avisos.digitados && avisos.digitados.trocarExplicacao(textoDigitados(n))) return
     const aviso = caixaEditor.criarCaixa('numeracao-digitada', textoDigitados(n), 'Revisar números digitados à mão')
     avisos.digitados = aviso
     aviso.botao.addEventListener('click', () => abrirRevisao(aviso))

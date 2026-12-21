@@ -291,10 +291,6 @@
   }
 
   quadroArvore.addEventListener('load', () => setTimeout(atualizar, 300))
-  navegador.storage.onChanged.addListener(async (mudancas, area) => {
-    if (area !== 'local' || !mudancas.configuracoes) return
-    opcoes = await configuracoes.lerConfiguracoes()
-    atualizar()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas; atualizar() })
   atualizar()
 })()

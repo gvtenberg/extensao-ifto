@@ -206,12 +206,8 @@
           marcarBotao()
         })
       } else {
-        const reserva = document.createElement('button')
-        reserva.type = 'button'
-        reserva.className = 'ck ck-button ck-button_with-text'
+        const reserva = raiz.ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', className: 'ck ck-button ck-button_with-text' }, [el('span', '', 'Alinhar com o texto', { class: 'ck ck-button__label' })])
         reserva.style.marginTop = '6px'
-        const rotuloReserva = el('span', '', 'Alinhar com o texto', { class: 'ck ck-button__label' })
-        reserva.appendChild(rotuloReserva)
         reserva.addEventListener('click', () => { formulario.alignment = 'left'; preencher(PADRAO) })
         linha.appendChild(reserva)
       }

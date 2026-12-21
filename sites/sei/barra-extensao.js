@@ -43,8 +43,7 @@
   marca.className = 'marca'
   marca.textContent = 'IFTO'
   const recolher = ExtensaoIFTO.janelaMovel.botaoRecolher(barra, 'icone')
-  const fechar = document.createElement('button')
-  Object.assign(fechar, { type: 'button', className: 'icone', textContent: '×', title: 'Fechar (volta ao recarregar a página)' })
+  const fechar = ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', className: 'icone', textContent: '×', title: 'Fechar (volta ao recarregar a página)' })
   fechar.addEventListener('click', () => {
     barra.classList.add('fechada')
     log('fechada pela pessoa; volta ao recarregar a página.')
@@ -84,11 +83,7 @@
   // Cria (ou devolve) o botão de uma função. ordem: da esquerda para a direita.
   function botao (id, { texto, titulo, ordem = 50, aoClicar }) {
     if (botoes.has(id)) return botoes.get(id).elemento
-    const elemento = document.createElement('button')
-    elemento.type = 'button'
-    elemento.title = titulo || ''
-    elemento.append(' ' + texto)
-    elemento.hidden = true
+    const elemento = ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', title: titulo || '', hidden: true }, [' ' + texto])
     elemento.addEventListener('click', aoClicar)
     botoes.set(id, { elemento, ordem })
     atualizar()

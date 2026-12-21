@@ -43,7 +43,7 @@
     texto.className = 'aviso amarelo'
     texto.textContent = `O SEI do IFTO mudou para a versão ${versao.split('.').slice(0, 3).join('.')}, e a extensão foi testada na versão ${sei.VERSAO_SEI_TESTADA}. Algumas funções da extensão podem não funcionar. Se preferir, desative a extensão no SEI; para ligar de novo, clique no ícone da extensão.`
     quadro.corpo.append(texto)
-    const botao = (rotulo, escolha, classe) => Object.assign(document.createElement('button'), { type: 'button', className: classe, textContent: rotulo, value: escolha })
+    const botao = (rotulo, escolha, classe) => globalThis.ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', className: classe, textContent: rotulo, value: escolha })
     quadro.barra.append(botao('Desativar a extensão no SEI', 'desativar', 'acao'), botao('Continuar usando', 'continuar', 'acao principal'))
     quadro.barra.addEventListener('click', async evento => {
       const escolhido = evento.target.closest('button')

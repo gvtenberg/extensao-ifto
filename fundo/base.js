@@ -20,6 +20,9 @@ async function gravarTarefaGuardada (chave, tarefa) {
   else await navegador.storage.local.remove(chave)
 }
 
+// v0.57.2: o quadro da aba que mandou o recado, para executeScript (antes, a mesma linha em 12 funções).
+const abaQuePediu = remetente => ({ tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] })
+
 async function entregar (idDaAba, recado) {
   try {
     const resposta = await navegador.tabs.sendMessage(idDaAba, recado, { frameId: 0 })

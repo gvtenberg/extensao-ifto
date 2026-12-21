@@ -24,14 +24,8 @@
     if (botao) botao.click()
   }
 
-  // Mesmo jeito do SEI: tenta a cópia direta e, se não der, a área de transferência do navegador.
-  function copiar (texto) {
-    let copiou = false
-    const ouvir = evento => { evento.clipboardData.setData('text/plain', texto); evento.preventDefault(); copiou = true }
-    document.addEventListener('copy', ouvir)
-    try { document.execCommand('copy') } catch (erro) { copiou = false }
-    document.removeEventListener('copy', ouvir)
-    if (!copiou && navigator.clipboard) navigator.clipboard.writeText(texto).catch(erro => log.erro('o navegador não deixou copiar:', erro && erro.message))
+  async function copiar (texto) {
+    if (!(await globalThis.ExtensaoIFTO.ajudas.copiarTexto(texto))) log.erro('o navegador não deixou copiar.')
   }
 
   // Mesma mensagem e mesmo lugar do SEI ("Texto copiado." ao lado da opção clicada).

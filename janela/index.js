@@ -108,11 +108,10 @@
   botaoCopiar.addEventListener('click', async () => {
     const { [registro.CHAVE]: linhas = [] } = await navegador.storage.session.get(registro.CHAVE)
     const nomeDoNavegador = navegador.runtime.getBrowserInfo ? 'Firefox' : 'Chrome'
-    try {
-      await navigator.clipboard.writeText(registro.textoDoDiagnostico(linhas, versaoInstalada, nomeDoNavegador))
+    if (await globalThis.ExtensaoIFTO.ajudas.copiarTexto(registro.textoDoDiagnostico(linhas, versaoInstalada, nomeDoNavegador))) {
       mostrarDiagnostico(linhas.length ? 'Diagnóstico copiado.' : 'Diagnóstico copiado (vazio).')
-    } catch (erro) {
-      console.warn('Extensão IFTO: diagnóstico: não consegui copiar -', erro && erro.message)
+    } else {
+      console.warn('Extensão IFTO: diagnóstico: não consegui copiar.')
       mostrarDiagnostico('Não consegui copiar.')
     }
   })

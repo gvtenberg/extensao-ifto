@@ -5,7 +5,7 @@
 // Devolve { ok, erro, marcas, removidas, restou, trechos }.
 // v0.23.0: roda uma das funções de editor-minuta.js na janela do editor de onde veio o recado (MINUTA e data).
 function rodarNoEditor (remetente) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   return async (func, args = []) => {
     await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js'] }) // v0.55.4: editor-minuta.js usa
     const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func, args })
@@ -16,7 +16,7 @@ function rodarNoEditor (remetente) {
 // v0.24.0 (spec tabelas-editor): põe as regras das margens e o código das tabelas dentro da página do editor
 // (world MAIN) e liga o que a pessoa deixou ligado nas configurações.
 async function tabelasNoEditor (remetente, recado) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/tabelas-editor.js', 'sites/sei/editor-tabelas.js'] })
   return rodarNoEditor(remetente)(opcoes => globalThis.ExtensaoIFTO.editorTabelas.preparar(opcoes), [{ mover: Boolean(recado.mover), margens: Boolean(recado.margens) }])
 }
@@ -24,7 +24,7 @@ async function tabelasNoEditor (remetente, recado) {
 // v0.25.0 (spec numeracao-edital): põe as regras e o código da numeração dentro da página do editor (world
 // MAIN); "preparar" procura os itens quebrados e fica de olho nas mudanças, "corrigir" põe o bloco de estilo.
 async function numeracaoNoEditor (remetente, corrigir) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   if (!corrigir) await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/numeracao-edital.js', 'sites/sei/editor-numeracao.js'] })
   return rodarNoEditor(remetente)(fazer => fazer ? globalThis.ExtensaoIFTO.editorNumeracao.corrigir() : globalThis.ExtensaoIFTO.editorNumeracao.preparar(), [corrigir])
 }
@@ -33,7 +33,7 @@ async function numeracaoNoEditor (remetente, corrigir) {
 // escondidas e dos números digitados (reusa acharEditor da numeração). "preparar" procura e fica de olho nas
 // mudanças; "tirar", "listar", "ir" e "converter" só com o clique da pessoa. Nunca salva.
 async function caixasNoEditor (remetente, acao, dado) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   if (acao === 'preparar') {
     const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
     const arquivos = ['comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js']
@@ -55,7 +55,7 @@ async function caixasNoEditor (remetente, acao, dado) {
 // novo o que já está lá). "preparar" procura e fica de olho nas mudanças; "listar", "ir" e "remover" só com o
 // clique da pessoa. Nunca salva.
 async function aguNoEditor (remetente, acao, dado) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   if (acao === 'preparar') {
     const [ja] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => { const e = globalThis.ExtensaoIFTO || {}; return { numeracao: Boolean(e.editorNumeracao), caixas: Boolean(e.editorCaixas && e.editorCaixas.destacar) } } })
     const tem = (ja && ja.result) || {}
@@ -76,7 +76,7 @@ async function aguNoEditor (remetente, acao, dado) {
 
 // v0.38.0 (#355): ajustes de digitação no editor (valor por extenso, linha em branco, lista de estilos).
 async function digitacaoNoEditor (remetente) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
   const arquivos = ['sites/sei/editor-digitacao.js']
   if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
@@ -87,7 +87,7 @@ async function digitacaoNoEditor (remetente) {
 // v0.29.0 (spec todos-os-estilos): põe na página do editor (world MAIN) as regras e o código dos estilos extras
 // (reusa acharEditor da numeração) e junta os estilos que faltam ao tipo de documento.
 async function estilosNoEditor (remetente, aprendidos) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
   const arquivos = ['comum/ajudas.js', 'comum/todos-os-estilos.js', 'sites/sei/editor-estilos.js']
   if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
@@ -98,7 +98,7 @@ async function estilosNoEditor (remetente, aprendidos) {
 // v0.31.0 (spec copia-editor-sei): põe na página do editor (world MAIN) o código da cópia; lê o texto e os
 // comentários ou recarrega o editor com uma cópia (nunca salva).
 async function salvamentoNoEditor (remetente, acao, dado) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   // v0.31.2: põe o código antes de toda leitura (nenhuma tela pedia "preparar", e o editor "não respondia";
   // o arquivo não se carrega duas vezes).
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'sites/sei/editor-salvamento.js'] })
@@ -110,7 +110,7 @@ async function salvamentoNoEditor (remetente, acao, dado) {
 // v0.26.11 (spec conferir-documento, etapa 7): põe na página do editor (world MAIN) o código que mede as partes
 // do documento e põe ou tira o bloco de estilo do espaçamento (reusa acharEditor e porBloco da numeração).
 async function espacamentoNoEditor (remetente, acao, bloco = '', substituir = false) {
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
+  const alvo = abaQuePediu(remetente)
   if (acao === 'medir') {
     const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
     const arquivos = ['comum/espacamento-documento.js', 'sites/sei/editor-espacamento.js']
@@ -240,7 +240,8 @@ async function vaziasDoCabecalhoNoEditor (remetente) {
   return { ok: false, erro: 'O texto do editor mudou várias vezes enquanto a extensão trabalhava.' }
 }
 // v0.57.1: o texto de uma parte sem o bloco do espaçamento automático e sem o "data-c" (o editor troca sozinho).
-const semBlocoEDataC = html => globalThis.ExtensaoIFTO.espacamentoDocumento.tirarEspacamento(html).replace(/ data-c="\d+"/g, '')
+const tirarEspacamento = html => globalThis.ExtensaoIFTO.espacamentoDocumento.tirarEspacamento(html)
+const semBlocoEDataC = html => tirarEspacamento(html).replace(/ data-c="\d+"/g, '')
 // "Desfazer": põe de volta o cabeçalho de antes, só se a pessoa não mexeu nele depois.
 async function desfazerVaziasDoCabecalho (remetente, recado) {
   const rodar = rodarNoEditor(remetente)
@@ -248,7 +249,6 @@ async function desfazerVaziasDoCabecalho (remetente, recado) {
   if (gravado.mudou) {
     // v0.43.2 (T411): o espaçamento automático põe o seu bloco <style> no cabeçalho logo depois da remoção. Se só
     // isso mudou, as linhas voltam e o bloco atual fica no mesmo lugar (o bloco antigo de "antes" sai).
-    const { tirarEspacamento } = globalThis.ExtensaoIFTO.espacamentoDocumento
     const lido = await rodar(globalThis.ExtensaoIFTO.editorLer)
     const atual = lido.ok && lido.secoes.find(outra => outra.nome === recado.secao)
     if (atual && semBlocoEDataC(atual.html) === semBlocoEDataC(recado.depois)) {

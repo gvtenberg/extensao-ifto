@@ -298,11 +298,7 @@
   // v0.44.0 (spec dividir-sicaf-sei, etapa 1): notas sem SICAF e preparo do Instrumento de Cobrança em sicaf-notas.js.
   partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, notaEmpenho: ExtensaoIFTO.notaEmpenho, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, funcaoLigada: nome => ExtensaoIFTO.sei.funcaoLigada(opcoes, nome, unidade), comEndereco, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
 
-  navegador.storage.onChanged.addListener(async (mudancas, area) => {
-    if (area !== 'local' || !mudancas.configuracoes) return
-    opcoes = await configuracoes.lerConfiguracoes()
-    atualizarDepois()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas; atualizarDepois() })
 
   atualizarDepois()
 })()

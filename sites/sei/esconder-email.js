@@ -6,7 +6,6 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('esconder e-mail')
   const { sei, configuracoes, enviarEmail: regras } = globalThis.ExtensaoIFTO
   if (!(await sei.ligadaNoSei())) return
-  const navegador = globalThis.browser || globalThis.chrome
   const ID = 'extensao-ifto-esconder-email'
   let semEmail = null
   let consulta = null
@@ -46,9 +45,6 @@
     log('ícone de e-mail escondido.')
   }
 
-  navegador.storage.onChanged.addListener(async (mudou, area) => {
-    if (area !== 'local' || !mudou.configuracoes) return
-    aplicar((await configuracoes.lerConfiguracoes()).esconderEmailSemRemetente)
-  })
+  configuracoes.quandoMudarem(novas => aplicar(novas.esconderEmailSemRemetente))
   aplicar((await configuracoes.lerConfiguracoes()).esconderEmailSemRemetente)
 })()

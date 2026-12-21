@@ -3,8 +3,7 @@
 // por clique. A leitura e a troca rodam na página (sites/contratos/ic-pagina.js, pelo fundo). Nunca salva nada.
 (function (raiz) {
   const SELETOR_LINHAS = 'select[name^="contratofaturasempenhos["][name$="][empenho]"]'
-  const NOME_EMPENHO = 'contratofaturasempenhos[0][empenho]'
-  const NOME_SUBELEMENTO = 'contratofaturasempenhos[0][subelemento]'
+  const { NOME_EMPENHO, NOME_SUBELEMENTO } = raiz.ExtensaoIFTO.instrumentoCobranca
 
   // Linhas de empenho do cadastro (sem a linha modelo do site, "[-1]").
   const linhasDeEmpenho = () => [...document.querySelectorAll(SELETOR_LINHAS)].filter(el => !el.name.includes('[-1]')).length

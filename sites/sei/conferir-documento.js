@@ -242,13 +242,13 @@
       desfazer: async () => {
         const desfeito = await caixaEditor.pedirAoFundo('cabecalhoDesfazerVazias', { secao: tirado.secao, antes: tirado.antes, depois: tirado.depois })
         log('desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
-        return desfeito && desfeito.ok ? { ok: true } : { ok: false, erro: (desfeito && desfeito.erro) || '' }
+        return desfeito && desfeito.ok ? { ok: true } : caixaEditor.falha(desfeito)
       },
       // D5: tira as linhas do texto como está agora; cada vez volta um "antes" e um "depois" novos para o próximo "Desfazer".
       refazer: async () => {
         const refeito = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
         log('refazer a remoção das linhas em branco do cabeçalho:', refeito && refeito.ok ? refeito.tiradas : refeito && refeito.erro)
-        if (!refeito || !refeito.ok) return { ok: false, erro: (refeito && refeito.erro) || '' }
+        if (!refeito || !refeito.ok) return caixaEditor.falha(refeito)
         if (!refeito.tiradas) return { ok: true, nada: true }
         tirado = refeito
         return { ok: true }

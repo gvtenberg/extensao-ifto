@@ -11,7 +11,7 @@ const assert = require('node:assert')
 // com os sites e "downloads" liberados.
 require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, copiarProcesso, SALVOS } = require('./ajudantes.js')
-const { menuDoCnpj } = require('./ajudantes.js')
+const { menuDoCnpj, diagnosticoComLinha, semDadosPessoais } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
@@ -136,28 +136,7 @@ async function abaDoSite (r, padrao, tempo = 15000) {
 }
 const TODAS = { SICAF: true, 'Simples Nacional': true, 'Consulta TCU': false, 'Instrumento de Cobrança': true }
 
-// ---------- Diagnóstico (copiado de sites-f3.navegador.js) ----------
-// O Chromium não dá permissão de área de transferência a páginas da extensão: o texto que o botão copiaria é anotado.
-async function copiarDiagnostico (r) {
-  const pag = await r.contexto.newPage()
-  try {
-    await pag.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copiadoPeloBotao = t } } }) })
-    await pag.goto(`chrome-extension://${r.extensaoId}/janela/index.html`)
-    await pag.waitForTimeout(500)
-    const botao = pag.locator('#copiar-diagnostico')
-    if (!(await botao.isVisible())) return null
-    await botao.click()
-    await pag.waitForTimeout(400)
-    return await pag.evaluate(() => window.copiadoPeloBotao)
-  } finally { await pag.close() }
-}
-async function diagnosticoComLinha (r, padrao, vezes = 30) {
-  let texto = ''
-  for (let i = 0; i < vezes; i++) { texto = await copiarDiagnostico(r); if (texto && padrao.test(texto)) break; await new Promise(resolve => setTimeout(resolve, 300)) }
-  return texto
-}
-// Sem senha nem CPF (000.000.000-00) nas linhas.
-const semDadosPessoais = texto => !/\d{3}\.\d{3}\.\d{3}-\d{2}|senha\s*[:=]\s*\S/i.test(texto)
+// ---------- Diagnóstico ----------
 
 test('T523 – Diagnóstico da busca: linhas "busca no SICAF", "consulta do Simples Nacional" e "cópia em Downloads", sem senha nem CPF', { skip: FALTAM }, async () => {
   const r = await abrirNavegador()

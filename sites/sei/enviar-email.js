@@ -52,23 +52,20 @@
 
   const caixa = document.querySelector(CAIXA)
   if (!caixa || !opcoes.emailCopiarLista) return
-  const botao = document.createElement('button')
-  botao.type = 'button'
-  botao.textContent = 'Copiar e-mails'
+  const botao = ajudas.criarElemento('button', { type: 'button', textContent: 'Copiar e-mails' })
   botao.dataset.extensaoIfto = 'enviar-email-copiar'
   botao.style.margin = '4px 0'
+  // Mostra o resultado no próprio botão por 2 segundos.
+  const mostrar = texto => { botao.textContent = texto; setTimeout(() => { botao.textContent = 'Copiar e-mails' }, 2000) }
   botao.addEventListener('click', async () => {
     const emails = emailsEscolhidos()
-    if (!emails.length) { botao.textContent = 'Nenhum e-mail escolhido'; setTimeout(() => { botao.textContent = 'Copiar e-mails' }, 2000); return }
-    try {
-      await navigator.clipboard.writeText(regras.listaParaCopiar(emails))
-      botao.textContent = 'Copiado.'
+    if (!emails.length) return mostrar('Nenhum e-mail escolhido')
+    if (await ajudas.copiarTexto(regras.listaParaCopiar(emails))) {
       log('copiados', emails.length, 'e-mail(s) pelo botão.')
-    } catch (erro) {
-      log.erro('o navegador não deixou copiar:', erro && erro.message)
-      botao.textContent = 'Não consegui copiar'
+      return mostrar('Copiado.')
     }
-    setTimeout(() => { botao.textContent = 'Copiar e-mails' }, 2000)
+    log.erro('o navegador não deixou copiar.')
+    mostrar('Não consegui copiar')
   })
   caixa.insertAdjacentElement('afterend', botao)
 })()

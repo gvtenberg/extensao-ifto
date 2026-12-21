@@ -22,7 +22,7 @@
   function mostrar (quebrados) {
     if (corrigindo) return
     if (!quebrados) { if (caixa) { caixa.remover(); caixa = null } return }
-    if (caixa && caixa.item.isConnected) { caixa.corpo.querySelector('p:not(.estado)').textContent = texto(quebrados); return }
+    if (caixa && caixa.trocarExplicacao(texto(quebrados))) return
     log('itens do edital com o número longo:', quebrados)
     const esta = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir espaço dos números longos')
     caixa = esta
@@ -37,7 +37,7 @@
         corrigindo = false
         if (!resultado || !resultado.ok) {
           log('numeração do edital não corrigida:', (resultado && resultado.erro) || 'sem resposta')
-          return { ok: false, erro: (resultado && resultado.erro) || '' }
+          return caixaEditor.falha(resultado)
         }
         log('numeração do edital corrigida; itens ainda quebrados:', resultado.quebrados)
         return { ok: true }

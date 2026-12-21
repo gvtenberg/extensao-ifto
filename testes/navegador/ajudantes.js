@@ -427,6 +427,35 @@ async function copiado (r, pagina) {
   return pagina.evaluate(() => navigator.clipboard.readText())
 }
 
+// "Copiar diagnóstico" da janela do ícone, como a pessoa faz. O Chromium não dá permissão de área de transferência a
+// páginas da extensão: o texto copiado é anotado (v0.57.2: pela cópia direta, que ajudas.copiarTexto tenta primeiro, ou
+// pela área de transferência). null se o botão não aparece.
+async function copiarDiagnostico (r) {
+  const pagina = await r.contexto.newPage()
+  try {
+    await pagina.addInitScript(() => {
+      const setData = DataTransfer.prototype.setData
+      DataTransfer.prototype.setData = function (tipo, texto) { window.copiadoPeloBotao = texto; return setData.call(this, tipo, texto) }
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async texto => { window.copiadoPeloBotao = texto } } })
+    })
+    await pagina.goto(`chrome-extension://${r.extensaoId}/janela/index.html`)
+    await pagina.waitForTimeout(500)
+    const botao = pagina.locator('#copiar-diagnostico')
+    if (!(await botao.isVisible())) return null
+    await botao.click()
+    await pagina.waitForTimeout(400)
+    return await pagina.evaluate(() => window.copiadoPeloBotao)
+  } finally { await pagina.close() }
+}
+// Diagnóstico copiado até ter a linha pedida (as linhas chegam ao fundo aos poucos).
+async function diagnosticoComLinha (r, padrao, vezes = 30) {
+  let texto = ''
+  for (let i = 0; i < vezes; i++) { texto = await copiarDiagnostico(r); if (texto && padrao.test(texto)) break; await new Promise(resolve => setTimeout(resolve, 300)) }
+  return texto
+}
+// Sem senha nem CPF (000.000.000-00) nas linhas do diagnóstico.
+const semDadosPessoais = texto => !/\d{3}\.\d{3}\.\d{3}-\d{2}|senha\s*[:=]\s*\S/i.test(texto)
+
 // v0.56.4: aviso "Corrigir…" do editor do SEI, ciclo completo: Corrigir, Desfazer, Refazer. Devolve o texto das partes do editor
 // (sem o data-c, que o editor numera de novo, e sem a classe que o editor põe sozinha em parágrafo vazio) e o aviso (frase, botão, cor) depois de cada passo.
 async function cicloDeCorrigir (pagina, nome) {
@@ -467,6 +496,9 @@ function exigirCiclo (c, dica) {
 }
 
 module.exports = {
+  copiarDiagnostico,
+  diagnosticoComLinha,
+  semDadosPessoais,
   cicloDeCorrigir,
   exigirCiclo,
   copiarProcesso,

@@ -134,12 +134,8 @@
     return item
   }
   // Revisão: uma leitura por vez (dois arrastos seguidos não se misturam); fechada a janela no meio, para.
-  let leitura = Promise.resolve()
-  function adicionar (arquivos) {
-    const vez = leitura.then(() => adicionarAgora(arquivos))
-    leitura = vez.catch(() => {})
-    return vez
-  }
+  const naFila = globalThis.ExtensaoIFTO.ajudas.emFila()
+  const adicionar = arquivos => naFila(() => adicionarAgora(arquivos))
   async function adicionarAgora (arquivos) {
     if (!arquivos.length || !aberta) return
     if (!estado) estado = { fase: 'lista', itens: [], posicao: 0, abrindo: '', aba: ABA }

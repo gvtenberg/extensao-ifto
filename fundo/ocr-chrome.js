@@ -3,12 +3,8 @@
 const logOcrChrome = globalThis.ExtensaoIFTO.registro.criar('OCR da nota (Chrome)')
 
 // v0.55.1: uma leitura de cada vez (só há uma página escondida; uma não fecha a página da outra).
-let filaDoOcr = Promise.resolve()
-function ocrNoOffscreen (recado) {
-  const leitura = filaDoOcr.then(() => lerNoOffscreen(recado))
-  filaDoOcr = leitura.catch(() => {})
-  return leitura
-}
+const filaDoOcr = globalThis.ExtensaoIFTO.ajudas.emFila()
+const ocrNoOffscreen = recado => filaDoOcr(() => lerNoOffscreen(recado))
 async function lerNoOffscreen (recado) {
   const api = globalThis.chrome && globalThis.chrome.offscreen
   if (!api) throw new Error('o OCR no Chrome precisa da página escondida do navegador (offscreen)')

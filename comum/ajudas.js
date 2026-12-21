@@ -120,17 +120,44 @@
 
   // v0.56.3: todo endereço de e-mail do texto (lista com ";" ou ",", "Nome <email>"), sem repetir, na ordem em que aparecem.
   function extrairEmails (texto) {
-    const achados = String(texto || '').match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []
+    return semRepetir(String(texto || '').match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g), email => email.toLowerCase())
+  }
+  // v0.57.2: a lista sem repetidos, pela chave (o primeiro de cada chave fica, na ordem). Antes, um Set em cada arquivo.
+  function semRepetir (lista, chave = item => item) {
     const vistos = new Set()
-    return achados.filter(email => {
-      const chave = email.toLowerCase()
-      if (vistos.has(chave)) return false
-      vistos.add(chave)
+    return (lista || []).filter(item => {
+      const qual = chave(item)
+      if (vistos.has(qual)) return false
+      vistos.add(qual)
       return true
     })
   }
 
-  const api = { extrairEmails, moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
+  // v0.57.2: fila: cada tarefa espera a anterior terminar (com erro ou não). const naFila = emFila();
+  // naFila(tarefa) devolve a promessa da tarefa; await naFila(() => {}) espera a fila esvaziar.
+  function emFila () {
+    let ultima = Promise.resolve()
+    return tarefa => {
+      const vez = ultima.then(tarefa)
+      ultima = vez.catch(() => {})
+      return vez
+    }
+  }
+
+  // v0.57.2: copia o texto. Primeiro a cópia direta (como o SEI, funciona mesmo quando o navegador recusa a
+  // outra), depois a área de transferência do navegador. Devolve true se copiou. Só no navegador.
+  async function copiarTexto (texto) {
+    let copiou = false
+    // Para o evento aqui: outro "copy" da página (ex.: Ctrl+C dos e-mails) não troca o texto.
+    const ouvir = evento => { evento.clipboardData.setData('text/plain', texto); evento.preventDefault(); evento.stopImmediatePropagation(); copiou = true }
+    document.addEventListener('copy', ouvir, true)
+    try { document.execCommand('copy') } catch (erro) { copiou = false }
+    document.removeEventListener('copy', ouvir, true)
+    if (copiou) return true
+    try { await navigator.clipboard.writeText(texto); return true } catch (erro) { return false }
+  }
+
+  const api = { semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

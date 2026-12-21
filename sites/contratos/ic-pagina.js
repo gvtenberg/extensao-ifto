@@ -124,8 +124,7 @@
     await fecharBusca(seletor)
     return { achou: true, textos, texto: alvo.textContent.trim(), valor: seletor.value }
   }
-  const NOME_EMPENHO = 'contratofaturasempenhos[0][empenho]'
-  const NOME_SUBELEMENTO = 'contratofaturasempenhos[0][subelemento]'
+  const { NOME_EMPENHO, NOME_SUBELEMENTO } = regras
   const NOME_VALOR_EMPENHO = 'contratofaturasempenhos[0][valorref]'
   const saldos = () => raiz.ExtensaoIFTO.saldoEmpenho
   const valorDe = centavos => regras.valorDeCentavos(centavos)
@@ -225,7 +224,7 @@
     if (!outros) return trocarEscolhendoUmPorUm(texto, alvo, semSaldo, anosDaBusca)
     const lidos = await comLimite(outros, async item => ({ item, saldo: await saldoDireto(item.id, regras.normalizarEmpenho(item.descricao)) }))
     conferirParado()
-    const servem = lidos.filter(lido => lido.saldo != null && lido.saldo > 0 && lido.saldo >= (alvo || 0))
+    const servem = lidos.filter(lido => regras.cobreANota(lido.saldo, alvo))
     console.log('Extensão IFTO: empenho sem saldo:', semSaldo, '· outros com saldo que cobre a nota:', servem.map(lido => regras.normalizarEmpenho(lido.item.descricao)).join(', ') || 'nenhum', '· não li o saldo de:', lidos.filter(lido => lido.saldo == null).map(lido => regras.normalizarEmpenho(lido.item.descricao)).join(', ') || 'nenhum')
     if (servem.length !== 1) return { texto, id, saldo, semSaldo, trocado: false }
     const escolhido = await escolherPorNumero(regras.normalizarEmpenho(servem[0].item.descricao))
@@ -241,7 +240,7 @@
       for (const numero of regras.empenhosDoAno(lista.textos, ano).map(regras.normalizarEmpenho).filter(numero => numero !== semSaldo)) {
         if (!(await escolherPorNumero(numero)).achou) continue
         const { saldo } = await lerSaldoPeloSite()
-        if (saldo != null && saldo > 0 && saldo >= (alvo || 0)) servem.push(numero)
+        if (regras.cobreANota(saldo, alvo)) servem.push(numero)
       }
     }
     const fica = servem.length === 1 ? servem[0] : semSaldo
@@ -477,18 +476,17 @@
       // v0.41.1: com o empenho, pesquisa na forma longa (2026NE000025), a única que o site acha.
       // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, pesquisa "<ano>NE" e escolhe se só um é do ano e da UG.
       // v0.41.2 (usuário, 03/12/2026): só da UG do campus; sem empenho do ano atual, procura no anterior e depois dois anos antes.
-      const nomeEmpenho = NOME_EMPENHO
       const anos = regras.anosDoEmpenho()
       const doCampus = 'do campus (UG ' + regras.UG_CAMPUS + ')'
       let busca = { achou: false, textos: [] }
       let motivo = `não há empenho de ${anos.join(', ').replace(/, (?=[^,]*$)/, ' nem ')} ${doCampus} neste contrato: escolha o empenho certo`
       if (plano.empenho) {
         // v0.41.2 (usuário, 03/12/2026): JAMAIS escolher sozinha empenho de outra UG, nem o escrito na nota.
-        busca = await escolherNaBusca(nomeEmpenho, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho) && regras.empenhoDoCampus(textoOpcao), regras.empenhoLongo(plano.empenho))
+        busca = await escolherNaBusca(NOME_EMPENHO, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho) && regras.empenhoDoCampus(textoOpcao), regras.empenhoLongo(plano.empenho))
         motivo = busca.textos.some(textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho)) ? `o empenho ${plano.empenho} da nota não é ${doCampus}: escolha o empenho certo` : `o empenho ${plano.empenho} não está na lista do site`
       } else {
         for (const ano of anos) {
-          busca = await escolherNaBusca(nomeEmpenho, (textoOpcao, quantos, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }, ano + 'NE')
+          busca = await escolherNaBusca(NOME_EMPENHO, (textoOpcao, quantos, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }, ano + 'NE')
           if (busca.achou) break
           if (regras.empenhosDoAno(busca.textos, ano).length > 1) { motivo = `há mais de um empenho de ${ano} ${doCampus}: escolha o da nota`; break }
         }
@@ -503,8 +501,8 @@
         const { semSaldo, trocado } = conferido
         const saldo = linha.saldo
         for (const item of itensDoEmpenho({ numero, anoAtual: anos[0], saldo, alvo, semSaldo, trocado, opcoesSub: linha.opcoesSub, valorOk: linha.valorOk, temValor: Boolean(plano.valor) })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
-      } else anotar('Empenho', nomeEmpenho, false, motivo)
-    } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
+      } else anotar('Empenho', NOME_EMPENHO, false, motivo)
+    } else anotar('Empenho', NOME_EMPENHO, false, 'a linha do empenho não apareceu')
 
     // Tributações e Liquidação
     lista('Optante pelo Simples', 'optante_simples', plano.optante)

@@ -12,7 +12,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **Cleanup of repeated code (`specs/limpeza-codigo-repetido.md`, 21/12/2026):** 8 stages, round v0.57.2, ready to code after the v0.57.1 merge; stage 1 = the 20 items found in the v0.57.1 code.
+- **Cleanup of repeated code (`specs/limpeza-codigo-repetido.md`, 21/12/2026):** 8 stages, round v0.57.2 (branch started from `rodada/v0.57.1`, not yet merged); stage 1 done.
 
 - **Direct query of the empenho balance (`specs/consulta-direta-saldo-empenho.md`, 21/12/2026):** 4 stages; 1 to 3 coded in v0.57.0 (tests T628 to T631 to be answered), 4 (menu) waits for how to get the id from the number.
 - **Undo and redo in the SEI editor (`specs/desfazer-refazer-correcao-automatica.md`, 21/12/2026):** 2 stages, ready to code.

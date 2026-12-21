@@ -34,15 +34,13 @@
   // Cada quadro do comprovante: título e linhas. A página repete o comprovante para a impressão (folhas 1/3, 2/3, 3/3):
   // vale a primeira vez de cada título. Os códigos de barras e QR não entram.
   function lerSecoes (raiz) {
-    const vistos = new Set()
-    const secoes = []
-    for (const celula of raiz.querySelectorAll('td.section')) {
-      const titulo = ((celula.querySelector('.section-title') || {}).textContent || '').replace(/\s+/g, ' ').trim()
-      if (!titulo || vistos.has(titulo) || /C[ÓO]DIGO (QR|DE BARRAS)/i.test(titulo)) continue
-      vistos.add(titulo)
-      const linhas = [...celula.querySelectorAll('.section-data')].flatMap(dado => (dado.innerText || dado.textContent || '').split('\n')).map(linha => linha.replace(/\s+/g, ' ').trim()).filter(Boolean)
-      secoes.push({ titulo, linhas })
-    }
+    const celulas = [...raiz.querySelectorAll('td.section')]
+      .map(celula => ({ celula, titulo: ((celula.querySelector('.section-title') || {}).textContent || '').replace(/\s+/g, ' ').trim() }))
+      .filter(({ titulo }) => titulo && !/C[ÓO]DIGO (QR|DE BARRAS)/i.test(titulo))
+    const secoes = ExtensaoIFTO.ajudas.semRepetir(celulas, item => item.titulo).map(({ celula, titulo }) => ({
+      titulo,
+      linhas: [...celula.querySelectorAll('.section-data')].flatMap(dado => (dado.innerText || dado.textContent || '').split('\n')).map(linha => linha.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    }))
     const emissao = (raiz.textContent || '').replace(/\s+/g, ' ').match(/Emitido no dia\s*\d{2}\/\d{2}\/\d{4}\s*às\s*\d{2}:\d{2}:\d{2}\s*\(data e hora de Brasília\)/)
     if (emissao) secoes.push({ titulo: 'EMISSÃO', linhas: [emissao[0]] })
     return secoes

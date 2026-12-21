@@ -166,7 +166,10 @@
   // pergunta antes de trocar o texto. "config": nome, passageiro, explicacaoFeita, explicacaoDesfeita, feito, desfeito,
   // perguntaDesfazer, extras (botões só do estado desfeito), atencao e conflito (só do Restaurar), conteudo() (o texto do
   // Refazer), aoFeito, aoComecarDesfazer, aoFalharDesfazer, aoDesfeito.
-  function montarTroca (primeira, config) {
+  // v0.57.2: o que não vem no "config" fica vazio (antes, cada chamada repetia os campos vazios).
+  const SEM_EXTRAS = { extras: [], atencao: '', conflito: '', aoFeito () {}, aoComecarDesfazer () {}, aoFalharDesfazer () {}, aoDesfeito () {} }
+  function montarTroca (primeira, recebido) {
+    const config = { ...SEM_EXTRAS, ...recebido }
     let atual = primeira // a troca mais recente: o "antes" do Desfazer e o "depois" da conferência (D10)
     let aposDesfazer = null // o que o editor mostrava logo depois do Desfazer (D9)
     const caixa = caixaEditor.criarCaixa(config.nome, config.explicacaoFeita, 'Desfazer', { passageiro: config.passageiro })
@@ -302,8 +305,9 @@
     const oferta = 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quando(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.'
     const caixa = caixaEditor.criarCaixa('salvamento-automatico', oferta, 'Restaurar versão salva neste computador')
     avisoDaVersao = caixa
-    const apagaDepois = 'O documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois.'
-    const atencao = 'Atenção: o documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois. Veja as diferenças antes.'
+    const salvoDepois = 'documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois.'
+    const apagaDepois = 'O ' + salvoDepois
+    const atencao = 'Atenção: o ' + salvoDepois + ' Veja as diferenças antes.'
     if (conflito) caixa.botao.before(criar('p', { className: 'erro', textContent: atencao }))
     const ver = criar('button', { type: 'button', className: 'secundario', textContent: 'Ver diferenças' })
     const descartar = criar('button', { type: 'button', className: 'secundario', textContent: 'Descartar versão salva' })
@@ -432,14 +436,7 @@
         feito: '✓ Conteúdo colado.',
         desfeito: 'Colagem desfeita.',
         perguntaDesfazer: 'O que você escreveu depois de colar sai do editor. Desfazer mesmo assim?',
-        extras: [],
-        atencao: '',
-        conflito: '',
-        conteudo: async () => copiaManual, // D8: o mesmo conteúdo colado da primeira vez
-        aoFeito: () => {},
-        aoComecarDesfazer: () => {},
-        aoFalharDesfazer: () => {},
-        aoDesfeito: () => {}
+        conteudo: async () => copiaManual // D8: o mesmo conteúdo colado da primeira vez
       })
     })
   }

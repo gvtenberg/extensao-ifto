@@ -12,7 +12,6 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { sicaf: regras, configuracoes } = ExtensaoIFTO
-  const navegador = globalThis.browser || globalThis.chrome
   let opcoes = await configuracoes.lerConfiguracoes()
 
   let hospedeiro = null
@@ -40,15 +39,10 @@
     // v0.40.0 (spec documentos-do-cnpj, D1): um botão só. Um documento ligado nas configurações = vai direto
     // ("Incluir SICAF"); mais de um = "Incluir documentos", que abre a janela com as caixas.
     const texto = regras.textoDoBotaoCnpj(documentos)
-    const caixa = document.createElement('div')
-    caixa.className = 'botoes'
-    const botao = document.createElement('button')
-    botao.type = 'button'
-    const marca = document.createElement('span')
-    marca.className = 'marca'
-    marca.textContent = 'IFTO'
-    botao.append(marca, ' ' + texto)
-    botao.title = (documentos.length === 1 ? texto : 'Escolher os documentos a incluir') + ' do CNPJ ' + regras.formatarCnpj(cnpj)
+    const { criarElemento } = ExtensaoIFTO.ajudas
+    const caixa = criarElemento('div', { className: 'botoes' })
+    const marca = criarElemento('span', { className: 'marca', textContent: 'IFTO' })
+    const botao = criarElemento('button', { type: 'button', title: (documentos.length === 1 ? texto : 'Escolher os documentos a incluir') + ' do CNPJ ' + regras.formatarCnpj(cnpj) }, [marca, ' ' + texto])
     // mousedown não pode apagar a seleção antes do clique.
     botao.addEventListener('mousedown', evento => evento.preventDefault())
     botao.addEventListener('click', () => {
@@ -107,8 +101,5 @@
   document.addEventListener('selectionchange', () => { clearTimeout(espera); espera = setTimeout(conferir, 250) })
   window.addEventListener('scroll', esconder, true)
 
-  navegador.storage.onChanged.addListener(async (mudancas, area) => {
-    if (area !== 'local' || !mudancas.configuracoes) return
-    opcoes = await configuracoes.lerConfiguracoes()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas })
 })()

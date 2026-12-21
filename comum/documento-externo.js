@@ -4,37 +4,22 @@
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // v0.27.0: "Nome na Árvore" de até 50 letras (mesma regra do SICAF).
   const { nomeNaArvore, doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  // v0.57.2: "acao" do endereço do SEI ('' se o endereço não for válido). Antes, uma cópia em cada função abaixo.
+  function acaoDe (endereco) {
+    try { return new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') || '' } catch (erro) { return '' }
+  }
   // Documento externo NOVO: página "documento_receber". O que já existe (com ou sem arquivo) abre em
   // "documento_alterar_recebido" e nunca é alterado pela extensão.
-  function ehDocumentoExternoNovo (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'documento_receber'
-  }
-
+  const ehDocumentoExternoNovo = endereco => acaoDe(endereco) === 'documento_receber'
   // v0.22.2: documento interno NOVO (Edital, Despacho…): página "documento_gerar". Só o nível Público é
   // marcado (documento interno não tem data nem formato para preencher); o que já existe abre em "documento_alterar".
-  function ehDocumentoInternoNovo (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'documento_gerar'
-  }
-
+  const ehDocumentoInternoNovo = endereco => acaoDe(endereco) === 'documento_gerar'
   // v0.33.0: processo NOVO (Iniciar Processo e Iniciar Processo Relacionado): só o nível Público, como no
   // documento interno novo.
-  function ehProcessoNovo (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'procedimento_gerar' || acao === 'procedimento_gerar_relacionado'
-  }
-
+  const ehProcessoNovo = endereco => ['procedimento_gerar', 'procedimento_gerar_relacionado'].includes(acaoDe(endereco))
   // v0.56.3: janela "Enviar Documento por Correio Eletrônico" (documento_enviar_email) e "Enviar Processo por
   // Correspondência Eletrônica" (procedimento_enviar_email, processo selecionado): também só o nível Público.
-  function ehEnvioDeEmail (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'documento_enviar_email' || acao === 'procedimento_enviar_email'
-  }
+  const ehEnvioDeEmail = endereco => ['documento_enviar_email', 'procedimento_enviar_email'].includes(acaoDe(endereco))
 
   // Data no formato do SEI: dd/mm/aaaa.
   function dataDeHoje (agora = new Date()) {

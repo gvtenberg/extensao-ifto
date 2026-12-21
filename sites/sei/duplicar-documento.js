@@ -9,7 +9,6 @@
   if (window.top !== window) return
   const { duplicarDocumento: regras, documentoExterno, menuDocumento, configuracoes, janela, seiPedidos } = globalThis.ExtensaoIFTO
   if (!menuDocumento || !document.getElementById('ifrArvore')) return
-  const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   const TITULO = 'Duplicar documento'
   // Espera do formulário e da lista de hipóteses legais (chega do SEI depois de marcar Restrito).
@@ -17,9 +16,7 @@
   const ESPERA_HIPOTESE = 15000
 
   let opcoes = await configuracoes.lerConfiguracoes()
-  navegador.storage.onChanged.addListener(async mudou => {
-    if (mudou.configuracoes) opcoes = await configuracoes.lerConfiguracoes()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas })
   menuDocumento.registrar({
     nome: 'duplicar-documento',
     primeira: true,

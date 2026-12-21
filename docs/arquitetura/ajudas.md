@@ -10,6 +10,10 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | No zeros on the left; empenho "2026NE18"; "A, B e C" | `ajudas.semZeros` (digits only), `tirarZeros` (any text), `empenhoCurto`, `listaEmTexto`, `nossoNumeroDoBoleto` ("109/69057787-1", do PDF ou do nome no SEI) | `comum/ajudas.js` |
 | All e-mail addresses in a text (list with ";" or ",", "Name <email>"), no repeats | `ajudas.extrairEmails(texto)` | `comum/ajudas.js` |
 | Move an item one position up or down in a list | `ajudas.moverNaLista(lista, item, passo)` | `comum/ajudas.js` |
+| Copy a text to the clipboard (true if copied) | `ajudas.copiarTexto(texto)` | `comum/ajudas.js` |
+| One task at a time (each waits for the previous one) | `const naFila = ajudas.emFila()`; `naFila(tarefa)` | `comum/ajudas.js` |
+| List without repeats, by a key (first one stays) | `ajudas.semRepetir(lista, chave)` | `comum/ajudas.js` |
+| Run something again when the settings change | `configuracoes.quandoMudarem(opcoes => …)` | `comum/configuracoes.js` |
 | Why the SEI did not save an external document (console lines and the message for the window) | `recusaDoSei` | `sites/sei/sei-pedidos.js` |
 | Paragraphs of an HTML; is the extension's style block there | `ajudas.paragrafosDoHtml(html)`, `temMarca(html, marca)` | `comum/ajudas.js` |
 | Create an element; write in a field of an Angular or React page | `ajudas.criarElemento(tag, props, filhos)`, `escreverNoCampo(campo, valor)` | `comum/ajudas.js` |
@@ -32,8 +36,8 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | OB PDF dragged onto the tree or a blank document (reading, blank of the same NF, line for the list) | `arrastarOrdemBancaria.ler`, `avisoDoVazio`; rules `ordemBancaria.linhaArrastada`, `avisoDoVazio` | `sites/sei/arrastar-ordem-bancaria.js`, `comum/ordem-bancaria.js` |
 | Empenho PDF (SIAFI) of a note: read, latest version, compare with note and ateste; find it in the tree, notice and SEI number field | `notaEmpenho.lerNotaEmpenho`, `maisRecente`, `conferirComEmpenho`; `notaEmpenhoArvore.procurar`, `bloco` | `comum/nota-empenho.js`, `sites/sei/nota-empenho-arvore.js` |
 | PDF text | `pdfTexto.textoDoPdf(bytes)`, `lerPdf` | `sites/sei/pdf-texto.js` |
-| Background: inject scripts into a tab, hand a result to a tab | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente` | `fundo/base.js` |
-| Editor notice box, things to redo when the editor remounts | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural` | `sites/sei/caixa-editor.js` |
+| Background: inject scripts into a tab, hand a result to a tab, the frame that sent the message (`executeScript` target) | `injetar(aba, arquivos, dados)`, `entregar`, `trazerAbaParaFrente`, `abaQuePediu(remetente)` | `fundo/base.js` |
+| Editor notice box (change its text while on screen: `caixa.trocarExplicacao`), things to redo when the editor remounts, failed background reply as `{ ok: false, erro }` | `caixaEditor.criarCaixa`, `quandoRemontar`, `plural`, `falha(resposta)` | `sites/sei/caixa-editor.js` |
 | Editor notice for something the extension already did, with grey "Desfazer" and then "Refazer" (v0.56.4) | `caixaEditor.avisoDeDesfazer` | `sites/sei/caixa-editor.js` |
 | One-click "Corrigir…" notice: after the click "✓ …" with "Desfazer" and "Refazer"; it reads the editor parts before and after and undoes only what it changed (v0.56.4) | `caixaEditor.corrigirComDesfazer` | `sites/sei/caixa-editor.js` |
 | Tree keeps its sideways position when the extension opens a document | `lerRolagemLateral`, `manterRolagemLateral` (inside `abrirNaArvoreNova`) | `sites/sei/sei-pedidos.js` |
@@ -44,4 +48,5 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | PDF montado pela extensão a partir de dados lidos da página (endereço, data e hora no alto) | `pdfRelatorio.montarPdf`, `secoesDeTabela` | `comum/pdf-relatorio.js` |
 | PDF de um relatório do SICAF (segura o envio do formulário e pede o PDF) | `sicafRelatorio.pegarPdf(elemento)` | `sites/sicaf/relatorio.js` |
 | Salvar PDF em Downloads (com pasta e conflito) e olhar o que já foi salvo | `salvarEmDownloads(base64, caminho, 'uniquify' \| 'overwrite')`, `arquivosJaSalvos(pasta)` | `fundo/copia-downloads.js` |
+| Instrumento de Cobrança: names of the first empenho line fields; saldo covers the note | `instrumentoCobranca.NOME_EMPENHO`, `NOME_SUBELEMENTO`, `cobreANota(saldo, valorDaNota)` | `comum/ic-preencher.js` |
 | Saldo de um empenho do campus no Contratos.gov.br (consulta direta pelo id da lista do site), leitura estrita, lista em ordem | `saldoEmpenho.enderecoDoSaldo`, `lerSaldo`, `doCampusDosAnos`, `ordenarEmpenhos`; na página `icPagina.listarEmpenhos`, `trocarEmpenho` | `comum/saldo-empenho.js`, `sites/contratos/ic-pagina.js` |

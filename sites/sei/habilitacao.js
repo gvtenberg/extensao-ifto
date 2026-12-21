@@ -10,7 +10,6 @@
   if (!barra || !campoUnidade || !habilitacaoJanela) return
   const log = ExtensaoIFTO.registro.criar('habilitação no SEI')
   const unidade = campoUnidade.textContent.trim()
-  const navegador = globalThis.browser || globalThis.chrome
   let opcoes = await configuracoes.lerConfiguracoes()
   const ligada = () => sei.funcaoLigada(opcoes, 'consultarHabilitacao', unidade)
 
@@ -34,9 +33,5 @@
   })
   const desenhar = () => barra.mostrar(ID, ligada())
   desenhar()
-  navegador.storage.onChanged.addListener(async (mudancas, area) => {
-    if (area !== 'local' || !mudancas.configuracoes) return
-    opcoes = await configuracoes.lerConfiguracoes()
-    desenhar()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas; desenhar() })
 })()

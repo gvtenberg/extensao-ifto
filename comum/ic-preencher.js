@@ -337,7 +337,13 @@
     return [...bloco[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(achado => achado[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
   }
 
-  const api = { semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
+  // v0.57.2: nomes dos campos da primeira linha de empenho do cadastro (a página e a janela da extensão usam os mesmos).
+  const NOME_EMPENHO = 'contratofaturasempenhos[0][empenho]'
+  const NOME_SUBELEMENTO = 'contratofaturasempenhos[0][subelemento]'
+  // v0.57.2: o saldo cobre a nota: lido, acima de zero e não menor que o valor da nota (sem o valor, basta ter saldo).
+  const cobreANota = (saldo, valorDaNota) => saldo != null && saldo > 0 && saldo >= (valorDaNota || 0)
+
+  const api = { NOME_EMPENHO, NOME_SUBELEMENTO, cobreANota, semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPreencher: api })
 })(globalThis)

@@ -184,6 +184,12 @@
     const { configuracoes } = await navegador().storage.local.get('configuracoes')
     return comPadroes(configuracoes)
   }
+  // v0.57.2: roda funcao(opcoes) com as configurações lidas de novo sempre que mudarem (antes, o mesmo ouvinte em cada arquivo).
+  function quandoMudarem (funcao) {
+    navegador().storage.onChanged.addListener(async (mudou, area) => {
+      if (area === 'local' && mudou.configuracoes) funcao(await lerConfiguracoes())
+    })
+  }
   async function gravarConfiguracoes (configuracoes) {
     await navegador().storage.local.set({ configuracoes: comPadroes(configuracoes) })
   }
@@ -229,7 +235,7 @@
     return { configuracoes: comPadroes(aceitas), ignoradas, versao: String(lido.versao || ''), data: String(lido.data || '') }
   }
 
-  const api = { PADROES, comPadroes, lerConfiguracoes, gravarConfiguracoes, paraArquivo, nomeDoArquivo, doArquivo }
+  const api = { PADROES, comPadroes, lerConfiguracoes, quandoMudarem, gravarConfiguracoes, paraArquivo, nomeDoArquivo, doArquivo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { configuracoes: api })
 })(globalThis)

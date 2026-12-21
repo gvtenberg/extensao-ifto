@@ -57,6 +57,22 @@ const SO_AQUI = [
   { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
   // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.
   { padrao: /consultasaldocontabilempenho/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.enderecoDoSaldo e lerSaldo (comum/saldo-empenho.js)' },
+  // v0.57.2 (spec limpeza-codigo-repetido, etapa 1): passos que estavam escritos em vários arquivos.
+  { padrao: /execCommand\('copy'\)|clipboard\.writeText\(/, onde: ['comum/ajudas.js'], use: 'ajudas.copiarTexto (comum/ajudas.js)' },
+  // comum/registro.js carrega antes de comum/ajudas.js e não depende de nada.
+  { padrao: /= Promise\.resolve\(\)\s*$/m, onde: ['comum/ajudas.js', 'comum/registro.js', 'sites/sei/espacamento-documento.js' /* guarda a promessa do espaçamento, não é fila */], use: 'ajudas.emFila (comum/ajudas.js)' },
+  // sei-pedidos.js: quadros já visitados numa busca, não uma lista filtrada.
+  { padrao: /vistos\.has\(/, onde: ['comum/ajudas.js', 'sites/sei/sei-pedidos.js'], use: 'ajudas.semRepetir (comum/ajudas.js)' },
+  // Exceções: ouvintes que também olham outras chaves (listas, peças), o "debug" do registro e a página de configurações.
+  { padrao: /(mudou|mudancas)\.configuracoes/, onde: ['comum/configuracoes.js', 'comum/registro.js', 'sites/sei/sicaf-ic.js', 'sites/sei/salvamento-automatico.js', 'sites/sei/lista-direcao.js', 'sites/sei/compras-ifto.js', 'sites/sei/lista-assinaturas.js', 'configuracoes/index.js'], use: 'configuracoes.quandoMudarem (comum/configuracoes.js)' },
+  { padrao: /querySelector\('p:not\(\.estado\)'\)/, onde: ['sites/sei/caixa-editor.js'], use: 'caixa.trocarExplicacao (criarCaixa, sites/sei/caixa-editor.js)' },
+  { padrao: /erro: \((\w+) && \1\.erro\) \|\| '' \}/, onde: ['sites/sei/caixa-editor.js'], use: 'caixaEditor.falha (sites/sei/caixa-editor.js)' },
+  { padrao: /frameIds: \[remetente\.frameId/, onde: ['fundo/base.js'], use: 'abaQuePediu (fundo/base.js)' },
+  { padrao: /saldo >= \(|'contratofaturasempenhos\[0\]\[(empenho|subelemento)\]'/, onde: ['comum/ic-preencher.js'], use: 'instrumentoCobranca.cobreANota, NOME_EMPENHO, NOME_SUBELEMENTO (comum/ic-preencher.js)' },
+  // Exceções: esconder-email.js roda no quadro da árvore, sem sei-pedidos.js (usuário, 21/12/2026); busca-tcu.js pede ao site do TCU.
+  { padrao: /credentials: 'same-origin'/, onde: ['sites/sei/sei-pedidos.js', 'sites/sei/esconder-email.js', 'fundo/busca-tcu.js'], use: 'seiPedidos.pedir (sites/sei/sei-pedidos.js)' },
+  // comum/janela-movel.js também é posto em páginas sem comum/ajudas.js.
+  { padrao: /document\.createElement\('button'\)/, onde: ['comum/janela-movel.js'], use: 'ajudas.criarElemento (comum/ajudas.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
   { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }

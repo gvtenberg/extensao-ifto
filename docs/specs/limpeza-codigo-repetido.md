@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. Comparison of search methods
 
-- **Status:** ready to code (after the v0.57.1 merge)
+- **Status:** in progress (round `rodada/v0.57.2`, started from `rodada/v0.57.1` before its merge: user, 21/12/2026); stage 1 done
 - **Requested on:** 21/12/2026 · **Deadline or priority:** next round after v0.57.1
 - **Planned version:** 0.57.2
 
@@ -29,8 +29,9 @@ None open.
 - D4 – Items with "high" confidence are joined without asking; "medium" items are asked in the choice window (user, 21/12/2026).
 - D5 – Joined code goes to the shared place (`comum/ajudas.js` or the subject's `comum/` file); each new helper gets its line in `docs/arquitetura/ajudas.md` and its "only here" check in `testes/padroes.test.js` (AGENTS.md).
 - D6 – Each stage: `npm test`, `npm run conferir` and the full `npm run testar-navegador`. One manual card at the end only.
-- D7 – Own round `rodada/v0.57.2`, started from master after the v0.57.1 merge.
+- D7 – Own round `rodada/v0.57.2`, started from `rodada/v0.57.1` before its merge; updated when v0.57.1 enters master (user, 21/12/2026).
 - D8 – At the end of the round: `/simplify` once over the whole v0.57.2 diff (report only), then the code review.
+- D9 – Item 9 (`esconder-email.js` fetches by hand) stays: it runs in the tree frame, where `sei-pedidos.js` is not loaded (user, 21/12/2026).
 
 ## 5. What changes
 
@@ -44,7 +45,7 @@ None open.
 
 Each stage: read the group, run the agent (report only), merge the lists, join "high" items, ask "medium" ones, tests, commit. If a group's list is long, the stage splits in "a" (find and ask) and "b" (join).
 
-- [ ] Stage 1 – The 20 items found in the v0.57.1 code (section 8): copy to clipboard, `acaoDe` in `comum/documento-externo.js`, `extrairEmails`, queue, `empenhosNaPagina`, IC field names, keep-once filter, `chaveDoEmpenho` name, `seiPedidos.pedir`, reply to "ok or error", "saldo covers the note", box text update in numbering, settings listener, buttons with `criarElemento`.
+- [x] Stage 1 – The 20 items found in the v0.57.1 code (section 8): copy to clipboard, `acaoDe` in `comum/documento-externo.js`, `extrairEmails`, queue, `empenhosNaPagina`, IC field names, keep-once filter, `chaveDoEmpenho` name, `seiPedidos.pedir`, reply to "ok or error", "saldo covers the note", box text update in numbering, settings listener, buttons with `criarElemento`.
 - [ ] Stage 2 – The 92 known name repeats, first half (alphabetical by file): use the helper or rename (D2).
 - [ ] Stage 3 – The 92 known name repeats, second half; the known list ends empty.
 - [ ] Stage 4 – Group SEI editor: `sites/sei/editor-*`, `caixa-editor`, `conferir-documento`, `data-documento`, `espacamento-documento`, `numeracao-*`, `minuta-edital`, `salvamento-automatico`, `formatacao-agu`, `tabelas`, matching `comum/` files, `fundo/editor.js`.

@@ -189,7 +189,7 @@
     return () => moveu
   }
 
-  // Um aviso dentro da janela única, com o texto e o botão principal. Devolve { corpo, botao, mostrar(classe, texto, ...extras), resolver() }.
+  // Um aviso dentro da janela única, com o texto e o botão principal. Devolve { corpo, botao, mostrar(classe, texto, ...extras), resolver(), trocarExplicacao(texto) }.
   // Chamado de novo com o mesmo nome, troca o aviso antigo. "passageiro": some ao fechar, não vai para o ícone.
   // v0.43.0: o texto (e o que o aviso puser antes ou depois do botão) é a explicação, escondida até o clique no (?).
   function criarCaixa (nome, texto, rotuloDoBotao, { passageiro = false } = {}) {
@@ -229,8 +229,14 @@
     const remover = () => { if (item.isConnected) { item.remove(); atualizarJanela() } }
     // A resposta de um clique aparece mesmo se a janela foi fechada enquanto isso.
     const aparecer = () => { if (item.isConnected && item.hidden) { item.hidden = false; atualizarJanela() } }
+    // v0.57.2: troca a explicação da caixa que está na tela; false se ela já saiu (quem chama cria outra).
+    const trocarExplicacao = novo => {
+      if (!item.isConnected) return false
+      corpo.querySelector('p:not(.estado)').textContent = novo
+      return true
+    }
     atualizarJanela()
-    return { corpo, botao, mostrar, resolver, item, remover, aparecer }
+    return { corpo, botao, mostrar, resolver, item, remover, aparecer, trocarExplicacao }
   }
 
   // v0.56.4 (spec desfazer-refazer-correcao-automatica): aviso do que a extensão já fez, com "Desfazer" (cinza) e,
@@ -317,7 +323,7 @@
       desfazer: async () => {
         if (!mudancas || !mudancas.length) return { ok: false, erro: 'Não sei o que mudou no texto. Use Ctrl+Z.' }
         const resposta = await pedirAoFundo('editorDesfazerSecoes', { mudancas })
-        return resposta && resposta.ok ? { ok: true } : { ok: false, erro: (resposta && resposta.erro) || '' }
+        return resposta && resposta.ok ? { ok: true } : falha(resposta)
       }
     })
   }
@@ -370,6 +376,8 @@
     demorou: 'O editor do SEI demorou demais para responder. Feche e abra o editor de novo.',
     semExtensao: 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.'
   }
+  // v0.57.2: resposta do fundo que falhou (ou não veio) → { ok: false, erro } com o motivo ou ''. Antes, escrita em cada aviso.
+  const falha = resposta => ({ ok: false, erro: (resposta && resposta.erro) || '' })
   const pedirAoFundo = (tipo, extras = {}) => raiz.ExtensaoIFTO.recadoFundo.pedir({ ...extras, tipo }, TEXTOS_DO_EDITOR)
 
   // v0.35.2: a leitura da unidade fica em comum/sei.js.
@@ -384,5 +392,5 @@
   // v0.43.2 (refactor): "1 trecho" ou "2 trechos", usado pela numeração das caixas e pela formatação da AGU.
   const plural = (n, um, varios) => n === 1 ? um : varios
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { plural, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { falha, plural, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
 })(globalThis)

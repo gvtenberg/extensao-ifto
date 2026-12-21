@@ -40,15 +40,10 @@
       button:hover { filter: brightness(.95); }
       .marca { background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
     `
-    const caixa = document.createElement('div')
-    caixa.className = 'botoes'
-    const botao = document.createElement('button')
-    botao.type = 'button'
-    const marca = document.createElement('span')
-    marca.className = 'marca'
-    marca.textContent = 'IFTO'
-    botao.append(marca, ' Consultar habilitação')
-    botao.title = 'Consultar o SICAF, o TCU, a CGU e a Receita do CNPJ ' + cnpjs.formatarCnpj(cnpj)
+    const { criarElemento } = ExtensaoIFTO.ajudas
+    const caixa = criarElemento('div', { className: 'botoes' })
+    const marca = criarElemento('span', { className: 'marca', textContent: 'IFTO' })
+    const botao = criarElemento('button', { type: 'button', title: 'Consultar o SICAF, o TCU, a CGU e a Receita do CNPJ ' + cnpjs.formatarCnpj(cnpj) }, [marca, ' Consultar habilitação'])
     botao.addEventListener('mousedown', evento => evento.preventDefault()) // não apagar a seleção antes do clique
     botao.addEventListener('click', () => abrirJanela(cnpj, nome))
     caixa.append(botao)

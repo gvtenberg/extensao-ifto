@@ -36,7 +36,7 @@
       desfeito: 'Data de volta como estava.',
       corrigir: async () => {
         const resultado = await caixaEditor.pedirAoFundo('dataAtualizar', { titulo })
-        if (!resultado || !resultado.ok) return { ok: false, erro: (resultado && resultado.erro) || '' }
+        if (!resultado || !resultado.ok) return caixaEditor.falha(resultado)
         log('data corrigida para', resultado.nova)
         return { ok: true }
       }

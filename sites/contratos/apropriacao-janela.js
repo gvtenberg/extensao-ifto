@@ -6,7 +6,6 @@
 (async function () {
   if (window.top !== window) return
   const { configuracoes, registro, nomesApropriacao: nomes, ajudas } = globalThis.ExtensaoIFTO
-  const navegador = globalThis.browser || globalThis.chrome
   const log = registro.criar('janela de apropriação')
   let estado = await configuracoes.lerConfiguracoes()
 
@@ -98,6 +97,6 @@
   const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) log('nomes postos em', n, 'itens') }, 150) }
   new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true })
   // O nome guardado nas configurações (ou o botão "Nomear" em outra aba) vale na hora.
-  navegador.storage.onChanged.addListener(async (mudou, area) => { if (area === 'local' && mudou.configuracoes) { estado = await configuracoes.lerConfiguracoes(); agendar() } })
+  configuracoes.quandoMudarem(novas => { estado = novas; agendar() })
   log(`${lista() ? 'lista de apropriações achada' : 'janela ainda não montada'}; nomes postos em ${aplicar()} itens`)
 })()

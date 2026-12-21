@@ -2,7 +2,7 @@
 // saber se a função vale para a unidade aberta e andar pela lista. Testadas no Node.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, semRepetir } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const sei = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Número do processo do SEI: 23236.021417/2026-95. Documento: número SEI, só algarismos (hoje 7).
   const PROCESSO = /^(\d{5}\.\d{6}\/\d{4}-\d{2})(?![\d/])/
@@ -64,13 +64,7 @@
     }
     if (!partes.length) return [novo('', '')]
     // Número repetido na mesma linha vale uma vez só.
-    const vistos = new Set()
-    return partes.filter(parte => {
-      const chave = parte.documento + '-' + parte.ate
-      if (vistos.has(chave)) return false
-      vistos.add(chave)
-      return true
-    }).map(parte => novo(parte.documento, parte.ate))
+    return semRepetir(partes, parte => parte.documento + '-' + parte.ate).map(parte => novo(parte.documento, parte.ate))
   }
 
   // Só o primeiro item da linha (ou { erro: true } / null).

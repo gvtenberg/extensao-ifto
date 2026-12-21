@@ -5,6 +5,7 @@
   const comoModulo = typeof module !== 'undefined' && module.exports
   const { centavos } = comoModulo ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
   const { empenhosDoAno } = comoModulo ? require('./ic-preencher.js') : raiz.ExtensaoIFTO.icPreencher
+  const { semRepetir } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // Só com o id que veio da lista do próprio site: id digitado ou inventado também responde "0,00".
   const enderecoDoSaldo = id => /^\d+$/.test(String(id == null ? '' : id)) ? `/consultasaldocontabilempenho/${id}/0` : null
@@ -20,17 +21,13 @@
 
   // Sem repetidos (pelo id) e só os do campus dos anos pedidos.
   function doCampusDosAnos (itens, anos) {
-    const vistos = new Set()
-    return (itens || []).filter(item => {
-      if (!item || item.id == null || vistos.has(String(item.id))) return false
-      vistos.add(String(item.id))
-      return anos.some(ano => empenhosDoAno([item.descricao], ano).length > 0)
-    })
+    const comId = (itens || []).filter(item => item && item.id != null)
+    return semRepetir(comId, item => String(item.id)).filter(item => anos.some(ano => empenhosDoAno([item.descricao], ano).length > 0))
   }
 
   // "2026NE13" → [2026, 13]: ano e número comparados como números.
-  const chaveDoEmpenho = numero => { const achado = /^(\d{4})NE(\d+)$/.exec(String(numero || '')); return achado ? [Number(achado[1]), Number(achado[2])] : [9999, 0] }
-  const maisAntigoPrimeiro = (a, b) => { const [anoA, numA] = chaveDoEmpenho(a.numero); const [anoB, numB] = chaveDoEmpenho(b.numero); return anoA - anoB || numA - numB }
+  const anoENumeroDoEmpenho = numero => { const achado = /^(\d{4})NE(\d+)$/.exec(String(numero || '')); return achado ? [Number(achado[1]), Number(achado[2])] : [9999, 0] }
+  const maisAntigoPrimeiro = (a, b) => { const [anoA, numA] = anoENumeroDoEmpenho(a.numero); const [anoB, numB] = anoENumeroDoEmpenho(b.numero); return anoA - anoB || numA - numB }
   // Ordem da lista da janela: com saldo (mais antigo primeiro), depois "saldo não lido", depois 0,00.
   // itens: { numero: "2026NE13", saldo: centavos | null }.
   function ordenarEmpenhos (itens) {
