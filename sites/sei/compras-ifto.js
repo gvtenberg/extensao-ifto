@@ -244,7 +244,7 @@
     seiPedidos.recarregarArvore()
     const fim = Date.now() + 15000
     while (Date.now() < fim) {
-      await new Promise(resolve => setTimeout(resolve, 700))
+      await ExtensaoIFTO.ajudas.esperar(700)
       const lida = seiPedidos.arvoreAberta()
       if (!lida) continue
       const achado = idDocumento ? lida.documentos.find(doc => doc.id === idDocumento) : lida.documentos.find(doc => !antes.has(doc.id))

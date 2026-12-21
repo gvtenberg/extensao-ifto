@@ -3,13 +3,11 @@
 // resultado, pega o PDF do botão "Relatório" (capturado por sites/cgu/captura-pdf.js) e devolve também o nome consultado e
 // os links de sanção (CEIS, CNEP). O script nunca tenta resolver o captcha.
 (async function () {
-  if (globalThis.extensaoIftoCguRodando) return
-  globalThis.extensaoIftoCguRodando = true
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { habilitacao, ajudas: { esperar } } = ExtensaoIFTO
-  const log = ExtensaoIFTO.registro.criar('habilitação, CGU')
-  const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
-  if (!pedido || pedido.fim || !pedido.documento) return
+  const inicio = await ExtensaoIFTO.habilitacaoPagina.comecarPagina('habilitação, CGU', 'extensaoIftoCguRodando', true)
+  if (!inicio) return
+  const { log, pedido } = inicio
   const documento = pedido.documento
   const ehCpf = ExtensaoIFTO.ajudas.soDigitos(documento).length === 11
   const mostrado = ehCpf ? habilitacao.formatarCpf(documento) : ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(documento)

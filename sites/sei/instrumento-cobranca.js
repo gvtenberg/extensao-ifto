@@ -17,7 +17,7 @@
 
   const ID = 'instrumento-cobranca'
   barra.botao(ID, { texto: 'Instrumento de Cobrança', titulo: 'Abrir o cadastro do Instrumento de Cobrança no Contratos.gov.br', ordem: 17, aoClicar: () => clicou() })
-  const ligado = () => opcoes.instrumentoCobranca && sicaf.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica'
+  const ligado = () => opcoes.instrumentoCobranca && sicaf.sicafAutomatico(opcoes, unidade)
 
   function atualizar () {
     const lida = ligado() ? seiPedidos.arvoreAberta() : null

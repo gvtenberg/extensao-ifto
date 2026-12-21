@@ -33,7 +33,7 @@ async function rodar (arquivo, chave) {
     globalThis.browser = { runtime: { getURL: p => '/' + p, sendMessage: recado => { (globalThis.__recados = globalThis.__recados || []).push(recado); return Promise.resolve({}) } } }
     globalThis.extensaoIftoAviso = { chave: chaveDaBusca }
   }, chave)
-  for (const script of [...SCRIPTS, 'sites/portal-nfe/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
+  for (const script of [...SCRIPTS, 'sites/portal-nfe/pagina.js', 'sites/portal-nfe/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
   await pagina.waitForTimeout(300)
   const resultado = await pagina.evaluate(() => ({
     recados: (globalThis.__recados || []).filter(recado => recado.tipo !== 'registroLinha'),

@@ -4,7 +4,7 @@
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
   const ajudas = () => typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { semAcento, escapar } = ajudas()
+  const { semAcento, escapar, idDoDocumentoNoEndereco } = ajudas()
   // D10: só o endereço do Render (permissão opcional, pedida nas configurações).
   const ORIGEM_COMPRAS = 'https://compras-ifto-teste-v1-mbro.onrender.com'
   const ORIGENS_COMPRAS = [ORIGEM_COMPRAS + '/*']
@@ -171,8 +171,7 @@
     }
     const urlEditor = achar('editor_montar')
     const linkVer = achar('documento_visualizar')
-    const id = texto => (/[?&]id_documento=(\d+)/.exec(texto || '') || [])[1] || ''
-    return { urlEditor, linkVer, idDocumento: id(urlEditor) || id(linkVer) || id(endereco) }
+    return { urlEditor, linkVer, idDocumento: idDoDocumentoNoEndereco(urlEditor) || idDoDocumentoNoEndereco(linkVer) || idDoDocumentoNoEndereco(endereco) }
   }
 
   // Trecho do começo do texto, para conferir depois que o SEI salvou (comparado sem espaços nem acentos).

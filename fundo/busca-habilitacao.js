@@ -11,7 +11,7 @@ const LIMITE_SIMPLES_MS = 5 * 60 * 1000
 const LIMITE_PORTAL_MS = 2 * 60 * 1000
 const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
 // Arquivos injetados nas páginas dos sites (CGU, Receita, Portal): as ajudas, o aviso de andamento e a regra.
-const ARQUIVOS_DA_PAGINA = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/habilitacao.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js']
+const ARQUIVOS_DA_PAGINA = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/habilitacao.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/habilitacao/comecar.js']
 const SITES_DE_ABA = {
   cgu: { url: 'https://certidoes.cgu.gov.br/consulta-certidao', script: 'sites/cgu/certidao.js', principal: true },
   receita: { url: 'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/index.html', script: 'sites/receita/comprovante.js' },
@@ -417,7 +417,7 @@ async function porHabilitacaoNoCompras (idDaAba) {
     const { consultarHabilitacao } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
     if (consultarHabilitacao === 'desligada') return
     if (!(await navegador.permissions.contains({ origins: regras.ORIGENS_COMPRAS }))) return
-    await injetar(idDaAba, [...ARQUIVOS_DA_PAGINA.slice(0, -1), 'sites/sei/sicaf-janela.js', 'comum/habilitacao-janela.js', 'sites/compras/habilitacao.js'])
+    await injetar(idDaAba, [...ARQUIVOS_DA_PAGINA.slice(0, -2), 'sites/sei/sicaf-janela.js', 'comum/habilitacao-janela.js', 'sites/compras/habilitacao.js'])
   } catch (erro) {
     logHab.erro('não consegui pôr o botão no Compras, aba', idDaAba, '-', erro && erro.message)
   }

@@ -14,7 +14,7 @@
   const empenho = regras.empenhoPendente(icProcessoPendente)
   if (!empenho) return
 
-  const { criar, abrirQuadro, pesquisar, destacar, esperar } = quadroContratos
+  const { criar, abrirQuadro, pesquisar, destacar, esperar, colunaPorTitulo } = quadroContratos
   const q = abrirQuadro('minutas-empenho', async () => {
     await navegador.storage.local.remove(['icProcessoPendente'])
     globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
@@ -33,10 +33,8 @@
 
   // Colunas pelo cabeçalho ("Unidade Emitente do Empenho", "Mensagem SIAFI"); sem ele, a ordem da página salva.
   function linhas () {
-    const cabecalhos = [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.trim().toUpperCase())
-    const coluna = (trecho, padrao) => { const posicao = cabecalhos.findIndex(texto => texto.includes(trecho)); return posicao >= 0 ? posicao : padrao }
-    const emitente = coluna('EMITENTE', 2)
-    const siafi = coluna('SIAFI', 7)
+    const emitente = colunaPorTitulo('EMITENTE', 2, { contem: true })
+    const siafi = colunaPorTitulo('SIAFI', 7, { contem: true })
     return [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => tr.cells.length > siafi).map(tr => ({
       tr,
       emitente: tr.cells[emitente].textContent.trim(),

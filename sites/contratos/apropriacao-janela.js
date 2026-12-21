@@ -15,7 +15,6 @@
     if (!opcao.dataset.codigoIfto && nomes.CODIGO.test(opcao.textContent.trim())) opcao.dataset.codigoIfto = opcao.textContent.trim()
     return opcao.dataset.codigoIfto || ''
   }
-  const textoMudou = (elemento, texto) => { if (elemento.textContent === texto) return false; elemento.textContent = texto; return true }
 
   // Cada parte tem a sua proteção: se uma falhar, o erro vai para o console e as outras continuam (o botão "Nomear"
   // não pode sumir por causa de um detalhe da lista).
@@ -38,15 +37,15 @@
     if (desejada.some((opcao, i) => opcao !== seletor.options[i])) { seletor.append(...desejada); mudou++ }
     for (const opcao of seletor.options) {
       const codigo = codigoDaOpcao(opcao)
-      if (codigo && textoMudou(opcao, nomes.textoComNome(codigo, estado.nomesApropriacao))) mudou++
+      if (codigo && ajudas.trocarTexto(opcao, nomes.textoComNome(codigo, estado.nomesApropriacao))) mudou++
     }
     // select2 (versão antiga) guarda o texto que leu: o item escolhido e a lista aberta são trocados aqui.
     const escolhida = seletor.selectedOptions[0]
     const visor = document.querySelector('#s2id_select_padrao .select2-chosen')
-    if (visor && escolhida && codigoDaOpcao(escolhida) && textoMudou(visor, escolhida.textContent)) mudou++
+    if (visor && escolhida && codigoDaOpcao(escolhida) && ajudas.trocarTexto(visor, escolhida.textContent)) mudou++
     for (const item of document.querySelectorAll('.select2-result-label')) {
       const codigo = item.textContent.trim()
-      if (nomes.CODIGO.test(codigo) && textoMudou(item, nomes.textoComNome(codigo, estado.nomesApropriacao))) mudou++
+      if (nomes.CODIGO.test(codigo) && ajudas.trocarTexto(item, nomes.textoComNome(codigo, estado.nomesApropriacao))) mudou++
     }
     return mudou
   }
@@ -93,9 +92,7 @@
     log('botão Nomear posto na janela')
   }
 
-  let espera = null
-  const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) log('nomes postos em', n, 'itens') }, 150) }
-  new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true })
+  const agendar = ajudas.vigiarPagina(aplicar, n => log('nomes postos em', n, 'itens'))
   // O nome guardado nas configurações (ou o botão "Nomear" em outra aba) vale na hora.
   configuracoes.quandoMudarem(novas => { estado = novas; agendar() })
   log(`${lista() ? 'lista de apropriações achada' : 'janela ainda não montada'}; nomes postos em ${aplicar()} itens`)

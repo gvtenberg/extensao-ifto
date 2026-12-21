@@ -18,7 +18,7 @@
   const empresaDaNota = String((icProcessoPendente && icProcessoPendente.empresa) || '').trim()
 
   // v0.45.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
-  const { criar, abrirQuadro, pesquisar, destacar, esperar, esperarTabela } = globalThis.ExtensaoIFTO.quadroContratos
+  const { criar, abrirQuadro, pesquisar, destacar, esperar, esperarTabela, titulosDaTabela: titulos, colunaPorTitulo: coluna, linhasDaTabela } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.2 (usuário, 03/12/2026): × = parar a procura e fechar. Apaga o CNPJ guardado pelo SEI (senão a extensão
   // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
   const q = abrirQuadro('lista-contratos', async () => {
@@ -36,11 +36,9 @@
   // v0.43.0: colunas achadas pelo título (a coluna "Unidade Gestora Origem do Contrato", quando aparece, fica antes
   // de "Fornecedor" e empurra as outras); sem o título, as posições de antes (1 = número, 2 = fornecedor).
   const TITULO_UG = 'Unidade Gestora Origem do Contrato'
-  const titulos = () => [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim())
-  const coluna = (nome, padrao) => { const i = titulos().indexOf(nome); return i >= 0 ? i : padrao }
   const linhas = () => {
     const [cNumero, cFornecedor, cUg] = [coluna('Número do instrumento', 1), coluna('Fornecedor', 2), coluna(TITULO_UG, -1)]
-    return [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3).map(tr => {
+    return linhasDaTabela().map(tr => {
       const celula = tr.cells[cFornecedor]
       return {
         numero: (tr.cells[cNumero] && tr.cells[cNumero].textContent) || '',

@@ -77,9 +77,9 @@
     let documentos = lida.documentos
     const ehFolha = doc => sicaf.tipoNaArvore(doc.rotulo) === 'folha'
     // Processo longo: sem Folha na pasta aberta, abre as pastas de antes (como o Sicaf faz).
-    if (!documentos.some(ehFolha) && lida.linkAbrirPastas && menuDocumento) {
-      documentos = (await menuDocumento.arvoreCompletaOuMesma(lida)).documentos
-      lida = { ...lida, documentos }
+    if (menuDocumento) {
+      lida = await menuDocumento.arvoreComFolha(lida, ehFolha)
+      documentos = lida.documentos
     }
     if (aberta.cancelada) return null
     const folhas = documentos.filter(ehFolha)

@@ -3,11 +3,7 @@
 // entrega. A extensão não resolve o desafio nem clica por conta própria.
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const log = ExtensaoIFTO.registro.criar('NFS-e Nacional')
-  const { chave } = globalThis.extensaoIftoAviso || {}
-  const texto = ExtensaoIFTO.ajudas.textoDoHtml(document.documentElement.outerHTML)
-  const nota = ExtensaoIFTO.portalNfe.lerNfse(texto)
-  async function baixarDanfse () {
+  async function baixarDanfse (log) {
     try {
       const link = document.querySelector('a[href*="/ConsultaPublica/Download/DANFSe"]')
       if (!link || new URL(link.href).origin !== location.origin) { log('sem link do DANFSe na página'); return '' }
@@ -18,28 +14,17 @@
       return ExtensaoIFTO.ajudas.paraBase64(bytes)
     } catch (erro) { log.erro('não baixei o DANFSe:', erro && erro.message); return '' }
   }
-  const aviso = (mensagem, destaque) => { ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'portal-nfse', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque }).textContent = mensagem }
-
-  if (nota) {
-    log('resultado lido: NFS-e', nota.numero, '- situação', nota.situacao || '(não lida)')
-    if (nota.chave !== chave) { log.erro('o resultado é de outra chave; ignorado'); return }
+  ExtensaoIFTO.portalNfePagina.rodarNaPagina({
+    nomeDoLog: 'NFS-e Nacional',
+    nomeDoAviso: 'portal-nfse',
+    seletorCampo: '#ChaveAcesso',
+    soSeVazio: true,
+    lerResultado: ExtensaoIFTO.portalNfe.lerNfse,
+    lerFalha: ExtensaoIFTO.portalNfe.falhaDaNfse,
+    logResultado: (nota, log) => log('resultado lido: NFS-e', nota.numero, '- situação', nota.situacao || '(não lida)'),
     // v0.54.5 (etapa 4, D4): o PDF oficial (DANFSe) vai junto, para o cadastro usar quando o PDF do SEI for só imagem.
-    baixarDanfse().then(pdfBase64 => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalLido', portal: pdfBase64 ? { ...nota, pdfBase64 } : nota }))
-    return
-  }
-  const falha = ExtensaoIFTO.portalNfe.falhaDaNfse(texto)
-  if (falha) {
-    log.erro('o site avisou:', falha)
-    ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalFalhou', motivo: falha })
-    return
-  }
-  const campo = document.querySelector('#ChaveAcesso')
-  if (!campo || !chave) { log('página sem o campo da chave: esperando'); return }
-  if (!campo.value) {
-    campo.value = chave
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new Event('change', { bubbles: true }))
-  }
-  log('chave no campo; esperando a pessoa resolver o desafio e consultar')
-  aviso('Resolva o desafio do site e clique em "Consultar". A extensão lê a nota sozinha.', true)
+    aoLer: (nota, log) => baixarDanfse(log).then(pdfBase64 => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalLido', portal: pdfBase64 ? { ...nota, pdfBase64 } : nota })),
+    logCampo: 'chave no campo; esperando a pessoa resolver o desafio e consultar',
+    textoDoAviso: 'Resolva o desafio do site e clique em "Consultar". A extensão lê a nota sozinha.'
+  })
 })()

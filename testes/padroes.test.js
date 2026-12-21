@@ -84,6 +84,13 @@ const SO_AQUI = [
   { padrao: /credentials: 'same-origin'/, onde: ['sites/sei/sei-pedidos.js', 'sites/sei/esconder-email.js', 'fundo/busca-tcu.js'], use: 'seiPedidos.pedirAoSei (sites/sei/sei-pedidos.js)' },
   // comum/janela-movel.js também é posto em páginas sem comum/ajudas.js.
   { padrao: /document\.createElement\('button'\)/, onde: ['comum/janela-movel.js'], use: 'ajudas.criarElemento (comum/ajudas.js)' },
+  // v0.57.2 (etapa 6): leitura da tabela do Contratos.gov.br, destaque, id do documento no endereço, começo das páginas da consulta.
+  { padrao: /crudTable_processing/, onde: ['sites/contratos/quadro-contratos.js'], use: 'quadroContratos.processando, listaCarregada (sites/contratos/quadro-contratos.js)' },
+  { padrao: /style\.outline = '\d+px solid #(1E5E33|7A4B00)'/, onde: [], use: 'quadro.destacar (comum/quadro.js)' },
+  { padrao: /id_documento=\(\\d\+\)/, onde: ['comum/ajudas.js', 'comum/sei.js' /* acha o link inteiro no HTML */], use: 'ajudas.idDoDocumentoNoEndereco (comum/ajudas.js)' },
+  { padrao: /habilitacaoQualPagina/, onde: ['sites/habilitacao/comecar.js', 'fundo/fundo.js', 'fundo/busca-habilitacao.js'], use: 'habilitacaoPagina.comecarPagina (sites/habilitacao/comecar.js)' },
+  { padrao: /incluirSicaf === 'automatica'/, onde: ['comum/sicaf-cnpj.js'], use: 'sicaf.sicafAutomatico (comum/sicaf-cnpj.js)' },
+  { padrao: /new MutationObserver\(agendar\)/, onde: ['comum/ajudas.js'], use: 'ajudas.vigiarPagina (comum/ajudas.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
   { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }

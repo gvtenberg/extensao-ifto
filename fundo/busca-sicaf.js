@@ -189,13 +189,13 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
       await navegador.tabs.update(idDaAba, { url: regras.URL_AREA_DE_TRABALHO })
     } else {
       logSicaf.erro('o SICAF não abriu depois de', tarefa.idasAreaDeTrabalho, 'tentativas pela Área de Trabalho; peço o passo à pessoa')
-      await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'naoAbriu' })
+      await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js'], { modo: 'naoAbriu' })
     }
   } else if (pagina === 'login') {
     const clicar = !tarefa.cliqueiEntrar
     logSicaf('página de login do Compras;', clicar ? 'clico em "Entrar com Gov.br"' : 'já cliquei antes, espero a pessoa')
     if (clicar) { tarefa.cliqueiEntrar = true; await gravarTarefa(tarefa) }
-    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'login', clicar })
+    await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js'], { modo: 'login', clicar })
   } else if (pagina === 'loginGovBr') {
     // v0.21.2 / v0.21.3: ver clicarSerproId (fundo/base.js).
     await clicarSerproId(idDaAba, tarefa, () => gravarTarefa(tarefa))
@@ -213,7 +213,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
     if (areaEmAndamento.has(idDaAba)) return
     areaEmAndamento.add(idDaAba)
     // Página ainda carregando e o navegador recusou: tenta de novo quando ela terminar de abrir.
-    if (!(await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
+    if (!(await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js'], { modo: 'areaDeTrabalho' }))) areaEmAndamento.delete(idDaAba)
   } else {
     await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js'])
   }

@@ -10,8 +10,7 @@
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 
   // v0.40.1 (T351): criadas antes do primeiro await; usadas na busca logo abaixo (antes davam erro).
-  const linhasDaTabela = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3)
-  const processando = () => { const caixa = document.getElementById('crudTable_processing'); return Boolean(caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') }
+  const { linhasDaTabela, processando, titulosDaTabela, listaCarregada } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.0: também antes do primeiro await (criadas depois, davam "can't access lexical declaration").
   const acharCaixa = () => document.querySelector('#crudTable_filter input[type="search"], input[type="search"][aria-controls="crudTable"]')
   const { semZeros } = globalThis.ExtensaoIFTO.ajudas // v0.57.2: só os dígitos, sem zeros à esquerda (antes, uma cópia aqui)
@@ -86,7 +85,7 @@
     for (let vez = 0; vez < 240; vez++) {
       const caixa = acharCaixa()
       if (caixa) return caixa
-      if (document.getElementById('crudTable') && !processando() && (linhasDaTabela().length || document.querySelector('#crudTable .dataTables_empty'))) return null
+      if (listaCarregada()) return null
       await esperar(500)
     }
     throw new Error('A lista de Instrumentos de Cobrança não terminou de abrir (2 minutos): o Contratos.gov.br pode estar lento ou fora do ar.')
@@ -116,7 +115,7 @@
     throw new Error('A lista de Instrumentos de Cobrança não respondeu à pesquisa (2 minutos): o Contratos.gov.br pode estar lento.')
   }
   function linhasLidas () {
-    const cabecalhos = [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim())
+    const cabecalhos = titulosDaTabela()
     const linhas = linhasDaTabela().map(tr => {
       const link = tr.querySelector('a[href*="/instrumento-cobranca/"][href$="/show"]')
       return { celulas: [...tr.cells].map(td => td.textContent.replace(/\s+/g, ' ').trim()), ver: link ? link.href : '' }
@@ -139,7 +138,7 @@
   }
   async function esperarTabela () {
     for (let vez = 0; vez < 240; vez++) {
-      if (document.getElementById('crudTable') && !processando() && (linhasDaTabela().length || document.querySelector('#crudTable .dataTables_empty'))) return
+      if (listaCarregada()) return
       await esperar(500)
     }
     throw new Error('A lista de Instrumentos de Cobrança não terminou de abrir (2 minutos): o Contratos.gov.br pode estar lento ou fora do ar.')

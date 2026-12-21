@@ -25,8 +25,7 @@
       if (!botao) { caixa.textContent = textos.entrarManual; return }
       if (dados.clicar) { botao.click(); return }
       caixa.textContent = textos.entrarManual
-      botao.style.outline = '4px solid #1E5E33'
-      botao.scrollIntoView({ block: 'center' })
+      globalThis.ExtensaoIFTO.quadro.destacar(botao)
     })()
   }
 })()

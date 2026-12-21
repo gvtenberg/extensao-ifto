@@ -13,7 +13,7 @@
   const automatica = Boolean(opcoes.salvamentoAutomatico)
   const manual = Boolean(opcoes.copiarColarConteudo)
   if (!automatica && !manual) return
-  const id = regras.idDoEndereco(location.href)
+  const id = ExtensaoIFTO.ajudas.idDoDocumentoNoEndereco(location.href)
   if (!id) return
   const armazem = navegador.storage.local
   const { esperar } = globalThis.ExtensaoIFTO.ajudas
@@ -240,7 +240,7 @@
   }
 
   // Primeira troca (restaurar ou colar): põe o texto e deixa o aviso com "Desfazer". Devolve o aviso novo, ou null se falhou.
-  async function trocarTexto (caixa, conteudo, config) {
+  async function trocarTextoNoEditor (caixa, conteudo, config) {
     caixa.mostrar('aviso', 'Pondo o texto no editor…')
     const feito = await colocarTexto(conteudo)
     if (!feito.ok) { caixa.mostrar('erro', feito.mensagem); return null }
@@ -322,7 +322,7 @@
     ver.addEventListener('click', async () => mostrarDiferencas(await maisNova()))
     caixa.botao.addEventListener('click', async () => {
       if (conflito && !window.confirm(apagaDepois + ' Restaurar mesmo assim?')) return
-      const nova = await trocarTexto(caixa, copia, {
+      const nova = await trocarTextoNoEditor(caixa, copia, {
         nome: 'salvamento-automatico',
         passageiro: false,
         explicacaoFeita: 'Pronto: a versão salva voltou ao editor. Confira o texto e clique em Salvar. Ela só é apagada deste computador depois que o SEI salvar.',
@@ -432,7 +432,7 @@
       const atual = await lerEditor()
       if (atual.ok && regras.mesmoConteudo(copiaManual, atual)) return caixa.mostrar('ok', 'Esta janela já tem o mesmo conteúdo copiado.', caixa.botao)
       if (!window.confirm('Trocar o texto desta janela pelo conteúdo copiado ' + regras.quandoFoiGuardada(copiaManual.salvaEm) + '? Depois você confere e clica em Salvar (há o botão Desfazer).')) return caixa.remover()
-      await trocarTexto(caixa, copiaManual, {
+      await trocarTextoNoEditor(caixa, copiaManual, {
         nome: 'copia-manual',
         passageiro: true,
         explicacaoFeita: 'Pronto: o conteúdo copiado está no editor. Confira o texto e clique em Salvar.',

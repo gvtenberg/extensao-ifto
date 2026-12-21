@@ -43,13 +43,20 @@
     return api
   }
 
-  // Tabela do site (#crudTable) pronta: sem a caixa "Processando" e com ao menos uma linha.
-  const tabelaPronta = () => {
-    if (!document.getElementById('crudTable')) return false
-    const caixa = document.getElementById('crudTable_processing')
-    if (caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') return false
-    return Boolean(document.querySelector('#crudTable tbody tr'))
+  // v0.57.2: leitura da tabela do site (#crudTable), usada pelas listas e pela busca do Instrumento de Cobrança.
+  const processando = () => { const caixa = document.getElementById('crudTable_processing'); return Boolean(caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') }
+  const linhasDaTabela = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3)
+  const titulosDaTabela = () => [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim())
+  // Coluna pelo título (igual, ou com contem: o título tem o trecho, sem diferenciar maiúsculas); sem ele, a posição de antes.
+  const colunaPorTitulo = (titulo, padrao, { contem = false } = {}) => {
+    const titulos = titulosDaTabela()
+    const posicao = contem ? titulos.findIndex(texto => texto.toUpperCase().includes(titulo.toUpperCase())) : titulos.indexOf(titulo)
+    return posicao >= 0 ? posicao : padrao
   }
+  // Lista aberta: sem "Processando" e com linhas ou com a mensagem de lista vazia.
+  const listaCarregada = () => Boolean(document.getElementById('crudTable') && !processando() && (linhasDaTabela().length || document.querySelector('#crudTable .dataTables_empty')))
+  // Tabela do site (#crudTable) pronta: sem a caixa "Processando" e com ao menos uma linha.
+  const tabelaPronta = () => Boolean(document.getElementById('crudTable') && !processando() && document.querySelector('#crudTable tbody tr'))
   async function esperarTabela (parado = () => false, limiteMs = 20000) {
     const fim = Date.now() + limiteMs
     while (Date.now() < fim && !parado()) { if (tabelaPronta()) return true; await esperar(300) }
@@ -76,11 +83,9 @@
   // Destaque no botão ou opção do site que a pessoa deve clicar (F22: a extensão prepara, a pessoa clica).
   function destacar (el) {
     if (!el) { log.erro('nada a destacar: o botão ou a opção do site não apareceu'); return false }
-    el.style.outline = '3px solid #7A4B00' // v0.43.0: cor de alerta da lista única (comum/quadro.js)
-    el.style.outlineOffset = '2px'
-    el.scrollIntoView({ block: 'center' })
+    raiz.ExtensaoIFTO.quadro.destacar(el, '--pendente', 3) // cor de alerta da lista única (comum/quadro.js)
     return true
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { quadroContratos: { criar, esperar, abrirQuadro, esperarTabela, pesquisar, destacar } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { quadroContratos: { criar, esperar, abrirQuadro, esperarTabela, pesquisar, destacar, processando, linhasDaTabela, titulosDaTabela, colunaPorTitulo, listaCarregada } })
 })(globalThis)

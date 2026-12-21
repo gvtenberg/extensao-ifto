@@ -7,6 +7,10 @@
   function ehCgoc (unidade) {
     return String(unidade || '').trim().toUpperCase() === UNIDADE_CGOC
   }
+  // v0.57.2: o modo "Automática" do Sicaf vale só na CGOC (avisos, botões e documentos do CNPJ).
+  function sicafAutomatico (opcoes, unidade) {
+    return Boolean(opcoes && opcoes.incluirSicaf === 'automatica' && ehCgoc(unidade))
+  }
 
   // v0.40.0 (spec documentos-do-cnpj, D2–D5): documentos oferecidos ao selecionar um CNPJ no SEI, escolhidos nas
   // configurações em qualquer unidade. Gravado como texto ("sicaf,simples"; "nenhum" = nada; "" = ainda não
@@ -19,7 +23,7 @@
     const gravado = String((opcoes && opcoes.documentosCnpj) || '').trim()
     let lista
     if (gravado) lista = gravado.split(',').map(item => item.trim())
-    else if (opcoes && opcoes.incluirSicaf === 'automatica' && ehCgoc(unidade)) lista = ['sicaf', 'simples', 'ic']
+    else if (sicafAutomatico(opcoes, unidade)) lista = ['sicaf', 'simples', 'ic']
     else lista = []
     return DOCUMENTOS_CNPJ.filter(item => lista.includes(item) && (item !== 'ic' || Boolean(opcoes.instrumentoCobranca)))
   }
@@ -112,7 +116,7 @@
   const textoEmLinhas = html => ajudas.textoDoHtml(html, { linhas: true })
 
 
-  const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoEmLinhas }
+  const api = { ehCgoc, sicafAutomatico, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoEmLinhas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafCnpj: api })
 })(globalThis)

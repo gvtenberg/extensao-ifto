@@ -35,7 +35,7 @@ async function rodar (arquivo, chave) {
     globalThis.browser = { runtime: { getURL: p => '/' + p, sendMessage: recado => { (globalThis.__recados = globalThis.__recados || []).push(recado); return Promise.resolve({}) } } }
     globalThis.extensaoIftoAviso = { chave: chaveDaBusca }
   }, chave)
-  for (const script of [...SCRIPTS, 'sites/portal-nfse/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
+  for (const script of [...SCRIPTS, 'sites/portal-nfe/pagina.js', 'sites/portal-nfse/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
   await pagina.waitForTimeout(300)
   const resultado = await pagina.evaluate(() => ({
     recados: (globalThis.__recados || []).filter(recado => recado.tipo !== 'registroLinha'),
@@ -73,7 +73,7 @@ test('meudanfe: o leitor escreve a chave em #searchTxt e mostra o aviso, sem cli
     globalThis.browser = { runtime: { getURL: p => '/' + p, sendMessage: recado => { (globalThis.__recados = globalThis.__recados || []).push(recado); return Promise.resolve({}) } } }
     globalThis.extensaoIftoAviso = { chave }
   }, CHAVE_NFE)
-  for (const script of [...SCRIPTS, 'sites/meudanfe/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
+  for (const script of [...SCRIPTS, 'sites/portal-nfe/pagina.js', 'sites/meudanfe/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
   await pagina.waitForTimeout(300)
   const r = await pagina.evaluate(() => ({ campo: document.querySelector('#searchTxt').value, aviso: Boolean(document.querySelector('[data-extensao-ifto="meudanfe"]')), recados: (globalThis.__recados || []).filter(x => x.tipo !== 'registroLinha') }))
   await pagina.close()

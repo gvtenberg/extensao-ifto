@@ -3,7 +3,7 @@
 // à aba do SEI. Sem resposta em 2 minutos, ou com o site fora do ar, a conferência falha (D7); fechar a aba ou o aviso para tudo.
 const portalNfe = globalThis.ExtensaoIFTO.portalNfe
 const logPortal = globalThis.ExtensaoIFTO.registro.criar('Portal da NF-e')
-const BASE_PORTAL = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/portal-nfe.js']
+const BASE_PORTAL = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/portal-nfe.js', 'sites/portal-nfe/pagina.js']
 // v0.54.1 (etapa 4): chave de 50 números = NFS-e Nacional (site e leitor próprios); 44 = NF-e (Portal da NF-e).
 const ehNfse = chave => String(chave).length === 50
 // v0.54.4 (etapa 4, D3): Portal da NF-e fora do ar ou sem resposta: plano B, o meudanfe (XML da nota).

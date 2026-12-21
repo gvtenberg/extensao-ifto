@@ -13,7 +13,8 @@
     .janela { top: 8px; left: max(16px, calc(50vw - 190px)); width: min(380px, calc(100vw - 32px)); }
   `
   // nome: data-extensao-ifto; tipoParar: recado ao fundo que cancela a busca ('sicafCancelar' ou 'icCancelar').
-  function criarAviso ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false }) {
+  // v0.57.2: estilo (opcional) troca o lugar e o tamanho; aoParar (opcional) roda quando a pessoa fecha o aviso.
+  function criarAviso ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false, estilo, aoParar }) {
     const existente = document.querySelector(`[data-extensao-ifto="${nome}"]`)
     if (existente) {
       const texto = existente.shadowRoot.querySelector('.texto')
@@ -21,10 +22,11 @@
       return texto
     }
     const parar = () => {
+      if (aoParar) aoParar()
       ExtensaoIFTO.recadoFundo.avisar({ tipo: tipoParar }) // v0.44.0: comum/recado-fundo.js
       console.log('Extensão IFTO: aviso', nome, 'fechado pela pessoa; busca parada.')
     }
-    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: topo ? ESTILO_TOPO : ESTILO, pai: null })
+    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: estilo || (topo ? ESTILO_TOPO : ESTILO), pai: null })
     quadro.hospedeiro.dataset.extensaoIfto = nome
     const texto = Object.assign(document.createElement('div'), { className: 'texto' + (destaque ? ' aviso amarelo' : '') })
     quadro.corpo.append(texto)

@@ -3,13 +3,11 @@
 // na página do comprovante, lê os dados (a extensão monta o PDF, D13). Não tenta resolver o captcha e não lê o porte:
 // quem confere é a pessoa, no arquivo.
 (async function () {
-  if (globalThis.extensaoIftoReceitaRodando) return
-  globalThis.extensaoIftoReceitaRodando = true
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { ajudas: { esperar } } = ExtensaoIFTO
-  const log = ExtensaoIFTO.registro.criar('habilitação, Receita')
-  const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
-  if (!pedido || pedido.fim || !pedido.documento) return
+  const inicio = await ExtensaoIFTO.habilitacaoPagina.comecarPagina('habilitação, Receita', 'extensaoIftoReceitaRodando', true)
+  if (!inicio) return
+  const { log, pedido } = inicio
   const mostrado = ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(pedido.documento)
   ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-receita', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = `Extensão IFTO: o CNPJ ${mostrado} já está no campo. Resolva o desafio (captcha) e clique em "Consultar". Não feche esta aba.`
   const { entregarPagina } = ExtensaoIFTO.recadoFundo

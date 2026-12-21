@@ -39,6 +39,8 @@
   const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
   const escapar = texto => String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
   const soDigitos = texto => String(texto == null ? '' : texto).replace(/\D/g, '')
+  // v0.57.2: número do documento no endereço ("…&id_documento=3662458"); '' se não houver.
+  const idDoDocumentoNoEndereco = endereco => (/[?&]id_documento=(\d+)/.exec(String(endereco || '')) || [])[1] || ''
   const doisDigitos = numero => String(numero).padStart(2, '0')
   // Só tira os acentos (maiúsculas, minúsculas e espaços ficam com quem chama).
   const semAcento = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -299,7 +301,22 @@
     try { await navigator.clipboard.writeText(texto); return true } catch (erro) { return false }
   }
 
-  const api = { centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  // v0.57.2: troca o texto de um elemento; true se mudou (não mexe se já está igual, para o observador não repetir).
+  const trocarTexto = (elemento, texto) => {
+    if (elemento.textContent === texto) return false
+    elemento.textContent = texto
+    return true
+  }
+  // v0.57.2: roda aplicar() 150 ms depois de a página mudar (o site refaz a tela aos poucos); aoPor(n) recebe o que aplicar() devolveu.
+  // Devolve a função que agenda de novo (para uma mudança de configuração).
+  function vigiarPagina (aplicar, aoPor, ms = 150) {
+    let espera = null
+    const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) aoPor(n) }, ms) }
+    new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true })
+    return agendar
+  }
+
+  const api = { trocarTexto, vigiarPagina, centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

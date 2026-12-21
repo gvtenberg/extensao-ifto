@@ -3,15 +3,12 @@
 // o XML); aqui a extensão não resolve o desafio nem clica por conta própria.
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const log = ExtensaoIFTO.registro.criar('meudanfe')
-  const { chave } = globalThis.extensaoIftoAviso || {}
-  const campo = document.querySelector('#searchTxt')
-  if (!campo || !chave) { log('página sem o campo da chave: esperando'); return }
-  if (!campo.value) {
-    campo.value = chave
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new Event('change', { bubbles: true }))
-  }
-  log('chave no campo; esperando a pessoa resolver o desafio e clicar em BUSCAR')
-  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'meudanfe', tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque: true }).textContent = 'O Portal da NF-e não respondeu. Resolva o desafio deste site e clique em BUSCAR: a extensão lê a nota sozinha.'
+  ExtensaoIFTO.portalNfePagina.rodarNaPagina({
+    nomeDoLog: 'meudanfe',
+    nomeDoAviso: 'meudanfe',
+    seletorCampo: '#searchTxt',
+    soSeVazio: true,
+    logCampo: 'chave no campo; esperando a pessoa resolver o desafio e clicar em BUSCAR',
+    textoDoAviso: 'O Portal da NF-e não respondeu. Resolva o desafio deste site e clique em BUSCAR: a extensão lê a nota sozinha.'
+  })
 })()

@@ -65,9 +65,7 @@
     const botao = document.querySelector('#consultarForm button.h-captcha, #consultarForm button[type="submit"], #consultarForm button')
     if (!botao) throw new Error('Não encontrei o botão "Consultar" na página do Simples Nacional.')
     campo.focus()
-    campo.value = pedido.cnpj
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new Event('change', { bubbles: true }))
+    globalThis.ExtensaoIFTO.ajudas.escreverNoCampo(campo, pedido.cnpj)
     await enviar({ tipo: 'simplesPesquisei', cnpj: pedido.cnpj })
     botao.click()
     // Enquanto a página não muda: aviso da verificação; sem verificação e sem resposta, pede o clique.

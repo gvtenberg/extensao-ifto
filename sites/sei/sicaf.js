@@ -134,7 +134,7 @@
   const botao = barra.botao(ID, { texto: 'Notas sem SICAF', titulo: '', ordem: 15, aoClicar: () => partes.notas.clicou() })
   const escreverNoBotao = texto => { botao.lastChild.textContent = ' ' + texto }
   // v0.18.0: o botão das notas só na CGOC com "Automática" (v0.55.0: "Sempre ligada" saiu, D2).
-  const avisoLigado = () => regras.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica'
+  const avisoLigado = () => regras.sicafAutomatico(opcoes, unidade)
 
   // ---------- Leitura do processo ----------
   // O que já foi lido não é lido de novo (o documento não muda depois de assinado ou incluído).
@@ -170,13 +170,15 @@
   const comPastasAnteriores = lida => ExtensaoIFTO.menuDocumento.arvoreCompletaOuMesma(lida)
   async function arvoreDoTrecho () {
     const lida = quadroArvore ? seiPedidos.arvoreAberta() : null
-    if (!lida || !lida.linkAbrirPastas || lida.documentos.some(doc => regras.tipoNaArvore(doc.rotulo) === 'folha')) return lida
-    const chave = lida.idProcesso + ':' + lida.documentos.map(doc => doc.id).join(',')
-    if (!ultimaCompleta || ultimaCompleta.chave !== chave) {
-      ultimaCompleta = { chave, leitura: ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).then(completa => completa.documentos) }
-      ultimaCompleta.leitura.catch(erro => { log.erro('Não consegui abrir as pastas da árvore:', erro && erro.message); ultimaCompleta = null })
+    const abrirUmaVez = async daArvore => {
+      const chave = daArvore.idProcesso + ':' + daArvore.documentos.map(doc => doc.id).join(',')
+      if (!ultimaCompleta || ultimaCompleta.chave !== chave) {
+        ultimaCompleta = { chave, leitura: ExtensaoIFTO.menuDocumento.arvoreCompleta(daArvore).then(completa => completa.documentos) }
+        ultimaCompleta.leitura.catch(erro => { log.erro('Não consegui abrir as pastas da árvore:', erro && erro.message); ultimaCompleta = null })
+      }
+      return { documentos: await ultimaCompleta.leitura }
     }
-    try { return { ...lida, documentos: await ultimaCompleta.leitura } } catch (erro) { return lida }
+    try { return await ExtensaoIFTO.menuDocumento.arvoreComFolha(lida, doc => regras.tipoNaArvore(doc.rotulo) === 'folha', abrirUmaVez) } catch (erro) { return lida }
   }
 
   // v0.18.2: Sicaf e Consulta com arquivo depois da última Folha, com os CNPJs de dentro de cada PDF.

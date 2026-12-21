@@ -381,6 +381,14 @@
     return novo
   }
 
-  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, botaoNaSelecao, arrumar, evitarSobreposicao, podeMover, pessoaMexeu }
+  // v0.57.2: contorno no botão ou na opção do site que a pessoa deve clicar (a extensão prepara, a pessoa clica).
+  // cor: nome em CORES ('--marca' verde, '--pendente' alerta); grossura em pixels.
+  function destacar (el, cor = '--marca', grossura = 4) {
+    el.style.outline = `${grossura}px solid ${CORES[cor]}`
+    el.style.outlineOffset = (grossura - 1) + 'px'
+    el.scrollIntoView({ block: 'center' })
+  }
+
+  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, botaoNaSelecao, destacar, arrumar, evitarSobreposicao, podeMover, pessoaMexeu }
   if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, lugarLivre, distribuirJanelas }
 })()

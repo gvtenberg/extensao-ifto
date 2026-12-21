@@ -12,12 +12,6 @@
   const chave = id => PREFIXO + id
   const chaveJanela = id => 'salvamentoAutomaticoJanela:' + id
 
-  // Número do documento no endereço do editor ("id_documento=3662458").
-  function idDoEndereco (endereco) {
-    const achado = /[?&]id_documento=(\d+)/.exec(String(endereco || ''))
-    return achado ? achado[1] : ''
-  }
-
   // Comentários comparáveis: só o que importa (texto e lugar), na mesma ordem.
   function comentariosNormais (itens) {
     return (itens || []).map(c => [c.id, c.texto, c.inicioPosicao, c.inicioDeslocamento, c.fimPosicao, c.fimDeslocamento].join('|')).sort()
@@ -135,7 +129,7 @@
     return { gravar, apagar }
   }
 
-  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, idDoEndereco, mesmosComentarios, mesmoConteudo, vencidas, maisAntigas, janelaViva, quandoFoiGuardada, listaDeParagrafos, diferencas }
+  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, mesmosComentarios, mesmoConteudo, vencidas, maisAntigas, janelaViva, quandoFoiGuardada, listaDeParagrafos, diferencas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { salvamentoAutomatico: api })
 })(globalThis)

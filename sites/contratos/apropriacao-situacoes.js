@@ -4,7 +4,8 @@
 // então os nomes são postos de novo a cada mudança da página. Nada é enviado ao site.
 (async function () {
   if (window.top !== window) return
-  const { configuracoes, registro, situacoesApropriacao: situacoes } = globalThis.ExtensaoIFTO
+  const { configuracoes, registro, situacoesApropriacao: situacoes, ajudas } = globalThis.ExtensaoIFTO
+  const { trocarTexto } = ajudas
   const log = registro.criar('apropriação') // v0.44.0 (spec mensagens-console)
   const opcoes = await configuracoes.lerConfiguracoes()
   if (opcoes.situacoesApropriacao === false) { log('nomes das situações desligados nas configurações'); return }
@@ -36,12 +37,6 @@
     log(`situação ${codigo}: lista "${situacoes.NOMES[codigo]}", página "${nomeDaPag}"`)
   }
 
-  function trocarTexto (elemento, texto) {
-    if (elemento.textContent === texto) return false
-    elemento.textContent = texto
-    return true
-  }
-
   function aplicar () {
     let mudou = 0
     for (const lista of listas()) {
@@ -65,9 +60,7 @@
     return mudou
   }
 
-  let espera = null
-  const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) log('nomes postos em', n, 'opções') }, 150) }
-  new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true })
+  ajudas.vigiarPagina(aplicar, n => log('nomes postos em', n, 'opções'))
   const primeiros = aplicar()
   log(`${listas().length} listas de situação; nomes postos em ${primeiros} opções`)
 })()

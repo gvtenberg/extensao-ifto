@@ -44,7 +44,7 @@
 
   // ---- v0.26.2: número do processo (D6, D13, D17) ----
   // v0.43.3 (spec juntar-texto-do-html): texto do HTML em comum/ajudas.js (antes, uma cópia aqui).
-  const { textoDoHtml, soDigitos, paragrafosDoHtml, extrairEmails, semInvisiveis, classeDe, escapar: escaparHtml, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { textoDoHtml, soDigitos, idDoDocumentoNoEndereco, paragrafosDoHtml, extrairEmails, semInvisiveis, classeDe, escapar: escaparHtml, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // NUP: 23236.023147/2026-57 (pontos, barra e traço podem faltar).
   const NUMERO = /(\d{5})\s*\.?\s*(\d{6})\s*\/?\s*(\d{4})\s*-?\s*(\d{2})(?!\d)/
@@ -384,7 +384,7 @@
     const documentos = []
     for (const achado of String(html || '').matchAll(/arrLinkDocumento\[\d+\]\s*=\s*"([^"]*acao=documento_visualizar[^"]*)"/g)) {
       const link = achado[1].replace(/&amp;/g, '&')
-      const id = (/[?&]id_documento=(\d+)/.exec(link) || [])[1]
+      const id = idDoDocumentoNoEndereco(link)
       if (id) documentos.push({ id, link })
     }
     return documentos
