@@ -7,11 +7,11 @@ const assert = require('node:assert')
 const { botoesDaBarra } = require('./ajudantes.js')
 
 // Espera um botão da barra que combine com o padrão (a extensão lê a árvore, o ateste e as notas antes).
-async function esperarBotao (pagina, padrao, tempo = 15000) {
+async function esperarBotao (pagina, padrao, tempo = 15000, { tudo = false } = {}) {
   const fim = Date.now() + tempo
   let lista = []
   while (Date.now() < fim) {
-    lista = await botoesDaBarra(pagina)
+    lista = await botoesDaBarra(pagina, { tudo })
     const achado = lista.find(b => padrao.test(b))
     if (achado) return { achado, lista }
     await pagina.waitForTimeout(250)
@@ -20,14 +20,15 @@ async function esperarBotao (pagina, padrao, tempo = 15000) {
 }
 
 // Clica num botão da barra (dentro do shadow DOM) pelo texto.
-async function clicarNaBarra (pagina, padrao) {
-  const ok = await pagina.evaluate(fonte => {
+// "tudo": também os botões da barra recolhida (ela se recolhe sozinha enquanto há janela da extensão aberta, v0.55.5).
+async function clicarNaBarra (pagina, padrao, { tudo = false } = {}) {
+  const ok = await pagina.evaluate(([fonte, tudo]) => {
     const re = new RegExp(fonte)
     const barra = document.querySelector('[data-extensao-ifto="barra"]')
-    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
+    const b = barra && [...barra.shadowRoot.querySelectorAll('.botoes button')].find(b => (tudo || b.checkVisibility()) && re.test(b.textContent.replace(/\s+/g, ' ').trim()))
     if (b) b.click()
     return Boolean(b)
-  }, padrao.source)
+  }, [padrao.source, tudo])
   assert.ok(ok, 'botão não encontrado na barra: ' + padrao)
 }
 

@@ -131,8 +131,8 @@ test('T306, T309 – Duas faturas da mesma empresa: um Instrumento de Cobrança 
     await clicarNaJanela(pagina, 'Incluir Instrumento de Cobrança de 1 empresa (2 notas)')
     const { janela, janelas } = await esperarJanela(pagina, /Será incluído/)
     assert.ok(janela, 'janela do que incluir não abriu: ' + JSON.stringify(janelas) + ' Console: ' + r.consola.join(' | '))
-    const anexos = janela.texto.match(/Anexo Instrumento de Cobrança Fatura nº \d+/g) || []
-    assert.deepEqual(anexos, ['Anexo Instrumento de Cobrança Fatura nº 2094', 'Anexo Instrumento de Cobrança Fatura nº 2126'], 'um Anexo por fatura: ' + janela.texto)
+    const anexos = janela.texto.match(/Anexo Instrumento de Cobrança Fatura nº [\d.]+/g) || []
+    assert.deepEqual(anexos, ['Anexo Instrumento de Cobrança Fatura nº 2.094', 'Anexo Instrumento de Cobrança Fatura nº 2.126'], 'um Anexo por fatura: ' + janela.texto)
     assert.ok(janela.botoes.includes('Incluir no processo (2)'), 'botão de incluir: ' + janela.botoes.join(', '))
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI sem a confirmação')
   } finally { await r.fechar() }

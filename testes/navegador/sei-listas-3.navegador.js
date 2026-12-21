@@ -477,7 +477,7 @@ test('T450 – Janelas da extensão à direita, a segunda sem cobrir a primeira,
   try {
     await configurar(r, { ordensBancarias: 'sempre' })
     const { pagina } = await janelaDasNotas(r)
-    await clicarNaBarra(pagina, /^Ordens Bancárias$/)
+    await clicarNaBarra(pagina, /^Ordens Bancárias$/, { tudo: true }) // a barra se recolhe com a janela das notas aberta
     await esperarJanela(pagina, /Arraste para cá/)
     await pagina.waitForTimeout(500)
     let [a, b] = (await janelasAbertas(pagina)).map(j => j.lugar)

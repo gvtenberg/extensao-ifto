@@ -147,8 +147,8 @@ test('T535 – Empenhos diferentes no ateste e na nota: aviso "Empenho diferente
     const { pag, janela } = await janelaDasNotas(r, copia)
     assert.ok(janela.vermelhos.includes('Empenho diferente: nota 2026NE195, ateste 2026NE196, 2026NE120.'), 'aviso nota x ateste: ' + JSON.stringify(janela.vermelhos))
     assert.ok(janela.vermelhos.includes('Empenho diferente: nota 2026NE195, nota de empenho 2026NE196.'), 'aviso nota x nota de empenho: ' + JSON.stringify(janela.vermelhos))
-    assert.ok(janela.amarelos.some(a => /^A nota e o ateste citam empenhos diferentes \(2026NE196 e 2026NE195\)\. O 2026NE196 confere com o valor\. Escolha:$/.test(a)), 'sem a escolha: ' + JSON.stringify(janela.amarelos))
-    const opcoes = await pag.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('input[type="radio"]')].map(i => ({ texto: i.closest('label').textContent.replace(/\s+/g, ' ').trim(), marcada: i.checked })))
+    assert.ok(janela.amarelos.some(a => /^Empenhos achados: 2026NE196, 2026NE195\. O 2026NE196 confere com o valor\. Marque os que valem para a NF 2094:$/.test(a)), 'sem a escolha: ' + JSON.stringify(janela.amarelos))
+    const opcoes = await pag.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('input[type="radio"], input[type="checkbox"]')].filter(i => i.closest('label')).map(i => ({ texto: i.closest('label').textContent.replace(/\s+/g, ' ').trim(), marcada: i.checked })))
     assert.deepEqual(opcoes.filter(o => /^2026NE/.test(o.texto)), [{ texto: '2026NE196 – R$ 3.182,65', marcada: true }, { texto: '2026NE195 – R$ 1.894,53', marcada: false }], JSON.stringify(opcoes))
   } finally { await r.fechar(); copia.apagar(); nota.apagar() }
 })

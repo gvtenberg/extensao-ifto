@@ -286,17 +286,8 @@ test('T538 – Folha de Encaminhamento: sem a nota de empenho, aviso e campo do 
     await esperar(pag, () => pag.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="barra"]'))), 40)
     await pag.waitForTimeout(500)
     await pag.evaluate(() => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].filter(b => /Folha de Encaminhamento/.test(b.textContent)).forEach(b => b.click()))
-    const sem = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
-    assert.ok(sem, comConsola(r, 'janela da Folha'))
-    assert.match(sem.texto, /Não encontrei a nota de empenho no processo\./, sem.texto)
-    assert.ok(sem.texto.includes('Número SEI da nota de empenho'), sem.texto)
-    // O número SEI do documento "Empenho 2026NE196": a nota de empenho entra, com a empresa do PDF e o empenho dele.
-    await pag.evaluate(() => {
-      const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
-      raiz.querySelector('input[placeholder="Ex.: 3384844"]').value = '3396602'
-      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Usar').click()
-    })
-    const com = (await esperarJanela(pag, /empresa diferente entre a nota de empenho e o ateste/, 20000)).janela
+    // v0.55.6: a janela já acha o empenho pelo nome do documento na árvore ('Empenho 2026NE196') e mostra a escolha direto.
+    const com = (await esperarJanela(pag, /empresa diferente entre a nota de empenho e o ateste/, 40000)).janela
     assert.ok(com, comConsola(r, 'janela com a escolha'))
     assert.match(com.itens[0], /L\. DE NARDIN LTDA .* empenho 2026NE196/, 'o valor do PDF vem marcado: ' + com.itens[0])
     assert.ok(com.texto.includes('(nota de empenho)') && com.texto.includes('(ateste)'), com.texto)
