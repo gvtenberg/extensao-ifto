@@ -143,7 +143,7 @@ test('T73, T80 – Incluir no processo depois da busca: Sicaf com PDF, Consulta 
     assert.ok(pronto.janela, comConsola(r, pronto.janelas))
     assert.ok(!/404|erro/i.test(pronto.janela.texto), 'mensagem de erro: ' + pronto.janela.texto)
     // T73/T80: nomes na árvore e quais levam o PDF (Sicaf e Consulta) ou ficam em branco (Anexos).
-    assert.deepEqual(r.salvos.map(s => semAcento(s.txtNomeArvore)), ['EMPRESA DAS FATURAS LTDA', 'Simples Nacional EMPRESA DAS FATURAS LTDA', semAcento('Instrumento de Cobrança Fatura nº 2094'), semAcento('Instrumento de Cobrança Fatura nº 2126')], comConsola(r, r.salvos.map(s => s.txtNomeArvore)))
+    assert.deepEqual(r.salvos.map(s => semAcento(s.txtNomeArvore)), ['EMPRESA DAS FATURAS LTDA', 'Simples Nacional EMPRESA DAS FATURAS LTDA', semAcento('Instrumento de Cobrança Fatura nº 2.094'), semAcento('Instrumento de Cobrança Fatura nº 2.126')], comConsola(r, r.salvos.map(s => s.txtNomeArvore)))
     assert.deepEqual(r.salvos.map(s => Boolean(s.hdnAnexos)), [true, true, false, false], 'PDF no Sicaf e na Consulta; Anexos em branco')
     assert.equal(r.enviados.length, 2, 'dois PDFs enviados: ' + r.enviados.join(', '))
     assert.ok(r.enviados.every(n => /\.pdf$/i.test(n)), r.enviados.join(', '))
