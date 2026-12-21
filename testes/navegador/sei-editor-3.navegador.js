@@ -47,7 +47,12 @@ const lerAvisos = pagina => pagina.evaluate(() => {
     nome: i.dataset.nome,
     texto: i.querySelector('.corpo').textContent,
     botao: (i.querySelector('.principal') || {}).textContent,
-    explicacao: i.querySelector('.corpo p') ? i.querySelector('.corpo p').checkVisibility() : null
+    cinza: Boolean(i.querySelector('.principal.neutro')),
+    estado: (i.querySelector('.estado') || {}).textContent,
+    fraseVisivel: i.querySelector('.estado') ? i.querySelector('.estado').checkVisibility() : null,
+    resolvido: Boolean(i.dataset.resolvido),
+    // v0.56.4: a frase "✓ …" (.estado) fica sempre à vista; a explicação é o primeiro outro parágrafo.
+    explicacao: i.querySelector('.corpo p:not(.estado)') ? i.querySelector('.corpo p:not(.estado)').checkVisibility() : null
   }))
 })
 const esperarAviso = async (pagina, nome, vezes = 120) => {
@@ -85,7 +90,7 @@ test('T409, T452, T286 – avisos curtos com (?), botões verde-claros e nenhum 
     const botoes = avisos.map(a => a.botao)
     assert.ok(botoes.includes(`Corrigir data para ${porExtenso()}`), comConsola(r, botoes))
     assert.ok(botoes.includes('Corrigir processo para 23236.023277/2026-90'), comConsola(r, botoes))
-    assert.ok(botoes.includes('Desfazer espaçamento automático entre seções'), comConsola(r, botoes))
+    assert.ok(avisos.some(a => a.nome === 'espacamento' && a.botao === 'Desfazer' && a.cinza && a.estado === '✓ Espaço entre seções ajustado.'), comConsola(r, avisos))
     // T409: explicações escondidas; o (?) mostra e, no segundo clique, esconde.
     assert.ok(avisos.every(a => a.explicacao === false), comConsola(r, avisos))
     await clicarNoAviso(pagina, 'data-documento', '.ajuda')
@@ -95,7 +100,7 @@ test('T409, T452, T286 – avisos curtos com (?), botões verde-claros e nenhum 
     const visual = await pagina.evaluate(() => {
       const raiz = document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot
       const caixa = raiz.querySelector('.caixa')
-      const botoes = [...raiz.querySelectorAll('.principal')].filter(b => b.checkVisibility())
+      const botoes = [...raiz.querySelectorAll('.principal:not(.neutro)')].filter(b => b.checkVisibility())
       return {
         largura: caixa.getBoundingClientRect().width,
         linhas: botoes.map(b => Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight))),
@@ -110,6 +115,11 @@ test('T409, T452, T286 – avisos curtos com (?), botões verde-claros e nenhum 
       assert.equal(c.borda, c.texto, 'contorno verde: ' + JSON.stringify(c))
       assert.ok(!claro(c.borda), 'contorno escuro: ' + JSON.stringify(c))
     }
+    // v0.56.4 (D1): o "Desfazer" é branco com contorno cinza, nunca verde.
+    const cinza = await pagina.evaluate(() => { const b = document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelector('.principal.neutro'); const s = getComputedStyle(b); return { fundo: s.backgroundColor, borda: s.borderTopColor } })
+    assert.deepEqual(cinza, { fundo: 'rgb(255, 255, 255)', borda: cinza.borda }, JSON.stringify(cinza))
+    const [rr, gg, bb] = cinza.borda.match(/\d+/g).map(Number)
+    assert.ok(Math.max(rr, gg, bb) - Math.min(rr, gg, bb) < 40, 'contorno cinza: ' + cinza.borda)
     // T286: num Despacho comum, nenhum aviso de caixas escondidas, números digitados nem formatação da AGU.
     const nomes = avisos.map(a => a.nome)
     for (const novo of ['numeracao-caixas', 'numeracao-digitada', 'formatacao-agu']) assert.ok(!nomes.includes(novo), comConsola(r, nomes))
@@ -153,7 +163,7 @@ async function abrirComVazias (r) {
   const pagina = await abrirEditor(r, MINUTA_EDITAL)
   const avisos = await esperarAviso(pagina, 'cabecalho-vazias')
   const aviso = avisos.find(a => a.nome === 'cabecalho-vazias')
-  assert.ok(aviso && aviso.botao === 'Desfazer remoção de linhas em branco no cabeçalho', comConsola(r, avisos.map(a => a.botao)))
+  assert.ok(aviso && aviso.botao === 'Desfazer' && aviso.cinza, comConsola(r, avisos.map(a => a.botao)))
   // Esta Minuta salva tem 2 linhas em branco no cabeçalho (o teste manual põe 1).
   const tiradas = Number((r.consola.join(' ').match(/linhas em branco tiradas do cabeçalho: (\d+)/) || [])[1])
   assert.ok(tiradas >= 1, comConsola(r, tiradas))
@@ -341,5 +351,165 @@ test('T319 – lista de estilos abre rolada até o estilo em uso, com ele marcad
     assert.ok(lista, comConsola(r, 'nenhum estilo marcado na lista'))
     assert.equal(lista.marcado.replace(/^★\s*/, ''), estilo, comConsola(r, lista))
     assert.ok(lista.posicao > 10 && lista.aVista, comConsola(r, lista))
+  } finally { await r.fechar() }
+})
+
+// ---------- v0.56.4 (spec desfazer-refazer-correcao-automatica, etapa 1): Desfazer e Refazer das 2 correções automáticas ----------
+// Os títulos "Tx…" ganham o número de cartão (Tnnn) na hora do merge.
+const temEspaco = pagina => pagina.evaluate(() => { const e = window.infraEditor.editor; return e.model.document.getRootNames().some(n => e.getData({ rootName: n }).includes('extensao-ifto: espacamento')) })
+const esperarEstado = async (pagina, nome, frase, vezes = 100) => {
+  let achado = null
+  await esperar(pagina, async () => (achado = (await lerAvisos(pagina)).find(a => a.nome === nome && a.estado === frase)), vezes)
+  return achado
+}
+const ESPACO = { feito: '✓ Espaço entre seções ajustado.', desfeito: 'Espaço entre seções desfeito.' }
+const VAZIAS = { feito: '✓ Linhas em branco tiradas do cabeçalho.', desfeito: 'Linhas em branco de volta ao cabeçalho.' }
+// Estado de um aviso agora: botão, cor e se conta no número do ícone.
+const estadoDe = async (pagina, nome) => {
+  const a = (await lerAvisos(pagina)).find(x => x.nome === nome)
+  return a && { estado: a.estado, botao: a.botao, cinza: a.cinza, resolvido: a.resolvido, frase: a.fraseVisivel }
+}
+
+test('Tx1 – espaço entre seções: Desfazer, Refazer e Desfazer de novo, o texto do editor confere a cada vez', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirEditor(r, DESPACHO)
+    await avisosProntos(pagina)
+    assert.deepEqual(await estadoDe(pagina, 'espacamento'), { estado: ESPACO.feito, botao: 'Desfazer', cinza: true, resolvido: true, frase: true }, comConsola(r, await lerAvisos(pagina)))
+    assert.equal(await temEspaco(pagina), true)
+    for (let volta = 0; volta < 2; volta++) {
+      await clicarNoAviso(pagina, 'espacamento')
+      await esperarEstado(pagina, 'espacamento', ESPACO.desfeito)
+      assert.deepEqual(await estadoDe(pagina, 'espacamento'), { estado: ESPACO.desfeito, botao: 'Refazer', cinza: false, resolvido: true, frase: true }, comConsola(r, await lerAvisos(pagina)))
+      assert.equal(await temEspaco(pagina), false, 'o espaço continua no texto depois de Desfazer')
+      await clicarNoAviso(pagina, 'espacamento')
+      await esperarEstado(pagina, 'espacamento', ESPACO.feito)
+      assert.equal(await temEspaco(pagina), true, 'o espaço não voltou depois de Refazer')
+    }
+    // D3: feito ou desfeito, o aviso não conta no número do ícone.
+    await pagina.evaluate(() => { const raiz = document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot; for (const i of raiz.querySelectorAll('.aviso-item')) if (i.dataset.nome !== 'espacamento') i.remove(); raiz.querySelector('.topo .fechar').click() })
+    assert.equal(await pagina.evaluate(() => document.querySelector('[data-extensao-ifto="avisos"]').shadowRoot.querySelectorAll('.icone .numero').length), 0, 'o aviso feito conta no número do ícone')
+  } finally { await r.fechar() }
+})
+
+test('Tx2 – espaço entre seções: Refazer mantém o que a pessoa digitou; Ctrl+Z antes do Refazer dá "Nada a corrigir."', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirEditor(r, DESPACHO)
+    await avisosProntos(pagina)
+    await clicarNoAviso(pagina, 'espacamento')
+    await esperarEstado(pagina, 'espacamento', ESPACO.desfeito)
+    // D5: texto digitado depois do Desfazer continua depois do Refazer.
+    await pagina.evaluate(() => {
+      const editor = window.infraEditor.editor
+      const raiz = editor.model.document.getRoot('txaEditor_839')
+      editor.model.change(w => { const p = w.createElement('paragraph'); w.insertText('Texto digitado depois', p); w.insert(p, raiz, 'end') })
+    })
+    await clicarNoAviso(pagina, 'espacamento')
+    await esperarEstado(pagina, 'espacamento', ESPACO.feito)
+    assert.equal(await temEspaco(pagina), true)
+    assert.ok(Object.values(await secoesHtml(pagina)).some(h => h.includes('Texto digitado depois')), 'o texto digitado sumiu depois do Refazer')
+    // D6: a pessoa desfaz o "Desfazer" pelo Ctrl+Z; o Refazer não tem o que corrigir.
+    await clicarNoAviso(pagina, 'espacamento')
+    await esperarEstado(pagina, 'espacamento', ESPACO.desfeito)
+    await pagina.evaluate(() => window.infraEditor.editor.execute('undo'))
+    assert.equal(await temEspaco(pagina), true, 'Ctrl+Z não trouxe o espaço de volta')
+    await clicarNoAviso(pagina, 'espacamento')
+    const fim = await esperarEstado(pagina, 'espacamento', 'Nada a corrigir.')
+    assert.ok(fim && fim.botao === undefined, comConsola(r, await lerAvisos(pagina)))
+    assert.equal(await temEspaco(pagina), true)
+  } finally { await r.fechar() }
+})
+
+// Texto de cada seção do editor (o que o SEI salvaria).
+const secoesHtml = pagina => pagina.evaluate(() => { const e = window.infraEditor.editor; return Object.fromEntries(e.model.document.getRootNames().map(n => [n, e.getData({ rootName: n })])) })
+
+test('Tx3 – espaço entre seções: falha ao desfazer mostra o motivo e mantém o botão para tentar de novo', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirEditor(r, DESPACHO)
+    await avisosProntos(pagina)
+    await pagina.evaluate(() => { const d = window.infraEditor.editor.data; d.__set = d.set; d.set = () => { throw new Error('falha de teste') } })
+    await clicarNoAviso(pagina, 'espacamento')
+    let aviso = null
+    await esperar(pagina, async () => (aviso = (await lerAvisos(pagina)).find(a => a.nome === 'espacamento' && /^Não consegui desfazer\./.test(a.estado || ''))))
+    assert.ok(aviso && /falha de teste/.test(aviso.estado) && aviso.botao === 'Desfazer', comConsola(r, await lerAvisos(pagina)))
+    assert.equal(await temEspaco(pagina), true)
+    await pagina.evaluate(() => { const d = window.infraEditor.editor.data; d.set = d.__set })
+    await clicarNoAviso(pagina, 'espacamento')
+    await esperarEstado(pagina, 'espacamento', ESPACO.desfeito)
+    assert.equal(await temEspaco(pagina), false)
+  } finally { await r.fechar() }
+})
+
+test('Tx4 – espaço entre seções: Desfazer logo depois de uma mudança de estilo não deixa a conferência pôr o espaço de volta', { skip: faltam(DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirEditor(r, DESPACHO)
+    await avisosProntos(pagina)
+    await pagina.evaluate(() => document.dispatchEvent(new CustomEvent('extensao-ifto:estilos-mudaram')))
+    await pagina.waitForTimeout(210)
+    await clicarNoAviso(pagina, 'espacamento')
+    await esperarEstado(pagina, 'espacamento', ESPACO.desfeito)
+    await pagina.waitForTimeout(1500)
+    assert.equal(await temEspaco(pagina), false, 'a conferência pôs o espaço de volta')
+    assert.equal((await estadoDe(pagina, 'espacamento')).estado, ESPACO.desfeito)
+  } finally { await r.fechar() }
+})
+
+// Pede o clique de um aviso e espera a frase do estado novo.
+async function virar (pagina, nome, frase) {
+  await clicarNoAviso(pagina, nome)
+  const aviso = await esperarEstado(pagina, nome, frase)
+  assert.ok(aviso, `${nome}: esperava "${frase}": ` + JSON.stringify(await lerAvisos(pagina)))
+}
+
+for (const [titulo, ordem] of [['Tx5 – Minuta: as duas correções desfeitas e refeitas, espaço primeiro', ['espaco', 'vazias']], ['Tx6 – Minuta: as duas correções desfeitas e refeitas, cabeçalho primeiro', ['vazias', 'espaco']]]) {
+  test(titulo, { skip: faltam(MINUTA_EDITAL) }, async () => {
+    const r = await abrirNavegador()
+    try {
+      const { pagina, tiradas } = await abrirComVazias(r)
+      await esperarAviso(pagina, 'espacamento')
+      await esperar(pagina, async () => (await lerAvisos(pagina)).some(a => /guardar-unidade|conferir-cabecalho|linhas-em-branco/.test(a.nome)), 80)
+      await pagina.waitForTimeout(500)
+      const frases = { espaco: ['espacamento', ESPACO], vazias: ['cabecalho-vazias', VAZIAS] }
+      // espaço: no texto; vazias: as linhas em branco estão no cabeçalho (só depois do "Desfazer" delas).
+      const agora = { espaco: true, vazias: false }
+      const confere = async onde => {
+        assert.equal(await temEspaco(pagina), agora.espaco, `${onde}: espaço no texto`)
+        assert.equal((await lerCabecalho(pagina)).vazias, agora.vazias ? tiradas : 0, `${onde}: linhas em branco`)
+      }
+      await confere('ao abrir')
+      for (const quem of [...ordem, ...ordem]) {
+        const [nome, textos] = frases[quem]
+        const desfazendo = quem === 'espaco' ? agora.espaco : !agora.vazias
+        await virar(pagina, nome, desfazendo ? textos.desfeito : textos.feito)
+        agora[quem] = quem === 'espaco' ? !agora.espaco : !agora.vazias
+        await confere(`${quem} ${desfazendo ? 'desfeito' : 'refeito'}`)
+      }
+    } finally { await r.fechar() }
+  })
+}
+
+test('Tx7 – cabeçalho: se a pessoa mexeu no cabeçalho, o Desfazer explica o motivo e mantém o botão', { skip: faltam(MINUTA_EDITAL) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { espacamentoDocumento: false })
+    const { pagina, tiradas } = await abrirComVazias(r)
+    await esperar(pagina, async () => (await lerAvisos(pagina)).some(a => /guardar-unidade|conferir-cabecalho|linhas-em-branco/.test(a.nome)), 80)
+    await pagina.waitForTimeout(500)
+    // A pessoa escreve no cabeçalho depois da correção.
+    await pagina.evaluate(() => {
+      const editor = window.infraEditor.editor
+      const nome = editor.model.document.getRootNames().find(n => /<img/i.test(editor.getData({ rootName: n }))) // o cabeçalho tem o brasão
+      const raiz = editor.model.document.getRoot(nome)
+      editor.model.change(w => { const p = w.createElement('paragraph'); w.insertText('Texto digitado', p); w.insert(p, raiz, 'end') })
+    })
+    await clicarNoAviso(pagina, 'cabecalho-vazias')
+    let aviso = null
+    await esperar(pagina, async () => (aviso = (await lerAvisos(pagina)).find(a => a.nome === 'cabecalho-vazias' && /^Não consegui desfazer\./.test(a.estado || ''))), 60)
+    assert.ok(aviso && /alterado depois/.test(aviso.estado) && aviso.botao === 'Desfazer', comConsola(r, await lerAvisos(pagina)))
+    assert.equal((await lerCabecalho(pagina)).vazias, 0)
+    assert.ok(tiradas >= 1)
   } finally { await r.fechar() }
 })

@@ -245,22 +245,32 @@
   }
   // v0.43.0 (pedido do usuário, 03/12/2026): linhas em branco do cabeçalho saem sozinhas ao abrir o editor (antes,
   // um aviso pedia o clique); o aviso só oferece desfazer. Antes da conferência, para ela não as contar.
+  // v0.56.4 (spec desfazer-refazer-correcao-automatica): "✓ … tiradas" com "Desfazer" cinza e, depois, "Refazer".
   async function tirarVazias () {
     if (!opcoes.conferirCabecalho || !regras.ehUnidadePalmas(sigla)) return
-    const tirado = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
+    let tirado = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
     if (!tirado || !tirado.ok) { log('não consegui tirar as linhas em branco do cabeçalho:', tirado && tirado.erro); return }
     log('linhas em branco tiradas do cabeçalho:', tirado.tiradas)
     if (!tirado.tiradas) return
     const frase = tirado.tiradas === 1 ? 'A extensão tirou 1 linha em branco do cabeçalho.' : `A extensão tirou ${tirado.tiradas} linhas em branco do cabeçalho.`
-    const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.', 'Desfazer remoção de linhas em branco no cabeçalho')
-    caixa.resolver() // só informa: não conta no número do ícone
-    caixa.botao.addEventListener('click', async () => {
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Desfazendo…'
-      const desfeito = await caixaEditor.pedirAoFundo('cabecalhoDesfazerVazias', { secao: tirado.secao, antes: tirado.antes, depois: tirado.depois })
-      log('desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
-      if (!desfeito || !desfeito.ok) return caixa.mostrar('erro', 'Não consegui desfazer. ' + ((desfeito && desfeito.erro) || ''))
-      caixa.mostrar('ok', 'Linhas em branco do cabeçalho de volta. Clique em Salvar no editor para guardar assim.')
+    const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.', 'Desfazer')
+    caixaEditor.avisoDeDesfazer(caixa, {
+      feito: '✓ Linhas em branco tiradas do cabeçalho.',
+      desfeito: 'Linhas em branco de volta ao cabeçalho.',
+      desfazer: async () => {
+        const desfeito = await caixaEditor.pedirAoFundo('cabecalhoDesfazerVazias', { secao: tirado.secao, antes: tirado.antes, depois: tirado.depois })
+        log('desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
+        return desfeito && desfeito.ok ? { ok: true } : { ok: false, erro: (desfeito && desfeito.erro) || '' }
+      },
+      // D5: tira as linhas do texto como está agora; cada vez volta um "antes" e um "depois" novos para o próximo "Desfazer".
+      refazer: async () => {
+        const refeito = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
+        log('refazer a remoção das linhas em branco do cabeçalho:', refeito && refeito.ok ? refeito.tiradas : refeito && refeito.erro)
+        if (!refeito || !refeito.ok) return { ok: false, erro: (refeito && refeito.erro) || '' }
+        if (!refeito.tiradas) return { ok: true, nada: true }
+        tirado = refeito
+        return { ok: true }
+      }
     })
   }
   caixaEditor.quandoConferirDeNovo(() => conferirTudo(true))

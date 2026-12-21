@@ -89,7 +89,7 @@ None open. All answers are of 21/12/2026 (user).
 
 ## 6. Stages
 
-- [ ] **Stage 1 – The 2 automatic corrections** and the shared function. Browser tests first:
+- [x] **Stage 1 – The 2 automatic corrections** and the shared function. Browser tests first:
   - New: undo, redo and undo again, checking the editor text each time; typed text kept; "Nada a corrigir."; a failure keeps the button; undo during a style re-check; both corrections undone and redone in both orders; no number in the icon while undone.
   - Existing ones that change: T409, T410 and T411 (`sei-editor-3`) look for the old button names; T409 also expects the first sentence hidden; T452 (same test) expects every `.principal` button to be green. T165 (`sei-editor-1`) and T270 (`sei-editor-2`) must still pass.
   - The test helpers find a notice's button by `.principal`: update them if the grey button gets another class.

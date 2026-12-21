@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.56.4: o par "Desfazer" cinza / "Refazer" verde dos avisos do editor é um só.
+  { padrao: /Refazendo…/, onde: ['sites/sei/caixa-editor.js'], use: 'caixaEditor.avisoDeDesfazer (sites/sei/caixa-editor.js)' },
   { padrao: /NE\\s\*0\*\(\\d\+\)\\b/, onde: ['comum/sicaf-ateste.js'], use: 'empenhosDoTexto (comum/sicaf-ateste.js)' },
   // v0.55.7: a Folha tinha uma segunda busca do documento do empenho pelo nome na árvore.
   { padrao: /empenhoCurto\(\w+\.rotulo\)/, onde: ['comum/nota-empenho.js'], use: 'notaEmpenho.documentosDoEmpenho ou empenhosDaArvore (comum/nota-empenho.js), pela busca notaEmpenhoArvore.procurar' },

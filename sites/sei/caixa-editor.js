@@ -40,7 +40,7 @@
     .aviso-item:first-child { border-top: 0; }
     .corpo { flex: 1; min-width: 0; }
     .corpo > :last-child { margin-bottom: 0; }
-    .corpo.resumido > :not(.principal):not(.secundario):not(.ok):not(.erro:not(:empty)) { display: none; }
+    .corpo.resumido > :not(.principal):not(.secundario):not(.ok):not(.estado):not(.erro:not(:empty)) { display: none; }
     .corpo.resumido:not(:has(> .principal, > .secundario)) > p:first-child { display: block; }
     .botoes-item { display: flex; align-items: center; }
     .ajuda { width: 20px; height: 20px; padding: 0; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--cartao);
@@ -58,6 +58,8 @@
        o verde escuro cheio fica para os botões de confirmação das outras janelas. */
     .principal { font-weight: 600; }
     .principal:hover, .secundario:hover { filter: brightness(.95); }
+    /* v0.56.4 (spec desfazer-refazer-correcao-automatica, D1): "Desfazer" é cinza (nada a clicar); o verde fica para o que ainda pede um clique. */
+    .principal.neutro { background: var(--cartao); border-color: var(--borda-forte); color: var(--texto); font-weight: 400; }
     /* v0.31.0 (spec copia-editor-sei): botões a mais no mesmo aviso (.secundario). */
     .principal:disabled, .secundario:disabled { opacity: .55; cursor: default; }
   `
@@ -222,12 +224,58 @@
       corpo.classList.remove('resumido')
       ajuda.hidden = true
       resolver(classe === 'ok')
-      // A resposta de um clique aparece mesmo se a janela foi fechada enquanto isso.
-      if (item.isConnected && item.hidden) { item.hidden = false; atualizarJanela() }
+      aparecer()
     }
     const remover = () => { if (item.isConnected) { item.remove(); atualizarJanela() } }
+    // A resposta de um clique aparece mesmo se a janela foi fechada enquanto isso.
+    const aparecer = () => { if (item.isConnected && item.hidden) { item.hidden = false; atualizarJanela() } }
     atualizarJanela()
-    return { corpo, botao, mostrar, resolver, item, remover }
+    return { corpo, botao, mostrar, resolver, item, remover, aparecer }
+  }
+
+  // v0.56.4 (spec desfazer-refazer-correcao-automatica): aviso do que a extensão já fez, com "Desfazer" (cinza) e,
+  // depois de desfeito, "Refazer" (verde). A frase fica sempre à vista; a explicação, a lista e o lembrete de Salvar
+  // ficam atrás do (?). "desfazer" e "refazer" devolvem { ok, erro } e ainda { nada } (nada a refazer), { cancelou }
+  // (a pessoa disse não) ou { semBotao } (só a falha que não tem nova tentativa). O aviso não conta no número do ícone.
+  function avisoDeDesfazer (caixa, { feito, desfeito, desfazer, refazer }) {
+    const { botao } = caixa
+    const frase = criar('p', { className: 'estado' })
+    caixa.corpo.prepend(frase)
+    let desfeita = false
+    const mostrarEstado = () => {
+      frase.className = 'estado'
+      frase.textContent = desfeita ? desfeito : feito
+      botao.textContent = desfeita ? 'Refazer' : 'Desfazer'
+      botao.classList.toggle('neutro', !desfeita)
+      botao.disabled = false
+      caixa.resolver()
+    }
+    mostrarEstado()
+    botao.addEventListener('click', async () => {
+      const verbo = desfeita ? 'refazer' : 'desfazer'
+      botao.disabled = true
+      botao.textContent = desfeita ? 'Refazendo…' : 'Desfazendo…'
+      const resultado = (await (desfeita ? refazer : desfazer)().catch(erro => ({ ok: false, erro: erro.message }))) || { ok: false }
+      caixa.aparecer()
+      if (resultado.cancelou) return mostrarEstado()
+      if (!resultado.ok) {
+        log.erro(`não consegui ${verbo}:`, resultado.erro)
+        mostrarEstado()
+        frase.className = 'estado erro'
+        frase.textContent = `Não consegui ${verbo}. ${resultado.erro || ''}`.trim()
+        if (resultado.semBotao) botao.remove()
+        return
+      }
+      if (resultado.nada) {
+        frase.className = 'estado'
+        frase.textContent = 'Nada a corrigir.'
+        botao.remove()
+        return
+      }
+      desfeita = !desfeita
+      mostrarEstado()
+    })
+    return { frase, estaDesfeito: () => desfeita }
   }
 
   // v0.36.2: tira um aviso pelo nome (a conferência de novo no editor aberto).
@@ -292,5 +340,5 @@
   // v0.43.2 (refactor): "1 trecho" ou "2 trechos", usado pela numeração das caixas e pela formatação da AGU.
   const plural = (n, um, varios) => n === 1 ? um : varios
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { plural, criarCaixa, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { plural, criarCaixa, avisoDeDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
 })(globalThis)
