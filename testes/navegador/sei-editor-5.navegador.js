@@ -205,7 +205,7 @@ test('T282 T283 – caixas escondidas: aviso com o botão; tirar o texto das cai
   assert.ok(a && /Parte do texto está dentro de uma caixa escondida/.test(a.texto) && a.botoes.includes('Tirar texto das caixas escondidas'), comConsola(r, await avisos(pagina)))
   const antes = await secoes(pagina)
   await clicarAviso(pagina, 'numeracao-caixas')
-  const pronto = await esperarAviso(pagina, 'numeracao-caixas', x => /Texto retirado/.test(x.texto))
+  const pronto = await esperarAviso(pagina, 'numeracao-caixas', x => /✓ Texto tirado das caixas escondidas/.test(x.texto))
   assert.ok(pronto, comConsola(r, await avisos(pagina)))
   const depois = await secoes(pagina)
   assert.notEqual(JSON.stringify(depois), JSON.stringify(antes), 'nada mudou no editor')

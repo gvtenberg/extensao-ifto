@@ -259,8 +259,21 @@ async function desfazerVaziasDoCabecalho (remetente, recado) {
       gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: novo }, { [recado.secao]: atual.html }])
     }
   }
-  if (gravado.mudou) return { ok: false, erro: 'O cabeçalho foi alterado depois. Use Ctrl+Z ou feche o editor sem salvar.' }
+  if (gravado.mudou) return { ok: false, erro: 'O texto foi alterado depois. Use Ctrl+Z ou feche o editor sem salvar.' }
   return gravado
+}
+// v0.56.4 (spec desfazer-refazer-correcao-automatica): os avisos "Corrigir…" leem as partes do documento antes e depois de corrigir
+// e, no "Desfazer", põem de volta só as partes que a correção mudou (cada uma só se não foi mexida depois).
+async function secoesDoEditor (remetente) {
+  const lido = await rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer)
+  return lido.ok ? { ok: true, secoes: lido.secoes.map(({ nome, html }) => ({ nome, html })) } : { ok: false, erro: lido.erro }
+}
+async function desfazerSecoes (remetente, recado) {
+  for (const mudanca of recado.mudancas || []) {
+    const desfeito = await desfazerVaziasDoCabecalho(remetente, mudanca)
+    if (!desfeito.ok) return desfeito
+  }
+  return { ok: true }
 }
 
 // v0.23.0 (spec data-documento): data do Ofício e da Portaria. v0.26.9 (spec conferir-documento, etapa 8):

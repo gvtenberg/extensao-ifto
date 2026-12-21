@@ -30,17 +30,16 @@
     const lista = caixaEditor.criar('ul')
     for (const problema of conferido.problemas) lista.append(caixaEditor.criar('li', { textContent: problema }))
     caixa.botao.before(lista)
-    caixa.botao.addEventListener('click', async () => {
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Corrigindo…'
-      const resultado = await caixaEditor.pedirAoFundo('dataAtualizar', { titulo })
-      if (!resultado || !resultado.ok) {
-        log.erro('não consegui corrigir a data:', resultado && resultado.erro)
-        caixa.mostrar('erro', 'Não consegui corrigir a data. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-        return
+    // v0.56.4: depois do clique, "✓ Data corrigida para …" com "Desfazer" e "Refazer".
+    caixaEditor.corrigirComDesfazer(caixa, {
+      feito: `✓ Data corrigida para ${conferido.nova}.`,
+      desfeito: 'Data de volta como estava.',
+      corrigir: async () => {
+        const resultado = await caixaEditor.pedirAoFundo('dataAtualizar', { titulo })
+        if (!resultado || !resultado.ok) return { ok: false, erro: (resultado && resultado.erro) || '' }
+        log('data corrigida para', resultado.nova)
+        return { ok: true }
       }
-      log('data corrigida para', resultado.nova)
-      caixa.mostrar('ok', `Data corrigida para ${resultado.nova}. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.`)
     })
   }
   caixaEditor.quandoConferirDeNovo(conferir)

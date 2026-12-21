@@ -238,31 +238,37 @@
   // ficam atrás do (?). "desfazer" e "refazer" devolvem { ok, erro } e ainda { nada } (nada a refazer), { cancelou }
   // (a pessoa disse não) ou { semBotao } (só a falha que não tem nova tentativa: mostra só o erro). "aoMudar(desfeito)" roda a cada
   // mudança de estado (mostra ou esconde o que só vale num deles). O aviso não conta no número do ícone.
-  function avisoDeDesfazer (caixa, { feito, desfeito, desfazer, refazer, aoMudar = () => {} }) {
+  // "pendente" (avisos "Corrigir…"): começa com o botão verde de antes; o clique roda "refazer" (a correção) e vira "✓ …" com "Desfazer".
+  function avisoDeDesfazer (caixa, { feito, desfeito, desfazer, refazer, aoMudar = () => {}, pendente = false }) {
     const { botao } = caixa
+    const rotuloInicial = botao.textContent
     const frase = criar('p', { className: 'estado' })
     caixa.corpo.prepend(frase)
-    let desfeita = false
+    let fase = pendente ? 'pendente' : 'feito' // 'pendente' (ainda a corrigir), 'feito' ou 'desfeito'
+    const ROTULOS = { pendente: rotuloInicial, feito: 'Desfazer', desfeito: 'Refazer' }
     const mostrarEstado = () => {
       frase.className = 'estado'
-      frase.textContent = desfeita ? desfeito : feito
-      botao.textContent = desfeita ? 'Refazer' : 'Desfazer'
-      botao.classList.toggle('neutro', !desfeita)
+      frase.hidden = fase === 'pendente'
+      frase.textContent = fase === 'pendente' ? '' : fase === 'desfeito' ? desfeito : feito
+      botao.textContent = ROTULOS[fase]
+      botao.classList.toggle('neutro', fase === 'feito')
       botao.disabled = false
-      caixa.resolver()
-      aoMudar(desfeita)
+      caixa.resolver(fase !== 'pendente')
+      aoMudar(fase === 'desfeito')
     }
     mostrarEstado()
+    const ACOES = { pendente: ['corrigir', 'Corrigindo…', refazer], feito: ['desfazer', 'Desfazendo…', desfazer], desfeito: ['refazer', 'Refazendo…', refazer] }
     botao.addEventListener('click', async () => {
-      const verbo = desfeita ? 'refazer' : 'desfazer'
+      const [verbo, andamento, acao] = ACOES[fase]
       botao.disabled = true
-      botao.textContent = desfeita ? 'Refazendo…' : 'Desfazendo…'
-      const resultado = (await (desfeita ? refazer : desfazer)().catch(erro => ({ ok: false, erro: erro.message }))) || { ok: false }
+      botao.textContent = andamento
+      const resultado = (await acao().catch(erro => ({ ok: false, erro: erro.message }))) || { ok: false }
       caixa.aparecer()
       if (resultado.cancelou) return mostrarEstado()
       if (!resultado.ok) {
         log.erro(`não consegui ${verbo}:`, resultado.erro)
         mostrarEstado()
+        frase.hidden = false
         frase.className = 'estado erro'
         // "semBotao": o editor se perdeu; só resta a instrução (F5), sem nova tentativa.
         frase.textContent = resultado.semBotao ? resultado.erro : `Não consegui ${verbo}. ${resultado.erro || ''}`.trim()
@@ -270,15 +276,49 @@
         return
       }
       if (resultado.nada) {
+        frase.hidden = false
         frase.className = 'estado'
         frase.textContent = 'Nada a corrigir.'
         botao.remove()
+        caixa.resolver()
         return
       }
-      desfeita = !desfeita
+      fase = fase === 'feito' ? 'desfeito' : 'feito'
       mostrarEstado()
     })
-    return { frase, estaDesfeito: () => desfeita }
+    return { frase, estaDesfeito: () => fase === 'desfeito' }
+  }
+
+  // v0.56.4: aviso "Corrigir…" de um clique só: depois da correção fica "✓ …" com "Desfazer" e "Refazer", como os avisos automáticos.
+  // "corrigir()" devolve { ok, erro }. O texto das partes do documento é lido antes e depois de cada correção; o "Desfazer" põe de volta
+  // só o que ela mudou, e só se a pessoa não mexeu nessas partes depois. O "Refazer" corrige o texto como está agora.
+  function corrigirComDesfazer (caixa, { feito, desfeito, corrigir }) {
+    let mudancas = []
+    let vezes = 0
+    caixa.botao.before(criar('p', { textContent: 'Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.' }))
+    const fotografar = async () => {
+      const lido = await pedirAoFundo('editorSecoesLer')
+      return lido && lido.ok ? lido.secoes : null
+    }
+    return avisoDeDesfazer(caixa, {
+      pendente: true,
+      feito,
+      desfeito,
+      refazer: async () => {
+        const antes = await fotografar()
+        const resultado = await corrigir()
+        if (!resultado || !resultado.ok) return resultado
+        const depois = await fotografar()
+        mudancas = antes && depois ? depois.filter(d => (antes.find(a => a.nome === d.nome) || {}).html !== d.html).map(d => ({ secao: d.nome, antes: antes.find(a => a.nome === d.nome).html, depois: d.html })) : null
+        vezes++
+        return vezes > 1 && mudancas && !mudancas.length ? { ok: true, nada: true } : { ok: true }
+      },
+      desfazer: async () => {
+        if (!mudancas || !mudancas.length) return { ok: false, erro: 'Não sei o que mudou no texto. Use Ctrl+Z.' }
+        const resposta = await pedirAoFundo('editorDesfazerSecoes', { mudancas })
+        return resposta && resposta.ok ? { ok: true } : { ok: false, erro: (resposta && resposta.erro) || '' }
+      }
+    })
   }
 
   // v0.36.2: tira um aviso pelo nome (a conferência de novo no editor aberto).
@@ -343,5 +383,5 @@
   // v0.43.2 (refactor): "1 trecho" ou "2 trechos", usado pela numeração das caixas e pela formatação da AGU.
   const plural = (n, um, varios) => n === 1 ? um : varios
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { plural, criarCaixa, avisoDeDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { plural, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
 })(globalThis)

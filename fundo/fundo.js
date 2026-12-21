@@ -157,6 +157,8 @@ function tratarRecado (recado, remetente) {
     // v0.43.0: tira sozinho as linhas em branco do cabeçalho ao abrir o editor; "desfazer" as põe de volta.
     case 'cabecalhoTirarVazias': return vaziasDoCabecalhoNoEditor(remetente)
     case 'cabecalhoDesfazerVazias': return desfazerVaziasDoCabecalho(remetente, recado)
+    case 'editorSecoesLer': return secoesDoEditor(remetente)
+    case 'editorDesfazerSecoes': return desfazerSecoes(remetente, recado)
     // v0.26.5 (D3): linhas do setor do cabeçalho aberto no editor, para "Usar este cabeçalho como padrão da unidade".
     case 'conferirLinhasDoSetor': return rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer).then(lido => lido.ok ? { ok: true, linhas: globalThis.ExtensaoIFTO.conferirDocumento.linhasDoSetor(lido.secoes) } : lido)
     // v0.54.0 (spec nota-imagem): chave de acesso pelo código de barras ou QR de uma nota em imagem (no Firefox só aqui).
