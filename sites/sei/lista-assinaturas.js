@@ -163,18 +163,13 @@
     for (const doc of documentos) {
       const numero = regras.numeroDoRotulo(doc.rotulo)
       if (!doc.link || !numeros.has(numero)) continue
-      try {
-        const limite = new Promise((resolve, recusar) => setTimeout(() => recusar(new Error('tempo')), 20000))
-        const { html } = await Promise.race([seiPedidos.pedirAoSei(doc.link), limite])
-        const problemas = conferir.problemasParaAssinar(html, opcoes, new Date(), unidade)
-        if (problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas })
-      } catch (erro) {
-        log.erro('não consegui conferir o documento', numero, 'da lista:', erro.message)
-      }
+      const lido = await janelaAssinar.lerParaAssinar(doc.link, opcoes, unidade)
+      if (!lido) log.erro('não consegui conferir o documento', numero, 'da lista')
+      else if (lido.problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas: lido.problemas })
     }
     if (!errados.length) return
     const linhas = errados.map(e => `${e.rotulo}: ${e.problemas.join(' ')}`)
-    const resposta = await janelaAssinar.perguntar(errados.length === 1 ? 'Este documento da lista tem possíveis divergências. Assinar mesmo assim?' : 'Estes documentos da lista têm possíveis divergências. Assinar mesmo assim?', linhas, 'Não, corrigir antes')
+    const resposta = await janelaAssinar.perguntarDivergencias('da lista', linhas)
     if (resposta !== 'assinar') return
     const navegador = globalThis.browser || globalThis.chrome
     const { assinarAceitos } = await navegador.storage.local.get('assinarAceitos')

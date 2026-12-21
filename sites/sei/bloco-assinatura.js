@@ -23,9 +23,8 @@
   const lidos = new Map()
   function conferirDocumento (link) {
     if (!lidos.has(link)) {
-      const leitura = Promise.race([seiPedidos.pedirAoSei(link), tempo(20000)])
-        .then(({ html }) => ({ problemas: regras.problemasParaAssinar(html, opcoes, new Date(), sigla), numero: regras.numeroSeiDoDocumento(html) }))
-        .catch(() => null)
+      const leitura = janelaAssinar.lerParaAssinar(link, opcoes, sigla)
+        .then(lido => lido && { problemas: lido.problemas, numero: regras.numeroSeiDoDocumento(lido.html) })
       lidos.set(link, leitura)
     }
     return lidos.get(link)
@@ -79,8 +78,7 @@
     log(resultados.length, 'documento(s) conferido(s);', errados.length, 'com divergência;', resultados.filter(r => !r).length, 'não lido(s).')
     if (errados.length) {
       const linhas = errados.map(r => `Documento ${r.numero || '?'}: ${r.problemas.join(' ')}`)
-      const titulo = errados.length === 1 ? 'Este documento do bloco tem possíveis divergências. Assinar mesmo assim?' : 'Estes documentos do bloco têm possíveis divergências. Assinar mesmo assim?'
-      if (await janelaAssinar.perguntar(titulo, linhas, 'Não, corrigir antes') !== 'assinar') return
+      if (await janelaAssinar.perguntarDivergencias('do bloco', linhas) !== 'assinar') return
     }
     liberado = true
     try { alvo.click() } finally { liberado = false }

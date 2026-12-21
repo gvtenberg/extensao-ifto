@@ -28,6 +28,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Background: run a function in a page by tab (`rodarNoEditor` is the one for the editor that sent the message) | `rodarNoAlvo(alvo)` | `fundo/editor.js` |
 | Open the settings page at a group | `abrirConfiguracoes(grupo)` | `fundo/fundo.js` |
 | Key of the signing list shortcut (Alt+→ next, Alt+← previous) | `listaAssinaturas.acaoDaTecla(evento)` | `comum/lista-assinaturas.js` |
+| Before signing: read a SEI document (20 s) and list what is divergent; ask about the divergent documents of a group | `janelaAssinar.lerParaAssinar(link, opcoes, unidade)`, `perguntarDivergencias(doGrupo, linhas)` | `sites/sei/janela-assinar.js` |
 | Turn the extension on or off for the open SEI version | `sei.trocarEscolhaNoSei(ligada)` | `comum/sei.js` |
 | Permission button of the settings page (shows "allowed" or the button, asks on click) | `ligarBotaoDePermissao({ pedido, botao, permitido, tem, aoPermitir, remover })` | `configuracoes/index.js` |
 | Feature on in this unit | `sei.funcaoLigada(opcoes, nome, unidade)` | `comum/sei.js` |

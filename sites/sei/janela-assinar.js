@@ -39,5 +39,27 @@
     })
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { janelaAssinar: { perguntar } })
+  // v0.57.2: lê um documento do SEI (até 20 s) e diz o que está divergente para assinar. Devolve { html, problemas }
+  // ou null quando não deu para ler (SEI lento): quem chama deixa o documento de fora, nunca trava.
+  // Antes, os mesmos passos no bloco de assinatura e na lista de assinaturas.
+  async function lerParaAssinar (link, opcoes, unidade) {
+    const { ajudas, seiPedidos, conferirDocumento: regras } = raiz.ExtensaoIFTO
+    try {
+      const lido = await ajudas.comPrazo(seiPedidos.pedirAoSei(link), 20000)
+      if (!lido) throw new Error('o SEI demorou mais de 20 segundos')
+      return { html: lido.html, problemas: regras.problemasParaAssinar(lido.html, opcoes, new Date(), unidade) }
+    } catch (erro) {
+      log.erro('não consegui ler um documento para conferir:', erro && erro.message)
+      return null
+    }
+  }
+  // v0.57.2: a pergunta sobre os documentos com divergência de um grupo ("do bloco", "da lista"), uma linha por documento.
+  function perguntarDivergencias (doGrupo, linhas) {
+    const titulo = linhas.length === 1
+      ? `Este documento ${doGrupo} tem possíveis divergências. Assinar mesmo assim?`
+      : `Estes documentos ${doGrupo} têm possíveis divergências. Assinar mesmo assim?`
+    return perguntar(titulo, linhas, 'Não, corrigir antes')
+  }
+
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { janelaAssinar: { perguntar, lerParaAssinar, perguntarDivergencias } })
 })(globalThis)

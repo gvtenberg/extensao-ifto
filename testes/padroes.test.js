@@ -27,6 +27,7 @@ const SO_AQUI = [
   { padrao: /tabs\.query\(\{ url: 'https:\/\/sei\.ifto/, onde: ['fundo/base.js'], use: 'entregarAUmaAbaDoSei (fundo/base.js)' },
   { padrao: /configuracoes\/index\.html#/, onde: ['fundo/fundo.js'], use: 'abrirConfiguracoes(grupo) (fundo/fundo.js)' },
   { padrao: /\{ ArrowRight: 'proximo', ArrowLeft: 'anterior' \}/, onde: ['comum/lista-assinaturas.js'], use: 'listaAssinaturas.acaoDaTecla (comum/lista-assinaturas.js)' },
+  { padrao: /possíveis divergências\. Assinar mesmo assim\?'/, onde: ['sites/sei/janela-assinar.js'], use: 'janelaAssinar.perguntarDivergencias (sites/sei/janela-assinar.js)' },
   { padrao: /gravarEscolhaNoSei\(\(await/, onde: ['comum/sei.js'], use: 'sei.trocarEscolhaNoSei (comum/sei.js)' },
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 4): passos do editor do SEI que estavam copiados em 5 a 30 funções.
   { padrao: /console\.warn\(`Extensão IFTO: editor, \$\{/, onde: ['comum/ajudas.js'], use: 'ajudas.noEditor / falhaNoEditor / vigiarEditor (comum/ajudas.js)' },
