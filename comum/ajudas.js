@@ -42,16 +42,94 @@
   const doisDigitos = numero => String(numero).padStart(2, '0')
   // Só tira os acentos (maiúsculas, minúsculas e espaços ficam com quem chama).
   const semAcento = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  // Editor do SEI 5 (CKEditor 5) pronto: espera a cada 300 ms até "pronto(editor)"; null depois do limite. Só no navegador.
-  async function acharEditor (pronto, limite = 30000) {
+  // v0.57.2: a promessa, ou null se não terminar em "ms" milissegundos (antes, um Promise.race em cada tela).
+  const comPrazo = (promessa, ms) => Promise.race([promessa, esperar(ms).then(() => null)])
+  // v0.57.2: espera até "teste()" devolver algo; olha a cada "passo" ms; null depois do "limite" (ms). Antes, um laço em cada tela.
+  async function esperarAte (teste, { limite = 30000, passo = 300 } = {}) {
     const fim = Date.now() + limite
     while (Date.now() < fim) {
-      const editor = raiz.infraEditor && raiz.infraEditor.editor
-      if (editor && editor.model && pronto(editor)) return editor
-      await esperar(300)
+      const achado = await teste()
+      if (achado) return achado
+      await esperar(passo)
     }
     return null
   }
+  // Editor do SEI 5 (CKEditor 5) pronto: espera a cada 300 ms até "pronto(editor)"; null depois do limite. Só no navegador.
+  function acharEditor (pronto, limite = 30000) {
+    return esperarAte(() => { const editor = raiz.infraEditor && raiz.infraEditor.editor; return editor && editor.model && pronto(editor) ? editor : null }, { limite })
+  }
+  // v0.57.2: o editor do SEI, qualquer versão: { ck5 } (SEI 5, CKEditor 5), { ck4 } (SEI 4: as instâncias) ou null depois de 30 s.
+  function esperarEditorSei () {
+    return esperarAte(() => {
+      const infra = raiz.infraEditor
+      if (infra && infra.editor && infra.editor.model && infra.editor.editing) return { ck5: infra.editor, ck4: null }
+      const lista = raiz.CKEDITOR && raiz.CKEDITOR.instances ? Object.values(raiz.CKEDITOR.instances) : []
+      return lista.length && lista.every(instancia => instancia.status === 'ready') ? { ck5: null, ck4: lista } : null
+    })
+  }
+  // v0.57.2: o texto de um parágrafo do modelo do CKEditor 5; cada objeto (imagem, quebra de linha, bloco de estilo) vira "troca".
+  const ehTextoDoModelo = no => no.is('$text') || no.is('$textProxy')
+  const textoDoModelo = (paragrafo, troca) => [...paragrafo.getChildren()].map(filho => ehTextoDoModelo(filho) ? filho.data : troca).join('')
+  // v0.57.2: o primeiro parágrafo do modelo (que "aceitar(p)" aceita) nas partes "raizes", na ordem, sem as desligadas.
+  function primeiroParagrafo (editor, raizes, aceitar = () => true) {
+    for (const nome of raizes) {
+      if (typeof editor.isRootDisabled === 'function' && editor.isRootDisabled(nome)) continue
+      for (const { item } of editor.model.createRangeIn(editor.model.document.getRoot(nome))) {
+        if (item.is('element', 'paragraph') && aceitar(item)) return item
+      }
+    }
+    return null
+  }
+  // v0.57.2: nas partes "raizes", troca o texto de quem "tem(html)" por "tirar(html)", numa mudança que o Ctrl+Z desfaz.
+  // Devolve quantas partes mudaram.
+  function tirarDeTodas (editor, raizes, tem, tirar) {
+    const mudancas = {}
+    for (const nome of raizes) {
+      const html = editor.getData({ rootName: nome })
+      if (tem(html)) mudancas[nome] = tirar(html)
+    }
+    const quantas = Object.keys(mudancas).length
+    if (quantas) editor.data.set(mudancas, { batchType: { isUndoable: true } })
+    return quantas
+  }
+  // v0.57.2: essa parte do texto (raiz) do CKEditor 5 dá para editar? Só na página do editor.
+  function raizEditavel (editor, nome) {
+    const elemento = editor.editing.view.getDomRoot(nome)
+    const desligada = typeof editor.isRootDisabled === 'function' ? editor.isRootDisabled(nome) : false
+    return Boolean(elemento) && elemento.getAttribute('contenteditable') === 'true' && !desligada && !editor.isReadOnly
+  }
+
+  // v0.57.2: o passo que se repetia em ~30 funções dos editor-*.js: acha o editor, avisa no console se não achou e
+  // devolve { ok: false, erro } em qualquer falha. "fazer(editor)" devolve o resultado. Só na página do editor.
+  function falhaNoEditor (assunto, erro) {
+    console.warn(`Extensão IFTO: editor, ${assunto}:`, erro)
+    return { ok: false, erro }
+  }
+  async function noEditor (assunto, pegarEditor, fazer, ausente = 'Não encontrei o editor do SEI.') {
+    try {
+      const editor = await pegarEditor()
+      if (!editor) return falhaNoEditor(assunto, ausente)
+      return await fazer(editor)
+    } catch (erro) {
+      console.warn(`Extensão IFTO: editor, ${assunto}: falhou:`, erro.message)
+      return { ok: false, erro: erro.message }
+    }
+  }
+  // v0.57.2: 1,5 s depois de cada mudança do texto, roda "avisar()" (uma vez por editor: "marca" evita ligar de novo).
+  function vigiarEditor (editor, marca, assunto, avisar) {
+    if (editor[marca]) return
+    editor[marca] = true
+    let espera = null
+    editor.model.document.on('change:data', () => {
+      clearTimeout(espera)
+      espera = setTimeout(() => { try { avisar() } catch (erro) { console.warn(`Extensão IFTO: editor, ${assunto}: não consegui contar:`, erro && erro.message) } }, 1500)
+    })
+  }
+
+  // v0.57.2: o texto sem os caracteres invisíveis do editor; a classe de um parágrafo, a partir dos atributos (aspas
+  // duplas ou simples).
+  const semInvisiveis = texto => String(texto == null ? '' : texto).replace(INVISIVEIS, '')
+  const classeDe = atributos => ((/\bclass\s*=\s*"([^"]*)"/i.exec(atributos) || /\bclass\s*=\s*'([^']*)'/i.exec(atributos)) || [])[1] || ''
 
   // v0.55.2 (pedido do usuário): número só de dígitos com 4 ou mais ganha ponto de milhar (7679 → 7.679). Outro texto
   // (2026-1238, 63, "ABC") fica como está.
@@ -72,6 +150,14 @@
   const paragrafosDoHtml = html => [...String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
   // O texto já tem o bloco da extensão com esta marca? (o editor tira os atributos do <style>, o comentário fica)
   const temMarca = (html, marca) => String(html || '').includes(marca)
+  // v0.57.2: o bloco <style> da extensão que traz esta marca (o comentário dentro dele). blocoDaMarca → { onde, bloco } ou null;
+  // tirarBlocoDaMarca → o texto sem o bloco. Antes, uma expressão igual em cada regra e no fundo do editor.
+  const blocoDaMarcaEm = marca => new RegExp('<style\\b[^>]*>(?:(?!<\\/style>)[\\s\\S])*?' + marca + '[\\s\\S]*?<\\/style>', 'i')
+  function blocoDaMarca (html, marca) {
+    const achado = blocoDaMarcaEm(marca).exec(String(html || ''))
+    return achado ? { onde: achado.index, bloco: achado[0] } : null
+  }
+  const tirarBlocoDaMarca = (html, marca) => String(html || '').replace(new RegExp(blocoDaMarcaEm(marca).source, 'gi'), '')
   // criarElemento('p', { className: 'apoio', textContent: '…' }, [filhos]); filho null, undefined ou false não entra. Só no navegador.
   function criarElemento (tag, propriedades = {}, filhos = []) {
     const elemento = Object.assign(document.createElement(tag), propriedades)
@@ -157,7 +243,7 @@
     try { await navigator.clipboard.writeText(texto); return true } catch (erro) { return false }
   }
 
-  const api = { semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
+  const api = { semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

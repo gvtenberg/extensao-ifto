@@ -11,10 +11,9 @@
 
   const log = globalThis.ExtensaoIFTO.registro.criar('formatação da AGU') // v0.49.0 (spec mensagens-console, etapa 4)
   const pedirAoEditor = (acao, dado) => caixaEditor.pedirAoFundo('aguNoEditor', { acao, dado })
-  const DESFAZER = 'Confira o texto e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
+  const DESFAZER = caixaEditor.TEXTO_DESFAZER
   let aviso = null
   let ocupado = false
-  let painel = null
 
   const { plural } = caixaEditor // v0.43.2 (refactor): versão comum
   const { listaEmTexto } = globalThis.ExtensaoIFTO.ajudas
@@ -47,7 +46,7 @@
     if (!partes.length) { if (aviso) { aviso.remover(); aviso = null } return }
     const texto = `Este documento tem marcas da AGU: ${listaEmTexto(partes)}.`
     if (!aviso) log('marcas da AGU achadas:', partes.join('; '))
-    if (aviso && aviso.item.isConnected) { aviso.corpo.querySelector('p').textContent = texto; return }
+    if (aviso && aviso.trocarExplicacao(texto)) return
     aviso = caixaEditor.criarCaixa('formatacao-agu', texto, 'Remover formatação da AGU')
     aviso.botao.addEventListener('click', () => abrirRevisao(aviso))
   }
@@ -61,37 +60,19 @@
     return linhas
   }
 
-  async function abrirRevisao (essa) {
-    essa.botao.disabled = true
-    let lido
-    try {
-      lido = await pedirAoEditor('listar')
-    } catch (erro) {
-      lido = { ok: false, erro: erro.message }
-    } finally {
-      essa.botao.disabled = false
-    }
-    if (!lido || !lido.ok) { log.erro('não consegui listar as marcas:', lido && lido.erro); essa.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return }
-    const daLista = lido.itens.map(item => ({ id: item.id, texto: item.tipo === 'riscado' ? `Riscado: "${item.texto}"` : item.texto, detalhe: item.detalhe, desligado: item.desligado }))
-    const baloes = lido.balao ? ' Os comentários saem do SEI só quando você clicar em Salvar.' : ''
-    painel = painelRevisao.abrirPainel({
+  function abrirRevisao (essa) {
+    return painelRevisao.revisarNoEditor({
+      aviso: essa,
+      log,
+      pedir: pedirAoEditor,
+      assunto: 'as marcas',
+      verbo: 'remover',
       titulo: 'Remover formatação da AGU',
-      explicacao: 'Tudo o que está marcado sai do texto. Clique numa linha para ver o trecho no documento; desmarque o que deve ficar.' + baloes,
-      itens: [...linhasDosGrupos(lido), ...daLista],
+      explicacao: lido => 'Tudo o que está marcado sai do texto. Clique numa linha para ver o trecho no documento; desmarque o que deve ficar.' + (lido.balao ? ' Os comentários saem do SEI só quando você clicar em Salvar.' : ''),
+      itens: lido => [...linhasDosGrupos(lido), ...lido.itens.map(item => ({ id: item.id, texto: item.tipo === 'riscado' ? `Riscado: "${item.texto}"` : item.texto, detalhe: item.detalhe, desligado: item.desligado }))],
       rotuloDoBotao: 'Remover os marcados',
-      aoIr: id => pedirAoEditor('ir', id),
-      aoConfirmar: async ids => {
-        ocupado = true
-        let resposta
-        try {
-          resposta = await pedirAoEditor('remover', ids)
-        } catch (erro) {
-          resposta = { ok: false, erro: erro.message }
-        } finally {
-          ocupado = false
-        }
-        if (!resposta || !resposta.ok) { log.erro('não consegui remover as marcas:', resposta && resposta.erro); painel.mostrar('erro', 'Não consegui remover. ' + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
-        painel.fechar()
+      aoOcupar: sim => { ocupado = sim },
+      aoConcluir: resposta => {
         log('marcas removidas:', resumoDoFeito(resposta.feito))
         essa.feito = true
         restante = total(resposta)
@@ -112,11 +93,5 @@
     return partes.length ? listaEmTexto(partes) : 'nada mudou'
   }
 
-  window.addEventListener('message', evento => {
-    if (evento.source !== window || !evento.data || !evento.data.extensaoIftoAgu) return
-    mostrar(evento.data)
-  })
-  const preparar = () => pedirAoEditor('preparar').catch(erro => log.erro('não consegui preparar:', erro && erro.message))
-  preparar()
-  caixaEditor.quandoRemontar(preparar)
+  caixaEditor.ouvirEditor('extensaoIftoAgu', mostrar, () => pedirAoEditor('preparar').catch(erro => log.erro('não consegui preparar:', erro && erro.message)))
 })()

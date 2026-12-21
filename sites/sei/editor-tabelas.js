@@ -10,6 +10,8 @@
   const TIPO = 'application/x-extensao-ifto-trecho'
   // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
   const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const ASSUNTO = 'tabelas'
+  const { noEditor } = raiz.ExtensaoIFTO.ajudas
   const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => Boolean(editor.editing && editor.plugins))
   const regras = () => raiz.ExtensaoIFTO.tabelasEditor
 
@@ -289,18 +291,13 @@
     }, { priority: 'lowest' })
   }
 
-  async function preparar (opcoes) {
-    try {
-      const editor = await acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, tabelas:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
+  function preparar (opcoes) {
+    return noEditor(ASSUNTO, acharEditor, async editor => {
       const feito = editor.__extensaoIftoTabelas || (editor.__extensaoIftoTabelas = {})
       if (opcoes.mover && !feito.mover && editor.plugins.has('ClipboardPipeline')) { prepararMover(editor); feito.mover = true }
       if (opcoes.margens && !feito.margens) { prepararMargens(editor); prepararEstilo(editor); feito.margens = true }
       return { ok: true, erro: '' }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, tabelas: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorTabelas: { preparar, margensAtuais, aplicarMargens } })

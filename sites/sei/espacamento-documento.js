@@ -85,7 +85,7 @@
     const lista = caixaEditor.criar('ul')
     const listar = lacunas => lista.replaceChildren(...lacunas.map(lacuna => caixaEditor.criar('li', { textContent: `"${curto(lacuna.depois)}"` })))
     listar(plano.lacunas)
-    const dica = caixaEditor.criar('p', { textContent: 'Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.' })
+    const dica = caixaEditor.criar('p', { textContent: caixaEditor.TEXTO_SALVAR })
     caixa.botao.before(lista, dica)
     caixaEditor.avisoDeDesfazer(caixa, {
       feito: '✓ Espaço entre seções ajustado.',

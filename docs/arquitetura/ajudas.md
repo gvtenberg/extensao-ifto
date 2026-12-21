@@ -23,6 +23,11 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Feature on in this unit | `sei.funcaoLigada(opcoes, nome, unidade)` | `comum/sei.js` |
 | Open a process in the SEI (quick search) | `sei.pesquisaRapida(numero)`, `sei.temPesquisaRapida()` | `comum/sei.js` |
 | Open unit, process open on the page, Controle de Processos, tree name (50 letters) | `sei.unidadeAberta`, `processoAbertoNaPagina`, `ehControleDeProcessos`, `nomeNaArvore` | `comum/sei.js` |
+| Editor page code (world MAIN): find the editor and report a failure; watch changes; editable part; first paragraph; text of a paragraph; remove a block from all parts | `ajudas.noEditor(assunto, pegar, fazer, ausente)`, `falhaNoEditor`, `vigiarEditor`, `esperarEditorSei`, `raizEditavel`, `primeiroParagrafo`, `textoDoModelo`, `tirarDeTodas` | `comum/ajudas.js` |
+| Text without invisible characters; class of a `<p>`; style block of the extension by its mark; a promise with a time limit | `ajudas.semInvisiveis`, `classeDe(atributos)`, `blocoDaMarca`, `tirarBlocoDaMarca`, `comPrazo(promessa, ms)` | `comum/ajudas.js` |
+| Background: load files in the editor tab, ask a module of the editor, save and read again, a part by name | `carregarNoEditor`, `acaoNoEditor`, `gravarELer`, `secaoPeloNome` | `fundo/editor.js` |
+| Editor page: listen to the part that runs in the editor and prepare it again when it remounts; "Confira e salve" texts; list review panel (digitados, AGU) | `caixaEditor.ouvirEditor(marca, aoReceber, preparar)`, `TEXTO_SALVAR`, `TEXTO_DESFAZER`; `painelRevisao.revisarNoEditor({...})` | `sites/sei/caixa-editor.js`, `sites/sei/painel-revisao.js` |
+| Same comments in two saved versions | `salvamentoAutomatico.mesmosComentarios(a, b)` | `comum/salvamento-automatico.js` |
 | Settings | `configuracoes.lerConfiguracoes`, `gravarConfiguracoes` | `comum/configuracoes.js` |
 | Window on the SEI page | `janela.abrir({ titulo, conteudo, botoes, aoCancelar })`, `janela.criar(tag, props, filhos)`, `mensagemRapida` | `sites/sei/sicaf-janela.js` |
 | Window on other sites | `quadro.criarQuadro(...)`; move and minimize: `janelaMovel.tornarMovel`, `botaoRecolher` | `comum/quadro.js`, `comum/janela-movel.js` |

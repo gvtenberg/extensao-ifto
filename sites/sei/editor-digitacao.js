@@ -95,20 +95,15 @@
     document.addEventListener('click', marcarNoClique, true)
   }
 
-  async function preparar () {
-    try {
-      const editor = await raiz.ExtensaoIFTO.editorNumeracao.acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, digitação:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
+  function preparar () {
+    return raiz.ExtensaoIFTO.ajudas.noEditor('digitação', raiz.ExtensaoIFTO.editorNumeracao.acharEditor, editor => {
       if (preparados.has(editor)) return { ok: true }
       preparados.add(editor)
       valorPorExtenso(editor)
       linhaEmBranco(editor)
       listaDeEstilos(editor)
       return { ok: true }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, digitação: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorDigitacao: { preparar } })

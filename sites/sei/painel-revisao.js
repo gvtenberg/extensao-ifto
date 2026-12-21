@@ -94,5 +94,44 @@
     return api
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { painelRevisao: { abrirPainel } })
+  // v0.57.2: o caminho igual dos avisos que listam o que vai mudar no texto (números digitados, marcas da AGU): lê a
+  // lista com pedir('listar'), abre o painel e, ao confirmar, pede pedir(verbo, ids). "assunto": "os números digitados"
+  // (para o console); "verbo": 'converter' ou 'remover' (a ação e a frase de erro); "aoOcupar(sim)" avisa quem espera
+  // o painel; "aoConcluir(resposta)" roda depois de o painel fechar. Nada é salvo.
+  async function revisarNoEditor ({ aviso, log, pedir, assunto, verbo, titulo, explicacao, itens, rotuloDoBotao, aoOcupar = () => {}, aoConcluir }) {
+    aviso.botao.disabled = true
+    let lido
+    try {
+      lido = await pedir('listar')
+    } catch (erro) {
+      lido = { ok: false, erro: erro.message }
+    } finally {
+      aviso.botao.disabled = false
+    }
+    if (!lido || !lido.ok) { log.erro(`não consegui listar ${assunto}:`, lido && lido.erro); aviso.mostrar('erro', 'Não consegui ler o texto. ' + ((lido && lido.erro) || '')); return null }
+    const painel = abrirPainel({
+      titulo,
+      explicacao: explicacao(lido),
+      itens: itens(lido),
+      rotuloDoBotao,
+      aoIr: id => pedir('ir', id),
+      aoConfirmar: async ids => {
+        aoOcupar(true)
+        let resposta
+        try {
+          resposta = await pedir(verbo, ids)
+        } catch (erro) {
+          resposta = { ok: false, erro: erro.message }
+        } finally {
+          aoOcupar(false)
+        }
+        if (!resposta || !resposta.ok) { log.erro(`não consegui ${verbo}:`, resposta && resposta.erro); painel.mostrar('erro', `Não consegui ${verbo}. ` + ((resposta && resposta.erro) || '') + ' Nada foi salvo.'); return }
+        painel.fechar()
+        aoConcluir(resposta)
+      }
+    })
+    return painel
+  }
+
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { painelRevisao: { abrirPainel, revisarNoEditor } })
 })(globalThis)

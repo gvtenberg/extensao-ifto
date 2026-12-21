@@ -8,7 +8,7 @@
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { configuracoes, caixaEditor, conferirDocumento: regras, janelaAssinar, dataDocumento } = globalThis.ExtensaoIFTO
+  const { configuracoes, caixaEditor, conferirDocumento: regras, janelaAssinar, dataDocumento, ajudas } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.conferirProcesso && !opcoes.conferirCabecalho && !opcoes.conferirRodape && !opcoes.conferirData && !opcoes.conferirCargo && !opcoes.conferirItalico) return
   const sigla = regras.siglaDaUnidade(await caixaEditor.unidadeAberta())
@@ -28,11 +28,10 @@
     evento.stopImmediatePropagation()
     if (conferindo) return
     conferindo = true
-    const limite = new Promise(resolve => setTimeout(() => resolve(null), 10000))
     // v0.26.9 (etapa 8): também a data errada (a mesma conferência da caixa da data, sites/sei/data-documento.js).
     const [agora, data] = await Promise.all([
-      Promise.race([verificar(), limite]),
-      opcoes.conferirData ? Promise.race([caixaEditor.pedirAoFundo('dataVerificar', { titulo: document.title }), limite]) : null
+      ajudas.comPrazo(verificar(), 10000),
+      opcoes.conferirData ? ajudas.comPrazo(caixaEditor.pedirAoFundo('dataVerificar', { titulo: document.title }), 10000) : null
     ])
     conferindo = false
     const problemas = []
@@ -234,8 +233,8 @@
     if (!tirado || !tirado.ok) { log('não consegui tirar as linhas em branco do cabeçalho:', tirado && tirado.erro); return }
     log('linhas em branco tiradas do cabeçalho:', tirado.tiradas)
     if (!tirado.tiradas) return
-    const frase = tirado.tiradas === 1 ? 'A extensão tirou 1 linha em branco do cabeçalho.' : `A extensão tirou ${tirado.tiradas} linhas em branco do cabeçalho.`
-    const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.', 'Desfazer')
+    const frase = caixaEditor.plural(tirado.tiradas, 'A extensão tirou 1 linha em branco do cabeçalho.', `A extensão tirou ${tirado.tiradas} linhas em branco do cabeçalho.`)
+    const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' ' + caixaEditor.TEXTO_SALVAR, 'Desfazer')
     caixaEditor.avisoDeDesfazer(caixa, {
       feito: '✓ Linhas em branco tiradas do cabeçalho.',
       desfeito: 'Linhas em branco de volta ao cabeçalho.',

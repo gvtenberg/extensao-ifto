@@ -13,6 +13,38 @@ function rodarNoEditor (remetente) {
   }
 }
 
+// v0.57.2: põe na página do editor (world MAIN) os arquivos pedidos. Antes deles vão, só se ainda não estiverem lá,
+// a numeração (de onde vem acharEditor) e, com { caixas: true }, as caixas escondidas.
+async function carregarNoEditor (alvo, arquivos, { caixas = false } = {}) {
+  const [ja] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => { const e = globalThis.ExtensaoIFTO || {}; return { numeracao: Boolean(e.editorNumeracao), caixas: Boolean(e.editorCaixas && e.editorCaixas.destacar) } } })
+  const tem = (ja && ja.result) || {}
+  const antes = []
+  if (!tem.numeracao) antes.push('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
+  if (caixas && !tem.caixas) antes.push('comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js')
+  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: [...antes, ...arquivos] })
+}
+
+// v0.57.2: um pedido da página a um módulo do editor (caixas, AGU). "preparar" carrega o código antes; "ir" chama
+// "irPara"; só vale o que está na lista "acoes". Nunca salva.
+async function acaoNoEditor (remetente, { modulo, acoes, arquivos, caixas }, acao, dado) {
+  if (!acoes.includes(acao)) return { ok: false, erro: 'Pedido desconhecido.' }
+  if (acao === 'preparar') await carregarNoEditor(abaQuePediu(remetente), arquivos, { caixas })
+  return rodarNoEditor(remetente)((nome, qual, valor) => {
+    const alvo = globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO[nome]
+    if (!alvo) return { ok: false, erro: 'A extensão ainda não estava pronta no editor. Feche o editor e abra de novo.' }
+    return alvo[qual === 'ir' ? 'irPara' : qual](valor)
+  }, [modulo, acao, dado === undefined ? null : dado])
+}
+
+// v0.57.2: a parte do documento com esse nome; e gravar as mudanças e ler o editor de novo (secoes = null se a leitura falhou).
+const secaoPeloNome = (secoes, nome) => secoes.find(outra => outra.nome === nome)
+async function gravarELer (rodar, mudancas, esperadas) {
+  const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, esperadas ? [mudancas, esperadas] : [mudancas])
+  if (!gravado.ok) return { gravado, secoes: null }
+  const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
+  return { gravado, secoes: depois.ok ? depois.secoes : null }
+}
+
 // v0.24.0 (spec tabelas-editor): põe as regras das margens e o código das tabelas dentro da página do editor
 // (world MAIN) e liga o que a pessoa deixou ligado nas configurações.
 async function tabelasNoEditor (remetente, recado) {
@@ -32,66 +64,33 @@ async function numeracaoNoEditor (remetente, corrigir) {
 // v0.37.0 (spec numeracao-caixas-ocultas): põe na página do editor (world MAIN) as regras e o código das caixas
 // escondidas e dos números digitados (reusa acharEditor da numeração). "preparar" procura e fica de olho nas
 // mudanças; "tirar", "listar", "ir" e "converter" só com o clique da pessoa. Nunca salva.
-async function caixasNoEditor (remetente, acao, dado) {
-  const alvo = abaQuePediu(remetente)
-  if (acao === 'preparar') {
-    const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
-    const arquivos = ['comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js']
-    if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
-    await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
-  }
-  const acoes = ['preparar', 'tirar', 'listar', 'ir', 'converter']
-  if (!acoes.includes(acao)) return { ok: false, erro: 'Pedido desconhecido.' }
-  return rodarNoEditor(remetente)((qual, valor) => {
-    const caixas = globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorCaixas
-    if (!caixas) return { ok: false, erro: 'A extensão ainda não estava pronta no editor. Feche o editor e abra de novo.' }
-    const mapa = { preparar: () => caixas.preparar(), tirar: () => caixas.tirar(), listar: () => caixas.listar(), ir: () => caixas.irPara(valor), converter: () => caixas.converter(valor) }
-    return mapa[qual]()
-  }, [acao, dado === undefined ? null : dado])
-}
+const caixasNoEditor = (remetente, acao, dado) => acaoNoEditor(remetente, {
+  modulo: 'editorCaixas',
+  acoes: ['preparar', 'tirar', 'listar', 'ir', 'converter'],
+  arquivos: ['comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js']
+}, acao, dado)
 
 // v0.37.0 (spec remover-formatacao-agu): põe na página do editor (world MAIN) as regras e o código das marcas
 // da AGU (reusa acharEditor da numeração e o destaque e as partes editáveis das caixas escondidas, sem carregar de
 // novo o que já está lá). "preparar" procura e fica de olho nas mudanças; "listar", "ir" e "remover" só com o
 // clique da pessoa. Nunca salva.
-async function aguNoEditor (remetente, acao, dado) {
-  const alvo = abaQuePediu(remetente)
-  if (acao === 'preparar') {
-    const [ja] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => { const e = globalThis.ExtensaoIFTO || {}; return { numeracao: Boolean(e.editorNumeracao), caixas: Boolean(e.editorCaixas && e.editorCaixas.destacar) } } })
-    const tem = (ja && ja.result) || {}
-    const arquivos = ['comum/ajudas.js', 'comum/formatacao-agu.js', 'sites/sei/editor-agu.js']
-    if (!tem.caixas) arquivos.unshift('comum/numeracao-digitada.js', 'sites/sei/editor-caixas.js')
-    if (!tem.numeracao) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
-    await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
-  }
-  const acoes = ['preparar', 'listar', 'ir', 'remover']
-  if (!acoes.includes(acao)) return { ok: false, erro: 'Pedido desconhecido.' }
-  return rodarNoEditor(remetente)((qual, valor) => {
-    const agu = globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorAgu
-    if (!agu) return { ok: false, erro: 'A extensão ainda não estava pronta no editor. Feche o editor e abra de novo.' }
-    const mapa = { preparar: () => agu.preparar(), listar: () => agu.listar(), ir: () => agu.irPara(valor), remover: () => agu.remover(valor) }
-    return mapa[qual]()
-  }, [acao, dado === undefined ? null : dado])
-}
+const aguNoEditor = (remetente, acao, dado) => acaoNoEditor(remetente, {
+  modulo: 'editorAgu',
+  acoes: ['preparar', 'listar', 'ir', 'remover'],
+  arquivos: ['comum/formatacao-agu.js', 'sites/sei/editor-agu.js'],
+  caixas: true
+}, acao, dado)
 
 // v0.38.0 (#355): ajustes de digitação no editor (valor por extenso, linha em branco, lista de estilos).
 async function digitacaoNoEditor (remetente) {
-  const alvo = abaQuePediu(remetente)
-  const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
-  const arquivos = ['sites/sei/editor-digitacao.js']
-  if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
+  await carregarNoEditor(abaQuePediu(remetente), ['sites/sei/editor-digitacao.js'])
   return rodarNoEditor(remetente)(() => globalThis.ExtensaoIFTO.editorDigitacao.preparar(), [])
 }
 
 // v0.29.0 (spec todos-os-estilos): põe na página do editor (world MAIN) as regras e o código dos estilos extras
 // (reusa acharEditor da numeração) e junta os estilos que faltam ao tipo de documento.
 async function estilosNoEditor (remetente, aprendidos) {
-  const alvo = abaQuePediu(remetente)
-  const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
-  const arquivos = ['comum/ajudas.js', 'comum/todos-os-estilos.js', 'sites/sei/editor-estilos.js']
-  if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
+  await carregarNoEditor(abaQuePediu(remetente), ['comum/todos-os-estilos.js', 'sites/sei/editor-estilos.js'])
   return rodarNoEditor(remetente)(lista => globalThis.ExtensaoIFTO.editorEstilos.preparar(lista), [aprendidos || {}])
 }
 
@@ -110,13 +109,7 @@ async function salvamentoNoEditor (remetente, acao, dado) {
 // v0.26.11 (spec conferir-documento, etapa 7): põe na página do editor (world MAIN) o código que mede as partes
 // do documento e põe ou tira o bloco de estilo do espaçamento (reusa acharEditor e porBloco da numeração).
 async function espacamentoNoEditor (remetente, acao, bloco = '', substituir = false) {
-  const alvo = abaQuePediu(remetente)
-  if (acao === 'medir') {
-    const [temNumeracao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: () => Boolean(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.editorNumeracao) })
-    const arquivos = ['comum/espacamento-documento.js', 'sites/sei/editor-espacamento.js']
-    if (!(temNumeracao && temNumeracao.result)) arquivos.unshift('comum/ajudas.js', 'sites/sei/editor-numeracao.js')
-    await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: arquivos })
-  }
+  if (acao === 'medir') await carregarNoEditor(abaQuePediu(remetente), ['comum/espacamento-documento.js', 'sites/sei/editor-espacamento.js'])
   return rodarNoEditor(remetente)((qual, texto, trocar) => globalThis.ExtensaoIFTO.editorEspacamento[qual](texto, trocar), [acao, bloco, Boolean(substituir)])
 }
 
@@ -137,12 +130,10 @@ async function minutaNoEditor (remetente, remover) {
     removidas += limpo.removidas
   }
   if (!removidas) return { ok: false, erro: 'A marca está numa parte do documento que não é possível editar.', marcas }
-  const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [mudancas])
+  const { gravado, secoes: depois } = await gravarELer(rodar, mudancas)
   if (!gravado.ok) return { ok: false, erro: gravado.erro, marcas }
-  const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
-  const secoes = depois.ok ? depois.secoes : []
-  const trechos = secoes.flatMap(secao => regrasMinuta.minutaNoTexto(secao.html)).slice(0, 3)
-  return { ok: true, marcas, removidas, restou: depois.ok ? contar(secoes) : 0, trechos }
+  const trechos = (depois || []).flatMap(secao => regrasMinuta.minutaNoTexto(secao.html)).slice(0, 3)
+  return { ok: true, marcas, removidas, restou: depois ? contar(depois) : 0, trechos }
 }
 
 // v0.26.2 (spec conferir-documento): confere o texto do editor; com "qual" corrige só aquela parte e confere
@@ -186,20 +177,20 @@ async function conferirNoEditor (remetente, recado) {
   let secao = null
   let novo = null
   if (qual === 'processo') {
-    secao = lido.secoes.find(outra => outra.nome === antes.processo.secao)
+    secao = secaoPeloNome(lido.secoes, antes.processo.secao)
     novo = secao && !antes.processo.link && regras.corrigirProcesso(secao.html, antes.processo.processo)
   } else if (qual === 'cabecalho') {
     secao = regras.secaoCom(lido.secoes, regras.ehDoCabecalho)
     novo = secao && regras.corrigirCabecalho(secao.html, antes.cabecalho.esperado)
   } else if (qual === 'capa') {
-    secao = lido.secoes.find(outra => outra.nome === antes.capa.secao)
+    secao = secaoPeloNome(lido.secoes, antes.capa.secao)
     novo = secao && dadosProcesso.corrigirCapa(secao.html, antes.capa.dados, antes.capa)
   } else if (qual === 'rodape') {
     secao = regras.secaoCom(lido.secoes, regras.ehDoRodape)
     novo = secao && regras.corrigirRodape(secao.html, unidade)
   }
   if (qual === 'cargo') {
-    secao = lido.secoes.find(outra => outra.nome === antes.cargo.secao)
+    secao = secaoPeloNome(lido.secoes, antes.cargo.secao)
     novo = secao && regras.corrigirCargo(secao.html, antes.cargo)
   }
   // O itálico pode estar em várias partes do documento.
@@ -207,10 +198,9 @@ async function conferirNoEditor (remetente, recado) {
   if (qual === 'italico') mudancas = regras.corrigirItalico(lido.secoes)
   else if (secao && secao.editavel && novo) mudancas = { [secao.nome]: novo }
   if (!Object.keys(mudancas).length) return { ok: false, erro: 'Essa parte do documento não é possível mudar no editor.' }
-  const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [mudancas])
+  const { gravado, secoes: depois } = await gravarELer(rodar, mudancas)
   if (!gravado.ok) return { ok: false, erro: gravado.erro }
-  const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
-  const conferido = depois.ok ? conferir(depois.secoes) : null
+  const conferido = depois ? conferir(depois) : null
   const ficou = conferido && conferido[qual] && (conferido[qual].certo || (qual === 'italico' && conferido.italico.quantos === conferido.italico.travados))
   if (!ficou) return { ok: false, erro: 'O editor não ficou com o texto novo.' }
   return { ok: true, ...conferido }
@@ -230,11 +220,10 @@ async function vaziasDoCabecalhoNoEditor (remetente) {
     if (!secao || !secao.editavel) return { ok: true, tiradas: 0 }
     const { html, tiradas } = regras.tirarLinhasVaziasDoCabecalho(secao.html)
     if (!tiradas) return { ok: true, tiradas: 0 }
-    const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: html }, { [secao.nome]: secao.html }])
+    const { gravado, secoes: depois } = await gravarELer(rodar, { [secao.nome]: html }, { [secao.nome]: secao.html })
     if (gravado.mudou) { logFundo('cabeçalho mudou enquanto as linhas em branco eram tiradas; tentativa', tentativa); continue }
     if (!gravado.ok) return { ok: false, erro: gravado.erro }
-    const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
-    const agora = depois.ok && depois.secoes.find(outra => outra.nome === secao.nome)
+    const agora = depois && secaoPeloNome(depois, secao.nome)
     return { ok: true, tiradas, secao: secao.nome, antes: secao.html, depois: agora ? agora.html : html }
   }
   return { ok: false, erro: 'O texto do editor mudou várias vezes enquanto a extensão trabalhava.' }
@@ -250,13 +239,12 @@ async function desfazerVaziasDoCabecalho (remetente, recado) {
     // v0.43.2 (T411): o espaçamento automático põe o seu bloco <style> no cabeçalho logo depois da remoção. Se só
     // isso mudou, as linhas voltam e o bloco atual fica no mesmo lugar (o bloco antigo de "antes" sai).
     const lido = await rodar(globalThis.ExtensaoIFTO.editorLer)
-    const atual = lido.ok && lido.secoes.find(outra => outra.nome === recado.secao)
+    const atual = lido.ok && secaoPeloNome(lido.secoes, recado.secao)
     if (atual && semBlocoEDataC(atual.html) === semBlocoEDataC(recado.depois)) {
       const semBloco = tirarEspacamento(recado.antes)
-      const onde = atual.html.length - tirarEspacamento(atual.html).length ? atual.html.search(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?extensao-ifto: espacamento/i) : -1
-      const bloco = onde < 0 ? '' : atual.html.slice(onde, onde + atual.html.length - tirarEspacamento(atual.html).length)
-      const antesDoBloco = onde < 0 ? '' : atual.html.slice(0, onde)
-      const novo = !bloco ? semBloco : semBloco.startsWith(antesDoBloco) ? antesDoBloco + bloco + semBloco.slice(antesDoBloco.length) : bloco + semBloco
+      const achado = globalThis.ExtensaoIFTO.ajudas.blocoDaMarca(atual.html, globalThis.ExtensaoIFTO.espacamentoDocumento.MARCA)
+      const antesDoBloco = achado ? atual.html.slice(0, achado.onde) : ''
+      const novo = !achado ? semBloco : semBloco.startsWith(antesDoBloco) ? antesDoBloco + achado.bloco + semBloco.slice(antesDoBloco.length) : achado.bloco + semBloco
       logFundo('desfazer as linhas do cabeçalho: só o espaçamento automático mudou o cabeçalho; desfaço mantendo o espaçamento.')
       gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [recado.secao]: novo }, { [recado.secao]: atual.html }])
     }
@@ -294,13 +282,12 @@ async function dataNoEditor (remetente, trocar, titulo) {
   if (!lido.ok) return { ok: false, erro: lido.erro }
   const conferido = conferir(lido.secoes)
   if (!trocar || !conferido || conferido.certo) return { ok: true, conferido }
-  const secao = lido.secoes.find(outra => outra.nome === conferido.secao)
+  const secao = secaoPeloNome(lido.secoes, conferido.secao)
   const novo = secao && regras.corrigirData(secao.html, conferido)
   if (!novo) return { ok: false, erro: 'Não encontrei a data no texto do editor.' }
-  const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: novo }])
+  const { gravado, secoes: depois } = await gravarELer(rodar, { [secao.nome]: novo })
   if (!gravado.ok) return { ok: false, erro: gravado.erro }
-  const depois = await rodar(globalThis.ExtensaoIFTO.editorLer)
-  const agora = depois.ok ? conferir(depois.secoes) : null
-  if (!depois.ok || (agora && !agora.certo && agora.texto === conferido.texto)) return { ok: false, erro: 'O editor não ficou com a data nova.' }
+  const agora = depois ? conferir(depois) : null
+  if (!depois || (agora && !agora.certo && agora.texto === conferido.texto)) return { ok: false, erro: 'O editor não ficou com a data nova.' }
   return { ok: true, conferido: agora, nova: conferido.nova }
 }

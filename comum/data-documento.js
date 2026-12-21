@@ -37,7 +37,8 @@
   // Datas citadas no corpo (leis, portarias) nunca entram.
   // v0.43.3 (spec juntar-texto-do-html): blocos de estilo escondidos (espaçamento, numeração, MINUTA) não são
   // texto; tudo em comum/ajudas.js (antes, uma cópia dos códigos aqui).
-  const textoDoParagrafo = html => (typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas).textoDoHtml(html)
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const textoDoParagrafo = html => ajudas.textoDoHtml(html)
 
   const DATA_NO_TEXTO = '(\\d{1,2})\\s*(º|°|o)?\\s+de\\s+(' + MESES.join('|') + ')\\s+de\\s+(\\d{4})'
   const LINHA_DA_CIDADE = new RegExp("^[A-Za-zÀ-ÿ'’ .-]{2,40},\\s*" + DATA_NO_TEXTO + '\\s*(\\.?)$', 'i')
@@ -45,7 +46,7 @@
   const PARAGRAFOS_DO_TITULO = 15
 
   // v0.26.11 (etapa 7, D21): o texto (já sem tags) é a linha "Cidade, D de mês de AAAA."?
-  const ehLinhaDaData = texto => LINHA_DA_CIDADE.test(String(texto || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim())
+  const ehLinhaDaData = texto => LINHA_DA_CIDADE.test(ajudas.semInvisiveis(texto).replace(/\s+/g, ' ').trim())
 
   // Todas as datas do documento: [{ secao, editavel, tipo ('cidade' | 'titulo'), texto, dia, mes, ano,
   // diaEscrito, ordinal, mesEscrito, ponto }].

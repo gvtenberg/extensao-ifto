@@ -46,11 +46,5 @@
   }
 
   // Avisos da parte que roda dentro do editor (procura de novo quando o texto muda).
-  window.addEventListener('message', evento => {
-    if (evento.source !== window || !evento.data || !evento.data.extensaoIftoNumeracao) return
-    mostrar(Number(evento.data.quebrados) || 0)
-  })
-  const preparar = () => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'numeracaoPreparar' }) // v0.44.0: comum/recado-fundo.js
-  preparar()
-  caixaEditor.quandoRemontar(preparar)
+  caixaEditor.ouvirEditor('extensaoIftoNumeracao', dados => mostrar(Number(dados.quebrados) || 0), () => caixaEditor.pedirAoFundo('numeracaoPreparar'))
 })()

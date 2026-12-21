@@ -131,10 +131,16 @@
     let paragrafos = 0
     const nomes = new Set([...Object.keys(esperado.secoes || {}), ...Object.keys(lido.secoes || {})])
     for (const nome of nomes) paragrafos += regras.diferencas((esperado.secoes || {})[nome], (lido.secoes || {})[nome]).length
-    const comentarios = JSON.stringify(regras.comentariosNormais(esperado.comentarios)) !== JSON.stringify(regras.comentariosNormais(lido.comentarios))
+    const comentarios = !regras.mesmosComentarios(esperado.comentarios, lido.comentarios)
     return { paragrafos, comentarios }
   }
 
+  // v0.57.2: o aviso de passagem da cópia manual, com o botão "Fechar".
+  function caixaDaCopia () {
+    const caixa = caixaEditor.criarCaixa('copia-manual', '', 'Fechar', { passageiro: true })
+    caixa.botao.addEventListener('click', () => caixa.remover())
+    return caixa
+  }
   const lerEditor = () => pedirAoFundo('salvamentoLer', { desde: false })
 
   // Troca o texto do editor por "conteudo" e lê o que ficou. Devolve { ok: false, erro, mensagem, perdido } ou
@@ -262,7 +268,7 @@
     const lista = quadro.corpo
     lista.append(criar('p', { className: 'legenda', textContent: 'Carregando…' }))
 
-    pedirAoFundo('salvamentoLer', { desde: false }).then(atual => {
+    lerEditor().then(atual => {
       lista.replaceChildren()
       if (!atual.ok) { lista.append(criar('p', { className: 'nota', textContent: 'Não consegui ler o editor: ' + atual.erro })); return }
       lista.append(criar('p', { className: 'legenda', textContent: 'Verde: está na versão salva e não no SEI. Vermelho riscado: está no SEI e sai se você restaurar a versão salva. Números = posição do parágrafo.' }))
@@ -284,7 +290,7 @@
         }
       })
       if (total > 300) lista.append(criar('p', { className: 'nota', textContent: 'Mostrando as 300 primeiras diferenças de ' + total + '.' }))
-      const comentariosIguais = JSON.stringify(regras.comentariosNormais(atual.comentarios)) === JSON.stringify(regras.comentariosNormais(copia.comentarios))
+      const comentariosIguais = regras.mesmosComentarios(atual.comentarios, copia.comentarios)
       if (!comentariosIguais) lista.append(criar('p', { className: 'nota', textContent: 'Comentários diferentes: ' + (atual.comentarios || []).length + ' no SEI e ' + (copia.comentarios || []).length + ' na versão salva.' }))
       if (!total && comentariosIguais) lista.append(criar('p', { textContent: 'Não há diferenças: o documento no SEI está igual à versão salva.' }))
     })
@@ -341,7 +347,7 @@
     descartar.addEventListener('click', async () => {
       if (!window.confirm('A versão salva neste computador será apagada e não poderá ser recuperada. Apagar?')) return
       await apagar(id)
-      const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+      const lido = await lerEditor()
       if (lido.ok) base = lido
       pendente = false
       avisoDaVersao.mostrar('ok', 'A versão salva foi apagada. O salvamento automático voltou a funcionar.')
@@ -371,13 +377,13 @@
       protegida = false
       if (pendente) return // a cópia anterior continua lá: a pessoa ainda não escolheu
       await apagar(id)
-      const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+      const lido = await lerEditor()
       if (lido.ok) base = lido
       indicar('Salvo no SEI ' + regras.quandoFoiGuardada(Date.now()) + '. A versão deste computador foi apagada.', '', null, 'Salvo no SEI ' + regras.quandoFoiGuardada(Date.now()))
     })
     // O editor e as outras ajudas da extensão terminam de abrir antes da primeira leitura.
     await esperar(5000)
-    const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+    const lido = await lerEditor()
     if (!lido.ok) return indicarErro(lido)
     base = lido
     const copia = await lerCopia()
@@ -407,10 +413,9 @@
     barra.append(copiar, colar)
     copiar.addEventListener('click', async () => {
       copiar.disabled = true
-      const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+      const lido = await lerEditor()
       copiar.disabled = false
-      const caixa = caixaEditor.criarCaixa('copia-manual', '', 'Fechar', { passageiro: true })
-      caixa.botao.addEventListener('click', () => caixa.remover())
+      const caixa = caixaDaCopia()
       if (!lido.ok) return caixa.mostrar('erro', 'Não consegui copiar: ' + lido.erro, caixa.botao)
       try {
         await armazem.set({ copiaManual: { id, titulo, salvaEm: Date.now(), secoes: lido.secoes, comentarios: lido.comentarios } })
@@ -421,11 +426,10 @@
     })
     colar.addEventListener('click', async () => {
       const { copiaManual } = await armazem.get('copiaManual')
-      const caixa = caixaEditor.criarCaixa('copia-manual', '', 'Fechar', { passageiro: true })
-      caixa.botao.addEventListener('click', () => caixa.remover())
+      const caixa = caixaDaCopia()
       if (!copiaManual) return caixa.mostrar('aviso', 'Não há conteúdo copiado. Clique antes em "Copiar conteúdo" na outra janela deste documento.', caixa.botao)
       if (copiaManual.id !== id) return caixa.mostrar('aviso', 'O conteúdo copiado é de outro documento (' + copiaManual.titulo + '). Só é possível colar no mesmo documento.', caixa.botao)
-      const atual = await pedirAoFundo('salvamentoLer', { desde: false })
+      const atual = await lerEditor()
       if (atual.ok && regras.mesmoConteudo(copiaManual, atual)) return caixa.mostrar('ok', 'Esta janela já tem o mesmo conteúdo copiado.', caixa.botao)
       if (!window.confirm('Trocar o texto desta janela pelo conteúdo copiado ' + regras.quandoFoiGuardada(copiaManual.salvaEm) + '? Depois você confere e clica em Salvar (há o botão Desfazer).')) return caixa.remover()
       await trocarTexto(caixa, copiaManual, {

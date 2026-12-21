@@ -103,8 +103,10 @@
     janela = estado
     fechar.addEventListener('click', fecharAvisos)
     reabrir.addEventListener('click', mostrarFechados)
-    arrastar(topo, caixa, () => { estado.movida = true })
-    const arrastou = arrastar(icone, icone, () => { estado.movida = true })
+    const { tornarMovel } = globalThis.ExtensaoIFTO.janelaMovel
+    const aoMover = () => { estado.movida = true }
+    tornarMovel(caixa, alvo => topo.contains(alvo), { limiar: 5, aoMover })
+    const arrastou = tornarMovel(icone, alvo => !alvo.closest('.fechar'), { limiar: 5, comBotoes: true, aoMover })
     // Depois de arrastar, o navegador também manda um clique: esse não abre a janela.
     icone.addEventListener('click', evento => { if (!arrastou() && !evento.target.closest('.fechar')) mostrarFechados() })
     dispensar.addEventListener('click', () => { estado.dispensada = true; atualizarJanela() })
@@ -155,38 +157,6 @@
   function mostrarFechados () {
     for (const item of janela.lista.children) item.hidden = false
     atualizarJanela()
-  }
-
-  // Arrastar com o mouse ou o dedo, sem deixar sair da tela. Devolve uma função: o último gesto arrastou?
-  function arrastar (alca, alvo, aoMover) {
-    let moveu = false
-    alca.addEventListener('pointerdown', evento => {
-      if (evento.button !== 0 || (alca !== alvo && evento.target.closest('button')) || evento.target.closest('.fechar')) return
-      moveu = false
-      const inicio = alvo.getBoundingClientRect()
-      const dx = evento.clientX - inicio.left
-      const dy = evento.clientY - inicio.top
-      alca.setPointerCapture(evento.pointerId)
-      const mover = e => {
-        // Um tremor do mouse no clique não conta como arrastar.
-        if (!moveu && Math.hypot(e.clientX - evento.clientX, e.clientY - evento.clientY) < 5) return
-        moveu = true
-        posicionar(alvo, e.clientX - dx, e.clientY - dy)
-        aoMover()
-      }
-      const soltar = () => {
-        alca.removeEventListener('pointermove', mover)
-        alca.removeEventListener('pointerup', soltar)
-        alca.removeEventListener('pointercancel', soltar)
-      }
-      alca.addEventListener('pointermove', mover)
-      alca.addEventListener('pointerup', soltar)
-      alca.addEventListener('pointercancel', soltar)
-      evento.preventDefault()
-    })
-    // Aberto pelo teclado depois de ter sido arrastado: o clique vale.
-    alca.addEventListener('keydown', () => { moveu = false })
-    return () => moveu
   }
 
   // Um aviso dentro da janela única, com o texto e o botão principal. Devolve { corpo, botao, mostrar(classe, texto, ...extras), resolver(), trocarExplicacao(texto) }.
@@ -301,7 +271,7 @@
   function corrigirComDesfazer (caixa, { feito, desfeito, corrigir }) {
     let mudancas = []
     let vezes = 0
-    caixa.botao.before(criar('p', { textContent: 'Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.' }))
+    caixa.botao.before(criar('p', { textContent: TEXTO_SALVAR }))
     const fotografar = async () => {
       const lido = await pedirAoFundo('editorSecoesLer')
       return lido && lido.ok ? lido.secoes : null
@@ -376,6 +346,9 @@
     demorou: 'O editor do SEI demorou demais para responder. Feche e abra o editor de novo.',
     semExtensao: 'a extensão foi atualizada ou reiniciada com o editor aberto. Feche esta janela do editor e abra de novo.'
   }
+  // v0.57.2: os avisos "Confira e salve" (antes escritos em cada aviso).
+  const TEXTO_SALVAR = 'Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.'
+  const TEXTO_DESFAZER = 'Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
   // v0.57.2: resposta do fundo que falhou (ou não veio) → { ok: false, erro } com o motivo ou ''. Antes, escrita em cada aviso.
   const falha = resposta => ({ ok: false, erro: (resposta && resposta.erro) || '' })
   const pedirAoFundo = (tipo, extras = {}) => raiz.ExtensaoIFTO.recadoFundo.pedir({ ...extras, tipo }, TEXTOS_DO_EDITOR)
@@ -389,8 +362,20 @@
   const quandoRemontar = preparar => aoRemontar.push(preparar)
   const editorRemontado = () => Promise.all(aoRemontar.map(preparar => Promise.resolve().then(preparar).catch(() => {})))
 
+  // v0.57.2: a página escuta o que a parte que roda no editor avisa (postMessage com a "marca") e pede para ela preparar-se
+  // agora e cada vez que o editor é montado de novo. "preparar()" devolve uma promessa; erro dela é ignorado.
+  function ouvirEditor (marca, aoReceber, preparar) {
+    window.addEventListener('message', evento => {
+      if (evento.source !== window || !evento.data || !evento.data[marca]) return
+      aoReceber(evento.data)
+    })
+    const pronto = () => Promise.resolve().then(preparar).catch(() => {})
+    pronto()
+    quandoRemontar(pronto)
+  }
+
   // v0.43.2 (refactor): "1 trecho" ou "2 trechos", usado pela numeração das caixas e pela formatação da AGU.
   const plural = (n, um, varios) => n === 1 ? um : varios
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { falha, plural, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { caixaEditor: { falha, plural, TEXTO_SALVAR, TEXTO_DESFAZER, ouvirEditor, criarCaixa, avisoDeDesfazer, corrigirComDesfazer, fecharAvisos, tirarAviso, quandoConferirDeNovo, pedirAoFundo, criar, unidadeAberta, quandoRemontar, editorRemontado } })
 })(globalThis)

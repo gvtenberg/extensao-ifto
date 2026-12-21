@@ -20,6 +20,12 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.57.2 (spec limpeza-codigo-repetido, etapa 4): passos do editor do SEI que estavam copiados em 5 a 30 funções.
+  { padrao: /console\.warn\(`Extensão IFTO: editor, \$\{/, onde: ['comum/ajudas.js'], use: 'ajudas.noEditor / falhaNoEditor / vigiarEditor (comum/ajudas.js)' },
+  { padrao: /getAttribute\('contenteditable'\) === 'true'/, onde: ['comum/ajudas.js'], use: 'ajudas.raizEditavel (comum/ajudas.js)' },
+  { padrao: /setPointerCapture/, onde: ['comum/janela-movel.js'], use: 'janelaMovel.tornarMovel (comum/janela-movel.js), com as opções limiar, comBotoes e aoMover' },
+  { padrao: /comentariosNormais\(/, onde: ['comum/salvamento-automatico.js'], use: 'salvamentoAutomatico.mesmosComentarios (comum/salvamento-automatico.js)' },
+  { padrao: /Sem Salvar, nada muda no documento|Para desfazer, use Ctrl\+Z ou feche o editor sem salvar\.'/, onde: ['sites/sei/caixa-editor.js', 'sites/sei/folha-editor.js'], use: 'caixaEditor.TEXTO_SALVAR ou TEXTO_DESFAZER (sites/sei/caixa-editor.js)' },
   // v0.56.4: o par "Desfazer" cinza / "Refazer" verde dos avisos do editor é um só.
   { padrao: /editorDesfazerSecoes/, onde: ['sites/sei/caixa-editor.js', 'fundo/fundo.js'], use: 'caixaEditor.corrigirComDesfazer (sites/sei/caixa-editor.js)' },
   { padrao: /Refazendo…/, onde: ['sites/sei/caixa-editor.js'], use: 'caixaEditor.avisoDeDesfazer (sites/sei/caixa-editor.js)' },

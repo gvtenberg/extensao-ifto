@@ -5,24 +5,15 @@
 // Precisa ser uma função inteira: de fora, só comum/ajudas.js, que o fundo põe antes (o navegador a copia para a página).
 // Devolve { ok, editor, secoes, corpo, erro, salvou } (salvou: 'sim' | 'incerto').
 async function extensaoIftoPreencherESalvar (html) {
-  const { esperar } = globalThis.ExtensaoIFTO.ajudas // o fundo põe comum/ajudas.js na página antes desta função
+  const { esperar, esperarEditorSei, raizEditavel } = globalThis.ExtensaoIFTO.ajudas // o fundo põe comum/ajudas.js na página antes desta função
   const resultado = { ok: false, editor: '', secoes: [], corpo: '', erro: '', salvou: '' }
   const ROTULO_CORPO = /corpo/i
   console.log('Extensão IFTO: editor, Compras: preenchendo o corpo do documento (o resultado vai ao SEI).')
 
   // 1. Espera o editor ficar pronto (até 30 s).
-  let ck5 = null
-  let ck4 = null
-  const limite = Date.now() + 30000
-  while (Date.now() < limite) {
-    const infra = window.infraEditor
-    if (infra && infra.editor && infra.editor.model && infra.editor.editing) { ck5 = infra.editor; break }
-    if (window.CKEDITOR && window.CKEDITOR.instances) {
-      const lista = Object.values(window.CKEDITOR.instances)
-      if (lista.length && lista.every(instancia => instancia.status === 'ready')) { ck4 = lista; break }
-    }
-    await esperar(300)
-  }
+  const achado = await esperarEditorSei()
+  const ck5 = achado && achado.ck5
+  const ck4 = achado && achado.ck4
   if (!ck5 && !ck4) { resultado.erro = 'O editor do SEI não abriu a tempo.'; return resultado }
 
   // 2. Seções: nome, se dá para editar e um rótulo (para achar o "Corpo do Texto").
@@ -37,9 +28,7 @@ async function extensaoIftoPreencherESalvar (html) {
     const nomes = typeof ck5.model.document.getRootNames === 'function' ? ck5.model.document.getRootNames() : ['main']
     secoes = nomes.map(nome => {
       const elemento = ck5.editing.view.getDomRoot(nome)
-      const desligada = typeof ck5.isRootDisabled === 'function' ? ck5.isRootDisabled(nome) : false
-      const editavel = Boolean(elemento) && elemento.getAttribute('contenteditable') === 'true' && !desligada && !ck5.isReadOnly
-      return { nome, editavel, rotulo: nome + ' ' + rotuloDe(elemento), tamanho: (ck5.getData({ rootName: nome }) || '').length }
+      return { nome, editavel: raizEditavel(ck5, nome), rotulo: nome + ' ' + rotuloDe(elemento), tamanho: (ck5.getData({ rootName: nome }) || '').length }
     })
   } else {
     resultado.editor = 'CKEditor 4' + (window.CKEDITOR.version ? ' ' + window.CKEDITOR.version : '')

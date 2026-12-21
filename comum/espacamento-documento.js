@@ -30,9 +30,7 @@
   const temEspacamento = html => ajudas.temMarca(html, MARCA)
 
   // Tira o bloco ("Desfazer"); o resto do texto fica igual.
-  function tirarEspacamento (html) {
-    return String(html || '').replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?extensao-ifto: espacamento[\s\S]*?<\/style>/gi, '')
-  }
+  const tirarEspacamento = html => ajudas.tirarBlocoDaMarca(html, MARCA)
 
   // Nome de classe ou de seção no CSS, só com letras sem acento (o "ç" vira "\0000e7"): o bloco não depende
   // da codificação da página nem leva aspas ou ">" (que o editor poderia trocar por "&gt;").
@@ -232,16 +230,18 @@
     return { lacunas, css, bloco: '<style>' + css + '</style>' }
   }
 
+  // v0.57.2: o CSS que está no bloco do texto (vazio se não há).
+  const cssDoBloco = texto => (String(texto || '').match(/extensao-ifto: espacamento \*\/([\s\S]*?)(?:<\/style>|$)/) || [])[1] || ''
   // v0.33.0: regras do documento salvo de um bloco (sem as do editor), para ver se o bloco que o documento já tem
   // é o mesmo que a extensão poria agora.
   function seletoresDoBloco (texto) {
-    const css = (String(texto || '').match(/extensao-ifto: espacamento \*\/([\s\S]*?)(?:<\/style>|$)/) || [])[1] || ''
+    const css = cssDoBloco(texto)
     return [...css.matchAll(/([^{}]+)\{margin-top/g)].map(([, seletor]) => seletor.trim()).filter(seletor => !seletor.startsWith('.ck-editor')).sort()
   }
   // v0.34.2: também o tamanho do espaço (antes, um espaço menor ficava para sempre); diferença de até 0,1 é só
   // arredondamento da medida.
   function margensDoBloco (texto) {
-    const css = (String(texto || '').match(/extensao-ifto: espacamento \*\/([\s\S]*?)(?:<\/style>|$)/) || [])[1] || ''
+    const css = cssDoBloco(texto)
     return new Map([...css.matchAll(/([^{}]+)\{margin-top:\s*(-?[\d.]+)em/g)].map(([, seletor, margem]) => [seletor.trim(), Number(margem)]))
   }
   function mesmoEspacamento (textoAtual, plano) {

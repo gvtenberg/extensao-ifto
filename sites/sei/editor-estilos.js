@@ -5,6 +5,8 @@
 (function (raiz) {
   const regras = () => raiz.ExtensaoIFTO.todosOsEstilos
   const ajuda = () => raiz.ExtensaoIFTO.editorNumeracao
+  const ASSUNTO = 'todos os estilos'
+  const { noEditor, falhaNoEditor } = raiz.ExtensaoIFTO.ajudas
   const ID_CSS = 'extensao-ifto-estilos-extras'
   let estado = null
 
@@ -24,7 +26,7 @@
   // ficaram sem estilo. v0.29.3 (T181): o editor do SEI joga fora as classes que não conhece ao abrir, então a
   // extensão lê o texto original que o SEI entregou ao editor (configuração "initialData") e devolve o estilo
   // a cada parágrafo de mesmo texto, na ordem. Sem o original, tenta pelo texto atual (versão antiga).
-  const textoDoParagrafoDoEditor = paragrafo => globalThis.ExtensaoIFTO.ajudas.textoDoHtml([...paragrafo.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : ' ').join(''), { colar: true })
+  const textoDoParagrafoDoEditor = paragrafo => globalThis.ExtensaoIFTO.ajudas.textoDoHtml(globalThis.ExtensaoIFTO.ajudas.textoDoModelo(paragrafo, ' '), { colar: true })
   function lerDeNovo (editor, extras, raizes) {
     const nomes = extras.map(extra => extra.nome)
     let original = null
@@ -129,23 +131,12 @@
       }
     })
     // Se o editor guarda o bloco de outro jeito, troca o texto daquela parte.
-    const mudancas = {}
-    for (const nome of comBloco) {
-      const html = editor.getData({ rootName: nome })
-      if (r.temBloco(html)) mudancas[nome] = r.tirarBloco(html)
-    }
-    if (Object.keys(mudancas).length) editor.data.set(mudancas, { batchType: { isUndoable: true } })
+    globalThis.ExtensaoIFTO.ajudas.tirarDeTodas(editor, comBloco, r.temBloco, r.tirarBloco)
   }
   function lugarDoBloco (editor, raizes) {
     const principal = document.querySelector('.infra-editor__secao-principal')
     const ordem = principal && raizes.includes(principal.id) ? [principal.id, ...raizes] : raizes
-    for (const nome of ordem) {
-      if (typeof editor.isRootDisabled === 'function' && editor.isRootDisabled(nome)) continue
-      for (const { item } of editor.model.createRangeIn(editor.model.document.getRoot(nome))) {
-        if (item.is('element', 'paragraph')) return item
-      }
-    }
-    return null
+    return globalThis.ExtensaoIFTO.ajudas.primeiroParagrafo(editor, ordem)
   }
   function atualizarBloco () {
     if (!estado) return
@@ -164,11 +155,9 @@
   }
 
   // aprendidos: { nome: [CSS] } guardados no navegador. Devolve os estilos do próprio editor (para aprender).
-  async function preparar (aprendidos) {
-    try {
-      const editor = await ajuda().acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, todos os estilos:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
-      if (!editor.plugins.has('EstiloEditing')) { console.warn('Extensão IFTO: editor, todos os estilos:', 'Este editor não tem lista de estilos.'); return { ok: false, erro: 'Este editor não tem lista de estilos.' } }
+  function preparar (aprendidos) {
+    return noEditor(ASSUNTO, () => ajuda().acharEditor(), async editor => {
+      if (!editor.plugins.has('EstiloEditing')) return falhaNoEditor(ASSUNTO, 'Este editor não tem lista de estilos.')
       const plugin = editor.plugins.get('EstiloEditing')
       const r = regras()
       const config = editor.config.get('infra.estilo') || {}
@@ -177,7 +166,7 @@
       const principal = document.querySelector('.infra-editor__secao-principal')
       const raizes = r.raizesDoTexto(Object.values(plugin.estilos), principal && principal.id)
         .filter(nome => editor.model.document.getRoot(nome))
-      if (!raizes.length) { console.warn('Extensão IFTO: editor, todos os estilos:', 'Não encontrei o texto principal do documento.'); return { ok: false, erro: 'Não encontrei o texto principal do documento.' } }
+      if (!raizes.length) return falhaNoEditor(ASSUNTO, 'Não encontrei o texto principal do documento.')
       const todos = r.listaCompleta(aprendidos)
       const extras = r.estilosExtras(Object.keys(plugin.estilos), todos, raizes)
       for (const extra of extras) plugin.estilos[extra.nome] = extra
@@ -189,10 +178,7 @@
       editor.model.document.on('change:data', () => { clearTimeout(espera); espera = setTimeout(atualizarBloco, 1000) })
       atualizarBloco()
       return { ok: true, proprios, extras: extras.length }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, todos os estilos: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorEstilos: { preparar } })

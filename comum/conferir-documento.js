@@ -44,7 +44,7 @@
 
   // ---- v0.26.2: número do processo (D6, D13, D17) ----
   // v0.43.3 (spec juntar-texto-do-html): texto do HTML em comum/ajudas.js (antes, uma cópia aqui).
-  const { textoDoHtml, soDigitos, paragrafosDoHtml, extrairEmails } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { textoDoHtml, soDigitos, paragrafosDoHtml, extrairEmails, semInvisiveis, classeDe, escapar: escaparHtml, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // NUP: 23236.023147/2026-57 (pontos, barra e traço podem faltar).
   const NUMERO = /(\d{5})\s*\.?\s*(\d{6})\s*\/?\s*(\d{4})\s*-?\s*(\d{2})(?!\d)/
@@ -141,10 +141,9 @@
   const LINHAS_DO_GABINETE = Object.freeze(['Gabinete da Direção-Geral'])
   const TELEFONE_PADRAO = '6332364000'
   const EMAIL_PADRAO = 'palmas@ifto.edu.br'
-  const comparavel = texto => sohTexto(texto).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').toLowerCase()
+  const comparavel = texto => semInvisiveis(sohTexto(texto)).toLowerCase()
   const mesmaLinha = (a, b) => comparavel(a) === comparavel(b)
   const ehReitoria = linha => comparavel(linha) === 'reitoria'
-  const classeDe = atributos => (/class\s*=\s*"([^"]*)"/i.exec(atributos) || [])[1] || ''
   const ehDoCabecalho = classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe)
   const ehDoRodape = classe => /rodape/i.test(classe)
 
@@ -252,8 +251,6 @@
     return avisos
   }
 
-  const escaparHtml = texto => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
   // Cabeçalho corrigido: o parágrafo do brasão fica; as linhas de texto viram as esperadas, com a mesma classe
   // (v0.35.2: "Campus" em itálico).
   function corrigirCabecalho (html, esperado) {
@@ -266,7 +263,7 @@
     const novo = String(html).replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (tudo, attrs, dentro) => {
       if (!ehDoCabecalho(classeDe(attrs))) return tudo
       // v0.33.0: linha em branco do cabeçalho (sem o brasão) sai.
-      if (!textoDoHtml(dentro).replace(/[\u200b-\u200d\u2060\ufeff\s]/g, '')) return /<img\b/i.test(dentro) ? tudo : ''
+      if (!textoDoHtml(dentro).replace(/\s/g, '')) return /<img\b/i.test(dentro) ? tudo : ''
       if (posto) return ''
       posto = true
       return novas
@@ -403,7 +400,7 @@
 
   // v0.26.4: documentos que a pessoa mandou "Assinar mesmo assim" na janela da lista de assinaturas: valem só
   // no dia (guardado: { dia: 'aaaa-mm-dd', numeros: [...] }).
-  const diaDe = data => [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
+  const diaDe = data => [data.getFullYear(), doisDigitos(data.getMonth() + 1), doisDigitos(data.getDate())].join('-')
   function aceitar (guardado, numeros, hoje) {
     const dia = diaDe(hoje)
     const antes = guardado && guardado.dia === dia ? guardado.numeros : []

@@ -23,6 +23,8 @@
     return (itens || []).map(c => [c.id, c.texto, c.inicioPosicao, c.inicioDeslocamento, c.fimPosicao, c.fimDeslocamento].join('|')).sort()
   }
 
+  // v0.57.2: os comentários das duas versões são os mesmos? (antes, a comparação escrita em três lugares)
+  const mesmosComentarios = (a, b) => JSON.stringify(comentariosNormais(a)) === JSON.stringify(comentariosNormais(b))
   // A cópia e o que está no editor têm o mesmo texto e os mesmos comentários?
   function mesmoConteudo (a, b) {
     if (!a || !b) return false
@@ -30,7 +32,7 @@
     const sb = b.secoes || {}
     const nomes = new Set([...Object.keys(sa), ...Object.keys(sb)])
     for (const nome of nomes) if ((sa[nome] || '') !== (sb[nome] || '')) return false
-    return JSON.stringify(comentariosNormais(a.comentarios)) === JSON.stringify(comentariosNormais(b.comentarios))
+    return mesmosComentarios(a.comentarios, b.comentarios)
   }
 
   // Documentos com cópia vencida (mais de 7 dias sem mudar).
@@ -133,7 +135,7 @@
     return { gravar, apagar }
   }
 
-  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, idDoEndereco, comentariosNormais, mesmoConteudo, vencidas, maisAntigas, janelaViva, quandoFoiGuardada, listaDeParagrafos, diferencas }
+  const api = { ANTIGOS, mudarNomes, INDICE, chave, chaveJanela, idDoEndereco, mesmosComentarios, mesmoConteudo, vencidas, maisAntigas, janelaViva, quandoFoiGuardada, listaDeParagrafos, diferencas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { salvamentoAutomatico: api })
 })(globalThis)

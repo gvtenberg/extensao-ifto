@@ -4,7 +4,8 @@
 // procura de novo quando o texto muda. Só corrige com o clique da pessoa. Nunca salva.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
-  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const { esperar, noEditor, falhaNoEditor, vigiarEditor, primeiroParagrafo } = raiz.ExtensaoIFTO.ajudas
+  const ASSUNTO = 'numeração do edital'
   const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => Boolean(editor.editing))
   const regras = () => raiz.ExtensaoIFTO.numeracaoEdital
 
@@ -35,28 +36,16 @@
   }
 
   let editorPreparado = null
-  async function preparar () {
-    try {
-      const editor = await acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, numeração do edital:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
+  function preparar () {
+    return noEditor(ASSUNTO, acharEditor, async editor => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready
       await esperar(500)
       editorPreparado = editor
-      if (!editor.__extensaoIftoNumeracao) {
-        editor.__extensaoIftoNumeracao = true
-        let espera = null
-        editor.model.document.on('change:data', () => {
-          clearTimeout(espera)
-          espera = setTimeout(() => mostrarAviso(procurar()), 1500)
-        })
-      }
+      vigiarEditor(editor, '__extensaoIftoNumeracao', ASSUNTO, () => mostrarAviso(procurar()))
       const resultado = procurar()
       mostrarAviso(resultado)
       return { ok: true, erro: '', ...resultado }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, numeração do edital: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
   // Põe um bloco de estilo no começo de um parágrafo do editor (o SEI guarda e imprime o bloco; dá para
@@ -68,33 +57,21 @@
   }
 
   // Põe o bloco de estilo no começo do primeiro item de edital da seção (o editor guarda e imprime o bloco).
-  async function corrigir () {
-    try {
-      const editor = editorPreparado || await acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, numeração do edital:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
+  function corrigir () {
+    return noEditor(ASSUNTO, async () => editorPreparado || await acharEditor(), async editor => {
       const modelo = editor.model
       for (const nome of modelo.document.getRootNames()) {
         if (regras().temCorrecao(editor.getData({ rootName: nome }))) return { ok: true, erro: '', ...procurar(), jaTinha: true }
       }
       const classes = regras().CLASSES
-      let alvo = null
-      for (const nome of modelo.document.getRootNames()) {
-        if (typeof editor.isRootDisabled === 'function' && editor.isRootDisabled(nome)) continue
-        for (const { item } of modelo.createRangeIn(modelo.document.getRoot(nome))) {
-          if (item.is('element', 'paragraph') && classes.includes(item.getAttribute('estilo'))) { alvo = item; break }
-        }
-        if (alvo) break
-      }
-      if (!alvo) { console.warn('Extensão IFTO: editor, numeração do edital:', 'Não encontrei um item de edital que possa ser editado.'); return { ok: false, erro: 'Não encontrei um item de edital que possa ser editado.' } }
+      const alvo = primeiroParagrafo(editor, modelo.document.getRootNames(), item => classes.includes(item.getAttribute('estilo')))
+      if (!alvo) return falhaNoEditor(ASSUNTO, 'Não encontrei um item de edital que possa ser editado.')
       porBloco(editor, alvo, regras().BLOCO)
       const dados = editor.getData({ rootName: alvo.root.rootName })
-      if (!regras().temCorrecao(dados)) { console.warn('Extensão IFTO: editor, numeração do edital:', 'O editor não aceitou a correção.'); return { ok: false, erro: 'O editor não aceitou a correção.' } }
+      if (!regras().temCorrecao(dados)) return falhaNoEditor(ASSUNTO, 'O editor não aceitou a correção.')
       await esperar(300)
       return { ok: true, erro: '', ...procurar() }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, numeração do edital: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorNumeracao: { preparar, corrigir, procurar, acharEditor, porBloco } })
