@@ -4,8 +4,7 @@
 // como na recuperação do documento 3384558 (destroy + montar). NUNCA salva: a pessoa clica em Salvar.
 (function (raiz) {
   if (raiz.ExtensaoIFTO && raiz.ExtensaoIFTO.editorSalvamento) return
-  // v0.43.3 (spec juntar-ajudas): esperar e acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
-  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  // v0.43.3 (spec juntar-ajudas): acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
   const acharEditor = () => raiz.ExtensaoIFTO.ajudas.acharEditor(editor => typeof editor.getFullData === 'function')
   const estado = { editor: null, versaoModelo: -1, comentarios: '', vigiado: null }
 

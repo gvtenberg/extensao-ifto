@@ -353,8 +353,6 @@
   const falha = resposta => ({ ok: false, erro: (resposta && resposta.erro) || '' })
   const pedirAoFundo = (tipo, extras = {}) => raiz.ExtensaoIFTO.recadoFundo.pedir({ ...extras, tipo }, TEXTOS_DO_EDITOR)
 
-  // v0.35.2: a leitura da unidade fica em comum/sei.js.
-
   // v0.31.1: as ajudas que se ligam ao editor (tabelas, números longos, ★) entram nesta lista. Quando o editor é
   // montado de novo (restaurar ou colar uma versão salva), todas se ligam de novo, sem uma lista à parte para cada ajuda.
   const aoRemontar = []

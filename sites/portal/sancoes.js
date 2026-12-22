@@ -6,7 +6,7 @@
   const { ajudas: { esperar } } = ExtensaoIFTO
   const inicio = await ExtensaoIFTO.habilitacaoPagina.comecarPagina('habilitação, Portal da Transparência', 'extensaoIftoPortalRodando')
   if (!inicio) return
-  const { log, pedido } = inicio
+  const { log } = inicio
   ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-portal', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo as sanções no Portal da Transparência. Não feche esta aba.'
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
   const texto = elemento => (elemento.textContent || '').replace(/\s+/g, ' ').trim()

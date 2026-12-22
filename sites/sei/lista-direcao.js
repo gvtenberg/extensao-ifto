@@ -283,7 +283,7 @@
         aoClicar: async j => {
           const temSubstituto = substituto.campo.value !== ''
           let problema = ''
-          if (temSubstituto && !fim.value) problema = 'Preencha até diaEHora o substituto assina.'
+          if (temSubstituto && !fim.value) problema = 'Preencha até quando o substituto assina.'
           else if (temSubstituto && inicio.value > fim.value) problema = 'A data inicial do substituto está depois da final.'
           erro.hidden = !problema
           erro.textContent = problema

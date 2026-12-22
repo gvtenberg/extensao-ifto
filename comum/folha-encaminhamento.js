@@ -31,7 +31,7 @@
   function numeroParaFolha ({ chaveNfse = '', rotulo = '', numero = '' } = {}) {
     const treze = String(chaveNfse || '').slice(23, 36)
     if (treze.length === 13 && /^20\d{2}\d{9}$/.test(treze)) return numeroNaFolha(treze)
-    const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+    const semSei = ajudas.semNumeroSei(rotulo)
     const comAno = /(?<![\d])(20\d{2})\s*[-/ ]\s*0*(\d{1,9})(?![\d])/.exec(semSei)
     if (comAno) return `${comAno[1]}-${comAno[2]}`
     const longo = /(?<!\d)(20\d{2}\d{9})(?!\d)/.exec(semSei)

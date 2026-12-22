@@ -13,7 +13,7 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela, instrumentoCobranca: regrasIc, ajudas } = ExtensaoIFTO
+  const { sicaf: regras, simplesNacional, configuracoes, barra, seiPedidos, pdfTexto, janela, instrumentoCobranca: regrasIc } = ExtensaoIFTO
   const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
   const quadroArvore = document.getElementById('ifrArvore')
   if (!barra || !unidade) return
@@ -178,7 +178,7 @@
       }
       return { documentos: await ultimaCompleta.leitura }
     }
-    try { return await ExtensaoIFTO.menuDocumento.arvoreComFolha(lida, doc => regras.tipoNaArvore(doc.rotulo) === 'folha', abrirUmaVez) } catch (erro) { return lida }
+    try { return await ExtensaoIFTO.menuDocumento.arvoreComFolha(lida, regras.ehFolha, abrirUmaVez) } catch (erro) { return lida }
   }
 
   // v0.18.2: Sicaf e Consulta com arquivo depois da última Folha, com os CNPJs de dentro de cada PDF.

@@ -307,16 +307,20 @@
     elemento.textContent = texto
     return true
   }
+  // v0.57.2: nome da árvore do SEI sem o "(número)" do fim; e sem o número SEI (6 dígitos ou mais, com ou sem parênteses).
+  const semNumeroNoFim = rotulo => String(rotulo || '').replace(/\s*\(\d+\)\s*$/, '')
+  const semNumeroSei = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+
   // v0.57.2: roda aplicar() 150 ms depois de a página mudar (o site refaz a tela aos poucos); aoPor(n) recebe o que aplicar() devolveu.
   // Devolve a função que agenda de novo (para uma mudança de configuração).
-  function vigiarPagina (aplicar, aoPor, ms = 150) {
+  function vigiarPagina (aplicar, aoPor) {
     let espera = null
-    const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) aoPor(n) }, ms) }
+    const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) aoPor(n) }, 150) }
     new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true })
     return agendar
   }
 
-  const api = { trocarTexto, vigiarPagina, centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  const api = { semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

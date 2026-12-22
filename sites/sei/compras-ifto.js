@@ -92,8 +92,7 @@
       incluir = await abrirIncluir(lida)
       if (espera.cancelada) return // v0.42.1 (usuário, 03/12/2026): × = não segue
     } catch (erro) {
-      espera.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
-      espera.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
+      espera.mostrarAviso(erro.message)
       return
     }
     espera.fechar()

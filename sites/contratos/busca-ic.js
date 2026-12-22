@@ -5,7 +5,7 @@
   if (window.top !== window || globalThis.extensaoIftoBuscaIc) return
   globalThis.extensaoIftoBuscaIc = true
   const { instrumentoCobranca: regras, pdfTexto, sicaf } = globalThis.ExtensaoIFTO
-  const { esperar } = globalThis.ExtensaoIFTO.ajudas
+  const { esperar, semZeros } = globalThis.ExtensaoIFTO.ajudas
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 
@@ -13,7 +13,6 @@
   const { linhasDaTabela, processando, titulosDaTabela, listaCarregada } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.0: também antes do primeiro await (criadas depois, davam "can't access lexical declaration").
   const acharCaixa = () => document.querySelector('#crudTable_filter input[type="search"], input[type="search"][aria-controls="crudTable"]')
-  const { semZeros } = globalThis.ExtensaoIFTO.ajudas // v0.57.2: só os dígitos, sem zeros à esquerda (antes, uma cópia aqui)
   const linhaTemNumero = (tr, chave) => [...tr.cells].some(td => semZeros(td.textContent).includes(chave))
   const pedido = await globalThis.ExtensaoIFTO.recadoFundo.pedirOuNada({ tipo: 'icQualBusca' }) // v0.44.0: comum/recado-fundo.js
   if (!pedido || pedido.fim) return

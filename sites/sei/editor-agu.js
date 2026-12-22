@@ -12,7 +12,7 @@
   let editorPreparado = null
   let lista = null
   const ASSUNTO = 'formatação da AGU'
-  const { noEditor, falhaNoEditor, vigiarEditor } = raiz.ExtensaoIFTO.ajudas
+  const { noEditor, falhaNoEditor, vigiarEditor, ehTextoDoModelo: ehTexto } = raiz.ExtensaoIFTO.ajudas
 
   async function editor () {
     if (editorPreparado) return editorPreparado
@@ -20,7 +20,6 @@
     return editorPreparado
   }
 
-  const { ehTextoDoModelo: ehTexto } = raiz.ExtensaoIFTO.ajudas
   // Fundo na célula, na linha ou na tabela inteira.
   const celulaComFundo = bloco => ['tableCell', 'tableRow', 'table'].some(nome => {
     const parte = bloco.findAncestor && bloco.findAncestor(nome)

@@ -5,9 +5,8 @@
 // ("Desfazer"). Nunca salva: a pessoa confere e clica em Salvar.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): esperar em comum/ajudas.js (injetado antes, no mesmo mundo).
-  const { esperar, semInvisiveis, raizEditavel, primeiroParagrafo, tirarDeTodas } = raiz.ExtensaoIFTO.ajudas
+  const { esperar, semInvisiveis, raizEditavel, primeiroParagrafo, tirarDeTodas, noEditor, falhaNoEditor } = raiz.ExtensaoIFTO.ajudas
   const ASSUNTO = 'espaçamento'
-  const { noEditor, falhaNoEditor } = raiz.ExtensaoIFTO.ajudas
   const regras = () => raiz.ExtensaoIFTO.espacamentoDocumento
   const ajuda = () => raiz.ExtensaoIFTO.editorNumeracao
   const INVISIVEIS = /[\s ​-‍⁠﻿]/g

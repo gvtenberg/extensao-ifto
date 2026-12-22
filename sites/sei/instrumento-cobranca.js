@@ -70,8 +70,7 @@
       await conferirNotaEContrato(nota, salvos, resultado, aberta)
     } catch (erro) {
       log.erro('não consegui conferir a nota -', erro && erro.message)
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui conferir a nota. Atualize a página (F5) e tente de novo.' })])
-      aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
+      aberta.mostrarAviso('Não consegui conferir a nota. Atualize a página (F5) e tente de novo.')
     }
   }
   async function conferirNotaEContrato (nota, salvos, resultado, aberta) {
@@ -122,7 +121,7 @@
       aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr este PDF no Anexo da nota no SEI?' : 'O Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
-        ...(itens.length ? [{ texto: 'Pôr o PDF no Anexo', tipo: 'principal', aoClicar: j => seiPedidos.incluirNaJanela(itens, j, item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')) }] : [])
+        ...(itens.length ? [{ texto: 'Pôr o PDF no Anexo', tipo: 'principal', aoClicar: j => seiPedidos.incluirNaJanela(itens, j, item => item.anexoDoProcesso ? ExtensaoIFTO.ajudas.semNumeroNoFim(item.anexoDoProcesso.rotulo || 'Anexo') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')) }] : [])
       ])
       return
     }

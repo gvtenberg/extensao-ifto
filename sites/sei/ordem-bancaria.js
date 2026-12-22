@@ -459,7 +459,7 @@
   function textoDaDecisao (decisao) {
     if (decisao.acao === 'naoEnviar') return criar('p', { className: 'aviso vermelho', textContent: decisao.motivo })
     // Normalização: antes do clique, o que vai ser feito é texto comum; verde fica para o que já foi feito.
-    if (decisao.acao === 'anexar') return criar('p', { textContent: `Vou pôr o PDF no documento vazio ${numeroSei(decisao.doc)} (${decisao.doc.rotulo.replace(/\s*\(\d+\)\s*$/, '')}); o nome e a data dele ficam como estão.` })
+    if (decisao.acao === 'anexar') return criar('p', { textContent: `Vou pôr o PDF no documento vazio ${numeroSei(decisao.doc)} (${globalThis.ExtensaoIFTO.ajudas.semNumeroNoFim(decisao.doc.rotulo)}); o nome e a data dele ficam como estão.` })
     return criar('p', { textContent: 'Não há documento vazio desta OB: vou criar um documento externo "Ordem Bancária" com a data de hoje.' })
   }
   // v0.44.0 (D1 a D6): situação da parada, que decide os botões (regras.botoesDaParada).
@@ -495,7 +495,7 @@
     } else {
       const { decisao } = conferencia
       if (decisao.acao !== 'naoEnviar') {
-        const campo = criar('input', { type: 'text', value: decisao.acao === 'anexar' ? decisao.doc.rotulo.replace(/^Ordem Bancária\s*/i, '').replace(/\s*\(\d+\)\s*$/, '') : item.nome, maxLength: 50, disabled: decisao.acao === 'anexar' })
+        const campo = criar('input', { type: 'text', value: decisao.acao === 'anexar' ? globalThis.ExtensaoIFTO.ajudas.semNumeroNoFim(decisao.doc.rotulo.replace(/^Ordem Bancária\s*/i, '')) : item.nome, maxLength: 50, disabled: decisao.acao === 'anexar' })
         campo.addEventListener('change', seguro(async () => { item.nome = sei.nomeNaArvore(campo.value) || regras.nomeDaOrdemNaArvore(dados); campo.value = item.nome; await gravar() }))
         conteudo.push(criar('label', {}, ['Nome na árvore', campo]))
       }

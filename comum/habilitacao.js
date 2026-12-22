@@ -132,9 +132,9 @@
 
   // ---------- Incluir no processo (D5) e página do Compras (D14) ----------
   // Tipo do documento externo no SEI: o SICAF tem o seu ("Sicaf"); as outras consultas entram como "Consulta".
-  const tipoNoSei = nomeDoArquivoDaConsulta => /^SICAF\b/i.test(nomeDoArquivoDaConsulta) ? 'Sicaf' : 'Consulta'
+  const tipoNoSei = nomeDoArquivo => /^SICAF\b/i.test(nomeDoArquivo) ? 'Sicaf' : 'Consulta'
   // Nome na árvore do SEI: o nome do arquivo sem ".pdf" e sem número de CPF, e a empresa (o SEI corta em 50 letras).
-  const nomeParaArvore = (nomeDoArquivoDaConsulta, empresa) => `${nomeDoArquivoDaConsulta.replace(/\.pdf$/i, '').replace(/\s+CPF\s+[\d.-]+$/i, ' CPF')} ${empresa || ''}`.trim()
+  const nomeParaArvore = (nomeDoArquivo, empresa) => `${nomeDoArquivo.replace(/\.pdf$/i, '').replace(/\s+CPF\s+[\d.-]+$/i, ' CPF')} ${empresa || ''}`.trim()
   // Página do pregão em andamento no Compras.gov.br, onde a seleção de um CNPJ mostra "Consultar habilitação".
   const ehPaginaDeSelecao = endereco => /^https:\/\/cnetmobile\.estaleiro\.serpro\.gov\.br\/comprasnet-web\/seguro\/governo\/selecao-fornecedores\//.test(String(endereco || ''))
 

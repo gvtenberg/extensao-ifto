@@ -1,7 +1,7 @@
 // v0.50.0 (spec dividir-instrumento-cobranca, etapa 1): leitura da nota para o Instrumento de Cobrança (modelo, número, emissão,
 // referência, valor, optante pelo Simples e o resumo para a janela do SEI), sem página. Só mudou de lugar.
 (function (raiz) {
-  const { soDigitos, doisDigitos, nossoNumeroDoBoleto, valorDeCentavos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { doisDigitos, nossoNumeroDoBoleto, valorDeCentavos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { chaveDaNota, numeroDaChaveNfse } = typeof module !== 'undefined' && module.exports ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota // v0.54.0: mudou para comum/chave-nota.js
   const { simples, semZeros, centavos } = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
 

@@ -20,7 +20,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | List of red and yellow notices of a check | `criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/sicaf-ateste.js` |
 | Contract header on a Contratos.gov.br screen | `instrumentoCobranca.cabecalhoDaPagina(document)` | `comum/ic-contratos.js` |
 | Saved task of a search or editor (background) | `lerTarefaGuardada(chave)`, `gravarTarefaGuardada(chave, tarefa)` | `fundo/base.js` |
-| Background: file lists for the pages (Compras notice, SICAF rules, SICAF query, Contratos notice) | `ARQUIVOS_AVISO_COMPRAS`, `ARQUIVOS_REGRAS_SICAF`, `ARQUIVOS_CONSULTA_SICAF`, `ARQUIVOS_AVISO_IC` | `fundo/base.js` |
+| Background: file lists for the pages (notice alone, Compras notice, SICAF rules, SICAF query, Contratos notice) | `ARQUIVOS_DO_AVISO`, `ARQUIVOS_AVISO_COMPRAS`, `ARQUIVOS_REGRAS_SICAF`, `ARQUIVOS_CONSULTA_SICAF`, `ARQUIVOS_AVISO_IC` | `fundo/base.js` |
 | Background: close a tab, open a tab beside another, take a tab to an address | `fecharAba(id)`, `aoLadoDe(aba)`, `levarAba(id, url)` | `fundo/base.js` |
 | Background: hand a message to the first SEI tab that accepts it | `entregarAUmaAbaDoSei(recado, { url, recentesPrimeiro, sem })` | `fundo/base.js` |
 | Background: forget a saved task when the browser starts; prepare a tab on each page that opens (and when the permission is given) | `apagarAoIniciar(chave)`, `aoAbrirPagina(nome, ehPagina, preparar, { origens, comMudancaDeUrl })` | `fundo/base.js` |
@@ -75,6 +75,7 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Position of the last Folha de Encaminhamento; IC from the background reply with bytes; UASG of the open site page | `regrasSicafArvore.ultimaFolha(documentos)`; `icContratos.icComBytes(ic)`; `trocarUasg.uasgDaPagina(document)` | `comum/sicaf-arvore.js`, `comum/ic-contratos.js`, `comum/trocar-uasg.js` |
 | Id of the document in an address ("…&id_documento=3662458", '' if none); change an element's text (true if it changed); run something 150 ms after the page changes | `ajudas.idDoDocumentoNoEndereco(endereco)`, `trocarTexto(el, texto)`, `vigiarPagina(aplicar, aoPor)` | `comum/ajudas.js` |
 | Contratos.gov.br list (`#crudTable`): rows, titles, column by title, "Processando", list open | `quadroContratos.linhasDaTabela`, `titulosDaTabela`, `colunaPorTitulo(titulo, padrao, { contem })`, `processando`, `listaCarregada` | `sites/contratos/quadro-contratos.js` |
+| Tree name without the "(number)" at the end; without the SEI number (6+ digits, with or without parentheses); is it a Folha de Encaminhamento | `ajudas.semNumeroNoFim(rotulo)`, `ajudas.semNumeroSei(rotulo)`; `sicaf.ehFolha(doc)` | `comum/ajudas.js`, `comum/sicaf-arvore.js` |
 | Outline on the button or option the person must click | `quadro.destacar(el, cor, grossura)` | `comum/quadro.js` |
 | Start of the habilitação pages (CGU, Receita, Portal): run once, ask the background which search it is | `habilitacaoPagina.comecarPagina(nome, marca, precisaDeDocumento)` | `sites/habilitacao/comecar.js` |
 | Invoice check pages (Portal da NF-e, NFS-e, meudanfe): read result or failure, write the key, notice | `portalNfePagina.rodarNaPagina({...})` | `sites/portal-nfe/pagina.js` |

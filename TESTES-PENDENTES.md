@@ -1842,3 +1842,7 @@ E: Nenhum Desfazer mostra "Não consegui desfazer". Cada um desfaz só a sua mud
 ### T659 – Aviso de saldo baixo confere de novo antes de aparecer (v0.57.1)
 F: Cadastre um Instrumento de Cobrança com um empenho cujo saldo no site é maior que a nota. Olhe o quadro e o console (F12 > Console).
 E: Não aparece o aviso amarelo "saldo do empenho no sistema … menor que o valor da nota" quando o saldo real cobre a nota. Se a primeira leitura vier baixa, o console mostra "li de novo". Com saldo realmente menor que a nota, o aviso amarelo continua.
+
+### T660 – Um dia normal de trabalho com a extensão (v0.57.2)
+F: Use a extensão como sempre por um dia, no SEI e nos outros sites: editor, Sicaf, arrastar arquivos, Ordens Bancárias, Instrumento de Cobrança, lista e bloco de assinatura.
+E: Tudo funciona como na versão 0.57.1. Qualquer texto, botão ou janela diferente é uma falha: escreva no comentário onde foi.

@@ -164,8 +164,7 @@
       const numero = regras.numeroDoRotulo(doc.rotulo)
       if (!doc.link || !numeros.has(numero)) continue
       const lido = await janelaAssinar.lerParaAssinar(doc.link, opcoes, unidade)
-      if (!lido) log.erro('não consegui conferir o documento', numero, 'da lista')
-      else if (lido.problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas: lido.problemas })
+      if (lido && lido.problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas: lido.problemas })
     }
     if (!errados.length) return
     const linhas = errados.map(e => `${e.rotulo}: ${e.problemas.join(' ')}`)

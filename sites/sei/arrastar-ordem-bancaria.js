@@ -15,13 +15,14 @@
   }
 
   // A2: o PDF solto: { bytes, texto, dados }; null se não for PDF. dados = a OB do SIAFI lida (null se não for OB ou
-  // se o texto não puder ser lido: texto fica ''). v0.57.2: a janela das Ordens Bancárias lê o arquivo por aqui também.
+  // se o arquivo ou o texto não puder ser lido: texto fica ''). v0.57.2: a janela das Ordens Bancárias lê o arquivo por aqui também.
   async function lerPdf (arquivo) {
     if (!ehArquivoPdf(arquivo)) return null
     // Firefox: os bytes do arquivo arrastado ficam presos à página do SEI; o Response da extensão faz a cópia (v0.43.1).
-    const bytes = new Uint8Array(await new Response(arquivo).arrayBuffer())
+    let bytes = null
     let texto = ''
     try {
+      bytes = new Uint8Array(await new Response(arquivo).arrayBuffer())
       texto = await ExtensaoIFTO.pdfTexto.textoDoPdf(bytes)
     } catch (erro) {
       log.erro(`não consegui ler o PDF "${arquivo.name}":`, erro && erro.message)

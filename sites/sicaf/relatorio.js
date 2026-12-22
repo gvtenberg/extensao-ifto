@@ -60,12 +60,13 @@
     })
   }
 
-  // v0.57.2: pegarPdf com novas tentativas quando o SICAF diz "falha do sistema" (falha.deNovo): espera "espera" ms antes de cada
+  // v0.57.2: pegarPdf com novas tentativas quando o SICAF diz "falha do sistema" (falha.deNovo): espera 1 s antes de cada
   // uma. acharElemento() devolve o link ou botão de cada vez (a página pode ter se refeito). parou() vira verdadeiro quando
   // a página está saindo: devolve null. Antes, o mesmo laço em consulta.js (duas vezes).
-  async function pegarPdfComNovasTentativas (acharElemento, { tentativas = 3, espera = 1000, parou = () => false } = {}) {
+  async function pegarPdfComNovasTentativas (acharElemento, { parou = () => false } = {}) {
+    const tentativas = 3
     for (let vez = 0; vez < tentativas; vez++) {
-      await ExtensaoIFTO.ajudas.esperar(espera)
+      await ExtensaoIFTO.ajudas.esperar(1000)
       if (parou()) return null
       try { return await pegarPdf(acharElemento()) } catch (falha) { if (!falha.deNovo || vez === tentativas - 1) throw falha }
     }

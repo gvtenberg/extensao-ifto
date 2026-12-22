@@ -177,7 +177,7 @@
     return achados
   }
   // Nome da empresa no rótulo da árvore: "Sicaf RG SEGURANCA LTDA (3400098)" → "RG SEGURANCA LTDA".
-  const nomeDoDocumento = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').replace(/^(Sicaf|Consulta)\s+(Simples Nacional\s+|Consolidada TCU\s+)?/i, '').trim()
+  const nomeDoDocumento = rotulo => ajudas.semNumeroSei(rotulo).replace(/^(Sicaf|Consulta)\s+(Simples Nacional\s+|Consolidada TCU\s+)?/i, '').trim()
   // v0.37.0 (decidido em 26/11/2026): Sicaf ou Consulta com PDF que não abriu conta pelo nome na árvore.
   // Vale a nota do trecho cujo rótulo, ateste ou texto do PDF tem esse nome (o rótulo da nota muitas vezes
   // não traz a empresa: "Nota fiscal nº 2026-1238 Outubro/2026"). Devolve os CNPJs dessas notas (ateste e
@@ -204,7 +204,7 @@
     for (const especie of especies || []) {
       const comeco = limpo(`${tipo} ${especie}`) + ' '
       const doc = vazios.find(({ rotulo }) => {
-        const nome = limpo(String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')) + ' '
+        const nome = limpo(ajudas.semNumeroSei(rotulo)) + ' '
         if (!nome.startsWith(comeco)) return false
         const daEmpresa = nome.slice(comeco.length).trim()
         return !daEmpresa || (empresas || []).some(empresa => nomesParecidos(empresa, daEmpresa))
@@ -276,7 +276,7 @@
 
   // Nome de cada documento na janela de inclusão (sicaf e instrumento-cobranca usam o mesmo; v0.43.2: veio de lá).
   // Anexo que já está no processo: o nome dele na árvore; com nome novo (Anexo vazio sem número), o nome novo.
-  const nomeDoItem = item => item.anexoDoProcesso && !item.nomeArvore ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+  const nomeDoItem = item => item.anexoDoProcesso && !item.nomeArvore ? ajudas.semNumeroNoFim(item.anexoDoProcesso.rotulo || 'Anexo') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
 
   // v0.43.2 (usuário, 04/12/2026): na janela do CNPJ, antes da busca, para onde vai o PDF de cada documento marcado:
   // documento vazio que já está no processo ou documento externo novo. Mesmas regras da inclusão (documentosParaIncluir,

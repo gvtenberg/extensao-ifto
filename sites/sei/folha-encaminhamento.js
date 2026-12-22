@@ -75,7 +75,7 @@
       if (nova && nova.idProcesso === lida.idProcesso) lida = { ...lida, documentos: nova.documentos }
     }
     let documentos = lida.documentos
-    const ehFolha = doc => sicaf.tipoNaArvore(doc.rotulo) === 'folha'
+    const { ehFolha } = sicaf
     // Processo longo: sem Folha na pasta aberta, abre as pastas de antes (como o Sicaf faz).
     if (menuDocumento) {
       lida = await menuDocumento.arvoreComFolha(lida, ehFolha)

@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. Comparison of search methods
 
-- **Status:** in progress (round `rodada/v0.57.2`, started from `rodada/v0.57.1` before its merge: user, 21/12/2026); stages 1 to 6 done, stage 7 running in another worktree (user, 21/12/2026)
+- **Status:** in progress (round `rodada/v0.57.2`, started from `rodada/v0.57.1` before its merge: user, 21/12/2026); stages 1 to 7 done; stage 8 waits only for the code review; stage 9 to do
 - **Requested on:** 21/12/2026 · **Deadline or priority:** next round after v0.57.1
 - **Planned version:** 0.57.2
 
@@ -39,6 +39,7 @@ None open.
 
 - D14 – Stage 5 and 6 notes (21/12/2026). Not joined on purpose: stage 5 items 21 (`.infraErro` vs `divInfraExcecao`, no saved page to check), 22 and 23 (Folha `texto`/`mesmaEmpresa` behave differently from `textoDoHtml`/`nomesParecidos`), item 9 only in `arrastar-arquivos.js` (needs the address, not the id), item 19 (the two waits for `selHipoteseLegal` end differently). Stage 6 done: 4, 5, 6 (not `cgu/captura-pdf.js`, it runs in the page without `ajudas`), 7, 8, 9, 11, 12, 15 and 2, 3 and 1 (`botaoNaSelecao`). Stage 6 second part done (items 10, 13, 14, 16 to 23 and 25; item 24 went to ideias, D12). Stage 7 runs in a separate worktree: its items 19, 21 and 22 are already done in this branch (`sei.unidadeDaPagina`, `ajudas.soDigitos`, `ajudas.semRepetir`), and the shared files (`comum/ajudas.js`, `testes/padroes.test.js`, `docs/arquitetura/ajudas.md`, `docs/historico/v0.57.md`, this spec) will conflict on merge: keep both sides. Careful when removing a re-export: also search `{ x: { esperar } }` destructuring (4 files broke that way and were fixed). Browser tests run so far on this branch: sei-documento-externo, sei-documento-incluido, sei-vazios, sei-sicaf, sei-arvore, sei-processo, sei-geral, ic-sites-folha, sei-listas-3, sei-paginas-novas; the sites (CGU, SICAF consulta/nivel1, portal) were not run yet: run `sites-*` and `contratos-ic*` before stage 8.
 - D15 – Stage 7 notes: file lists and the tab helpers (`fecharAba`, `aoLadoDe`, `levarAba`, `entregarAUmaAbaDoSei`, `aoAbrirPagina`, `apagarAoIniciar`) are in `fundo/base.js`; `rodarNoAlvo(alvo)` in `fundo/editor.js` (the Compras editor flow now uses it; "sem resposta" still waits for the next page load); `listaDirecao.numeroDoDocumento` is now `listaAssinaturas.numeroDoRotulo` (the pattern accepts a label with only the number); `comum/lista-assinaturas.js` was added to the content script of the keys in `manifest.json`; the six permission buttons of the settings page use `ligarBotaoDePermissao`.
+- D16 – Stage 8 (user, 21/12/2026): medium items joined: habilitação file list, "(number)" at the end of a name, repeated console error, red notice in 2 windows. SICAF Nível I keeps up to 3 tries. Not joined, results could change: hand-written waits, `id_documento` readings, the two "ateste de material" rules, re-exports of `ajudas`, repeated injection of `ajudas.js` in the editor, `colunaPorTitulo`. The notice file trio stays written in the longer lists, because `testes/listas-carregamento.test.js` checks the order inside each list. Code review: "not now"; stage 8 stays open only for it.
 
 ## 5. What changes
 
@@ -59,7 +60,7 @@ Each stage: read the group, run the agent (report only), merge the lists, join "
 - [x] Stage 5 – Group SEI tree and documents: `sei-pedidos`, `arrastar-*`, `menu-*`, `documento-*`, `duplicar-documento`, `dados-processo`, `nota-*`, `chave-imagem`, `pdf-texto`, `ordem-bancaria`, `folha-encaminhamento`, `conferir-incluidos`, matching `comum/` files.
 - [x] Stage 6 (D14; the last 12 items done in the second part) – Group SICAF, IC and habilitação: `sites/sei/sicaf-*`, `instrumento-cobranca`, `cnpj-selecionado`, `habilitacao`, `compras-ifto`, `sites/contratos`, `sites/sicaf`, `sites/compras` and the small sites, matching `comum/` files.
 - [x] Stage 7 (done in worktree `extensao-ifto-etapa7`, branch `rodada/v0.57.2-etapa7`; items 1, 4, 19, 21, 22 were done by the other agent in the main folder, item 18 went to `ideias.md`; item 3 done after the merge as `janelaAssinar.lerParaAssinar` and `perguntarDivergencias`) – Group lists, signing, bar, settings and background: `lista-*`, `assinar-*`, `bloco-*`, `janela-assinar`, `barra-extensao`, `todas-as-paginas`, `comum/configuracoes.js`, `comum/registro.js`, the rest of `fundo/`.
-- [ ] Stage 8 – `/simplify` over the whole round (report only), code review, the manual card.
+- [ ] Stage 8 – `/simplify` over the whole round (done), the manual card (T660, done), code review (pending, D16).
 - [ ] Stage 9 – Rules against new repeats (D10): the near-repeat detector with its shrink-only list, and the reuse review that `publicar-tudo` requires; rule lines in `AGENTS.md` and `docs/regras/`.
 
 ## 7. Manual tests

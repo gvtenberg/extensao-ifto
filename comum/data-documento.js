@@ -28,7 +28,8 @@
     return doDocumento < hoje.getFullYear() * 10000 + (hoje.getMonth() + 1) * 100 + hoje.getDate()
   }
 
-  const { doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { doisDigitos } = ajudas
   const dataCurta = data => doisDigitos(data.dia) + '/' + doisDigitos(data.mes) + '/' + data.ano
 
   // ---- v0.26.9 (spec conferir-documento, etapa 8): conferir a data de todo documento ainda não assinado ----
@@ -36,9 +37,7 @@
   // o fim do título ("PORTARIA … nº 1/2026, de 18 de novembro de 2026", "EDITAL Nº 75/2026…, DE 18 DE …").
   // Datas citadas no corpo (leis, portarias) nunca entram.
   // v0.43.3 (spec juntar-texto-do-html): blocos de estilo escondidos (espaçamento, numeração, MINUTA) não são
-  // texto; tudo em comum/ajudas.js (antes, uma cópia dos códigos aqui).
-  const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const textoDoParagrafo = html => ajudas.textoDoHtml(html)
+  // texto: ajudas.textoDoHtml.
 
   const DATA_NO_TEXTO = '(\\d{1,2})\\s*(º|°|o)?\\s+de\\s+(' + MESES.join('|') + ')\\s+de\\s+(\\d{4})'
   const LINHA_DA_CIDADE = new RegExp("^[A-Za-zÀ-ÿ'’ .-]{2,40},\\s*" + DATA_NO_TEXTO + '\\s*(\\.?)$', 'i')
@@ -57,7 +56,7 @@
       const html = String(secao.html || '')
       const paragrafos = [...html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)].map(achado => achado[0])
       for (const paragrafo of paragrafos.length ? paragrafos : [html]) {
-        const texto = textoDoParagrafo(paragrafo)
+        const texto = ajudas.textoDoHtml(paragrafo)
         if (!texto) continue
         contados++
         if (texto.length > 250) continue
@@ -135,7 +134,7 @@
   function corrigirData (html, conferido) {
     const texto = String(html || '')
     for (const achado of texto.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)) {
-      if (textoDoParagrafo(achado[0]) !== conferido.texto) continue
+      if (ajudas.textoDoHtml(achado[0]) !== conferido.texto) continue
       const paragrafo = achado[0]
       const data = DATA.exec(paragrafo)
       if (!data) return null

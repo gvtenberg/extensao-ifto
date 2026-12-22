@@ -58,14 +58,16 @@ async function trazerAbaParaFrente (idDaAba) {
 // A pessoa fechou a aba da busca: termina com o que já veio (antes a janela do SEI esperava para sempre).
 
 // v0.57.2: listas de arquivos que vão para as páginas (antes, a mesma lista escrita em 4 a 6 lugares).
+// Aviso de andamento sozinho num site (a ordem importa).
+const ARQUIVOS_DO_AVISO = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js']
 // Aviso das páginas do Compras (login, área de trabalho, "não abriu").
-const ARQUIVOS_AVISO_COMPRAS = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/compras/aviso.js']
+const ARQUIVOS_AVISO_COMPRAS = [...ARQUIVOS_DO_AVISO, 'sites/compras/aviso.js']
 // As regras do SICAF (ordem importa: cada arquivo usa os de antes).
 const ARQUIVOS_REGRAS_SICAF = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js']
 // A consulta do SICAF (relatório e níveis).
 const ARQUIVOS_CONSULTA_SICAF = [...ARQUIVOS_REGRAS_SICAF, 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js']
 // Aviso das páginas do Contratos (entrar, "não abriu").
-const ARQUIVOS_AVISO_IC = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/contratos/aviso-ic.js']
+const ARQUIVOS_AVISO_IC = [...ARQUIVOS_DO_AVISO, 'sites/contratos/aviso-ic.js']
 
 // v0.57.2: prepara a aba a cada página que termina de abrir (e, com `origens`, logo depois que a pessoa dá a
 // permissão, nas abas já abertas). `ehPagina(url)` diz se a página interessa; `preparar(idDaAba)` faz o trabalho

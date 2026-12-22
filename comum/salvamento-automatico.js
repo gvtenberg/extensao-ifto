@@ -31,7 +31,7 @@
 
   // Documentos com cópia vencida (mais de 7 dias sem mudar).
   function vencidas (indice, agora) {
-    return Object.entries(indice || {}).filter(([, quandoFoiGuardada]) => agora - quandoFoiGuardada > DIAS * 86400000).map(([id]) => id)
+    return Object.entries(indice || {}).filter(([, quando]) => agora - quando > DIAS * 86400000).map(([id]) => id)
   }
 
   // Documentos do mais antigo para o mais novo (para liberar espaço, D10), sem o documento aberto.
@@ -118,12 +118,12 @@
     const indice = { ...(indiceNovo || {}) }
     const gravar = {}
     const apagar = [ANTIGOS.indice]
-    for (const [doc, quandoFoiGuardada] of Object.entries(indiceAntigo || {})) {
+    for (const [doc, quando] of Object.entries(indiceAntigo || {})) {
       apagar.push(ANTIGOS.prefixo + doc, ANTIGOS.janela + doc)
       const copia = copias[ANTIGOS.prefixo + doc]
       if (!copia || doc in indice) continue // a versão com o nome novo ganha
       gravar[chave(doc)] = copia
-      indice[doc] = quandoFoiGuardada
+      indice[doc] = quando
     }
     gravar[INDICE] = indice
     return { gravar, apagar }

@@ -1,7 +1,5 @@
 // v0.56.3: regras da janela "Enviar Documento por Correio Eletrônico" do SEI, sem depender da página.
 (function (raiz) {
-  const { extrairEmails } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-
   // Texto que o SEI entende como lista: "a@x; b@x; c@x".
   function listaParaCopiar (emails) {
     return emails.join('; ')
