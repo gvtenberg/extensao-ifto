@@ -11,8 +11,8 @@ test('lista separada por ";" com ou sem espaço, vírgula e quebra de linha', ()
   assert.deepEqual(extrairEmails('gise.palmas@ifto.edu.br,\ncontratos.palmas@ifto.edu.br ;  palmas@ifto.edu.br;'), esperado)
 })
 test('linha "Para :" de um e-mail enviado: só os endereços, sem repetir', () => {
-  const linha = 'Para : <laecio.junior@ifto.edu.br> Elizabeth Aguiar <elizabeth@ifto.edu.br> Sergio <sergiosantos@ifto.edu.br> Outro <Elizabeth@ifto.edu.br>'
-  assert.deepEqual(extrairEmails(linha), ['laecio.junior@ifto.edu.br', 'elizabeth@ifto.edu.br', 'sergiosantos@ifto.edu.br'])
+  const linha = 'Para : <fulano.junior@ifto.edu.br> Beltrana Exemplo <beltrana@ifto.edu.br> Ciclano <ciclanosantos@ifto.edu.br> Outro <Beltrana@ifto.edu.br>'
+  assert.deepEqual(extrairEmails(linha), ['fulano.junior@ifto.edu.br', 'beltrana@ifto.edu.br', 'ciclanosantos@ifto.edu.br'])
 })
 test('texto sem e-mail não vira lista', () => {
   assert.deepEqual(extrairEmails('gise palmas'), [])
