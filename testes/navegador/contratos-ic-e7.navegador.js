@@ -4,15 +4,15 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { abrirNavegador, abrirSei, configurar, faltam, comConsola, fingirPermissao, esperarJanela, responderAcao, seiFalso, SALVOS } = require('./ajudantes.js')
-const { P7600, ATESTE_7600, NOTA_12, corpoDaJanela, cnpjDoAteste7600, copiaDoProcesso7600 } = require('./ic-7600.js')
+const { P021489, ATESTE_7679, NOTA_7679, corpoDaJanela, cnpjDoAteste7679, copiaDoProcesso7679 } = require('./ic-7679.js')
 
 async function abrirJanelaDoCnpj (r) {
   await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'sicaf,simples,tcu,ic' })
   await fingirPermissao(r)
-  const copia = copiaDoProcesso7600('e7')
-  const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota Fiscal AGROINDUSTRIAIS': NOTA_12, 'Ateste Fatura Materiais 3400591': ATESTE_7600 } })
+  const copia = copiaDoProcesso7679('e7')
+  const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota fiscal 000.007.679': NOTA_7679, 'Ateste Fatura Materiais 3417412': ATESTE_7679 } })
   await pag.waitForTimeout(3000)
-  await cnpjDoAteste7600(r)
+  await cnpjDoAteste7679(r)
   assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
   // A janela abre antes de a nota ser lida; com o computador ocupado a conferência demora: espera até 30 s.
   for (let i = 0; i < 150 && !/CNPJ conferido com a nota fiscal\./.test(await corpoDaJanela(pag)); i++) await pag.waitForTimeout(200)
@@ -29,13 +29,13 @@ const comJanelaDoCnpj = async fazer => {
     await fazer(r2, j.pag)
   } finally { await r2.fechar(); if (copia) copia.apagar() }
 }
-const SKIP = { skip: faltam(P7600, ATESTE_7600, NOTA_12) }
+const SKIP = { skip: faltam(P021489, ATESTE_7679, NOTA_7679) }
 
 test('T463 – Janela do CNPJ: caixas dos documentos novos e a nota 7600 vai para o Anexo vazio 3400870 (processo 021489, ateste 3400591)', SKIP, async () => {
   await comJanelaDoCnpj(async (r, pag) => {
     const lista = await caixas(pag)
     for (const nome of ['SICAF', 'Simples Nacional', 'Consulta TCU']) assert.ok(lista.includes(nome + ' (novo documento externo)'), nome + ' sem "(novo documento externo)": ' + lista.join(' | '))
-    assert.ok(lista.includes('Nota 7600 → vai para o Anexo vazio 3400870'), 'linha da nota 7600: ' + lista.join(' | '))
+    assert.ok(lista.includes('Nota 7679 → vai para o Anexo vazio 3424905'), 'linha da nota 7679: ' + lista.join(' | '))
     assert.ok(lista.includes('Instrumento de Cobrança'), 'caixa do Instrumento de Cobrança: ' + lista.join(' | '))
     // v0.43.2: o aviso da conferência dos dígitos do CNPJ ficou só em "CNPJ conferido com a nota fiscal." (cartão desatualizado, spec cartoes-desatualizados).
     assert.match(await corpoDaJanela(pag), /CNPJ conferido com a nota fiscal\./, 'sem a conferência com a nota')
@@ -60,7 +60,7 @@ test('T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal." e, com o CNPJ
 })
 
 // ---------- T468: processo 23236.021490/2026-67 (ateste 3400637, nota 4 da Associação dos Produtores Rurais) ----------
-const { cnpjDoAteste } = require('./ic-7600.js')
+const { cnpjDoAteste } = require('./ic-7679.js')
 const P021490 = 'paginas-sei/SEI - 23236.021490_2026-67.html'
 const ATESTE_3400637 = 'paginas-sei/3400637.html'
 const NOTA_4 = 'notas-fiscais/NOTA_4_ATUALIZADA-ateste-3400637.pdf'
@@ -76,7 +76,7 @@ test('T468 – Janela do CNPJ: "CNPJ conferido com a nota fiscal." sem aviso de 
     await responderAcao(r, 'procedimento_paginar', nosDaPasta)
     const pag = await abrirSei(r, P021490, { arquivos: { 'Nota fiscal No. 4': NOTA_4, 'Ateste Fatura Materiais 3400637': ATESTE_3400637 } })
     await pag.waitForTimeout(3000)
-    await cnpjDoAteste(r, '15.362.151/0001-67', ATESTE_3400637, '3400637')
+    await cnpjDoAteste(r, '15.362.151/0001-67', ATESTE_3400637, '3679449') // o código acha o ateste pelo número interno do SEI, não pelo do protocolo
     assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
     for (let i = 0; i < 150 && !/CNPJ conferido com a nota fiscal\./.test(await corpoDaJanela(pag)); i++) await pag.waitForTimeout(200)
     const corpo = await corpoDaJanela(pag)

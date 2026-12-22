@@ -7,10 +7,10 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { folhaEncaminhamento: regras, sicaf, instrumentoCobranca: regrasIc, seiPedidos, pdfTexto, janela, barra, menuDocumento, ajudas } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!regras || !sicaf || !barra || !janela || !seiPedidos || !campoUnidade || !document.getElementById('ifrArvore')) return
-  if (!sicaf.ehCgoc(campoUnidade.textContent.trim())) return
+  const { folhaEncaminhamento: regras, sicaf, instrumentoCobranca: regrasIc, seiPedidos, janela, barra, menuDocumento, ajudas } = ExtensaoIFTO
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!regras || !sicaf || !barra || !janela || !seiPedidos || !unidade || !document.getElementById('ifrArvore')) return
+  if (!sicaf.ehCgoc(unidade)) return
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   const TITULO = 'Folha de Encaminhamento'
@@ -57,8 +57,7 @@
     } catch (erro) {
       if (aberta.cancelada) return
       console.warn(LOG, 'não consegui preparar:', erro)
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
-      aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+      aberta.mostrarAviso(erro.message)
     }
   }
 
@@ -72,22 +71,22 @@
     // v0.44.0 (etapa 4): logo depois de incluir Sicaf e Consulta a árvore da tela pode ser a de antes; lê de novo no SEI.
     const endereco = document.getElementById('ifrArvore').getAttribute('src')
     if (endereco) {
-      const nova = await seiPedidos.pedir(endereco).then(pagina => ExtensaoIFTO.sei.lerArvore(pagina.html)).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
+      const nova = await seiPedidos.pedirAoSei(endereco).then(pagina => ExtensaoIFTO.sei.lerArvore(pagina.html)).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
       if (nova && nova.idProcesso === lida.idProcesso) lida = { ...lida, documentos: nova.documentos }
     }
     let documentos = lida.documentos
-    const ehFolha = doc => sicaf.tipoNaArvore(doc.rotulo) === 'folha'
+    const { ehFolha } = sicaf
     // Processo longo: sem Folha na pasta aberta, abre as pastas de antes (como o Sicaf faz).
-    if (!documentos.some(ehFolha) && lida.linkAbrirPastas && menuDocumento) {
-      documentos = (await menuDocumento.arvoreCompletaOuMesma(lida)).documentos
-      lida = { ...lida, documentos }
+    if (menuDocumento) {
+      lida = await menuDocumento.arvoreComFolha(lida, ehFolha)
+      documentos = lida.documentos
     }
     if (aberta.cancelada) return null
     const folhas = documentos.filter(ehFolha)
     const ultima = folhas[folhas.length - 1] || null
     const atestes = {}
     for (const doc of sicaf.trechoPendente(documentos).filter(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')) {
-      atestes[doc.id] = await seiPedidos.pedir(doc.link).then(pagina => sicaf.lerAteste(ajudas.textoDoHtml(pagina.html, { linhas: true }))).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
+      atestes[doc.id] = await seiPedidos.lerAtesteDoSei(doc).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
     }
     if (aberta.cancelada) return null
     const situacao = sicaf.situacaoDoProcesso(documentos, { atestes })
@@ -97,7 +96,7 @@
     let completaDoProcesso = null // as pastas abrem uma vez para todas as notas
     const procurador = ExtensaoIFTO.notaEmpenhoArvore.criar({
       notaEmpenho: ExtensaoIFTO.notaEmpenho,
-      textoDoDocumento: async doc => (await pdfTexto.lerPdf(new Uint8Array(await seiPedidos.baixarPdf(doc.link)))).texto,
+      textoDoDocumento: async doc => (await seiPedidos.leituraDoDocumento(doc)).texto,
       arvoreDoTrecho: async () => lida,
       comPastasAnteriores: lidaAtual => (completaDoProcesso = completaDoProcesso || menuDocumento.arvoreCompletaOuMesma(lidaAtual)), // v0.55.2: o mesmo que o Sicaf (o empenho pode estar numa pasta fechada)
       criar
@@ -115,7 +114,7 @@
     let modeloHtml = ''
     let folhaLida = null
     if (ultima) {
-      modeloHtml = (await seiPedidos.pedir(ultima.link)).html
+      modeloHtml = (await seiPedidos.pedirAoSei(ultima.link)).html
       folhaLida = regras.lerFolha(modeloHtml)
       if (!folhaLida) throw new Error(`Não encontrei a tabela da Folha ${sicaf.numeroSei(ultima.rotulo) || ''} para usar de modelo. Abra essa Folha e confira a tabela.`)
     }
@@ -141,7 +140,7 @@
     let lido = null
     try {
       if (!docNota || !docNota.link) throw new Error('o documento da nota está sem o endereço do arquivo na árvore')
-      const leitura = await pdfTexto.lerPdf(new Uint8Array(await seiPedidos.baixarPdf(docNota.link)))
+      const leitura = await seiPedidos.leituraDoDocumento(docNota)
       texto = leitura.texto
       lido = regrasIc.lerNotaParaIc(texto, leitura.itens)
     } catch (erro) {
@@ -290,7 +289,7 @@
         aoClicar: j => {
           let modelo = ultima
           if (!ultima) {
-            const numero = campoModelo.value.replace(/\D/g, '')
+            const numero = ajudas.soDigitos(campoModelo.value)
             if (numero.length < 6) { campoModelo.focus(); return }
             // Folha de outro processo (D6/D10): só o número SEI; o SEI copia o texto dela para o documento novo.
             modelo = { id: null, rotulo: `Folha de Encaminhamento (${numero})`, feitoNoSei: true, semConteudo: false, linkCadastro: '' }

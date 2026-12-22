@@ -9,7 +9,7 @@
   const { sicaf, simplesNacional: simples, pdfTexto } = globalThis.ExtensaoIFTO
   // v0.44.0 (spec juntar-pedir-ao-fundo): comum/recado-fundo.js; a falha continua virando erro, como antes.
   const { pedirOuErro: enviar } = globalThis.ExtensaoIFTO.recadoFundo
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })
 
@@ -65,9 +65,7 @@
     const botao = document.querySelector('#consultarForm button.h-captcha, #consultarForm button[type="submit"], #consultarForm button')
     if (!botao) throw new Error('Não encontrei o botão "Consultar" na página do Simples Nacional.')
     campo.focus()
-    campo.value = pedido.cnpj
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new Event('change', { bubbles: true }))
+    globalThis.ExtensaoIFTO.ajudas.escreverNoCampo(campo, pedido.cnpj)
     await enviar({ tipo: 'simplesPesquisei', cnpj: pedido.cnpj })
     botao.click()
     // Enquanto a página não muda: aviso da verificação; sem verificação e sem resposta, pede o clique.
@@ -136,6 +134,6 @@
   }
 
   function aviso (mensagem, destaque) {
-    globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-simples', tipoParar: 'sicafCancelar', titulo: 'Consulta do Simples Nacional', destaque: Boolean(destaque) }).textContent = mensagem
+    globalThis.ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-simples', tipoParar: 'sicafCancelar', titulo: 'Consulta do Simples Nacional', destaque: Boolean(destaque) }).textContent = mensagem
   }
 })()

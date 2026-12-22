@@ -6,30 +6,13 @@
 
 // Lê o texto de cada seção do editor. Devolve { ok, erro, secoes: [{ nome, html, editavel }] }.
 async function extensaoIftoLerEditor () {
-  const { esperar } = globalThis.ExtensaoIFTO.ajudas // o fundo põe comum/ajudas.js na página antes desta função
-  const limite = Date.now() + 30000
-  while (Date.now() < limite) {
-    const infra = window.infraEditor
-    const ck5 = infra && infra.editor && infra.editor.model && infra.editor.editing ? infra.editor : null
-    if (ck5) {
-      const nomes = typeof ck5.model.document.getRootNames === 'function' ? ck5.model.document.getRootNames() : ['main']
-      const secoes = nomes.map(nome => {
-        const elemento = ck5.editing.view.getDomRoot(nome)
-        const desligada = typeof ck5.isRootDisabled === 'function' ? ck5.isRootDisabled(nome) : false
-        const editavel = Boolean(elemento) && elemento.getAttribute('contenteditable') === 'true' && !desligada && !ck5.isReadOnly
-        return { nome, html: ck5.getData({ rootName: nome }) || '', editavel }
-      })
-      return { ok: true, erro: '', secoes }
-    }
-    if (window.CKEDITOR && window.CKEDITOR.instances) {
-      const lista = Object.values(window.CKEDITOR.instances)
-      if (lista.length && lista.every(instancia => instancia.status === 'ready')) {
-        return { ok: true, erro: '', secoes: lista.map(instancia => ({ nome: instancia.name, html: instancia.getData() || '', editavel: !instancia.readOnly })) }
-      }
-    }
-    await esperar(300)
-  }
-  return { ok: false, erro: 'O editor do SEI não abriu a tempo.', secoes: [] }
+  const { esperarEditorSei, raizEditavel } = globalThis.ExtensaoIFTO.ajudas // o fundo põe comum/ajudas.js na página antes desta função
+  const achado = await esperarEditorSei()
+  if (!achado) return { ok: false, erro: 'O editor do SEI não abriu a tempo.', secoes: [] }
+  const { ck5, ck4 } = achado
+  if (ck4) return { ok: true, erro: '', secoes: ck4.map(instancia => ({ nome: instancia.name, html: instancia.getData() || '', editavel: !instancia.readOnly })) }
+  const nomes = typeof ck5.model.document.getRootNames === 'function' ? ck5.model.document.getRootNames() : ['main']
+  return { ok: true, erro: '', secoes: nomes.map(nome => ({ nome, html: ck5.getData({ rootName: nome }) || '', editavel: raizEditavel(ck5, nome) })) }
 }
 
 // Põe o texto novo nas seções dadas ({ nomeDaSecao: html }). Devolve { ok, erro }.

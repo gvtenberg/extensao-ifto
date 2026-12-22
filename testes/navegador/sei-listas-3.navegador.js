@@ -93,7 +93,7 @@ test('T435, T455 – Ordens Bancárias: 11 PDFs lidos, uma linha por OB com caix
     await marcarOb(pagina, 0)
     ;({ janela } = await esperarJanela(pagina, /Começar \(9\)/))
     assert.ok(janela, 'desmarcar uma OB não diminuiu o número')
-    assert.ok(r.consola.some(l => l.includes('Ordens Bancárias: arquivo lido: "OB 2026OB000627')), comConsola(r, 'linha do console'))
+    assert.ok(r.consola.some(l => l.includes('arquivo lido: "OB 2026OB000627')), comConsola(r, 'linha do console'))
     // T455: lista longa rola; título e botões ficam na tela (900 px de altura).
     const caixa = await pagina.evaluate(() => {
       const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
@@ -477,7 +477,7 @@ test('T450 – Janelas da extensão à direita, a segunda sem cobrir a primeira,
   try {
     await configurar(r, { ordensBancarias: 'sempre' })
     const { pagina } = await janelaDasNotas(r)
-    await clicarNaBarra(pagina, /^Ordens Bancárias$/)
+    await clicarNaBarra(pagina, /^Ordens Bancárias$/, { tudo: true }) // a barra se recolhe com a janela das notas aberta
     await esperarJanela(pagina, /Arraste para cá/)
     await pagina.waitForTimeout(500)
     let [a, b] = (await janelasAbertas(pagina)).map(j => j.lugar)

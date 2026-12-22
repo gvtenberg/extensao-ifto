@@ -10,7 +10,7 @@
   // v0.25.1: direita 0 (pedido do usuário); com a tabela alinhada à esquerda dá no mesmo que "auto".
   const ALINHADA_AO_TEXTO = Object.freeze({ acima: '10px', direita: '0', abaixo: '10px', esquerda: '28px' })
 
-  function normalizar (valor) {
+  function normalizarMargem (valor) {
     const limpo = String(valor || '').trim().toLowerCase().replace(/,/g, '.')
     if (!VALOR.test(limpo)) return null
     return /^-?0+(\.0+)?[a-z%]*$/.test(limpo) ? '0' : limpo
@@ -32,13 +32,13 @@
       if (propriedade === 'margin') {
         const partes = valor.split(/\s+/).filter(Boolean)
         if (partes.length < 1 || partes.length > 4) return null
-        const valores = partes.map(normalizar)
+        const valores = partes.map(normalizarMargem)
         if (valores.includes(null)) return null
         const [a, d = a, b = a, e = d] = valores
         Object.assign(margens, { acima: a, direita: d, abaixo: b, esquerda: e })
         achou = true
       } else if (LONGAS[propriedade]) {
-        const normal = normalizar(valor)
+        const normal = normalizarMargem(valor)
         if (normal === null) return null
         margens[LONGAS[propriedade]] = normal
         achou = true

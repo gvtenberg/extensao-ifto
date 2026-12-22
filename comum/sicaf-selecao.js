@@ -4,7 +4,7 @@
   const { soDigitos } = ajudas
   const { cnpjMatriz, mesmoNumero, semZerosIc } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { nomesParecidos } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
-  const { atesteDeMaterial, tipoNaArvore, numeroSei, lerRotuloDaNota, numeroDoIc, raizDoCnpj, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
+  const { atesteDeMaterial, tipoNaArvore, ehFolha, ultimaFolha, numeroSei, lerRotuloDaNota, numeroDoIc, raizDoCnpj, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
   const { nomeDoDocumento } = typeof module !== 'undefined' && module.exports ? require('./sicaf-inclusao.js') : raiz.ExtensaoIFTO.regrasSicafInclusao
 
   // ---------- Documentos do CNPJ selecionado (v0.40.0, spec documentos-do-cnpj) ----------
@@ -26,7 +26,7 @@
   }
   // v0.43.2: docDaNota = a nota na árvore (para o Anexo sem número, ver anexoSemNumero); sem ela, a única nota com o número.
   function anexosDaNota (documentos, numeroIc, fornecedor = '', docDaNota = null) {
-    const semSei = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
+    const semSei = rotulo => ajudas.semNumeroSei(rotulo).trim()
     const empresasDaArvore = (documentos || []).map(doc => {
       const tipo = tipoNaArvore(doc.rotulo)
       if (tipo === 'sicaf') return semSei(doc.rotulo).replace(/^sicaf\s*/i, '')
@@ -40,7 +40,7 @@
     const comONumero = numeroIc ? (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && numeroDoIc(doc.rotulo) === numeroIc) : []
     const notaNaArvore = docDaNota || (comONumero.length === 1 ? comONumero[0] : null)
     const nomeDaNota = notaNaArvore ? lerRotuloDaNota(notaNaArvore.rotulo).fornecedor : ''
-    const mesmaEmpresa = doc => {
+    const daMesmaEmpresa = doc => {
       const nome = lerRotuloDaNota(rotuloDoAnexo(doc)).fornecedor.replace(/^[\d\s.\-\/]+/, '').trim()
       if (!nome || !fornecedor || nomesParecidos(nome, fornecedor)) return true
       if (nomeDaNota && !/\d/.test(nomeDaNota) && nomesParecidos(nome, nomeDaNota)) return true
@@ -48,7 +48,7 @@
       return !pareceEmpresa
     }
     const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
-      numeroDoAnexo(doc) === numeroIc && mesmaEmpresa(doc))
+      numeroDoAnexo(doc) === numeroIc && daMesmaEmpresa(doc))
     const anexoFeito = anexos.some(doc => doc.temArquivo)
     let anexoSemPdf = anexoFeito ? null : anexos.find(vazioComNome) || null
     if (!anexoFeito && !anexoSemPdf && numeroIc) {
@@ -89,8 +89,8 @@
     const posicao = lista.findIndex(outro => outro.id === idDaNota)
     if (posicao < 0) return ''
     const fim = lista.indexOf(doc)
-    const folha = lista.slice(posicao + 1, fim < 0 ? lista.length : fim).find(outro => tipoNaArvore(outro.rotulo) === 'folha')
-    return folha ? String(folha.rotulo).replace(/\s*\(\d+\)\s*$/, '') : ''
+    const folha = lista.slice(posicao + 1, fim < 0 ? lista.length : fim).find(ehFolha)
+    return folha ? ajudas.semNumeroNoFim(folha.rotulo) : ''
   }
   function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
     // v0.41.1: sem o documento na árvore lida (ateste numa pasta fechada), vale o texto do ateste selecionado.
@@ -159,7 +159,6 @@
     const nada = { sicaf: null, simples: null, tcu: null }
     if (!selecao || !selecao.nome) return nada
     const lista = documentos || []
-    const ehFolha = doc => tipoNaArvore(doc.rotulo) === 'folha'
     let inicio = -1
     let fim = lista.length
     if (selecao.doc && (selecao.tipo === 'ateste' || selecao.tipo === 'nota') && lista.includes(selecao.doc)) {
@@ -167,7 +166,7 @@
       const proxima = lista.findIndex((doc, posicao) => posicao > inicio && ehFolha(doc))
       if (proxima >= 0) fim = proxima
     } else {
-      lista.forEach((doc, posicao) => { if (ehFolha(doc)) inicio = posicao })
+      inicio = ultimaFolha(lista)
     }
     const trecho = lista.slice(inicio + 1, fim).filter(doc => !soComPdf || doc.temArquivo || doc.feitoNoSei)
     const achar = tipo => trecho.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null

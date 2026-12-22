@@ -10,9 +10,8 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('lista da direção') // v0.49.0 (spec mensagens-console, etapa 3): processos e documentos, sem nomes de pessoas
   const CHAVE = 'listaDirecao'
   const ENVIADAS = 'listaDirecaoEnviadas'
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!campoUnidade || !barra) return
-  const unidade = campoUnidade.textContent.trim()
+  const unidade = globalThis.ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!unidade || !barra) return
   const campoUsuario = document.getElementById('lnkUsuarioSistema')
   const matricula = regras.matriculaDoUsuario(campoUsuario && campoUsuario.title)
 
@@ -32,10 +31,11 @@
     enviadas = Array.isArray(gravado[ENVIADAS]) ? gravado[ENVIADAS] : []
   }
   // Uma mudança por vez, sempre sobre o que está gravado (outra aba pode ter mudado a lista).
-  let fila = Promise.resolve()
+  const naFila = globalThis.ExtensaoIFTO.ajudas.emFila()
+  const esperarFila = () => naFila(() => {})
   let gravando = 0
   function alterar (mudar) {
-    const vez = fila.then(async () => {
+    return naFila(async () => {
       gravando++
       try {
         await ler()
@@ -46,22 +46,20 @@
         await navegador.storage.local.set(novo)
       } finally { gravando-- }
     })
-    fila = vez.catch(() => {})
-    return vez
   }
   // Botão do painel: o erro aparece no painel em vez de o clique não fazer nada.
   const seguro = acao => async () => {
-    try { await acao() } catch (erro) { log.erro('ação do painel falhou'); avisar(erro.message, 'vermelho') }
+    try { await acao() } catch (erro) { log.erro('ação do painel falhou'); mostrarAviso(erro.message, 'vermelho') }
   }
-  function avisar (texto, cor = 'amarelo') {
+  function mostrarAviso (texto, cor = 'amarelo') {
     aviso = texto ? { texto, cor } : null
     abrirPainel()
   }
 
-  const ligada = () => regras.ligada(opcoes, unidade)
+  const ligada = () => regras.listaLigada(opcoes, unidade)
   const assinante = () => regras.quemAssina(opcoes, new Date())
   const podeAtribuir = () => regras.podeAtribuir(opcoes, matricula, new Date())
-  const quando = em => new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const diaEHora = em => new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const quantos = n => n === 1 ? '1 documento' : `${n} documentos`
 
   // ---------- Adicionar ----------
@@ -70,25 +68,25 @@
     const pessoa = assinante()
     if (pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && !window.confirm(`${documento.rotulo}: já assinado por ${pessoa.nome}. Adicionar mesmo assim?`)) return false
     const enviada = regras.enviadaCom(enviadas, numero)
-    return !enviada || window.confirm(`${documento.rotulo}: já foi na lista enviada em ${quando(enviada.em)}. Adicionar de novo?`)
+    return !enviada || window.confirm(`${documento.rotulo}: já foi na lista enviada em ${diaEHora(enviada.em)}. Adicionar de novo?`)
   }
   async function adicionarDocumentos (lida, documentos, soCiencia) {
-    await fila
+    await esperarFila()
     await ler()
     log('adicionando', documentos.length, 'documento(s) do processo', lida.numero, soCiencia ? '(só ciência)' : '')
     const novos = []
     for (const documento of documentos) {
       const item = regras.itemDoDocumento(documento, lida.numero, lida.idProcesso, soCiencia)
-      if (!item.documento || !item.processo) { avisar(`Não consegui ler o número de "${documento.rotulo}".`, 'vermelho'); continue }
+      if (!item.documento || !item.processo) { mostrarAviso(`Não consegui ler o número de "${documento.rotulo}".`, 'vermelho'); continue }
       if (regras.naLista(lista.itens, item.documento)) {
-        if (documentos.length === 1) { avisar(`${documento.rotulo} já está na lista.`); return }
+        if (documentos.length === 1) { mostrarAviso(`${documento.rotulo} já está na lista.`); return }
         continue
       }
       if (confirmarDocumento(documento, item.documento)) novos.push(item)
     }
     if (!novos.length) return
     await alterar(atual => {
-      for (const item of novos) atual.itens = regras.adicionar(atual.itens, item)
+      for (const item of novos) atual.itens = regras.adicionarItem(atual.itens, item)
       atual.copiada = false
       // Voltou à lista antes de a pessoa devolver a atribuição: continua como estava.
       const guardado = atual.desfazer.find(d => d.processo === lida.numero)
@@ -97,7 +95,7 @@
         atual.desfazer = atual.desfazer.filter(d => d !== guardado)
       }
     })
-    avisar(novos.length === 1 ? `Adicionado: ${novos[0].nome}.` : `${novos.length} documentos adicionados.`, 'verde')
+    mostrarAviso(novos.length === 1 ? `Adicionado: ${novos[0].nome}.` : `${novos.length} documentos adicionados.`, 'verde')
     await atribuirProcesso(lida)
   }
 
@@ -209,7 +207,7 @@
   // ---------- Adicionar vários ----------
   async function adicionarVarios () {
     let lida = seiPedidos.arvoreAberta()
-    if (!lida) { avisar('Abra um processo e espere a árvore aparecer.'); return }
+    if (!lida) { mostrarAviso('Abra um processo e espere a árvore aparecer.'); return }
     const aberta = janela.abrir({ titulo: 'Adicionar vários', conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })] })
     try {
       let falhou = false
@@ -222,7 +220,7 @@
         const numero = regras.numeroDoDocumento(documento.rotulo)
         const caixa = criar('input', { type: 'checkbox', disabled: regras.naLista(lista.itens, numero) })
         const enviada = regras.enviadaCom(enviadas, numero)
-        const notas = [caixa.disabled && 'já está na lista', pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && `já assinado por ${pessoa.nome}`, enviada && `enviado em ${quando(enviada.em)}`].filter(Boolean)
+        const notas = [caixa.disabled && 'já está na lista', pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && `já assinado por ${pessoa.nome}`, enviada && `enviado em ${diaEHora(enviada.em)}`].filter(Boolean)
         return { caixa, documento, linha: criar('label', { className: 'escolha' }, [caixa, criar('span', {}, [documento.rotulo, notas.length ? criar('span', { className: 'apoio', textContent: ` (${notas.join('; ')})` }) : null])]) }
       })
       aberta.trocarConteudo([
@@ -317,26 +315,19 @@
     return botao
   }
   async function copiar (texto) {
-    try { await navigator.clipboard.writeText(texto) } catch (erro) {
-      const caixa = criar('textarea', { value: texto })
-      document.body.append(caixa)
-      caixa.select()
-      const copiou = document.execCommand('copy')
-      caixa.remove()
-      if (!copiou) throw new Error('O navegador não deixou copiar. Clique no botão de novo.')
-    }
+    if (!(await globalThis.ExtensaoIFTO.ajudas.copiarTexto(texto))) throw new Error('O navegador não deixou copiar. Clique no botão de novo.')
   }
   async function copiarLista () {
-    await fila
+    await esperarFila()
     await ler()
     const faltam = podeAtribuir() ? regras.porProcesso(lista.itens).filter(g => !atribuido(g.processo)).map(g => g.processo) : []
     if (faltam.length && !window.confirm(`Processos não atribuídos a ${assinante().nome || 'quem assina'}:\n${faltam.join('\n')}\n\nCopiar a lista mesmo assim?`)) return
     await copiar(regras.textoParaCopiar(lista.itens))
     await alterar(atual => { atual.copiada = true })
-    avisar('Lista copiada. Cole no WhatsApp (Ctrl+V).', 'verde')
+    mostrarAviso('Lista copiada. Cole no WhatsApp (Ctrl+V).', 'verde')
   }
   async function enviei () {
-    await fila
+    await esperarFila()
     await ler()
     if (!lista.itens.length) return
     if (!lista.copiada && !window.confirm('Esta lista ainda não foi copiada como está agora. Guardar como enviada mesmo assim?')) return
@@ -346,11 +337,11 @@
       Object.assign(atual, { itens: [], atribuicoes: {}, copiada: false })
     })
     log('lista guardada como enviada')
-    avisar('Lista guardada em "Listas enviadas". Pode começar outra.', 'verde')
+    mostrarAviso('Lista guardada em "Listas enviadas". Pode começar outra.', 'verde')
   }
   async function removerItem (item) {
     await alterar(atual => {
-      atual.itens = regras.remover(atual.itens, item.documento)
+      atual.itens = regras.removerItem(atual.itens, item.documento)
       atual.copiada = false
       const registro = atual.atribuicoes[item.processo]
       if (registro && !atual.itens.some(outro => outro.processo === item.processo)) {
@@ -364,16 +355,16 @@
 
   function linhaDoItem (item, posicao, itensDoProcesso) {
     const comentario = criar('input', { type: 'text', value: item.comentario, placeholder: 'Comentário (opcional)' })
-    const ciencia = criar('span', { className: 'apoio', textContent: ' · só para ciência', hidden: !regras.ehCiencia(item) })
+    const ciencia = criar('span', { className: 'apoio', textContent: ' · só para ciência', hidden: !regras.itemDeCiencia(item) })
     // Grava sem redesenhar: redesenhar ao sair do campo faria perder o clique no botão seguinte.
     comentario.addEventListener('change', () => {
       const novo = regras.arrumarComentario(comentario.value, item.soCiencia)
       comentario.value = novo
-      ciencia.hidden = !regras.ehCiencia({ comentario: novo })
+      ciencia.hidden = !regras.itemDeCiencia({ comentario: novo })
       alterar(atual => {
         const gravado = atual.itens.find(i => i.documento === item.documento)
         if (gravado && gravado.comentario !== novo) { gravado.comentario = novo; atual.copiada = false }
-      }).catch(erro => avisar(erro.message, 'vermelho'))
+      }).catch(erro => mostrarAviso(erro.message, 'vermelho'))
     })
     return [
       criar('div', { className: 'linha' }, [
@@ -439,8 +430,8 @@
       if (verEnviadas) {
         for (const enviada of enviadas) {
           partes.push(criar('div', { className: 'linha' }, [
-            criar('span', { className: 'apoio', textContent: `${quando(enviada.em)} · ${quantos(enviada.itens.length)}` }),
-            botaoPequeno('Copiar de novo', enviada.texto, async () => { await copiar(enviada.texto); avisar('Lista enviada copiada.', 'verde') })
+            criar('span', { className: 'apoio', textContent: `${diaEHora(enviada.em)} · ${quantos(enviada.itens.length)}` }),
+            botaoPequeno('Copiar de novo', enviada.texto, async () => { await copiar(enviada.texto); mostrarAviso('Lista enviada copiada.', 'verde') })
           ]))
         }
       }

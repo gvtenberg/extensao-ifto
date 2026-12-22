@@ -23,7 +23,7 @@
     for (const numero of numeros) {
       if (!pastas[numero] || !pastas[numero].link) continue
       const corpo = documentosPagamento.montarCorpo([['hdnPastaAtual', 'PASTA' + numero], ['hdnProtocolos', pastas[numero].protocolos], ['hdnArvore', campoArvore ? campoArvore.value : '']])
-      const { html } = await seiPedidos.pedir(pastas[numero].link, corpo)
+      const { html } = await seiPedidos.pedirAoSei(pastas[numero].link, corpo)
       if (!/infraArvoreNo\(/.test(html)) throw new Error(`o SEI não abriu a pasta ${numero} do processo`)
       // A resposta da pasta pode vir com as aspas em código de página (&#39;, &quot;): o SEI a lê já convertida.
       const texto = html.replace(/\r/g, '').replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"') + '\n'
@@ -131,7 +131,14 @@
   }
 
   // v0.55.2: árvore com as pastas de antes abertas; se o SEI não abrir, a mesma árvore (usado por Sicaf, Folha e empenhos).
-  const arvoreCompletaOuMesma = lida => arvoreCompleta(lida).catch(() => lida)
+  const arvoreCompletaOuMesma = lida => arvoreCompleta(lida).catch(erro => { log.erro('não consegui abrir as pastas fechadas:', erro && erro.message); return lida })
 
-  ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta, arvoreCompletaOuMesma }
+  // v0.57.2: processo longo sem Folha de Encaminhamento na pasta aberta: abre as pastas de antes (Sicaf e Folha).
+  // abrir: como abrir (a árvore completa); o padrão volta a mesma árvore se o SEI não abrir.
+  async function arvoreComFolha (lida, ehFolha, abrir = arvoreCompletaOuMesma) {
+    if (!lida || !lida.linkAbrirPastas || lida.documentos.some(ehFolha)) return lida
+    return { ...lida, documentos: (await abrir(lida)).documentos }
+  }
+
+  ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta, arvoreCompletaOuMesma, arvoreComFolha }
 })()

@@ -2,7 +2,7 @@
 // saber se a função vale para a unidade aberta e andar pela lista. Testadas no Node.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, semRepetir } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const sei = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // Número do processo do SEI: 23236.021417/2026-95. Documento: número SEI, só algarismos (hoje 7).
   const PROCESSO = /^(\d{5}\.\d{6}\/\d{4}-\d{2})(?![\d/])/
@@ -64,13 +64,7 @@
     }
     if (!partes.length) return [novo('', '')]
     // Número repetido na mesma linha vale uma vez só.
-    const vistos = new Set()
-    return partes.filter(parte => {
-      const chave = parte.documento + '-' + parte.ate
-      if (vistos.has(chave)) return false
-      vistos.add(chave)
-      return true
-    }).map(parte => novo(parte.documento, parte.ate))
+    return semRepetir(partes, parte => parte.documento + '-' + parte.ate).map(parte => novo(parte.documento, parte.ate))
   }
 
   // Só o primeiro item da linha (ou { erro: true } / null).
@@ -83,8 +77,15 @@
   function numeroDoRotulo (rotulo) {
     // v0.43.2 (teste no navegador T44): documento feito no SEI aparece na árvore sem parênteses
     // ("Ateste Fatura Serviços 3388648"); externo, com eles ("Nota Fiscal 123 (3388597)").
-    const achado = /(?:\((\d{6,9})\)|\s(\d{6,9}))\s*$/.exec(String(rotulo || '').trim())
+    const achado = /(?:\((\d{6,9})\)|(?:^|\s)(\d{6,9}))\s*$/.exec(String(rotulo || '').trim())
     return achado ? achado[1] || achado[2] : ''
+  }
+
+  // v0.57.2: a ação do atalho da lista (Alt+→ próximo, Alt+← anterior) para uma tecla apertada; '' se não for atalho.
+  // Antes, escrito no painel e no script dos quadros internos.
+  function acaoDaTecla (evento) {
+    if (!evento.altKey || evento.ctrlKey || evento.shiftKey || evento.metaKey) return ''
+    return { ArrowRight: 'proximo', ArrowLeft: 'anterior' }[evento.key] || ''
   }
 
   // v0.9.2: troca o item de intervalo pelos documentos do processo com número entre o primeiro e o último
@@ -157,6 +158,7 @@
     lerLinha,
     lerLista,
     numeroDoRotulo,
+    acaoDaTecla,
     expandirIntervalo,
     textoDaPesquisa,
     UNIDADE_DIRECAO_GERAL: sei.UNIDADE_DIRECAO_GERAL,

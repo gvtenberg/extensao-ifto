@@ -291,8 +291,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         if (!grupo.precisaSicaf && !grupo.precisaSimples && !oQue.tcu && !oQue.anexo) {
           if (oQue.folha) { aberta.fechar(); globalThis.ExtensaoIFTO.folhaEncaminhamentoPasso.abrir(); return }
           const textos = { sicaf: 'O Sicaf deste CNPJ já está', simples: 'A Consulta do Simples Nacional deste CNPJ já está', tudo: 'O Sicaf e a Consulta do Simples Nacional deste CNPJ já estão' }
-          aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: textos[quais] + ' no processo, depois da última Folha de Encaminhamento. Nada a incluir.' })])
-          aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
+          aberta.mostrarAviso(textos[quais] + ' no processo, depois da última Folha de Encaminhamento. Nada a incluir.', 'verde')
           return
         }
       }

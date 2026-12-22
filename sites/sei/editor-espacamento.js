@@ -5,7 +5,8 @@
 // ("Desfazer"). Nunca salva: a pessoa confere e clica em Salvar.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): esperar em comum/ajudas.js (injetado antes, no mesmo mundo).
-  const { esperar } = raiz.ExtensaoIFTO.ajudas
+  const { esperar, semInvisiveis, raizEditavel, primeiroParagrafo, tirarDeTodas, noEditor, falhaNoEditor } = raiz.ExtensaoIFTO.ajudas
+  const ASSUNTO = 'espaçamento'
   const regras = () => raiz.ExtensaoIFTO.espacamentoDocumento
   const ajuda = () => raiz.ExtensaoIFTO.editorNumeracao
   const INVISIVEIS = /[\s ​-‍⁠﻿]/g
@@ -25,7 +26,7 @@
     if (no.nodeType === Node.TEXT_NODE) return no.data
     return no.nodeName === 'STYLE' ? '' : [...no.childNodes].map(bruto).join('')
   }
-  const temAlgo = elemento => Boolean(bruto(elemento).replace(/[\u200b-\u200d\u2060\ufeff]/g, '')) || Boolean(elemento.querySelector('img, br:not([data-cke-filler])'))
+  const temAlgo = elemento => Boolean(semInvisiveis(bruto(elemento))) || Boolean(elemento.querySelector('img, br:not([data-cke-filler])'))
 
   // Alto da primeira linha e baixo da última (letras e imagens; a altura de linha de 10% não conta).
   function linhas (p) {
@@ -52,11 +53,11 @@
     const bloco = { ...descritor(elemento), raiz: raizDoTexto, secao, posicao, vazio: false, outro: false }
     const embrulho = bloco.tag === 'div' && !bloco.classes.length
     const filhos = embrulho ? [...elemento.children] : []
-    const paragrafos = bloco.tag === 'p' ? [elemento] : filhos
-    if (!paragrafos.length || paragrafos.some(p => p.tagName !== 'P')) return { ...bloco, outro: true }
+    const paragrafosDoBloco = bloco.tag === 'p' ? [elemento] : filhos
+    if (!paragrafosDoBloco.length || paragrafosDoBloco.some(p => p.tagName !== 'P')) return { ...bloco, outro: true }
     // v0.37.0: classes dos parágrafos de dentro da caixa (rodapé dentro de <div>, T249).
     if (embrulho) bloco.classesDentro = [...new Set(filhos.flatMap(filho => descritor(filho).classes))]
-    const comTexto = paragrafos.filter(temConteudo)
+    const comTexto = paragrafosDoBloco.filter(temConteudo)
     // v0.33.0: linha em branco: altura e margens (contam no documento salvo); semNada = só a linha vazia que o
     // editor mostra (<br data-cke-filler>): a seção feita só disso não é salva.
     if (!comTexto.length) {
@@ -92,8 +93,7 @@
   }
   const jaTem = editor => secoes(editor).some(secao => regras().temEspacamento(editor.getData({ rootName: secao.nome })))
 
-  const secaoEditavel = (editor, secao) => secao.dom.getAttribute('contenteditable') === 'true' &&
-    !(typeof editor.isRootDisabled === 'function' && editor.isRootDisabled(secao.nome))
+  const secaoEditavel = (editor, secao) => raizEditavel(editor, secao.nome)
 
   function medirSecoes (editor, blocos, outras) {
     secoes(editor).forEach((secao, indice) => {
@@ -106,10 +106,8 @@
     })
   }
 
-  async function medir () {
-    try {
-      const editor = await ajuda().acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
+  function medir () {
+    return noEditor(ASSUNTO, () => ajuda().acharEditor(), async editor => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready
       await esperar(800)
       const blocos = []
@@ -126,36 +124,22 @@
       // v0.33.0: o documento que já tem o bloco é medido de novo (o bloco antigo pode ter faltado lacunas).
       const atual = secoes(editor).map(secao => editor.getData({ rootName: secao.nome })).find(html => regras().temEspacamento(html)) || ''
       return { ok: true, jaTem: Boolean(atual), atual, documento: { blocos, outras } }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
   // Onde fica o bloco: no parágrafo do brasão (sem texto; a pessoa quase nunca mexe nele, e "Corrigir cabeçalho"
   // o mantém); se não der, no primeiro parágrafo do corpo; se não, no primeiro de uma seção que dá para editar.
   function lugarDoBloco (editor) {
-    const modelo = editor.model
     const editaveis = secoes(editor).filter(secao => secaoEditavel(editor, secao))
-    const paragrafos = secao => [...modelo.createRangeIn(modelo.document.getRoot(secao.nome))]
-      .map(({ item }) => item).filter(item => item.is('element', 'paragraph'))
     const semTexto = paragrafo => [...paragrafo.getChildren()].every(filho => !filho.is('$text') || !filho.data.replace(INVISIVEIS, ''))
-    for (const secao of editaveis) {
-      const brasao = paragrafos(secao).find(p => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(p.getAttribute('estilo') || '') && semTexto(p))
-      if (brasao) return brasao
-    }
+    const brasao = primeiroParagrafo(editor, editaveis.map(secao => secao.nome), p => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(p.getAttribute('estilo') || '') && semTexto(p))
+    if (brasao) return brasao
     const corpo = editaveis.find(secao => secao.dom.classList.contains('infra-editor__secao-principal'))
-    for (const secao of [corpo, ...editaveis].filter(Boolean)) {
-      const primeiro = paragrafos(secao)[0]
-      if (primeiro) return primeiro
-    }
-    return null
+    return primeiroParagrafo(editor, [corpo, ...editaveis].filter(Boolean).map(secao => secao.nome))
   }
 
-  async function por (bloco, substituir) {
-    try {
-      const editor = await ajuda().acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
+  function por (bloco, substituir) {
+    return noEditor(ASSUNTO, () => ajuda().acharEditor(), async editor => {
       // v0.33.0: "substituir" troca o bloco antigo pelo novo.
       if (substituir && jaTem(editor)) {
         const tirado = await tirar()
@@ -163,22 +147,17 @@
       }
       if (jaTem(editor)) return { ok: true, jaTinha: true }
       const alvo = lugarDoBloco(editor)
-      if (!alvo) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei uma parte do documento que possa ser editada.'); return { ok: false, erro: 'Não encontrei uma parte do documento que possa ser editada.' } }
+      if (!alvo) return falhaNoEditor(ASSUNTO, 'Não encontrei uma parte do documento que possa ser editada.')
       ajuda().porBloco(editor, alvo, bloco)
-      if (!jaTem(editor)) { console.warn('Extensão IFTO: editor, espaçamento:', 'O editor não aceitou o espaço.'); return { ok: false, erro: 'O editor não aceitou o espaço.' } }
+      if (!jaTem(editor)) return falhaNoEditor(ASSUNTO, 'O editor não aceitou o espaço.')
       return { ok: true }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
   // v0.35.3: põe as linhas em branco pedidas (regras em linhasQueFaltam), com o estilo do parágrafo vizinho,
   // numa mudança só (um Ctrl+Z desfaz).
-  async function porLinhas (linhas) {
-    try {
-      const editor = await ajuda().acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
+  function porLinhas (linhas) {
+    return noEditor(ASSUNTO, () => ajuda().acharEditor(), async editor => {
       const todas = secoes(editor)
       const alvos = (linhas || []).map(linha => {
         const secao = todas[linha.raiz]
@@ -186,7 +165,7 @@
         const vista = dom && editor.editing.view.domConverter.mapDomToView(dom)
         return { linha, elemento: vista && editor.editing.mapper.toModelElement(vista) }
       })
-      if (!alvos.length || alvos.some(({ elemento }) => !elemento)) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei no editor o lugar da linha em branco.'); return { ok: false, erro: 'Não encontrei no editor o lugar da linha em branco.' } }
+      if (!alvos.length || alvos.some(({ elemento }) => !elemento)) return falhaNoEditor(ASSUNTO, 'Não encontrei no editor o lugar da linha em branco.')
       editor.model.change(escritor => {
         for (const { linha, elemento } of alvos) {
           const estiloDoVizinho = elemento.getAttribute('estilo')
@@ -196,27 +175,14 @@
         }
       })
       return { ok: true }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
-  async function tirar () {
-    try {
-      const editor = await ajuda().acharEditor()
-      if (!editor) { console.warn('Extensão IFTO: editor, espaçamento:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
-      const mudancas = {}
-      for (const secao of secoes(editor)) {
-        const html = editor.getData({ rootName: secao.nome })
-        if (regras().temEspacamento(html)) mudancas[secao.nome] = regras().tirarEspacamento(html)
-      }
-      if (Object.keys(mudancas).length) editor.data.set(mudancas, { batchType: { isUndoable: true } })
+  function tirar () {
+    return noEditor(ASSUNTO, () => ajuda().acharEditor(), async editor => {
+      tirarDeTodas(editor, secoes(editor).map(secao => secao.nome), regras().temEspacamento, regras().tirarEspacamento)
       return jaTem(editor) ? { ok: false, erro: 'O editor não tirou o espaço.' } : { ok: true }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, espaçamento: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorEspacamento: { medir, por, porLinhas, tirar } })

@@ -3,6 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, faltam, comConsola, fingirPermissao } = require('./ajudantes.js')
+const { marcarCaixas } = require('./ajudantes-janelas.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra } = require('./pecas-grupo-c.js')
 
 const FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -12,11 +13,16 @@ const SEM = faltam(FATURAS, ATESTE, ARQUIVOS['Fatura nº 2094'], ARQUIVOS['Fatur
 const tarefa = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('sicafTarefa')).sicafTarefa || null)
 
 async function iniciar (r, pagina) {
-  await esperarBotao(pagina, /– Buscar$/, 15000)
-  await clicarNaBarra(pagina, /– Buscar$/)
-  const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/)
+  // Depois de voltar ao processo a janela da busca anterior volta e a barra se recolhe: vale o botão dela escondido.
+  await esperarBotao(pagina, /– Buscar$/, 15000, { tudo: true })
+  await clicarNaBarra(pagina, /– Buscar$/, { tudo: true })
+  const { janela, janelas } = await esperarJanela(pagina, /Incluir no processo:/)
   assert.ok(janela, comConsola(r, janelas))
-  await clicarNaJanela(pagina, janela.botoes.at(-1).texto)
+  await marcarCaixas(pagina, { SICAF: true, 'Simples Nacional': true, 'Consulta TCU': false, 'Instrumento de Cobrança': false })
+  await pagina.waitForTimeout(200)
+  const botao = (await janelasAbertas(pagina)).flatMap(j => j.botoes).map(b => b.texto || b).find(b => /^Buscar /.test(b))
+  assert.ok(botao, 'sem o botão de buscar: ' + JSON.stringify(await janelasAbertas(pagina)))
+  await clicarNaJanela(pagina, botao)
   const pergunta = await esperarJanela(pagina, /não (está|estão) respondendo/)
   assert.ok(pergunta.janela, comConsola(r, pergunta.janelas))
   await clicarNaJanela(pagina, 'Tentar assim mesmo')

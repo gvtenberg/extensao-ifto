@@ -9,13 +9,13 @@
   // um evento do documento; toda espera confere o aviso e interrompe o preenchimento.
   let parado = false
   document.addEventListener('extensao-ifto-ic-parar', () => { parado = true })
-  const esperar = ms => new Promise((resolver, rejeitar) => setTimeout(() => parado ? rejeitar(new Error('preenchimento parado pela pessoa')) : resolver(), ms))
+  const esperarOuParar = ms => new Promise((resolver, rejeitar) => setTimeout(() => parado ? rejeitar(new Error('preenchimento parado pela pessoa')) : resolver(), ms))
   async function ate (teste, limite = 8000, passo = 150) {
     const fim = Date.now() + limite
     while (Date.now() < fim) {
       const valor = teste()
       if (valor) return valor
-      await esperar(passo)
+      await esperarOuParar(passo)
     }
     return null
   }
@@ -49,7 +49,7 @@
   async function escreverValorFirme (nome, valor) {
     if (!valor) return false
     escreverValor(nome, valor)
-    await esperar(1200)
+    await esperarOuParar(1200)
     const el = campo(nome)
     if (el && regras.mesmoValor(el.value, valor)) return true
     console.log(`Extensão IFTO: o site trocou o valor de ${nome} para "${el ? el.value : '(campo sumiu)'}"; escrevo de novo`)
@@ -83,15 +83,15 @@
     if (pesquisa) {
       pesquisa.value = termo
       for (const tipo of ['input', 'keyup']) pesquisa.dispatchEvent(new Event(tipo, { bubbles: true }))
-      await esperar(1000)
+      await esperarOuParar(1000)
     }
-    return (await ate(opcoesProntas, 30000) || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
+    return (await ate(opcoesValidas, 30000)) || []
   }
-  // Opções da lista aberta, ou null enquanto o site ainda pesquisa.
-  function opcoesProntas () {
+  // Opções da lista aberta (sem os avisos do site), ou null enquanto o site ainda pesquisa ou não há nenhuma.
+  function opcoesValidas () {
     const todos = [...document.querySelectorAll('.select2-results__option')]
-    if (todos.some(el => el.classList.contains('loading-results'))) return null
-    return todos.length ? todos : null
+    if (!todos.length || todos.some(el => el.classList.contains('loading-results'))) return null
+    return todos.filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
   }
   async function fecharBusca (seletor) { try { jq()(seletor).select2('close') } catch (erro) { /* já fechou */ } }
   // aceita(texto, quantos, textos). "Todos" não conta como opção. Pesquisa sem resultado: abre de novo sem o termo.
@@ -108,54 +108,177 @@
     // v0.43.0 (usuário, 04/12/2026: "o empenho 2026NE104 não está na lista do site", mas estava): a resposta da
     // pesquisa pode chegar depois da leitura; antes de desistir, olha a lista aberta de novo por até 6 s.
     if (!alvo) {
-      const fim = Date.now() + 6000
-      while (!alvo && Date.now() < fim) {
-        await esperar(500)
-        const agora = (opcoesProntas() || []).filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message') && !regras.ehOpcaoTodos(el.textContent))
-        if (!agora.length) continue
+      alvo = await ate(() => {
+        const agora = (opcoesValidas() || []).filter(el => !regras.ehOpcaoTodos(el.textContent))
+        if (!agora.length) return null
         textos = agora.map(el => el.textContent.trim())
-        alvo = agora.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null
-      }
+        return agora.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null
+      }, 6000, 500)
       console.log('Extensão IFTO: lista com pesquisa:', JSON.stringify({ campo: nome, termo, achouDepoisDeEsperar: Boolean(alvo), opcoes: textos.slice(0, 10) }))
     }
     if (!alvo) { await fecharBusca(seletor); return { achou: false, textos } }
     jq()(alvo).trigger('mouseup')
-    await esperar(400)
+    await esperarOuParar(400)
     await fecharBusca(seletor)
     return { achou: true, textos, texto: alvo.textContent.trim(), valor: seletor.value }
   }
-  // v0.55.7: o site só consulta o saldo (e o escreve no nome do empenho) depois do subelemento; antes a extensão lia
-  // o saldo cedo demais e nunca o via. Escolhe o subelemento único e espera o saldo. saldo = centavos ou null.
-  async function lerSaldoDoEmpenho () {
-    // O subelemento só vem do site depois de escolher o empenho e demora: espera até 1 minuto.
-    const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
-    const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, 60000)
-    if (!opcoesSub || opcoesSub.length !== 1 || !escolherNaLista('contratofaturasempenhos[0][subelemento]', opcoesSub[0])) return { opcoesSub, saldo: null }
-    const empenho = linhaDe('contratofaturasempenhos', 0, 'empenho')
-    const saldo = await ate(() => { const lido = regras.saldoDoEmpenho(empenho.selectedOptions[0] && empenho.selectedOptions[0].textContent); return lido == null ? null : { lido } }, 15000)
-    return { opcoesSub, saldo: saldo ? saldo.lido : null }
+  const { NOME_EMPENHO, NOME_SUBELEMENTO } = regras
+  const NOME_VALOR_EMPENHO = 'contratofaturasempenhos[0][valorref]'
+  const saldos = () => raiz.ExtensaoIFTO.saldoEmpenho
+  const valorDe = centavos => regras.valorDeCentavos(centavos)
+  const conferirParado = () => { if (parado) throw new Error('preenchimento parado pela pessoa') }
+  // v0.57.0 (spec consulta-direta-saldo-empenho): todo pedido ao site passa pelo jQuery dele (leva o CSRF), sem acender a
+  // barra de progresso do site (global: false) e com limite de 15 s.
+  const pedirAoSite = opcoes => new Promise((resolver, rejeitar) => {
+    if (!jq()) { rejeitar(new Error('a página não tem jQuery')); return }
+    jq().ajax({ global: false, timeout: 15000, ...opcoes }).then(resolver, (xhr, estado, erro) => rejeitar(new Error(`${estado || 'erro'}${erro ? ' ' + erro : ''}, status ${xhr && xhr.status}`)))
+  })
+  // No máximo 4 pedidos ao mesmo tempo, na ordem da lista.
+  async function comLimite (itens, funcao, limite = 4) {
+    const resultados = new Array(itens.length)
+    let proximo = 0
+    const trabalhador = async () => { while (proximo < itens.length) { const posicao = proximo++; resultados[posicao] = await funcao(itens[posicao]) } }
+    await Promise.all(Array.from({ length: Math.min(limite, itens.length) }, trabalhador))
+    return resultados
   }
+  // Saldo em centavos pela consulta direta, ou null (= não li, nunca zero) com o motivo no console.
+  async function saldoDireto (id, numero) {
+    const endereco = saldos().enderecoDoSaldo(id)
+    const inicio = Date.now()
+    if (!endereco) { console.log(`Extensão IFTO: saldo direto do empenho ${numero}: não li, id inválido (${id})`); return null }
+    try {
+      const saldo = saldos().lerSaldo(await pedirAoSite({ url: endereco, method: 'GET', dataType: 'text' }))
+      console.log(`Extensão IFTO: saldo direto do empenho ${numero} (id ${id}): ${saldo == null ? 'não li, resposta fora do formato' : valorDe(saldo)}, ${Date.now() - inicio} ms`)
+      return saldo
+    } catch (erro) {
+      console.log(`Extensão IFTO: saldo direto do empenho ${numero} (id ${id}): não li (${erro.message}), ${Date.now() - inicio} ms`)
+      return null
+    }
+  }
+  // v0.57.0: lista do empenho do site: mesmo endereço e mesma pesquisa do campo, página por página (até 20 por ano).
+  async function listaDoAno (ano) {
+    const origem = campo(NOME_EMPENHO) || campo('contratofaturasempenhos[-1][empenho]')
+    const url = origem && origem.getAttribute('data-data-source')
+    if (!url) throw new Error('o campo do empenho não tem o endereço da lista')
+    const achados = []
+    for (let pagina = 1; pagina <= 20; pagina++) {
+      const resposta = await pedirAoSite({ url, method: origem.getAttribute('data-method') || 'POST', dataType: 'json', data: { q: ano + 'NE', page: pagina } })
+      const lote = Array.isArray(resposta) ? resposta : resposta && resposta.data
+      if (!Array.isArray(lote)) throw new Error('a lista veio num formato inesperado')
+      achados.push(...lote.filter(item => item && item.id != null && item.descricao))
+      if (Array.isArray(resposta) || !(resposta.last_page > pagina)) break
+      conferirParado()
+    }
+    return achados
+  }
+  const empenhosDoCampus = async anos => {
+    const todos = []
+    for (const ano of anos) todos.push(...await listaDoAno(ano))
+    return saldos().doCampusDosAnos(todos, anos)
+  }
+  // O subelemento só vem do site depois de escolher o empenho e demora. Com um só, escolhe; devolve as opções.
+  async function escolherSubelemento (limite) {
+    const sub = linhaDe('contratofaturasempenhos', 0, 'subelemento')
+    const opcoesSub = await ate(() => { const feitas = sub ? opcoesDe(sub).filter(opcao => opcao.valor !== '') : []; return feitas.length ? feitas : null }, limite)
+    console.log('Extensão IFTO: subelementos do empenho na linha:', opcoesSub ? opcoesSub.length : 'não vieram')
+    if (opcoesSub && opcoesSub.length === 1) escolherNaLista(NOME_SUBELEMENTO, opcoesSub[0])
+    return opcoesSub
+  }
+  // v0.55.7: o site escreve o saldo no nome do empenho só depois do subelemento (o jeito de antes, hoje o plano B).
+  async function esperarSaldoDoSite () {
+    const empenho = campo(NOME_EMPENHO)
+    const achado = await ate(() => { const lido = regras.saldoDoEmpenho(empenho.selectedOptions[0] && empenho.selectedOptions[0].textContent); return lido == null ? null : { lido } }, 15000)
+    return achado ? achado.lido : null
+  }
+  async function lerSaldoPeloSite () {
+    const opcoesSub = await escolherSubelemento(60000)
+    return { opcoesSub, saldo: opcoesSub && opcoesSub.length === 1 ? await esperarSaldoDoSite() : null }
+  }
+  // Saldo da linha: consulta direta; se não ler (D3), o jeito de antes, com o subelemento de verdade.
+  async function saldoDaLinha (id, numero, limiteSub) {
+    const direto = await saldoDireto(id, numero)
+    conferirParado()
+    if (direto != null) return direto
+    const opcoesSub = await escolherSubelemento(limiteSub)
+    return opcoesSub && opcoesSub.length === 1 ? esperarSaldoDoSite() : null
+  }
+  const escolherPorNumero = numero => escolherNaBusca(NOME_EMPENHO, opcao => regras.empenhoCombina(opcao, numero) && regras.empenhoDoCampus(opcao), regras.empenhoLongo(numero))
+
   // v0.55.7 (usuário, 17/12/2026): só com saldo 0,00, procura nos outros empenhos do campus do mesmo ano; um só que
   // cubra a nota = troca; nenhum ou vários = fica o dos documentos e a pessoa escolhe.
-  async function conferirSaldoDoEmpenho (texto, alvo) {
-    const nome = 'contratofaturasempenhos[0][empenho]'
-    const primeiro = await lerSaldoDoEmpenho()
-    if (primeiro.saldo !== 0) return { texto, ...primeiro }
+  // v0.57.0: lê o saldo dos outros pela consulta direta, sem escolher cada um no campo; sem a lista, o laço de antes.
+  async function conferirSaldoDoEmpenho (texto, alvo, id) {
     const semSaldo = regras.normalizarEmpenho(texto)
+    const saldo = await saldoDaLinha(id, semSaldo, 60000)
+    if (saldo !== 0) return { texto, id, saldo }
     const ano = semSaldo.slice(0, 4)
-    const escolher = numero => escolherNaBusca(nome, opcao => regras.empenhoCombina(opcao, numero) && regras.empenhoDoCampus(opcao), ano + 'NE')
-    const lista = await escolherNaBusca(nome, () => false, ano + 'NE')
+    let outros = null
+    // v0.57.1 (usuário, 21/12/2026): o 2025NE9 zerado ficou, com o 2026NE13 cobrindo a nota; agora procura também no ano atual.
+    const anosDaBusca = [...new Set([ano, regras.anosDoEmpenho()[0]])]
+    try { outros = (await empenhosDoCampus(anosDaBusca)).filter(item => regras.normalizarEmpenho(item.descricao) !== semSaldo) } catch (erro) {
+      if (parado) throw erro
+      console.log(`Extensão IFTO: empenho sem saldo ${semSaldo}: não li a lista de ${ano} (${erro.message}); procuro escolhendo um por um`)
+    }
+    if (!outros) return trocarEscolhendoUmPorUm(texto, alvo, semSaldo, anosDaBusca)
+    const lidos = await comLimite(outros, async item => ({ item, saldo: await saldoDireto(item.id, regras.normalizarEmpenho(item.descricao)) }))
+    conferirParado()
+    const servem = lidos.filter(lido => regras.cobreANota(lido.saldo, alvo))
+    console.log('Extensão IFTO: empenho sem saldo:', semSaldo, '· outros com saldo que cobre a nota:', servem.map(lido => regras.normalizarEmpenho(lido.item.descricao)).join(', ') || 'nenhum', '· não li o saldo de:', lidos.filter(lido => lido.saldo == null).map(lido => regras.normalizarEmpenho(lido.item.descricao)).join(', ') || 'nenhum')
+    if (servem.length !== 1) return { texto, id, saldo, semSaldo, trocado: false }
+    const escolhido = await escolherPorNumero(regras.normalizarEmpenho(servem[0].item.descricao))
+    if (!escolhido.achou) return { texto, id, saldo, semSaldo, trocado: false }
+    return { texto: escolhido.texto, id: escolhido.valor, saldo: servem[0].saldo, semSaldo, trocado: true }
+  }
+  // O laço de antes (v0.55.7), só quando a lista de empenhos do site não pôde ser lida.
+  // v0.57.1: procura nos anos pedidos (o do empenho sem saldo e o atual), como o caminho com a lista.
+  async function trocarEscolhendoUmPorUm (texto, alvo, semSaldo, anos) {
     const servem = []
-    for (const numero of regras.empenhosDoAno(lista.textos, ano).map(regras.normalizarEmpenho).filter(numero => numero !== semSaldo)) {
-      if (!(await escolher(numero)).achou) continue
-      const { saldo } = await lerSaldoDoEmpenho()
-      if (saldo != null && saldo > 0 && saldo >= (alvo || 0)) servem.push(numero)
+    for (const ano of anos) {
+      const lista = await escolherNaBusca(NOME_EMPENHO, () => false, ano + 'NE')
+      for (const numero of regras.empenhosDoAno(lista.textos, ano).map(regras.normalizarEmpenho).filter(numero => numero !== semSaldo)) {
+        if (!(await escolherPorNumero(numero)).achou) continue
+        const { saldo } = await lerSaldoPeloSite()
+        if (regras.cobreANota(saldo, alvo)) servem.push(numero)
+      }
     }
     const fica = servem.length === 1 ? servem[0] : semSaldo
-    const volta = await escolher(fica)
-    const lido = await lerSaldoDoEmpenho()
+    const volta = await escolherPorNumero(fica)
+    const lido = await lerSaldoPeloSite()
     console.log('Extensão IFTO: empenho sem saldo:', semSaldo, '· outros com saldo que cobre a nota:', servem.join(', ') || 'nenhum', '· ficou:', fica)
-    return { texto: volta.achou ? volta.texto : texto, ...lido, semSaldo, trocado: fica !== semSaldo }
+    return { texto: volta.achou ? volta.texto : texto, id: (campo(NOME_EMPENHO) || {}).value, saldo: lido.saldo, semSaldo, trocado: fica !== semSaldo }
+  }
+  // v0.57.0 (etapa 3): subelemento, saldo e valor da linha do empenho; usada no primeiro preenchimento e na troca por
+  // clique. soSeVazio: o valor que já está no campo nunca é trocado.
+  // v0.57.1 (usuário, 21/12/2026: o saldo direto veio 82,77 e o texto do site, depois do subelemento, 42.790,67): com o saldo
+  // abaixo da nota, olha de novo pelo texto do site antes de avisar; sem o texto, lê direto outra vez.
+  async function completarLinhaDoEmpenho ({ id, numero, valor, saldo, alvo, limiteSub, soSeVazio }) {
+    const opcoesSub = await escolherSubelemento(limiteSub)
+    let lido = saldo === undefined ? await saldoDaLinha(id, numero, limiteSub) : saldo
+    if (lido != null && alvo != null && lido < alvo && opcoesSub && opcoesSub.length === 1) {
+      const doSite = await esperarSaldoDoSite()
+      const novo = doSite != null ? doSite : await saldoDireto(id, numero)
+      console.log(`Extensão IFTO: saldo do empenho ${numero} abaixo da nota (${valorDe(lido)}); li de novo: ${novo == null ? 'não li' : valorDe(novo)} (${doSite != null ? 'texto do site' : 'consulta direta'})`)
+      // v0.57.1: anota a hora e o empenho quando a primeira leitura veio diferente, para achar o padrão do valor velho.
+      if (novo != null && novo !== lido) console.log(`Extensão IFTO: saldo velho do empenho ${numero} (id ${id}): primeira leitura ${valorDe(lido)}, depois ${valorDe(novo)}, às ${new Date().toLocaleTimeString('pt-BR')}`)
+      if (novo != null) lido = novo
+    }
+    const el = campo(NOME_VALOR_EMPENHO)
+    const jaTem = soSeVazio && el && el.value.trim() !== ''
+    const valorOk = jaTem ? true : await escreverValorFirme(NOME_VALOR_EMPENHO, valor)
+    return { opcoesSub, saldo: lido, valorOk }
+  }
+  const novoItem = (campoDoItem, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => ({ campo: campoDoItem, nome, ok, nivel, motivo })
+  // Linhas do quadro sobre o empenho (empenho, saldo, subelemento e valor), as mesmas no preenchimento e na troca.
+  function itensDoEmpenho ({ numero, anoAtual, saldo, alvo, semSaldo, trocado, opcoesSub, valorOk, temValor }) {
+    const atual = numero.slice(0, 4) === anoAtual
+    const itens = [novoItem(`Empenho ${numero}${atual ? '' : ' (restos a pagar)'}`, NOME_EMPENHO, true, atual ? '' : `não é do ano atual (${anoAtual}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')]
+    // v0.41.2 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; com saldo abaixo da nota, só avisa.
+    if (trocado) itens.push(novoItem('Saldo do empenho', NOME_EMPENHO, true, `O ${semSaldo} está sem saldo: troquei pelo ${numero} (saldo R$ ${valorDe(saldo)}). Confira.`, 'amarelo'))
+    else if (semSaldo) itens.push(novoItem('Saldo do empenho', NOME_EMPENHO, true, `O ${semSaldo} está sem saldo: escolha o empenho certo`, 'amarelo'))
+    else if (saldo != null && alvo != null && saldo < alvo) itens.push(novoItem('Saldo do empenho', NOME_EMPENHO, true, `saldo do empenho no sistema (R$ ${valorDe(saldo)}) menor que o valor da nota (R$ ${valorDe(alvo)}): confira o saldo real`, 'amarelo'))
+    itens.push(novoItem('Subelemento', NOME_SUBELEMENTO, Boolean(opcoesSub) && opcoesSub.length === 1, opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento'))
+    itens.push(novoItem('Empenho (valor)', NOME_VALOR_EMPENHO, Boolean(valorOk), temValor ? 'o site não aceitou o valor' : 'não tenho o valor da nota: preencha à mão'))
+    return itens
   }
   function linhaDe (grupo, indice, subcampo) { return campo(`${grupo}[${indice}][${subcampo}]`) }
   async function garantirLinha (grupo, subcampo) {
@@ -168,9 +291,7 @@
   function arquivoDoPacote (arquivo) {
     const entrada = campo('arquivo_do_instrumento_de_cobranca')
     if (!entrada || !arquivo) return false
-    const texto = atob(arquivo.base64)
-    const bytes = new Uint8Array(texto.length)
-    for (let posicao = 0; posicao < texto.length; posicao++) bytes[posicao] = texto.charCodeAt(posicao)
+    const bytes = globalThis.ExtensaoIFTO.ajudas.deBase64(arquivo.base64)
     const lista = new DataTransfer()
     lista.items.add(new File([bytes], arquivo.nome, { type: 'application/pdf' }))
     entrada.files = lista.files
@@ -213,7 +334,7 @@
       const apareceu = await ate(() => linhasDoItem().length > quantas, 15000)
       console.log(`Extensão IFTO: linha ${quantas + 1} do item ${apareceu ? 'criada com o botão de copiar' : 'não apareceu em 15 s'}`)
       if (!apareceu) return emBranco(`as linhas do item não apareceram (${quantas} de ${itens.linhas.length}): preencha à mão, uma linha por produto da nota`)
-      await esperar(500)
+      await esperarOuParar(500)
     }
     const nomes = linhasDoItem()
     if (nomes.length > itens.linhas.length) return emBranco(`o item tem ${nomes.length} linhas e a nota ${itens.linhas.length} produtos: apague as linhas a mais e preencha à mão`)
@@ -231,7 +352,7 @@
     anotar(`Item: ${itens.linhas.length} linha(s), uma por produto da nota`, nomeUnitario, aceitou, 'o site não aceitou o valor unitário ou a quantidade de alguma linha: confira cada linha com a nota')
     for (const aviso of itens.avisos) anotar('Item: valor unitário', nomeUnitario, true, aviso, 'amarelo')
     // D6: a soma dos totais lidos de volta tem de dar o valor da nota (o site recalcula cada linha).
-    await esperar(500)
+    await esperarOuParar(500)
     const totais = nomes.slice(0, itens.linhas.length).map(nome => (campo(`${nome}[valortotal_faturado]`) || {}).value || '')
     const soma = totais.reduce((total, valor) => total + (regras.centavos(valor) || 0), 0)
     console.log('Extensão IFTO: totais das linhas do item lidos do site:', totais, '; soma', regras.valorDeCentavos(soma), '; nota', plano.valor)
@@ -251,7 +372,7 @@
     } else {
       anotar('Item: quantidade e valor unitário', quantidade, true, produtos.length ? `a nota tem ${produtos.length} produtos: confira a quantidade e o valor unitário com a nota` : `deixei o que o site pôs (${doSite.quantidade || '?'} × R$ ${doSite.unitario || '?'}): confira com a nota`, 'amarelo')
     }
-    await esperar(1000)
+    await esperarOuParar(1000)
     const totalLido = campo(total).value.trim()
     console.log('Extensão IFTO: item de material:', { produtos: produtos.length, quantidade: campo(quantidade).value, unitario: campo(unitario).value, total: totalLido, nota: plano.valor || '(sem valor)' })
     if (!plano.valor) anotar('Valor total do item', total, false, `não tenho o valor da nota: confira se R$ ${totalLido || '(em branco)'} é o valor da nota`)
@@ -263,7 +384,7 @@
     const itens = []
     const escolhidos = { item: '' }
     const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => {
-      itens.push({ campo: nomeDoCampo, nome, ok, nivel, motivo })
+      itens.push(novoItem(nomeDoCampo, nome, ok, motivo, nivel))
       if (nivel !== 'verde') console.warn(`Extensão IFTO: cadastro do Instrumento de Cobrança, ${nomeDoCampo} (${nivel}): ${motivo}`)
     }
     const texto = (rotulo, nome, valor) => anotar(rotulo, nome, valor ? escreverTexto(nome, valor) : false, valor ? 'o site não aceitou o valor' : 'não consegui ler da nota')
@@ -294,7 +415,7 @@
     const termo = historico ? regras.historicoMaisRecente(opcoesDe(historico)) : null
     anotar('Histórico do contrato', 'contratohistorico_id', Boolean(termo) && escolherNaLista('contratohistorico_id', termo), 'escolha na tela')
     if (termo) {
-      await esperar(1500)
+      await esperarOuParar(1500)
       const busca = await escolherNaBusca('contratoitem_id', (textoItem, quantos) => quantos === 1 || (plano.itemSalvo && textoItem === plano.itemSalvo))
       if (busca.achou) escolhidos.item = busca.texto
       anotar('Itens do histórico', 'contratoitem_id', busca.achou, busca.textos.length > 1 ? 'há mais de um item: escolha o certo (a extensão guarda a escolha)' : 'o site não mostrou item')
@@ -302,7 +423,7 @@
       if (plano.produtos && busca.textos.length > 1 && plano.produtos.length > 1) anotar('Item: produtos da nota', 'contratoitem_id', true, `a nota tem ${plano.produtos.length} produtos: divida o item à mão, uma linha por produto`, 'amarelo')
       if (busca.achou && plano.produtos && busca.textos.length === 1) {
         if (await ate(() => linhaDe('contratofaturasitem', 0, 'valorunitario_faturado'), 20000)) {
-          await esperar(1500)
+          await esperarOuParar(1500)
           await preencherProdutos(plano, anotar)
         } else anotar('Item: valores', 'contratofaturasitem[0][valorunitario_faturado]', false, 'a linha do item não apareceu: preencha à mão, uma linha por produto da nota')
       } else if (busca.achou) {
@@ -315,7 +436,7 @@
           // v0.41.2 (usuário, 03/12/2026, F19 e F20): o site às vezes preenche sozinho o valor e a quantidade do item.
           // v0.43.0 (usuário, 04/12/2026): o site pode levar mais de 1 s: espera o valor aparecer (até 5 s).
           await ate(() => campo(unitario) && campo(unitario).value.trim(), 5000)
-          await esperar(500)
+          await esperarOuParar(500)
           const doSite = { unitario: campo(unitario).value.trim(), quantidade: campo(quantidade).value.trim() }
           console.log('Extensão IFTO: item preenchido pelo site:', doSite, '; nota', plano.valor || '(sem valor)', plano.material ? '(material)' : '')
           if (plano.material) await itemDeMaterial(plano, anotar, doSite, { unitario, quantidade, total })
@@ -328,7 +449,7 @@
           escreverValor(total, plano.valor)
           anotar('Item: valores', unitario, unitarioOk && quantidadeOk, 'o site não aceitou o valor unitário ou a quantidade: preencha à mão (quantidade 1, valor = valor da nota)')
           // F21: o valor total tem de ser o da nota; o site pode recalcular depois de escrever.
-          await esperar(500)
+          await esperarOuParar(500)
           const totalLido = campo(total).value.trim()
           if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija`)
           }
@@ -351,38 +472,33 @@
       // v0.41.1: com o empenho, pesquisa na forma longa (2026NE000025), a única que o site acha.
       // v0.41.0 (usuário, 02/12/2026): sem o empenho na nota, pesquisa "<ano>NE" e escolhe se só um é do ano e da UG.
       // v0.41.2 (usuário, 03/12/2026): só da UG do campus; sem empenho do ano atual, procura no anterior e depois dois anos antes.
-      const nomeEmpenho = 'contratofaturasempenhos[0][empenho]'
       const anos = regras.anosDoEmpenho()
       const doCampus = 'do campus (UG ' + regras.UG_CAMPUS + ')'
       let busca = { achou: false, textos: [] }
       let motivo = `não há empenho de ${anos.join(', ').replace(/, (?=[^,]*$)/, ' nem ')} ${doCampus} neste contrato: escolha o empenho certo`
       if (plano.empenho) {
         // v0.41.2 (usuário, 03/12/2026): JAMAIS escolher sozinha empenho de outra UG, nem o escrito na nota.
-        busca = await escolherNaBusca(nomeEmpenho, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho) && regras.empenhoDoCampus(textoOpcao), regras.empenhoLongo(plano.empenho))
+        busca = await escolherNaBusca(NOME_EMPENHO, textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho) && regras.empenhoDoCampus(textoOpcao), regras.empenhoLongo(plano.empenho))
         motivo = busca.textos.some(textoOpcao => regras.empenhoCombina(textoOpcao, plano.empenho)) ? `o empenho ${plano.empenho} da nota não é ${doCampus}: escolha o empenho certo` : `o empenho ${plano.empenho} não está na lista do site`
       } else {
         for (const ano of anos) {
-          busca = await escolherNaBusca(nomeEmpenho, (textoOpcao, quantos, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }, ano + 'NE')
+          busca = await escolherNaBusca(NOME_EMPENHO, (textoOpcao, quantos, textos) => { const servem = regras.empenhosDoAno(textos, ano); return servem.length === 1 && servem[0] === textoOpcao }, ano + 'NE')
           if (busca.achou) break
           if (regras.empenhosDoAno(busca.textos, ano).length > 1) { motivo = `há mais de um empenho de ${ano} ${doCampus}: escolha o da nota`; break }
         }
       }
       if (busca.achou) {
         const alvo = regras.centavos(plano.valor)
-        const { texto, saldo, opcoesSub, semSaldo, trocado } = await conferirSaldoDoEmpenho(busca.texto, alvo)
+        const conferido = await conferirSaldoDoEmpenho(busca.texto, alvo, busca.valor)
         // v0.41.2 (usuário, 03/12/2026): o aviso mostra o empenho na forma curta (2026NE123; o site só pesquisa a longa,
         // 2026NE000123), que já diz o ano; de ano anterior (restos a pagar) pede conferência.
-        const curto = regras.normalizarEmpenho(texto)
-        const atual = curto.slice(0, 4) === anos[0]
-        anotar(`Empenho ${curto}${atual ? '' : ' (restos a pagar)'}`, nomeEmpenho, true, atual ? '' : `não é do ano atual (${anos[0]}): confira se é o empenho certo`, atual ? 'verde' : 'amarelo')
-        if (trocado) anotar('Saldo do empenho', nomeEmpenho, true, `O ${semSaldo} está sem saldo: troquei pelo ${curto} (saldo R$ ${regras.valorDeCentavos(saldo)}). Confira.`, 'amarelo')
-        else if (semSaldo) anotar('Saldo do empenho', nomeEmpenho, true, `O ${semSaldo} está sem saldo: escolha o empenho certo`, 'amarelo')
-        // v0.41.2 (usuário, 03/12/2026): o saldo do site nem sempre é confiável; com saldo abaixo da nota, só avisa.
-        else if (saldo != null && alvo != null && saldo < alvo) anotar('Saldo do empenho', nomeEmpenho, true, `saldo do empenho no sistema (R$ ${regras.valorDeCentavos(saldo)}) menor que o valor da nota (R$ ${regras.valorDeCentavos(alvo)}): confira o saldo real`, 'amarelo')
-        anotar('Subelemento', 'contratofaturasempenhos[0][subelemento]', Boolean(opcoesSub) && opcoesSub.length === 1, opcoesSub && opcoesSub.length > 1 ? 'há mais de um subelemento: escolha o certo' : 'o site não mostrou o subelemento')
-        anotar('Empenho (valor)', 'contratofaturasempenhos[0][valorref]', await escreverValorFirme('contratofaturasempenhos[0][valorref]', plano.valor), plano.valor ? 'o site não aceitou o valor' : 'não tenho o valor da nota: preencha à mão')
-      } else anotar('Empenho', nomeEmpenho, false, motivo)
-    } else anotar('Empenho', 'contratofaturasempenhos[0][empenho]', false, 'a linha do empenho não apareceu')
+        const numero = regras.normalizarEmpenho(conferido.texto)
+        const linha = await completarLinhaDoEmpenho({ id: conferido.id, numero, valor: plano.valor, saldo: conferido.saldo, alvo, limiteSub: 60000 })
+        const { semSaldo, trocado } = conferido
+        const saldo = linha.saldo
+        for (const item of itensDoEmpenho({ numero, anoAtual: anos[0], saldo, alvo, semSaldo, trocado, opcoesSub: linha.opcoesSub, valorOk: linha.valorOk, temValor: Boolean(plano.valor) })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
+      } else anotar('Empenho', NOME_EMPENHO, false, motivo)
+    } else anotar('Empenho', NOME_EMPENHO, false, 'a linha do empenho não apareceu')
 
     // Tributações e Liquidação
     lista('Optante pelo Simples', 'optante_simples', plano.optante)
@@ -399,5 +515,36 @@
     }
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPagina: { preencher: preencherComAviso } })
+  // v0.57.0 (etapa 2): empenhos do campus do contrato (ano atual e os dois anteriores) com o saldo da consulta direta, na
+  // ordem da janela. O empenho que está no campo entra sempre, mesmo de ano mais antigo. Cada pedido recomeça sem "parado".
+  async function listarEmpenhos () {
+    parado = false
+    let lista
+    try { lista = await empenhosDoCampus(regras.anosDoEmpenho()) } catch (erro) {
+      if (parado) throw erro
+      console.log('Extensão IFTO: lista de empenhos do contrato não lida:', erro.message)
+      return { ok: false, erro: 'a lista de empenhos não foi lida' }
+    }
+    const emUso = campo(NOME_EMPENHO)
+    if (emUso && emUso.value && !lista.some(item => String(item.id) === String(emUso.value))) lista.push({ id: emUso.value, descricao: (emUso.selectedOptions[0] || {}).textContent || '' })
+    const lidos = await comLimite(lista, async item => { const numero = regras.normalizarEmpenho(item.descricao); return { id: String(item.id), numero, saldo: await saldoDireto(item.id, numero) } })
+    conferirParado()
+    console.log('Extensão IFTO: empenhos do campus no contrato:', lidos.map(lido => `${lido.numero} ${lido.saldo == null ? 'saldo não lido' : valorDe(lido.saldo)}`).join(' · ') || 'nenhum')
+    return { ok: true, empenhos: saldos().ordenarEmpenhos(lidos) }
+  }
+  // v0.57.0 (etapa 3): troca o empenho da linha pelo que a pessoa clicou na lista da janela. Não grava nada: ela ainda
+  // clica no botão de salvar do site. Devolve as linhas novas do quadro (empenho, saldo, subelemento, valor).
+  async function trocarEmpenho (numero, valor) {
+    parado = false
+    const busca = await escolherPorNumero(numero)
+    if (!busca.achou) { console.log(`Extensão IFTO: troca de empenho: o site não mostrou o ${numero}`); return { ok: false, erro: 'o site não mostrou esse empenho' } }
+    const curto = regras.normalizarEmpenho(busca.texto)
+    const alvo = regras.centavos((campo(NOME_VALOR_EMPENHO) || {}).value || valor)
+    const linha = await completarLinhaDoEmpenho({ id: busca.valor, numero: curto, valor, alvo, limiteSub: 15000, soSeVazio: true })
+    conferirParado()
+    console.log(`Extensão IFTO: troca de empenho: ${curto} (id ${busca.valor}), saldo ${linha.saldo == null ? 'não lido' : valorDe(linha.saldo)}, subelementos ${linha.opcoesSub ? linha.opcoesSub.length : 0}`)
+    return { ok: true, itens: itensDoEmpenho({ numero: curto, anoAtual: regras.anosDoEmpenho()[0], saldo: linha.saldo, alvo, opcoesSub: linha.opcoesSub, valorOk: linha.valorOk, temValor: Boolean(valor) }) }
+  }
+
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPagina: { preencher: preencherComAviso, listarEmpenhos, trocarEmpenho } })
 })(globalThis)

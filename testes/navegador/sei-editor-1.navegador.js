@@ -7,7 +7,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, hoje } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Tela-edicao-documento-SEI.html' // Despacho 3384977, CGOC, 12/11/2026, partes grudadas
 const DESPACHO_COM_ESPACO = 'paginas-sei/Despacho-T266-antes.html' // Despacho 3399454, cabeçalho de outra unidade
@@ -166,8 +166,8 @@ test('T151 – Corrigir a data no editor: vira a de hoje, no padrão ("Palmas, 0
 })
 
 // T152 não citado: desde a v0.43.0 o zero na frente do dia vale (o "E:" do teste pede o dia sem o zero).
-test('Data sem o ponto final, dia com zero: o aviso pede o ponto; corrigir mantém o dia', { skip: faltam(DESPACHO, PASTA_EDITOR) || (DIA < 2 && 'só depois do dia 1 do mês') }, async () => {
-  const dia = Math.min(DIA, 9)
+test('Data sem o ponto final, dia com zero: o aviso pede o ponto; corrigir mantém o dia', { skip: faltam(DESPACHO, PASTA_EDITOR) || ((DIA < 2 || DIA > 9) && 'só nos dias 2 a 9 do mês (o dia com zero na frente só existe até o 9; em outro dia a data escrita não é a de hoje e o aviso a troca)') }, async () => {
+  const dia = DIA
   const errada = `Palmas, 0${dia} de ${MESES[MES - 1]} de ${ANO}`
   const pagina = await abrirEditor(r, DESPACHO, { trocar: t => t.replaceAll('Palmas, 12 de novembro de 2026.', Buffer.from(errada).toString('latin1')) })
   const aviso = await esperarAviso(pagina, 'data-documento')
@@ -257,6 +257,15 @@ test('T111 – Botão "Remover marca MINUTA" só onde deve: não na Minuta de Ed
 })
 
 // ---------- Numeração longa e número do processo ----------
+
+test('T655 – edital com "10.10.": Corrigir espaço dos números, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(MINUTA, PASTA_EDITOR) }, async () => {
+  const pagina = await abrirEditor(r, MINUTA)
+  await esperarAviso(pagina, 'numeracao-edital')
+  await esperarAviso(pagina, 'espacamento') // o espaçamento automático mexe no cabeçalho ao abrir: espera ele acabar
+  await pagina.waitForTimeout(1500)
+  exigirCiclo(await cicloDeCorrigir(pagina, 'numeracao-edital'), await avisos(pagina))
+  await pagina.close()
+})
 
 test('T122 – T123 – Edital com "10.10.": aviso "Corrigir espaço dos números longos" com quantos itens; corrigir põe os números na mesma linha do texto; Despacho sem aviso', { skip: faltam(MINUTA, DESPACHO, PASTA_EDITOR) }, async () => {
   let pagina = await abrirEditor(r, MINUTA)

@@ -8,8 +8,7 @@
   const CLASSE = 'IFTO_Tabela_Texto_Centralizado'
 
   const semAcento = texto => ajudas.semAcento(texto).toLowerCase()
-  const { escapar, empenhoCurto } = ajudas
-  const { doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { escapar, empenhoCurto, doisDigitos: dois } = ajudas
   const entidades = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
   const texto = html => String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, '')
     .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, trecho => entidades[trecho]).replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()
@@ -32,7 +31,7 @@
   function numeroParaFolha ({ chaveNfse = '', rotulo = '', numero = '' } = {}) {
     const treze = String(chaveNfse || '').slice(23, 36)
     if (treze.length === 13 && /^20\d{2}\d{9}$/.test(treze)) return numeroNaFolha(treze)
-    const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+    const semSei = ajudas.semNumeroSei(rotulo)
     const comAno = /(?<![\d])(20\d{2})\s*[-/ ]\s*0*(\d{1,9})(?![\d])/.exec(semSei)
     if (comAno) return `${comAno[1]}-${comAno[2]}`
     const longo = /(?<!\d)(20\d{2}\d{9})(?!\d)/.exec(semSei)
@@ -58,8 +57,8 @@
   // D4: mesma empresa pelo CNPJ (quando os dois existem) ou pelo nome (igual, ou um dentro do outro).
   function mesmaEmpresa (a, b) {
     if (!a || !b) return false
-    const cnpjA = String(a.cnpj || '').replace(/\D/g, '')
-    const cnpjB = String(b.cnpj || '').replace(/\D/g, '')
+    const cnpjA = ajudas.soDigitos(a.cnpj)
+    const cnpjB = ajudas.soDigitos(b.cnpj)
     if (cnpjA.length === 14 && cnpjB.length === 14) return cnpjA === cnpjB
     const nomeA = semPontuacao(a.nome)
     const nomeB = semPontuacao(b.nome)
@@ -95,7 +94,7 @@
     return achada ? { html: achada[0], inicio: achada.index, fim: achada.index + achada[0].length } : null
   }
   const lerCelulas = linha => [...linha.matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)].map(c => ({ abre: c[1], html: c[2], texto: texto(c[2]) }))
-  const lerLinhas = tabela => [...tabela.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)].map(l => ({ abre: l[1], html: l[0], celulas: lerCelulas(l[2]) }))
+  const linhasDaTabela = tabela => [...tabela.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)].map(l => ({ abre: l[1], html: l[0], celulas: lerCelulas(l[2]) }))
 
   // Tipo de cada coluna pelo texto do cabeçalho.
   function tipoDaColuna (cabecalho) {
@@ -115,7 +114,7 @@
   function lerFolha (html) {
     const tabela = acharTabela(html)
     if (!tabela) return null
-    const linhas = lerLinhas(tabela.html)
+    const linhas = linhasDaTabela(tabela.html)
     const cabecalho = linhas[0]
     if (!cabecalho) return null
     const colunas = cabecalho.celulas.map(c => ({ titulo: umaLinha(c.html), tipo: tipoDaColuna(c.html) }))
@@ -209,7 +208,7 @@
       return linhaDaNota(nota, colunas, { ultima, abreCelulas: modelo, avisos })
     })
     // Última linha da tabela (assinatura) e abertura da tabela ficam como no modelo.
-    const linhas = lerLinhas(folha.tabela.html)
+    const linhas = linhasDaTabela(folha.tabela.html)
     const assinatura = linhas.filter(l => l.celulas.length !== colunas.length).map(l => l.html).join('')
     const abre = (/^<table\b[^>]*>(?:\s*<tbody[^>]*>)?/i.exec(folha.tabela.html) || ['<table><tbody>'])[0]
     const abreComCorpo = /<tbody/i.test(abre) ? abre : abre + '<tbody>'

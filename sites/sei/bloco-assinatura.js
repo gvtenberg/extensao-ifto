@@ -11,21 +11,19 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('bloco de assinatura') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
-  const { configuracoes, conferirDocumento: regras, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
+  const { ajudas, configuracoes, conferirDocumento: regras, janelaAssinar, seiPedidos } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!regras.confereAoAssinar(opcoes) || !seiPedidos) return
   // v0.35.2: unidade aberta, para o cargo da diretora-geral.
   const sigla = await globalThis.ExtensaoIFTO.sei.unidadeAberta().catch(() => '')
   const naListaDeBlocos = /[?&]acao=bloco_assinatura_listar/.test(location.href)
-  const tempo = ms => new Promise((resolve, recusar) => setTimeout(() => recusar(new Error('tempo')), ms))
 
   // Cada documento é lido uma vez só (o mesmo pedido serve a vários cliques).
   const lidos = new Map()
   function conferirDocumento (link) {
     if (!lidos.has(link)) {
-      const leitura = Promise.race([seiPedidos.pedir(link), tempo(20000)])
-        .then(({ html }) => ({ problemas: regras.problemasParaAssinar(html, opcoes, new Date(), sigla), numero: regras.numeroSeiDoDocumento(html) }))
-        .catch(() => null)
+      const leitura = janelaAssinar.lerParaAssinar(link, opcoes, sigla)
+        .then(lido => lido && { problemas: lido.problemas, numero: regras.numeroSeiDoDocumento(lido.html) })
       lidos.set(link, leitura)
     }
     return lidos.get(link)
@@ -33,7 +31,7 @@
   async function documentosDoBlocoNumero (idBloco) {
     const link = [...document.querySelectorAll('a[href*="rel_bloco_protocolo_listar"]')].find(a => new RegExp('[?&]id_bloco=' + idBloco + '(&|$)').test(a.href))
     if (!link) return []
-    const { html } = await seiPedidos.pedir(link.href)
+    const { html } = await seiPedidos.pedirAoSei(link.href)
     return regras.documentosDoBloco(html)
   }
   const documentosDaPagina = naListaDeBlocos ? [] : regras.documentosDoBloco([...document.scripts].map(script => script.textContent).join('\n'))
@@ -50,7 +48,7 @@
       const ids = new Set(itens.map(regras.idDoItemDoBloco))
       return documentosDaPagina.filter(doc => ids.has(doc.id))
     }
-    const listas = await Promise.all(itens.map(id => documentosDoBlocoNumero(String(id).replace(/\D/g, '')).catch(() => [])))
+    const listas = await Promise.all(itens.map(id => documentosDoBlocoNumero(ajudas.soDigitos(id)).catch(() => [])))
     return listas.flat()
   }
 
@@ -68,7 +66,8 @@
     document.documentElement.style.cursor = 'progress'
     let resultados = []
     try {
-      const documentos = await Promise.race([documentosDoClique(alvo), tempo(25000)])
+      const documentos = await ajudas.comPrazo(documentosDoClique(alvo), 25000)
+      if (!documentos) throw new Error('a lista de documentos demorou mais de 25 s')
       resultados = await Promise.all(documentos.map(doc => conferirDocumento(doc.link)))
     } catch (erro) {
       log.erro('não consegui conferir os documentos do bloco:', erro && erro.message)
@@ -79,8 +78,7 @@
     log(resultados.length, 'documento(s) conferido(s);', errados.length, 'com divergência;', resultados.filter(r => !r).length, 'não lido(s).')
     if (errados.length) {
       const linhas = errados.map(r => `Documento ${r.numero || '?'}: ${r.problemas.join(' ')}`)
-      const titulo = errados.length === 1 ? 'Este documento do bloco tem possíveis divergências. Assinar mesmo assim?' : 'Estes documentos do bloco têm possíveis divergências. Assinar mesmo assim?'
-      if (await janelaAssinar.perguntar(titulo, linhas, 'Não, corrigir antes') !== 'assinar') return
+      if (await janelaAssinar.perguntarDivergencias('do bloco', linhas) !== 'assinar') return
     }
     liberado = true
     try { alvo.click() } finally { liberado = false }

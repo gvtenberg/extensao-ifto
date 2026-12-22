@@ -74,7 +74,7 @@
   }
   const temBloco = html => ajudas.temMarca(html, MARCA)
   // Tira o bloco do texto (o editor tira os atributos do <style>, o comentário com a marca fica).
-  const tirarBloco = html => String(html || '').replace(/<style\b[^>]*>(?:(?!<\/style>)[\s\S])*?extensao-ifto: estilos extras[\s\S]*?<\/style>/gi, '')
+  const tirarBloco = html => ajudas.tirarBlocoDaMarca(html, MARCA)
 
   // Nomes dos estilos extras usados nos parágrafos (o que o editor guarda em cada um), sem repetir.
   function extrasEmUso (estilosDosParagrafos, extras) {
@@ -107,8 +107,7 @@
     const conhecidos = new Set(nomes || [])
     const achados = []
     for (const [, atributos, dentro] of ajudas.paragrafosDoHtml(html)) {
-      const classe = /\bclass\s*=\s*"([^"]*)"/i.exec(atributos) || /\bclass\s*=\s*'([^']*)'/i.exec(atributos)
-      const nome = classe && classe[1].split(/\s+/).find(c => conhecidos.has(c))
+      const nome = ajudas.classeDe(atributos).split(/\s+/).find(c => conhecidos.has(c))
       if (nome) achados.push({ nome, texto: ajudas.textoDoHtml(dentro, { colar: true }) })
     }
     return achados

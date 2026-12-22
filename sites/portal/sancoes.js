@@ -2,14 +2,12 @@
 // (sem captcha), aberta pela fila só quando a CGU mostra o link da sanção (CEIS ou CNEP). A página preenche a tabela por
 // script; este script espera as linhas e entrega o texto da tabela (a extensão monta o PDF).
 (async function () {
-  if (globalThis.extensaoIftoPortalRodando) return
-  globalThis.extensaoIftoPortalRodando = true
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sei: { esperar } } = ExtensaoIFTO
-  const log = ExtensaoIFTO.registro.criar('habilitação, Portal da Transparência')
-  const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
-  if (!pedido || pedido.fim) return
-  ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-portal', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo as sanções no Portal da Transparência. Não feche esta aba.'
+  const { ajudas: { esperar } } = ExtensaoIFTO
+  const inicio = await ExtensaoIFTO.habilitacaoPagina.comecarPagina('habilitação, Portal da Transparência', 'extensaoIftoPortalRodando')
+  if (!inicio) return
+  const { log } = inicio
+  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-portal', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo as sanções no Portal da Transparência. Não feche esta aba.'
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
   const texto = elemento => (elemento.textContent || '').replace(/\s+/g, ' ').trim()
 

@@ -13,12 +13,12 @@
   const { icProcessoPendente } = await navegador.storage.local.get('icProcessoPendente')
   const cnpj = regras.cnpjPendente(icProcessoPendente)
   if (!cnpj) return
-  const cnpjFormatado = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+  const cnpjFormatado = globalThis.ExtensaoIFTO.ajudas.formatarCnpj(cnpj)
   // v0.43.0 (usuário, 04/12/2026): nome da empresa da nota, guardado pelo SEI, no aviso de empenho de outra empresa.
   const empresaDaNota = String((icProcessoPendente && icProcessoPendente.empresa) || '').trim()
 
   // v0.45.0: janela e pesquisa na tabela vêm de sites/contratos/quadro-contratos.js (iguais às da página Minutas de empenho).
-  const { criar, abrirQuadro, pesquisar, destacar, esperar, esperarTabela } = globalThis.ExtensaoIFTO.quadroContratos
+  const { criar, abrirQuadro, pesquisar, destacar, esperar, esperarTabela, titulosDaTabela: titulos, colunaPorTitulo: coluna, linhasDaTabela } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.2 (usuário, 03/12/2026): × = parar a procura e fechar. Apaga o CNPJ guardado pelo SEI (senão a extensão
   // voltava a procurar em toda página da lista aberta por conta própria) e avisa o fundo, que apaga o resto.
   const q = abrirQuadro('lista-contratos', async () => {
@@ -36,11 +36,9 @@
   // v0.43.0: colunas achadas pelo título (a coluna "Unidade Gestora Origem do Contrato", quando aparece, fica antes
   // de "Fornecedor" e empurra as outras); sem o título, as posições de antes (1 = número, 2 = fornecedor).
   const TITULO_UG = 'Unidade Gestora Origem do Contrato'
-  const titulos = () => [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim())
-  const coluna = (nome, padrao) => { const i = titulos().indexOf(nome); return i >= 0 ? i : padrao }
   const linhas = () => {
     const [cNumero, cFornecedor, cUg] = [coluna('Número do instrumento', 1), coluna('Fornecedor', 2), coluna(TITULO_UG, -1)]
-    return [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3).map(tr => {
+    return linhasDaTabela().map(tr => {
       const celula = tr.cells[cFornecedor]
       return {
         numero: (tr.cells[cNumero] && tr.cells[cNumero].textContent) || '',
@@ -79,7 +77,7 @@
   }
 
   // R2: UASG que o site está usando, lida do cabeçalho ("UG/UASG: 158131").
-  const uasgAtual = () => uasgs.uasgDoCabecalho((document.querySelector('div.pull-left.info') || {}).textContent || '')
+  const uasgAtual = () => uasgs.uasgDaPagina(document)
 
   async function procurar (textoInicial) {
     const alvo = empenho ? `Empenho ${empenho}, empresa de CNPJ ${cnpjFormatado}` : `CNPJ ${cnpjFormatado}`
@@ -174,7 +172,7 @@
     // 4d2 (F22): ainda não é contrato, mas está na janela "Minutas de Empenho Substitutivas de Contrato".
     const doModal = linhasDoModal()
     const minuta = regras.minutaNoModal(doModal, empenho, cnpj)
-    logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela', '· CNPJ da nota:', cnpj.slice(0, 8) + '…', '· empenhos da janela:', doModal.map(linha => linha.numero + ' (' + soDigitosCnpj(linha.cnpj).slice(0, 8) + '…)').join(', ') || 'nenhum', '· janela na página:', Boolean(document.getElementById('modal-lista-minutas-empenho-forca-contrato')))
+    logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela', '· CNPJ da nota:', cnpj.slice(0, 8) + '…', '· empenhos da janela:', doModal.map(linha => linha.numero + ' (' + globalThis.ExtensaoIFTO.ajudas.soDigitos(linha.cnpj).slice(0, 8) + '…)').join(', ') || 'nenhum', '· janela na página:', Boolean(document.getElementById('modal-lista-minutas-empenho-forca-contrato')))
     if (minuta) { await prepararModal(minuta); return }
     // 4d3: nem na lista nem na janela: a página "Minutas de empenho" mostra o passo que falta.
     mostrar(
@@ -184,7 +182,6 @@
       q.botoes([q.botao('Abrir Minutas de empenho', abrirMinutas, true), botaoTrocar(), botaoDeNovo(), ...extra])
     )
   }
-  const soDigitosCnpj = texto => String(texto || '').replace(/\D/g, '')
   // Janela do site já está na página (escondida): número do empenho e CNPJ achados pelo formato de cada coluna.
   function linhasDoModal () {
     return [...document.querySelectorAll('#modal-lista-minutas-empenho-forca-contrato tbody tr')].map(tr => {

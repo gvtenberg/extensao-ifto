@@ -7,7 +7,7 @@ let abaTcu = null
 let tcuCancelado = false
 function cancelarTcu () {
   tcuCancelado = true
-  if (abaTcu != null) navegador.tabs.remove(abaTcu).catch(() => {})
+  fecharAba(abaTcu)
   logFundo('TCU: consulta cancelada pela pessoa.')
   return { ok: true }
 }
@@ -103,7 +103,7 @@ async function buscarTcu (cnpjs) {
           throw Object.assign(new Error(tcu.bloqueadoPeloFirewall(lido.comeco) ? 'O site do TCU bloqueou o pedido automático.' : 'O site do TCU devolveu uma resposta que não consegui ler.'), { detalhe: 'tipo ' + lido.tipo + ' · começo: ' + lido.comeco })
         }
         if (lido.status !== 200) throw new Error(`O site do TCU respondeu com erro (${lido.status}).`)
-        const resultado = tcu.lerResultado(lido.json)
+        const resultado = tcu.lerCertidaoTcu(lido.json)
         if (!resultado.valido) throw new Error('Não consegui ler a resposta do site do TCU.')
         if (resultado.cnpj && resultado.cnpj !== cnpj) throw new Error('O site do TCU respondeu com outro CNPJ.')
         if (lido.pdfStatus !== 200 || !atob(lido.pdf.slice(0, 8)).startsWith('%PDF')) throw new Error('O site do TCU não devolveu o PDF.')
@@ -115,7 +115,7 @@ async function buscarTcu (cnpjs) {
   } catch (erro) {
     for (const cnpj of lista) resultados[cnpj] = { erro: 'Não consegui abrir o site do TCU: ' + (erro && erro.message) }
   } finally {
-    if (abaTcu != null) navegador.tabs.remove(abaTcu).catch(() => {})
+    fecharAba(abaTcu)
     abaTcu = null
   }
   return { resultados }

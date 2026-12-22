@@ -22,25 +22,24 @@
     caixaEditor.tirarAviso('data-documento')
     if (!conferido || conferido.certo) { log('data do documento confere'); return false }
     log.erro('data a corrigir:', conferido.problemas)
-    avisar(conferido)
+    mostrarAviso(conferido)
     return true
   }
-  function avisar (conferido) {
+  function mostrarAviso (conferido) {
     const caixa = caixaEditor.criarCaixa('data-documento', 'A data do documento precisa de correção:', `Corrigir data para ${conferido.nova}`)
     const lista = caixaEditor.criar('ul')
     for (const problema of conferido.problemas) lista.append(caixaEditor.criar('li', { textContent: problema }))
     caixa.botao.before(lista)
-    caixa.botao.addEventListener('click', async () => {
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Corrigindo…'
-      const resultado = await caixaEditor.pedirAoFundo('dataAtualizar', { titulo })
-      if (!resultado || !resultado.ok) {
-        log.erro('não consegui corrigir a data:', resultado && resultado.erro)
-        caixa.mostrar('erro', 'Não consegui corrigir a data. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-        return
+    // v0.56.4: depois do clique, "✓ Data corrigida para …" com "Desfazer" e "Refazer".
+    caixaEditor.corrigirComDesfazer(caixa, {
+      feito: `✓ Data corrigida para ${conferido.nova}.`,
+      desfeito: 'Data de volta como estava.',
+      corrigir: async () => {
+        const resultado = await caixaEditor.pedirAoFundo('dataAtualizar', { titulo })
+        if (!resultado || !resultado.ok) return caixaEditor.falha(resultado)
+        log('data corrigida para', resultado.nova)
+        return { ok: true }
       }
-      log('data corrigida para', resultado.nova)
-      caixa.mostrar('ok', `Data corrigida para ${resultado.nova}. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.`)
     })
   }
   caixaEditor.quandoConferirDeNovo(conferir)

@@ -95,6 +95,14 @@
     impressaoPaisagem: true,
     // v0.56.2: imprimir a página inteira do SEI (ex.: Estatísticas da Unidade), não só a área visível da tela.
     impressaoPaginaInteira: true,
+    // v0.56.3: janela "Enviar Documento por Correio Eletrônico" do SEI: nível Público, aviso de unidade sem e-mail,
+    // lista de e-mails colada (um e-mail para cada endereço) e cópia dos e-mails escolhidos.
+    emailNivelPublico: true,
+    emailAvisoSemRemetente: true,
+    emailColarLista: true,
+    emailCopiarLista: true,
+    // v0.56.3: esconde o ícone de enviar e-mail (documento e processo) nas unidades sem e-mail cadastrado.
+    esconderEmailSemRemetente: true,
     // v0.45.0 (spec titulo-vertical-compras): botão "Título vertical" no editor de documentos do Compras (com a permissão do Compras).
     tituloVertical: true,
     espacamentoDocumento: true,
@@ -176,6 +184,12 @@
     const { configuracoes } = await navegador().storage.local.get('configuracoes')
     return comPadroes(configuracoes)
   }
+  // v0.57.2: roda funcao(opcoes) com as configurações lidas de novo sempre que mudarem (antes, o mesmo ouvinte em cada arquivo).
+  function quandoMudarem (funcao) {
+    navegador().storage.onChanged.addListener(async (mudou, area) => {
+      if (area === 'local' && mudou.configuracoes) funcao(await lerConfiguracoes())
+    })
+  }
   async function gravarConfiguracoes (configuracoes) {
     await navegador().storage.local.set({ configuracoes: comPadroes(configuracoes) })
   }
@@ -188,7 +202,7 @@
     return JSON.stringify({ marca: MARCA_ARQUIVO, versao, data: agora.toISOString(), configuracoes: comPadroes(configuracoes) }, null, 2)
   }
   // Nome do arquivo: configuracoes-extensao-ifto-2026-11-18.json
-  function nomeDoArquivo (agora = new Date()) {
+  function nomeDaCopia (agora = new Date()) {
     const dois = doisDigitos
     return `configuracoes-extensao-ifto-${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.json`
   }
@@ -221,7 +235,7 @@
     return { configuracoes: comPadroes(aceitas), ignoradas, versao: String(lido.versao || ''), data: String(lido.data || '') }
   }
 
-  const api = { PADROES, comPadroes, lerConfiguracoes, gravarConfiguracoes, paraArquivo, nomeDoArquivo, doArquivo }
+  const api = { PADROES, comPadroes, lerConfiguracoes, quandoMudarem, gravarConfiguracoes, paraArquivo, nomeDaCopia, doArquivo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { configuracoes: api })
 })(globalThis)

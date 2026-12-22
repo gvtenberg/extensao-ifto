@@ -28,11 +28,11 @@
     }
   }
   botaoDesativar.addEventListener('click', async () => {
-    await sei.gravarEscolhaNoSei((await sei.estadoAtualNoSei()).versao, false)
+    await sei.trocarEscolhaNoSei(false)
     mostrarSei()
   })
   botaoAtivar.addEventListener('click', async () => {
-    await sei.gravarEscolhaNoSei((await sei.estadoAtualNoSei()).versao, true)
+    await sei.trocarEscolhaNoSei(true)
     mostrarSei()
   })
   await mostrarSei()
@@ -69,7 +69,7 @@
   const botaoPagina = document.getElementById('pagina-atualizacao')
   let paginaDaVersao = ''
 
-  function avisar (tipo, texto) {
+  function mostrarAviso (tipo, texto) {
     avisoAtualizacao.hidden = false
     avisoAtualizacao.className = 'aviso ' + tipo
     avisoAtualizacao.textContent = texto
@@ -78,22 +78,22 @@
   botaoProcurar.addEventListener('click', async () => {
     botaoProcurar.disabled = true
     botaoPagina.hidden = true
-    avisar('pendencia', 'Procurando atualização…')
+    mostrarAviso('pendencia', 'Procurando atualização…')
     try {
       const resposta = await fetch(atualizacao.ENDERECO_ULTIMA_RELEASE, { cache: 'no-store' })
       const release = resposta.ok ? atualizacao.lerRelease(await resposta.json()) : null
       if (!release) {
-        avisar('pendencia', 'Ainda não há versão para instalar. Tente de novo mais tarde.')
+        mostrarAviso('pendencia', 'Ainda não há versão para instalar. Tente de novo mais tarde.')
       } else if (atualizacao.compararVersoes(release.versao, versaoInstalada) > 0) {
         paginaDaVersao = release.pagina || atualizacao.ENDERECO_PAGINA_ULTIMA_VERSAO
         botaoPagina.textContent = `Abrir a página da versão ${release.versao}`
         botaoPagina.hidden = false
-        avisar('sucesso', `Versão ${release.versao} disponível (você tem a ${versaoInstalada}).`)
+        mostrarAviso('sucesso', `Versão ${release.versao} disponível (você tem a ${versaoInstalada}).`)
       } else {
-        avisar('sucesso', `Você já tem a versão mais nova (${versaoInstalada}).`)
+        mostrarAviso('sucesso', `Você já tem a versão mais nova (${versaoInstalada}).`)
       }
     } catch (erro) {
-      avisar('pendencia', 'Não foi possível procurar atualização. Confira a internet e tente de novo.')
+      mostrarAviso('pendencia', 'Não foi possível procurar atualização. Confira a internet e tente de novo.')
     }
     botaoProcurar.disabled = false
   })
@@ -108,11 +108,10 @@
   botaoCopiar.addEventListener('click', async () => {
     const { [registro.CHAVE]: linhas = [] } = await navegador.storage.session.get(registro.CHAVE)
     const nomeDoNavegador = navegador.runtime.getBrowserInfo ? 'Firefox' : 'Chrome'
-    try {
-      await navigator.clipboard.writeText(registro.textoDoDiagnostico(linhas, versaoInstalada, nomeDoNavegador))
+    if (await globalThis.ExtensaoIFTO.ajudas.copiarTexto(registro.textoDoDiagnostico(linhas, versaoInstalada, nomeDoNavegador))) {
       mostrarDiagnostico(linhas.length ? 'Diagnóstico copiado.' : 'Diagnóstico copiado (vazio).')
-    } catch (erro) {
-      console.warn('Extensão IFTO: diagnóstico: não consegui copiar -', erro && erro.message)
+    } else {
+      console.warn('Extensão IFTO: diagnóstico: não consegui copiar.')
       mostrarDiagnostico('Não consegui copiar.')
     }
   })

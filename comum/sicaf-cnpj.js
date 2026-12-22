@@ -1,11 +1,15 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: início, documentos oferecidos, CNPJ (validar, formatar, achar no texto) e ajudas de texto usadas pelas outras partes. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { semAcento, soDigitos, semZeros: semZerosIc } = ajudas
+  const { semAcento, soDigitos, semZeros: semZerosIc, cnpjValido, formatarCnpj } = ajudas // v0.57.2: cnpjValido e formatarCnpj ficam em comum/ajudas.js (re-exportados abaixo)
   const { UNIDADE_CGOC } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
   function ehCgoc (unidade) {
     return String(unidade || '').trim().toUpperCase() === UNIDADE_CGOC
+  }
+  // v0.57.2: o modo "Automática" do Sicaf vale só na CGOC (avisos, botões e documentos do CNPJ).
+  function sicafAutomatico (opcoes, unidade) {
+    return Boolean(opcoes && opcoes.incluirSicaf === 'automatica' && ehCgoc(unidade))
   }
 
   // v0.40.0 (spec documentos-do-cnpj, D2–D5): documentos oferecidos ao selecionar um CNPJ no SEI, escolhidos nas
@@ -19,7 +23,7 @@
     const gravado = String((opcoes && opcoes.documentosCnpj) || '').trim()
     let lista
     if (gravado) lista = gravado.split(',').map(item => item.trim())
-    else if (opcoes && opcoes.incluirSicaf === 'automatica' && ehCgoc(unidade)) lista = ['sicaf', 'simples', 'ic']
+    else if (sicafAutomatico(opcoes, unidade)) lista = ['sicaf', 'simples', 'ic']
     else lista = []
     return DOCUMENTOS_CNPJ.filter(item => lista.includes(item) && (item !== 'ic' || Boolean(opcoes.instrumentoCobranca)))
   }
@@ -43,27 +47,6 @@
   const RAIZ_IFTO = '10742006'
   const CNPJ_CAMPUS_PALMAS = '10742006000350'
 
-  // Dígitos verificadores (módulo 11). Sequências iguais (00000000000000…) não valem.
-  function cnpjValido (cnpj) {
-    const n = soDigitos(cnpj)
-    if (n.length !== 14 || /^(\d)\1{13}$/.test(n)) return false
-    const digito = tamanho => {
-      let soma = 0
-      let peso = tamanho - 7
-      for (let i = 0; i < tamanho; i++) {
-        soma += Number(n[i]) * peso--
-        if (peso < 2) peso = 9
-      }
-      const resto = soma % 11
-      return resto < 2 ? 0 : 11 - resto
-    }
-    return digito(12) === Number(n[12]) && digito(13) === Number(n[13])
-  }
-  function formatarCnpj (cnpj) {
-    const n = soDigitos(cnpj)
-    if (n.length !== 14) return String(cnpj || '')
-    return `${n.slice(0, 2)}.${n.slice(2, 5)}.${n.slice(5, 8)}/${n.slice(8, 12)}-${n.slice(12)}`
-  }
   // v0.37.0 (T271): máscara enquanto a pessoa digita: "0778373400" → "07.783.734/00". Fica fácil comparar os
   // grupos de números com os da nota. Texto que não é só número e sinais (ex.: "CNPJ: …" colado) fica como está.
   function mascaraCnpj (texto) {
@@ -130,10 +113,10 @@
 
   // Texto de uma página HTML do SEI (documento feito no SEI), com uma linha por parágrafo.
   // v0.43.3 (spec juntar-texto-do-html): comum/ajudas.js (antes, uma cópia aqui).
-  const textoDoHtml = html => ajudas.textoDoHtml(html, { linhas: true })
+  const textoEmLinhas = html => ajudas.textoDoHtml(html, { linhas: true })
 
 
-  const api = { ehCgoc, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoDoHtml }
+  const api = { ehCgoc, sicafAutomatico, NOMES_DOCUMENTOS_CNPJ, documentosDoCnpj, documentosOferecidos, documentosEmTexto, textoDoBotaoCnpj, cnpjValido, formatarCnpj, mascaraCnpj, ehDoIfto, cnpjMatriz, acharCnpjs, cnpjDaSelecao, normalizar, soDigitos, CNPJ_CAMPUS_PALMAS, semZerosIc, mesmoNumero, textoEmLinhas }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafCnpj: api })
 })(globalThis)

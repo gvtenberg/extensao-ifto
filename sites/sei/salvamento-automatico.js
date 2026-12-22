@@ -13,10 +13,10 @@
   const automatica = Boolean(opcoes.salvamentoAutomatico)
   const manual = Boolean(opcoes.copiarColarConteudo)
   if (!automatica && !manual) return
-  const id = regras.idDoEndereco(location.href)
+  const id = ExtensaoIFTO.ajudas.idDoDocumentoNoEndereco(location.href)
   if (!id) return
   const armazem = navegador.storage.local
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { esperar } = globalThis.ExtensaoIFTO.ajudas
   const titulo = document.title.replace(/^SEI\S*\s*-\s*/, '').trim() || 'documento ' + id
   const minhaJanela = Math.random().toString(36).slice(2)
 
@@ -117,7 +117,7 @@
       const ok = await guardar({ id, titulo, versaoSei: base.versaoSei, salvaEm: agora, secoes: lido.secoes, comentarios: lido.comentarios })
       if (ok) log('cópia guardada neste computador:', lido.secoes ? Object.keys(lido.secoes).length : 0, 'seção(ões)')
       else log.erro('não guardei a cópia: pouco espaço no navegador')
-      if (ok) indicar('Salvo neste computador ' + regras.quando(agora))
+      if (ok) indicar('Salvo neste computador ' + regras.quandoFoiGuardada(agora))
       else indicar('Não foi possível salvar neste computador: pouco espaço no navegador.', 'erro', null, '⚠ Pouco espaço para salvar (clique para ver)')
     } finally {
       guardando = false
@@ -131,58 +131,120 @@
     let paragrafos = 0
     const nomes = new Set([...Object.keys(esperado.secoes || {}), ...Object.keys(lido.secoes || {})])
     for (const nome of nomes) paragrafos += regras.diferencas((esperado.secoes || {})[nome], (lido.secoes || {})[nome]).length
-    const comentarios = JSON.stringify(regras.comentariosNormais(esperado.comentarios)) !== JSON.stringify(regras.comentariosNormais(lido.comentarios))
+    const comentarios = !regras.mesmosComentarios(esperado.comentarios, lido.comentarios)
     return { paragrafos, comentarios }
   }
 
-  // Troca o texto do editor por "conteudo"; guarda o de antes para o botão Desfazer.
-  async function trocarTexto (caixa, conteudo, fraseOk, aoDesfazer) {
-    caixa.mostrar('aviso', 'Pondo o texto no editor…')
-    const antes = await pedirAoFundo('salvamentoLer', { desde: false })
-    if (!antes.ok) { log.erro('não consegui ler o editor antes de pôr o texto:', antes.erro); caixa.mostrar('erro', 'Não consegui ler o editor: ' + antes.erro); return false }
+  // v0.57.2: o aviso de passagem da cópia manual, com o botão "Fechar".
+  function caixaDaCopia () {
+    const caixa = caixaEditor.criarCaixa('copia-manual', '', 'Fechar', { passageiro: true })
+    caixa.botao.addEventListener('click', () => caixa.remover())
+    return caixa
+  }
+  const lerEditor = () => pedirAoFundo('salvamentoLer', { desde: false })
+
+  // Troca o texto do editor por "conteudo" e lê o que ficou. Devolve { ok: false, erro, mensagem, perdido } ou
+  // { ok: true, antes, depois, dif }: "antes" é o texto de antes da troca (o "Desfazer" o põe de volta), "depois" o que o
+  // editor mostra agora (null se a leitura falhou) e "dif" quantos parágrafos e comentários ficaram diferentes de "conteudo".
+  async function colocarTexto (conteudo) {
+    const antes = await lerEditor()
+    if (!antes.ok) { log.erro('não consegui ler o editor antes de pôr o texto:', antes.erro); return { ok: false, erro: antes.erro, mensagem: 'Não consegui ler o editor: ' + antes.erro } }
     const feito = await pedirAoFundo('salvamentoRestaurar', { copia: conteudo })
     if (!feito.ok) {
       log.erro('não consegui pôr o texto no editor:', feito.erro)
-      let recado = feito.erro
       // v0.55.1: o editor não voltou: o texto de antes fica guardado para "Colar conteúdo".
-      if (feito.perdido) {
-        await armazem.set({ copiaManual: { id, titulo, salvaEm: Date.now(), secoes: antes.secoes, comentarios: antes.comentarios } })
-        recado = 'Atualize a página (F5) e clique em "Colar conteúdo" para recuperar o texto.'
-      }
-      caixa.mostrar('erro', 'Não consegui pôr o texto no editor. ' + recado)
-      return false
+      if (!feito.perdido) return { ok: false, erro: feito.erro, mensagem: 'Não consegui pôr o texto no editor. ' + feito.erro }
+      await armazem.set({ copiaManual: { id, titulo, salvaEm: Date.now(), secoes: antes.secoes, comentarios: antes.comentarios } })
+      const recado = 'Atualize a página (F5) e clique em "Colar conteúdo" para recuperar o texto.'
+      return { ok: false, perdido: true, erro: recado, mensagem: 'Não consegui pôr o texto no editor. ' + recado }
     }
     // O editor foi montado de novo: as ajudas que ficam nele se ligam de novo (o que já puseram no texto vem junto).
     await caixaEditor.editorRemontado()
     await esperar(1500)
-    const depois = await pedirAoFundo('salvamentoLer', { desde: false })
+    const depois = await lerEditor()
     const dif = depois.ok ? contarDiferencas(conteudo, depois) : { paragrafos: -1, comentarios: false }
     log('texto posto no editor; parágrafos diferentes:', dif.paragrafos, '; comentários diferentes:', dif.comentarios)
-    const desfazer = criar('button', { type: 'button', className: 'secundario', textContent: 'Desfazer (voltar ao texto de antes)' })
-    const extras = [desfazer]
-    if (dif.paragrafos === 0 && !dif.comentarios) {
-      caixa.mostrar('ok', fraseOk, criar('p', { textContent: 'Conferido: texto, formatação e comentários iguais aos da versão salva.' }), ...extras)
-      protegida = false
-    } else {
-      protegida = true
+    return { ok: true, antes, depois: depois.ok ? depois : null, dif }
+  }
+
+  // v0.56.4 (spec desfazer-refazer-correcao-automatica, etapa 2): depois de restaurar ou colar, o aviso mostra a frase
+  // "✓ …" com "Desfazer" (cinza) e, depois de desfeito, "Refazer" (verde). D9 e D10: se a pessoa escreveu no editor depois,
+  // pergunta antes de trocar o texto. "config": nome, passageiro, explicacaoFeita, explicacaoDesfeita, feito, desfeito,
+  // perguntaDesfazer, extras (botões só do estado desfeito), atencao e conflito (só do Restaurar), conteudo() (o texto do
+  // Refazer), aoFeito, aoComecarDesfazer, aoFalharDesfazer, aoDesfeito.
+  // v0.57.2: o que não vem no "config" fica vazio (antes, cada chamada repetia os campos vazios).
+  const SEM_EXTRAS = { extras: [], atencao: '', conflito: '', aoFeito () {}, aoComecarDesfazer () {}, aoFalharDesfazer () {}, aoDesfeito () {} }
+  function montarTroca (primeira, recebido) {
+    const config = { ...SEM_EXTRAS, ...recebido }
+    let atual = primeira // a troca mais recente: o "antes" do Desfazer e o "depois" da conferência (D10)
+    let aposDesfazer = null // o que o editor mostrava logo depois do Desfazer (D9)
+    const caixa = caixaEditor.criarCaixa(config.nome, config.explicacaoFeita, 'Desfazer', { passageiro: config.passageiro })
+    const explicacao = caixa.corpo.firstChild
+    const conferido = criar('p', { textContent: 'Conferido: texto, formatação e comentários iguais aos da versão salva.' })
+    const resultado = criar('p', { className: 'erro' })
+    const atencao = config.atencao ? criar('p', { className: 'erro', textContent: config.atencao }) : null
+    caixa.corpo.replaceChildren(explicacao, conferido, ...(atencao ? [atencao] : []), resultado, caixa.botao, ...config.extras)
+    // O vermelho e o amarelo ficam à vista junto do botão (D2); o que só vale depois do "Desfazer" (D7) aparece só então.
+    const aoMudar = desfeita => {
+      explicacao.textContent = desfeita ? config.explicacaoDesfeita : config.explicacaoFeita
+      for (const extra of config.extras) extra.hidden = !desfeita
+      if (atencao) atencao.hidden = !desfeita
+      resultado.hidden = desfeita || !resultado.textContent
+      conferido.hidden = desfeita || Boolean(resultado.textContent)
+    }
+    // Confere se o editor ficou igual ao texto posto; senão, avisa e protege a cópia guardada.
+    function conferir (troca) {
+      const { paragrafos, comentarios } = troca.dif
+      protegida = paragrafos !== 0 || comentarios
+      if (!protegida) { resultado.textContent = ''; return }
       const partes = []
-      if (dif.paragrafos > 0) partes.push(dif.paragrafos + ' parágrafo(s)')
-      if (dif.comentarios) partes.push('os comentários')
-      const motivo = dif.paragrafos < 0 ? 'Não consegui conferir o resultado.' : 'O editor não ficou igual à versão salva em ' + partes.join(' e ') + '.'
-      caixa.mostrar('aviso', fraseOk, criar('p', { className: 'erro', textContent: motivo + ' A versão salva neste computador não será trocada até você salvar o documento no SEI. Confira o texto com atenção.' }), ...extras)
+      if (paragrafos > 0) partes.push(paragrafos + ' parágrafo(s)')
+      if (comentarios) partes.push('os comentários')
+      const motivo = paragrafos < 0 ? 'Não consegui conferir o resultado.' : 'O editor não ficou igual à versão salva em ' + partes.join(' e ') + '.'
+      resultado.textContent = motivo + ' A versão salva neste computador não será trocada até você salvar o documento no SEI. Confira o texto com atenção.'
       indicar('Versão salva protegida: confira o texto antes de salvar.', 'aviso', null, 'Confira o texto antes de salvar')
     }
-    desfazer.addEventListener('click', async () => {
-      desfazer.disabled = true
-      if (aoDesfazer) aoDesfazer.antes()
-      const volta = await pedirAoFundo('salvamentoRestaurar', { copia: antes })
-      if (!volta.ok) { caixa.mostrar('erro', 'Não consegui desfazer: ' + volta.erro); return }
-      await caixaEditor.editorRemontado()
-      protegida = false
-      if (aoDesfazer) aoDesfazer.depois()
-      else caixa.mostrar('ok', 'Pronto: o texto de antes voltou ao editor.')
+    conferir(primeira)
+    caixaEditor.avisoDeDesfazer(caixa, {
+      feito: config.feito,
+      desfeito: config.desfeito,
+      aoMudar,
+      desfazer: async () => {
+        // D10: o que a pessoa escreveu depois de restaurar ou colar (ou de "Refazer") sai do editor: pergunta antes.
+        const agora = await lerEditor()
+        if (!(agora.ok && atual.depois && regras.mesmoConteudo(agora, atual.depois)) && !window.confirm(config.perguntaDesfazer)) return { cancelou: true }
+        config.aoComecarDesfazer()
+        const volta = await colocarTexto(atual.antes)
+        if (!volta.ok) { config.aoFalharDesfazer(); return { ok: false, erro: volta.erro, semBotao: volta.perdido } }
+        aposDesfazer = volta.depois
+        protegida = false
+        config.aoDesfeito()
+        return { ok: true }
+      },
+      refazer: async () => {
+        // D9: o que a pessoa escreveu depois de desfazer sai do editor; junto vai a pergunta do documento salvo no SEI depois.
+        const agora = await lerEditor()
+        const mudou = !(agora.ok && aposDesfazer && regras.mesmoConteudo(agora, aposDesfazer))
+        const perguntas = [config.conflito, mudou && 'O que você escreveu depois de desfazer sai do editor.'].filter(Boolean)
+        if (perguntas.length && !window.confirm(perguntas.join(' ') + ' Refazer mesmo assim?')) return { cancelou: true }
+        const refeito = await colocarTexto(await config.conteudo())
+        if (!refeito.ok) return { ok: false, erro: refeito.erro, semBotao: refeito.perdido }
+        atual = refeito
+        conferir(refeito)
+        config.aoFeito()
+        return { ok: true }
+      }
     })
-    return true
+    config.aoFeito()
+    return caixa
+  }
+
+  // Primeira troca (restaurar ou colar): põe o texto e deixa o aviso com "Desfazer". Devolve o aviso novo, ou null se falhou.
+  async function trocarTextoNoEditor (caixa, conteudo, config) {
+    caixa.mostrar('aviso', 'Pondo o texto no editor…')
+    const feito = await colocarTexto(conteudo)
+    if (!feito.ok) { caixa.mostrar('erro', feito.mensagem); return null }
+    return montarTroca(feito, config)
   }
 
   // --- Janela "Ver diferenças" ---
@@ -206,7 +268,7 @@
     const lista = quadro.corpo
     lista.append(criar('p', { className: 'legenda', textContent: 'Carregando…' }))
 
-    pedirAoFundo('salvamentoLer', { desde: false }).then(atual => {
+    lerEditor().then(atual => {
       lista.replaceChildren()
       if (!atual.ok) { lista.append(criar('p', { className: 'nota', textContent: 'Não consegui ler o editor: ' + atual.erro })); return }
       lista.append(criar('p', { className: 'legenda', textContent: 'Verde: está na versão salva e não no SEI. Vermelho riscado: está no SEI e sai se você restaurar a versão salva. Números = posição do parágrafo.' }))
@@ -228,42 +290,67 @@
         }
       })
       if (total > 300) lista.append(criar('p', { className: 'nota', textContent: 'Mostrando as 300 primeiras diferenças de ' + total + '.' }))
-      const comentariosIguais = JSON.stringify(regras.comentariosNormais(atual.comentarios)) === JSON.stringify(regras.comentariosNormais(copia.comentarios))
+      const comentariosIguais = regras.mesmosComentarios(atual.comentarios, copia.comentarios)
       if (!comentariosIguais) lista.append(criar('p', { className: 'nota', textContent: 'Comentários diferentes: ' + (atual.comentarios || []).length + ' no SEI e ' + (copia.comentarios || []).length + ' na versão salva.' }))
       if (!total && comentariosIguais) lista.append(criar('p', { textContent: 'Não há diferenças: o documento no SEI está igual à versão salva.' }))
     })
   }
 
   // --- Cópia anterior encontrada ao abrir o documento ---
+  let avisoDaVersao = null // o aviso de restaurar (a oferta, depois "Desfazer" e "Refazer")
   function oferecer (copia, atual) {
     pendente = true
-    indicar('Salvamento automático parado: há uma versão salva antes. Clique aqui para escolher.', 'aviso', () => oferecer(copia, atual), 'Há uma versão salva: clique para escolher')
+    // v0.56.4: o texto ao lado do Salvar abre o aviso como ele está (depois de desfazer, com "Refazer", não volta ao "Restaurar").
+    const lembrar = () => indicar('Salvamento automático parado: há uma versão salva antes. Clique aqui para escolher.', 'aviso', () => {
+      if (avisoDaVersao && avisoDaVersao.item.isConnected) avisoDaVersao.aparecer()
+      else oferecer(copia, atual)
+    }, 'Há uma versão salva: clique para escolher')
+    lembrar()
     // Salvo no SEI depois da cópia (por outra pessoa ou outra janela): restaurar apagaria isso.
     const conflito = Boolean(copia.versaoSei && atual.versaoSei && copia.versaoSei !== atual.versaoSei)
-    const caixa = caixaEditor.criarCaixa('salvamento-automatico', 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quando(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.', 'Restaurar versão salva neste computador')
-    if (conflito) caixa.botao.before(criar('p', { className: 'erro', textContent: 'Atenção: o documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois. Veja as diferenças antes.' }))
+    const oferta = 'Há uma versão deste documento salva automaticamente neste computador (' + regras.quandoFoiGuardada(copia.salvaEm) + ') que não foi salva no SEI. Você pode continuar a partir dela.'
+    const caixa = caixaEditor.criarCaixa('salvamento-automatico', oferta, 'Restaurar versão salva neste computador')
+    avisoDaVersao = caixa
+    const salvoDepois = 'documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois.'
+    const apagaDepois = 'O ' + salvoDepois
+    const atencao = 'Atenção: o ' + salvoDepois + ' Veja as diferenças antes.'
+    if (conflito) caixa.botao.before(criar('p', { className: 'erro', textContent: atencao }))
     const ver = criar('button', { type: 'button', className: 'secundario', textContent: 'Ver diferenças' })
     const descartar = criar('button', { type: 'button', className: 'secundario', textContent: 'Descartar versão salva' })
     caixa.corpo.append(ver, descartar)
-    ver.addEventListener('click', () => mostrarDiferencas(copia))
+    const maisNova = async () => (await lerCopia()) || copia
+    ver.addEventListener('click', async () => mostrarDiferencas(await maisNova()))
     caixa.botao.addEventListener('click', async () => {
-      if (conflito && !window.confirm('O documento foi salvo no SEI depois desta versão. Restaurar apaga o que foi salvo no SEI depois. Restaurar mesmo assim?')) return
-      const ok = await trocarTexto(caixa, copia, 'Pronto: a versão salva voltou ao editor. Confira o texto e clique em Salvar. Ela só é apagada deste computador depois que o SEI salvar.', {
-        antes: () => { pendente = true },
-        depois: async () => oferecer((await lerCopia()) || copia, atual)
+      if (conflito && !window.confirm(apagaDepois + ' Restaurar mesmo assim?')) return
+      const nova = await trocarTextoNoEditor(caixa, copia, {
+        nome: 'salvamento-automatico',
+        passageiro: false,
+        explicacaoFeita: 'Pronto: a versão salva voltou ao editor. Confira o texto e clique em Salvar. Ela só é apagada deste computador depois que o SEI salvar.',
+        explicacaoDesfeita: oferta,
+        feito: '✓ Versão salva restaurada.',
+        desfeito: 'Restauração desfeita.',
+        perguntaDesfazer: 'O que você escreveu depois de restaurar sai do editor. Desfazer mesmo assim?',
+        extras: [ver, descartar], // D7: depois de desfazer, "Refazer" ocupa o lugar de "Restaurar…" e estes dois continuam
+        atencao: conflito ? atencao : '',
+        conflito: conflito ? apagaDepois : '',
+        conteudo: maisNova, // D8: a versão mais nova guardada neste computador
+        aoFeito: () => {
+          pendente = false
+          if (!protegida) indicar('Versão restaurada: confira e clique em Salvar.', '', null, 'Versão restaurada: confira e salve')
+        },
+        aoComecarDesfazer: () => { pendente = true },
+        aoFalharDesfazer: () => { pendente = false }, // senão o salvamento automático ficava parado
+        aoDesfeito: lembrar
       })
-      if (ok) {
-        pendente = false
-        if (!protegida) indicar('Versão restaurada: confira e clique em Salvar.', '', null, 'Versão restaurada: confira e salve')
-      }
+      if (nova) avisoDaVersao = nova
     })
     descartar.addEventListener('click', async () => {
       if (!window.confirm('A versão salva neste computador será apagada e não poderá ser recuperada. Apagar?')) return
       await apagar(id)
-      const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+      const lido = await lerEditor()
       if (lido.ok) base = lido
       pendente = false
-      caixa.mostrar('ok', 'A versão salva foi apagada. O salvamento automático voltou a funcionar.')
+      avisoDaVersao.mostrar('ok', 'A versão salva foi apagada. O salvamento automático voltou a funcionar.')
       indicar('Salvamento automático ligado')
     })
   }
@@ -290,13 +377,13 @@
       protegida = false
       if (pendente) return // a cópia anterior continua lá: a pessoa ainda não escolheu
       await apagar(id)
-      const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+      const lido = await lerEditor()
       if (lido.ok) base = lido
-      indicar('Salvo no SEI ' + regras.quando(Date.now()) + '. A versão deste computador foi apagada.', '', null, 'Salvo no SEI ' + regras.quando(Date.now()))
+      indicar('Salvo no SEI ' + regras.quandoFoiGuardada(Date.now()) + '. A versão deste computador foi apagada.', '', null, 'Salvo no SEI ' + regras.quandoFoiGuardada(Date.now()))
     })
     // O editor e as outras ajudas da extensão terminam de abrir antes da primeira leitura.
     await esperar(5000)
-    const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+    const lido = await lerEditor()
     if (!lido.ok) return indicarErro(lido)
     base = lido
     const copia = await lerCopia()
@@ -326,28 +413,35 @@
     barra.append(copiar, colar)
     copiar.addEventListener('click', async () => {
       copiar.disabled = true
-      const lido = await pedirAoFundo('salvamentoLer', { desde: false })
+      const lido = await lerEditor()
       copiar.disabled = false
-      const caixa = caixaEditor.criarCaixa('copia-manual', '', 'Fechar', { passageiro: true })
-      caixa.botao.addEventListener('click', () => caixa.remover())
+      const caixa = caixaDaCopia()
       if (!lido.ok) return caixa.mostrar('erro', 'Não consegui copiar: ' + lido.erro, caixa.botao)
       try {
         await armazem.set({ copiaManual: { id, titulo, salvaEm: Date.now(), secoes: lido.secoes, comentarios: lido.comentarios } })
-        caixa.mostrar('ok', 'Conteúdo copiado ' + regras.quando(Date.now()) + '. Para colar, abra este documento em outra janela do editor e clique em "Colar conteúdo".', caixa.botao)
+        caixa.mostrar('ok', 'Conteúdo copiado ' + regras.quandoFoiGuardada(Date.now()) + '. Para colar, abra este documento em outra janela do editor e clique em "Colar conteúdo".', caixa.botao)
       } catch (erro) {
         caixa.mostrar('erro', 'Não consegui copiar: pouco espaço no navegador.', caixa.botao)
       }
     })
     colar.addEventListener('click', async () => {
       const { copiaManual } = await armazem.get('copiaManual')
-      const caixa = caixaEditor.criarCaixa('copia-manual', '', 'Fechar', { passageiro: true })
-      caixa.botao.addEventListener('click', () => caixa.remover())
+      const caixa = caixaDaCopia()
       if (!copiaManual) return caixa.mostrar('aviso', 'Não há conteúdo copiado. Clique antes em "Copiar conteúdo" na outra janela deste documento.', caixa.botao)
       if (copiaManual.id !== id) return caixa.mostrar('aviso', 'O conteúdo copiado é de outro documento (' + copiaManual.titulo + '). Só é possível colar no mesmo documento.', caixa.botao)
-      const atual = await pedirAoFundo('salvamentoLer', { desde: false })
+      const atual = await lerEditor()
       if (atual.ok && regras.mesmoConteudo(copiaManual, atual)) return caixa.mostrar('ok', 'Esta janela já tem o mesmo conteúdo copiado.', caixa.botao)
-      if (!window.confirm('Trocar o texto desta janela pelo conteúdo copiado ' + regras.quando(copiaManual.salvaEm) + '? Depois você confere e clica em Salvar (há o botão Desfazer).')) return caixa.remover()
-      await trocarTexto(caixa, copiaManual, 'Pronto: o conteúdo copiado está no editor. Confira o texto e clique em Salvar.', null)
+      if (!window.confirm('Trocar o texto desta janela pelo conteúdo copiado ' + regras.quandoFoiGuardada(copiaManual.salvaEm) + '? Depois você confere e clica em Salvar (há o botão Desfazer).')) return caixa.remover()
+      await trocarTextoNoEditor(caixa, copiaManual, {
+        nome: 'copia-manual',
+        passageiro: true,
+        explicacaoFeita: 'Pronto: o conteúdo copiado está no editor. Confira o texto e clique em Salvar.',
+        explicacaoDesfeita: 'O texto de antes voltou ao editor. Clique em "Refazer" para colar de novo o conteúdo copiado.',
+        feito: '✓ Conteúdo colado.',
+        desfeito: 'Colagem desfeita.',
+        perguntaDesfazer: 'O que você escreveu depois de colar sai do editor. Desfazer mesmo assim?',
+        conteudo: async () => copiaManual // D8: o mesmo conteúdo colado da primeira vez
+      })
     })
   }
 

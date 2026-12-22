@@ -8,6 +8,8 @@
   const regras = () => raiz.ExtensaoIFTO.numeracaoDigitada
   const ajuda = () => raiz.ExtensaoIFTO.editorNumeracao
   const OBJETO = '￼'
+  const ASSUNTO = 'caixas escondidas'
+  const { noEditor, falhaNoEditor, vigiarEditor, esperar, raizEditavel, textoDoModelo } = raiz.ExtensaoIFTO.ajudas
   let editorPreparado = null
   let achados = new Map()
 
@@ -19,11 +21,7 @@
 
   // Partes do texto que a pessoa pode editar (o cabeçalho e a assinatura costumam ser só leitura).
   function raizesEditaveis (ed) {
-    return ed.model.document.getRootNames().filter(nome => {
-      if (typeof ed.isRootDisabled === 'function' && ed.isRootDisabled(nome)) return false
-      const elemento = ed.editing.view.getDomRoot(nome)
-      return Boolean(elemento) && elemento.getAttribute('contenteditable') === 'true' && !ed.isReadOnly
-    })
+    return ed.model.document.getRootNames().filter(nome => raizEditavel(ed, nome))
   }
 
   function caixasQueAtrapalham (ed) {
@@ -58,11 +56,11 @@
 
   // Texto do parágrafo, com cada objeto (bloco de estilo, imagem, quebra de linha) como um caractere só, para as
   // posições baterem com as do modelo.
-  const textoDoParagrafo = p => [...p.getChildren()].map(filho => (filho.is('$text') || filho.is('$textProxy')) ? filho.data : OBJETO).join('')
+  const textoDoParagrafoDoEditor = p => textoDoModelo(p, OBJETO)
   const dentroDeTabela = p => Boolean(p.findAncestor && p.findAncestor('tableCell'))
 
   function numeroDoParagrafo (p) {
-    const texto = textoDoParagrafo(p)
+    const texto = textoDoParagrafoDoEditor(p)
     const pular = texto.length - texto.replace(/^￼+/, '').length
     const lido = regras().lerNumeroDigitado(texto.slice(pular))
     return lido ? { ...lido, pular, resto: texto.slice(pular + lido.tamanho) } : null
@@ -124,55 +122,31 @@
     return { caixas: caixasQueAtrapalham(ed).length, digitados: listarCom(ed).filter(item => item.estilo).length }
   }
 
-  function avisar (resultado) {
+  function mostrarAviso (resultado) {
     raiz.postMessage({ extensaoIftoCaixas: true, ...resultado }, raiz.location.origin)
   }
 
-  async function preparar () {
-    try {
-      const ed = await editor()
-      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
-      if (!ed.__extensaoIftoCaixas) {
-        ed.__extensaoIftoCaixas = true
-        let espera = null
-        ed.model.document.on('change:data', () => {
-          clearTimeout(espera)
-          espera = setTimeout(() => { try { avisar(contar(ed)) } catch (erro) { console.warn('Extensão IFTO: editor, caixas escondidas: não consegui contar:', erro && erro.message) } }, 1500)
-        })
-      }
+  function preparar () {
+    return noEditor(ASSUNTO, editor, ed => {
+      vigiarEditor(ed, '__extensaoIftoCaixas', ASSUNTO, () => mostrarAviso(contar(ed)))
       const resultado = contar(ed)
-      avisar(resultado)
+      mostrarAviso(resultado)
       return { ok: true, erro: '', ...resultado }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
-  async function tirar () {
-    try {
-      const ed = await editor()
-      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
+  function tirar () {
+    return noEditor(ASSUNTO, editor, ed => {
       const caixas = caixasQueAtrapalham(ed)
       let tiradas = 0
       ed.model.change(escritor => { tiradas = tirarCaixasCom(escritor, ed, caixas) })
-      if (caixas.length && !tiradas) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'O editor não deixou tirar o texto das caixas.'); return { ok: false, erro: 'O editor não deixou tirar o texto das caixas.' } }
+      if (caixas.length && !tiradas) return falhaNoEditor(ASSUNTO, 'O editor não deixou tirar o texto das caixas.')
       return { ok: true, erro: '', tiradas, ...contar(ed) }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
-  async function listar () {
-    try {
-      const ed = await editor()
-      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
-      return { ok: true, erro: '', caixas: caixasQueAtrapalham(ed).length, itens: listarCom(ed) }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+  function listar () {
+    return noEditor(ASSUNTO, editor, ed => ({ ok: true, erro: '', caixas: caixasQueAtrapalham(ed).length, itens: listarCom(ed) }))
   }
 
   // v0.37.0: também usado pela "Remover Formatação da AGU" (alvo = elemento ou trecho do modelo do editor).
@@ -180,7 +154,7 @@
   async function destacar (ed, alvo) {
     const ehTrecho = Boolean(alvo && alvo.start && alvo.end)
     const vivo = ehTrecho ? alvo.root && alvo.root.rootName : alvo && alvo.root && alvo.root.rootName
-    if (!vivo) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Esse trecho não está mais no texto.'); return { ok: false, erro: 'Esse trecho não está mais no texto.' } }
+    if (!vivo) return falhaNoEditor(ASSUNTO, 'Esse trecho não está mais no texto.')
     let caixa = null
     if (ehTrecho) {
       const intervalo = ed.editing.view.domConverter.viewRangeToDom(ed.editing.mapper.toViewRange(alvo))
@@ -190,9 +164,9 @@
       const elemento = vista && ed.editing.view.domConverter.mapViewToDom(vista)
       caixa = elemento && { rolar: () => elemento.scrollIntoView({ block: 'center' }), lugar: () => elemento.getBoundingClientRect() }
     }
-    if (!caixa) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei esse trecho na tela.'); return { ok: false, erro: 'Não encontrei esse trecho na tela.' } }
+    if (!caixa) return falhaNoEditor(ASSUNTO, 'Não encontrei esse trecho na tela.')
     caixa.rolar()
-    await new Promise(resolve => setTimeout(resolve, 350))
+    await esperar(350)
     const lugar = caixa.lugar()
     const marca = document.createElement('div')
     marca.style.cssText = `position:fixed;left:${lugar.left - 4}px;top:${lugar.top - 3}px;width:${lugar.width + 8}px;height:${lugar.height + 6}px;` +
@@ -202,24 +176,14 @@
     return { ok: true, erro: '' }
   }
 
-  async function irPara (id) {
-    try {
-      const ed = await editor()
-      const achado = achados.get(id)
-      if (!ed || !achado) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Esse parágrafo não está mais no texto.'); return { ok: false, erro: 'Esse parágrafo não está mais no texto.' } }
-      return await destacar(ed, achado.item)
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+  function irPara (id) {
+    return noEditor(ASSUNTO, async () => achados.get(id) && await editor(), ed => destacar(ed, achados.get(id).item), 'Esse parágrafo não está mais no texto.')
   }
 
   // Converte os parágrafos marcados: tira as caixas escondidas (sem isso a numeração sai errada), tira o número
   // digitado e os espaços depois dele e põe o estilo numerado. Tudo numa mudança só (um Ctrl+Z desfaz).
-  async function converter (ids) {
-    try {
-      const ed = await editor()
-      if (!ed) { console.warn('Extensão IFTO: editor, caixas escondidas:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
+  function converter (ids) {
+    return noEditor(ASSUNTO, editor, ed => {
       const lista = listarCom(ed)
       const porNumero = new Map(lista.map(item => [item.id, item]))
       const escolhidos = (ids || []).map(id => ({ ...achados.get(id), ...porNumero.get(id) })).filter(item => item.item && item.estilo)
@@ -237,11 +201,8 @@
         }
       })
       return { ok: true, erro: '', convertidos, tiradas, edital: escolhidos.filter(item => item.familia === 'edital').length, ...contar(ed) }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, caixas escondidas: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
-  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorCaixas: { preparar, tirar, listar, irPara, converter, raizesEditaveis, textoDoParagrafo, destacar } })
+  raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { editorCaixas: { preparar, tirar, listar, irPara, converter, raizesEditaveis, textoDoParagrafoDoEditor, destacar } })
 })(globalThis)

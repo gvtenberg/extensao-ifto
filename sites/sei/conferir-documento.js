@@ -8,13 +8,12 @@
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { configuracoes, caixaEditor, conferirDocumento: regras, janelaAssinar, dataDocumento } = globalThis.ExtensaoIFTO
+  const { configuracoes, caixaEditor, conferirDocumento: regras, janelaAssinar, dataDocumento, ajudas } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.conferirProcesso && !opcoes.conferirCabecalho && !opcoes.conferirRodape && !opcoes.conferirData && !opcoes.conferirCargo && !opcoes.conferirItalico) return
-  const sigla = regras.siglaDaUnidade(await caixaEditor.unidadeAberta())
+  const sigla = regras.siglaDaUnidade(await globalThis.ExtensaoIFTO.sei.unidadeAberta())
   const verificar = () => caixaEditor.pedirAoFundo('conferirVerificar', { sigla })
   const corrigir = qual => caixaEditor.pedirAoFundo('conferirCorrigir', { sigla, qual })
-  const DESFAZER = ' Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.'
 
   // v0.26.3 (D2): "Assinar" do editor (botão e Ctrl+Shift+A). A conferência é pedida à parte de fundo (lê o
   // texto atual do editor); demorou ou falhou: o SEI assina normalmente (nunca trava a assinatura).
@@ -29,11 +28,10 @@
     evento.stopImmediatePropagation()
     if (conferindo) return
     conferindo = true
-    const limite = new Promise(resolve => setTimeout(() => resolve(null), 10000))
     // v0.26.9 (etapa 8): também a data errada (a mesma conferência da caixa da data, sites/sei/data-documento.js).
     const [agora, data] = await Promise.all([
-      Promise.race([verificar(), limite]),
-      opcoes.conferirData ? Promise.race([caixaEditor.pedirAoFundo('dataVerificar', { titulo: document.title }), limite]) : null
+      ajudas.comPrazo(verificar(), 10000),
+      opcoes.conferirData ? ajudas.comPrazo(caixaEditor.pedirAoFundo('dataVerificar', { titulo: document.title }), 10000) : null
     ])
     conferindo = false
     const problemas = []
@@ -80,13 +78,7 @@
             : 'Não é possível mudar essa parte do documento no editor.'
         }))
       } else {
-        caixa.botao.addEventListener('click', async () => {
-          caixa.botao.disabled = true
-          caixa.botao.textContent = 'Corrigindo…'
-          const resultado = await corrigir('processo')
-          if (!resultado || !resultado.ok) return caixa.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-          caixa.mostrar('ok', `Número do processo corrigido para ${processo.processo}.` + DESFAZER)
-        })
+        caixaEditor.corrigirComDesfazer(caixa, { feito: `✓ Número do processo corrigido para ${processo.processo}.`, desfeito: 'Número do processo de volta como estava.', corrigir: () => corrigir('processo') })
       }
     }
 
@@ -97,17 +89,11 @@
       const itens = caixaEditor.criar('ul')
       for (const aviso of capa.avisos) itens.append(caixaEditor.criar('li', { textContent: aviso }))
       caixaCapa.botao.before(itens)
-      caixaCapa.botao.addEventListener('click', async () => {
-        caixaCapa.botao.disabled = true
-        caixaCapa.botao.textContent = 'Corrigindo…'
-        const resultado = await corrigir('capa')
-        if (!resultado || !resultado.ok) return caixaCapa.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-        caixaCapa.mostrar('ok', 'Capa corrigida com os dados do processo.' + DESFAZER)
-      })
+      caixaEditor.corrigirComDesfazer(caixaCapa, { feito: '✓ Capa corrigida com os dados do processo.', desfeito: 'Capa de volta como estava.', corrigir: () => corrigir('capa') })
     }
 
     // v0.35.2: cargo da diretora-geral (Direção-geral) e "Campus"/"Campi" em itálico (toda unidade).
-    function avisoComBotao (nome, texto, linhas, rotulo, qual, pronto, editavel) {
+    function avisoComBotao (nome, texto, linhas, rotulo, qual, pronto, desfeitoTexto, editavel) {
       const aviso = caixaEditor.criarCaixa(nome, texto, rotulo)
       const itens = caixaEditor.criar('ul')
       for (const linha of linhas) itens.append(caixaEditor.criar('li', { textContent: linha }))
@@ -116,21 +102,15 @@
         aviso.botao.replaceWith(caixaEditor.criar('p', { className: 'aviso', textContent: 'Não é possível mudar essa parte do documento no editor.' }))
         return
       }
-      aviso.botao.addEventListener('click', async () => {
-        aviso.botao.disabled = true
-        aviso.botao.textContent = 'Corrigindo…'
-        const resultado = await corrigir(qual)
-        if (!resultado || !resultado.ok) return aviso.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-        aviso.mostrar('ok', pronto + DESFAZER)
-      })
+      caixaEditor.corrigirComDesfazer(aviso, { feito: '✓ ' + pronto, desfeito: desfeitoTexto, corrigir: () => corrigir(qual) })
     }
     const { cargo, italico } = verificado
     if (cargo && !cargo.certo) {
-      avisoComBotao('conferir-cargo', 'O cargo abaixo do nome precisa de correção:', cargo.problemas, `Corrigir cargo para "${cargo.esperado}"`, 'cargo', 'Cargo corrigido.', cargo.editavel)
+      avisoComBotao('conferir-cargo', 'O cargo abaixo do nome precisa de correção:', cargo.problemas, `Corrigir cargo para "${cargo.esperado}"`, 'cargo', 'Cargo corrigido.', 'Cargo de volta como estava.', cargo.editavel)
     }
     if (italico && !italico.certo) {
       const trechos = italico.quantos > italico.trechos.length ? [...italico.trechos, '…'] : italico.trechos
-      avisoComBotao('conferir-italico', regras.avisoDoItalico(italico), trechos, 'Colocar "Campus" e "Campi" em itálico', 'italico', '"Campus" e "Campi" em itálico.', italico.quantos > italico.travados)
+      avisoComBotao('conferir-italico', regras.avisoDoItalico(italico), trechos, 'Colocar "Campus" e "Campi" em itálico', 'italico', '"Campus" e "Campi" em itálico.', 'Itálico de "Campus" e "Campi" desfeito.', italico.quantos > italico.travados)
     }
 
     // v0.35.3: unidade sem cabeçalho ou rodapé guardado: oferece guardar os deste documento, só para a unidade aberta.
@@ -188,31 +168,32 @@
       caixa.corpo.append(novo)
       return novo
     }
-    const faltam = new Set([cabecalhoErrado && 'cabecalho', rodapeErrado && 'rodape'].filter(Boolean))
+    const total = [cabecalhoErrado, rodapeErrado].filter(Boolean).length
+    const feitas = new Set()
     let botaoDoPadrao = null
-    const corrigirParte = (qual, rotulo, pronto) => async elemento => {
-      elemento.disabled = true
-      elemento.textContent = 'Corrigindo…'
-      const resultado = await corrigir(qual)
-      if (!resultado || !resultado.ok) {
-        elemento.textContent = rotulo
-        elemento.disabled = false
-        resultadoTexto.className = 'erro'
-        resultadoTexto.textContent = 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.'
-        return
+    // v0.56.4: cada parte (cabeçalho, rodapé) vira "✓ … corrigido." com "Desfazer" e "Refazer" no lugar do seu botão; o aviso só deixa de contar
+    // no número do ícone quando todas as partes foram corrigidas.
+    function corrigirParte (qual, rotulo, feito, desfeito) {
+      const elemento = botao(rotulo, () => {})
+      const parte = {
+        botao: elemento,
+        corpo: { prepend: frase => elemento.before(frase) },
+        resolver: (sim = true) => { if (sim) feitas.add(qual); else feitas.delete(qual); caixa.resolver(feitas.size === total) },
+        aparecer: () => caixa.aparecer()
       }
-      elemento.remove()
-      // v0.37.0 (T267): o cabeçalho corrigido é o que já está guardado: o botão de guardá-lo como padrão sai.
-      if (qual === 'cabecalho' && botaoDoPadrao) botaoDoPadrao.remove()
-      faltam.delete(qual)
-      if (!faltam.size) caixa.resolver()
-      resultadoTexto.className = 'ok'
-      resultadoTexto.textContent = pronto + DESFAZER
+      caixaEditor.corrigirComDesfazer(parte, {
+        feito,
+        desfeito,
+        corrigir: async () => {
+          const resultado = await corrigir(qual)
+          // v0.37.0 (T267): o cabeçalho corrigido é o que já está guardado: o botão de guardá-lo como padrão sai.
+          if (resultado && resultado.ok && qual === 'cabecalho' && botaoDoPadrao) { botaoDoPadrao.remove(); botaoDoPadrao = null }
+          return resultado
+        }
+      })
     }
-    const rotuloCabecalho = 'Corrigir cabeçalho'
-    const rotuloRodape = 'Corrigir rodapé'
-    if (cabecalhoErrado) botao(rotuloCabecalho, corrigirParte('cabecalho', rotuloCabecalho, 'Cabeçalho corrigido.'))
-    if (rodapeErrado) botao(rotuloRodape, corrigirParte('rodape', rotuloRodape, 'Rodapé corrigido.'))
+    if (cabecalhoErrado) corrigirParte('cabecalho', 'Corrigir cabeçalho', '✓ Cabeçalho corrigido.', 'Cabeçalho de volta como estava.')
+    if (rodapeErrado) corrigirParte('rodape', 'Corrigir rodapé', '✓ Rodapé corrigido.', 'Rodapé de volta como estava.')
     // D3: as linhas do setor deste documento passam a ser as da unidade em "Minhas unidades" (com confirmação).
     if (cabecalhoErrado && !(sugestao && sugestao.linhas)) {
       botaoDoPadrao = botao(`Guardar este cabeçalho como padrão da unidade ${sigla}`, async elemento => {
@@ -245,22 +226,32 @@
   }
   // v0.43.0 (pedido do usuário, 03/12/2026): linhas em branco do cabeçalho saem sozinhas ao abrir o editor (antes,
   // um aviso pedia o clique); o aviso só oferece desfazer. Antes da conferência, para ela não as contar.
+  // v0.56.4 (spec desfazer-refazer-correcao-automatica): "✓ … tiradas" com "Desfazer" cinza e, depois, "Refazer".
   async function tirarVazias () {
     if (!opcoes.conferirCabecalho || !regras.ehUnidadePalmas(sigla)) return
-    const tirado = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
+    let tirado = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
     if (!tirado || !tirado.ok) { log('não consegui tirar as linhas em branco do cabeçalho:', tirado && tirado.erro); return }
     log('linhas em branco tiradas do cabeçalho:', tirado.tiradas)
     if (!tirado.tiradas) return
-    const frase = tirado.tiradas === 1 ? 'A extensão tirou 1 linha em branco do cabeçalho.' : `A extensão tirou ${tirado.tiradas} linhas em branco do cabeçalho.`
-    const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.', 'Desfazer remoção de linhas em branco no cabeçalho')
-    caixa.resolver() // só informa: não conta no número do ícone
-    caixa.botao.addEventListener('click', async () => {
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Desfazendo…'
-      const desfeito = await caixaEditor.pedirAoFundo('cabecalhoDesfazerVazias', { secao: tirado.secao, antes: tirado.antes, depois: tirado.depois })
-      log('desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
-      if (!desfeito || !desfeito.ok) return caixa.mostrar('erro', 'Não consegui desfazer. ' + ((desfeito && desfeito.erro) || ''))
-      caixa.mostrar('ok', 'Linhas em branco do cabeçalho de volta. Clique em Salvar no editor para guardar assim.')
+    const frase = caixaEditor.plural(tirado.tiradas, 'A extensão tirou 1 linha em branco do cabeçalho.', `A extensão tirou ${tirado.tiradas} linhas em branco do cabeçalho.`)
+    const caixa = caixaEditor.criarCaixa('cabecalho-vazias', frase + ' ' + caixaEditor.TEXTO_SALVAR, 'Desfazer')
+    caixaEditor.avisoDeDesfazer(caixa, {
+      feito: '✓ Linhas em branco tiradas do cabeçalho.',
+      desfeito: 'Linhas em branco de volta ao cabeçalho.',
+      desfazer: async () => {
+        const desfeito = await caixaEditor.pedirAoFundo('cabecalhoDesfazerVazias', { secao: tirado.secao, antes: tirado.antes, depois: tirado.depois })
+        log('desfazer linhas em branco do cabeçalho:', desfeito && desfeito.ok ? 'feito' : desfeito && desfeito.erro)
+        return desfeito && desfeito.ok ? { ok: true } : caixaEditor.falha(desfeito)
+      },
+      // D5: tira as linhas do texto como está agora; cada vez volta um "antes" e um "depois" novos para o próximo "Desfazer".
+      refazer: async () => {
+        const refeito = await caixaEditor.pedirAoFundo('cabecalhoTirarVazias')
+        log('refazer a remoção das linhas em branco do cabeçalho:', refeito && refeito.ok ? refeito.tiradas : refeito && refeito.erro)
+        if (!refeito || !refeito.ok) return caixaEditor.falha(refeito)
+        if (!refeito.tiradas) return { ok: true, nada: true }
+        tirado = refeito
+        return { ok: true }
+      }
     })
   }
   caixaEditor.quandoConferirDeNovo(() => conferirTudo(true))

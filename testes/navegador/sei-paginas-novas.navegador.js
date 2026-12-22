@@ -115,7 +115,9 @@ async function duplicacaoFalsa (r, { restrito, processo = '3669881', semTipo } =
   const tipos = () => semTipo ? lerSalvo(ESCOLHER_TIPO).split(semTipo).join('Outro tipo') : lerSalvo(ESCOLHER_TIPO)
   await responderAcao(r, 'documento_escolher_tipo', pedido => {
     if (pedido.method() !== 'POST') return tipos()
-    serie = new URLSearchParams(pedido.postData()).get('hdnIdSerie') || serie
+    const dados = new URLSearchParams(pedido.postData())
+    if (dados.get('hdnFiltroSerie') === 'T') return tipos() // v0.56.3: "Exibir todos os tipos"
+    serie = dados.get('hdnIdSerie') || serie
     return formulario()
   })
   await responderAcao(r, 'documento_alterar', () => cadastro)

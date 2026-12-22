@@ -339,8 +339,8 @@ E: A caixa lista onde a linha foi posta; o Ofício salvo mostra o espaço só ne
 F: Abra o editor de um Ateste em que corpo, data e nome de quem assina estão grudados.
 E: A caixa "As seções do documento estavam grudadas…" lista a data e o nome; aparece uma linha de espaço antes da data e outra antes do nome.
 ### T165 – Desfazer o espaço (v0.26.11)
-F: Na caixa do espaço, clique em "Desfazer", clique em Salvar, feche e abra o editor de novo.
-E: O espaço some do documento salvo; ao abrir o editor de novo, a extensão põe o espaço outra vez e mostra a caixa com "Desfazer".
+F: Na caixa do espaço, clique em "Desfazer", depois em "Refazer". Depois desfaça de novo, clique em Salvar, feche e abra o editor de novo.
+E: (Mudou na v0.57.1.) O aviso mostra "✓ Espaço entre seções ajustado." com o botão cinza "Desfazer"; depois do clique, a frase muda e o botão vira verde "Refazer". O espaço some e volta a cada clique. Desfeito e salvo, o espaço some do documento salvo; ao abrir de novo, a extensão põe o espaço outra vez e mostra o aviso.
 ### T166 – Espaço desligado e documento que já tem espaço (v0.26.11)
 F: Desligue "Espaço entre as partes do documento" nas configurações e abra um editor; ligue de novo e abra o editor de um documento já salvo com o espaço.
 E: Nos dois casos nada muda e a caixa do espaço não aparece.
@@ -402,8 +402,8 @@ E: Ao chegar à Área de Trabalho, aparece "Abrindo o SICAF…" e, assim que o s
 F: Num documento com negrito, cores, uma tabela, uma imagem e um comentário, mude o texto, espere 30 segundos, feche a janela sem salvar e abra o editor de novo; clique em "Restaurar esta versão".
 E: O aviso mostra a hora em que foi salvo; depois de restaurar aparece "Conferido: texto, formatação e comentários iguais aos da versão salva" e o texto mudado volta, com tudo igual (formatação, tabela, imagem, comentário). Nada é salvo até você clicar em Salvar.
 ### T194 – Desfazer a restauração (v0.31.0)
-F: Depois de restaurar uma versão salva, clique em "Desfazer (voltar ao texto de antes)".
-E: O texto que o SEI tinha volta ao editor e o aviso com "Restaurar esta versão" aparece de novo.
+F: Depois de restaurar uma versão salva, clique em "Desfazer" (cinza) e depois em "Refazer" (verde).
+E: (Mudou na v0.57.1.) O texto que o SEI tinha volta ao editor e o aviso com "Restaurar esta versão" aparece de novo; o "Refazer" restaura a versão outra vez. Se você escreveu depois, a extensão pergunta antes de trocar o texto.
 ### T196 – Cópia apagada ao salvar e ao descartar (v0.31.0)
 F: Escreva, espere 30 segundos, clique em Salvar; em outro documento com versão salva, abra de novo e clique em "Descartar versão salva".
 E: Depois de salvar aparece "Salvo no SEI hoje às… A versão deste computador foi apagada."; ao descartar, a extensão pede confirmação e, ao abrir o documento de novo, não há aviso.
@@ -411,8 +411,8 @@ E: Depois de salvar aparece "Salvo no SEI hoje às… A versão deste computador
 F: Abra o documento em duas janelas do editor; na segunda, escreva algo, espere 30 s e feche sem salvar; na primeira, mude outra coisa e salve; abra de novo.
 E: A segunda janela avisa que o documento está aberto em outra janela; ao abrir de novo, o aviso diz em vermelho que o documento foi salvo no SEI depois desta versão e "Restaurar" pede confirmação.
 ### T198 – Copiar e colar conteúdo entre janelas (v0.31.0)
-F: Numa janela do editor, mude o texto e clique em "Copiar conteúdo"; feche sem salvar, abra o mesmo documento e clique em "Colar conteúdo".
-E: Pede confirmação, põe o texto copiado (com formatação e comentários) e mostra "Desfazer"; em outro documento, "Colar conteúdo" avisa que o conteúdo é de outro documento.
+F: Numa janela do editor, mude o texto e clique em "Copiar conteúdo"; feche sem salvar, abra o mesmo documento e clique em "Colar conteúdo". Depois clique em "Desfazer" e em "Refazer".
+E: (Mudou na v0.57.1.) Pede confirmação e põe o texto copiado (com formatação e comentários). Depois mostra o botão cinza "Desfazer"; o "Desfazer" tira a colagem e o botão vira verde "Refazer", que cola de novo. Em outro documento, "Colar conteúdo" avisa que o conteúdo é de outro documento.
 ### T199 – Cópia desligada (v0.31.0)
 F: Com as duas opções desligadas nas configurações, abra um documento no editor.
 E: Não aparece nada da extensão ao lado do botão Salvar.
@@ -446,9 +446,6 @@ E: O texto é curto e pequeno (ex.: "Salvo neste computador hoje às…"); a fra
 ### T212 – Erro de conexão explicado (v0.31.3)
 F: Com um documento aberto no editor e o salvamento automático ligado, recarregue a extensão (ou atualize-a) e espere 30 segundos.
 E: Ao lado do Salvar aparece "⚠ Feche e abra o editor de novo.", sem texto em inglês e sem nada para clicar (v0.43.3).
-### T214 – Vários arquivos num documento em branco (v0.32.0)
-F: Abra um documento externo em branco e solte dois arquivos de uma vez na página dele.
-E: Aparece a lista para escolher um dos arquivos ("O documento em branco recebe um arquivo só…"), com "Anexar" e "Cancelar"; nada é enviado antes de "Anexar".
 ## Processo e Capa de Processo (v0.33.0)
 > Recarregue a extensão (versão 0.33.0) e entre no SEI.
 ### T224 – SEI lento na tela do processo (v0.33.0)
@@ -509,29 +506,11 @@ E: O aviso aparece na página do documento e no editor; o botão deixa "Diretora
 ### T246 – Cargo da diretora-geral antes de assinar (v0.35.2)
 F: Primeiro escreva a pessoa e o cargo em "Pessoas e cargos" (configurações). Na PAL/REI/IFTO, com o cargo errado, clique em Assinar na árvore, no editor, na lista de assinaturas e no Bloco de assinatura; responda "Não, corrigir antes".
 E: Aparece "Assinar mesmo assim?" com o cargo errado. Só a falta de itálico em outras partes do texto não pergunta.
-## Espaço, linhas em branco e padrão da unidade (v0.35.3)
-### T249 – Espaço antes da data na Solicitação de nota de empenho (v0.35.3)
-F: Na DAP/PAL/REI/IFTO, abra no editor uma Solicitação de nota de empenho não assinada com duas pessoas que assinam. Se aparecer a caixa "Falta linha em branco perto de quem assina:", clique em "Adicionar linha em branco perto de quem assina"; depois clique em Salvar e veja o documento na árvore.
-E: Há uma linha em branco entre o nome do último que assina ("Ordenador de despesa") e o rodapé, sem somar com o espaço automático; a caixa só lista onde falta.
 ## Documentos externos e linhas de quem assina (v0.36.1)
 > Entre no SEI com a extensão na versão 0.36.1 e abra um processo de teste da sua unidade.
 ### T261 – Mensagem ao anexar em documento em branco e erro na inclusão (v0.36.1)
 F: Solte um PDF na página de um documento externo em branco e clique em "Anexar"; em outra vez, inclua três arquivos e clique em "Parar" no meio.
 E: Ao anexar, a mensagem some sozinha e o documento abre com o arquivo. Ao parar, a janela continua aberta com o aviso.
-## Avisos, capa e sites fora do ar (v0.36.2)
-> Entre no SEI com a extensão na versão 0.36.2 e use documentos de teste não assinados da sua unidade.
-### T271 – Site fora do ar antes da busca (v0.36.2)
-F: Clique para buscar SICAF e Simples com um dos sites fora do ar. Se os dois estiverem no ar, só confira se a busca começa normalmente.
-E: Em até 10 segundos aparece qual site não está respondendo, com "Cancelar", "Pular" e "Tentar assim mesmo". Pular segue com o outro site. Com os dois no ar, a busca abre sozinha.
-## Nada mudou na tela (v0.36.3)
-### T274 – SICAF e Simples iguais a antes (v0.36.3)
-F: Busque SICAF e Simples de um fornecedor e veja a janela "Incluir no processo" (não precisa incluir).
-E: Aparecem os PDFs obtidos, os avisos e a lista "Será incluído" como antes.
-
-### T275 – Arrastar vários arquivos: motivo quando o SEI não salva (v0.36.4)
-F: Arraste para a árvore os 4 PDFs de antes (nota fiscal, documento, nota fiscal, documento), escolha os tipos e clique em "Incluir no processo".
-E: Ou os 4 entram, ou a mensagem diz o motivo (por exemplo, que o tipo exige o "Número"), e não só "O SEI não salvou o documento".
-
 ## Enter na janela de arrastar arquivos (v0.37.0)
 > Entre no SEI com a extensão na versão 0.37.0 e abra um processo de teste da sua unidade.
 ### T281 – Enter no Nome na Árvore inclui o documento (v0.37.0)
@@ -616,30 +595,18 @@ E: Os tipos vêm sozinhos (NF = Nota fiscal, RANFS = Documento) e os 4 documento
 ### T305 – Fatura também pede SICAF e Simples (v0.37.0)
 F: Num processo com uma Fatura (documento externo do tipo Fatura) depois da última Folha de Encaminhamento, sem Sicaf nem Consulta, abra o processo e clique no botão do SICAF na barra.
 E: O botão aparece para a Fatura como para a nota fiscal; a busca inclui Sicaf, Consulta e o Anexo em branco com o nome "Instrumento de Cobrança Fatura nº …".
-### T306 – Uma busca por empresa (v0.37.0)
-F: Num processo com 2 notas da mesma empresa (mesmo CNPJ), sem Sicaf nem Consulta, olhe o botão do SICAF na barra e clique nele.
-E: O botão diz "1 empresa sem SICAF ou Simples (2 notas) – Buscar" e a busca faz um Sicaf e uma Consulta só para essa empresa (e um Anexo por nota).
 ### T307 – Área de Trabalho não fica parada em "Abrindo o SICAF…" (v0.37.0)
 F: Saia do Compras.gov.br, busque o SICAF de uma nota, faça o login e espere na Área de Trabalho, sem clicar em nada.
 E: A extensão abre o menu do seu nome, rola a lista até "SICAF" e clica; o SICAF abre na mesma aba, espera uns 3 segundos e vai sozinho para "Situação do Fornecedor", espera mais 1 segundo e só então preenche o CNPJ, sem "Sessão expirada" nem erro; a busca continua sozinha. Se falhar: aperte F12, clique em "Console", copie as linhas "[extensão IFTO] …" e cole aqui.
 ### T308 – Nunca duas janelas iguais (v0.37.0)
 F: Comece uma busca de SICAF e Simples Nacional, feche as páginas do SICAF/Simples antes do fim, volte ao processo no SEI e comece a busca de novo, até o fim.
 E: Aparece só uma janela de cada (uma para buscar e uma com "Incluir no processo"), nunca duas iguais uma sobre a outra.
-### T309 – Botão da busca conta empresas (v0.37.0)
-F: Abra o processo da página processo-duas-faturas-extensao-2-sicafs (2 faturas da mesma empresa, mesmo CNPJ) e clique no botão do SICAF na barra.
-E: O botão verde diz "Buscar SICAF e Simples de 1 empresa (2 notas)"; a busca faz 1 Sicaf e 1 Consulta, e na hora de incluir aparecem 2 Anexos (um Instrumento de Cobrança por fatura).
-### T310 – Textos do SICAF nas configurações (v0.37.0)
-F: Abra as configurações da extensão e leia a parte "SICAF e Simples Nacional".
-E: Os textos estão claros e formais; a opção do Gov.br diz "Selecionar automaticamente o certificado SerproID no login do Gov.br". Comente aqui qualquer frase que ainda pareça estranha.
 ### T311 – PDFs do processo abrem no Firefox (v0.37.0)
 F: Abra o processo 23236.010039/2022-91 (nota da RG Segurança e Vigilância, com Sicaf 3400098 e Consulta 3400099 depois da última Folha) e clique no botão do SICAF na barra.
 E: A barra não pede Sicaf nem Consulta para essa nota; na janela das notas aparece "Este fornecedor já tem Sicaf neste trecho do processo." e o mesmo para a Consulta. No console (F12 > Console) não aparece "Permission denied". Se falhar: copie as linhas "Extensão IFTO: …" e cole aqui.
 ### T312 – Sicaf ou Consulta que não abre conta pelo nome (v0.37.0)
 F: Só se o T311 ainda mostrar "Não consegui abrir…": faça a busca do SICAF dessa nota até a janela de incluir no SEI.
 E: A janela diz "Não consegui abrir … Pelo nome na árvore, contei como já incluído para este fornecedor. Confira na árvore." e não oferece incluir Sicaf nem Consulta de novo.
-### T313 – Notas em pasta fechada da árvore (v0.37.0)
-F: Abra o processo 23236.017252/2025-76 (sem mexer nas pastas da árvore) e olhe o botão da barra ("… sem SICAF ou Simples – Buscar"); clique nele.
-E: Aparecem as 3 notas (9852 e 9853 da K.S. Artigos Esportivos, 4492 da G A da Costa Esportes) e 2 empresas. Se faltar alguma: copie as linhas "[extensão IFTO] …" do console (F12 > Console) e cole aqui.
 ### T314 – Nome inteiro do documento na árvore (v0.38.0)
 F: Abra um processo com documentos de nome comprido (do SEI e externos) e pare o mouse sobre o nome de um deles na árvore; abra também uma pasta fechada da árvore e faça o mesmo.
 E: Aparece o nome inteiro do documento numa caixinha, nos documentos do SEI e nos externos, também nos da pasta aberta depois.
@@ -853,7 +820,6 @@ E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marc
 F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
 E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão procura 2026, depois 2025 e 2024: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
 
-
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
 E: A linha da fatura mostra "Nota 5971 – Novembro/2026" (o nome do documento na árvore; não "Nota ? – fornecedor"). Não aparece aviso vermelho de tomador nem de CNPJ do fornecedor: a extensão reconhece o CNPJ 18.843.645/0001-51 e o do Campus Palmas, mesmo escritos na fatura sem pontos. Nenhuma mensagem da extensão usa "Não achei": aparece "Não encontrei".
@@ -1006,15 +972,15 @@ E: Nas duas vezes não aparece aviso da data. Com uma data de outro dia (ex.: "P
 
 ### T409 – Avisos curtos com o botão (?) (v0.43.0)
 F: Abra no editor um documento com vários problemas (data antiga, número do processo errado, partes grudadas). Clique no (?) de um aviso e depois de novo.
-E: A janela de avisos ficou mais estreita; cada aviso mostra só o botão com o que ele faz (ex.: "Corrigir data para …", "Corrigir processo para …", "Desfazer espaçamento automático entre seções"), quase sempre numa linha só. O (?) mostra a explicação e a esconde no segundo clique; ao abrir outro documento, as explicações começam escondidas.
+E: (Mudou na v0.57.1.) A janela de avisos ficou mais estreita; cada aviso mostra só o botão com o que ele faz (ex.: "Corrigir data para …", "Corrigir processo para …"). O aviso do espaço mostra a frase "✓ Espaço entre seções ajustado." e o botão "Desfazer". O (?) mostra a explicação e a esconde no segundo clique; ao abrir outro documento, as explicações começam escondidas.
 
 ### T410 – Linhas em branco do cabeçalho saem sozinhas (v0.43.0)
 F: Num documento de teste, ponha uma linha em branco entre duas linhas do cabeçalho (abaixo do brasão), salve e abra o editor de novo. Abra o console (F12 > Console).
-E: A linha em branco já sumiu, sem clique; a janela de avisos mostra "Desfazer remoção de linhas em branco no cabeçalho". O brasão continua no lugar e o espaçamento automático continua certo. O console mostra "Extensão IFTO: linhas em branco tiradas do cabeçalho: 1".
+E: (Mudou na v0.57.1.) A linha em branco já sumiu, sem clique; o aviso mostra a frase de que as linhas foram tiradas, com o botão cinza "Desfazer". O brasão continua no lugar e o espaçamento automático continua certo. O console mostra "Extensão IFTO: linhas em branco tiradas do cabeçalho: 1".
 
 ### T411 – Desfazer a remoção das linhas em branco do cabeçalho (v0.43.0)
-F: No mesmo documento do T410, clique em "Desfazer remoção de linhas em branco no cabeçalho" e feche o editor sem salvar.
-E: A linha em branco volta ao cabeçalho (também com o espaçamento automático ligado) e o aviso diz que ela voltou. Sem Salvar, o documento salvo não muda.
+F: No mesmo documento do T410, clique em "Desfazer" no aviso do cabeçalho, depois em "Refazer", e feche o editor sem salvar.
+E: (Mudou na v0.57.1.) O "Desfazer" põe a linha em branco de volta no cabeçalho (também com o espaçamento automático ligado) e o botão vira verde "Refazer", que tira a linha de novo. Sem Salvar, o documento salvo não muda.
 
 ### T412 – "Timbre" virou "cabeçalho" e a opção continua ligada (v0.43.0)
 F: Abra Configurações › Documentos do SEI e Minhas unidades. Num documento com o cabeçalho de outra unidade, abra o editor.
@@ -1183,8 +1149,8 @@ F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; ab
 E: O texto de ajuda aparece escuro e legível; no "Colar lista" o × faz o mesmo que "Cancelar"; com a lista aberta, o × pergunta "Apagar a lista de assinaturas deste navegador?" e só apaga se você confirmar.
 
 ### T452 – Avisos do editor com botões em verde-claro (v0.43.0)
-F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho).
-E: Os botões dos avisos têm fundo verde-claro com contorno verde e se destacam no quadro branco; nenhum botão verde escuro cheio na caixa de avisos.
+F: Abra no editor do SEI um documento com algo a corrigir (data, espaçamento, número do processo ou cabeçalho). Clique no botão do aviso.
+E: (Mudou na v0.57.1.) Antes do clique, o botão do aviso tem fundo verde-claro com contorno verde. Depois do clique, o aviso mostra "✓ …" com o botão cinza "Desfazer"; depois de desfeito, o botão fica verde "Refazer". Nenhum botão verde escuro cheio na caixa de avisos.
 
 ### T453 – Botões comuns em verde-claro em toda a extensão (v0.43.0)
 F: Abra uma janela da extensão no SEI (ex.: "N notas sem SICAF ou Simples"), a janela do ícone e as Configurações.
@@ -1193,7 +1159,6 @@ E: Os botões comuns têm fundo verde-claro com contorno verde; só o botão pri
 ### T454 – Janela do ícone e Configurações com moldura menor (v0.43.0)
 F: Clique no ícone da extensão e depois abra as Configurações.
 E: A janela do ícone não tem mais a margem cinza em volta: o conteúdo fica perto da borda, com uma moldura só (a do navegador), sem borda verde; nas Configurações, os cartões têm cantos menos arredondados e menos espaço vazio por dentro.
-
 
 ### T457 – Ordem Bancária: reabrir pelo botão e concluir após a última OB (v0.43.2) (Crítico)
 > antes: use um processo que possa reabrir e concluir na unidade, com duas OBs ainda por incluir. Em Configurações › Execução Financeira, marque “Concluir os processos depois de incluir” e recarregue o SEI.
@@ -1368,77 +1333,29 @@ E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o primeiro esc
 
 ## Testes que passaram
 
-### T455 – Janelas com lista longa mantêm o título e os botões visíveis (v0.43.2)
-F: Abra Ordens Bancárias, escolha os 11 PDFs de exemplo como no T435, reduza a altura do Firefox e arraste a janela pelo título. Repita com outra janela da extensão que tenha uma lista longa.
-E: A lista rola e o título e os botões ficam na tela. Em Ordens Bancárias, “Cancelar” e “Começar” já aparecem na abertura, mesmo abaixo da caixa IFTO.
+### T628 – Nível Público ao enviar por e-mail (v0.56.3)
+F: Em um documento da árvore, clique em "Enviar Documento por Correio Eletrônico". Repita com o processo selecionado ("Enviar Correspondência Eletrônica" do processo todo).
+E: Na janela que abre, o nível de acesso "Público" já vem marcado, com o aviso da extensão. Se "Marcar o nível Público" (Configurações > Documentos do SEI > E-mail do SEI) estiver desligada, nada é marcado.
 
-### T456 – Ordem Bancária: atualização após reabrir e resumo por processo (v0.43.2)
-F: Com uma OB cujo processo está fechado na unidade, clique em “Começar”. Confira os botões, reabra o processo pela barra do SEI e avance até o resumo sem incluir o PDF.
-E: Enquanto fechado, aparece “Reabrir processo” e só um botão para avançar. Logo após a reabertura, na mesma janela aparece “Incluir”. O resumo mostra a contagem, o número de cada processo como link e o resultado ao lado de cada OB.
+### T629 – Unidade sem e-mail cadastrado (v0.56.3)
+F: Em uma unidade sem e-mail (ex.: uma comissão), abra "Enviar Documento por Correio Eletrônico" em um documento.
+E: No alto da janela aparece "Esta unidade não tem e-mail cadastrado: não é possível enviar e-mail por ela." Numa unidade com e-mail, o aviso não aparece.
 
-### T462 – Botões da extensão só no processo aberto na unidade (v0.43.2)
-F: Com "Incluir SICAF" e "Ordens Bancárias" em "Sempre ligada", abra: a tela Controle de Processos; um processo aberto na sua unidade; um processo fechado na sua unidade; a Pesquisa do SEI. No processo fechado, selecione um CNPJ num documento e arraste um arquivo para a árvore.
-E: Controle de Processos: só "Ordens Bancárias". Processo aberto: os botões aparecem como antes. Processo fechado e Pesquisa: nenhum botão de incluir, nenhum botão ao lado do CNPJ selecionado e o arquivo arrastado não é recebido pela extensão. Com uma lista de Ordens Bancárias em andamento, a janela dela continua em qualquer página.
+### T630 – Colar lista de e-mails (v0.56.3)
+F: Na janela de enviar e-mail, cole no campo "Para": gise.palmas@ifto.edu.br; contratos.palmas@ifto.edu.br; palmas@ifto.edu.br (também teste sem espaço depois do ";" e com vírgula).
+E: Os três viram e-mails separados na hora, inclusive o último, sem apertar Enter.
 
-### T463 – Janela do CNPJ diz onde o CNPJ foi conferido e para onde vai cada PDF (v0.43.2)
-F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão ao lado da seleção.
-E: A mensagem diz "Número do CNPJ … válido (a extensão conferiu os dígitos verificadores; a empresa ainda não foi consultada em nenhum site)". A caixa do Instrumento de Cobrança mostra "(documento vazio 3400870)" e a linha da nota 7600 mostra "– vai para o Anexo vazio 3400870". As caixas sem documento vazio mostram "(novo documento externo)"; SICAF e TCU continuam com "já tem: …".
+### T631 – Colar a linha "Para" de um e-mail enviado (v0.56.3)
+F: Abra um e-mail já enviado na árvore, selecione a linha "Para : ..." com os nomes e e-mails, copie e cole no campo "Para" da janela de enviar e-mail.
+E: Cada endereço vira um e-mail separado, só com o endereço (sem o nome), sem repetidos.
 
-### T464 – Instrumento de Cobrança no Anexo vazio "NF nº ?" e busca pelo CNPJ em processo de contrato (v0.43.2) (Crítico)
-F: No mesmo processo, marque só o Instrumento de Cobrança e clique em "Incluir".
-E: A janela não pede o empenho: diz que o processo ainda não tem contrato ligado e o botão "Abrir Contratos.gov.br" procura a empresa pelo CNPJ. Em "Será incluído" aparece "Anexo Instrumento de Cobrança NF nº 7600 ASSOCIACAO… – no documento que já está no processo (3400870)". Depois de incluir, o 3400870 fica com o PDF e com esse nome, sem criar outro Anexo.
+### T632 – Copiar os e-mails escolhidos (v0.56.3)
+F: Com vários e-mails escolhidos no campo "Para", clique em "Copiar e-mails" e cole em outra janela de enviar e-mail. Depois selecione os e-mails com o mouse, aperte Ctrl+C e cole de novo.
+E: Nos dois casos os e-mails colados viram um e-mail separado cada. As opções ficam em Configurações > Documentos do SEI > E-mail do SEI; desligadas, a função some.
 
-### T465 – Janela do CNPJ: "CNPJ conferido com a nota fiscal" (v0.43.2)
-F: No processo 23236.021489/2026-32, selecione o CNPJ no ateste 3400591 e clique no botão da extensão. Depois troque um número do CNPJ por outro válido de outra empresa.
-E: Aparece "CNPJ válido." e logo "CNPJ conferido com a nota fiscal.". Com o CNPJ de outra empresa: em vermelho "CNPJ diferente do da nota fiscal (06.144.922/0001-59)."
-
-### T470 – Aviso do Público no processo novo (v0.43.2)
-F: Clique em "Iniciar Processo" e escolha um tipo de processo.
-E: "Público" já vem marcado e aparece o aviso amarelo para conferir antes de salvar.
-
-### T471 – Intervalo na lista de assinaturas pega documento feito no SEI (v0.43.2)
-F: Na lista de assinaturas, cole um intervalo "<número> a <número>" de um processo que tenha um ateste feito no SEI dentro desse intervalo (ex.: Ateste 3388648).
-E: O ateste entra na lista como um item.
-
-### T472 – Nota fiscal lida no Chrome (v0.43.2)
-> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
-F: No Chrome, num processo da CGOC com nota fiscal em PDF, clique no botão do SICAF na barra.
-E: A janela mostra as notas sem "Não consegui ler a nota" (o CNPJ e o valor são conferidos).
-
-### T473 – Documento numa pasta fechada abre no Chrome (v0.43.2)
-> Um teste automático já confere isto num Chromium de teste; a conferência final é manual, no seu Chrome.
-F: No Chrome, num processo com pastas, arraste um PDF para um documento em branco que fica numa pasta fechada da árvore.
-E: A pasta abre sozinha e o documento aparece à direita.
-
-### T474 – Barra IFTO móvel, com minimizar e fechar (v0.43.2)
-F: Num processo do SEI, arraste a caixinha IFTO do alto à direita pelo topo (onde está "IFTO") para outro lugar; depois clique em "–" e em "×".
-E: A caixinha vai para onde você soltar e fica lá; "–" deixa só o topo (clique de novo para abrir); "×" a fecha até recarregar a página.
-
-### T475 – Botão da Folha de Encaminhamento aparece na barra (v0.43.2)
-F: Na CGOC, abra um processo de pagamento aberto na unidade.
-E: Na caixa "IFTO" aparece o botão "Folha de Encaminhamento"; num processo fechado na unidade ele não aparece.
-
-### T476 – Peças do Compras IFTO chegam ao SEI (v0.43.2)
-F: Com a permissão do Compras IFTO dada nas configurações, envie uma peça do Compras IFTO ao SEI.
-E: A peça aparece em "Peças do Compras IFTO" no SEI, sem repetir.
-
-### T484 – Pagamento rápido continua igual depois da divisão do SICAF (v0.44.0)
-F: Na CGOC, num processo de pagamento, selecione o CNPJ de uma nota, busque SICAF e Simples, abra "Notas sem SICAF", inclua os documentos no SEI e veja o Instrumento de Cobrança (já cadastrado ou para cadastrar).
-E: Tudo funciona como antes, sem erro no console (F12).
-
-### T485 – Copiar diagnóstico (v0.44.0)
-F: Nas configurações, em "Avançado", ligue "Mostrar botão Copiar diagnóstico". Use Ordens Bancárias ou "Mudar UG" no Contratos.gov.br. Clique no ícone da extensão, em "Copiar diagnóstico", e cole num bloco de notas. Depois clique em "Apagar diagnóstico" e copie de novo.
-E: O texto colado começa com a versão e o navegador e tem linhas com hora e site do que a extensão fez. Depois de apagar, só a primeira linha. Com a opção desligada, os dois botões não aparecem.
-
-### T486 – Ordem Bancária: incluir, conferir e concluir uma por uma (v0.44.0) (Crítico)
-> antes: na CEF, um processo fechado na unidade com duas OBs ainda por incluir e outro processo aberto com uma OB. Em Configurações › Execução Financeira, deixe "Incluir sem pedir confirmação" desmarcada. (Substitui o T457.)
-F: Ponha os três PDFs na janela e clique em "Começar". No processo fechado, clique em "Reabrir e incluir" e confirme. Na segunda OB desse processo, clique em "Incluir" e depois em "Concluir e próximo". No outro processo, clique em "Incluir" e depois em "Próximo" (sem concluir).
-E: As OBs do mesmo processo aparecem juntas. O processo fechado é reaberto e a OB entra sem outro clique; só a segunda OB dele oferece "Concluir e próximo", que conclui e abre o outro processo. No último, o botão do meio é "Concluir e ver o resumo". O resumo mostra "Processo concluído nesta unidade." no primeiro. Ao clicar em "Próximo" num processo reaberto e não concluído, aparece "O processo continua aberto nesta unidade. Concluir antes de seguir?".
-
-### T487 – Ordem Bancária: "Incluir todas" (v0.44.0) (Crítico)
-> antes: em Configurações › Execução Financeira, marque "Incluir sem pedir confirmação". Tenha duas OBs de processos diferentes e uma OB que já está no processo dela.
-F: Ponha os PDFs na janela, marque "Concluir os processos" e clique em "Incluir todas". Espere terminar. No resumo, na OB que já estava no processo, clique em "Abrir o processo" e depois em "Incluir".
-E: A extensão abre cada processo sozinha, inclui e conclui; a OB que já estava no processo não entra e aparece no resumo com "Esta OB já está no processo (número)." e os botões "Abrir o processo" e "Incluir". "Incluir" põe essa OB no processo. "Parar" termina depois da OB da vez.
+### T633 – Ícone de e-mail escondido em unidade sem e-mail (v0.56.3)
+F: Em uma unidade sem e-mail (ex.: uma comissão), abra um processo e olhe a barra de ícones do documento e do processo. Depois vá em Configurações > Documentos do SEI > E-mail do SEI, desligue "Esconder o ícone de e-mail nas unidades sem e-mail" e volte ao SEI sem recarregar a página.
+E: O ícone "Enviar por Correio Eletrônico" não aparece nessa unidade. Ao desligar a opção, o ícone volta na hora. Numa unidade com e-mail, o ícone sempre aparece.
 
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
@@ -1667,7 +1584,6 @@ E: O cadastro vem com os dados da chave e, do OCR, emissão e valor, com o aviso
 F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensions, modo desenvolvedor), com "Ler nota em imagem" ligada, abra o Instrumento de Cobrança de uma nota só em imagem sem código de barras legível.
 E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
 
-
 ### T574 – Lista de contratos sem unidade lida: sempre há um caminho (v0.54.6)
 F: Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
 E: Os contratos achados continuam como botões, com o aviso "Não consegui ver a unidade de origem…". A janela sempre tem "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente". Com um único contrato claramente da UG 158336, o cadastro abre sozinho, como antes.
@@ -1820,3 +1736,113 @@ E: A linha vem com o tipo "Ordem Bancária" e o nome da empresa e da nota, como 
 ### T627 – PDF da OB gerado pelo CONDOC (v0.56.2)
 F: No botão "Ordens Bancárias", escolha um PDF de Ordem Bancária impresso pelo CONDOC do SIAFI (número no formato 2026OB000000).
 E: A extensão lê o PDF como Ordem Bancária (processo, OB, empresa e valor). Um PDF do CONDOC de outro tipo de documento continua não reconhecido.
+
+## Saldo do empenho no Instrumento de Cobrança (v0.57.0)
+### T634 – Saldo lido direto no cadastro (v0.57.0)
+F: Abra o cadastro do Instrumento de Cobrança de uma nota (botão do SEI). Confira o empenho escolhido e o aviso de saldo no quadro.
+E: O cadastro enche como antes, sem esperar o site escrever o saldo. Com saldo menor que a nota, aparece o aviso amarelo; com saldo 0,00 e outro empenho do campus que cobre a nota, a extensão troca e avisa.
+
+### T635 – Lista "Empenhos do campus" (v0.57.0)
+F: Depois de "Cadastro preenchido (não salvo)", olhe a lista "Empenhos do campus" no fim do quadro.
+E: Aparece "Lendo os saldos…" e depois os empenhos do campus do ano atual e dos dois anteriores. Os com saldo vêm primeiro (mais antigo no alto), depois "saldo não lido", depois os 0,00 em cinza. O empenho usado fica marcado "em uso". Fechar o quadro durante a leitura não impede o PDF de ir ao SEI depois de salvar.
+
+### T636 – Trocar o empenho clicando (v0.57.0)
+F: Num cadastro com uma linha de empenho, clique em outro empenho da lista.
+E: O campo do empenho no site muda, o subelemento e o saldo se atualizam e a lista marca o novo "em uso". Nada é salvo. Valor já digitado no campo do empenho não muda. Se o site não escolher o subelemento, aparece "Escolha o subelemento.". Com duas linhas de empenho, a lista só mostra, sem clique.
+
+### T637 – Saldo igual ao SIAFI (Crítico) (v0.57.0)
+F: Escolha um empenho que teve reforço, anulação ou apropriação no mesmo dia. Compare o saldo da lista da janela com o do SIAFI. Se a primeira leitura vier diferente, o console (F12 > Console) mostra "li de novo" e "saldo velho do empenho …" com a hora: anote o empenho, a hora e os valores no cartão.
+E: Os dois valores são iguais. Se não forem, anote o empenho e os dois valores no cartão.
+
+## Desfazer e Refazer nos avisos do editor (v0.57.1)
+### T638 – Desfazer e Refazer o espaço entre seções (v0.57.1)
+F: No editor de um documento com espaço automático, clique em "Desfazer", depois em "Refazer", depois em "Desfazer" de novo.
+E: O espaço some e volta a cada clique. O botão alterna entre cinza "Desfazer" e verde "Refazer" e a frase do aviso muda junto. Nada é salvo sem clicar em Salvar.
+
+### T639 – Refazer o espaço depois de digitar (v0.57.1)
+F: Desfaça o espaço, digite uma palavra no texto e clique em "Refazer". Depois desfaça de novo, aperte Ctrl+Z no editor e clique em "Refazer".
+E: A palavra digitada continua no texto. Depois do Ctrl+Z, o aviso diz "Nada a corrigir." e o botão some.
+
+### T640 – Falha ao desfazer o espaço (v0.57.1)
+F: Faça o "Desfazer" do espaço falhar (ex.: feche o texto do documento por outro meio) e clique nele.
+E: O aviso mostra "Não consegui desfazer." com o motivo e mantém o botão para tentar de novo.
+
+### T641 – Desfazer logo depois de mudar o estilo (v0.57.1)
+F: Mude o estilo de um parágrafo e, na hora, clique em "Desfazer" no aviso do espaço.
+E: O espaço não volta sozinho depois do Desfazer.
+
+### T642 – Minuta: desfazer e refazer, espaço primeiro (v0.57.1)
+F: Numa minuta com os avisos de espaço e de cabeçalho, desfaça o espaço e depois o cabeçalho, e refaça os dois.
+E: O texto confere a cada passo; um aviso não atrapalha o outro.
+
+### T643 – Minuta: desfazer e refazer, cabeçalho primeiro (v0.57.1)
+F: No mesmo documento, desfaça o cabeçalho e depois o espaço, e refaça os dois.
+E: O texto confere a cada passo; um aviso não atrapalha o outro.
+
+### T644 – Desfazer com o cabeçalho mexido (v0.57.1)
+F: Depois da correção do cabeçalho, edite o cabeçalho e clique em "Desfazer".
+E: O aviso explica que o cabeçalho foi mexido e mantém o botão.
+
+### T645 – Restaurar: Desfazer e Refazer (v0.57.1)
+F: Restaure uma versão salva, clique em "Desfazer" e depois em "Refazer". Repita escrevendo algo no texto antes do clique.
+E: A versão mais nova volta com "Desfazer" e vai de novo com "Refazer". Se você escreveu depois, a extensão pergunta antes de trocar o texto.
+
+### T646 – Restaurar: versão que o editor muda ao carregar (v0.57.1)
+F: Restaure uma versão que o editor não deixa igual. Clique em "Desfazer" e em "Refazer".
+E: O aviso vermelho some no Desfazer e volta no Refazer.
+
+### T647 – Refazer a restauração com o documento salvo depois (v0.57.1)
+F: Restaure, desfaça, salve o documento no SEI e clique em "Refazer".
+E: A extensão pergunta de novo, uma vez. Se você também escreveu, a pergunta traz as duas frases.
+
+### T648 – Colar conteúdo: Desfazer e Refazer (v0.57.1)
+F: Copie o conteúdo de um documento, cole no mesmo, clique em "Desfazer" e em "Refazer". Repita escrevendo algo antes do clique.
+E: O texto colado sai e entra de novo igual. O que foi escrito depois pede confirmação.
+
+### T649 – Restaurar: falha ao desfazer (v0.57.1)
+F: Faça o "Desfazer" da restauração falhar (ex.: editor fechado) e clique nele.
+E: O aviso mostra o motivo, mantém o botão e o salvamento automático continua.
+
+### T650 – Corrigir cargo da diretora-geral com Desfazer e Refazer (v0.57.1)
+F: Num documento com o cargo errado, clique em "Corrigir", depois em "Desfazer" e em "Refazer".
+E: O cargo muda, volta como estava e muda de novo.
+
+### T651 – Tirar caixas escondidas com Desfazer e Refazer (v0.57.1)
+F: Num documento com texto em caixa escondida, clique em "Tirar o texto", "Desfazer" e "Refazer".
+E: O texto sai, volta e sai de novo.
+
+### T652 – Corrigir capa de processo com Desfazer e Refazer (v0.57.1)
+F: Numa capa de processo com dados errados, clique em "Corrigir", "Desfazer" e "Refazer".
+E: A capa é corrigida, volta como estava e é corrigida de novo.
+
+### T653 – Corrigir data com Desfazer e Refazer (v0.57.1)
+F: Num documento com a data antiga, clique em "Corrigir data", "Desfazer" e "Refazer".
+E: A data muda, volta como estava e muda de novo.
+
+### T654 – Itálico de "Campus" com Desfazer e Refazer (v0.57.1)
+F: Num documento com "Campus" sem itálico, clique em "Colocar", "Desfazer" e "Refazer".
+E: O itálico entra, sai e entra de novo.
+
+### T655 – Corrigir espaço dos números do edital com Desfazer e Refazer (v0.57.1)
+F: Num edital com numeração "10.10.", clique em "Corrigir", "Desfazer" e "Refazer".
+E: O espaço dos números é corrigido, volta como estava e é corrigido de novo.
+
+### T656 – Corrigir cabeçalho com Desfazer e Refazer (v0.57.1)
+F: Num ofício com o cabeçalho a corrigir, clique em "Corrigir", "Desfazer" e "Refazer".
+E: O cabeçalho é corrigido, volta como estava e é corrigido de novo.
+
+### T657 – Linha em branco perto de quem assina com Desfazer e Refazer (v0.57.1)
+F: Num documento sem linha em branco perto de quem assina, clique em "Adicionar linha em branco…", depois em "Desfazer" e em "Refazer".
+E: A linha entra, sai e entra de novo. O aviso diz "✓ Linha em branco adicionada." e os botões são os mesmos dos outros avisos.
+
+### T658 – Desfazer do cabeçalho e da linha em branco juntos (v0.57.1)
+F: Num ofício com o cabeçalho a corrigir e sem linha em branco perto de quem assina, clique em "Corrigir cabeçalho" e em "Adicionar linha em branco…". Depois clique em "Desfazer" em cada um, em "Refazer" em cada um e em "Desfazer" de novo, em qualquer ordem.
+E: Nenhum Desfazer mostra "Não consegui desfazer". Cada um desfaz só a sua mudança e o outro aviso continua como estava.
+
+### T659 – Aviso de saldo baixo confere de novo antes de aparecer (v0.57.1)
+F: Cadastre um Instrumento de Cobrança com um empenho cujo saldo no site é maior que a nota. Olhe o quadro e o console (F12 > Console).
+E: Não aparece o aviso amarelo "saldo do empenho no sistema … menor que o valor da nota" quando o saldo real cobre a nota. Se a primeira leitura vier baixa, o console mostra "li de novo". Com saldo realmente menor que a nota, o aviso amarelo continua.
+
+### T660 – Um dia normal de trabalho com a extensão (v0.57.2)
+F: Use a extensão como sempre por um dia, no SEI e nos outros sites: editor, Sicaf, arrastar arquivos, Ordens Bancárias, Instrumento de Cobrança, lista e bloco de assinatura.
+E: Tudo funciona como na versão 0.57.1. Qualquer texto, botão ou janela diferente é uma falha: escreva no comentário onde foi.

@@ -34,7 +34,7 @@
     return soma * tamanho / 1000
   }
   // Texto entre parênteses do PDF, já em WinAnsi (um caractere = um byte).
-  function textoDoPdf (texto) {
+  function textoEmWinAnsi (texto) {
     let saida = ''
     for (const letra of String(texto).normalize('NFC')) {
       const codigo = codigoDaLetra(letra)
@@ -129,7 +129,7 @@
       let andou = 0
       for (const pedaco of linha) {
         const largura = larguraDoTexto(pedaco.texto, estilo.tamanho, pedaco.negrito)
-        conteudo.push(`${pedaco.link ? COR_LINK : estilo.cor} rg /${pedaco.negrito ? 'F2' : 'F1'} ${estilo.tamanho} Tf ${textoDoPdf(pedaco.texto)} Tj`)
+        conteudo.push(`${pedaco.link ? COR_LINK : estilo.cor} rg /${pedaco.negrito ? 'F2' : 'F1'} ${estilo.tamanho} Tf ${textoEmWinAnsi(pedaco.texto)} Tj`)
         if (pedaco.link) links.push({ x1: x + andou, y1: y - 2, x2: x + andou + largura, y2: y + estilo.tamanho, endereco: pedaco.link })
         andou += largura
       }
@@ -176,7 +176,7 @@
     if (conteudo.length || !paginas.length) { paginas.push(conteudo); linksDasPaginas.push(links) }
     // Alto e pé de cada folha (como a impressão do navegador), depois de saber quantas folhas são.
     const pequeno = ESTILOS.folha
-    const marcar = (texto, i) => String(texto || '').replace('{pagina}', i + 1).replace('{total}', paginas.length)
+    const trocarPagina = (texto, i) => String(texto || '').replace('{pagina}', i + 1).replace('{total}', paginas.length)
     const cortar = (texto, largura) => {
       let saida = String(texto || '')
       while (saida && larguraDoTexto(saida, pequeno.tamanho, false) > largura) saida = saida.slice(0, -2)
@@ -185,9 +185,9 @@
     paginas.forEach((comandos, i) => {
       for (const [lado, altura] of [[topo, ALTURA - 25], [rodape, 18]]) {
         if (!lado) continue
-        const [esquerda, direita] = lado.map(texto => cortar(marcar(texto, i), util / 2 - 6))
-        if (esquerda) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(MARGEM)} ${n(altura)} Tm ${textoDoPdf(esquerda)} Tj ET`)
-        if (direita) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(LARGURA - MARGEM - larguraDoTexto(direita, pequeno.tamanho, false))} ${n(altura)} Tm ${textoDoPdf(direita)} Tj ET`)
+        const [esquerda, direita] = lado.map(texto => cortar(trocarPagina(texto, i), util / 2 - 6))
+        if (esquerda) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(MARGEM)} ${n(altura)} Tm ${textoEmWinAnsi(esquerda)} Tj ET`)
+        if (direita) comandos.push(`BT ${pequeno.cor} rg /F1 ${pequeno.tamanho} Tf 1 0 0 1 ${n(LARGURA - MARGEM - larguraDoTexto(direita, pequeno.tamanho, false))} ${n(altura)} Tm ${textoEmWinAnsi(direita)} Tj ET`)
       }
     })
 
@@ -202,7 +202,7 @@
     objetos.push(`<< /Title ${textoUnicode(titulo)} /Producer ${textoUnicode('Extensão IFTO')} >>`)
     paginas.forEach((comandos, i) => {
       const fluxo = comandos.join('\n')
-      const anotacoes = (linksDasPaginas[i] || []).map(link => `<< /Type /Annot /Subtype /Link /Rect [${n(link.x1)} ${n(link.y1)} ${n(link.x2)} ${n(link.y2)}] /Border [0 0 0] /A << /S /URI /URI ${textoDoPdf(link.endereco)} >> >>`)
+      const anotacoes = (linksDasPaginas[i] || []).map(link => `<< /Type /Annot /Subtype /Link /Rect [${n(link.x1)} ${n(link.y1)} ${n(link.x2)} ${n(link.y2)}] /Border [0 0 0] /A << /S /URI /URI ${textoEmWinAnsi(link.endereco)} >> >>`)
       const anotar = anotacoes.length ? ` /Annots [${anotacoes.join(' ')}]` : ''
       objetos.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGURA} ${ALTURA}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7 + i * 2} 0 R${anotar} >>`)
       objetos.push(`<< /Length ${fluxo.length} >>\nstream\n${fluxo}\nendstream`)
@@ -225,7 +225,7 @@
     return bytes
   }
 
-  const api = { gerarPdf, larguraDoTexto, quebrarParagrafo, textoDoPdf }
+  const api = { gerarPdf, larguraDoTexto, quebrarParagrafo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { pdfTexto: api })
 })(globalThis)

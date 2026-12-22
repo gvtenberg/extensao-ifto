@@ -51,7 +51,7 @@
     return Object.fromEntries(Object.entries(guardados || {}).filter(([, d]) => d && agora - new Date(d.em) < VALIDADE))
   }
   // Guarda os dados de um processo (os últimos GUARDADOS processos vistos, de até 24 h).
-  function guardar (guardados, dados, agora = new Date()) {
+  function guardarDados (guardados, dados, agora = new Date()) {
     const lista = Object.entries(recentes(guardados, agora)).filter(([numero]) => numero !== dados.processo)
     lista.push([dados.processo, { ...dados, em: agora.toISOString() }])
     lista.sort((a, b) => String(a[1].em).localeCompare(String(b[1].em)))
@@ -123,7 +123,7 @@
 
   const avisosDaCapa = conferido => conferido.diferencas.map(item => `${item.nome}: a capa diz "${item.escrito || '(vazio)'}", mas o processo tem "${item.certo}".`)
 
-  const escapar = valor => (doNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei).escapar(valor) // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { escapar } = ajudas
 
   // Capa corrigida com os dados do processo (só os campos diferentes); o número do processo é corrigido à parte
   // ("Corrigir o número do processo"). Devolve o html novo ou null.
@@ -153,7 +153,7 @@
     return mudou ? novo : null
   }
 
-  const api = { CHAVE, GUARDADOS, recentes, linkDosDados, lerDados, guardar, lerCapa, conferirCapa, avisosDaCapa, corrigirCapa }
+  const api = { CHAVE, GUARDADOS, recentes, linkDosDados, lerDados, guardarDados, lerCapa, conferirCapa, avisosDaCapa, corrigirCapa }
   if (doNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { dadosProcesso: api })
 })(globalThis)

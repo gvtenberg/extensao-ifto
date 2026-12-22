@@ -44,7 +44,7 @@
 
   // ---- v0.26.2: número do processo (D6, D13, D17) ----
   // v0.43.3 (spec juntar-texto-do-html): texto do HTML em comum/ajudas.js (antes, uma cópia aqui).
-  const { textoDoHtml, soDigitos, paragrafosDoHtml } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { textoDoHtml, soDigitos, idDoDocumentoNoEndereco, paragrafosDoHtml, extrairEmails, semInvisiveis, classeDe, escapar: escaparHtml, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // NUP: 23236.023147/2026-57 (pontos, barra e traço podem faltar).
   const NUMERO = /(\d{5})\s*\.?\s*(\d{6})\s*\/?\s*(\d{4})\s*-?\s*(\d{2})(?!\d)/
@@ -52,7 +52,7 @@
     const d = soDigitos(numero)
     return d.length === 17 ? `${d.slice(0, 5)}.${d.slice(5, 11)}/${d.slice(11, 15)}-${d.slice(15)}` : String(numero || '')
   }
-  const mesmoProcesso = (a, b) => soDigitos(a) !== '' && soDigitos(a) === soDigitos(b)
+  const mesmoNumeroDeProcesso = (a, b) => soDigitos(a) !== '' && soDigitos(a) === soDigitos(b)
 
   // Processo em que o documento está: a linha "Referência: Processo nº …" que o SEI põe embaixo do documento
   // (na página do documento e numa seção travada do editor).
@@ -99,7 +99,7 @@
     const processo = processoDaReferencia(secoes)
     const linha = linhaDoProcesso(secoes)
     if (!processo || !linha) return null
-    return { certo: mesmoProcesso(processo, linha.numero), processo, escrito: linha.numero, secao: linha.secao, editavel: linha.editavel, link: linha.link }
+    return { certo: mesmoNumeroDeProcesso(processo, linha.numero), processo, escrito: linha.numero, secao: linha.secao, editavel: linha.editavel, link: linha.link }
   }
 
   function avisoDoProcesso (conferido) {
@@ -141,10 +141,9 @@
   const LINHAS_DO_GABINETE = Object.freeze(['Gabinete da Direção-Geral'])
   const TELEFONE_PADRAO = '6332364000'
   const EMAIL_PADRAO = 'palmas@ifto.edu.br'
-  const comparavel = texto => sohTexto(texto).replace(/[\u200b-\u200d\u2060\ufeff]/g, '').toLowerCase()
+  const comparavel = texto => semInvisiveis(sohTexto(texto)).toLowerCase()
   const mesmaLinha = (a, b) => comparavel(a) === comparavel(b)
   const ehReitoria = linha => comparavel(linha) === 'reitoria'
-  const classeDe = atributos => (/class\s*=\s*"([^"]*)"/i.exec(atributos) || [])[1] || ''
   const ehDoCabecalho = classe => /^IFTO_Cabe(ç|&ccedil;)alho/i.test(classe)
   const ehDoRodape = classe => /rodape/i.test(classe)
 
@@ -252,8 +251,6 @@
     return avisos
   }
 
-  const escaparHtml = texto => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
   // Cabeçalho corrigido: o parágrafo do brasão fica; as linhas de texto viram as esperadas, com a mesma classe
   // (v0.35.2: "Campus" em itálico).
   function corrigirCabecalho (html, esperado) {
@@ -266,7 +263,7 @@
     const novo = String(html).replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (tudo, attrs, dentro) => {
       if (!ehDoCabecalho(classeDe(attrs))) return tudo
       // v0.33.0: linha em branco do cabeçalho (sem o brasão) sai.
-      if (!textoDoHtml(dentro).replace(/[\u200b-\u200d\u2060\ufeff\s]/g, '')) return /<img\b/i.test(dentro) ? tudo : ''
+      if (!textoDoHtml(dentro).replace(/\s/g, '')) return /<img\b/i.test(dentro) ? tudo : ''
       if (posto) return ''
       posto = true
       return novas
@@ -311,7 +308,7 @@
     for (const telefone of new Set(telefones)) {
       if (!telefoneAceito(telefone)) avisos.push(`Telefone ${formatarTelefone(telefone)}: o certo é ${formatarTelefone(esperado.telefone)}.`)
     }
-    const emails = [...texto.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(achado => achado[0].toLowerCase())
+    const emails = extrairEmails(texto).map(email => email.toLowerCase())
     if (!emails.length) avisos.push(`Falta o e-mail ${esperado.email}.`)
     // v0.26.7 (T142): sem e-mail cadastrado, qualquer e-mail do campus (palmas@ ou setor.palmas@ifto.edu.br) está certo.
     const emailAceito = email => email === esperado.email || (!temEmail(unidade) && /^([\w.+-]+\.)?palmas@ifto\.edu\.br$/.test(email))
@@ -332,7 +329,7 @@
   function contatoDoCampus (html) {
     const texto = paragrafosDoHtml(html).filter(([, atributos]) => ehDoRodape(classeDe(atributos))).map(([, , dentro]) => textoDoHtml(dentro)).join(' ')
     const telefone = [...texto.matchAll(/(?:\+?55\s*)?\(?\d{2}\)?\s*\d{4,5}\s*-?\s*\d{4}/g)].map(a => digitosDoTelefone(a[0])).find(t => /^63323640\d\d$/.test(t))
-    const email = [...texto.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(a => a[0].toLowerCase()).find(e => /^([\w.+-]+\.)?palmas@ifto\.edu\.br$/.test(e))
+    const email = extrairEmails(texto).map(e => e.toLowerCase()).find(e => /^([\w.+-]+\.)?palmas@ifto\.edu\.br$/.test(e))
     return { telefone: telefone || '', email: email || '' }
   }
   function corrigirRodape (html, unidade) {
@@ -387,7 +384,7 @@
     const documentos = []
     for (const achado of String(html || '').matchAll(/arrLinkDocumento\[\d+\]\s*=\s*"([^"]*acao=documento_visualizar[^"]*)"/g)) {
       const link = achado[1].replace(/&amp;/g, '&')
-      const id = (/[?&]id_documento=(\d+)/.exec(link) || [])[1]
+      const id = idDoDocumentoNoEndereco(link)
       if (id) documentos.push({ id, link })
     }
     return documentos
@@ -403,7 +400,7 @@
 
   // v0.26.4: documentos que a pessoa mandou "Assinar mesmo assim" na janela da lista de assinaturas: valem só
   // no dia (guardado: { dia: 'aaaa-mm-dd', numeros: [...] }).
-  const diaDe = data => [data.getFullYear(), String(data.getMonth() + 1).padStart(2, '0'), String(data.getDate()).padStart(2, '0')].join('-')
+  const diaDe = data => [data.getFullYear(), doisDigitos(data.getMonth() + 1), doisDigitos(data.getDate())].join('-')
   function aceitar (guardado, numeros, hoje) {
     const dia = diaDe(hoje)
     const antes = guardado && guardado.dia === dia ? guardado.numeros : []
@@ -582,7 +579,7 @@
   // Documento já assinado: a página do documento mostra "Documento assinado eletronicamente por".
   const estaAssinado = html => /assinado\s+eletronicamente\s+por/i.test(textoDoHtml(html))
 
-  const api = { soDigitos, siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, formatarProcesso, mesmoProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
+  const api = { soDigitos, siglaDaUnidade, ehUnidadePalmas, limparUnidade, limparUnidades, acharUnidade, formatarProcesso, processoDaReferencia, linhaDoProcesso, conferirProcesso, avisoDoProcesso, perguntaAntesDeAssinar, fraseDoProcesso, problemasParaAssinar, corrigirProcesso, estaAssinado, confereAoAssinar, conferirItalico, avisoDoItalico, corrigirItalico, conferirCargo, fraseDoCargo, corrigirCargo, lerCargos, cargosEmTexto, numeroSeiDoDocumento, aceitar, foiAceito, documentosDoBloco, idDoItemDoBloco, comMaiusculas, linhasVaziasDoCabecalho, tirarLinhasVaziasDoCabecalho, conferirCabecalho, avisosDoCabecalho, corrigirCabecalho, secaoCom, ehDoCabecalho, ehDoRodape, formatarTelefone, conferirRodape, rodapeEsperado, corrigirRodape, linhasDoSetor, sugerirUnidade, linhasDaSugestao }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { conferirDocumento: api })
 })(globalThis)

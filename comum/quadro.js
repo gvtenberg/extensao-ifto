@@ -337,6 +337,43 @@
     if (el.isConnected) arrumar()
   }
 
+  // v0.57.2: botão "IFTO" que aparece junto do texto selecionado (CNPJ no SEI e no Compras.gov.br). Antes, o mesmo código
+  // em sites/sei/cnpj-selecionado.js e sites/compras/habilitacao.js. Devolve o hospedeiro (quem chamou o tira da página
+  // com .remove()). reserva: espaço à direita que o botão precisa para não sair da tela.
+  function botaoNaSelecao ({ texto, titulo, retangulo, aoClicar, reserva = 200 }) {
+    const hospedeiro = document.createElement('div')
+    hospedeiro.dataset.extensaoIfto = 'cnpj-selecionado'
+    const raiz = hospedeiro.attachShadow({ mode: 'open' })
+    const estilo = document.createElement('style')
+    estilo.textContent = `
+      :host { all: initial; ${VARIAVEIS} }
+      .botoes { position: fixed; z-index: 2147483000; display: flex; gap: 6px; }
+      button { display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+        border-radius: 6px; border: 1px solid var(--marca); background: var(--ok-fundo); color: var(--marca); font: 13px/1.4 system-ui, sans-serif;
+        cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+      button:hover { filter: brightness(.95); }
+      button:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+      /* v0.43.0: cores da lista única (este arquivo) */
+      .marca { background: var(--marca); color: var(--cartao); font-size: 10px; font-weight: 700; line-height: 1.4; padding: 1px 4px; border-radius: 4px; }
+    `
+    const caixa = elemento('div', 'botoes')
+    const botao = elemento('button')
+    botao.type = 'button'
+    botao.title = titulo
+    botao.append(elemento('span', 'marca', 'IFTO'), ' ' + texto)
+    // mousedown não pode apagar a seleção antes do clique.
+    botao.addEventListener('mousedown', evento => evento.preventDefault())
+    botao.addEventListener('click', aoClicar)
+    caixa.append(botao)
+    const topo = Math.min(retangulo.bottom + 6, window.innerHeight - 34)
+    const esquerda = Math.min(Math.max(retangulo.left, 4), window.innerWidth - reserva)
+    Object.assign(caixa.style, { top: Math.max(topo, 4) + 'px', left: Math.max(esquerda, 4) + 'px' })
+    raiz.append(estilo, caixa)
+    document.documentElement.append(hospedeiro)
+    evitarSobreposicao(caixa)
+    return hospedeiro
+  }
+
   function elemento (tag, classe, texto) {
     const novo = document.createElement(tag)
     if (classe) novo.className = classe
@@ -344,6 +381,14 @@
     return novo
   }
 
-  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, podeMover, pessoaMexeu }
+  // v0.57.2: contorno no botão ou na opção do site que a pessoa deve clicar (a extensão prepara, a pessoa clica).
+  // cor: nome em CORES ('--marca' verde, '--pendente' alerta); grossura em pixels.
+  function destacar (el, cor = '--marca', grossura = 4) {
+    el.style.outline = `${grossura}px solid ${CORES[cor]}`
+    el.style.outlineOffset = (grossura - 1) + 'px'
+    el.scrollIntoView({ block: 'center' })
+  }
+
+  ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, botaoNaSelecao, destacar, arrumar, evitarSobreposicao, podeMover, pessoaMexeu }
   if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, lugarLivre, distribuirJanelas }
 })()

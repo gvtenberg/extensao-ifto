@@ -12,7 +12,7 @@ const chaveNota = require('../../comum/chave-nota.js')
 const RAIZ = path.join(__dirname, '..', '..')
 const PDF = path.join(RAIZ, 'ferramentas-de-teste', 'notas-fiscais', 'Nota_Fiscal_Qualividros-img.pdf')
 const CHAVE = '31261106003551000195550010000372031398157958'
-const TIPOS = { '.js': 'text/javascript', '.gz': 'application/gzip', '.html': 'text/html' }
+const TIPOS = { '.js': 'text/javascript; charset=utf-8', '.gz': 'application/gzip', '.html': 'text/html' }
 const pular = !fs.existsSync(PDF) && 'nota de exemplo ausente (ferramentas-de-teste)'
 
 test('OCR: a chave impressa da nota em imagem é lida e confere', { skip: pular, timeout: 120000 }, async () => {
@@ -32,7 +32,7 @@ test('OCR: a chave impressa da nota em imagem é lida e confere', { skip: pular,
     })
     await pagina.goto('http://ocr.teste/')
     await pagina.evaluate(() => { globalThis.browser = { runtime: { getURL: p => 'http://ocr.teste/' + p } } })
-    for (const script of ['comum/registro.js', 'bibliotecas/tesseract/tesseract.min.js', 'fundo/ocr-nota.js']) await pagina.addScriptTag({ url: '/' + script })
+    for (const script of ['comum/registro.js', 'comum/ajudas.js', 'bibliotecas/tesseract/tesseract.min.js', 'fundo/ocr-nota.js']) await pagina.addScriptTag({ url: '/' + script })
     const texto = await pagina.evaluate(async imagem => {
       const figura = new Image()
       await new Promise((resolve, reject) => { figura.onload = resolve; figura.onerror = reject; figura.src = 'data:image/png;base64,' + imagem })

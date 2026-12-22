@@ -8,17 +8,16 @@
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { sicaf, instrumentoCobranca: regras, configuracoes, barra, seiPedidos, janela } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
   const quadroArvore = document.getElementById('ifrArvore')
-  if (!barra || !campoUnidade || !quadroArvore) return
-  const unidade = campoUnidade.textContent.trim()
+  if (!barra || !unidade || !quadroArvore) return
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   let opcoes = await configuracoes.lerConfiguracoes()
 
   const ID = 'instrumento-cobranca'
   barra.botao(ID, { texto: 'Instrumento de Cobrança', titulo: 'Abrir o cadastro do Instrumento de Cobrança no Contratos.gov.br', ordem: 17, aoClicar: () => clicou() })
-  const ligado = () => opcoes.instrumentoCobranca && sicaf.ehCgoc(unidade) && opcoes.incluirSicaf === 'automatica'
+  const ligado = () => opcoes.instrumentoCobranca && sicaf.sicafAutomatico(opcoes, unidade)
 
   function atualizar () {
     const lida = ligado() ? seiPedidos.arvoreAberta() : null
@@ -50,11 +49,11 @@
         aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }, { texto: 'Abrir o cadastro assim mesmo', aoClicar: j => { j.fechar(); salvos.length === 1 ? abrirCadastro(salvos[0]) : escolher(salvos) } }])
         return
       }
-      if (semIc.length === 1) { await conferirNota(semIc[0], salvos, resultado, aberta); return }
+      if (semIc.length === 1) { await conferirNotaNoContratos(semIc[0], salvos, resultado, aberta); return }
       // D7: uma nota de cada vez.
       aberta.trocarConteudo([criar('p', { textContent: 'Escolha a nota do Instrumento de Cobrança (uma de cada vez):' })])
       aberta.trocarBotoes([
-        ...semIc.map(nota => ({ texto: `Nota ${nota.numeroIc || nota.numero || '?'}${nota.fornecedor ? ' – ' + nota.fornecedor : ''}`, aoClicar: () => conferirNota(nota, salvos, resultado, aberta) })),
+        ...semIc.map(nota => ({ texto: `Nota ${nota.numeroIc || nota.numero || '?'}${nota.fornecedor ? ' – ' + nota.fornecedor : ''}`, aoClicar: () => conferirNotaNoContratos(nota, salvos, resultado, aberta) })),
         { texto: 'Cancelar', aoClicar: j => j.fechar() }
       ])
     } catch (erro) {
@@ -66,13 +65,12 @@
   }
 
   // v0.55.1: erro em qualquer passo (também pelos botões de nota) aparece na janela.
-  async function conferirNota (nota, salvos, resultado, aberta) {
+  async function conferirNotaNoContratos (nota, salvos, resultado, aberta) {
     try {
       await conferirNotaEContrato(nota, salvos, resultado, aberta)
     } catch (erro) {
       log.erro('não consegui conferir a nota -', erro && erro.message)
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui conferir a nota. Atualize a página (F5) e tente de novo.' })])
-      aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
+      aberta.mostrarAviso('Não consegui conferir a nota. Atualize a página (F5) e tente de novo.')
     }
   }
   async function conferirNotaEContrato (nota, salvos, resultado, aberta) {
@@ -123,7 +121,7 @@
       aberta.trocarConteudo([criar('h2', { textContent: titulo }), ...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr este PDF no Anexo da nota no SEI?' : 'O Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
-        ...(itens.length ? [{ texto: 'Pôr o PDF no Anexo', tipo: 'principal', aoClicar: j => seiPedidos.incluirNaJanela(itens, j, item => item.anexoDoProcesso ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')) }] : [])
+        ...(itens.length ? [{ texto: 'Pôr o PDF no Anexo', tipo: 'principal', aoClicar: j => seiPedidos.incluirNaJanela(itens, j, item => item.anexoDoProcesso ? ExtensaoIFTO.ajudas.semNumeroNoFim(item.anexoDoProcesso.rotulo || 'Anexo') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')) }] : [])
       ])
       return
     }
@@ -225,7 +223,7 @@
     mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
   })
   const numeroDoRecado = recado => globalThis.ExtensaoIFTO.ajudas.semZeros(recado.numero)
-  const icDoRecado = recado => ({ bytes: sicaf.deBase64(recado.ic.arquivo), nomeDoArquivo: recado.ic.nomeDoArquivo, numero: recado.ic.numero, situacao: recado.ic.situacao, valor: recado.ic.valor })
+  const icDoRecado = recado => globalThis.ExtensaoIFTO.icContratos.icComBytes(recado.ic)
   // Linhas da janela e documentos a incluir, com a árvore de agora.
   async function montarSalvos () {
     const notas = ExtensaoIFTO.notasDoProcesso
@@ -236,7 +234,7 @@
     // Anexo à vista, lê as pastas de antes (o mesmo pedido que o SEI faz ao clicar na pasta) e procura de novo.
     let completa = null
     const lerPastasAnteriores = async () => {
-      if (!completa) completa = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida).catch(() => lida)
+      if (!completa) completa = await ExtensaoIFTO.menuDocumento.arvoreCompletaOuMesma(lida)
       return completa
     }
     const linhas = []
@@ -291,10 +289,6 @@
   }
 
   quadroArvore.addEventListener('load', () => setTimeout(atualizar, 300))
-  navegador.storage.onChanged.addListener(async (mudancas, area) => {
-    if (area !== 'local' || !mudancas.configuracoes) return
-    opcoes = await configuracoes.lerConfiguracoes()
-    atualizar()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas; atualizar() })
   atualizar()
 })()

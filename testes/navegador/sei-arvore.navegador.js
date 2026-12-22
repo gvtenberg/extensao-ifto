@@ -236,6 +236,9 @@ test('T238 – Escolher quem assina: substituto com data final; data passada vol
     const listas = janela.locator('select')
     await listas.nth(0).selectOption({ label: diretor.nome })
     await listas.nth(1).selectOption({ label: outra.nome })
+    // v0.57.2: sem a data final, a janela pede a data e não grava.
+    await janela.locator('button', { hasText: 'Gravar' }).click()
+    assert.ok(await ate(async () => (await janelas(pagina)).includes('Preencha até quando o substituto assina.'), 3000), 'aviso da data final: ' + await janelas(pagina))
     await janela.locator('input[type="date"]').nth(1).fill(dataDaqui(5))
     await listas.nth(2).selectOption({ label: chefe.nome })
     await janela.locator('button', { hasText: 'Gravar' }).click()

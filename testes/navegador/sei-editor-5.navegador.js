@@ -6,7 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, ate, responderAcao, textoSalvo, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, ate, responderAcao, textoSalvo, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Tela-edicao-documento-SEI.html' // Despacho 3384977, CGOC, 12/11/2026, partes grudadas
 const DESPACHO_COM_ESPACO = 'paginas-sei/Despacho-T266-antes.html' // Despacho 3399454, cabeçalho de outra unidade
@@ -205,7 +205,7 @@ test('T282 T283 – caixas escondidas: aviso com o botão; tirar o texto das cai
   assert.ok(a && /Parte do texto está dentro de uma caixa escondida/.test(a.texto) && a.botoes.includes('Tirar texto das caixas escondidas'), comConsola(r, await avisos(pagina)))
   const antes = await secoes(pagina)
   await clicarAviso(pagina, 'numeracao-caixas')
-  const pronto = await esperarAviso(pagina, 'numeracao-caixas', x => /Texto retirado/.test(x.texto))
+  const pronto = await esperarAviso(pagina, 'numeracao-caixas', x => /✓ Texto tirado das caixas escondidas/.test(x.texto))
   assert.ok(pronto, comConsola(r, await avisos(pagina)))
   const depois = await secoes(pagina)
   assert.notEqual(JSON.stringify(depois), JSON.stringify(antes), 'nada mudou no editor')
@@ -426,5 +426,28 @@ test('T315 – Duplicar documento do SEI: a extensão cria o documento novo sozi
     assert.deepEqual([...new Set(ids(campos['hdn' + nome]))], [...new Set(ids(campoSalvo(cadastro, 'hdn' + nome)))], nome + ' diferentes')
   }
   assert.ok(campos.rdoNivelAcesso !== undefined || campos.hdnStaNivelAcessoLocal !== undefined, 'sem nível de acesso: ' + Object.keys(campos).join(','))
+  await pagina.close()
+})
+
+// v0.56.4: avisos "Corrigir…" com Desfazer e Refazer (títulos provisórios: o número vem no merge).
+test('T650 – cargo da diretora-geral: Corrigir, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(AGU + EDITAL + '.html', DESPACHO, PASTA_EDITOR) }, async () => {
+  const pagina = await abrirComCorpo(EDITAL)
+  await esperarAviso(pagina, 'conferir-cargo')
+  exigirCiclo(await cicloDeCorrigir(pagina, 'conferir-cargo'), await avisos(pagina))
+  await pagina.close()
+})
+
+test('T651 – caixas escondidas: Tirar o texto, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(AGU + TR + '.html', DESPACHO, PASTA_EDITOR) }, async () => {
+  const pagina = await abrirComCorpo(TR)
+  await esperarAviso(pagina, 'numeracao-caixas')
+  exigirCiclo(await cicloDeCorrigir(pagina, 'numeracao-caixas'), await avisos(pagina))
+  await pagina.close()
+})
+
+test('T652 – capa de processo: Corrigir, Desfazer e Refazer; o texto do editor confere a cada passo', { skip: faltam(CAPA, PASTA_EDITOR) }, async () => {
+  await guardarProcesso({ autuacao: '12/08/2026', tipo: 'Gestão de Contrato: Processo de Pagamento', interessados: INTERESSADOS })
+  const pagina = await abrirEditor(r, CAPA, { unidade: 'DGP/REI/IFTO' })
+  await esperarAviso(pagina, 'conferir-capa')
+  exigirCiclo(await cicloDeCorrigir(pagina, 'conferir-capa'), await avisos(pagina))
   await pagina.close()
 })

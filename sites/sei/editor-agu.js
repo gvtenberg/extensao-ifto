@@ -11,6 +11,8 @@
   const GRUPOS = ['cores', 'brancos', 'marcas', 'word']
   let editorPreparado = null
   let lista = null
+  const ASSUNTO = 'formatação da AGU'
+  const { noEditor, falhaNoEditor, vigiarEditor, ehTextoDoModelo: ehTexto } = raiz.ExtensaoIFTO.ajudas
 
   async function editor () {
     if (editorPreparado) return editorPreparado
@@ -18,7 +20,6 @@
     return editorPreparado
   }
 
-  const ehTexto = no => no.is('$text') || no.is('$textProxy')
   // Fundo na célula, na linha ou na tabela inteira.
   const celulaComFundo = bloco => ['tableCell', 'tableRow', 'table'].some(nome => {
     const parte = bloco.findAncestor && bloco.findAncestor(nome)
@@ -135,36 +136,22 @@
     return { ...tipos, cores: mapa.grupos.cores.length, brancos: mapa.grupos.brancos.length, marcas: mapa.grupos.marcas.length, word: mapa.grupos.word.length }
   }
 
-  function avisar (resultado) {
+  function mostrarAviso (resultado) {
     raiz.postMessage({ extensaoIftoAgu: true, ...resultado }, raiz.location.origin)
   }
 
-  async function preparar () {
-    try {
-      const ed = await editor()
-      if (!ed) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'O editor do SEI não abriu a tempo.'); return { ok: false, erro: 'O editor do SEI não abriu a tempo.' } }
-      if (!ed.__extensaoIftoAgu) {
-        ed.__extensaoIftoAgu = true
-        let espera = null
-        ed.model.document.on('change:data', () => {
-          clearTimeout(espera)
-          espera = setTimeout(() => { try { avisar(contar(mapear(ed))) } catch (erro) { console.warn('Extensão IFTO: editor, formatação da AGU: não consegui contar:', erro && erro.message) } }, 1500)
-        })
-      }
+  function preparar () {
+    return noEditor(ASSUNTO, editor, ed => {
+      vigiarEditor(ed, '__extensaoIftoAgu', ASSUNTO, () => mostrarAviso(contar(mapear(ed))))
       const resultado = contar(mapear(ed))
-      avisar(resultado)
+      mostrarAviso(resultado)
       return { ok: true, erro: '', ...resultado }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'O editor do SEI não abriu a tempo.')
   }
 
   // Linhas da lista de revisão (D8): cada trecho riscado, cada "Justificativa…", cada balão; os outros em grupo.
-  async function listar () {
-    try {
-      const ed = await editor()
-      if (!ed) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Não encontrei o editor do SEI.'); return { ok: false, erro: 'Não encontrei o editor do SEI.' } }
+  function listar () {
+    return noEditor(ASSUNTO, editor, ed => {
       lista = mapear(ed)
       const r = regras()
       const itens = []
@@ -181,29 +168,21 @@
         }
       }
       return { ok: true, erro: '', itens, ...contar(lista) }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    })
   }
 
-  async function irPara (id) {
-    try {
-      const ed = await editor()
-      if (!ed || !lista) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Abra a lista de novo.'); return { ok: false, erro: 'Abra a lista de novo.' } }
+  function irPara (id) {
+    return noEditor(ASSUNTO, async () => lista && await editor(), ed => {
       if (GRUPOS.includes(id)) {
         const primeiro = lista.grupos[id][0]
         return primeiro ? caixas().destacar(ed, primeiro.bloco) : { ok: false, erro: 'Não sobrou nenhum.' }
       }
       const item = lista.itens.get(id)
-      if (!item) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Esse trecho não está mais no texto.'); return { ok: false, erro: 'Esse trecho não está mais no texto.' } }
+      if (!item) return falhaNoEditor(ASSUNTO, 'Esse trecho não está mais no texto.')
       if (item.tipo === 'balao') return caixas().destacar(ed, item.marcador.getRange())
       if (item.tipo === 'riscado') return caixas().destacar(ed, ed.model.createRange(ed.model.createPositionAt(item.bloco, item.inicio), ed.model.createPositionAt(item.bloco, item.fim)))
       return caixas().destacar(ed, item.bloco)
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'Abra a lista de novo.')
   }
 
   // O texto mudou depois que a lista abriu? Cada id escolhido tem de continuar no mesmo lugar e com o mesmo texto.
@@ -244,13 +223,11 @@
   }
 
   // Tira o que ficou marcado (ids), numa mudança só. Devolve quanto saiu de cada tipo.
-  async function remover (ids) {
-    try {
-      const ed = await editor()
-      if (!ed || !lista) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'Abra a lista de novo.'); return { ok: false, erro: 'Abra a lista de novo.' } }
+  function remover (ids) {
+    return noEditor(ASSUNTO, async () => lista && await editor(), ed => {
       const escolhidos = new Set(ids || [])
       const nova = mapear(ed)
-      if (!mesmaLista(lista, nova, [...escolhidos])) { console.warn('Extensão IFTO: editor, formatação da AGU:', 'O texto mudou depois que a lista abriu. Feche a lista e clique de novo em "Remover Formatação da AGU".'); return { ok: false, erro: 'O texto mudou depois que a lista abriu. Feche a lista e clique de novo em "Remover Formatação da AGU".' } }
+      if (!mesmaLista(lista, nova, [...escolhidos])) return falhaNoEditor(ASSUNTO, 'O texto mudou depois que a lista abriu. Feche a lista e clique de novo em "Remover Formatação da AGU".')
       let mexeu = false
       const feito = { riscados: 0, justificativas: 0, paragrafos: 0, cores: 0, brancos: 0, marcas: 0, word: 0, baloes: 0 }
       try {
@@ -290,10 +267,7 @@
       }
       lista = null
       return { ok: true, erro: '', feito, ...contar(mapear(ed)) }
-    } catch (erro) {
-      console.warn('Extensão IFTO: editor, formatação da AGU: falhou:', erro.message)
-      return { ok: false, erro: erro.message }
-    }
+    }, 'Abra a lista de novo.')
   }
 
   // Um trecho branco dentro de um riscado ou encostado nele (ou o contrário) sai uma vez só, com a regra do espaço.

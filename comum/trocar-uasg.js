@@ -13,6 +13,9 @@
     return achado ? achado[1] : ''
   }
 
+  // v0.57.2: a UASG que o site mostra no cabeçalho da página aberta ('' sem o cabeçalho). Antes, a mesma linha em lista-contratos.js e mudar-ug.js.
+  const uasgDaPagina = doc => uasgDoCabecalho((doc.querySelector('div.pull-left.info') || {}).textContent || '')
+
   // R3: campo das configurações "UASGs do Contratos.gov.br": 6 dígitos separados por vírgula, espaço ou linha.
   // Repetidas saem; o que não tem 6 dígitos é ignorado.
   function lerUasgs (texto) {
@@ -76,7 +79,7 @@
     return `Não encontrei contrato da empresa ${cnpjFormatado} ${onde}. O contrato pode ser de outra UASG: clique em "Trocar UASG".`
   }
 
-  const api = { VALIDADE_NOTA_MS, uasgDoCabecalho, lerUasgs, uasgsEmTexto, lerOpcoesMudarUg, lerTokenMudarUg, opcoesParaTrocar, ordenarOpcoes, salvasComEscolhida, enderecoMudarUg, enderecoTrocaUg, corpoDaTroca, notaDaTroca, notaValida, textoSemContrato }
+  const api = { VALIDADE_NOTA_MS, uasgDoCabecalho, uasgDaPagina, lerUasgs, uasgsEmTexto, lerOpcoesMudarUg, lerTokenMudarUg, opcoesParaTrocar, ordenarOpcoes, salvasComEscolhida, enderecoMudarUg, enderecoTrocaUg, corpoDaTroca, notaDaTroca, notaValida, textoSemContrato }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { trocarUasg: api })
 })(globalThis)

@@ -20,29 +20,20 @@
     menuManual: 'Clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.',
     naoAbriu: 'O SICAF não abriu. Entre no Compras.gov.br com Gov.br, clique no seu nome (no alto, à direita) e depois em "SICAF". O resto é automático.'
   }
-  // v0.43.0 (spec quadro-unico-e-cores, etapa 5): quadro de comum/quadro.js (IFTO, ×, Esc, foco, cores), agora
-  // também movível (regra das janelas). No alto, no meio da página, como antes.
+  // v0.57.2: o quadro vem de comum/aviso-do-site.js (o mesmo dos outros sites), aqui no alto, no meio da página, como antes.
   // v0.43.0 (regra "fechar para o fluxo"): ×, Esc: a extensão para de clicar na página e apaga a busca guardada.
   let parado = false
-  const quadro = globalThis.ExtensaoIFTO.quadro.criarQuadro({
+  const texto = globalThis.ExtensaoIFTO.avisoDoSite.criarAviso({
+    nome: 'aviso-compras',
+    tipoParar: 'sicafCancelar',
     titulo: 'Busca do SICAF',
-    pai: null,
-    aoCancelar: () => {
-      parado = true
-      globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'sicafCancelar' }) // v0.44.0: comum/recado-fundo.js
-      log('aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.')
-    },
-    estilo: '.janela { top: 12px; left: calc(50% - min(280px, calc(50vw - 16px))); width: min(560px, calc(100vw - 32px)); }'
+    estilo: '.janela { top: 12px; left: calc(50% - min(280px, calc(50vw - 16px))); width: min(560px, calc(100vw - 32px)); }',
+    aoParar: () => { parado = true; log('aviso do Compras.gov.br fechado pela pessoa; a extensão não clica mais.') }
   })
-  quadro.hospedeiro.dataset.extensaoIfto = 'aviso-compras'
-  const texto = document.createElement('p')
   const escrever = chave => { texto.textContent = TEXTOS[chave] }
-  quadro.corpo.append(texto)
-  document.documentElement.append(quadro.hospedeiro)
-  quadro.focar()
 
   // Depois de fechado, nenhuma espera termina: o fluxo para onde estava e não clica mais.
-  const esperar = ms => new Promise(pronto => setTimeout(() => { if (!parado) pronto() }, ms))
+  const esperarOuParar = ms => new Promise(pronto => setTimeout(() => { if (!parado) pronto() }, ms))
   // Passos no console (F12), para saber onde parou se o SICAF não abrir.
   const registrar = passo => console.info('[extensão IFTO] Área de Trabalho:', passo)
   // Tenta várias vezes (as páginas montam os botões aos poucos).
@@ -51,7 +42,7 @@
       if (parado) return null
       const achado = achar()
       if (achado) return achado
-      await esperar(500)
+      await esperarOuParar(500)
     }
     return null
   }
@@ -67,9 +58,7 @@
     tentar(() => document.querySelector('.br-card.governo button.is-primary')).then(entrar => {
       if (!entrar) { escrever('loginManual'); return }
       if (dados.clicar) { entrar.click(); return }
-      entrar.style.outline = '4px solid #1E5E33'
-      entrar.style.outlineOffset = '3px'
-      entrar.scrollIntoView({ block: 'center' })
+      globalThis.ExtensaoIFTO.quadro.destacar(entrar)
     })
   } else if (dados.modo === 'loginGovBr') {
     // v0.21.2: página de login do Gov.br › botão SerproID (fica na janela "Provedores de Certificados em
@@ -87,13 +76,13 @@
       if (dados.clicar) {
         serpro.click()
         // Se o Gov.br mostrar o erro da verificação ("Tente novamente"), o aviso diz onde clicar.
-        await esperar(3000)
+        await esperarOuParar(3000)
         const erro = document.getElementById('hcaptcha-error')
         if (erro && erro.style.display === 'flex') escrever('loginGovBrManual')
         return
       }
       const abrir = document.querySelector('#cert-digital-cloud button')
-      if (abrir) { abrir.style.outline = '4px solid #1E5E33'; abrir.style.outlineOffset = '3px'; abrir.scrollIntoView({ block: 'center' }) }
+      if (abrir) globalThis.ExtensaoIFTO.quadro.destacar(abrir)
     })
   } else if (dados.modo === 'areaDeTrabalho') {
     escrever('areaDeTrabalho')
@@ -109,7 +98,7 @@
   // v0.21.6: se o SICAF não abrir em 20 segundos, o aviso diz onde clicar (antes ficava parado em "Abrindo…").
   function peloMenu () {
     abrirSicafPeloMenu().then(async abriu => {
-      if (abriu) await esperar(20000)
+      if (abriu) await esperarOuParar(20000)
       escrever('menuManual')
     })
   }
@@ -136,7 +125,7 @@
     // O botão com o nome só aparece quando o login terminou (até 15 segundos).
     const menu = await tentar(() => document.getElementById('avatar-dropdown-trigger'), 30)
     if (!menu) { registrar('botão com o nome não apareceu'); return false }
-    await esperar(1000)
+    await esperarOuParar(1000)
     if (!itemDoSicaf()) menu.click()
     // A lista de sistemas do menu tem rolagem própria: rola aos poucos até o "SICAF" aparecer.
     const item = await tentar(() => {

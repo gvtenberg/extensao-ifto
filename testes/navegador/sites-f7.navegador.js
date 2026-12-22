@@ -5,7 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, faltam, botoesDaBarra, SALVOS, ate, responderAcao, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, botoesDaBarra, SALVOS, ate, responderAcao, comConsola, copiarDiagnostico, semDadosPessoais } = require('./ajudantes.js')
 
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
 const ARVORE_PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gTSC.html'
@@ -40,19 +40,6 @@ const ARQ = { 'Ateste Fatura Serviços 3388648': 'paginas-sei/ateste-SEI - 23236
 const CONTRATO = { id: '144271', processo: '23236.000808/2025-95', tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '00011/2025', cnpj: '', fornecedor: 'CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA' }
 const clicarNaBarra = (pagina, texto) => pagina.evaluate(t => { const b = [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(b => b.checkVisibility() && b.textContent.replace(/\s+/g, ' ').trim() === t); b.click() }, texto)
 
-// Diagnóstico como a pessoa copia: pelo botão da janela do ícone (o texto copiado é anotado, sem a área de transferência).
-async function copiarDiagnostico (r) {
-  const pag = await r.contexto.newPage()
-  try {
-    await pag.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copiadoPeloBotao = t } } }) })
-    await pag.goto(`chrome-extension://${r.extensaoId}/janela/index.html`)
-    await pag.waitForTimeout(500)
-    await pag.locator('#copiar-diagnostico').click()
-    await pag.waitForTimeout(400)
-    return await pag.evaluate(() => window.copiadoPeloBotao)
-  } finally { await pag.close() }
-}
-const semDadosPessoais = texto => !/\d{3}\.\d{3}\.\d{3}-\d{2}|senha\s*[:=]\s*\S/i.test(texto)
 
 test('Diagnóstico das outras telas: versão e navegador, linhas "Arrastar arquivos:" e do SICAF no SEI, sem senha nem CPF (parte do T540: a linha "Instrumento de Cobrança:" só vem do cadastro no Contratos.gov.br)', { skip: faltam(DUAS_FATURAS, ARQ['Fatura nº 2094']) }, async () => {
   const r = await abrirNavegador()

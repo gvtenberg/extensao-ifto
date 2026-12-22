@@ -1,11 +1,11 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: caixas escolhidas, SICAF no Compras.gov.br, inclusão dos documentos no SEI, envio (upload) e andamento da busca. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { soDigitos } = ajudas
-  const { nomeNaArvore, doisDigitos: dois, escapar } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
-  const { normalizar, textoDoHtml } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
+  const { soDigitos, doisDigitos: dois, escapar, paraBase64, deBase64 } = ajudas // v0.57.2: paraBase64 e deBase64 ficam em comum/ajudas.js (re-exportados abaixo)
+  const { nomeNaArvore } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { normalizar, textoEmLinhas } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { palavras, nomesParecidos, nomeNoTexto } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
-  const { tipoNaArvore, numeroSei, trechoPendente, raizDoCnpj, SEM_NOME } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
+  const { tipoNaArvore, numeroSei, ultimaFolha, trechoPendente, raizDoCnpj, SEM_NOME } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
 
   // Caixas guardadas por processo: [{ processo, sicaf, simples, tcu, anexo }]. escolhas null = esquece o processo.
   const mesmoProcessoSei = (a, b) => soDigitos(a).length === 17 && soDigitos(a) === soDigitos(b)
@@ -82,7 +82,7 @@
   }
 
   // Nome do PDF como o SICAF dá (decisão D5): consultarSituacaoFornecedor_<CNPJ>_<aaaa-mm-dd>.pdf
-  function nomeDoArquivo (cnpj, agora = new Date()) {
+  function nomeDoPdfSicaf (cnpj, agora = new Date()) {
     return `consultarSituacaoFornecedor_${soDigitos(cnpj)}_${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.pdf`
   }
 
@@ -98,20 +98,6 @@
     const cnpj = (/CNPJ:\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/.exec(texto || '') || [])[1]
     const razao = (/Raz[aã]o Social:\s*(.+?)\s*(?:\n|Nome Fantasia|$)/.exec(texto || '') || [])[1]
     return { cnpj: cnpj ? soDigitos(cnpj) : null, razaoSocial: razao ? razao.trim() : '' }
-  }
-
-  // Arquivo entre a página do SICAF, a extensão e o SEI: em texto (base64).
-  function paraBase64 (bytes) {
-    const lista = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
-    let binario = ''
-    for (let i = 0; i < lista.length; i += 0x8000) binario += String.fromCharCode.apply(null, lista.subarray(i, i + 0x8000))
-    return btoa(binario)
-  }
-  function deBase64 (texto) {
-    const binario = atob(texto || '')
-    const lista = new Uint8Array(binario.length)
-    for (let i = 0; i < binario.length; i++) lista[i] = binario.charCodeAt(i)
-    return lista
   }
 
   // ---------- Inclusão no SEI (etapa 5) ----------
@@ -178,8 +164,7 @@
 
   function semPdfNomeados (documentos) {
     const lista = documentos || []
-    let ultimaFolha = -1
-    lista.forEach((doc, posicao) => { if (tipoNaArvore(doc.rotulo) === 'folha') ultimaFolha = posicao })
+    const aUltimaFolha = ultimaFolha(lista)
     const achados = []
     lista.forEach((doc, posicao) => {
       const tipo = tipoNaArvore(doc.rotulo)
@@ -187,12 +172,12 @@
       const outro = tipo === 'sicaf' ? lista[posicao + 1] : lista[posicao - 1]
       const vizinho = outro && outro.temArquivo && tipoNaArvore(outro.rotulo) === (tipo === 'sicaf' ? 'consulta' : 'sicaf') ? outro : null
       const nome = nomeDoDocumento(doc.rotulo)
-      achados.push({ tipo, doc, vizinho, nome, antesDaFolha: posicao < ultimaFolha, outraUnidade: !doc.linkAlterar })
+      achados.push({ tipo, doc, vizinho, nome, antesDaFolha: posicao < aUltimaFolha, outraUnidade: !doc.linkAlterar })
     })
     return achados
   }
   // Nome da empresa no rótulo da árvore: "Sicaf RG SEGURANCA LTDA (3400098)" → "RG SEGURANCA LTDA".
-  const nomeDoDocumento = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').replace(/^(Sicaf|Consulta)\s+(Simples Nacional\s+|Consolidada TCU\s+)?/i, '').trim()
+  const nomeDoDocumento = rotulo => ajudas.semNumeroSei(rotulo).replace(/^(Sicaf|Consulta)\s+(Simples Nacional\s+|Consolidada TCU\s+)?/i, '').trim()
   // v0.37.0 (decidido em 26/11/2026): Sicaf ou Consulta com PDF que não abriu conta pelo nome na árvore.
   // Vale a nota do trecho cujo rótulo, ateste ou texto do PDF tem esse nome (o rótulo da nota muitas vezes
   // não traz a empresa: "Nota fiscal nº 2026-1238 Outubro/2026"). Devolve os CNPJs dessas notas (ateste e
@@ -219,7 +204,7 @@
     for (const especie of especies || []) {
       const comeco = limpo(`${tipo} ${especie}`) + ' '
       const doc = vazios.find(({ rotulo }) => {
-        const nome = limpo(String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')) + ' '
+        const nome = limpo(ajudas.semNumeroSei(rotulo)) + ' '
         if (!nome.startsWith(comeco)) return false
         const daEmpresa = nome.slice(comeco.length).trim()
         return !daEmpresa || (empresas || []).some(empresa => nomesParecidos(empresa, daEmpresa))
@@ -291,7 +276,7 @@
 
   // Nome de cada documento na janela de inclusão (sicaf e instrumento-cobranca usam o mesmo; v0.43.2: veio de lá).
   // Anexo que já está no processo: o nome dele na árvore; com nome novo (Anexo vazio sem número), o nome novo.
-  const nomeDoItem = item => item.anexoDoProcesso && !item.nomeArvore ? String(item.anexoDoProcesso.rotulo || 'Anexo').replace(/\s*\(\d+\)\s*$/, '') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
+  const nomeDoItem = item => item.anexoDoProcesso && !item.nomeArvore ? ajudas.semNumeroNoFim(item.anexoDoProcesso.rotulo || 'Anexo') : item.tipo + (item.nomeArvore ? ' ' + item.nomeArvore : '')
 
   // v0.43.2 (usuário, 04/12/2026): na janela do CNPJ, antes da busca, para onde vai o PDF de cada documento marcado:
   // documento vazio que já está no processo ou documento externo novo. Mesmas regras da inclusão (documentosParaIncluir,
@@ -325,7 +310,7 @@
   // Envio do arquivo ao SEI ("Anexar Arquivo..."): o SEI responde "nome_upload#nome#tipo#tamanho#data_hora#"
   // (InfraUpload.js do SEI 5.0.4) ou "ERRO#mensagem".
   function lerRespostaDoUpload (texto) {
-    const limpo = textoDoHtml(texto).replace(/\n/g, ' ').trim()
+    const limpo = textoEmLinhas(texto).replace(/\n/g, ' ').trim()
     const partes = limpo.split('#')
     if (partes[0] === 'ERRO') return { erro: partes[1] || 'O SEI não aceitou o arquivo.' }
     if (partes.length < 5) return { erro: 'O SEI não aceitou o arquivo.' }
@@ -449,7 +434,7 @@
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
-  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoArquivo, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
+  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoPdfSicaf, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafInclusao: api })
 })(globalThis)

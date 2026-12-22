@@ -162,7 +162,7 @@
       })
     }
     function telaFinal (estado, salvou) {
-      const { prontas, falhas } = regras.resumo(estado.linhas)
+      const { prontas, falhas } = regras.resumoDaConsulta(estado.linhas)
       const pasta = salvou && salvou.pasta
       const mensagens = []
       if (salvou && salvou.erro) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: salvou.erro }))
@@ -208,10 +208,10 @@
       empresas: [empresa].filter(Boolean)
     })
     async function incluirNoProcesso (nomes, empresa, aviso) {
-      const avisar = texto => { aviso.textContent = texto; aviso.hidden = false }
-      if (!nomes.length) return avisar('Marque ao menos um arquivo.')
+      const mostrarAviso = texto => { aviso.textContent = texto; aviso.hidden = false }
+      if (!nomes.length) return mostrarAviso('Marque ao menos um arquivo.')
       const resposta = await pedir({ tipo: 'habilitacaoArquivos', nomes, numero })
-      if (resposta && resposta.substituida) return avisar('Esta consulta foi substituída por outra. Faça a consulta de novo.')
+      if (resposta && resposta.substituida) return mostrarAviso('Esta consulta foi substituída por outra. Faça a consulta de novo.')
       const itens = ((resposta && resposta.arquivos) || []).map(arquivo => ({
         ...itemDoArquivo(arquivo.nome, empresa),
         emBranco: vazios.get(arquivo.nome),

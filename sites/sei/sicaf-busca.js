@@ -24,8 +24,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       const cancelar = { texto: voltar ? 'Cancelar e voltar' : 'Cancelar', aoClicar: j => { j.cancelar(); if (voltar) voltar() } }
       aberta.trocarConteudo([criar('p', { textContent: `Conferindo se ${sites.length > 1 ? 'os sites respondem' : 'o site responde'} (até ${regras.LIMITE_DA_RESPOSTA_MS / 1000} segundos)…` })])
       aberta.trocarBotoes([cancelar])
-      const limite = new Promise(resolve => setTimeout(() => resolve(null), regras.LIMITE_DA_RESPOSTA_MS + 5000))
-      const respostas = await Promise.race([pedirAoFundo({ tipo: 'sitesRespondem', sites }), limite])
+      const respostas = await globalThis.ExtensaoIFTO.ajudas.comPrazo(pedirAoFundo({ tipo: 'sitesRespondem', sites }), regras.LIMITE_DA_RESPOSTA_MS + 5000)
       if (!aberta.corpo.isConnected) return null
       const fora = sites.filter(site => respostas && respostas[site] === false)
       log('sites conferidos:', sites.join(', '), '- fora do ar:', fora.length ? fora.join(', ') : 'nenhum', respostas ? '' : '(sem resposta do fundo)')
@@ -198,7 +197,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
 
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
     // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
-    async function buscarTcu (fornecedores) {
+    async function consultarTcu (fornecedores) {
       if (!fornecedores.length) return
       log('consultando o TCU:', fornecedores.length, 'CNPJ(s)')
       // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
@@ -242,6 +241,6 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       aberta.trocarBotoes([{ texto: 'Voltar', aoClicar: j => { j.fechar(); voltar() } }, { texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }
 
-    return { buscarNoSicaf, aoChegarDoSicaf, linkDoPdf, buscarTcu, buscarFornecedores }
+    return { buscarNoSicaf, aoChegarDoSicaf, linkDoPdf, consultarTcu, buscarFornecedores }
   }
 }

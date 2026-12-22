@@ -2,7 +2,7 @@
 // itens repetidos, texto para o WhatsApp, quem assina hoje e a tela "Atribuir Processo" do SEI. Testadas no Node.
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento, moverNaLista } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semAcento, moverNaLista, doisDigitos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const listaAssinaturas = noNode ? require('./lista-assinaturas.js') : raiz.ExtensaoIFTO.listaAssinaturas
@@ -12,10 +12,8 @@
 
   // ---------- Documentos da árvore ----------
   // Número SEI no fim do nome: "Despacho 163 (3229092)" ou, sem número próprio, "Ateste Fatura Materiais 3375110".
-  function numeroDoDocumento (rotulo) {
-    const achado = /(?:\((\d{6,9})\)|(?:^|\s)(\d{6,9}))\s*$/.exec(String(rotulo || ''))
-    return achado ? achado[1] || achado[2] : ''
-  }
+  // v0.57.2: a mesma leitura da lista de assinaturas (antes, outra cópia do padrão aqui).
+  const numeroDoDocumento = listaAssinaturas.numeroDoRotulo
   // D2: assinado por esta pessoa (a árvore mostra nome, cargo e unidade, um por linha).
   function assinadoPor (linhas, nome) {
     const procurado = semAcentos(nome)
@@ -43,7 +41,7 @@
     return comentario
   }
   // O painel da direção mostra "Só dar ciência" sempre que o comentário tem a palavra.
-  const ehCiencia = item => listaAssinaturas.ehCiencia(item.comentario)
+  const itemDeCiencia = item => listaAssinaturas.ehCiencia(item.comentario)
 
   // D5: uma linha por processo; comentário diferente vai em outra linha. Fica na ordem da lista.
   function textoParaCopiar (itens) {
@@ -63,13 +61,13 @@
     return [...(enviadas || [])].sort((a, b) => String(b.em).localeCompare(String(a.em))).find(lista => naLista(lista.itens, documento)) || null
   }
   // Entra junto dos outros do mesmo processo (uma linha por processo no texto); repetido não entra.
-  function adicionar (itens, novo) {
+  function adicionarItem (itens, novo) {
     if (!novo.documento || !novo.processo || naLista(itens, novo.documento)) return itens
     const ultimo = itens.map(item => item.processo).lastIndexOf(novo.processo)
     const posicao = ultimo === -1 ? itens.length : ultimo + 1
     return [...itens.slice(0, posicao), novo, ...itens.slice(posicao)]
   }
-  const remover = (itens, documento) => itens.filter(item => item.documento !== documento)
+  const removerItem = (itens, documento) => itens.filter(item => item.documento !== documento)
   // Sobe (-1) ou desce (1) o documento dentro do processo dele.
   function moverDocumento (itens, documento, passo) {
     const posicao = itens.findIndex(item => item.documento === documento)
@@ -104,8 +102,7 @@
 
   // ---------- Quem assina ----------
   function diaDe (data) {
-    const dois = sei.doisDigitos // v0.43.2 (refactor): ajuda comum (comum/sei.js)
-    return `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(data.getDate())}`
+    return `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}-${doisDigitos(data.getDate())}`
   }
   const dataEmTexto = dia => String(dia || '').split('-').reverse().join('/')
   // D12: substituto com data final (que conta); sem data inicial, já vale. Fora do período, o diretor.
@@ -129,7 +126,7 @@
     const pessoa = quemAssina(opcoes, hoje)
     return Boolean(opcoes.direcaoAtribuir && matricula && limpar(opcoes.direcaoChefeMatricula) === matricula && pessoa && pessoa.matricula)
   }
-  const ligada = (opcoes, unidade) => Boolean(opcoes.listaDirecao) && sei.ligadaNaUnidade('automatica', unidade, sei.UNIDADE_DIRECAO_GERAL)
+  const listaLigada = (opcoes, unidade) => Boolean(opcoes.listaDirecao) && sei.ligadaNaUnidade('automatica', unidade, sei.UNIDADE_DIRECAO_GERAL)
 
   // ---------- Tela "Atribuir Processo" ----------
   // Opções da lista do SEI: { valor (número interno), texto ("matrícula - nome"), marcada }.
@@ -150,8 +147,8 @@
   }
 
   const api = {
-    numeroDoDocumento, assinadoPor, itemDoDocumento, arrumarComentario, ehCiencia, textoParaCopiar, naLista, enviadaCom, adicionar, remover,
-    moverDocumento, porProcesso, moverProcesso, enviadasNoPrazo, dataEmTexto, quemAssina, matriculaDoUsuario, podeAtribuir, ligada,
+    numeroDoDocumento, assinadoPor, itemDoDocumento, arrumarComentario, itemDeCiencia, textoParaCopiar, naLista, enviadaCom, adicionarItem, removerItem,
+    moverDocumento, porProcesso, moverProcesso, enviadasNoPrazo, dataEmTexto, quemAssina, matriculaDoUsuario, podeAtribuir, listaLigada,
     lerPessoas, decidirAtribuicao
   }
   if (noNode) module.exports = api

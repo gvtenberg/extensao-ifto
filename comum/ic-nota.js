@@ -1,7 +1,7 @@
 // v0.50.0 (spec dividir-instrumento-cobranca, etapa 1): leitura da nota para o Instrumento de Cobrança (modelo, número, emissão,
 // referência, valor, optante pelo Simples e o resumo para a janela do SEI), sem página. Só mudou de lugar.
 (function (raiz) {
-  const { soDigitos, doisDigitos, nossoNumeroDoBoleto } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { doisDigitos, nossoNumeroDoBoleto, valorDeCentavos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { chaveDaNota, numeroDaChaveNfse } = typeof module !== 'undefined' && module.exports ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota // v0.54.0: mudou para comum/chave-nota.js
   const { simples, semZeros, centavos } = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
 
@@ -65,7 +65,7 @@
     boleto: ['VALOR DO DOCUMENTO', 'VALOR COBRADO']
   })
   const emCentavos = valor => centavos(valor) || 0
-  function valorDaNota (texto, modelo) {
+  function valorNoTexto (texto, modelo) {
     const t = String(texto || '').replace(/\s+/g, ' ')
     if (modelo === 'nfe') {
       // DANFE: os valores vêm em linha, depois de todos os rótulos; o total da nota é o maior do quadro do imposto.
@@ -87,7 +87,7 @@
     return ''
   }
   // v0.47.0 (usuário, 05/12/2026, spec ic-valor-bruto): o Instrumento de Cobrança leva o valor BRUTO (antes de impostos,
-  // retenções e descontos). Lista ordenada: bruto pelo texto → bruto pela posição → rótulos de hoje (valorDaNota).
+  // retenções e descontos). Lista ordenada: bruto pelo texto → bruto pela posição → rótulos de hoje (valorNoTexto).
   const VALOR_BR = '((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})'
   const ROTULOS_BRUTO_TEXTO = Object.freeze([
     ['Bruto s/imp.', /BRUTO\s*S\s*\/\s*IMP\.?\s*:?\s*(?:R\$\s*)?/],
@@ -230,7 +230,7 @@
     // Fatura: a posição vale primeiro (cada empresa tem seu modelo); NFS-e e NF-e: as regras do texto, que já conhecem os modelos.
     const naoZero = valor => (centavos(valor) || 0) > 0 ? valor : ''
     // v0.47.0 (spec ic-valor-bruto): vale o bruto (valorBruto) antes dos rótulos de hoje; o líquido fica para conferir o ateste.
-    const legado = modelo === 'fatura' ? naoZero(posicao.valor) || valorDaNota(texto, modelo) : naoZero(valorDaNota(texto, modelo)) || naoZero(posicao.valor)
+    const legado = modelo === 'fatura' ? naoZero(posicao.valor) || valorNoTexto(texto, modelo) : naoZero(valorNoTexto(texto, modelo)) || naoZero(posicao.valor)
     const bruto = valorBruto(texto, itens, modelo)
     const valor = bruto ? bruto.valor : legado
     const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total', rotuloDoValor: bruto ? bruto.rotulo : 'rótulo da nota', maiorValor: maiorValorDoTexto(texto), valoresLiquidos: valoresLiquidosDaNota(texto, itens, [legado]) }
@@ -314,12 +314,7 @@
 
   // "29430,00" → "29.430,00" (o formato do site); sem valor: ''.
   const valorNoSite = texto => valorDeCentavos(centavos(texto))
-  // 7862 → "78,62" (v0.41.2: usado também no aviso de saldo do empenho).
-  function valorDeCentavos (total) {
-    if (total == null) return ''
-    const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-    return `${inteiro},${String(total % 100).padStart(2, '0')}`
-  }
+
   const api = { MESES, modeloDaNota, numeroDaChaveNfse, referenciaDaNota, lerPelaPosicao, lerNotaParaIc, notaPeloSei, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, resumoDaNota, valorNoSite, valorDeCentavos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icNota: api })

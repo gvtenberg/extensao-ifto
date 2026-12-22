@@ -54,7 +54,7 @@ function tratarRecado (recado, remetente) {
   switch (recado.tipo) {
     case 'sicafCnpj': return levarParaOSei({ ...recado, valido: regras.cnpjValido(recado.cnpj) }, aba)
     // v0.44.0 (spec mensagens-console, etapa 1): linha de uma página para o diagnóstico (comum/registro.js).
-    case 'registroLinha': globalThis.ExtensaoIFTO.registro.guardar(recado.linha); return
+    case 'registroLinha': globalThis.ExtensaoIFTO.registro.guardarLinha(recado.linha); return
     case 'sicafPermissao': return temPermissao().then(sim => ({ permitido: sim }))
     // v0.43.2 (teste no navegador T427): o Chrome bloqueia o clique da extensão no link "javascript:" da pasta da
     // árvore; a função do próprio SEI (abrirFecharPasta) é chamada na página, no quadro da árvore.
@@ -64,7 +64,7 @@ function tratarRecado (recado, remetente) {
       func: pasta => { if (typeof globalThis.abrirFecharPasta === 'function' && document.getElementById('anchor' + pasta)) { globalThis.abrirFecharPasta(pasta); return true } return false },
       args: [recado.pasta]
     }).then(resultados => ({ ok: resultados.some(r => r.result === true) }))
-    case 'abrirConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#' + (recado.grupo || 'sicaf')) }).then(() => ({ ok: true }))
+    case 'abrirConfiguracoes': return abrirConfiguracoes(recado.grupo || 'sicaf')
     case 'sicafBuscar': return iniciarBusca(recado.cnpjs || [], aba, recado.cnpjsSimples, recado.pular)
     case 'sitesRespondem': return sitesRespondem(recado.sites || [])
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
@@ -85,17 +85,19 @@ function tratarRecado (recado, remetente) {
     case 'icAbrirLista': return abrirListaContratos(aba)
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
+    case 'icEmpenhos': return listarEmpenhosIc(remetente)
+    case 'icTrocarEmpenho': return trocarEmpenhoIc(remetente, recado)
     case 'contratosMostrarColuna': return mostrarColunaContratos(remetente, recado)
     // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
     // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
     case 'manterAcordado': return Promise.resolve({ ok: true })
-    case 'icAbrirCadastro': return abrirCadastroIc(recado)
+    case 'icAbrirCadastro': return abrirCadastroIcNumaAba(recado)
     case 'icFecharAba': return fecharAbaIc(recado)
     case 'icPular': return pularIc()
     case 'icCancelar': return cancelarFluxoIc()
     case 'icContratoEmpenho': return levarContratoDoEmpenho(recado, aba)
     case 'icAndamento': return andamentoIc()
-    case 'contratosLer': return lerContratos(recado)
+    case 'contratosLer': return lerContratosDoSite(recado)
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     // v0.55.0 (spec consulta-habilitacao-licitacao): fila da consulta de habilitação, a janela dela e as páginas que ela abre.
     case 'habilitacaoIniciar': return iniciarHabilitacao(recado, aba)
@@ -112,7 +114,7 @@ function tratarRecado (recado, remetente) {
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     case 'tcuCancelar': return cancelarTcu()
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba aberta pela extensão).
-    case 'portalConferir': return conferirNoPortal(recado.chave, aba)
+    case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba)
     case 'portalLido': case 'portalFalhou': case 'portalCancelar': return Promise.resolve(receberDoPortal(recado, aba))
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
@@ -120,7 +122,7 @@ function tratarRecado (recado, remetente) {
     case 'comprasCancelar': return cancelarEditor()
     // v0.43.0 (spec folha-encaminhamento, etapa 3): escrever a Folha nova na cópia aberta no editor (sem salvar).
     case 'folhaNoEditor': return folhaNoEditor(remetente)
-    case 'comprasConfiguracoes': return navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#compras') }).then(() => ({ ok: true }))
+    case 'comprasConfiguracoes': return abrirConfiguracoes('compras')
     // v0.22.0 (spec minuta-edital): marca MINUTA dos editais, no editor do SEI de onde veio o recado.
     case 'minutaVerificar': return minutaNoEditor(remetente, false)
     case 'minutaRemover': return minutaNoEditor(remetente, true)
@@ -155,6 +157,8 @@ function tratarRecado (recado, remetente) {
     // v0.43.0: tira sozinho as linhas em branco do cabeçalho ao abrir o editor; "desfazer" as põe de volta.
     case 'cabecalhoTirarVazias': return vaziasDoCabecalhoNoEditor(remetente)
     case 'cabecalhoDesfazerVazias': return desfazerVaziasDoCabecalho(remetente, recado)
+    case 'editorSecoesLer': return secoesDoEditor(remetente)
+    case 'editorDesfazerSecoes': return desfazerSecoes(remetente, recado)
     // v0.26.5 (D3): linhas do setor do cabeçalho aberto no editor, para "Usar este cabeçalho como padrão da unidade".
     case 'conferirLinhasDoSetor': return rodarNoEditor(remetente)(globalThis.ExtensaoIFTO.editorLer).then(lido => lido.ok ? { ok: true, linhas: globalThis.ExtensaoIFTO.conferirDocumento.linhasDoSetor(lido.secoes) } : lido)
     // v0.54.0 (spec nota-imagem): chave de acesso pelo código de barras ou QR de uma nota em imagem (no Firefox só aqui).
@@ -168,19 +172,16 @@ function tratarRecado (recado, remetente) {
 }
 
 
+// v0.57.2: abre a página de configurações no grupo pedido (antes escrito nos dois recados).
+const abrirConfiguracoes = grupo => navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#' + grupo) }).then(() => ({ ok: true }))
+
 // Leva o CNPJ para a página principal do SEI (quadro 0) da aba; se a aba não tem a página da extensão
 // (PDF aberto sozinho numa aba), usa a aba do SEI usada por último e a traz para a frente.
 async function levarParaOSei (recado, aba) {
   if (aba && aba.id >= 0 && await entregar(aba.id, recado)) return
-  const abas = await navegador.tabs.query({ url: PAGINAS_DO_SEI })
-  abas.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
-  logFundo('a aba de origem não recebeu o recado', recado.tipo + '; tento as outras abas do SEI (' + abas.length + ')')
-  for (const outra of abas) {
-    if (aba && outra.id === aba.id) continue
-    if (await entregar(outra.id, recado)) {
-      await navegador.tabs.update(outra.id, { active: true })
-      if (outra.windowId !== undefined) await navegador.windows.update(outra.windowId, { focused: true })
-      return
-    }
-  }
+  logFundo('a aba de origem não recebeu o recado', recado.tipo + '; tento as outras abas do SEI')
+  const outra = await entregarAUmaAbaDoSei(recado, { url: PAGINAS_DO_SEI, recentesPrimeiro: true, sem: aba })
+  if (!outra) return
+  await navegador.tabs.update(outra.id, { active: true })
+  if (outra.windowId !== undefined) await navegador.windows.update(outra.windowId, { focused: true })
 }

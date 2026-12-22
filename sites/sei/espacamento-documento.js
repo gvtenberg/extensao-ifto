@@ -26,24 +26,27 @@
     const lista = caixaEditor.criar('ul')
     for (const linha of faltam) lista.append(caixaEditor.criar('li', { textContent: linha.antes ? `Entre "${curto(linha.antes)}" e "${curto(linha.depois)}"` : `Antes de "${curto(linha.depois)}"` }))
     caixa.botao.before(lista)
-    caixa.botao.addEventListener('click', async () => {
-      caixa.botao.disabled = true
-      caixa.botao.textContent = 'Adicionando…'
-      await automatico
-      const agora = await caixaEditor.pedirAoFundo('espacamentoMedir')
-      const linhas = agora && agora.ok ? regras.linhasQueFaltam(agora.documento) : []
-      if (agora && agora.ok && !linhas.length) return caixa.mostrar('ok', 'As linhas em branco já estão no documento.')
-      const posto = agora && agora.ok ? await caixaEditor.pedirAoFundo('espacamentoLinhas', { linhas }) : agora
-      if (!posto || !posto.ok) { log.erro('não consegui adicionar as linhas em branco:', posto && posto.erro) }
-      if (!posto || !posto.ok) return caixa.mostrar('erro', 'Não consegui adicionar. ' + ((posto && posto.erro) || '') + ' Nada foi salvo.')
-      const depois = await caixaEditor.pedirAoFundo('espacamentoMedir')
-      if (depois && depois.ok && depois.jaTem) {
-        const novo = regras.planejarEspacamento(depois.documento)
-        if (!novo.lacunas.length) await caixaEditor.pedirAoFundo('espacamentoDesfazer')
-        else if (!regras.mesmoEspacamento(depois.atual, novo)) await caixaEditor.pedirAoFundo('espacamentoPor', { bloco: novo.bloco, substituir: true })
-      }
-      log('linhas em branco adicionadas perto de quem assina')
-      caixa.mostrar('ok', 'Linha em branco adicionada. Confira e clique em Salvar no editor. Para desfazer, apague a linha ou feche o editor sem salvar.')
+    // v0.57.1: depois do clique, "✓ Linha em branco adicionada." com "Desfazer" e "Refazer", como os outros avisos.
+    caixaEditor.corrigirComDesfazer(caixa, {
+      feito: '✓ Linha em branco adicionada.',
+      desfeito: 'Linha em branco de volta como estava.',
+      // v0.57.1: espera a vez do espaçamento automático (naFila), como o Desfazer e o Refazer dele.
+      corrigir: () => naFila(async () => {
+        await automatico
+        const agora = await caixaEditor.pedirAoFundo('espacamentoMedir')
+        const linhas = agora && agora.ok ? regras.linhasQueFaltam(agora.documento) : []
+        if (agora && agora.ok && !linhas.length) return { ok: true, nada: true }
+        const posto = agora && agora.ok ? await caixaEditor.pedirAoFundo('espacamentoLinhas', { linhas }) : agora
+        if (!posto || !posto.ok) { log.erro('não consegui adicionar as linhas em branco:', posto && posto.erro); return caixaEditor.falha(posto) }
+        const depois = await caixaEditor.pedirAoFundo('espacamentoMedir')
+        if (depois && depois.ok && depois.jaTem) {
+          const novo = regras.planejarEspacamento(depois.documento)
+          if (!novo.lacunas.length) await caixaEditor.pedirAoFundo('espacamentoDesfazer')
+          else if (!regras.mesmoEspacamento(depois.atual, novo)) await caixaEditor.pedirAoFundo('espacamentoPor', { bloco: novo.bloco, substituir: true })
+        }
+        log('linhas em branco adicionadas perto de quem assina')
+        return { ok: true }
+      })
     })
   }
 
@@ -53,46 +56,67 @@
   // v0.54.6: roda ao abrir e de novo quando o estilo de um parágrafo muda (o espaço depende da classe dos parágrafos;
   // sem isso o bloco salvo ficava velho e ligava o Salvar ao abrir de novo).
   let desfeito = false
-  let rodando = Promise.resolve()
-  async function aplicar (primeira) {
-  const medido = await caixaEditor.pedirAoFundo('espacamentoMedir')
-  if (!medido || !medido.ok || !medido.documento) { log.erro('não consegui medir o documento:', medido && medido.erro); return }
-  if (primeira) oferecerLinhas(regras.linhasQueFaltam(medido.documento))
-  const plano = regras.planejarEspacamento(medido.documento)
-  if (medido.jaTem ? regras.mesmoEspacamento(medido.atual, plano) : !plano.lacunas.length) return
-  if (medido.jaTem && !plano.lacunas.length) return
-  automatico = caixaEditor.pedirAoFundo('espacamentoPor', { bloco: plano.bloco, substituir: medido.jaTem })
-  const posto = await automatico
-  if (!posto || !posto.ok) { log.erro('não consegui pôr o espaçamento automático:', posto && posto.erro); return }
-  if (posto.jaTinha) return
-  log('espaçamento automático posto antes de', plano.lacunas.length, 'seção(ões)')
+  // v0.56.4 (spec desfazer-refazer-correcao-automatica): a conferência depois de mudar um estilo, "Desfazer" e "Refazer"
+  // esperam a vez uns dos outros; antes uma conferência em andamento podia pôr o espaço de volta depois do "Desfazer".
+  const naFila = globalThis.ExtensaoIFTO.ajudas.emFila()
 
-  const frase = medido.jaTem
-    ? 'A extensão atualizou o espaçamento entre as seções do documento. Agora há uma linha de espaço antes de:'
-    : 'As seções do documento estavam grudadas. A extensão colocou uma linha de espaço antes de:'
-  const caixa = caixaEditor.criarCaixa('espacamento', frase, 'Desfazer espaçamento automático entre seções')
-  caixa.resolver() // só informa: não conta no número do ícone (v0.36.2)
-  const lista = caixaEditor.criar('ul')
-  for (const lacuna of plano.lacunas) lista.append(caixaEditor.criar('li', { textContent: `"${curto(lacuna.depois)}"` }))
-  const dica = caixaEditor.criar('p', { textContent: 'Confira e clique em Salvar no editor. Sem Salvar, nada muda no documento.' })
-  caixa.botao.before(lista, dica)
-  caixa.botao.addEventListener('click', async () => {
-    caixa.botao.disabled = true
-    caixa.botao.textContent = 'Desfazendo…'
-    const resultado = await caixaEditor.pedirAoFundo('espacamentoDesfazer')
-    if (!resultado || !resultado.ok) {
-      log.erro('não consegui desfazer o espaçamento:', resultado && resultado.erro)
-      caixa.mostrar('erro', 'Não consegui desfazer. ' + ((resultado && resultado.erro) || '') + ' Use Ctrl+Z ou feche o editor sem salvar.')
-      return
-    }
-    desfeito = true
-    caixa.mostrar('ok', 'Espaçamento automático desfeito. Clique em Salvar no editor para guardar assim.')
-  })
+  // Mede o documento e põe o espaço que falta. Devolve { ok: false, erro }, { ok: true, nada: true } (não havia o que
+  // fazer) ou { ok: true, plano, jaTem } (posto: "jaTem" é o espaço antigo que foi trocado).
+  async function porEspaco (primeira) {
+    const medido = await caixaEditor.pedirAoFundo('espacamentoMedir')
+    if (!medido || !medido.ok || !medido.documento) { log.erro('não consegui medir o documento:', medido && medido.erro); return caixaEditor.falha(medido) }
+    if (primeira) oferecerLinhas(regras.linhasQueFaltam(medido.documento))
+    const plano = regras.planejarEspacamento(medido.documento)
+    if (!plano.lacunas.length || (medido.jaTem && regras.mesmoEspacamento(medido.atual, plano))) return { ok: true, nada: true }
+    automatico = caixaEditor.pedirAoFundo('espacamentoPor', { bloco: plano.bloco, substituir: medido.jaTem })
+    const posto = await automatico
+    if (!posto || !posto.ok) { log.erro('não consegui pôr o espaçamento automático:', posto && posto.erro); return caixaEditor.falha(posto) }
+    if (posto.jaTinha) return { ok: true, nada: true }
+    log('espaçamento automático posto antes de', plano.lacunas.length, 'seção(ões)')
+    return { ok: true, plano, jaTem: medido.jaTem }
   }
-  rodando = aplicar(true)
+
+  // v0.56.4: a frase fica à vista ("✓ Espaço entre seções ajustado."); a explicação e a lista ficam atrás do (?).
+  function mostrarAviso ({ plano, jaTem }) {
+    const frase = jaTem
+      ? 'A extensão atualizou o espaçamento entre as seções do documento. Agora há uma linha de espaço antes de:'
+      : 'As seções do documento estavam grudadas. A extensão colocou uma linha de espaço antes de:'
+    const caixa = caixaEditor.criarCaixa('espacamento', frase, 'Desfazer')
+    const lista = caixaEditor.criar('ul')
+    const listar = lacunas => lista.replaceChildren(...lacunas.map(lacuna => caixaEditor.criar('li', { textContent: `"${curto(lacuna.depois)}"` })))
+    listar(plano.lacunas)
+    const dica = caixaEditor.criar('p', { textContent: caixaEditor.TEXTO_SALVAR })
+    caixa.botao.before(lista, dica)
+    caixaEditor.avisoDeDesfazer(caixa, {
+      feito: '✓ Espaço entre seções ajustado.',
+      desfeito: 'Espaço entre seções desfeito.',
+      desfazer: () => naFila(async () => {
+        desfeito = true
+        const resultado = await caixaEditor.pedirAoFundo('espacamentoDesfazer')
+        if (resultado && resultado.ok) return { ok: true }
+        desfeito = false
+        return caixaEditor.falha(resultado)
+      }),
+      // D5: corrige o texto como está agora (o que a pessoa escreveu depois fica).
+      refazer: () => naFila(async () => {
+        const refeito = await porEspaco(false)
+        if (!refeito.ok) return refeito
+        desfeito = false
+        if (refeito.nada) return { ok: true, nada: true }
+        listar(refeito.plano.lacunas)
+        return { ok: true }
+      })
+    })
+  }
+
+  async function aplicar (primeira) {
+    const feito = await porEspaco(primeira)
+    if (feito.ok && !feito.nada) mostrarAviso(feito)
+  }
+  naFila(() => aplicar(true))
   let espera = null
   document.addEventListener('extensao-ifto:estilos-mudaram', () => {
     clearTimeout(espera)
-    espera = setTimeout(() => { if (!desfeito) rodando = rodando.then(() => aplicar(false)) }, 200)
+    espera = setTimeout(() => naFila(() => (desfeito ? null : aplicar(false))), 200)
   })
 })()

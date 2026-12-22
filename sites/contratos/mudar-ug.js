@@ -12,7 +12,7 @@
   if (!uasgs.notaValida(nota)) { await navegador.storage.local.remove('trocaUasgPendente'); log('nota antiga, apagada'); return }
 
   const noMudarUg = location.pathname.startsWith('/mudar-ug')
-  const cabecalho = uasgs.uasgDoCabecalho((document.querySelector('div.pull-left.info') || {}).textContent || '')
+  const cabecalho = uasgs.uasgDaPagina(document)
   const voltarParaLista = async () => {
     await navegador.storage.local.set({ trocaUasgPendente: { ...nota, etapa: 'concluida' } })
     log('voltando para a lista de contratos; cabeçalho mostra', cabecalho || '(não lido)')

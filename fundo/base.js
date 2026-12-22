@@ -20,6 +20,9 @@ async function gravarTarefaGuardada (chave, tarefa) {
   else await navegador.storage.local.remove(chave)
 }
 
+// v0.57.2: o quadro da aba que mandou o recado, para executeScript (antes, a mesma linha em 12 funções).
+const abaQuePediu = remetente => ({ tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] })
+
 async function entregar (idDaAba, recado) {
   try {
     const resposta = await navegador.tabs.sendMessage(idDaAba, recado, { frameId: 0 })
@@ -28,6 +31,18 @@ async function entregar (idDaAba, recado) {
     logFundo.erro('não consegui entregar o recado', recado.tipo, 'à aba', idDaAba, '-', erro && erro.message)
     return false
   }
+}
+
+// v0.57.2: entrega o recado à primeira aba do SEI que aceitar (a que tem a extensão e entende o recado) e devolve
+// essa aba; null se nenhuma aceitou. Opções: url (padrão: todo o SEI), recentesPrimeiro, sem (aba a pular).
+async function entregarAUmaAbaDoSei (recado, { url = SEI, recentesPrimeiro = false, sem = null } = {}) {
+  const abas = await navegador.tabs.query({ url })
+  if (recentesPrimeiro) abas.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
+  for (const aba of abas) {
+    if (sem && aba.id === sem.id) continue
+    if (await entregar(aba.id, recado)) return aba
+  }
+  return null
 }
 
 // Mostra a aba do SEI dentro da janela dela (a aba pode já ter sido fechada).
@@ -41,6 +56,51 @@ async function trazerAbaParaFrente (idDaAba) {
   }
 }
 // A pessoa fechou a aba da busca: termina com o que já veio (antes a janela do SEI esperava para sempre).
+
+// v0.57.2: listas de arquivos que vão para as páginas (antes, a mesma lista escrita em 4 a 6 lugares).
+// Aviso de andamento sozinho num site (a ordem importa).
+const ARQUIVOS_DO_AVISO = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js']
+// Aviso das páginas do Compras (login, área de trabalho, "não abriu").
+const ARQUIVOS_AVISO_COMPRAS = [...ARQUIVOS_DO_AVISO, 'sites/compras/aviso.js']
+// As regras do SICAF (ordem importa: cada arquivo usa os de antes).
+const ARQUIVOS_REGRAS_SICAF = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js']
+// A consulta do SICAF (relatório e níveis).
+const ARQUIVOS_CONSULTA_SICAF = [...ARQUIVOS_REGRAS_SICAF, 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js', 'sites/sicaf/relatorio.js', 'sites/sicaf/consulta.js']
+// Aviso das páginas do Contratos (entrar, "não abriu").
+const ARQUIVOS_AVISO_IC = [...ARQUIVOS_DO_AVISO, 'sites/contratos/aviso-ic.js']
+
+// v0.57.2: prepara a aba a cada página que termina de abrir (e, com `origens`, logo depois que a pessoa dá a
+// permissão, nas abas já abertas). `ehPagina(url)` diz se a página interessa; `preparar(idDaAba)` faz o trabalho
+// e cuida dos próprios erros. Com `comMudancaDeUrl`, a troca de endereço sem recarregar também vale.
+function aoAbrirPagina (nome, ehPagina, preparar, { origens = null, comMudancaDeUrl = false } = {}) {
+  navegador.tabs.onUpdated.addListener((idDaAba, mudanca, aba) => {
+    if ((mudanca.status === 'complete' || (comMudancaDeUrl && mudanca.url)) && aba.url && ehPagina(aba.url)) preparar(idDaAba)
+  })
+  if (!origens || !navegador.permissions || !navegador.permissions.onAdded) return
+  navegador.permissions.onAdded.addListener(async () => {
+    try {
+      for (const aba of await navegador.tabs.query({ url: origens })) if (aba.url && ehPagina(aba.url)) preparar(aba.id)
+    } catch (erro) {
+      logFundo.erro(nome + ': não consegui preparar as abas abertas:', erro.message)
+    }
+  })
+}
+
+// v0.57.2: leva uma aba a outro endereço (a pessoa pode tê-la fechado: nada a fazer).
+async function levarAba (idDaAba, url) {
+  try { await navegador.tabs.update(idDaAba, { url }) } catch (erro) { /* aba fechada */ }
+}
+
+// v0.57.2: fechar uma aba (a pessoa pode já tê-la fechado: nada a fazer; sem número: nada a fechar) e abrir uma
+// aba nova logo à direita de outra (o SEI), na mesma janela. Antes, escritos à mão em 9 e 4 lugares.
+const fecharAba = idDaAba => idDaAba == null ? Promise.resolve() : navegador.tabs.remove(idDaAba).catch(() => {})
+const aoLadoDe = aba => ({ windowId: aba.windowId, index: aba.index + 1, active: true })
+
+// v0.57.2: tarefas guardadas que não valem depois que o navegador fecha: cada parte registra a chave; um só
+// listener apaga todas (antes, um listener por parte).
+const CHAVES_APAGAR_AO_INICIAR = []
+const apagarAoIniciar = chave => { CHAVES_APAGAR_AO_INICIAR.push(chave) }
+navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVES_APAGAR_AO_INICIAR))
 
 // Avisos e scripts nas páginas do Compras/SICAF (só com a permissão opcional dada).
 async function injetar (idDaAba, arquivos, dados) {
@@ -64,5 +124,5 @@ async function clicarSerproId (idDaAba, tarefa, gravar) {
   if (!entrarComSerproId) return
   const clicar = !tarefa.cliqueiSerpro
   if (clicar) { tarefa.cliqueiSerpro = true; await gravar() }
-  await injetar(idDaAba, ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'sites/compras/aviso.js'], { modo: 'loginGovBr', clicar })
+  await injetar(idDaAba, ARQUIVOS_AVISO_COMPRAS, { modo: 'loginGovBr', clicar })
 }

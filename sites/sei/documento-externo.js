@@ -3,6 +3,7 @@
 // v0.22.2: documento interno novo (Incluir Documento › Edital, Despacho…): marca o nível Público, se nenhum
 // nível estiver marcado (o Edital Gabinete vinha sem nível marcado).
 // v0.33.0: processo novo (Iniciar Processo, Iniciar Processo Relacionado): também marca o nível Público.
+// v0.56.3: janela de enviar documento por e-mail (documento_enviar_email): também marca o nível Público.
 // v0.27.0 (spec base-e-sei, etapa 2): nível, hipótese legal, formato e tipo de conferência escolhidos nas
 // configurações; ao escolher o arquivo: tipo e "Nome na Árvore" pelo nome do arquivo (D14, D7), "#" do
 // nome trocado por "_" (D9) e aviso de tamanho com as dicas para diminuir (D10 a D13).
@@ -10,20 +11,23 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('documento externo') // v0.49.0 (spec mensagens-console, etapa 3)
   // v0.28.0 (spec aviso-versao-sei): a pessoa desativou a extensão nesta versão do SEI.
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
-  const { documentoExterno: regras, configuracoes } = globalThis.ExtensaoIFTO
+  const { documentoExterno: regras, configuracoes, ajudas } = globalThis.ExtensaoIFTO
   // v0.33.0: o processo novo recebe o mesmo cuidado do documento interno novo (só o nível Público).
-  const interno = regras.ehDocumentoInternoNovo(location.href) || regras.ehProcessoNovo(location.href)
+  const interno = regras.ehDocumentoInternoNovo(location.href) || regras.ehProcessoNovo(location.href) || regras.ehEnvioDeEmail(location.href)
   if (!interno && !regras.ehDocumentoExternoNovo(location.href)) return
   const opcoes = await configuracoes.lerConfiguracoes()
 
   if (interno) {
-    if (!opcoes.preencherDocumentoExterno || regras.ehDuplicado(window)) return
+    // v0.56.3: a janela de e-mail tem a opção própria ("E-mail do SEI" nas configurações).
+    const ligado = regras.ehEnvioDeEmail(location.href) ? opcoes.emailNivelPublico : opcoes.preencherDocumentoExterno
+    if (!ligado || regras.ehDuplicado(window)) return
     const publico = document.getElementById('optPublico')
     const niveis = ['optPublico', 'optRestrito', 'optSigiloso'].map(id => document.getElementById(id)).filter(Boolean)
     if (!publico || publico.disabled || niveis.some(opcao => opcao.checked)) return
     publico.click()
     log('nível Público marcado.')
-    avisar('Nível de acesso Público marcado pela extensão: confira antes de salvar.')
+    // Na janela de e-mail o aviso fica logo acima do Nível de Acesso.
+    mostrarAviso('Nível de acesso Público marcado pela extensão: confira antes de salvar.', 'feito', 'documento-externo', regras.ehEnvioDeEmail(location.href) ? document.getElementById('divNivelAcesso') : null)
     return
   }
 
@@ -67,16 +71,16 @@
       } else publico.click()
     }
     log('preenchido - data', falta.data, ', formato', falta.formato, ', nível', falta.nivel)
-    avisar('Preenchido pela extensão: confira a data, o formato e o nível de acesso.')
+    mostrarAviso('Preenchido pela extensão: confira a data, o formato e o nível de acesso.')
   }
 
   // Opção de uma lista do SEI pelo nome (igual, ou só contendo o texto); devolve se escolheu.
   function escolherNaLista (id, texto, exato) {
     const lista = document.getElementById(id)
     if (!lista || !texto) return false
-    const alvo = regras.semAcento(texto)
+    const alvo = regras.textoParaComparar(texto)
     const opcao = [...lista.options].find(item => {
-      const nome = regras.semAcento(item.textContent)
+      const nome = regras.textoParaComparar(item.textContent)
       return item.value !== 'null' && (exato ? nome === alvo : nome.includes(alvo))
     })
     if (!opcao) return false
@@ -88,14 +92,11 @@
   // A lista "Hipótese Legal" chega do SEI depois de marcar Restrito: espera até 10 segundos.
   function escolherHipoteseLegal () {
     if (!opcoes.externoHipoteseLegal) return
-    const inicio = Date.now()
-    const vez = setInterval(() => {
-      if (escolherNaLista('selHipoteseLegal', opcoes.externoHipoteseLegal, false)) return clearInterval(vez)
-      if (Date.now() - inicio < 10000) return
-      clearInterval(vez)
+    ajudas.esperarAte(() => escolherNaLista('selHipoteseLegal', opcoes.externoHipoteseLegal, false), { limite: 10000, passo: 400 }).then(achou => {
+      if (achou) return
       log.erro('a hipótese legal escolhida nas configurações não está na lista do SEI.')
-      avisar(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
-    }, 400)
+      mostrarAviso(`Não encontrei a hipótese legal "${opcoes.externoHipoteseLegal}" na lista do SEI: escolha-a antes de salvar.`, 'dica')
+    })
   }
 
   // Escolha do arquivo ("Anexar Arquivo..."): roda antes do envio do próprio SEI (onchange do campo).
@@ -107,7 +108,7 @@
 
     // Acima do limite o SEI recusa: a extensão não deixa enviar e mostra as dicas.
     const avisos = regras.avisosDoArquivo({ nome: arquivo.name, tamanho: arquivo.size })
-    for (const aviso of avisos) avisar(aviso.partes, aviso.nivel, 'documento-externo-arquivo')
+    for (const aviso of avisos) mostrarAviso(aviso.partes, aviso.nivel, 'documento-externo-arquivo')
     log('tamanho', arquivo.size, 'bytes;', avisos.length, 'aviso(s)')
     if (avisos.some(aviso => aviso.nivel === 'erro')) {
       evento.stopImmediatePropagation()
@@ -123,9 +124,9 @@
           lista.items.add(new File([arquivo], novoNome, { type: arquivo.type, lastModified: arquivo.lastModified }))
           campo.files = lista.files
           arquivo = campo.files[0]
-          avisar(`O SEI não aceita "#" no nome do arquivo: a extensão trocou por "_" (${novoNome}).`, 'feito', 'documento-externo-arquivo')
+          mostrarAviso(`O SEI não aceita "#" no nome do arquivo: a extensão trocou por "_" (${novoNome}).`, 'feito', 'documento-externo-arquivo')
         } catch (erro) {
-          avisar('O SEI não aceita "#" no nome do arquivo. Renomeie o arquivo no computador, sem "#", e escolha de novo.', 'erro', 'documento-externo-arquivo')
+          mostrarAviso('O SEI não aceita "#" no nome do arquivo. Renomeie o arquivo no computador, sem "#", e escolha de novo.', 'erro', 'documento-externo-arquivo')
           evento.stopImmediatePropagation()
           campo.value = ''
           return
@@ -159,13 +160,13 @@
       feito.push(`Nome na Árvore "${achado.nomeArvore}"`)
     }
     if ((!lista.value || lista.value === 'null') && achado.sugestoes) {
-      avisar(`Escolha o tipo do documento. Os que combinam com o nome do arquivo: ${achado.sugestoes.join('; ')}.`, 'dica', 'documento-externo-arquivo')
+      mostrarAviso(`Escolha o tipo do documento. Os que combinam com o nome do arquivo: ${achado.sugestoes.join('; ')}.`, 'dica', 'documento-externo-arquivo')
     }
     log('tipo e nome pelo nome do arquivo -', feito.length ? 'escolhidos ' + feito.length : 'nada escolhido')
-    if (feito.length) avisar(`Pelo nome do arquivo, a extensão escolheu ${feito.join(' e ')}: confira antes de salvar.`, 'feito', 'documento-externo-arquivo')
+    if (feito.length) mostrarAviso(`Pelo nome do arquivo, a extensão escolheu ${feito.join(' e ')}: confira antes de salvar.`, 'feito', 'documento-externo-arquivo')
   }
 
-  function avisar (texto, nivel = 'feito', marca = 'documento-externo') {
-    regras.avisarNoFormulario(document, texto, nivel, marca)
+  function mostrarAviso (texto, nivel = 'feito', marca = 'documento-externo', antesDe = null) {
+    regras.avisarNoFormulario(document, texto, nivel, marca, antesDe)
   }
 })()

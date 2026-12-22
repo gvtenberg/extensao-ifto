@@ -3,17 +3,15 @@
 // resultado, pega o PDF do botão "Relatório" (capturado por sites/cgu/captura-pdf.js) e devolve também o nome consultado e
 // os links de sanção (CEIS, CNEP). O script nunca tenta resolver o captcha.
 (async function () {
-  if (globalThis.extensaoIftoCguRodando) return
-  globalThis.extensaoIftoCguRodando = true
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { habilitacao, sei: { esperar } } = ExtensaoIFTO
-  const log = ExtensaoIFTO.registro.criar('habilitação, CGU')
-  const pedido = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'habilitacaoQualPagina' })
-  if (!pedido || pedido.fim || !pedido.documento) return
+  const { habilitacao, ajudas: { esperar } } = ExtensaoIFTO
+  const inicio = await ExtensaoIFTO.habilitacaoPagina.comecarPagina('habilitação, CGU', 'extensaoIftoCguRodando', true)
+  if (!inicio) return
+  const { log, pedido } = inicio
   const documento = pedido.documento
-  const ehCpf = documento.replace(/\D/g, '').length === 11
+  const ehCpf = ExtensaoIFTO.ajudas.soDigitos(documento).length === 11
   const mostrado = ehCpf ? habilitacao.formatarCpf(documento) : ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(documento)
-  const aviso = ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-cgu', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' })
+  const aviso = ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-cgu', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' })
   const dizer = texto => { aviso.textContent = texto }
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
 
@@ -36,7 +34,7 @@
       const nome = nomeConsultado()
       // v0.55.1: o resultado tem de ser do documento pedido.
       const lido = documentoConsultado()
-      if (lido && lido !== documento.replace(/\D/g, '')) return entregarPagina({ erro: 'A CGU mostrou outro documento. Tente de novo.' })
+      if (lido && lido !== ExtensaoIFTO.ajudas.soDigitos(documento)) return entregarPagina({ erro: 'A CGU mostrou outro documento. Tente de novo.' })
       const links = [...document.querySelectorAll('.grupo-linha a[href]')].map(link => link.href)
       log('resultado na página; links de sanção:', links.length)
       botaoRelatorio.click()
@@ -61,7 +59,7 @@
   function documentoConsultado () {
     const texto = (document.querySelector('.certidao-requerente') || {}).textContent || ''
     const achado = /CPF\/CNPJ\s*:?\s*([\d./-]+)/i.exec(texto.replace(/\s+/g, ' '))
-    const numeros = achado ? achado[1].replace(/\D/g, '') : ''
+    const numeros = achado ? ExtensaoIFTO.ajudas.soDigitos(achado[1]) : ''
     return numeros.length === 11 || numeros.length === 14 ? numeros : ''
   }
   // "Ente Privado (Ex.: uso em licitações)", o documento no campo, "+" e Consultar.

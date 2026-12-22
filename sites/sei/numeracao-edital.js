@@ -22,33 +22,29 @@
   function mostrar (quebrados) {
     if (corrigindo) return
     if (!quebrados) { if (caixa) { caixa.remover(); caixa = null } return }
-    if (caixa && caixa.item.isConnected) { caixa.corpo.querySelector('p').textContent = texto(quebrados); return }
+    if (caixa && caixa.trocarExplicacao(texto(quebrados))) return
     log('itens do edital com o número longo:', quebrados)
     const esta = caixaEditor.criarCaixa('numeracao-edital', texto(quebrados), 'Corrigir espaço dos números longos')
     caixa = esta
-    esta.botao.addEventListener('click', async () => {
-      corrigindo = true
-      esta.botao.disabled = true
-      esta.botao.textContent = 'Corrigindo…'
-      const resultado = await caixaEditor.pedirAoFundo('numeracaoCorrigir')
-      caixa = null
-      corrigindo = false
-      if (!resultado || !resultado.ok) {
-        log('numeração do edital não corrigida:', (resultado && resultado.erro) || 'sem resposta')
-        esta.mostrar('erro', 'Não consegui corrigir. ' + ((resultado && resultado.erro) || '') + ' Nada foi salvo.')
-        return
+    // v0.56.4: depois do clique, "✓ Números longos corrigidos." com "Desfazer" e "Refazer".
+    caixaEditor.corrigirComDesfazer(esta, {
+      feito: '✓ Números longos corrigidos.',
+      desfeito: 'Números longos de volta como estavam.',
+      corrigir: async () => {
+        corrigindo = true
+        const resultado = await caixaEditor.pedirAoFundo('numeracaoCorrigir')
+        caixa = null
+        corrigindo = false
+        if (!resultado || !resultado.ok) {
+          log('numeração do edital não corrigida:', (resultado && resultado.erro) || 'sem resposta')
+          return caixaEditor.falha(resultado)
+        }
+        log('numeração do edital corrigida; itens ainda quebrados:', resultado.quebrados)
+        return { ok: true }
       }
-      log('numeração do edital corrigida; itens ainda quebrados:', resultado.quebrados)
-      esta.mostrar('ok', 'Números longos corrigidos; os outros ficaram iguais. Confira e clique em Salvar no editor. Para desfazer, use Ctrl+Z ou feche o editor sem salvar.')
     })
   }
 
   // Avisos da parte que roda dentro do editor (procura de novo quando o texto muda).
-  window.addEventListener('message', evento => {
-    if (evento.source !== window || !evento.data || !evento.data.extensaoIftoNumeracao) return
-    mostrar(Number(evento.data.quebrados) || 0)
-  })
-  const preparar = () => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'numeracaoPreparar' }) // v0.44.0: comum/recado-fundo.js
-  preparar()
-  caixaEditor.quandoRemontar(preparar)
+  caixaEditor.ouvirEditor('extensaoIftoNumeracao', dados => mostrar(Number(dados.quebrados) || 0), () => caixaEditor.pedirAoFundo('numeracaoPreparar'))
 })()

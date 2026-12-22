@@ -1,5 +1,5 @@
 // Roda os testes no navegador com quantos ao mesmo tempo o computador aguenta:
-// metade dos processadores, limitado pela RAM livre (~1 GB por Chromium), entre 2 e 8.
+// 8 (até uns 10 GB de RAM no total); menos com pouca RAM livre (~1 GB por Chromium) ou poucos processadores (dois terços deles); no mínimo 2.
 // Para voltar ao jeito antigo (4 fixos): TESTES_PARALELOS=4 npm run testar-navegador
 const os = require('os');
 const fs = require('fs');
@@ -13,7 +13,7 @@ function ramLivreGB() {
   return os.freemem() / 1024 ** 3;
 }
 
-const porCpu = Math.floor(os.cpus().length / 2);
+const porCpu = Math.floor(os.cpus().length * 2 / 3);
 const porRam = Math.floor(ramLivreGB());
 const calculado = Math.max(2, Math.min(8, porCpu, porRam));
 const paralelos = Number(process.env.TESTES_PARALELOS) || calculado;

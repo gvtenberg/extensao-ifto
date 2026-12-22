@@ -30,10 +30,10 @@ test('podeDuplicar: só documento do editor, com número e com Incluir Documento
 
 test('listas do SEI: ida e volta, sem repetidos', () => {
   const texto = '10±Campus Palmas¥20±Fundação - FAPTO'
-  assert.deepEqual(d.lerLista(texto), [{ id: '10', nome: 'Campus Palmas' }, { id: '20', nome: 'Fundação - FAPTO' }])
-  assert.equal(d.listaDoCampo(d.lerLista(texto)), texto)
-  assert.deepEqual(d.lerLista(''), [])
-  assert.equal(d.semRepetidos(d.lerLista(texto + '¥10±Campus Palmas')).length, 2)
+  assert.deepEqual(d.lerListaDoCampo(texto), [{ id: '10', nome: 'Campus Palmas' }, { id: '20', nome: 'Fundação - FAPTO' }])
+  assert.equal(d.listaDoCampo(d.lerListaDoCampo(texto)), texto)
+  assert.deepEqual(d.lerListaDoCampo(''), [])
+  assert.equal(d.semRepetidos(d.lerListaDoCampo(texto + '¥10±Campus Palmas')).length, 2)
 })
 
 test('nivelACopiar: público e restrito; sigiloso e não lido ficam sem marcar', () => {
@@ -69,4 +69,17 @@ test('v0.38.0: duplicar documento externo, sem o arquivo', () => {
   assert.deepEqual(d.camposDoExterno([['selSerie', '63'], ['hdnStaNivelAcessoLocal', '']], '03/12/2026', { rdoFormato: 'N', rdoNivelAcesso: '0', selTipoConferencia: '4' }), { hdnIdSerie: '63', txtDataElaboracao: '03/12/2026', rdoFormato: 'N', rdoNivelAcesso: '0', hdnStaNivelAcessoLocal: '0' })
   assert.equal(d.camposDoExterno([['selSerie', '63'], ['rdoNivelAcesso', '1'], ['hdnStaNivelAcessoLocal', '1']], '', { rdoNivelAcesso: '0' }).rdoNivelAcesso, '1')
   assert.equal(d.camposDoExterno([['selSerie', '12'], ['rdoFormato', 'D']], '', { rdoFormato: 'N' }).rdoFormato, 'D')
+})
+
+// v0.56.3: a lista "já usados na unidade" não tem o tipo; a lista com todos os tipos tem.
+const fs = require('node:fs')
+const pastaPaginas = 'ferramentas-de-teste/paginas-sei/'
+const usados = pastaPaginas + 'Gerar-documento-externo-documentos-ja-usados-antes-na-unidade_files/controlador_data/controlador_7CEg.html'
+const todos = pastaPaginas + 'Gerar-documento-externo-documentos-todos-os-documentos_files/controlador_data/controlador_JEZ2.html'
+test('Contratos: Relatório sobre a execução do contrato só vem na lista com todos os tipos', { skip: !(fs.existsSync(usados) && fs.existsSync(todos)) && 'sem ferramentas-de-teste/' }, () => {
+  const { lerTipos } = require('../comum/compras-ifto.js')
+  const rotulo = 'Contratos: Relatório sobre a execução do contrato 2922183'
+  assert.equal(d.acharTipo(lerTipos(fs.readFileSync(usados, 'latin1')), '', rotulo), null)
+  assert.equal(d.acharTipo(lerTipos(fs.readFileSync(todos, 'latin1')), '', rotulo).id, '686')
+  assert.equal(d.acharTipo(lerTipos(fs.readFileSync(todos, 'latin1')), '686', rotulo).id, '686')
 })

@@ -81,7 +81,8 @@ const SEM_USO_AQUI = new Set([
   'manifest.json|sites/sei/pdf-texto.js|recadoFundo', // v0.44.0: só a página do Firefox pede ao fundo; no fundo o PDF é lido ali mesmo
   'fundo/busca-nota.js|comum/portal-nfe.js|icContratos', // v0.54.0: só diferencas() usa (comparação com a nota do SEI, feita na página do SEI)
   'fundo/busca-nota.js|comum/portal-nfe.js|icNota', // idem
-  'manifest.json|sites/sei/chave-imagem.js|recadoFundo' // v0.54.0: idem (lerChave pede ao fundo só na página do Firefox)
+  'manifest.json|sites/sei/chave-imagem.js|recadoFundo', // v0.54.0: idem (lerChave pede ao fundo só na página do Firefox)
+  'manifest.json|sites/sei/sei-pedidos.js|pdfTexto' // v0.57.2: leituraDoDocumento só roda quando a pessoa clica, depois de carregar a lista toda
 ])
 // Nomes que cada arquivo cria (comum/ ou não, ex.: sites/sei/pdf-texto.js também cria pdfTexto).
 const criados = rel => new Set([

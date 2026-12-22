@@ -13,7 +13,7 @@
   const VALOR = '(?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2}'
 
   // "1.234,56" → 123456 (centavos).
-  const emCentavos = valor => Number(String(valor || '').replace(/\./g, '').replace(',', ''))
+  const emCentavos = ajudas.centavos // v0.57.2: comum/ajudas.js
 
   // Lê o texto de um PDF de nota de empenho. Sem ser uma nota de empenho (ou sem o número): null.
   function lerNotaEmpenho (texto) {
@@ -29,7 +29,7 @@
     let cnpj = ''
     let empresa = ''
     for (const achado of t.matchAll(/(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}) ([A-ZÀ-Ú0-9][^\n]*)/g)) {
-      const digitos = achado[1].replace(/\D/g, '')
+      const digitos = ajudas.soDigitos(achado[1])
       if (cnpjValido(digitos) && !ehDoIfto(digitos)) { cnpj = digitos; empresa = achado[2].trim(); break }
     }
     const natureza = (/\b\d \d{5,6} \d{10} (\d{6})\b/.exec(t) || /\b(\d{6}) - [A-ZÀ-Ú]/.exec(t) || [])[1] || ''

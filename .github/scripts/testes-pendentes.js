@@ -32,10 +32,12 @@ function lerTestes (texto) {
 const ROTULOS = { 'F:': '**O que fazer:**', 'E:': '**O que deve acontecer:**', '?:': '**Pergunta:**' }
 
 // Corpo do cartão: o texto do teste, com os rótulos por extenso, e as caixinhas.
+const passosDoCartao = item => item.texto.split('\n')
+  .map(l => ROTULOS[l.slice(0, 2)] ? ROTULOS[l.slice(0, 2)] + ' ' + l.slice(2).trim() + '\n' : l)
+  .join('\n').trim()
+
 function corpoDoCartao (item) {
-  const texto = item.texto.split('\n')
-    .map(l => ROTULOS[l.slice(0, 2)] ? ROTULOS[l.slice(0, 2)] + ' ' + l.slice(2).trim() + '\n' : l)
-    .join('\n').trim()
+  const texto = passosDoCartao(item)
   const pergunta = item.numero.startsWith('P')
   return [
     `**Seção:** ${item.secao}`,
@@ -106,7 +108,37 @@ function planoDosCartoes (itens, cartoes) {
   const criar = itens.filter(i => !comCartao.has(chave(i.numero, i.titulo)))
     .map(item => ({ item, numeroRepetido: numerosComCartao.has(item.numero) || itens.filter(i => i.numero === item.numero).length > 1 }))
   const fechar = cartoes.filter(c => c.state === 'open' && numeroDoCartao(c) && !noArquivo.has(chave(numeroDoCartao(c), tituloDoCartao(c))))
-  return { criar, fechar }
+  // 21/12/2026: cartão aberto do mesmo teste (número + título) com outro texto de F:/E: = atualizar o corpo.
+  const atualizar = []
+  for (const cartao of cartoes.filter(c => c.state === 'open' && numeroDoCartao(c))) {
+    const item = itens.find(i => chave(i.numero, i.titulo) === chave(numeroDoCartao(cartao), tituloDoCartao(cartao)))
+    const mudou = item && corpoAtualizado(cartao.body, item)
+    if (mudou) atualizar.push({ cartao, item, ...mudou })
+  }
+  return { criar, fechar, atualizar }
 }
 
-module.exports = { SECAO_PASSARAM, apagarTestes, lerTestes, corpoDoCartao, resultadoDoCartao, numeroDoCartao, planoDosCartoes }
+// Troca só a parte de cima do cartão (seção e passos, até o "---") de um cartão aberto ainda não respondido; o aviso
+// de número repetido fica. Devolve { corpo, comentar } (comentar = os passos F:/E: mudaram), ou null se nada mudou.
+// v0.57.1 (code review): o GitHub pode guardar o corpo com CRLF e sem os espaços do fim das linhas; isso não é
+// mudança. Cartão sem a linha "Seção" (mexido à mão) fica como está.
+const SEPARADOR = '\n---\n'
+const semDiferencaDeEspaco = texto => texto.replace(/\r\n/g, '\n').replace(/[ \t]+\n/g, '\n').trim()
+function corpoAtualizado (corpoAtual, item) {
+  const atual = (corpoAtual || '').replace(/\r\n/g, '\n')
+  // Cartão já respondido (Passou ou Falhou marcado) fica como está (pedido do usuário, 21/12/2026).
+  if (resultadoDoCartao(atual) !== 'não marcado') return null
+  const fimAtual = atual.indexOf(SEPARADOR)
+  const inicio = atual.indexOf('**Seção:**')
+  if (fimAtual < 0 || inicio < 0 || inicio > fimAtual) return null
+  const novo = corpoDoCartao(item)
+  const topoNovo = novo.slice(0, novo.indexOf(SEPARADOR))
+  const topoAtual = semDiferencaDeEspaco(atual.slice(inicio, fimAtual))
+  if (topoAtual === semDiferencaDeEspaco(topoNovo)) return null
+  return {
+    corpo: atual.slice(0, inicio) + topoNovo + atual.slice(fimAtual),
+    comentar: !topoAtual.endsWith(semDiferencaDeEspaco(passosDoCartao(item)))
+  }
+}
+
+module.exports = { SECAO_PASSARAM, apagarTestes, lerTestes, corpoDoCartao, corpoAtualizado, resultadoDoCartao, numeroDoCartao, planoDosCartoes }

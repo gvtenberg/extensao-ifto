@@ -15,6 +15,7 @@
   // v0.43.2 (usuário, 04/12/2026, processo 23236.021489/2026-32): processo do tipo "Gestão de Contrato: Processo de
   // Pagamento" = as notas (também as de material) são de um contrato: o Contratos.gov.br procura pelo CNPJ, não pelo empenho.
   const processoDeContrato = tipoProcesso => /^GESTAO DE CONTRATO\s*:\s*PROCESSO DE PAGAMENTO\b/.test(normalizar(tipoProcesso))
+  const ehFolha = doc => tipoNaArvore(doc.rotulo) === 'folha'
   function tipoNaArvore (rotulo) {
     const r = normalizar(rotulo)
     if (/^(NOTA FISCAL|NF-?E?\b|NFS-?E\b|DANFE\b|FATURA\b|BOLETO\b)/.test(r)) return 'nota'
@@ -34,7 +35,7 @@
   }
   // "Nota fiscal nº 063 CHC SOLUÇOES… (3375105)" → { numero: '63', fornecedor: 'CHC SOLUÇOES…' }
   function lerRotuloDaNota (rotulo) {
-    const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '').trim()
+    const semSei = ajudas.semNumeroSei(rotulo).trim()
     // v0.55.5 (usuário, 15/12/2026): "Boleto nº 109/69057787-1 - Dez/2026": o número é o do boleto inteiro e o nome não traz empresa.
     const doBoleto = /^\s*boleto/i.test(semSei) ? nossoNumeroDoBoleto(semSei) : ''
     if (doBoleto) return { numero: doBoleto, fornecedor: '' }
@@ -48,7 +49,7 @@
   // Número do Instrumento de Cobrança da nota, pelo nome na árvore do SEI. NFS-e de Palmas: "Nota fiscal nº
   // 2026-1238 Outubro/2026" e "Anexo … NF nº 2026 1238" = ano + número; no site vai só o 1238.
   function numeroDoIc (rotulo) {
-    const semSei = String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+    const semSei = ajudas.semNumeroSei(rotulo)
     const depois = /(?:\bn[º°o]?\.?|n[uú]mero)\s*[:.]?\s*(\d[\d.\-\/ ]*)/i.exec(semSei) || /(\d[\d.\-\/ ]*)/.exec(semSei)
     if (!depois) return ''
     // v0.55.5: "Boleto nº 109/69057787-1 - Dez/2026" = o número do boleto inteiro; sem ele ("Boleto CIEE dez. 2026"),
@@ -66,9 +67,13 @@
   // Pendentes (decisão D10): tudo o que vem depois da última Folha de Encaminhamento (ou tudo, sem folha).
   function trechoPendente (documentos) {
     const lista = documentos || []
+    return lista.slice(ultimaFolha(lista) + 1)
+  }
+  // v0.57.2: posição da última Folha de Encaminhamento da lista; -1 sem folha (antes, o mesmo laço em 3 arquivos).
+  function ultimaFolha (documentos) {
     let ultima = -1
-    lista.forEach((doc, posicao) => { if (tipoNaArvore(doc.rotulo) === 'folha') ultima = posicao })
-    return lista.slice(ultima + 1)
+    ;(documentos || []).forEach((doc, posicao) => { if (ehFolha(doc)) ultima = posicao })
+    return ultima
   }
   // v0.41.0 (correção, usuário 02/12/2026: processo 23236.001586/2022-85 com a Consulta depois da nota e do ateste
   // não achava): Consultas do Simples com PDF para conferir a nota, na ordem de tentar. Primeiro as de depois da
@@ -170,7 +175,6 @@
     const lista = documentos || []
     const posicao = docDaNota ? lista.findIndex(doc => doc.id === docDaNota.id) : -1
     if (posicao < 0) return null
-    const ehFolha = doc => tipoNaArvore(doc.rotulo) === 'folha'
     let inicio = posicao
     while (inicio > 0 && !ehFolha(lista[inicio - 1])) inicio--
     let fim = posicao + 1
@@ -193,7 +197,7 @@
   // o nome é só o reserva (ver doFornecedor). Devolve { tipo, doc, vizinho, nome, antesDaFolha, outraUnidade }.
   const SEM_NOME = /^(Sicaf|Consulta|Anexo)\s*\(?\d+\)?$/i
 
-  const api = { raizDoCnpj, tipoNaArvore, processoDeContrato, numeroSei, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
+  const api = { raizDoCnpj, tipoNaArvore, ehFolha, processoDeContrato, numeroSei, ultimaFolha, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafArvore: api })
 })(globalThis)

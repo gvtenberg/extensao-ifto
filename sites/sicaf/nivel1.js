@@ -5,14 +5,14 @@
   if (globalThis.extensaoIftoNivel1Rodando) return
   globalThis.extensaoIftoNivel1Rodando = true
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sicaf: regras, habilitacao, sicafRelatorio, sei: { esperar } } = ExtensaoIFTO
+  const { sicaf: regras, habilitacao, sicafRelatorio, ajudas: { esperar } } = ExtensaoIFTO
   const log = ExtensaoIFTO.registro.criar('habilitação, SICAF Nível I')
   const { pedirOuErro: enviar } = ExtensaoIFTO.recadoFundo
 
   const pedido = await enviar({ tipo: 'nivel1QualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
   const { cnpj } = pedido
-  ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-sicaf', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo o responsável legal no SICAF (Nível I). Não feche esta aba.'
+  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-sicaf', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo o responsável legal no SICAF (Nível I). Não feche esta aba.'
 
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })
@@ -33,8 +33,7 @@
     log('CPFs do responsável legal na página:', cpfs.length, cpfs.map(habilitacao.cpfParaConsole).join(', '))
     let arquivo = ''
     try {
-      await esperar(1000)
-      arquivo = regras.paraBase64(await sicafRelatorio.pegarPdf(botaoRelatorio()))
+      arquivo = regras.paraBase64(await sicafRelatorio.pegarPdfComNovasTentativas(botaoRelatorio))
     } catch (erro) {
       log.erro('não consegui o PDF do Nível I:', erro.message)
     }
@@ -55,16 +54,12 @@
     const campo = document.querySelector('input[id$=":cnpjPesquisa"]')
     const botao = document.querySelector('button[id$=":btnPesquisar"]')
     if (!campo || !botao) throw new Error('Não encontrei o campo CNPJ na página do SICAF.')
-    campo.focus()
-    await esperar(400)
-    for (const valor of [regras.formatarCnpj(cnpj), cnpj]) {
-      campo.value = valor
-      for (const tipo of ['input', 'keyup', 'change']) campo.dispatchEvent(new Event(tipo, { bubbles: true }))
-      await esperar(400)
-      if (regras.soDigitos(campo.value) === cnpj) break
-    }
-    if (regras.soDigitos(campo.value) !== cnpj) throw new Error('O campo CNPJ da página do SICAF não aceitou o número.')
-    await enviar({ tipo: 'nivel1Pesquisei' })
-    botao.click()
+    await sicafRelatorio.pesquisarCnpj({
+      campo,
+      botao,
+      cnpj,
+      mensagemSeRecusar: 'O campo CNPJ da página do SICAF não aceitou o número.',
+      aoPesquisar: () => enviar({ tipo: 'nivel1Pesquisei' })
+    })
   }
 })()

@@ -23,7 +23,7 @@
   }
   // { cnpj, razaoSocial, certidoes: [{ tipo, situacao, observacao, linkConsultaManual }] } → razão social e avisos.
   // Decidido em 01/12/2026: cadastro fora do ar não impede o PDF; vira aviso amarelo com o link para consultar à mão.
-  function lerResultado (json) {
+  function lerCertidaoTcu (json) {
     if (!json || typeof json !== 'object' || !Array.isArray(json.certidoes)) return { valido: false, avisos: [] }
     const avisos = []
     for (const certidao of json.certidoes) {
@@ -40,7 +40,7 @@
   // v0.55.3: página de bloqueio do firewall do TCU ("Requisição rejeitada"), devolvida com status 200.
   const bloqueadoPeloFirewall = texto => /firewall|Requisi(?:ç|c|&ccedil;)(?:ã|a|&atilde;)o rejeitada/i.test(String(texto || ''))
 
-  const api = { bloqueadoPeloFirewall, SITE_TCU, ORIGENS_TCU, enderecoCertidao, CABECALHOS_PDF, LIMITE_TCU_MS, lerResultado, nomeDoArquivo }
+  const api = { bloqueadoPeloFirewall, SITE_TCU, ORIGENS_TCU, enderecoCertidao, CABECALHOS_PDF, LIMITE_TCU_MS, lerCertidaoTcu, nomeDoArquivo }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { tcu: api })
 })(globalThis)

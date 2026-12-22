@@ -4,9 +4,9 @@
 // e clica em Salvar. Devolve { ok, nada, erro, avisos, linhas }; "nada" = este editor não é a cópia (outro documento).
 async function folhaNoEditor (remetente) {
   const regras = globalThis.ExtensaoIFTO.folhaEncaminhamento
-  const guardada = (await navegador.storage.local.get(regras.CHAVE_TAREFA))[regras.CHAVE_TAREFA]
+  const guardada = await lerTarefaGuardada(regras.CHAVE_TAREFA)
   if (!regras.tarefaValida(guardada)) {
-    if (guardada) await navegador.storage.local.remove(regras.CHAVE_TAREFA)
+    if (guardada) await gravarTarefaGuardada(regras.CHAVE_TAREFA, null)
     return { ok: true, nada: true }
   }
   const rodar = rodarNoEditor(remetente)
@@ -23,6 +23,6 @@ async function folhaNoEditor (remetente) {
   const nova = depois.ok && (depois.secoes.find(outra => outra.nome === secao.nome) || {}).html
   const folha = nova ? regras.lerFolha(nova) : null
   if (!folha || folha.linhas.length !== guardada.dados.notas.length) return { ok: false, erro: 'O editor não ficou com a Folha nova.' }
-  await navegador.storage.local.remove(regras.CHAVE_TAREFA)
+  await gravarTarefaGuardada(regras.CHAVE_TAREFA, null)
   return { ok: true, avisos: montada.avisos, linhas: folha.linhas.length }
 }

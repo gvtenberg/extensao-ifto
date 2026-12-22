@@ -2,10 +2,10 @@
 (function (raiz) {
   const ehNode = typeof module !== 'undefined' && module.exports
   const sicaf = ehNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
-  const { nomeNaArvore, doisDigitos: dois } = ehNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { nomeNaArvore } = ehNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   // v0.43.3: texto do HTML em comum/ajudas.js (uma linha por parágrafo, como no SICAF).
   const ajudas = ehNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { soDigitos } = ajudas
+  const { soDigitos, doisDigitos: dois } = ajudas
 
   // Formulário da consulta (a extensão abre direto, sem o quadro do Portal do Simples Nacional).
   const URL_CONSULTA_SIMPLES = 'https://consopt.www8.receita.fazenda.gov.br/consultaoptantes'
@@ -107,7 +107,7 @@
   }
 
   // Decisão D5: ConsultaOptantes_<CNPJ com 14 números>_<aaaa-mm-dd>.pdf
-  function nomeDoArquivo (cnpj, agora = new Date()) {
+  function nomeDoPdfSimples (cnpj, agora = new Date()) {
     return `ConsultaOptantes_${soDigitos(cnpj)}_${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}.pdf`
   }
 
@@ -122,7 +122,7 @@
     if (/ocorreu um erro/i.test(texto)) return `o site está com problema e não fez a consulta (ele respondeu: "${texto}"). O problema é do site da Receita, não da extensão nem do CNPJ: tente de novo mais tarde.`
     return texto
   }
-  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerLinhas, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoArquivo, nomeDaConsulta }
+  const api = { explicarErro, URL_CONSULTA_SIMPLES, ORIGENS_SIMPLES, ehSiteDoSimples, lerResultado, maisInformacoesCarregadas, linhaDaFonte, paragrafosDoPdf, nomeDoPdfSimples, nomeDaConsulta }
   if (ehNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { simplesNacional: api })
 })(globalThis)

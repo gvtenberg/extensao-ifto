@@ -33,7 +33,7 @@ async function todosOsCartoes () {
   await chamar('POST', '/labels', { name: 'pergunta', color: '1d76db', description: 'Pergunta para o usuário responder' })
 
   const itens = lerTestes(fs.readFileSync('TESTES-PENDENTES.md', 'utf8'))
-  const { criar, fechar } = planoDosCartoes(itens, await todosOsCartoes())
+  const { criar, fechar, atualizar } = planoDosCartoes(itens, await todosOsCartoes())
   const repetidos = []
 
   for (const { item, numeroRepetido } of criar) {
@@ -49,6 +49,20 @@ async function todosOsCartoes () {
     if (numeroRepetido) repetidos.push(item.numero)
     // O GitHub ordena os cartões pela hora de criação, só até o segundo: cartões do mesmo segundo
     // aparecem fora de ordem. Esperar 1,1 s entre um e outro mantém a ordem dos números.
+    await new Promise(pronto => setTimeout(pronto, 1100))
+  }
+
+  // Teste que mudou no TESTES-PENDENTES.md (mesmo número e título): o cartão ganha o texto novo e um comentário.
+  // v0.57.1 (code review): pausa como na criação (limite do GitHub) e um cartão com erro não impede os outros nem o
+  // fechamento dos resolvidos. Comentário só quando os passos F:/E: mudaram.
+  for (const { cartao, item, corpo, comentar } of atualizar) {
+    try {
+      await chamar('PATCH', `/issues/${cartao.number}`, { body: corpo })
+      if (comentar) await chamar('POST', `/issues/${cartao.number}/comments`, { body: 'O texto deste teste mudou no TESTES-PENDENTES.md. Confira os passos de novo.' })
+      console.log(`Cartão atualizado: ${item.numero} – ${item.titulo}`)
+    } catch (erro) {
+      console.log(`::warning title=Cartão não atualizado::${item.numero} – ${item.titulo}: ${erro.message}`)
+    }
     await new Promise(pronto => setTimeout(pronto, 1100))
   }
 

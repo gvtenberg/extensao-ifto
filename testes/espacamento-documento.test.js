@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { MARCA, mesmoEspacamento, seletoresDoBloco, temEspacamento, tirarEspacamento, escapar, seletorDe, acertos, linhasQueFaltam, planejarEspacamento } = require('../comum/espacamento-documento.js')
+const { MARCA, mesmoEspacamento, seletoresDoBloco, temEspacamento, tirarEspacamento, escaparCss, seletorDe, acertos, linhasQueFaltam, planejarEspacamento } = require('../comum/espacamento-documento.js')
 const { ehLinhaDaData, conferirData } = require('../comum/data-documento.js')
 
 // Bloco medido (px, letra de 16px). "grudado": distância de quase nada até a linha de cima.
@@ -218,9 +218,9 @@ test('reconhece e tira o bloco ("Desfazer"), sem mexer nos outros blocos de esti
 })
 
 test('escapar e seletorDe', () => {
-  assert.equal(escapar('IFTO_Cabeçalho_Novo'), 'IFTO_Cabe\\0000e7alho_Novo')
-  assert.equal(escapar('Info e assunto'), 'Info\\000020e\\000020assunto')
-  assert.equal(escapar('2a'), '\\000032a')
+  assert.equal(escaparCss('IFTO_Cabeçalho_Novo'), 'IFTO_Cabe\\0000e7alho_Novo')
+  assert.equal(escaparCss('Info e assunto'), 'Info\\000020e\\000020assunto')
+  assert.equal(escaparCss('2a'), '\\000032a')
   assert.equal(seletorDe({ tag: 'div', classes: [] }), 'div')
   assert.equal(seletorDe({ tag: 'div', classes: ['ck-widget'] }), null)
   assert.equal(seletorDe({ tag: 'figure', classes: [] }), null)

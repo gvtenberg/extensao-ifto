@@ -25,11 +25,11 @@ async function janelasAbertas (pagina) {
 }
 function esperarJanela (pagina, padrao, tempo = 15000) { return esperarJanelaComTexto(pagina, padrao, tempo, janelasAbertas) }
 function clicarNaJanela (pagina, texto) { return clicarNaJanelaComTexto(pagina, texto, janelasAbertas, true) }
-async function esperarBotao (pagina, padrao, tempo = 10000) {
+async function esperarBotao (pagina, padrao, tempo = 10000, { tudo = false } = {}) {
   const fim = Date.now() + tempo
   let lista = []
   while (Date.now() < fim) {
-    lista = await botoesDaBarra(pagina)
+    lista = await botoesDaBarra(pagina, { tudo })
     if (lista.some(b => padrao.test(b))) return lista
     await pagina.waitForTimeout(250)
   }

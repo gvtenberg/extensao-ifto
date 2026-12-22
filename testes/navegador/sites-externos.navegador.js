@@ -163,7 +163,7 @@ test('T55, T67, T75, T76, T79, T84, T109, T161, T271, T274, T305, T341 – Busca
     // T79/T305: Sicaf, Consulta e um Anexo por Fatura ("Instrumento de Cobrança Fatura nº").
     assert.ok(janela.itens.some(i => /^Sicaf EMPRESA DAS FATURAS LTDA.*\(com o PDF\)/.test(i)), 'Sicaf com o PDF: ' + janela.itens.join(' | '))
     assert.ok(janela.itens.some(i => /^Consulta Simples Nacional EMPRESA DAS FATURAS LTDA.*\(com o PDF\)/.test(i)), 'Consulta com o PDF: ' + janela.itens.join(' | '))
-    assert.equal(janela.itens.filter(i => /Instrumento de Cobrança Fatura nº (2094|2126)/.test(i)).length, 2, 'um Anexo por Fatura: ' + janela.itens.join(' | '))
+    assert.equal(janela.itens.filter(i => /Instrumento de Cobrança Fatura nº (2\.094|2\.126)/.test(i)).length, 2, 'um Anexo por Fatura: ' + janela.itens.join(' | '))
     // T109/T161: a aba da busca fechou sozinha; nada foi gravado no SEI.
     assert.ok(aba.isClosed(), 'a aba da busca não fechou')
     assert.equal(await tarefaDoSicaf(r), null, 'a tarefa ficou guardada')
@@ -414,7 +414,7 @@ test('T97, T103 – Peças do Compras IFTO no SEI: sem botão fora da CCL; com "
     let pecas = []
     for (let i = 0; i < 20; i++) { pecas = await r.fundo.evaluate(async () => (await chrome.storage.local.get('pecasCompras')).pecasCompras || []); if (pecas.length === 1) break; await sei.waitForTimeout(200) }
     assert.equal(pecas.length, 1, 'Tirar da lista')
-    const depois = await esperarBotao(sei, /^1 peça do Compras IFTO$/, 5000)
+    const depois = await esperarBotao(sei, /^1 peça do Compras IFTO$/, 5000, { tudo: true }) // a lista de peças aberta recolhe a barra
     assert.ok(depois.achado, 'barra depois de tirar: ' + depois.lista.join(', '))
   } finally { await r.fechar() }
 })

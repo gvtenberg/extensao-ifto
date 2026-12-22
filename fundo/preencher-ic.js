@@ -3,27 +3,48 @@
 // esses recursos no world MAIN; ele nunca salva. Devolve { ok, itens, escolhidos } ou { ok: false, erro }.
 async function preencherIc (remetente, recado) {
   if (!remetente.tab || !recado.plano) return { ok: false, erro: 'Pedido sem aba ou sem dados.' }
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
-  await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/ic-nota.js', 'comum/ic-preencher.js', 'comum/instrumento-cobranca.js', 'sites/contratos/ic-pagina.js'] })
-  const [execucao] = await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', func: (plano, arquivo) => globalThis.ExtensaoIFTO.icPagina.preencher(plano, arquivo), args: [recado.plano, recado.arquivo || null] })
-  const resultado = execucao && execucao.result
+  await navegador.scripting.executeScript({ target: abaQuePediu(remetente), world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/ic-nota.js', 'comum/ic-preencher.js', 'comum/instrumento-cobranca.js', 'comum/saldo-empenho.js', 'sites/contratos/ic-pagina.js'] })
+  const { resultado, detalhe, erro } = await naPaginaIc(remetente, 'preencher', [recado.plano, recado.arquivo || null])
   // v0.46.1 (usuário, 03/12/2026): sem resultado, mostra o motivo no console da página (o Firefox devolve o erro em
   // execucao.error quando o preenchimento para no meio); antes só dizia "não respondeu".
   if (!resultado) {
-    const erro = execucao && execucao.error
-    const detalhe = erro ? String((erro && erro.message) || erro) : 'a página não devolveu resultado (recarregou ou fechou?)'
     logFundo.erro('preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
     return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.', detalhe }
   }
   // v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a
   // extensão acha o Instrumento novo, monta o PDF e o leva ao SEI (fundo/busca-ic.js, icSalvoNaLista).
-  if (resultado && recado.espera) await guardarEsperaIc(remetente.tab.id, recado.espera)
+  if (recado.espera) await guardarEsperaIc(remetente.tab.id, recado.espera)
   return { ok: true, ...resultado }
+}
+
+// v0.57.2: roda icPagina[nome](...args) na aba que pediu (world MAIN). Devolve { resultado } ou, sem resultado,
+// { erro, detalhe } (o motivo, para o console). Antes, os mesmos passos no preenchimento e nos empenhos.
+async function naPaginaIc (remetente, nome, args) {
+  const [execucao] = await navegador.scripting.executeScript({ target: abaQuePediu(remetente), world: 'MAIN', func: (qual, valores) => globalThis.ExtensaoIFTO.icPagina[qual](...valores), args: [nome, args] })
+  const resultado = execucao && execucao.result
+  if (resultado) return { resultado }
+  const erro = execucao && execucao.error
+  return { erro, detalhe: erro ? String((erro && erro.message) || erro) : 'a página não devolveu resultado (recarregou ou fechou?)' }
+}
+
+// v0.57.0 (spec consulta-direta-saldo-empenho, etapas 2 e 3): a lista dos empenhos do campus com o saldo e a troca do
+// empenho por clique. Rodam no script que o preenchimento já pôs na página (sem pôr de novo); nunca salvam.
+async function empenhosNaPagina (remetente, nomeDaFuncao, args) {
+  if (!remetente.tab) return { ok: false, erro: 'Pedido sem aba.' }
+  const { resultado, detalhe } = await naPaginaIc(remetente, nomeDaFuncao, args)
+  if (resultado) return resultado
+  logFundo.erro(`${nomeDaFuncao} (empenhos do Instrumento de Cobrança) sem resultado:`, detalhe)
+  return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.' }
+}
+const listarEmpenhosIc = remetente => empenhosNaPagina(remetente, 'listarEmpenhos', [])
+function trocarEmpenhoIc (remetente, recado) {
+  if (!/^\d{4}NE\d+$/.test(String(recado.numero || ''))) return Promise.resolve({ ok: false, erro: 'Empenho inválido.' })
+  return empenhosNaPagina(remetente, 'trocarEmpenho', [recado.numero, String(recado.valor || '')])
 }
 
 // v0.41.0 (usuário, 02/12/2026): abre a tela de cadastro do contrato numa aba nova, a pedido do SEI, quando a busca
 // não achou o Instrumento de Cobrança da nota (o SEI já guardou os dados da nota para a tela se preencher).
-async function abrirCadastroIc (recado) {
+async function abrirCadastroIcNumaAba (recado) {
   if (!/^\d+$/.test(String(recado.id || ''))) { logFundo.erro('abrir o cadastro do Instrumento de Cobrança: pedido sem o ID do contrato'); return { ok: false, erro: 'Contrato sem ID.' } }
   logFundo('abrir o cadastro do Instrumento de Cobrança: contrato', recado.id, '· aba da lista:', recado.aba != null ? recado.aba : 'nenhuma (abre outra)')
   const regrasIc = globalThis.ExtensaoIFTO.instrumentoCobranca
@@ -50,7 +71,7 @@ async function ehAbaDoContratos (id) {
 
 // A aba da busca ficou aberta, mas nenhuma nota precisou de cadastro (ex.: mais de um contrato): fecha.
 async function fecharAbaIc (recado) {
-  try { if (recado.aba != null && await ehAbaDoContratos(recado.aba)) await navegador.tabs.remove(recado.aba) } catch (erro) { /* já fechada */ }
+  if (recado.aba != null && await ehAbaDoContratos(recado.aba)) await fecharAba(recado.aba)
   return { ok: true }
 }
 
@@ -58,9 +79,8 @@ async function fecharAbaIc (recado) {
 // menu "Visibilidade da coluna" faz, sem abrir o menu na tela. Só muda a tela; nada vai para o site.
 async function mostrarColunaContratos (remetente, recado) {
   if (!remetente.tab || !recado.titulo) return { ok: false, erro: 'Pedido sem aba ou sem título.' }
-  const alvo = { tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] }
   const [execucao] = await navegador.scripting.executeScript({
-    target: alvo,
+    target: abaQuePediu(remetente),
     world: 'MAIN',
     args: [recado.titulo],
     func: titulo => {

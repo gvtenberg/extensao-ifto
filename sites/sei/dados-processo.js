@@ -21,8 +21,7 @@
     try {
       const resposta = await fetch(new URL(link, location.href), { credentials: 'include', signal: controle.signal })
       if (!resposta.ok) throw new Error('resposta ' + resposta.status)
-      const conjunto = (/charset=([^;]+)/i.exec(resposta.headers.get('content-type') || '') || [])[1]
-      const html = new TextDecoder(/utf-?8/i.test(conjunto || '') ? 'utf-8' : 'windows-1252').decode(await resposta.arrayBuffer())
+      const html = await sei.htmlDaResposta(resposta)
       const dados = regras.lerDados(html)
       if (!dados) throw new Error('página sem os dados')
       if (!dados.processo) {
@@ -31,7 +30,7 @@
       }
       if (dados.processo) {
         const guardados = (await navegador.storage.local.get(regras.CHAVE))[regras.CHAVE] || {}
-        await navegador.storage.local.set({ [regras.CHAVE]: regras.guardar(guardados, dados) })
+        await navegador.storage.local.set({ [regras.CHAVE]: regras.guardarDados(guardados, dados) })
       }
       return dados
     } finally {

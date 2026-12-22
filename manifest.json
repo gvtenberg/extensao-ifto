@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.56.2",
+  "version": "0.57.2",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
@@ -41,7 +41,7 @@
     {
       "matches": ["*://contratos.sistema.gov.br/meus-contratos/*/instrumento-cobranca/create*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/instrumento-cobranca-preencher.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/ic-empenhos-janela.js", "sites/contratos/instrumento-cobranca-preencher.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/gescon/contrato", "*://contratos.comprasnet.gov.br/gescon/contrato?*", "*://contratos.sistema.gov.br/gescon/contrato", "*://contratos.sistema.gov.br/gescon/contrato?*"],
@@ -120,7 +120,7 @@
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "sites/sei/lista-assinaturas-teclas.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/lista-assinaturas.js", "sites/sei/lista-assinaturas-teclas.js"]
     },
     {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
@@ -149,7 +149,7 @@
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=arvore_visualizar*"],
       "run_at": "document_idle",
       "all_frames": true,
-      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/conferir-documento.js", "comum/dados-processo.js", "sites/sei/dados-processo.js"]
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/conferir-documento.js", "comum/dados-processo.js", "sites/sei/dados-processo.js", "comum/enviar-email.js", "sites/sei/esconder-email.js"]
     },
     {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=bloco_assinatura_listar*", "https://sei.ifto.edu.br/*controlador.php?acao=rel_bloco_protocolo_listar*"],
@@ -163,10 +163,16 @@
       "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/data-documento.js", "comum/conferir-documento.js", "sites/sei/caixa-editor.js", "sites/sei/documento-visualizar.js"]
     },
     {
-      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=documento_receber*", "https://sei.ifto.edu.br/*controlador.php?acao=documento_gerar*", "https://sei.ifto.edu.br/*controlador.php?acao=procedimento_gerar*"],
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=documento_receber*", "https://sei.ifto.edu.br/*controlador.php?acao=documento_gerar*", "https://sei.ifto.edu.br/*controlador.php?acao=procedimento_gerar*", "https://sei.ifto.edu.br/*controlador.php?acao=documento_enviar_email*", "https://sei.ifto.edu.br/*controlador.php?acao=procedimento_enviar_email*"],
       "run_at": "document_idle",
       "all_frames": true,
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/documento-externo.js", "sites/sei/documento-externo.js"]
+    },
+    {
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=documento_enviar_email*", "https://sei.ifto.edu.br/*controlador.php?acao=procedimento_enviar_email*"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/documento-externo.js", "comum/enviar-email.js", "sites/sei/enviar-email.js"]
     },
     {
       "matches": [

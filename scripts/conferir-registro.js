@@ -8,8 +8,9 @@ const RAIZ = path.join(__dirname, '..')
 const PASTAS = ['sites', 'fundo']
 // Arquivos pequenos sem o que registrar (nenhum por enquanto).
 const EXCECOES = new Set([])
-// Marca de que há ao menos uma linha: o ajudante, o ajudante do fundo ou a linha escrita direto no console.
-const TEM_LINHA = /registro\.criar\(|\blogFundo\b|Extensão IFTO:/
+// Marca de que há ao menos uma linha: o ajudante, o ajudante do fundo, a linha escrita direto no console ou, v0.57.2,
+// noEditor (comum/ajudas.js), que escreve a linha de cada falha do editor, e rodarNaPagina (sites/portal-nfe/pagina.js), que escreve as das páginas da conferência da nota.
+const TEM_LINHA = /registro\.criar\(|\blogFundo\b|Extensão IFTO:|\bnoEditor\(|\brodarNaPagina\(/
 
 function arquivos (pasta) {
   return fs.readdirSync(pasta, { withFileTypes: true }).flatMap(item => {

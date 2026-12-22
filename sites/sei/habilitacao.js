@@ -6,13 +6,11 @@
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
   const { configuracoes, barra, seiPedidos, janela, habilitacaoJanela, sei } = ExtensaoIFTO
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!barra || !campoUnidade || !habilitacaoJanela) return
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!barra || !unidade || !habilitacaoJanela) return
   const log = ExtensaoIFTO.registro.criar('habilitação no SEI')
-  const unidade = campoUnidade.textContent.trim()
-  const navegador = globalThis.browser || globalThis.chrome
   let opcoes = await configuracoes.lerConfiguracoes()
-  const ligada = () => sei.funcaoLigada(opcoes, 'consultarHabilitacao', unidade)
+  const funcaoLigada = () => sei.funcaoLigada(opcoes, 'consultarHabilitacao', unidade)
 
   const ID = 'habilitacao'
   barra.botao(ID, {
@@ -32,11 +30,7 @@
       incluir: (itens, aberta) => seiPedidos.incluirNaJanela(itens, aberta, item => item.nomeArvore)
     })
   })
-  const desenhar = () => barra.mostrar(ID, ligada())
+  const desenhar = () => barra.mostrar(ID, funcaoLigada())
   desenhar()
-  navegador.storage.onChanged.addListener(async (mudancas, area) => {
-    if (area !== 'local' || !mudancas.configuracoes) return
-    opcoes = await configuracoes.lerConfiguracoes()
-    desenhar()
-  })
+  configuracoes.quandoMudarem(novas => { opcoes = novas; desenhar() })
 })()

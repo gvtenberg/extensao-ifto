@@ -73,7 +73,7 @@ test('parte do T63 – Sicaf, Consulta e Anexo em branco: a janela diz "no Sicaf
     assert.ok(janela, comConsola(r, janelas.map(j => j.texto)))
     assert.match(janela.texto, /Sicaf HM COMERCIO IMPORTACAO E EXPORTACAO LTDA \(com o PDF\) – no Sicaf em branco 3385629/, janela.texto)
     assert.match(janela.texto, /Consulta Simples Nacional HM COMERCIO IMPORTACAO E \(com o PDF\) – no Consulta em branco 3385630/, janela.texto)
-    assert.match(janela.texto, /Anexo Instrumento de Cobrança NF nº 3626 HM COMERCIO – no Anexo em branco 3385631/, janela.texto)
+    assert.match(janela.texto, /Anexo Instrumento de Cobrança NF nº 3\.626 HM COMERCIO – no Anexo em branco 3385631/, janela.texto)
     assert.deepEqual(r.salvos, [], 'gravou no SEI antes do clique em Incluir')
     // O PDF de teste não é o SICAF desta empresa: a janela pede o segundo clique.
     await clicarNaJanela(pagina, 'Incluir no processo (3)')
@@ -83,7 +83,7 @@ test('parte do T63 – Sicaf, Consulta e Anexo em branco: a janela diz "no Sicaf
     assert.deepEqual(r.salvos.map(s => [s.txtNomeArvore.replace(/[^\x20-\x7e]/g, '?'), Boolean(s.hdnAnexos)]), [
       ['HM COMERCIO IMPORTACAO E EXPORTACAO LTDA', true],
       ['Simples Nacional HM COMERCIO IMPORTACAO E', true],
-      ['Instrumento de Cobran?a NF n? 3626 HM COMERCIO', false]
+      ['Instrumento de Cobran?a NF n? 3.626 HM COMERCIO', false]
     ], 'nome e PDF dos três em branco')
     assert.ok(acoes.length && acoes.every(a => a === 'documento_alterar_recebido'), 'só alterou os documentos que já existiam, não criou outro: ' + acoes.join(', '))
   } finally { await r.fechar() }

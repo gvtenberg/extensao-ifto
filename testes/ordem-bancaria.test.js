@@ -44,19 +44,19 @@ test('NF guardada como escrita e texto que não é OB', () => {
 })
 
 test('nome da empresa sem LTDA, SA, ME e letra cortada (D4)', () => {
-  assert.equal(ob.nomeDaEmpresa('C M S MATOS LTDA'), 'C M S MATOS')
-  assert.equal(ob.nomeDaEmpresa('PRIMASOFT INFORMATICA LTDA.'), 'PRIMASOFT INFORMATICA')
-  assert.equal(ob.nomeDaEmpresa('BANCO DO BRASIL SA'), 'BANCO DO BRASIL')
-  assert.equal(ob.nomeDaEmpresa('FENIX ASSESSORIA & GESTAO EMPRESARIAL L'), 'FENIX ASSESSORIA & GESTAO EMPRESARIAL')
-  assert.equal(ob.nomeDaEmpresa('ALFA COMERCIO ME EPP'), 'ALFA COMERCIO')
-  assert.equal(ob.nomeDaEmpresa('XYZ S/A'), 'XYZ')
+  assert.equal(ob.nomeDoFavorecido('C M S MATOS LTDA'), 'C M S MATOS')
+  assert.equal(ob.nomeDoFavorecido('PRIMASOFT INFORMATICA LTDA.'), 'PRIMASOFT INFORMATICA')
+  assert.equal(ob.nomeDoFavorecido('BANCO DO BRASIL SA'), 'BANCO DO BRASIL')
+  assert.equal(ob.nomeDoFavorecido('FENIX ASSESSORIA & GESTAO EMPRESARIAL L'), 'FENIX ASSESSORIA & GESTAO EMPRESARIAL')
+  assert.equal(ob.nomeDoFavorecido('ALFA COMERCIO ME EPP'), 'ALFA COMERCIO')
+  assert.equal(ob.nomeDoFavorecido('XYZ S/A'), 'XYZ')
 })
 
 test('nome na árvore: NF, parcela ou OB, até 50 letras (D5)', () => {
-  assert.equal(ob.nomeNaArvore(ob.lerOrdemBancaria(PDF_NF)), 'C M S MATOS - NF 1299')
-  assert.equal(ob.nomeNaArvore(ob.lerOrdemBancaria(PDF_PARCELA)), 'REF PAGAMENTO 11ª PARCELA')
-  assert.equal(ob.nomeNaArvore({ favorecido: 'ALFA LTDA', ob: '2026OB000700', nf: '', parcela: '' }), 'ALFA - OB 2026OB000700')
-  assert.ok(ob.nomeNaArvore({ favorecido: 'EMPRESA DE NOME MUITO GRANDE MESMO PARA A ARVORE DO SEI LTDA', nf: '123456' }).length <= 50)
+  assert.equal(ob.nomeDaOrdemNaArvore(ob.lerOrdemBancaria(PDF_NF)), 'C M S MATOS - NF 1299')
+  assert.equal(ob.nomeDaOrdemNaArvore(ob.lerOrdemBancaria(PDF_PARCELA)), 'REF PAGAMENTO 11ª PARCELA')
+  assert.equal(ob.nomeDaOrdemNaArvore({ favorecido: 'ALFA LTDA', ob: '2026OB000700', nf: '', parcela: '' }), 'ALFA - OB 2026OB000700')
+  assert.ok(ob.nomeDaOrdemNaArvore({ favorecido: 'EMPRESA DE NOME MUITO GRANDE MESMO PARA A ARVORE DO SEI LTDA', nf: '123456' }).length <= 50)
 })
 
 test('mesma OB em dois arquivos: a cópia fica na lista, desmarcada e com a nota (D6, v0.43.1)', () => {
@@ -206,7 +206,7 @@ test('PDFs de exemplo do SIAFI: processo, OB e nome na árvore (se existirem no 
     const dados = ob.lerOrdemBancaria(texto)
     assert.ok(dados && /^\d{5}\.\d{6}\/\d{4}-\d{2}$/.test(dados.processo), arquivo)
     assert.ok(arquivo.includes(dados.ob), arquivo)
-    nomes[dados.ob] = ob.nomeNaArvore(dados)
+    nomes[dados.ob] = ob.nomeDaOrdemNaArvore(dados)
   }
   const esperados = { '2026OB000627': 'C M S MATOS - NF 1299', '2026OB000667': 'BANCO DO BRASIL - NF 008.724.752', '2026OB000669': 'PRIMASOFT INFORMATICA - NF 3592', '2026OB000671': 'FENIX ASSESSORIA & GESTAO EMPRESARIAL - NF 1800', '2026OB000673': 'REF PAGAMENTO 11ª PARCELA' }
   for (const [numero, nome] of Object.entries(esperados)) if (nomes[numero]) assert.equal(nomes[numero], nome)
@@ -242,7 +242,7 @@ test('revisão: NF sem número não casa com todo documento; "NF Nº"; unidade n
 })
 
 test('revisão: nome comprido perde letras da empresa, nunca a NF', () => {
-  const nome = ob.nomeNaArvore({ favorecido: 'COMERCIAL DE ALIMENTOS E DISTRIBUIDORA DE PRODUTOS LTDA', nf: '123456' })
+  const nome = ob.nomeDaOrdemNaArvore({ favorecido: 'COMERCIAL DE ALIMENTOS E DISTRIBUIDORA DE PRODUTOS LTDA', nf: '123456' })
   assert.ok(nome.length <= 50)
   assert.match(nome, / - NF 123456$/)
 })

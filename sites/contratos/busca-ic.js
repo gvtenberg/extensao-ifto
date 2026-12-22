@@ -5,17 +5,15 @@
   if (window.top !== window || globalThis.extensaoIftoBuscaIc) return
   globalThis.extensaoIftoBuscaIc = true
   const { instrumentoCobranca: regras, pdfTexto, sicaf } = globalThis.ExtensaoIFTO
-  const { esperar } = globalThis.ExtensaoIFTO.sei // v0.43.2 (refactor): ajuda comum (comum/sei.js)
+  const { esperar, semZeros } = globalThis.ExtensaoIFTO.ajudas
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 
   // v0.40.1 (T351): criadas antes do primeiro await; usadas na busca logo abaixo (antes davam erro).
-  const linhasDaTabela = () => [...document.querySelectorAll('#crudTable tbody tr')].filter(tr => !tr.querySelector('.dataTables_empty') && tr.cells.length > 3)
-  const processando = () => { const caixa = document.getElementById('crudTable_processing'); return Boolean(caixa && caixa.offsetParent !== null && getComputedStyle(caixa).display !== 'none') }
+  const { linhasDaTabela, processando, titulosDaTabela, listaCarregada } = globalThis.ExtensaoIFTO.quadroContratos
   // v0.41.0: também antes do primeiro await (criadas depois, davam "can't access lexical declaration").
   const acharCaixa = () => document.querySelector('#crudTable_filter input[type="search"], input[type="search"][aria-controls="crudTable"]')
-  const soDigitos = texto => String(texto || '').replace(/\D/g, '').replace(/^0+/, '')
-  const linhaTemNumero = (tr, chave) => [...tr.cells].some(td => soDigitos(td.textContent).includes(chave))
+  const linhaTemNumero = (tr, chave) => [...tr.cells].some(td => semZeros(td.textContent).includes(chave))
   const pedido = await globalThis.ExtensaoIFTO.recadoFundo.pedirOuNada({ tipo: 'icQualBusca' }) // v0.44.0: comum/recado-fundo.js
   if (!pedido || pedido.fim) return
   // v0.41.1: pedido.salvo = a pessoa acabou de salvar o cadastro desta nota; o PDF vai para o SEI.
@@ -29,9 +27,9 @@
     // uma página e o site é lento para mostrar todas). Sem a caixa, lê a lista inteira como antes.
     // v0.41.0 (usuário, 02/12/2026): não espera a lista carregar: digita assim que a caixa aparece.
     const caixa = await esperarCaixa()
-    const todas = caixa ? null : await lerLinhas()
+    const todas = caixa ? null : await lerLinhasDaLista()
     for (const nota of pedido.notas) {
-      const curta = caixa && soDigitos(nota.numero).length < 3
+      const curta = caixa && semZeros(nota.numero).length < 3
       const achado = curta ? await acharCurta(caixa, nota) : acharNa(todas || await pesquisar(caixa, nota.numero), nota)
       if (achado.nenhum) { resposta.resultados[nota.notaId] = { nenhum: true, filtrada }; continue }
       if (achado.varios) { resposta.resultados[nota.notaId] = { erro: `Há ${achado.varios.length} Instrumentos de Cobrança com o número ${nota.numero} neste contrato. Confira no site qual é o da nota.` }; continue }
@@ -72,11 +70,11 @@
     try {
       if (situacao && [...situacao.options].some(opcao => opcao.value === 'PEN')) {
         await filtrar('PEN')
-        const achado = acharNa(await lerLinhas(), nota)
+        const achado = acharNa(await lerLinhasDaLista(), nota)
         if (!achado.nenhum) return achado
       }
       await filtrar('')
-      return acharNa(await lerLinhas(), nota)
+      return acharNa(await lerLinhasDaLista(), nota)
     } finally {
       await filtrar('')
     }
@@ -86,7 +84,7 @@
     for (let vez = 0; vez < 240; vez++) {
       const caixa = acharCaixa()
       if (caixa) return caixa
-      if (document.getElementById('crudTable') && !processando() && (linhasDaTabela().length || document.querySelector('#crudTable .dataTables_empty'))) return null
+      if (listaCarregada()) return null
       await esperar(500)
     }
     throw new Error('A lista de Instrumentos de Cobrança não terminou de abrir (2 minutos): o Contratos.gov.br pode estar lento ou fora do ar.')
@@ -94,7 +92,7 @@
   // Digitada antes de a lista terminar de abrir, a primeira carga (sem filtro) pode chegar depois da pesquisa: só
   // lê quando todas as linhas têm o número procurado (ou não há linha); senão pesquisa de novo (a cada 10 s).
   async function pesquisar (caixa, numero) {
-    const chave = soDigitos(numero)
+    const chave = semZeros(numero)
     const digitar = () => {
       caixa.value = String(numero)
       for (const tipo of ['input', 'keyup', 'change']) caixa.dispatchEvent(new Event(tipo, { bubbles: true }))
@@ -116,7 +114,7 @@
     throw new Error('A lista de Instrumentos de Cobrança não respondeu à pesquisa (2 minutos): o Contratos.gov.br pode estar lento.')
   }
   function linhasLidas () {
-    const cabecalhos = [...document.querySelectorAll('#crudTable thead th')].map(th => th.textContent.replace(/\s+/g, ' ').trim())
+    const cabecalhos = titulosDaTabela()
     const linhas = linhasDaTabela().map(tr => {
       const link = tr.querySelector('a[href*="/instrumento-cobranca/"][href$="/show"]')
       return { celulas: [...tr.cells].map(td => td.textContent.replace(/\s+/g, ' ').trim()), ver: link ? link.href : '' }
@@ -125,7 +123,7 @@
   }
 
   // A tabela vem do site depois de abrir (cada pedido dela demora uns 3 segundos). Mostra "Todos" e lê.
-  async function lerLinhas () {
+  async function lerLinhasDaLista () {
     await esperarTabela()
     const info = document.getElementById('crudTable_info')
     const total = info ? Number(((/de\s+([\d.]+)\s+registro/i.exec(info.textContent) || [])[1] || '').replace(/\./g, '')) : NaN
@@ -139,7 +137,7 @@
   }
   async function esperarTabela () {
     for (let vez = 0; vez < 240; vez++) {
-      if (document.getElementById('crudTable') && !processando() && (linhasDaTabela().length || document.querySelector('#crudTable .dataTables_empty'))) return
+      if (listaCarregada()) return
       await esperar(500)
     }
     throw new Error('A lista de Instrumentos de Cobrança não terminou de abrir (2 minutos): o Contratos.gov.br pode estar lento ou fora do ar.')
@@ -192,7 +190,7 @@
   }
 
   function aviso (mensagem) {
-    const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criar({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança', topo: true })
+    const caixa = globalThis.ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-ic', tipoParar: 'icCancelar', titulo: 'Instrumento de Cobrança', topo: true })
     caixa.textContent = mensagem
     return caixa
   }

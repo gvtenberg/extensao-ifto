@@ -45,7 +45,7 @@
 
   // D4: nome da empresa sem LTDA, S/A, ME... e sem a letra solta que o SIAFI corta ("EMPRESARIAL L"), quantas vezes houver.
   const FINAIS = /^(LTDA\.?|S\/A|S\.?A\.?|ME|EPP|EIRELI|[A-Z])$/i
-  function nomeDaEmpresa (favorecido) {
+  function nomeDoFavorecido (favorecido) {
     const palavras = String(favorecido || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
     while (palavras.length > 1 && FINAIS.test(palavras[palavras.length - 1])) palavras.pop()
     return palavras.join(' ').replace(/[\s.,;-]+$/, '')
@@ -55,9 +55,9 @@
   const obCurta = ob => String(Number(String(ob || '').slice(-6)) || ob || '')
 
   // D5: "C M S MATOS - NF 1299"; sem NF: "REF PAGAMENTO 11ª PARCELA" ou "<nome> - OB 2026OB000673"; até 50 letras.
-  function nomeNaArvore (dados) {
+  function nomeDaOrdemNaArvore (dados) {
     // Revisão: só o nome da empresa é encurtado; a NF ou a OB do fim nunca é cortada (é por ela que a OB é achada depois).
-    const comFim = fim => sei.nomeNaArvore(nomeDaEmpresa(dados && dados.favorecido), 50 - fim.length) + fim
+    const comFim = fim => sei.nomeNaArvore(nomeDoFavorecido(dados && dados.favorecido), 50 - fim.length) + fim
     if (dados && dados.nf) return comFim(` - NF ${dados.nf}`)
     if (dados && dados.parcela) return sei.nomeNaArvore(`REF PAGAMENTO ${dados.parcela}ª PARCELA`)
     return comFim(` - OB ${(dados && dados.ob) || ''}`)
@@ -118,7 +118,7 @@
     return geradora === atual
   }
 
-  const numeroSei = doc => (/\((\d+)\)\s*$/.exec((doc && doc.rotulo) || '') || [])[1] || ''
+  const numeroSeiDoDoc = doc => sei.numeroSeiDoRotulo(doc && doc.rotulo)
 
   // D7 a D11: decisão para uma OB. vazios: [{ doc, daUnidade }] na ordem da árvore (daUnidade de criadoPorEstaUnidade;
   // null = não deu para conferir: não é usado, para nunca pôr o PDF num documento de outra unidade).
@@ -130,14 +130,14 @@
     const avisos = []
     const daUnidade = vazios.filter(item => item.daUnidade === true)
     for (const item of vazios.filter(item => item.daUnidade === false)) {
-      avisos.push(`O documento vazio ${numeroSei(item.doc)} foi criado por outra unidade${daUnidade.length ? '' : '; vou criar um novo'}. Peça à unidade que o criou para excluí-lo.`)
+      avisos.push(`O documento vazio ${numeroSeiDoDoc(item.doc)} foi criado por outra unidade${daUnidade.length ? '' : '; vou criar um novo'}. Peça à unidade que o criou para excluí-lo.`)
     }
     for (const item of vazios.filter(item => item.daUnidade !== true && item.daUnidade !== false)) {
-      avisos.push(`Não consegui conferir qual unidade criou o documento vazio ${numeroSei(item.doc)}; por segurança, ele não será usado.`)
+      avisos.push(`Não consegui conferir qual unidade criou o documento vazio ${numeroSeiDoDoc(item.doc)}; por segurança, ele não será usado.`)
     }
-    if (daUnidade.length > 1) avisos.push(`Há ${daUnidade.length} documentos vazios desta OB; usei o primeiro (${numeroSei(daUnidade[0].doc)}).`)
+    if (daUnidade.length > 1) avisos.push(`Há ${daUnidade.length} documentos vazios desta OB; usei o primeiro (${numeroSeiDoDoc(daUnidade[0].doc)}).`)
     // v0.55.1: porNf = achada só pela NF (o nome na árvore não tem o número da OB: pode ser outra OB).
-    const ja = comArquivo.length ? { jaNoProcesso: numeroSei(comArquivo[0]) || '?', docJaNoProcesso: comArquivo[0], porNf: Boolean(dados && dados.nf) } : { jaNoProcesso: '' }
+    const ja = comArquivo.length ? { jaNoProcesso: numeroSeiDoDoc(comArquivo[0]) || '?', docJaNoProcesso: comArquivo[0], porNf: Boolean(dados && dados.nf) } : { jaNoProcesso: '' }
     if (daUnidade.length) return { acao: 'anexar', doc: daUnidade[0].doc, avisos, ...ja }
     return { acao: 'criar', doc: null, avisos, ...ja }
   }
@@ -156,10 +156,10 @@
     if (decisao.jaNoProcesso) notas.push(`Já existe a Ordem Bancária da ${referenciaDaOb(dados)} com arquivo neste processo.`)
     return {
       tipo: TIPO,
-      nomeArvore: nomeNaArvore(dados),
+      nomeArvore: nomeDaOrdemNaArvore(dados),
       acao: decisao.acao,
       doc: decisao.doc,
-      vaiPara: decisao.acao === 'anexar' ? `Vai para o documento vazio ${numeroSei(decisao.doc)}.` : '',
+      vaiPara: decisao.acao === 'anexar' ? `Vai para o documento vazio ${numeroSeiDoDoc(decisao.doc)}.` : '',
       avisos: decisao.avisos,
       fora: notas.length > 0,
       nota: notas.join(' '),
@@ -240,7 +240,7 @@
     const motivo = ['erro', 'naoEnviada', 'jaNoProcesso'].includes(item.estado) ? item.resultado : ''
     return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-  const api = { TIPO, numeroSei, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDaEmpresa, nomeNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, podeConcluirSozinho, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
+  const api = { TIPO, numeroSeiDoDoc, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDoFavorecido, nomeDaOrdemNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, podeConcluirSozinho, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

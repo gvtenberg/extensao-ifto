@@ -11,9 +11,8 @@
   const CHAVE = 'listaAssinaturas'
 
   // Só nas páginas completas do SEI (com a unidade no alto); janelinhas e telas de entrada ficam de fora.
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!campoUnidade) return
-  const unidade = campoUnidade.textContent.trim()
+  const unidade = globalThis.ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!unidade) return
 
   let opcoes = await configuracoes.lerConfiguracoes()
   let estado = await lerEstado()
@@ -40,7 +39,7 @@
   hospedeiro.dataset.extensaoIfto = 'lista-assinaturas'
   const raiz = hospedeiro.attachShadow({ mode: 'open' })
   const estilo = document.createElement('style')
-  estilo.textContent = CSS()
+  estilo.textContent = estiloDoPainel()
   const painel = document.createElement('div')
   painel.className = 'painel'
   raiz.append(estilo, painel)
@@ -164,18 +163,12 @@
     for (const doc of documentos) {
       const numero = regras.numeroDoRotulo(doc.rotulo)
       if (!doc.link || !numeros.has(numero)) continue
-      try {
-        const limite = new Promise((resolve, recusar) => setTimeout(() => recusar(new Error('tempo')), 20000))
-        const { html } = await Promise.race([seiPedidos.pedir(doc.link), limite])
-        const problemas = conferir.problemasParaAssinar(html, opcoes, new Date(), unidade)
-        if (problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas })
-      } catch (erro) {
-        log.erro('não consegui conferir o documento', numero, 'da lista:', erro.message)
-      }
+      const lido = await janelaAssinar.lerParaAssinar(doc.link, opcoes, unidade)
+      if (lido && lido.problemas.length) errados.push({ numero, rotulo: doc.rotulo, problemas: lido.problemas })
     }
     if (!errados.length) return
     const linhas = errados.map(e => `${e.rotulo}: ${e.problemas.join(' ')}`)
-    const resposta = await janelaAssinar.perguntar(errados.length === 1 ? 'Este documento da lista tem possíveis divergências. Assinar mesmo assim?' : 'Estes documentos da lista têm possíveis divergências. Assinar mesmo assim?', linhas, 'Não, corrigir antes')
+    const resposta = await janelaAssinar.perguntarDivergencias('da lista', linhas)
     if (resposta !== 'assinar') return
     const navegador = globalThis.browser || globalThis.chrome
     const { assinarAceitos } = await navegador.storage.local.get('assinarAceitos')
@@ -326,12 +319,12 @@
         estado.pendente ? el('button', { type: 'button', class: 'link', onclick: cancelarPendente }, 'Cancelar a espera') : null,
         el('button', { type: 'button', class: 'link', onclick: voltarAoLugarPadrao }, 'Lugar padrão'),
         el('button', { type: 'button', class: 'link perigo', onclick: limpar }, 'Limpar lista')),
-      verLista ? listaCompleta() : null
+      verLista ? listaInteira() : null
     ]
     painel.replaceChildren(cabecalho('Lista de assinaturas', contador, minimizar, botaoFechar(limpar, 'Fechar e apagar a lista (igual a "Limpar lista")')), el('div', { class: 'corpo' }, corpo))
   }
 
-  function listaCompleta () {
+  function listaInteira () {
     const lista = el('ol', { class: 'lista' }, estado.itens.map((item, indice) =>
       el('li', { class: [indice === estado.posicao ? 'atual' : '', item.feito ? 'feito' : '', item.ciencia ? 'ciencia' : ''].join(' ').trim() },
         el('button', { type: 'button', title: 'Abrir este item', onclick: () => irPara(indice) },
@@ -384,8 +377,7 @@
   async function agirEAvancar (tipo) {
     log('clicando em', tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento', '- item', estado.posicao + 1)
     // v0.54.6 (revisão de segurança): guarda o documento mostrado agora; a janela de assinatura só é clicada se for o mesmo.
-    let documento = null
-    try { documento = new URL(document.getElementById('ifrConteudoVisualizacao').contentWindow.location.href).searchParams.get('id_documento') } catch (erro) { /* sem documento: vale só o tempo */ }
+    const documento = seiPedidos.documentoADireita() // sem documento (null): vale só o tempo
     estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia', documento }
     await gravarEstado()
     // v0.55.1: cancelar a ciência e clicar em outro documento não marca o item como feito.
@@ -454,8 +446,7 @@
     return true
   }
   document.addEventListener('keydown', evento => {
-    if (!evento.altKey || evento.ctrlKey || evento.shiftKey || evento.metaKey) return
-    const acao = { ArrowRight: 'proximo', ArrowLeft: 'anterior' }[evento.key]
+    const acao = regras.acaoDaTecla(evento)
     if (acao && atalho(acao)) evento.preventDefault()
   }, true)
   window.addEventListener('message', evento => {
@@ -517,7 +508,7 @@
 
   // v0.43.0 (spec quadro-unico-e-cores, etapa 4): mesmo quadro e cores das outras janelas (comum/quadro.js):
   // borda verde fina, topo branco com a etiqueta IFTO, botões do topo de 28 px, foco visível, um só botão verde cheio.
-  function CSS () {
+  function estiloDoPainel () {
     return `
       :host { all: initial; ${globalThis.ExtensaoIFTO.quadro.VARIAVEIS} }
       .painel { position: fixed; z-index: 1000; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);

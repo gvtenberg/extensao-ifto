@@ -3,30 +3,25 @@
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // v0.27.0: "Nome na Árvore" de até 50 letras (mesma regra do SICAF).
-  const { nomeNaArvore, doisDigitos: dois } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const seiDaPagina = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
+  const { nomeNaArvore } = seiDaPagina
+  const { doisDigitos: dois } = ajudas
+  // v0.57.2: "acao" do endereço do SEI ('' se o endereço não for válido). Antes, uma cópia em cada função abaixo.
+  function acaoDe (endereco) {
+    try { return new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') || '' } catch (erro) { return '' }
+  }
   // Documento externo NOVO: página "documento_receber". O que já existe (com ou sem arquivo) abre em
   // "documento_alterar_recebido" e nunca é alterado pela extensão.
-  function ehDocumentoExternoNovo (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'documento_receber'
-  }
-
+  const ehDocumentoExternoNovo = endereco => acaoDe(endereco) === 'documento_receber'
   // v0.22.2: documento interno NOVO (Edital, Despacho…): página "documento_gerar". Só o nível Público é
   // marcado (documento interno não tem data nem formato para preencher); o que já existe abre em "documento_alterar".
-  function ehDocumentoInternoNovo (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'documento_gerar'
-  }
-
+  const ehDocumentoInternoNovo = endereco => acaoDe(endereco) === 'documento_gerar'
   // v0.33.0: processo NOVO (Iniciar Processo e Iniciar Processo Relacionado): só o nível Público, como no
   // documento interno novo.
-  function ehProcessoNovo (endereco) {
-    let acao
-    try { acao = new URL(endereco, 'https://sei.ifto.edu.br/').searchParams.get('acao') } catch (erro) { return false }
-    return acao === 'procedimento_gerar' || acao === 'procedimento_gerar_relacionado'
-  }
+  const ehProcessoNovo = endereco => ['procedimento_gerar', 'procedimento_gerar_relacionado'].includes(acaoDe(endereco))
+  // v0.56.3: janela "Enviar Documento por Correio Eletrônico" (documento_enviar_email) e "Enviar Processo por
+  // Correspondência Eletrônica" (procedimento_enviar_email, processo selecionado): também só o nível Público.
+  const ehEnvioDeEmail = endereco => ['documento_enviar_email', 'procedimento_enviar_email'].includes(acaoDe(endereco))
 
   // Data no formato do SEI: dd/mm/aaaa.
   function dataDeHoje (agora = new Date()) {
@@ -62,7 +57,7 @@
     return (mb < 0.1 ? '0,1' : mb.toFixed(1).replace('.', ',')) + ' MB'
   }
 
-  const ehPdf = nome => /\.pdf$/i.test(String(nome || ''))
+  const terminaEmPdf = nome => /\.pdf$/i.test(String(nome || ''))
 
   // Avisos sobre o arquivo: [{ nivel: 'erro' | 'dica', partes: [texto | { texto, endereco }] }].
   // "erro" = acima do limite: o SEI recusa, então a extensão não envia (D10, D11, D13: as duas dicas sempre).
@@ -72,17 +67,17 @@
     if (tamanho > LIMITE_SEI) {
       const partes = [`O arquivo "${nome}" tem ${quanto} e o SEI só aceita até 10 MB. `]
       // P4: o ilovepdf falha em PDF com imagens ou texto que ele não comprime; o pdf24.org resolveu todos.
-      if (ehPdf(nome)) partes.push('Diminua o PDF antes de anexar: ', PDF24, ' (diminui mais, até PDF com imagens) ou ', ILOVEPDF, ' (mais rápido).')
+      if (terminaEmPdf(nome)) partes.push('Diminua o PDF antes de anexar: ', PDF24, ' (diminui mais, até PDF com imagens) ou ', ILOVEPDF, ' (mais rápido).')
       else partes.push('Compacte o arquivo (.zip) ou salve a planilha ou a imagem como PDF e diminua o PDF no ', PDF24, '.')
       avisos.push({ nivel: 'erro', partes })
-    } else if (ehPdf(nome) && tamanho > DICA_PDF_ACIMA) {
+    } else if (terminaEmPdf(nome) && tamanho > DICA_PDF_ACIMA) {
       avisos.push({ nivel: 'dica', partes: [`Dica: o PDF "${nome}" tem ${quanto}. Para ocupar menos espaço no SEI, é possível diminuí-lo no `, PDF24, ' ou no ', ILOVEPDF, ' antes de anexar.'] })
     }
     return avisos
   }
 
   // Comparação sem acentos, maiúsculas, "_" e espaços repetidos ("Nota_fiscal" = "nota fiscal").
-  function semAcento (texto) {
+  function textoParaComparar (texto) {
     return ajudas.semAcento(texto).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
   }
 
@@ -107,7 +102,7 @@
   const LETRAS = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', c: 'cç', n: 'nñ' }
   function fimDoComeco (nome, tipo) {
     const padrao = (String(tipo || '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(palavra => [...palavra].map(letra => {
-      const base = semAcento(letra)
+      const base = textoParaComparar(letra)
       const iguais = LETRAS[base] ? '[' + LETRAS[base] + ']' : base
       return letra === base ? iguais : '(?:' + iguais + '|' + base + '[^\\x00-\\x7f]{1,3}|[^\\x00-\\x7f]{1,4}|[?_])'
     }).join('')).join('[^\\p{L}\\p{N}]+')
@@ -150,13 +145,13 @@
     const bruto = String(nomeDoArquivo || '').replace(/\.[^./\\]{1,5}$/, '').normalize('NFC').replace(/^[\x00-\x2f:-@[-`{-\x7f\s]+/, '')
     const limpar = texto => texto.replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
     const semExtensao = limpar(bruto)
-    const alvo = semAcento(semExtensao)
-    const achar = nome => (tipos || []).find(tipo => semAcento(tipo) === semAcento(nome)) || null
+    const alvo = textoParaComparar(semExtensao)
+    const achar = nome => (tipos || []).find(tipo => textoParaComparar(tipo) === textoParaComparar(nome)) || null
     let melhor = null
     let fimDoMelhor = 0
     for (const tipo of tipos || []) {
       const fim = fimDoComeco(bruto, tipo)
-      if (fim && (!melhor || semAcento(tipo).length > semAcento(melhor).length)) { melhor = tipo; fimDoMelhor = fim }
+      if (fim && (!melhor || textoParaComparar(tipo).length > textoParaComparar(melhor).length)) { melhor = tipo; fimDoMelhor = fim }
     }
     if (melhor) {
       const resto = limpar(bruto.slice(fimDoMelhor)).replace(/^[\s\-–—.,;:]+/, '')
@@ -166,13 +161,13 @@
     const tipoDaSigla = sigla && achar(sigla.tipo)
     if (tipoDaSigla) {
       const cnpj = sigla.cnpj && (bruto.match(/\d{14}/) || [])[0]
-      const resto = cnpj ? cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+      const resto = cnpj ? ajudas.formatarCnpj(cnpj)
         : sigla.manterNome ? semExtensao : limpar(bruto.slice(sigla.fim)).replace(/^[\s\-–—.,;:]+/, '')
       return { tipo: tipoDaSigla, origem: 'nome', nomeArvore: nomeNaArvore(resto) }
     }
     const nomeArvore = nomeNaArvore(semExtensao)
     for (const regra of regras || []) {
-      if (!alvo.includes(semAcento(regra.contem))) continue
+      if (!alvo.includes(textoParaComparar(regra.contem))) continue
       const tipo = achar(regra.tipo)
       if (tipo) return { tipo, origem: 'regra', nomeArvore }
     }
@@ -235,10 +230,11 @@
   // sites/sei/documento-externo.js, para servir também a duplicar documento.
   // v0.43.0 (spec quadro-unico-e-cores, D12, usuário 04/12/2026): o que a extensão fez ("feito") passa de verde para
   // o amarelo de alerta, igual à "dica"; cores da lista única (comum/quadro.js: --pendente, --erro e as faixas).
-  function avisarNoFormulario (documento, texto, nivel, marca) {
+  // v0.56.3: com "antesDe" (um elemento da página), o aviso fica logo acima dele, não no alto do formulário.
+  function avisarNoFormulario (documento, texto, nivel, marca, antesDe = null) {
     // v0.43.2 (teste no navegador T217): o processo novo usa frmProcedimentoCadastro; sem ele o aviso do Público não aparecia.
-    const destino = documento.getElementById('frmDocumentoCadastro') || documento.getElementById('frmProcedimentoCadastro')
-    if (!destino) return
+    const destino = documento.getElementById('frmDocumentoCadastro') || documento.getElementById('frmProcedimentoCadastro') || documento.getElementById('frmEmail')
+    if (!destino && !antesDe) return
     const amarelo = ['#FFF1D6', '#7A4B00']
     const cores = { feito: amarelo, dica: amarelo, erro: ['#FDE7E4', '#9B1C1C'] }[nivel] || amarelo
     const nota = documento.createElement('div')
@@ -248,7 +244,8 @@
       margin: '6px 0', padding: '6px 10px', borderRadius: '4px', maxWidth: '90%',
       background: cores[0], color: cores[1], border: '1px solid ' + cores[1], fontWeight: '600', width: 'fit-content'
     })
-    destino.prepend(nota)
+    if (antesDe) antesDe.before(nota)
+    else destino.prepend(nota)
   }
 
   // v0.36.0: formulário aberto por "Duplicar documento" (sites/sei/duplicar-documento.js marca a página
@@ -267,11 +264,10 @@
     try { id = new URL(enderecoDaPagina).searchParams.get('id_documento') } catch (erro) { return null }
     const doc = id && (documentos || []).find(item => item.id === id)
     if (!doc || !doc.semConteudo || doc.temArquivo || !doc.linkAlterar) return null
-    const sei = (/\((\d+)\)\s*$/.exec(doc.rotulo || '') || [])[1] || ''
-    return { id, sei, rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
+    return { id, sei: seiDaPagina.numeroSeiDoRotulo(doc.rotulo), rotulo: doc.rotulo, linkAlterar: doc.linkAlterar }
   }
 
-  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, dataDeHoje, oQuePreencher, semAcento, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
+  const api = { externoEmBranco, prepararArquivo, montarPartes, avisarNoFormulario, ehDuplicado, ehDocumentoExternoNovo, ehDocumentoInternoNovo, ehProcessoNovo, ehEnvioDeEmail, dataDeHoje, oQuePreencher, textoParaComparar, LIMITE_SEI, corrigirNomeDoArquivo, tamanhoEmTexto, avisosDoArquivo, lerRegras, regrasEmTexto, tipoPeloNome }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentoExterno: api })
 })(globalThis)

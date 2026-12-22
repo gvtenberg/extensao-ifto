@@ -41,35 +41,43 @@
       if (!resposta || typeof resposta.texto !== 'string') throw new Error((resposta && resposta.erro) || 'Sem resposta da extensão.')
       return { texto: resposta.texto, itens: resposta.itens || [] }
     }
-    const pdfjs = await carregar()
-    const dados = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0))
-    // v0.17.5: quem fecha é a tarefa de abertura (o documento não tem "destroy" no pdf.js 6; antes toda
-    // leitura terminava em erro, mesmo com o texto lido).
-    const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false })
     let texto = ''
     const itens = []
     try {
-      const documento = await tarefa.promise
-      for (let numero = 1; numero <= Math.min(documento.numPages, 10); numero++) {
-        const pagina = await documento.getPage(numero)
-        const conteudo = await pagina.getTextContent()
-        texto += conteudo.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('') + '\n'
-        if (numero > 3) continue
-        for (const item of conteudo.items) {
-          if (!String(item.str || '').trim() || !item.transform) continue
-          itens.push({ t: item.str, x: item.transform[4], y: item.transform[5], w: item.width || 0, h: item.height || Math.abs(item.transform[3]) || 0, p: numero })
+      await comPdf(bytes, async documento => {
+        for (let numero = 1; numero <= Math.min(documento.numPages, 10); numero++) {
+          const pagina = await documento.getPage(numero)
+          const conteudo = await pagina.getTextContent()
+          texto += conteudo.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('') + '\n'
+          if (numero > 3) continue
+          for (const item of conteudo.items) {
+            if (!String(item.str || '').trim() || !item.transform) continue
+            itens.push({ t: item.str, x: item.transform[4], y: item.transform[5], w: item.width || 0, h: item.height || Math.abs(item.transform[3]) || 0, p: numero })
+          }
         }
-      }
+      })
     } catch (erro) {
       log.erro('o leitor de PDF parou:', erro && erro.message)
       throw erro
-    } finally {
-      tarefa.destroy().catch(() => {})
     }
     log('PDF lido:', texto.length, 'caracteres', texto.trim() ? '' : '(sem texto: PDF só com imagem?)')
     return { texto, itens }
   }
 
+  // v0.57.2: abre o PDF no pdf.js, entrega o documento a usar(documento) e fecha a tarefa no fim (antes, o mesmo
+  // código em lerPdf e três vezes em chave-imagem.js). v0.17.5: quem fecha é a tarefa de abertura (o documento não
+  // tem "destroy" no pdf.js 6; antes toda leitura terminava em erro, mesmo com o texto lido).
+  async function comPdf (bytes, usar) {
+    const pdfjs = await carregar()
+    const dados = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0))
+    const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false })
+    try {
+      return await usar(await tarefa.promise)
+    } finally {
+      tarefa.destroy().catch(() => {})
+    }
+  }
+
   // v0.54.0 (spec nota-imagem): chave-imagem.js usa o mesmo carregamento e o mesmo caminho (fundo no Firefox).
-  ExtensaoIFTO.pdfTexto = { textoDoPdf, lerPdf, carregar, viaFundo: paginaDoFirefox }
+  ExtensaoIFTO.pdfTexto = { textoDoPdf, lerPdf, comPdf, carregar, viaFundo: paginaDoFirefox }
 })()

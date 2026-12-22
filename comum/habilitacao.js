@@ -86,7 +86,7 @@
     return `${pasta}/${final}`
   }
   const nomeComCpf = (modelo, cpf) => modelo.replace('{cpf}', formatarCpf(cpf))
-  function nomeDoArquivo (id, cpf) {
+  function nomeDoArquivoDaConsulta (id, cpf) {
     const modelo = NOMES_FIXOS[id] || (porId(id) || {}).arquivo
     return modelo ? nomeComCpf(modelo, cpf) : ''
   }
@@ -118,7 +118,7 @@
   }
   const enderecoDoPortal = documento => 'https://portaltransparencia.gov.br/sancoes/consulta?cpfCnpj=' + soDigitos(documento)
   // Nome do arquivo do Portal: por CNPJ (14 números) ou por CPF.
-  const nomeDoPortal = documento => soDigitos(documento).length === 11 ? nomeDoArquivo('portalCpf', documento) : nomeDoArquivo('portalCnpj')
+  const nomeDoPortal = documento => soDigitos(documento).length === 11 ? nomeDoArquivoDaConsulta('portalCpf', documento) : nomeDoArquivoDaConsulta('portalCnpj')
 
   // ---------- Receita (D16) ----------
   // Seções lidas da página ({ titulo, linhas }): empresa e porte (a pessoa confere o porte no arquivo).
@@ -144,7 +144,7 @@
   const linhaNova = (id, rotulo) => ({ id, rotulo, estado: 'espera', motivo: '', arquivos: [] })
   // v0.55.1: "Exibindo 1 a 10 de 25 registros" com 10 linhas lidas = há mais páginas.
   const sancoesIncompletas = (info, linhas) => Math.max(0, ...(String(info || '').replace(/\./g, '').match(/\d+/g) || []).map(Number)) > linhas
-  function resumo (linhas) {
+  function resumoDaConsulta (linhas) {
     const conta = estado => (linhas || []).filter(linha => linha.estado === estado).length
     return { prontas: conta('salvo'), falhas: conta('erro'), total: (linhas || []).length }
   }
@@ -155,8 +155,8 @@
   const api = {
     ORIGENS_HABILITACAO, ESPERA_CAPTCHA_MS, VERIFICACOES, TEXTO_DO_ESTADO,
     porId, idsMarcadosAoAbrir, emOrdem, precisaDeCpf, cpfValido, formatarCpf, cpfParaConsole, cpfsDoNivel1,
-    pastaDaEmpresa, nomeDoArquivo, nomeDaEmpresa, conflitos, regexDaPasta,
-    tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumo, sancoesIncompletas, idsComFalha, validar
+    pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, conflitos, regexDaPasta,
+    tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumoDaConsulta, sancoesIncompletas, idsComFalha, validar
   }
   if (ehNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { habilitacao: api })

@@ -39,24 +39,160 @@
   const esperar = ms => new Promise(resolve => setTimeout(resolve, ms))
   const escapar = texto => String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
   const soDigitos = texto => String(texto == null ? '' : texto).replace(/\D/g, '')
+  // v0.57.2: número do documento no endereço ("…&id_documento=3662458"); '' se não houver.
+  const idDoDocumentoNoEndereco = endereco => (/[?&]id_documento=(\d+)/.exec(String(endereco || '')) || [])[1] || ''
   const doisDigitos = numero => String(numero).padStart(2, '0')
   // Só tira os acentos (maiúsculas, minúsculas e espaços ficam com quem chama).
   const semAcento = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  // Editor do SEI 5 (CKEditor 5) pronto: espera a cada 300 ms até "pronto(editor)"; null depois do limite. Só no navegador.
-  async function acharEditor (pronto, limite = 30000) {
+  // v0.57.2: a promessa, ou null se não terminar em "ms" milissegundos (antes, um Promise.race em cada tela).
+  const comPrazo = (promessa, ms) => Promise.race([promessa, esperar(ms).then(() => null)])
+  // v0.57.2: espera até "teste()" devolver algo; olha a cada "passo" ms; null depois do "limite" (ms). Antes, um laço em cada tela.
+  // continua() (opcional): quando devolve falso, para e devolve null (a janela foi fechada, a página mudou…).
+  async function esperarAte (teste, { limite = 30000, passo = 300, continua = () => true } = {}) {
     const fim = Date.now() + limite
-    while (Date.now() < fim) {
-      const editor = raiz.infraEditor && raiz.infraEditor.editor
-      if (editor && editor.model && pronto(editor)) return editor
-      await esperar(300)
+    while (Date.now() < fim && continua()) {
+      const achado = await teste()
+      if (achado) return achado
+      await esperar(passo)
     }
     return null
   }
+  // Editor do SEI 5 (CKEditor 5) pronto: espera a cada 300 ms até "pronto(editor)"; null depois do limite. Só no navegador.
+  function acharEditor (pronto, limite = 30000) {
+    return esperarAte(() => { const editor = raiz.infraEditor && raiz.infraEditor.editor; return editor && editor.model && pronto(editor) ? editor : null }, { limite })
+  }
+  // v0.57.2: o editor do SEI, qualquer versão: { ck5 } (SEI 5, CKEditor 5), { ck4 } (SEI 4: as instâncias) ou null depois de 30 s.
+  function esperarEditorSei () {
+    return esperarAte(() => {
+      const infra = raiz.infraEditor
+      if (infra && infra.editor && infra.editor.model && infra.editor.editing) return { ck5: infra.editor, ck4: null }
+      const lista = raiz.CKEDITOR && raiz.CKEDITOR.instances ? Object.values(raiz.CKEDITOR.instances) : []
+      return lista.length && lista.every(instancia => instancia.status === 'ready') ? { ck5: null, ck4: lista } : null
+    })
+  }
+  // v0.57.2: o texto de um parágrafo do modelo do CKEditor 5; cada objeto (imagem, quebra de linha, bloco de estilo) vira "troca".
+  const ehTextoDoModelo = no => no.is('$text') || no.is('$textProxy')
+  const textoDoModelo = (paragrafo, troca) => [...paragrafo.getChildren()].map(filho => ehTextoDoModelo(filho) ? filho.data : troca).join('')
+  // v0.57.2: o primeiro parágrafo do modelo (que "aceitar(p)" aceita) nas partes "raizes", na ordem, sem as desligadas.
+  function primeiroParagrafo (editor, raizes, aceitar = () => true) {
+    for (const nome of raizes) {
+      if (typeof editor.isRootDisabled === 'function' && editor.isRootDisabled(nome)) continue
+      for (const { item } of editor.model.createRangeIn(editor.model.document.getRoot(nome))) {
+        if (item.is('element', 'paragraph') && aceitar(item)) return item
+      }
+    }
+    return null
+  }
+  // v0.57.2: nas partes "raizes", troca o texto de quem "tem(html)" por "tirar(html)", numa mudança que o Ctrl+Z desfaz.
+  // Devolve quantas partes mudaram.
+  function tirarDeTodas (editor, raizes, tem, tirar) {
+    const mudancas = {}
+    for (const nome of raizes) {
+      const html = editor.getData({ rootName: nome })
+      if (tem(html)) mudancas[nome] = tirar(html)
+    }
+    const quantas = Object.keys(mudancas).length
+    if (quantas) editor.data.set(mudancas, { batchType: { isUndoable: true } })
+    return quantas
+  }
+  // v0.57.2: essa parte do texto (raiz) do CKEditor 5 dá para editar? Só na página do editor.
+  function raizEditavel (editor, nome) {
+    const elemento = editor.editing.view.getDomRoot(nome)
+    const desligada = typeof editor.isRootDisabled === 'function' ? editor.isRootDisabled(nome) : false
+    return Boolean(elemento) && elemento.getAttribute('contenteditable') === 'true' && !desligada && !editor.isReadOnly
+  }
+
+  // v0.57.2: o passo que se repetia em ~30 funções dos editor-*.js: acha o editor, avisa no console se não achou e
+  // devolve { ok: false, erro } em qualquer falha. "fazer(editor)" devolve o resultado. Só na página do editor.
+  function falhaNoEditor (assunto, erro) {
+    console.warn(`Extensão IFTO: editor, ${assunto}:`, erro)
+    return { ok: false, erro }
+  }
+  async function noEditor (assunto, pegarEditor, fazer, ausente = 'Não encontrei o editor do SEI.') {
+    try {
+      const editor = await pegarEditor()
+      if (!editor) return falhaNoEditor(assunto, ausente)
+      return await fazer(editor)
+    } catch (erro) {
+      console.warn(`Extensão IFTO: editor, ${assunto}: falhou:`, erro.message)
+      return { ok: false, erro: erro.message }
+    }
+  }
+  // v0.57.2: 1,5 s depois de cada mudança do texto, roda "avisar()" (uma vez por editor: "marca" evita ligar de novo).
+  function vigiarEditor (editor, marca, assunto, avisar) {
+    if (editor[marca]) return
+    editor[marca] = true
+    let espera = null
+    editor.model.document.on('change:data', () => {
+      clearTimeout(espera)
+      espera = setTimeout(() => { try { avisar() } catch (erro) { console.warn(`Extensão IFTO: editor, ${assunto}: não consegui contar:`, erro && erro.message) } }, 1500)
+    })
+  }
+
+  // v0.57.2: o texto sem os caracteres invisíveis do editor; a classe de um parágrafo, a partir dos atributos (aspas
+  // duplas ou simples).
+  const semInvisiveis = texto => String(texto == null ? '' : texto).replace(INVISIVEIS, '')
+  const classeDe = atributos => ((/\bclass\s*=\s*"([^"]*)"/i.exec(atributos) || /\bclass\s*=\s*'([^']*)'/i.exec(atributos)) || [])[1] || ''
 
   // v0.55.2 (pedido do usuário): número só de dígitos com 4 ou mais ganha ponto de milhar (7679 → 7.679). Outro texto
   // (2026-1238, 63, "ABC") fica como está.
   const numeroComMilhar = numero => /^\d{4,}$/.test(String(numero == null ? '' : numero).trim()) ? String(numero).trim().replace(/\B(?=(\d{3})+$)/g, '.') : String(numero == null ? '' : numero)
 
+  // Arquivo entre a página, a extensão e o SEI: em texto (base64). (Antes em comum/sicaf-inclusao.js; a mesma conta também
+  // estava escrita nas páginas da NFS-e e do Instrumento de Cobrança.)
+  function paraBase64 (bytes) {
+    const lista = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+    let binario = ''
+    for (let i = 0; i < lista.length; i += 0x8000) binario += String.fromCharCode.apply(null, lista.subarray(i, i + 0x8000))
+    return btoa(binario)
+  }
+  function deBase64 (texto) {
+    const binario = atob(texto || '')
+    const lista = new Uint8Array(binario.length)
+    for (let i = 0; i < binario.length; i++) lista[i] = binario.charCodeAt(i)
+    return lista
+  }
+  // Os bytes são de um PDF? Sem "procurarAte": têm de começar com "%PDF"; com ele, "%PDF" pode estar nos primeiros N bytes
+  // (o SEI às vezes põe uma linha antes).
+  function ehPdf (bytes, procurarAte = 0) {
+    const inicio = new TextDecoder('latin1').decode(new Uint8Array(bytes).slice(0, procurarAte || 4))
+    return procurarAte ? inicio.includes('%PDF') : inicio === '%PDF'
+  }
+
+  // Dinheiro em centavos (antes em ic-contratos.js e ic-nota.js; nota-empenho.js e sicaf-ateste.js tinham a sua conta).
+  // "R$ 42.705,02" → 4270502; sem valor: null.
+  function centavos (texto) {
+    const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/.exec(String(texto || ''))
+    return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
+  }
+  // 7862 → "78,62", 2942705 → "29.427,05"; sem valor (null): ''.
+  function valorDeCentavos (total) {
+    if (total == null) return ''
+    const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    return `${inteiro},${String(total % 100).padStart(2, '0')}`
+  }
+  // v0.57.2: CNPJ (antes em comum/sicaf-cnpj.js; formatar o número também estava escrito em 3 outros arquivos).
+  // Dígitos verificadores (módulo 11). Sequências iguais (00000000000000…) não valem.
+  function cnpjValido (cnpj) {
+    const n = soDigitos(cnpj)
+    if (n.length !== 14 || /^(\d)\1{13}$/.test(n)) return false
+    const digito = tamanho => {
+      let soma = 0
+      let peso = tamanho - 7
+      for (let i = 0; i < tamanho; i++) {
+        soma += Number(n[i]) * peso--
+        if (peso < 2) peso = 9
+      }
+      const resto = soma % 11
+      return resto < 2 ? 0 : 11 - resto
+    }
+    return digito(12) === Number(n[12]) && digito(13) === Number(n[13])
+  }
+  function formatarCnpj (cnpj) {
+    const n = soDigitos(cnpj)
+    if (n.length !== 14) return String(cnpj || '')
+    return `${n.slice(0, 2)}.${n.slice(2, 5)}.${n.slice(5, 8)}/${n.slice(8, 12)}-${n.slice(12)}`
+  }
   // v0.55.4: funções que estavam iguais em dois ou mais arquivos.
   const tirarZeros = texto => String(texto || '').replace(/^0+(?=\d)/, '') // "001" → "1"
   const semZeros = texto => tirarZeros(soDigitos(texto)) // "5.971" ou "005971" → "5971"
@@ -72,6 +208,14 @@
   const paragrafosDoHtml = html => [...String(html || '').matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
   // O texto já tem o bloco da extensão com esta marca? (o editor tira os atributos do <style>, o comentário fica)
   const temMarca = (html, marca) => String(html || '').includes(marca)
+  // v0.57.2: o bloco <style> da extensão que traz esta marca (o comentário dentro dele). blocoDaMarca → { onde, bloco } ou null;
+  // tirarBlocoDaMarca → o texto sem o bloco. Antes, uma expressão igual em cada regra e no fundo do editor.
+  const blocoDaMarcaEm = marca => new RegExp('<style\\b[^>]*>(?:(?!<\\/style>)[\\s\\S])*?' + marca + '[\\s\\S]*?<\\/style>', 'i')
+  function blocoDaMarca (html, marca) {
+    const achado = blocoDaMarcaEm(marca).exec(String(html || ''))
+    return achado ? { onde: achado.index, bloco: achado[0] } : null
+  }
+  const tirarBlocoDaMarca = (html, marca) => String(html || '').replace(new RegExp(blocoDaMarcaEm(marca).source, 'gi'), '')
   // criarElemento('p', { className: 'apoio', textContent: '…' }, [filhos]); filho null, undefined ou false não entra. Só no navegador.
   function criarElemento (tag, propriedades = {}, filhos = []) {
     const elemento = Object.assign(document.createElement(tag), propriedades)
@@ -118,7 +262,65 @@
     }
   }
 
-  const api = { moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, numeroComMilhar, doisDigitos, semAcento, acharEditor }
+  // v0.56.3: todo endereço de e-mail do texto (lista com ";" ou ",", "Nome <email>"), sem repetir, na ordem em que aparecem.
+  function extrairEmails (texto) {
+    return semRepetir(String(texto || '').match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g), email => email.toLowerCase())
+  }
+  // v0.57.2: a lista sem repetidos, pela chave (o primeiro de cada chave fica, na ordem). Antes, um Set em cada arquivo.
+  function semRepetir (lista, chave = item => item) {
+    const vistos = new Set()
+    return (lista || []).filter(item => {
+      const qual = chave(item)
+      if (vistos.has(qual)) return false
+      vistos.add(qual)
+      return true
+    })
+  }
+
+  // v0.57.2: fila: cada tarefa espera a anterior terminar (com erro ou não). const naFila = emFila();
+  // naFila(tarefa) devolve a promessa da tarefa; await naFila(() => {}) espera a fila esvaziar.
+  function emFila () {
+    let ultima = Promise.resolve()
+    return tarefa => {
+      const vez = ultima.then(tarefa)
+      ultima = vez.catch(() => {})
+      return vez
+    }
+  }
+
+  // v0.57.2: copia o texto. Primeiro a cópia direta (como o SEI, funciona mesmo quando o navegador recusa a
+  // outra), depois a área de transferência do navegador. Devolve true se copiou. Só no navegador.
+  async function copiarTexto (texto) {
+    let copiou = false
+    // Para o evento aqui: outro "copy" da página (ex.: Ctrl+C dos e-mails) não troca o texto.
+    const ouvir = evento => { evento.clipboardData.setData('text/plain', texto); evento.preventDefault(); evento.stopImmediatePropagation(); copiou = true }
+    document.addEventListener('copy', ouvir, true)
+    try { document.execCommand('copy') } catch (erro) { copiou = false }
+    document.removeEventListener('copy', ouvir, true)
+    if (copiou) return true
+    try { await navigator.clipboard.writeText(texto); return true } catch (erro) { return false }
+  }
+
+  // v0.57.2: troca o texto de um elemento; true se mudou (não mexe se já está igual, para o observador não repetir).
+  const trocarTexto = (elemento, texto) => {
+    if (elemento.textContent === texto) return false
+    elemento.textContent = texto
+    return true
+  }
+  // v0.57.2: nome da árvore do SEI sem o "(número)" do fim; e sem o número SEI (6 dígitos ou mais, com ou sem parênteses).
+  const semNumeroNoFim = rotulo => String(rotulo || '').replace(/\s*\(\d+\)\s*$/, '')
+  const semNumeroSei = rotulo => String(rotulo || '').replace(/\s*\(?\d{6,}\)?\s*$/, '')
+
+  // v0.57.2: roda aplicar() 150 ms depois de a página mudar (o site refaz a tela aos poucos); aoPor(n) recebe o que aplicar() devolveu.
+  // Devolve a função que agenda de novo (para uma mudança de configuração).
+  function vigiarPagina (aplicar, aoPor) {
+    let espera = null
+    const agendar = () => { clearTimeout(espera); espera = setTimeout(() => { const n = aplicar(); if (n) aoPor(n) }, 150) }
+    new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true })
+    return agendar
+  }
+
+  const api = { semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

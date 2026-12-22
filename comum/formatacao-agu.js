@@ -8,14 +8,14 @@
   const OBJETO = '￼'
 
   // Sem acento, minúsculas, espaços (inclusive o "&nbsp;") juntos num só.
-  function normalizar (texto) {
+  function textoComparavel (texto) {
     return semAcento(texto).replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase()
   }
 
   // D6 (a): parágrafo cujo texto inteiro é "Justificativa Modificação Item(ns)" (espaços, maiúsculas e acentos
   // não contam; um ponto ou dois-pontos no fim também não).
   function ehJustificativa (texto) {
-    return normalizar(String(texto || '').split(OBJETO).join(' ')).replace(/\s*[.:]$/, '') === 'justificativa modificacao item(ns)'
+    return textoComparavel(String(texto || '').split(OBJETO).join(' ')).replace(/\s*[.:]$/, '') === 'justificativa modificacao item(ns)'
   }
 
   // D6 (a): ligação de comentário do Word ("#_msocom_1") que veio no texto colado.
@@ -100,7 +100,7 @@
     return { antes: inicio, riscado: curto, depois: fim }
   }
 
-  const api = { OBJETO, normalizar, ehJustificativa, ehLinkComentarioWord, textoDoLinkSai, tipoDaCor, espacoAoJuntar, ficouSemTexto, trechoComVolta }
+  const api = { OBJETO, ehJustificativa, ehLinkComentarioWord, textoDoLinkSai, tipoDaCor, espacoAoJuntar, ficouSemTexto, trechoComVolta }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { formatacaoAgu: api })
 })(globalThis)

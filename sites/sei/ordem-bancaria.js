@@ -7,7 +7,7 @@
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { ordemBancaria: regras, configuracoes, barra, janela, seiPedidos, menuDocumento, sei, sicaf, pdfTexto } = ExtensaoIFTO
+  const { ordemBancaria: regras, configuracoes, barra, janela, seiPedidos, menuDocumento, sei, sicaf } = ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const { criar } = janela
   const CHAVE = 'ordensBancarias'
@@ -27,9 +27,8 @@
     .resumo-itens .incluida { color: var(--ok); }
     .resumo-itens .erro { color: var(--erro); }
   `
-  const campoUnidade = document.getElementById('lnkInfraUnidade')
-  if (!campoUnidade || !barra || !regras) return
-  const unidade = campoUnidade.textContent.trim()
+  const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
+  if (!unidade || !barra || !regras) return
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!sei.funcaoLigada(opcoes, 'ordensBancarias', unidade)) return
 
@@ -106,7 +105,7 @@
 
   // ---------- Fase 1: escolher e ler os PDFs (D1, D3 a D6) ----------
   const seletor = criar('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true })
-  seletor.addEventListener('change', () => { const arquivos = [...seletor.files]; seletor.value = ''; adicionar(arquivos).catch(erro => mostrarErro(erro.message)) })
+  seletor.addEventListener('change', () => { const arquivos = [...seletor.files]; seletor.value = ''; adicionarArquivos(arquivos).catch(erro => mostrarErro(erro.message)) })
 
   async function lerArquivo (arquivo) {
     const item = { arquivo: arquivo.name, base64: '', dados: null, nome: '', nota: '', erro: '', estado: 'pendente', resultado: '', idDocumento: '' }
@@ -114,32 +113,19 @@
       item.erro = 'Este arquivo não é PDF.'
       return item
     }
-    // v0.43.1: no Firefox, arquivo.arrayBuffer() devolve bytes presos à página do SEI e a extensão parava em
-    // "Permission denied to access property constructor" (nenhuma OB era lida); o Response da extensão faz a cópia.
-    const bytes = new Uint8Array(await new Response(arquivo).arrayBuffer())
-    let texto = ''
-    try {
-      texto = await pdfTexto.textoDoPdf(bytes)
-    } catch (erro) {
-      avisoLog(`não consegui ler o PDF "${arquivo.name}":`, erro && erro.message)
-    }
-    const dados = regras.lerOrdemBancaria(texto)
-    log(`arquivo lido: "${arquivo.name}"`, JSON.stringify({ letras: texto.length, ordemBancaria: Boolean(dados), processo: dados && dados.processo, ob: dados && dados.ob, nf: dados && dados.nf, parcela: dados && dados.parcela }))
+    // v0.57.2: a leitura do PDF é a mesma de arrastar-ordem-bancaria.js (bytes copiados para a extensão: v0.43.1).
+    const { bytes, texto, dados } = await ExtensaoIFTO.arrastarOrdemBancaria.lerPdf(arquivo)
     if (!texto.trim()) item.erro = 'Não consegui ler este PDF (parece escaneado ou sem texto).'
     else if (!dados) item.erro = 'Este PDF não é uma Ordem Bancária do SIAFI.'
     else if (!dados.processo) item.erro = 'Não encontrei o número do processo no PDF.'
     item.dados = dados
-    if (dados) item.nome = regras.nomeNaArvore(dados)
+    if (dados) item.nome = regras.nomeDaOrdemNaArvore(dados)
     if (!item.erro) item.base64 = sicaf.paraBase64(bytes)
     return item
   }
   // Revisão: uma leitura por vez (dois arrastos seguidos não se misturam); fechada a janela no meio, para.
-  let leitura = Promise.resolve()
-  function adicionar (arquivos) {
-    const vez = leitura.then(() => adicionarAgora(arquivos))
-    leitura = vez.catch(() => {})
-    return vez
-  }
+  const naFila = globalThis.ExtensaoIFTO.ajudas.emFila()
+  const adicionarArquivos = arquivos => naFila(() => adicionarAgora(arquivos))
   async function adicionarAgora (arquivos) {
     if (!arquivos.length || !aberta) return
     if (!estado) estado = { fase: 'lista', itens: [], posicao: 0, abrindo: '', aba: ABA }
@@ -180,7 +166,7 @@
       cabecalho = criar('h2', {}, [criar('label', { className: 'escolha' }, [caixa, titulo])])
     }
     const filhos = [cabecalho]
-    if (dados.ob) filhos.push(criar('p', { className: 'detalhe', textContent: [regras.nomeDaEmpresa(dados.favorecido), dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') }))
+    if (dados.ob) filhos.push(criar('p', { className: 'detalhe', textContent: [regras.nomeDoFavorecido(dados.favorecido), dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') }))
     // Normalização: na lista o nome é só texto (lista simples); ele pode ser mudado em cada parada.
     if (!item.erro) filhos.push(criar('p', { className: 'detalhe', textContent: `Nome na árvore: ${item.nome}` }))
     if (item.erro) filhos.push(criar('p', { className: 'aviso vermelho', textContent: item.erro }))
@@ -236,7 +222,7 @@
       if (estado && estado.fase !== 'lista') return
       evento.preventDefault()
       marcar(false)
-      adicionar([...evento.dataTransfer.files]).catch(erro => mostrarErro(erro.message))
+      adicionarArquivos([...evento.dataTransfer.files]).catch(erro => mostrarErro(erro.message))
     })
   }
 
@@ -276,7 +262,7 @@
   const arvoreDoProcesso = (processo, continua) => seiPedidos.esperarArvore(processo, { esperar: 20000, continua })
 
   // v0.44.0: documento da árvore aberto na área da direita (para a pessoa conferir), sem recarregar a árvore.
-  const abrirNaArvore = id => document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + id)?.click()
+  const abrirNaArvore = seiPedidos.abrirNaArvore
 
   // D7 a D11: o que fazer com a OB da vez (só leitura). v0.44.0: no "Incluir todas" segue sozinha (passoAutomatico),
   // menos quando quem chamou continua o trabalho (semPasso).
@@ -304,24 +290,12 @@
     }
     if (estado.abrindo) { estado.abrindo = ''; await gravar() }
     if (!continua()) return
-    let completa = lida
-    if (lida.processoAberto) {
-      try { completa = await menuDocumento.arvoreCompleta(lida) } catch (erro) { avisoLog('não consegui abrir as pastas fechadas:', erro.message) }
-    }
+    const completa = lida.processoAberto ? await menuDocumento.arvoreCompletaOuMesma(lida) : lida
     if (!continua()) return
     const candidatos = regras.candidatos(completa, item.dados)
     const usados = new Set(estado.itens.filter(outro => outro.estado === 'incluida' && outro.idDocumento).map(outro => outro.idDocumento))
-    const vazios = []
-    for (const doc of candidatos.vazios.filter(doc => candidatos.aberto && !usados.has(doc.id))) {
-      if (!continua()) return
-      let daUnidade = null
-      try {
-        daUnidade = regras.criadoPorEstaUnidade((await seiPedidos.pedir(doc.linkAlterar)).html, location.href)
-      } catch (erro) {
-        avisoLog(`não consegui abrir o documento vazio ${doc.rotulo} para ver a unidade que o criou:`, erro && erro.message)
-      }
-      vazios.push({ doc, daUnidade })
-    }
+    const vazios = await ExtensaoIFTO.arrastarOrdemBancaria.vaziosDaUnidade(candidatos.vazios.filter(doc => candidatos.aberto && !usados.has(doc.id)), continua)
+    if (!vazios) return
     const decisao = regras.decidir({ aberto: candidatos.aberto, vazios, comArquivo: candidatos.comArquivo }, item.dados)
     log('conferência:', JSON.stringify({ processo: item.dados.processo, ob: item.dados.ob, nf: item.dados.nf, aberto: candidatos.aberto, documentos: completa.documentos.length, vazios: vazios.map(v => ({ documento: numeroSei(v.doc), daUnidade: v.daUnidade })), comArquivo: candidatos.comArquivo.map(numeroSei), acao: decisao.acao }))
     if (!continua()) return
@@ -396,7 +370,7 @@
         atual.linkReabrir ||= linkReabrirNaBarra(atual.idProcesso)
         if (!atual.linkReabrir) {
           log('o SEI não mostrou a ação Reabrir Processo:', lida.numero)
-          document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + lida.idProcesso)?.click()
+          abrirNaArvore(lida.idProcesso)
           conferencia.ajuda = 'Se “Reabrir Processo” aparecer na barra do SEI, use esse botão ou clique em “Reabrir e incluir” aqui novamente.'
           return
         }
@@ -481,11 +455,11 @@
     ])
   }
 
-  const numeroSei = regras.numeroSei
+  const numeroSei = regras.numeroSeiDoDoc
   function textoDaDecisao (decisao) {
     if (decisao.acao === 'naoEnviar') return criar('p', { className: 'aviso vermelho', textContent: decisao.motivo })
     // Normalização: antes do clique, o que vai ser feito é texto comum; verde fica para o que já foi feito.
-    if (decisao.acao === 'anexar') return criar('p', { textContent: `Vou pôr o PDF no documento vazio ${numeroSei(decisao.doc)} (${decisao.doc.rotulo.replace(/\s*\(\d+\)\s*$/, '')}); o nome e a data dele ficam como estão.` })
+    if (decisao.acao === 'anexar') return criar('p', { textContent: `Vou pôr o PDF no documento vazio ${numeroSei(decisao.doc)} (${globalThis.ExtensaoIFTO.ajudas.semNumeroNoFim(decisao.doc.rotulo)}); o nome e a data dele ficam como estão.` })
     return criar('p', { textContent: 'Não há documento vazio desta OB: vou criar um documento externo "Ordem Bancária" com a data de hoje.' })
   }
   // v0.44.0 (D1 a D6): situação da parada, que decide os botões (regras.botoesDaParada).
@@ -510,7 +484,7 @@
     const concluido = Boolean(estado.concluidos?.includes(dados.processo))
     const conteudo = [
       criar('p', { className: 'apoio', textContent: `OB ${numero} de ${paradas.length} · processo ${dados.processo}` }),
-      criar('h2', { textContent: regras.nomeDaEmpresa(dados.favorecido) || dados.favorecido }),
+      criar('h2', { textContent: regras.nomeDoFavorecido(dados.favorecido) || dados.favorecido }),
       criar('p', { className: 'detalhe', textContent: [`OB ${dados.ob}`, dados.nf ? 'NF ' + dados.nf : '', dados.valor].filter(Boolean).join(' · ') })
     ]
     if (situacao === 'incluida') conteudo.push(criar('p', { className: 'aviso verde', textContent: `Pronto: ${item.resultado}.` }))
@@ -521,8 +495,8 @@
     } else {
       const { decisao } = conferencia
       if (decisao.acao !== 'naoEnviar') {
-        const campo = criar('input', { type: 'text', value: decisao.acao === 'anexar' ? decisao.doc.rotulo.replace(/^Ordem Bancária\s*/i, '').replace(/\s*\(\d+\)\s*$/, '') : item.nome, maxLength: 50, disabled: decisao.acao === 'anexar' })
-        campo.addEventListener('change', seguro(async () => { item.nome = sei.nomeNaArvore(campo.value) || regras.nomeNaArvore(dados); campo.value = item.nome; await gravar() }))
+        const campo = criar('input', { type: 'text', value: decisao.acao === 'anexar' ? globalThis.ExtensaoIFTO.ajudas.semNumeroNoFim(decisao.doc.rotulo.replace(/^Ordem Bancária\s*/i, '')) : item.nome, maxLength: 50, disabled: decisao.acao === 'anexar' })
+        campo.addEventListener('change', seguro(async () => { item.nome = sei.nomeNaArvore(campo.value) || regras.nomeDaOrdemNaArvore(dados); campo.value = item.nome; await gravar() }))
         conteudo.push(criar('label', {}, ['Nome na árvore', campo]))
       }
       conteudo.push(textoDaDecisao(decisao))
