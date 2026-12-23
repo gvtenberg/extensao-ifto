@@ -3,7 +3,7 @@
 // inclusão dos documentos no SEI. sicaf.js chama criar() com os nomes que esta parte usa; partes.ic é lida só na
 // hora da chamada; quem está fora lê a janela aberta por janelaDoResultado().
 globalThis.ExtensaoIFTO.sicafInclusao = {
-  criar ({ regras, seiPedidos, janela, unidade, criar, comIc, partes, TITULOS, pedirAoFundo, buscarNoSicaf, linkDoPdf, buscarTcu, arvoreDoTrecho, jaNoProcesso, analisar }) {
+  criar ({ regras, seiPedidos, janela, unidade, criar, comIc, opcoes, partes, TITULOS, pedirAoFundo, buscarNoSicaf, linkDoPdf, buscarTcu, arvoreDoTrecho, jaNoProcesso, analisar }) {
     const log = globalThis.ExtensaoIFTO.registro.criar('inclusão no SEI (SICAF)') // v0.49.0 (spec mensagens-console, etapa 5)
     // ---------- Matriz de uma filial sem SICAF (v0.40.0, spec documentos-do-cnpj, D15) ----------
     // Em toda busca do SICAF (janela do CNPJ e janela das notas): a filial que o SICAF não achou ganha o botão
@@ -21,6 +21,26 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         buscarNoSicaf([grupo], null, aberta, 'sicaf', voltar, null, { matrizDe: { fornecedor, fornecedores, pedido } })
       })
       return criar('p', { className: 'apoio' }, ['A filial pode não ter SICAF próprio. ', botao])
+    }
+
+    // v0.60.0 (spec certidoes-sicaf): certidões vencidas do PDF recém-baixado. Fica fora de fornecedor.avisos para
+    // não pedir o segundo clique nem desmarcar nada.
+    function conferirCertidoes (fornecedor) {
+      if (!opcoes().avisarCertidaoVencida || !fornecedor.certidoes) return null
+      const { sicafCertidoes, documentoExterno } = globalThis.ExtensaoIFTO
+      const conferidas = sicafCertidoes.certidoesVencidas(fornecedor.certidoes.certidoes, documentoExterno.dataDeHoje())
+      log('certidões lidas:', fornecedor.certidoes.certidoes.length, '· vencidas:', conferidas.vencidas.map(certidao => certidao.nome).join(', ') || 'nenhuma', '· sem data:', conferidas.semData.join(', ') || 'nenhuma')
+      return conferidas
+    }
+    function linhasDasCertidoes (conferidas) {
+      if (!conferidas) return []
+      const { sicafCertidoes } = globalThis.ExtensaoIFTO
+      const { vermelho, amarelo } = sicafCertidoes.avisosDeCertidoes(conferidas)
+      return [
+        vermelho ? criar('p', { className: 'aviso vermelho', textContent: vermelho }) : null,
+        vermelho ? criar('p', { className: 'apoio', textContent: sicafCertidoes.O_QUE_FAZER }) : null,
+        amarelo ? criar('p', { className: 'aviso amarelo', textContent: amarelo }) : null
+      ]
     }
 
     // ---------- Confirmação e inclusão no SEI (v0.14.0) ----------
@@ -126,6 +146,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       const textoDoItem = item => nomeDoItem(item) + (item.arquivo ? ' (com o PDF)' : '') +
         (item.tcu && item.semPdf ? ' – em branco (a consulta do TCU não veio)' : item.semPdf ? ' – sem PDF (complete depois, para manter a ordem)' : '') + doEmBranco(item)
       const linhasDosItens = new Map()
+      for (const fornecedor of fornecedores) fornecedor.certidoesConferidas = conferirCertidoes(fornecedor)
       const cartoes = fornecedores.map(fornecedor => {
         const doFornecedor = itens.filter(item => item.cnpj === fornecedor.cnpj)
         return criar('div', { className: 'cartao' }, [
@@ -137,6 +158,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
           ...(fornecedor.tcuAvisos || []).map(aviso => criar('p', { className: 'aviso ' + aviso.nivel }, [aviso.texto + ' ', ...(aviso.link ? [criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Consultar à mão' })] : [])])),
           fornecedor.jaTemSicaf ? criar('p', { className: 'aviso verde', textContent: 'O Sicaf deste fornecedor já está no processo: não será incluído de novo.' }) : null,
           fornecedor.jaTemConsulta ? criar('p', { className: 'aviso verde', textContent: 'A Consulta do Simples Nacional deste fornecedor já está no processo: não será incluída de novo.' }) : null,
+          ...linhasDasCertidoes(fornecedor.certidoesConferidas),
           fornecedor.outraUnidade ? criar('p', { className: 'aviso vermelho', textContent: `O ${fornecedor.sicafSemPdf && fornecedor.sicafSemPdf.outraUnidade ? 'Sicaf' : 'Consulta do Simples Nacional'} sem PDF desta empresa foi criado por outra unidade; só ela pode anexar o PDF. Nada será incluído para esta empresa.` }) : null,
           ...fornecedor.avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })),
           ...partes.ic.linhasDoIc(fornecedor),

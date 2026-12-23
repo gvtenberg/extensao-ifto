@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.60.0 (spec certidoes-sicaf): as certidões do PDF do SICAF são lidas num lugar só.
+  { padrao: /Receita Federal e PGFN|Qualificação Econômico-Financeira/, onde: ['comum/sicaf-certidoes.js'], use: 'sicafCertidoes.lerCertidoes (comum/sicaf-certidoes.js)' },
   // v0.59.1 (spec empenho-mais-antigo-com-saldo): qual empenho vai no cadastro e a divisão da nota.
   { padrao: /Nota dividida:|é mais antigo e tem saldo/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.escolherEmpenhos (comum/saldo-empenho.js)' },
   // v0.59.0: número da pasta do processo longo ('PASTA49' → 49).

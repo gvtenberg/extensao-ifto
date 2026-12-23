@@ -4,7 +4,7 @@
 
 - **Status:** ready to code (all the saved pages are in place); reviewed twice against the code on 23/12/2026
 - **Requested on:** 15/12/2026 · **Priority:** somewhat urgent since 22/12/2026
-- **Planned version:** the next free middle number (new feature; check master before the first commit)
+- **Version:** 0.60.0, all stages
 
 ## 1. Goal (what for)
 
@@ -82,7 +82,7 @@ Pages, files, reuse, what was checked and not checked: `certidoes-sicaf-tecnico.
 
 Each stage adds the line of its new helpers to `ajudas.md` and the check to `padroes.test.js` in the same commit.
 
-- [ ] **Stage 1 - Read and warn.** `comum/sicaf-certidoes.js` (reading and expiry), warning in the confirmation window, on/off setting. Published alone: version, history and manual too. Test: `npm test` with text as pdf.js gives it, without personal data, and a fixed date (none, one, several expired, expires today, no level IV, level VI, name without date); head office for a branch; inclusion with one click.
+- [x] **Stage 1 - Read and warn.** `comum/sicaf-certidoes.js` (reading and expiry), warning in the confirmation window, on/off setting. Published alone: version, history and manual too. Test: `npm test` with text as pdf.js gives it, without personal data, and a fixed date (none, one, several expired, expires today, no level IV, level VI, name without date); head office for a branch; inclusion with one click.
 - [ ] **Stage 2 - Button, window and documents.** Final window stays open, button, "Avisar a empresa" with the addresses of the process documents by CNPJ and name, document types in the settings. For now "Copiar" the addresses and the text (built-in model). Test: Solicitação de nota de empenho and ata; two companies in one document; one-surname name; PDF of another CNPJ; two new Sicafs; later document that fails; another process open; Folha ticked with and without an expired certificate.
 - [ ] **Stage 3 - Empenho in the sent e-mails (D13).** Test: the two saved e-mails; empenho of this company, of another and of none; name of the attachment without CNPJ; same number with two companies.
 - [ ] **Stage 4 - Address from the SICAF.** Nível I on request, in the background. Test: saved Nível I page; login needed; SICAF not answering; tab closed; cancel; another search running and not cancelled; no PDF downloaded; qualification check still works.

@@ -49,6 +49,8 @@
     // em qualquer unidade) ou "desligada". v0.18.0: o botão "Incluir Sicaf, Consulta e Anexo" (documentos em
     // branco) saiu; o botão das notas faz tudo. "sempre" = só "Incluir SICAF" (equipe de licitação).
     incluirSicaf: 'automatica',
+    // v0.60.0 (spec certidoes-sicaf): aviso de certidão vencida no SICAF e botão "Avisar a empresa".
+    avisarCertidaoVencida: true,
     // v0.55.0 (spec consulta-habilitacao-licitacao, D1, D6): botão "Consultar habilitação" no SEI e no Compras:
     // "automatica" (só na CCL), "sempre" ou "desligada"; pasta dentro de Downloads onde ficam as pastas das empresas.
     consultarHabilitacao: 'automatica',
