@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (stage 4 needs the saved page of section 7); technical part reviewed against the code on 23/12/2026
+- **Status:** ready to code (all the saved pages are in place); technical part reviewed against the code on 23/12/2026
 - **Requested on:** 15/12/2026 · **Priority:** somewhat urgent since 22/12/2026
 - **Planned version:** the next free middle number (new feature; check master before the first commit)
 
@@ -52,7 +52,8 @@ None open. D1 to D13, answered on 23/12/2026: `certidoes-sicaf-decisoes.md`.
 **Window "Avisar a empresa"**
 - List of addresses, all checked, each with its origin: "SICAF", "Solicitação de nota de empenho 3396459", "E-mail 3084901". Repeated ones appear once.
 - From the SICAF only the company's e-mail, not the "Responsável pelo Cadastro" one.
-- In sent e-mails, only the recipients ("Para"). Addresses @ifto.edu.br are left out.
+- In sent e-mails, only the recipients ("Para"). Addresses @ifto.edu.br are left out in every document (the footer of the SEI documents has one).
+- Document that names several companies: each address belongs to the last company CNPJ written before it (IFTO's do not count). Address of another company: unchecked, "e-mail de outra empresa".
 - Sent e-mail is of this company when it names the CNPJ or the company, or when an empenho of this company is in its text or attachments (D13). Origin then: "E-mail 3084901 (empenho 2026NE18)". Neither: unchecked, "o e-mail não cita esta empresa" (D11). Empenho of another company: unchecked, "empenho de outra empresa".
 - A document that names other companies' CNPJs (IFTO's own do not count) and not this one: its addresses come unchecked, with "documento de outra empresa?" (project rule: doubtful item is shown unchecked with the reason).
 - Field "Outros e-mails": one or more, separated by ";" or ",".
@@ -60,7 +61,7 @@ None open. D1 to D13, answered on 23/12/2026: `certidoes-sicaf-decisoes.md`.
 - Subject and text are shown and can be changed. "Abrir e-mail no SEI" needs at least one valid address.
 
 **SEI e-mail window**
-- Filled: recipients, subject, message, and the Sicaf in "Documentos do processo". The sender is chosen by the person when the unit has more than one.
+- Filled: recipients, subject, message, and the Sicaf in "Documentos do processo". The person chooses the sender when the unit has more than one. Access level: `documento-externo.js` already marks Público in this window (setting `emailNivelPublico`); nothing new.
 - The extension reads the fields back. Sicaf not attached: red notice in the SEI window, "O Sicaf não foi anexado: anexe pela lupa antes de enviar."
 - Never clicks "Enviar". The data handed over is used once and erased; closing the window erases it too.
 
@@ -112,8 +113,8 @@ Stage 1 is useful by itself and may be published before the others.
 
 Go to `TESTES-PENDENTES.md` (in Portuguese), with the next free numbers.
 
-- **Pages for stage 2 (saved 23/12/2026):** `email-enviado-com-empenho.html` and `email-enviado-com-empenho2.html`, in `ferramentas-de-teste/paginas-sei/`. Neither text names the company; the CNPJ is only in the name of the attachment.
-- **Page to save before stage 4:** in a process with a Sicaf, open the process e-mail window, choose the Sicaf by the magnifier under "Documentos do processo" and save as "Web Page, complete" in `ferramentas-de-teste/paginas-sei/`, name `email-processo-com-sicaf-anexado.html`. Do not send.
+- **Pages for stage 2 (saved 23/12/2026):** `email-enviado-com-empenho.html` and `email-enviado-com-empenho2.html`, in `ferramentas-de-teste/paginas-sei/`. Neither text names the company; the CNPJ is only in the name of the attachment. Same folder: `solicitacao-nota-empenho.html` and `ata-de-registro-de-precos-pregao-srp.html`, both with CNPJ and e-mail of the same company.
+- **Page for stage 4 (saved 23/12/2026):** `email-processo-com-sicaf-anexado.html`, same folder, with the Sicaf already chosen in "Documentos do processo".
 - Company with an expired certificate: the warning shows the right name and date.
 - Company with everything valid: no warning.
 - Button after the inclusion: addresses from the SICAF and from the documents, with the origin.

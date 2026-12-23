@@ -56,6 +56,7 @@ Read on 23/12/2026: IN 3 and IN 77 on gov.br/compras, Lei 14.133 on planalto.gov
 - Sent e-mail = icon `documento_email` (a name "E-mail …" may be an external file). Its tooltip has date, "Para" and subject, but `lerArvore` (`comum/sei.js`) does not pass it on: add it to the document. The page itself is read to see if it names the company (D11).
 - Names, without case or accents: "Solicitação de nota de empenho", "Pedido de Aquisição", "Ata de Registro de Preços", "Ata_externa".
 - Made in the SEI: `seiPedidos.pedirAoSei(doc.link)` and `ajudas.textoDoHtml(html, { linhas: true })`, as in `lerAtesteDoSei`. External PDF: `seiPedidos.leituraDoDocumento`.
+- Solicitação de nota de empenho: one line "Empresa: … - CNPJ: … - … - E-mail: …". Ata: "CNPJ:" and "E-mail:" on lines of their own. `ajudas.extrairEmails` and `acharCnpjs` read both.
 - Company named = CNPJ with the same root, or `nomeNoTexto`. Ignore the CNPJs of `sicaf.ehDoIfto`.
 - Sent e-mail that does not name it (D13), in this order, stopping at the first answer:
   1. CNPJ in the attachment name, with "_" and "-" turned into spaces first: the 14 digits that pass `cnpjValido` and are not `ehDoIfto` (the date and time at the end also have 14 digits). In both saved e-mails the name is "Empenho_<SEI number>_NE_<UG>_<empenho>_v002_<CNPJ>_<date and time>.pdf": it gives empenho and company without opening anything. `acharCnpjs` does not find a CNPJ without punctuation.
@@ -70,7 +71,8 @@ Read on 23/12/2026: IN 3 and IN 77 on gov.br/compras, Lei 14.133 on planalto.gov
 - Open it directly in the click, before any wait, or the browser blocks it (see `sites/sei/sicaf-ic.js`).
 - Hand-over: `storage.local`, by process id, with the time and a short limit. The e-mail page reads and erases it at once; `apagarAoIniciar` clears leftovers. No data for that process: nothing is filled.
 - Recipients: the way of the paste handler in `enviar-email.js` (write "a;b;" in `.select2-input` and send `input`), moved to a function that does not depend on the setting `emailColarLista`. Read the chosen ones back.
-- Attachment: one `<option value="id">` in `selDocumentos` and `hdnDocumentos` = `<id>±<SEI number> - <name>`. Read both back.
+- Attachment: one `<option value="id">` in `selDocumentos` and `hdnDocumentos` = `<id>±<SEI number> - <name>` (several: joined by "¥"). The id is the one of the document link (`ajudas.idDoDocumentoNoEndereco`), not the SEI number. Read both back.
+- The magnifier window (choose the document, "Transportar") is not opened: its `objLupaDocumentos.adicionar` ends in these same two fields (`InfraLupas.js`), so the page of the list where the Sicaf is does not matter. With both filled, a document that the person adds later by the magnifier keeps the Sicaf.
 - Subject: at most 250 characters.
 - Has the unit an e-mail? The question in `esconder-email.js` becomes one function that receives how to ask: the main page uses `seiPedidos.pedirAoSei`.
 
