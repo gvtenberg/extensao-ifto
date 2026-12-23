@@ -11,7 +11,7 @@
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
   importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-habilitacao.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/titulo-vertical.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-habilitacao.js', '/fundo/busca-email.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/titulo-vertical.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -70,6 +70,10 @@ function tratarRecado (recado, remetente) {
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
     case 'editorConferirDeNovo': return avisarEditores(recado)
     case 'sicafCancelar': return cancelarBuscaPelaPessoa()
+    // v0.60.0 (spec certidoes-sicaf): o e-mail da empresa no Nível I.
+    case 'emailSicaf': return buscarEmailNoSicaf(recado, aba)
+    case 'emailSicafEntrou': return emailEntrouNoSicaf(aba)
+    case 'emailSicafCancelar': return cancelarEmailNoSicaf(recado)
     case 'sicafAndamento': return lerTarefa().then(tarefa => regras.andamentoDaBusca(tarefa))
     case 'sicafPular': return pularBusca()
     case 'sicafQualCnpj': return qualCnpj(aba)

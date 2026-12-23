@@ -63,6 +63,9 @@
   const certo = email => ({ email, marcado: true, motivo: '' })
   const incerto = (email, motivo) => ({ email, marcado: false, motivo })
 
+  // O e-mail que o SICAF guarda é o da própria empresa.
+  const enderecosDoSicaf = emails => enderecosDoTexto((emails || []).join(' ')).map(certo)
+
   // Documento que não é e-mail: cada endereço é do último CNPJ de empresa escrito antes dele (o do IFTO não conta).
   function enderecosDoDocumento (texto, empresa) {
     const tudo = String(texto || '')
@@ -215,7 +218,7 @@ Atenciosamente,
     return { assunto: assunto.trim().slice(0, LIMITE_DO_ASSUNTO), texto: resto.join('\n').trim() }
   }
 
-  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, anexosDoHtml, cnpjsDoEmail, empenhosDoEmail, numerosSeiDoAnexo, donoDoEmpenho, enderecosDoEmail, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
+  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, anexosDoHtml, cnpjsDoEmail, empenhosDoEmail, numerosSeiDoAnexo, donoDoEmpenho, enderecosDoEmail, enderecosDoSicaf, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
   if (nodejs) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sicafCertidoes: api })
 })(globalThis)

@@ -163,14 +163,48 @@
   }
 
   const { criar } = janela
+  const navegador = globalThis.browser || globalThis.chrome
+
+  // O e-mail no Nível I do SICAF (fundo/busca-email.js). A resposta chega num recado próprio.
+  let esperandoSicaf = null // { id, resolver }
+  navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
+    if (!recado || recado.tipo !== 'emailSicafPronto') return
+    responder({ recebido: true })
+    if (esperandoSicaf && esperandoSicaf.id === recado.id) esperandoSicaf.resolver(recado)
+  })
+  // Devolve { resposta: Promise<{ origens, falhas }>, cancelar() }.
+  function buscarNoSicaf (cnpj) {
+    const id = `${Date.now()}-${cnpj}`
+    let terminou = false
+    const chegada = new Promise(resolver => { esperandoSicaf = { id, resolver } })
+    const semEmail = motivo => ({ origens: [], falhas: [`SICAF: ${motivo}`] })
+    const perguntar = async () => {
+      const inicio = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'emailSicaf', cnpj, id })
+      if (!inicio || !inicio.ok) {
+        if (inicio && inicio.ocupado) return semEmail('Há outra busca no SICAF em andamento.')
+        return semEmail(inicio && inicio.semPermissao ? 'Falta a permissão de acesso. Abra as configurações da extensão.' : 'Não consegui abrir o SICAF.')
+      }
+      const { emails, erro } = await chegada
+      if (erro) return semEmail(erro)
+      log('SICAF ·', emails.length, 'endereço(s)')
+      return { origens: [{ origem: 'SICAF', enderecos: regras.enderecosDoSicaf(emails) }], falhas: [] }
+    }
+    return {
+      resposta: perguntar().finally(() => { terminou = true }),
+      cancelar: () => { if (!terminou) ExtensaoIFTO.recadoFundo.avisar({ tipo: 'emailSicafCancelar', id }) }
+    }
+  }
 
   async function abrir (empresa, lida) {
     if (outroProcesso(lida)) { log('outro processo aberto: não abro a janela'); janela.mensagemRapida(avisoDeOutroProcesso(lida)); return }
-    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })], botoes: [], aoCancelar: () => {} })
+    let sicaf = null
+    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => sicaf && sicaf.cancelar() })
     const opcoes = await configuracoes.lerConfiguracoes()
-    const { origens, falhas } = await procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada)
     if (aberta.cancelada) return
-    mostrar(aberta, empresa, lida, opcoes, regras.juntarEnderecos(origens), falhas)
+    sicaf = buscarNoSicaf(empresa.cnpj)
+    const [doSicaf, doProcesso] = await Promise.all([sicaf.resposta, procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada)])
+    if (aberta.cancelada) return
+    mostrar(aberta, empresa, lida, opcoes, regras.juntarEnderecos([...doSicaf.origens, ...doProcesso.origens]), [...doSicaf.falhas, ...doProcesso.falhas])
   }
 
   function mostrar (aberta, empresa, lida, opcoes, enderecos, falhas) {

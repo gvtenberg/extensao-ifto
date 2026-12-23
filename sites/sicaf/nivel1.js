@@ -11,14 +11,19 @@
 
   const pedido = await enviar({ tipo: 'nivel1QualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
-  const { cnpj } = pedido
-  ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-sicaf', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = 'Extensão IFTO: lendo o responsável legal no SICAF (Nível I). Não feche esta aba.'
+  const { cnpj, soEmail } = pedido
+  // v0.60.0 (spec certidoes-sicaf): no modo do e-mail lê só o e-mail da empresa (não o do responsável), sem CPF nem PDF.
+  const campoDoEmail = () => document.querySelector('input[id$=":emailEmpresa"]')
+  ExtensaoIFTO.avisoDoSite.criarAviso(soEmail
+    ? { nome: 'aviso-sicaf', tipoParar: 'sicafCancelar', titulo: 'Consulta do SICAF' }
+    : { nome: 'aviso-sicaf', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }
+  ).textContent = `Extensão IFTO: lendo ${soEmail ? 'o e-mail da empresa' : 'o responsável legal'} no SICAF (Nível I). Não feche esta aba.`
 
   let saindo = false
   window.addEventListener('beforeunload', () => { saindo = true })
   const botaoRelatorio = () => document.querySelector('[id$=":btnRelatorio"]')
   // Resultado = o botão "Relatório" e o bloco do responsável legal na página.
-  const temResultado = () => Boolean(botaoRelatorio()) && /Respons[aá]vel Legal/i.test(document.body.textContent)
+  const temResultado = () => soEmail ? Boolean(campoDoEmail()) : Boolean(botaoRelatorio()) && /Respons[aá]vel Legal/i.test(document.body.textContent)
 
   try {
     if (!temResultado() && !pedido.pesquisado) {
@@ -29,6 +34,12 @@
     for (let vez = 0; vez < 40 && !temResultado() && !saindo && !sicafRelatorio.textoDosErros(); vez++) await esperar(500)
     if (saindo) return
     if (!temResultado()) throw new Error(sicafRelatorio.textoDosErros() || 'O SICAF não encontrou este CNPJ no Nível I.')
+    if (soEmail) {
+      const emails = ExtensaoIFTO.ajudas.extrairEmails(campoDoEmail().value)
+      log('e-mails da empresa na página:', emails.length)
+      await enviar({ tipo: 'nivel1Resultado', cnpj, emails })
+      return
+    }
     const cpfs = habilitacao.cpfsDoNivel1(document.body.textContent)
     log('CPFs do responsável legal na página:', cpfs.length, cpfs.map(habilitacao.cpfParaConsole).join(', '))
     let arquivo = ''

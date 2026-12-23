@@ -168,7 +168,7 @@ function injetarNivel1 (idDaAba) {
 async function nivel1QualCnpj (aba) {
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
-  return { cnpj: tarefa.faltam[0], pesquisado: Boolean(tarefa.nivel1Pesquisado) }
+  return { cnpj: tarefa.faltam[0], pesquisado: Boolean(tarefa.nivel1Pesquisado), soEmail: Boolean(tarefa.emailEmpresa) }
 }
 async function nivel1Pesquisei () {
   const tarefa = await lerTarefa()
@@ -180,7 +180,9 @@ async function nivel1Pesquisei () {
 async function nivel1Resultado (recado, aba) {
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
-  tarefa.habilitacao.nivel1Resultado = recado.erro ? { erro: recado.erro } : { cpfs: recado.cpfs || [], arquivo: recado.arquivo || '' }
+  // v0.60.0 (spec certidoes-sicaf): a busca do e-mail (busca-email.js) usa a mesma página.
+  if (tarefa.emailEmpresa) Object.assign(tarefa.emailEmpresa, recado.erro ? { erro: recado.erro } : { emails: recado.emails || [] })
+  else tarefa.habilitacao.nivel1Resultado = recado.erro ? { erro: recado.erro } : { cpfs: recado.cpfs || [], arquivo: recado.arquivo || '' }
   await terminar(tarefa)
   return { fim: true }
 }

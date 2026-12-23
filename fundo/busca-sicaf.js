@@ -35,7 +35,9 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
   if (!faltam.length && !simplesFaltam.length) return { ok: true, faltam: 0 }
   // v0.55.1: há uma memória só. A consulta de habilitação e a busca do SEI não passam uma por cima da outra.
   const emAndamento = await lerTarefa()
-  if (emAndamento && (emAndamento.habilitacao || extra)) { logSicaf.erro('já há outra busca em andamento; não iniciei'); return { ocupado: true } }
+  // v0.60.0: a do e-mail também não é passada por cima (parada há mais que o prazo dela, não vale mais).
+  const doEmail = emAndamento && emAndamento.emailEmpresa && Date.now() - emAndamento.ultimoPasso < LIMITE_PORTAL_MS
+  if (emAndamento && (emAndamento.habilitacao || doEmail || extra)) { logSicaf.erro('já há outra busca em andamento; não iniciei'); return { ocupado: true } }
   if (pular && pular.length) {
     logSicaf('sites pulados a pedido da pessoa:', pular)
     regras.pularAntes(tarefa, pular)
@@ -97,6 +99,12 @@ async function pularBusca () {
 async function cancelarBusca () {
   const tarefa = await lerTarefa()
   logSicaf('busca cancelada pela pessoa', tarefa ? '(fase ' + tarefa.fase + ')' : '(nenhuma em andamento)')
+  // v0.60.0: a janela "Avisar a empresa" fica sabendo e segue com os outros endereços.
+  if (tarefa && tarefa.emailEmpresa) {
+    tarefa.emailEmpresa.erro = 'A consulta foi cancelada.'
+    await terminarEmailNoSicaf(tarefa)
+    return { ok: true }
+  }
   await gravarTarefa(null)
   if (tarefa) await fecharAbaDaBusca(tarefa)
   return { ok: true }
@@ -128,6 +136,7 @@ navegador.tabs.onRemoved.addListener(async idDaAba => {
   if (idDaAba !== tarefa.idAbaSicaf) return
   logSicaf.erro('a aba da busca foi fechada antes do fim (fase', tarefa.fase + ')')
   tarefa.idAbaSicaf = null
+  if (tarefa.emailEmpresa) { tarefa.emailEmpresa.erro = 'A aba do SICAF foi fechada antes do fim.'; return terminar(tarefa) }
   const motivo = 'Não consultado: a aba do site foi fechada antes do fim.'
   if (regras.pularFase(tarefa, motivo) === 'simples') { tarefa.fase = 'simples'; regras.pularFase(tarefa, motivo) }
   await terminar(tarefa)
@@ -155,7 +164,12 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase === 'simples') return
   // v0.55.0 (D9): no Nível I, só a página dele recebe o script (busca-habilitacao.js); as outras são ignoradas.
-  if (tarefa.fase === 'nivel1') { if (idDaAba === tarefa.idAbaSicaf && pagina === 'nivel1') await injetarNivel1(idDaAba); return }
+  // v0.60.0: na busca do e-mail, a entrada pedida no lugar do Nível I é seguida uma vez.
+  if (tarefa.fase === 'nivel1') {
+    if (idDaAba !== tarefa.idAbaSicaf) return
+    if (pagina === 'nivel1') { await injetarNivel1(idDaAba); return }
+    if (!tarefa.emailEmpresa || !PAGINAS_SEM_SESSAO.includes(pagina) || !await voltarAEntrada(tarefa)) return
+  }
   logSicaf('página do Compras/SICAF:', pagina, '(aba', idDaAba + ')')
   if (idDaAba !== tarefa.idAbaSicaf) {
     // v0.29.3 (T173, usuário 19/11/2026): durante a busca, a Área de Trabalho em qualquer aba também vai ao SICAF.
@@ -225,7 +239,7 @@ async function qualCnpj (aba) {
   if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.posicao >= tarefa.faltam.length) return { fim: true }
   // v0.37.0: espera na página de entrada do SICAF. v0.40.0 (pedido do usuário, 01/12/2026): 1 segundo, mais 1 a
   // cada "Sessão expirada" anterior (antes 3 e mais 3).
-  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 1 + (tarefa.idasAreaDeTrabalho || 0), relatorios: tarefa.habilitacao ? tarefa.habilitacao.relatorios : undefined }
+  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 1 + (tarefa.idasAreaDeTrabalho || 0), relatorios: tarefa.habilitacao ? tarefa.habilitacao.relatorios : undefined, soEntrada: Boolean(tarefa.emailEmpresa) }
 }
 async function marcarPesquisa (cnpj) {
   const tarefa = await lerTarefa()
@@ -264,6 +278,7 @@ async function receberPdf (recado, aba) {
 
 // Entrega os PDFs (os de hoje + erros) à aba do SEI e volta para ela.
 async function terminar (tarefa) {
+  if (tarefa.emailEmpresa) return terminarEmailNoSicaf(tarefa)
   if (tarefa.habilitacao) {
     logSicaf('busca da consulta de habilitação terminada; entrego à fila dela')
     await gravarTarefa(null)
