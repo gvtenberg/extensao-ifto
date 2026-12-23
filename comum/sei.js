@@ -147,6 +147,8 @@
       pasta: no.pai && /^PASTA\d+$/.test(no.pai) ? no.pai : '',
       rotulo: no.rotulo,
       feitoNoSei: /documento_interno/.test(no.icone),
+      // v0.60.0: e-mail enviado pelo SEI (um arquivo externo pode se chamar "E-mail …").
+      email: /documento_email/.test(no.icone),
       semConteudo: /documento_sem_conteudo/.test(no.icone),
       temArquivo: /documento_download_anexo/.test(no.src) || /documento_pdf/.test(no.icone),
       // v0.10.0: endereço do documento (ver o texto ou baixar o arquivo), para o SICAF automático.

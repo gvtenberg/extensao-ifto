@@ -2,7 +2,8 @@
 (function (raiz) {
   const nodejs = typeof module !== 'undefined' && module.exports
   const ajudas = nodejs ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { listaEmTexto } = ajudas
+  const sicaf = nodejs ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
+  const { listaEmTexto, extrairEmails, palavrasDoNome, semAcento, semRepetir, semNumeroSei } = ajudas
 
   // Certidões com a data na própria linha (o pdf.js nem sempre escreve "Validade:" nela).
   const NOMES_DAS_LINHAS = ['Receita Federal e PGFN', 'FGTS', 'Trabalhista', 'Receita Estadual/Distrital', 'Receita Municipal']
@@ -49,7 +50,150 @@
   }
   const O_QUE_FAZER = 'O pagamento pode seguir; notifique a empresa (IN 3/2018, art. 31).'
 
-  const api = { lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
+  // ---------- Endereços nos documentos do processo ----------
+  const DO_IFTO = /@([\w-]+\.)*ifto\.edu\.br$/i
+  const daEmpresa = (cnpj, empresa) => sicaf.raizDoCnpj(cnpj) === sicaf.raizDoCnpj(empresa.cnpj)
+  const enderecosDoTexto = texto => extrairEmails(texto).filter(email => !DO_IFTO.test(email))
+  // O nome inteiro da empresa, com 2 ou mais palavras que contam, todas e na ordem. Um sobrenome só não basta.
+  function nomeCitado (nome, texto) {
+    const procurado = palavrasDoNome(nome)
+    if (procurado.length < 2) return false
+    return (' ' + palavrasDoNome(texto).join(' ') + ' ').includes(' ' + procurado.join(' ') + ' ')
+  }
+  const certo = email => ({ email, marcado: true, motivo: '' })
+  const incerto = (email, motivo) => ({ email, marcado: false, motivo })
+
+  // Documento que não é e-mail: cada endereço é do último CNPJ de empresa escrito antes dele (o do IFTO não conta).
+  function enderecosDoDocumento (texto, empresa) {
+    const tudo = String(texto || '')
+    const minusculas = tudo.toLowerCase()
+    const posicoes = []
+    for (const email of enderecosDoTexto(tudo)) {
+      for (let i = minusculas.indexOf(email.toLowerCase()); i >= 0; i = minusculas.indexOf(email.toLowerCase(), i + 1)) posicoes.push({ email, i })
+    }
+    posicoes.sort((a, b) => a.i - b.i)
+    const todos = sicaf.cnpjsDaNota(tudo)
+    let dono = ''
+    let fim = 0
+    const achados = posicoes.map(({ email, i }) => {
+      const antes = sicaf.cnpjsDaNota(tudo.slice(fim, i))
+      if (antes.length) dono = antes[antes.length - 1]
+      fim = i + email.length
+      const deQuem = dono || (todos.length === 1 ? todos[0] : '')
+      if (deQuem) return daEmpresa(deQuem, empresa) ? certo(email) : incerto(email, 'e-mail de outra empresa')
+      if (todos.length) return incerto(email, 'não sei de qual empresa é')
+      return nomeCitado(empresa.nome, tudo) ? certo(email) : incerto(email, 'o documento não cita esta empresa')
+    })
+    return semRepetir(achados.sort((a, b) => b.marcado - a.marcado), achado => achado.email.toLowerCase())
+  }
+
+  // CNPJ no nome do anexo do empenho ("..._v002_<CNPJ>_<data e hora>.pdf"); em outro formato, qualquer CNPJ que
+  // não seja uma data e hora.
+  const DATA_E_HORA = /^20\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])[0-5]\d[0-5]\d$/
+  function cnpjsDoAnexo (nome) {
+    const noLugar = /_v\d{3}_(\d{14})_/i.exec(String(nome || ''))
+    if (noLugar && ajudas.cnpjValido(noLugar[1])) return sicaf.ehDoIfto(noLugar[1]) ? [] : [noLugar[1]]
+    return sicaf.cnpjsDaNota(String(nome || '').replace(/_/g, ' ')).filter(cnpj => !DATA_E_HORA.test(cnpj))
+  }
+  // Página de um e-mail enviado (texto em linhas): destinatários ("Para"), anexos e o texto todo.
+  function lerEmailEnviado (texto) {
+    const tudo = String(texto || '')
+    const para = (/Para\s*:([\s\S]*?)\n\s*Assunto\s*:/i.exec(tudo) || [])[1] || ''
+    const lista = (/\n\s*Anexos\s*:([\s\S]*)$/i.exec(tudo) || [])[1] || ''
+    const anexos = lista.split('\n').map(linha => linha.trim()).filter(linha => /\.\w{2,5}$/.test(linha))
+    return { para, anexos, texto: tudo }
+  }
+  // E-mail enviado: a primeira resposta vale: CNPJ no texto ou no nome do anexo; nome inteiro da empresa.
+  function enderecosDoEmail (email, empresa) {
+    const enderecos = enderecosDoTexto(email.para)
+    const cnpjs = [...sicaf.cnpjsDaNota(email.texto), ...email.anexos.flatMap(cnpjsDoAnexo)]
+    if (cnpjs.length) {
+      if (cnpjs.some(cnpj => daEmpresa(cnpj, empresa))) return enderecos.map(certo)
+      return enderecos.map(endereco => incerto(endereco, 'e-mail de outra empresa'))
+    }
+    if (nomeCitado(empresa.nome, email.texto)) return enderecos.map(certo)
+    return enderecos.map(endereco => incerto(endereco, 'o e-mail não cita esta empresa'))
+  }
+
+  // origens: [{ origem, enderecos }]. Cada endereço aparece uma vez, marcado se algum lugar disser que é desta empresa.
+  function juntarEnderecos (origens) {
+    const juntos = new Map()
+    for (const { origem, enderecos } of origens) {
+      for (const { email, marcado, motivo } of enderecos) {
+        const chave = email.toLowerCase()
+        const ja = juntos.get(chave) || { email, marcado: false, motivo, origens: [] }
+        if (marcado) Object.assign(ja, { marcado: true, motivo: '' })
+        if (!ja.origens.includes(origem)) ja.origens.push(origem)
+        juntos.set(chave, ja)
+      }
+    }
+    return [...juntos.values()]
+  }
+
+  // Documentos do processo em que procurar e-mails (D5): a opção que liga cada tipo.
+  const DOCUMENTOS_COM_EMAIL = [
+    { opcao: 'emailDocsSolicitacao', nome: /solicitacao de nota de empenho/ },
+    { opcao: 'emailDocsPedido', nome: /pedido de aquisicao/ },
+    { opcao: 'emailDocsAta', nome: /ata de registro de precos|ata[_ ]externa/ }
+  ]
+  // O e-mail enviado é reconhecido pelo ícone da árvore (um arquivo externo pode se chamar "E-mail …").
+  function ehDocumentoComEmail (doc, opcoes) {
+    if (doc.email) return Boolean(opcoes.emailDocsEnviados)
+    const rotulo = semAcento(semNumeroSei(doc.rotulo)).toLowerCase()
+    return DOCUMENTOS_COM_EMAIL.some(tipo => opcoes[tipo.opcao] && tipo.nome.test(rotulo))
+  }
+
+  // ---------- Sicaf recém-incluído ----------
+  // O SEI pode devolver o link do documento que estava aberto: o id só vale se for novo ou de um documento em branco
+  // preenchido; senão, o documento novo da árvore com o nome deste item. '' se não der para saber.
+  function idDoSicafIncluido (item, salvo, idsDeAntes, documentosDeAgora) {
+    if (item.emBranco) return String(item.emBranco.id)
+    const antes = new Set((idsDeAntes || []).map(String))
+    if (salvo && salvo.id && !antes.has(String(salvo.id))) return String(salvo.id)
+    const novos = (documentosDeAgora || []).filter(doc => !antes.has(String(doc.id)) && doc.rotulo.startsWith(item.tipo) && doc.rotulo.includes(item.nomeArvore))
+    return novos.length === 1 ? String(novos[0].id) : ''
+  }
+
+  // ---------- E-mail para a empresa ----------
+  const MODELO_DO_EMAIL = `SICAF com certidão vencida - {empresa}
+
+Prezado fornecedor, {saudacao}.
+
+Informamos que, na consulta ao SICAF feita em {data}, a empresa {empresa}, CNPJ {cnpj}, está com certidão vencida (SICAF em anexo):
+
+{certidoes}
+
+Assim, em atendimento à legislação vigente (art. 31, I, da IN SEGES/MP nº 3/2018, art. 8º, § 2º, da IN SEGES/ME nº 77/2022 e art. 92, XVI, da Lei nº 14.133/2021), solicitamos que, no prazo de 5 (cinco) dias úteis, a contar do recebimento deste e-mail, a empresa atualize as certidões no SICAF ou apresente defesa.
+
+Favor responder para {resposta} com o SICAF atualizado.
+
+Atenciosamente,
+{assinatura}`
+  const CAMPOS_DO_MODELO = ['empresa', 'saudacao', 'data', 'cnpj', 'certidoes', 'resposta', 'assinatura']
+  const camposDesconhecidos = modelo => semRepetir([...String(modelo || '').matchAll(/\{([^{}\s]+)\}/g)].map(achado => achado[1]).filter(campo => !CAMPOS_DO_MODELO.includes(campo)))
+  const saudacao = hora => hora < 12 ? 'bom dia' : hora < 18 ? 'boa tarde' : 'boa noite'
+  const LIMITE_DO_ASSUNTO = 250
+
+  // dados: { empresa, cnpj, data, vencidas, hora, resposta, assinatura, unidade }. A 1ª linha do modelo é o assunto.
+  function montarEmail (modelo, dados) {
+    const valores = {
+      empresa: dados.empresa,
+      cnpj: ajudas.formatarCnpj(dados.cnpj),
+      data: dados.data,
+      saudacao: saudacao(dados.hora),
+      certidoes: dados.vencidas.map(certidao => `- ${certidao.nome}: vencida em ${certidao.validade}`).join('\n'),
+      resposta: dados.resposta || '',
+      assinatura: dados.assinatura || dados.unidade || ''
+    }
+    let texto = String(modelo || '').trim() || MODELO_DO_EMAIL
+    // Sem "E-mail para resposta": a linha inteira troca.
+    if (!valores.resposta) texto = texto.replace(/^.*\{resposta\}.*$/gm, 'Favor responder a este e-mail com o SICAF atualizado.')
+    texto = texto.replace(/\{(\w+)\}/g, (inteiro, campo) => campo in valores ? valores[campo] : inteiro)
+    const [assunto, ...resto] = texto.split('\n')
+    return { assunto: assunto.trim().slice(0, LIMITE_DO_ASSUNTO), texto: resto.join('\n').trim() }
+  }
+
+  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, enderecosDoEmail, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
   if (nodejs) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sicafCertidoes: api })
 })(globalThis)

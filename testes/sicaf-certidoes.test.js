@@ -39,3 +39,69 @@ test('textos dos avisos', () => {
   assert.equal(avisos.amarelo, 'Não consegui ler a validade: Receita Estadual/Distrital. Confira no PDF.')
   assert.deepEqual(regras.avisosDeCertidoes(vencidas({ fgts: '20/01/2027' })), { vermelho: '', amarelo: '' })
 })
+
+const EMPRESA = { cnpj: '11222333000181', nome: 'Empresa Exemplo Comércio Ltda' }
+const marcados = lista => lista.filter(item => item.marcado).map(item => item.email)
+
+test('documento: cada endereço é do último CNPJ escrito antes dele; o do IFTO e os e-mails do IFTO não contam', () => {
+  const documento = 'CNPJ do IFTO 10.742.006/0003-50 dap@palmas.ifto.edu.br\nEmpresa: X - CNPJ: 11.222.333/0001-81 - E-mail: vendas@exemplo.com.br\nCNPJ : 45.723.174/0001-10\nContatos : E-mail: outra@terceira.com'
+  const achados = regras.enderecosDoDocumento(documento, EMPRESA)
+  assert.deepEqual(achados.map(item => [item.email, item.marcado, item.motivo]), [['vendas@exemplo.com.br', true, ''], ['outra@terceira.com', false, 'e-mail de outra empresa']])
+})
+test('documento sem CNPJ: o nome inteiro decide; um sobrenome só não', () => {
+  assert.deepEqual(marcados(regras.enderecosDoDocumento('Fornecedor: EMPRESA EXEMPLO COMERCIO LTDA\nE-mail: a@b.com', EMPRESA)), ['a@b.com'])
+  assert.equal(regras.enderecosDoDocumento('Assinado por Fulano Exemplo\nE-mail: a@b.com', EMPRESA)[0].motivo, 'o documento não cita esta empresa')
+  assert.equal(regras.nomeCitado('Comércio Ltda', 'comercio'), false)
+})
+test('CNPJ do anexo do empenho e data e hora que passam no dígito verificador', () => {
+  assert.deepEqual(regras.cnpjsDoAnexo('Empenho_3339676_NE_158336_2026NE000171_v002_11222333000181_20260928105828.pdf'), ['11222333000181'])
+  assert.deepEqual(regras.cnpjsDoAnexo('Empenho_20260928105828.pdf'), [])
+})
+const EMAIL = ({ cnpj = '', anexo = '', corpo = '' }) => [
+  'SEI/IFTO - 3340623 - E-mail', 'IFTO <gise.palmas@ifto.edu.br>', 'Para :', 'vendas@exemplo.com.br', 'almoxarifado.palmas@ifto.edu.br', 'Assunto :',
+  'Nota de Empenho ' + corpo, 'CNPJ: 10.742.006/0003-50' + cnpj, 'Anexos :', anexo
+].join('\n')
+test('e-mail enviado: CNPJ no anexo ou no texto, depois o nome; só o "Para", sem o IFTO', () => {
+  const de = texto => regras.enderecosDoEmail(regras.lerEmailEnviado(texto), EMPRESA)
+  assert.deepEqual(marcados(de(EMAIL({ anexo: 'Empenho_1_NE_158336_2026NE000171_v002_11222333000181_20260928105828.pdf' }))), ['vendas@exemplo.com.br'])
+  assert.equal(de(EMAIL({ cnpj: ' 45.723.174/0001-10' }))[0].motivo, 'e-mail de outra empresa')
+  assert.deepEqual(marcados(de(EMAIL({ corpo: 'para a EMPRESA EXEMPLO COMERCIO LTDA' }))), ['vendas@exemplo.com.br'])
+  assert.equal(de(EMAIL({}))[0].motivo, 'o e-mail não cita esta empresa')
+})
+test('junta os endereços de vários lugares: marcado se um disser que é desta empresa', () => {
+  const juntos = regras.juntarEnderecos([
+    { origem: 'E-mail 1', enderecos: [{ email: 'a@b.com', marcado: false, motivo: 'o e-mail não cita esta empresa' }] },
+    { origem: 'Solicitação 2', enderecos: [{ email: 'A@b.com', marcado: true, motivo: '' }] }
+  ])
+  assert.deepEqual(juntos, [{ email: 'a@b.com', marcado: true, motivo: '', origens: ['E-mail 1', 'Solicitação 2'] }])
+})
+test('documentos onde procurar e-mail, conforme as configurações', () => {
+  const opcoes = { emailDocsSolicitacao: true, emailDocsEnviados: true, emailDocsPedido: false, emailDocsAta: true }
+  const quer = (rotulo, email = false) => regras.ehDocumentoComEmail({ rotulo, email }, opcoes)
+  assert.ok(quer('Solicitação de nota de empenho 3396459'))
+  assert.ok(quer('E-mail 3084901', true))
+  assert.ok(!quer('E-mail 3084901'))
+  assert.ok(!quer('Pedido de Aquisição 3000000'))
+  assert.ok(quer('Ata_externa 2984837'))
+})
+test('Sicaf incluído: id novo, documento em branco ou o único novo com o nome; senão nenhum', () => {
+  const item = { tipo: 'Sicaf', nomeArvore: 'EXEMPLO' }
+  assert.equal(regras.idDoSicafIncluido(item, { id: '9' }, ['1'], []), '9')
+  assert.equal(regras.idDoSicafIncluido({ ...item, emBranco: { id: '1' } }, { id: '1', alterado: true }, ['1'], []), '1')
+  const arvore = [{ id: '1', rotulo: 'Sicaf OUTRA (1)' }, { id: '5', rotulo: 'Sicaf EXEMPLO (5)' }]
+  assert.equal(regras.idDoSicafIncluido(item, { id: '1' }, ['1'], arvore), '5')
+  assert.equal(regras.idDoSicafIncluido(item, { id: '1' }, ['1'], [...arvore, { id: '6', rotulo: 'Sicaf EXEMPLO (6)' }]), '')
+})
+test('e-mail pronto: assunto, saudação pela hora, certidões, resposta e assinatura', () => {
+  const dados = { empresa: 'Empresa Exemplo', cnpj: '11222333000181', data: '22/12/2026', vencidas: [{ nome: 'FGTS', validade: '14/12/2026' }], hora: 9, unidade: 'CGOC' }
+  const { assunto, texto } = regras.montarEmail('', dados)
+  assert.equal(assunto, 'SICAF com certidão vencida - Empresa Exemplo')
+  assert.match(texto, /^Prezado fornecedor, bom dia\.\n/)
+  assert.match(texto, /CNPJ 11\.222\.333\/0001-81/)
+  assert.match(texto, /\n- FGTS: vencida em 14\/12\/2026\n/)
+  assert.match(texto, /Favor responder a este e-mail com o SICAF atualizado\./)
+  assert.match(texto, /Atenciosamente,\nCGOC$/)
+  const outro = regras.montarEmail('Assunto {empresa}\n\n{saudacao} {resposta} {assinatura} {nada}', { ...dados, hora: 20, resposta: 'x@y.com', assinatura: 'Fulano' })
+  assert.equal(outro.texto, 'boa noite x@y.com Fulano {nada}')
+  assert.deepEqual(regras.camposDesconhecidos('{empresa} {nada} {nada}'), ['nada'])
+})

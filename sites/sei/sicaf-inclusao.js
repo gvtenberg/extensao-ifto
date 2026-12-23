@@ -220,7 +220,15 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
                 return
               }
               j.incluindo = true
-              seiPedidos.incluirNaJanela(itens, j, nomeDoItem, { abrirFolha: querFolha })
+              // v0.60.0: o Sicaf que já estava no processo fica só com o aviso.
+              const vencidas = fornecedores.filter(fornecedor => fornecedor.certidoesConferidas && fornecedor.certidoesConferidas.vencidas.length).map(fornecedor => ({
+                cnpj: fornecedor.cnpjDoPdf,
+                nome: fornecedor.nomeDoPdf || fornecedor.nomeNoSicaf,
+                emitidoEm: fornecedor.certidoes.emitidoEm,
+                vencidas: fornecedor.certidoesConferidas.vencidas,
+                item: itens.find(item => item.cnpj === fornecedor.cnpj && item.tipo === 'Sicaf' && item.arquivo)
+              })).filter(empresa => empresa.item)
+              seiPedidos.incluirNaJanela(itens, j, nomeDoItem, { abrirFolha: querFolha, vencidas })
             }
           }
         ]

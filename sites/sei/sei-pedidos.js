@@ -534,7 +534,9 @@
   // v0.15.0 (saiu de sicaf.js na v0.27.1 para servir também aos arquivos arrastados): inclui os itens com a
   // janela da extensão aberta: andamento, botão Parar, árvore recarregada e o resumo no fim.
   // v0.55.4: abrirFolha = a pessoa marcou a Folha de Encaminhamento: com tudo incluído, a janela dela abre sozinha.
-  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false, avisos = [] } = {}) {
+  // v0.60.0 (spec certidoes-sicaf): vencidas = empresas com certidão vencida e o item do Sicaf delas; com elas a
+  // janela fica aberta no fim, com o botão "Avisar a empresa".
+  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false, avisos = [], vencidas = [] } = {}) {
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
@@ -563,6 +565,23 @@
     // Encaminhamento (a pessoa clica; nada é criado sozinho).
     const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
     const irParaFolha = j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() }
+    const certidao = vencidas.length ? await ExtensaoIFTO.avisarEmpresa.depoisDaInclusao({ lida, itens, feitos: incluidos.length, salvos, empresas: vencidas }) : null
+    if (aberta.cancelada) return
+    if (certidao) {
+      const comFolha = !erro && incluidos.length === itens.length && passoFolha && (abrirFolha || passoFolha.quer(itens, lida))
+      aberta.trocarConteudo([
+        erro || andamento.parar ? criar('p', { className: 'aviso vermelho', textContent: erro ? erro.message : 'Inclusão parada.' }) : criar('p', { className: 'aviso verde', textContent: 'Pronto.' }),
+        criar('p', { textContent: feitos }),
+        ...avisos.map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso })),
+        ...certidao.linhas.map(texto => criar('p', { className: 'aviso amarelo', textContent: texto }))
+      ])
+      aberta.trocarBotoes([
+        { texto: 'Fechar', aoClicar: j => j.fechar() },
+        ...(comFolha ? [{ texto: 'Criar Folha de Encaminhamento', aoClicar: irParaFolha }] : []),
+        ...certidao.botoes
+      ])
+      return
+    }
     if (!erro && abrirFolha && incluidos.length === itens.length && passoFolha) { irParaFolha(aberta); return }
     if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens, lida)) {
       aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])

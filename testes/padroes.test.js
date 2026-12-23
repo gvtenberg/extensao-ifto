@@ -20,6 +20,9 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.60.0 (spec certidoes-sicaf): endereço da janela de e-mail do SEI e de quem é cada e-mail de um documento.
+  { padrao: /acao=(procedimento|documento)_enviar_email&|documento_enviar_email&\[/, onde: ['comum/enviar-email.js'], use: 'enviarEmail.linkDoEmail (comum/enviar-email.js)' },
+  { padrao: /documento_email\//, onde: ['comum/sei.js'], use: 'doc.email da árvore (sei.lerArvore, comum/sei.js)' },
   // v0.60.0 (spec certidoes-sicaf): as certidões do PDF do SICAF são lidas num lugar só.
   { padrao: /Receita Federal e PGFN|Qualificação Econômico-Financeira/, onde: ['comum/sicaf-certidoes.js'], use: 'sicafCertidoes.lerCertidoes (comum/sicaf-certidoes.js)' },
   // v0.59.1 (spec empenho-mais-antigo-com-saldo): qual empenho vai no cadastro e a divisão da nota.

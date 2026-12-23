@@ -1,0 +1,154 @@
+// v0.60.0 (spec certidoes-sicaf): botão e janela "Avisar a empresa" com certidão vencida no SICAF. Só lê os
+// documentos do processo; o e-mail é sempre conferido e enviado pela pessoa.
+(function () {
+  if (window.top !== window) return
+  const ExtensaoIFTO = globalThis.ExtensaoIFTO
+  const { sicafCertidoes: regras, enviarEmail, configuracoes, seiPedidos, janela, ajudas } = ExtensaoIFTO
+  const log = ExtensaoIFTO.registro.criar('avisar a empresa')
+
+  const ESTILO = `
+    .enderecos { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .enderecos .apoio { margin-left: 24px; font-size: 12px; }
+    textarea { font: inherit; font-size: 13px; width: 100%; min-height: 220px; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--cartao); color: var(--texto); }
+    label input[type="text"] { width: 100%; box-sizing: border-box; }
+  `
+
+  // Página do documento na árvore (com o endereço da janela de e-mail dele); '' se o SEI não tem.
+  async function linkDoEmailDoDocumento (documento) {
+    if (!documento || !documento.linkArvore) return ''
+    const pagina = await seiPedidos.pedirAoSei(documento.linkArvore)
+    return enviarEmail.linkDoEmail(pagina.html, 'documento_enviar_email')
+  }
+  async function faltaEmailDaUnidade (documento) {
+    try {
+      const link = await linkDoEmailDoDocumento(documento)
+      if (!link) return false
+      return (await enviarEmail.perguntarSemEmail(link, endereco => seiPedidos.pedirAoSei(endereco).then(pagina => pagina.html))) === true
+    } catch (erro) {
+      log.erro('não consegui conferir o e-mail da unidade:', erro.message)
+      return false
+    }
+  }
+
+  // Depois da inclusão: o que dizer e que botões pôr na janela. empresas: { cnpj, nome, emitidoEm, vencidas, item }.
+  async function depoisDaInclusao ({ lida, itens, feitos, salvos, empresas }) {
+    const linhas = []
+    const prontas = []
+    let documentos = []
+    try {
+      documentos = (await seiPedidos.lerArvoreAtual(lida))?.documentos || []
+    } catch (erro) {
+      log.erro('não consegui ler a árvore depois de incluir:', erro.message)
+    }
+    const idsDeAntes = lida.documentos.map(doc => doc.id)
+    for (const empresa of empresas) {
+      const posicao = itens.indexOf(empresa.item)
+      const id = posicao < feitos ? regras.idDoSicafIncluido(empresa.item, salvos[posicao], idsDeAntes, documentos) : ''
+      if (!id) {
+        log('Sicaf não incluído ou não identificado: sem o botão', posicao < feitos ? '(documento não identificado)' : '(não incluído)')
+        linhas.push('Inclua o Sicaf para avisar a empresa.')
+        continue
+      }
+      prontas.push({ ...empresa, id })
+    }
+    if (prontas.length && await faltaEmailDaUnidade(documentos.find(doc => String(doc.id) === prontas[0].id))) {
+      linhas.push('Esta unidade não tem e-mail cadastrado no SEI.')
+      return { linhas, botoes: [] }
+    }
+    const botoes = prontas.map((empresa, i) => ({
+      texto: prontas.length === 1 ? 'Avisar a empresa' : 'Avisar ' + empresa.nome,
+      tipo: i ? '' : 'principal',
+      aoClicar: () => abrir(empresa, lida)
+    }))
+    return { linhas: ajudas.semRepetir(linhas), botoes }
+  }
+
+  const outroProcesso = lida => seiPedidos.arvoreAberta()?.idProcesso !== lida.idProcesso
+  const avisoDeOutroProcesso = lida => `Abra novamente o processo ${lida.numero}.`
+
+  // Lê um documento e devolve a origem { origem, enderecos }.
+  async function enderecosDe (doc, empresa) {
+    let texto
+    if (doc.feitoNoSei || doc.email) {
+      const { html } = await seiPedidos.pedirAoSei(doc.link)
+      if (/pwdSenha|login\.php/i.test(html)) throw new Error('a sessão do SEI terminou')
+      texto = ajudas.textoDoHtml(html, { linhas: true })
+    } else {
+      texto = (await seiPedidos.leituraDoDocumento(doc)).texto
+    }
+    const enderecos = doc.email ? regras.enderecosDoEmail(regras.lerEmailEnviado(texto), empresa) : regras.enderecosDoDocumento(texto, empresa)
+    log(doc.rotulo, '·', enderecos.length, 'endereço(s),', enderecos.filter(item => item.marcado).length, 'desta empresa')
+    return { origem: doc.rotulo, enderecos }
+  }
+
+  // Procura nos documentos do processo escolhidos nas configurações; devolve { origens, falhas }.
+  async function procurarNoProcesso (empresa, lida, opcoes, continua) {
+    const completa = await ExtensaoIFTO.menuDocumento.arvoreCompletaOuMesma(lida) // carregado depois deste arquivo
+    const escolhidos = completa.documentos.filter(doc => regras.ehDocumentoComEmail(doc, opcoes) && (doc.link || doc.temArquivo))
+    log('documentos a abrir:', escolhidos.length, completa.documentos.length === lida.documentos.length && lida.linkAbrirPastas ? '(pastas fechadas não abertas não são procuradas)' : '')
+    const origens = []
+    const falhas = []
+    for (const doc of escolhidos) {
+      if (!continua()) break
+      try {
+        origens.push(await enderecosDe(doc, empresa))
+      } catch (erro) {
+        log.erro('não consegui ler', doc.rotulo, '-', erro.message)
+        falhas.push(`Não consegui ler ${doc.rotulo}: ${erro.message}.`)
+      }
+    }
+    return { origens, falhas }
+  }
+
+  const { criar } = janela
+
+  async function abrir (empresa, lida) {
+    if (outroProcesso(lida)) { log('outro processo aberto: não abro a janela'); janela.mensagemRapida(avisoDeOutroProcesso(lida)); return }
+    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })], botoes: [], aoCancelar: () => {} })
+    const opcoes = await configuracoes.lerConfiguracoes()
+    const { origens, falhas } = await procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada)
+    if (aberta.cancelada) return
+    mostrar(aberta, empresa, lida, opcoes, regras.juntarEnderecos(origens), falhas)
+  }
+
+  function mostrar (aberta, empresa, lida, opcoes, enderecos, falhas) {
+    const { assunto, texto } = regras.montarEmail('', {
+      empresa: empresa.nome, cnpj: empresa.cnpj, data: empresa.emitidoEm, vencidas: empresa.vencidas,
+      hora: new Date().getHours(), unidade: ExtensaoIFTO.sei.unidadeDaPagina()
+    })
+    const caixas = enderecos.map(endereco => criar('input', { type: 'checkbox', checked: endereco.marcado }))
+    const lista = enderecos.map((endereco, i) => criar('li', {}, [
+      criar('label', { className: 'escolha' }, [caixas[i], endereco.email]),
+      criar('p', { className: 'apoio', textContent: endereco.origens.join(', ') + (endereco.motivo ? ' – ' + endereco.motivo : '') })
+    ]))
+    const outros = criar('input', { type: 'text', placeholder: 'separados por ; ou ,' })
+    const campoAssunto = criar('input', { type: 'text', value: assunto, maxLength: 250 })
+    const campoTexto = criar('textarea', { value: texto })
+    const situacao = criar('p', { className: 'apoio', role: 'status' })
+    const destinatarios = () => ajudas.semRepetir([...enderecos.filter((endereco, i) => caixas[i].checked).map(endereco => endereco.email), ...ajudas.extrairEmails(outros.value)], email => email.toLowerCase())
+    const copiar = async (conteudo, o) => {
+      if (outroProcesso(lida)) { situacao.textContent = avisoDeOutroProcesso(lida); return }
+      situacao.textContent = await ajudas.copiarTexto(conteudo) ? `${o} copiado.` : 'Não consegui copiar.'
+    }
+    aberta.trocarConteudo([
+      criar('p', { textContent: `${empresa.nome} (${ajudas.formatarCnpj(empresa.cnpj)})` }),
+      ...falhas.map(falha => criar('p', { className: 'aviso amarelo', textContent: falha })),
+      enderecos.length ? criar('ul', { className: 'enderecos' }, lista) : criar('p', { className: 'aviso amarelo', textContent: 'Não encontrei e-mail da empresa. Digite abaixo.' }),
+      criar('label', {}, ['Outros e-mails', outros]),
+      criar('label', {}, ['Assunto', campoAssunto]),
+      criar('label', {}, ['Texto', campoTexto]),
+      situacao
+    ])
+    aberta.trocarBotoes([
+      { texto: 'Fechar', aoClicar: j => j.cancelar() },
+      { texto: 'Copiar texto', aoClicar: () => copiar(`${campoAssunto.value}\n\n${campoTexto.value}`, 'Texto') },
+      {
+        texto: 'Copiar e-mails',
+        tipo: 'principal',
+        aoClicar: () => destinatarios().length ? copiar(enviarEmail.listaParaCopiar(destinatarios()), 'E-mails') : (situacao.textContent = 'Marque ou digite um e-mail.')
+      }
+    ])
+  }
+
+  ExtensaoIFTO.avisarEmpresa = { depoisDaInclusao, abrir }
+})()
