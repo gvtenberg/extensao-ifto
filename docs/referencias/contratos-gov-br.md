@@ -56,17 +56,24 @@ curl -s "https://gitlab.com/api/v4/projects/87564795/repository/tree?path=app/Ht
 ## Balance of an empenho
 
 - `GET https://contratos.sistema.gov.br/consultasaldocontabilempenho/<empenho id>/<subelemento id>` answers "1.234,56". An id that does not exist answers "0,00" (site). Rules: `../regras/nota-empenho.md`; measurements: `../specs/consulta-direta-saldo-empenho-tecnico.md`.
-- **To confirm:** in the copy, a similar function asks the SIAFI by number + subelemento and saves the answer as the empenho's balance. Without a valid subelemento (`/0`) it seems to answer the last value saved, without asking the SIAFI. Manual test T637 compares with the SIAFI.
+- It works from any page of `sistema`, not only the IC page (site, 23/12/2026).
+- **`/0` is not reliable: it answers the total saved on the site.** `/<id>/<subelemento id>` gives a new value and changes the saved one (site, 23/12/2026):
+  - 2026NE000006, one subelemento: `/0` = 148.318,65; subelemento 02 = 160.047,20; `/0` again = 160.047,20.
+  - 2026NE000166, three subelementos: 50,95 + 4.413,00 + 443,13 = 4.907,08, equal to the first `/0`. After reading them, `/0` = 5.299,26: the last value read (443,13) took the place of the first one (50,95). The copy's code does that: it saves each answer in the empenho's first subelemento row.
+- **So the balance is the sum of the subelementos, never `/0`.** Reading them changes only the site's saved figure, not the SIAFI; the site does the same when a person picks a subelemento. Reading the first of the list last should leave the saved total right (to confirm).
+- Equal to the SIAFI at the moment: to confirm (T637).
 - The money columns of `/execfin/empenho` are values saved on the site, updated at the time in "Atualizado em"; do not show them as the current balance. The same goes for the values in the `autocomplete` answer (one empenho came with -1650.00 as "empenhado").
 
 ## Subelementos
 
 | Way | Site | Checked |
 | --- | --- | --- |
-| `POST /api/listasubelementoparainstrumentocobranca` with `empenho_id`: ids and names, used by the extension on the IC page | `sistema` | site, on the IC page; from another page: not checked |
+| `POST /listasubelementoparainstrumentocobranca` with `empenho_id` and `page`: `data` with `id` and `descricao_subelemento`, in pages | `sistema` | site, from any page |
 | `/execfin/empenho/<id>/empenhodetalhado`: one row per subelemento with saved values; answers 403 if the empenho is not of the header UG, so it does not serve 158336 from 158131 | `comprasnet` | code |
 
-The balance route needs the subelemento's id, not its code ("26").
+- The balance route needs the subelemento's id, not its code ("26").
+- The address was `/api/listasubelementoparainstrumentocobranca` in older saved pages; it now answers 404. On the IC page use the field's `data-data-source`, never a fixed address.
+- Outside a page with the token: `GET /dashboard` on `sistema` and read `meta[name="csrf-token"]`.
 
 ## Routes that write
 
@@ -78,8 +85,6 @@ From the code. Never call them to investigate, even the ones that are a GET:
 
 ## Tests to repeat
 
-On 23/12/2026 the SIAFI and the gov.br login were down. The number and id searches answered normally; the balance could not be tested. Repeat with both working:
-
-- `https://contratos.sistema.gov.br/consultasaldocontabilempenho/14236723/0` in a new tab, logged in only on `comprasnet`: it came empty.
-- The subelemento list asked from outside the IC page.
-- `/0` compared with the SIAFI (T637).
+- Subelementos compared with the SIAFI at the same moment (T637).
+- 2026NE000166 (id 15464979): open `/consultasaldocontabilempenho/15464979/3007`, then `/15464979/0`. Expected 4.907,08 again if the first subelemento read last fixes the saved total.
+- Logged in only on `comprasnet`: does `sistema` answer without a login of its own?
