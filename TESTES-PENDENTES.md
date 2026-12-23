@@ -1865,3 +1865,9 @@ E: O quadro diz "Empenho não encontrado" com os botões "Trocar UG/UASG" e "Pro
 ### T664 – O site não cria o contrato: a extensão remove, define e cria de novo (v0.58.0) (Crítico)
 F: Com um empenho real que já é substitutivo de contrato e não aparece na janela do site (opção "debug" ligada, Console aberto), clique em "Criar contrato do tipo Empenho" nas "Minutas de empenho". Só faça isso com um empenho que deve mesmo virar contrato. Depois, nas configurações, use "Copiar diagnóstico" e cole no comentário.
 E: Se o site criar, o contrato aparece na lista e o cadastro segue. Se não criar, o quadro diz "Tentando criar o contrato novamente…", remove e define o substitutivo sozinho e cria outra vez. Se falhar de novo, para e diz o que fazer no menu "Ações"; não tenta uma terceira vez. Sem um caso real, marque como não testado.
+
+## Instrumento de Cobrança: empenho com outra lista aberta
+
+### T665 – Clicar em outra lista durante o preenchimento: o empenho é escolhido mesmo assim (v0.58.0)
+F: Abra o cadastro de um Instrumento de Cobrança pelo SEI e, enquanto a extensão preenche, clique na lista "País de fabricação" (ou em outra lista da tela).
+E: A extensão escolhe o empenho normalmente, sem o aviso "não está na lista do site".
