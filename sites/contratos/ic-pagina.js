@@ -78,18 +78,23 @@
   // termo: texto digitado na caixa de pesquisa da lista (o site só mostra parte das opções sem pesquisar).
   async function abrirBusca (seletor, termo = '') {
     if (!jq() || !jq().fn || !jq().fn.select2) return []
+    // v0.58.0 (usuário, 22/12/2026): só a lista DESTE campo; com um clique em outro campo, a extensão lia a lista
+    // dele (países) e dizia que o empenho não estava no site. O site monta a lista um pouco depois de criar a linha.
+    const lista = await ate(() => jq()(seletor).data('select2'), 15000)
+    if (!lista) { console.log('Extensão IFTO: lista com pesquisa: o site não montou a lista do campo', seletor.name); return [] }
     jq()(seletor).select2('open')
-    const pesquisa = termo && await ate(() => document.querySelector('.select2-container--open .select2-search__field'), 5000)
+    const pesquisa = termo && await ate(() => lista.$dropdown.add(lista.$container).find('.select2-search__field')[0], 5000)
     if (pesquisa) {
       pesquisa.value = termo
       for (const tipo of ['input', 'keyup']) pesquisa.dispatchEvent(new Event(tipo, { bubbles: true }))
       await esperarOuParar(1000)
     }
-    return (await ate(opcoesValidas, 30000)) || []
+    return (await ate(() => opcoesValidas(seletor), 30000)) || []
   }
-  // Opções da lista aberta (sem os avisos do site), ou null enquanto o site ainda pesquisa ou não há nenhuma.
-  function opcoesValidas () {
-    const todos = [...document.querySelectorAll('.select2-results__option')]
+  // Opções da lista do campo (sem os avisos do site), ou null enquanto o site ainda pesquisa ou não há nenhuma.
+  function opcoesValidas (seletor) {
+    const lista = jq()(seletor).data('select2')
+    const todos = lista ? lista.$results.find('.select2-results__option').toArray() : []
     if (!todos.length || todos.some(el => el.classList.contains('loading-results'))) return null
     return todos.filter(el => el.getAttribute('role') !== 'alert' && !el.classList.contains('select2-results__message'))
   }
@@ -109,7 +114,7 @@
     // pesquisa pode chegar depois da leitura; antes de desistir, olha a lista aberta de novo por até 6 s.
     if (!alvo) {
       alvo = await ate(() => {
-        const agora = (opcoesValidas() || []).filter(el => !regras.ehOpcaoTodos(el.textContent))
+        const agora = (opcoesValidas(seletor) || []).filter(el => !regras.ehOpcaoTodos(el.textContent))
         if (!agora.length) return null
         textos = agora.map(el => el.textContent.trim())
         return agora.find(el => aceita(el.textContent.trim(), textos.length, textos)) || null

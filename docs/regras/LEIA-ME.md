@@ -9,6 +9,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `nota-empenho.md` | Empenho PDF (SIAFI) as the truth: found by tree name, compared with the invoice and the ateste, choice in the Folha |
 | `ic-produtos-da-nota.md` | IC of a material invoice in a regular contract: one item row per DANFE product, sums checked |
 | `contratos-empenho-material.md` | Material invoice: contract of type Empenho on Contratos.gov.br (search by empenho, modal, Minutas de empenho) |
+| `codigo-repetido.md` | Repeated code: the checks of `npm test`, the known lists, the reuse review before publishing |
 | `geral.md` | Browsers, login and spreadsheet access, installation, costs |
 | `../padrao-visual-janelas.md` | Windows and colours: one frame (`comum/quadro.js`), one colour list, buttons, focus (spec `quadro-unico-e-cores`) |
 | `sei.md` | IFTO SEI: version, login and signing, tree and buttons |

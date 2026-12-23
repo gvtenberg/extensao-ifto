@@ -74,3 +74,29 @@ test('T377 – Ao criar com valor diferente: pergunta listando a diferença; "Ca
     assert.equal(envios(), 2, 'não criou com tudo certo')
   } finally { await r.fechar() }
 })
+
+test('T665 – A pessoa clica em outra lista enquanto o empenho é procurado: o empenho é escolhido mesmo assim', { skip: FALTA }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await servirCadastro(r, { temUg: true })
+    r.estado.respostas.itens = [ITENS[0]]
+    // O clique em outro campo: fecha a lista do empenho e abre a do mês, antes de o site responder a pesquisa.
+    await r.contexto.addInitScript(() => {
+      if (!/instrumento-cobranca\/create/.test(location.href)) return
+      let feito = false
+      new MutationObserver(() => {
+        const empenho = document.querySelector('[name="contratofaturasempenhos[0][empenho]"].select2-hidden-accessible')
+        const mes = document.querySelector('[name="contratofaturasmesano[0][mesref]"].select2-hidden-accessible')
+        if (feito || !empenho || !mes || !empenho.nextElementSibling.classList.contains('select2-container--open')) return
+        feito = true
+        setTimeout(() => { window.jQuery(empenho).select2('close'); window.jQuery(mes).select2('open'); console.log('Extensão IFTO: teste abriu outra lista') }, 100)
+      }).observe(document, { subtree: true, childList: true, attributes: true })
+    })
+    const aba = await abrirCadastro(r)
+    const q = await esperarFim(aba)
+    assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
+    assert.ok(r.consola.some(l => /teste abriu outra lista/.test(l)), comConsola(r, 'o clique não foi feito'))
+    assert.match((await valores(aba))['contratofaturasempenhos[0][empenho]'], /^2026NE000013/, comConsola(r, q.texto))
+    assert.doesNotMatch(q.texto, /Empenho:/, q.texto)
+  } finally { await r.fechar() }
+})

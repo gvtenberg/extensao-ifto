@@ -2,7 +2,7 @@
 // Contratos.gov.br" do aviso do SEI, a extensão tira os filtros, pesquisa o CNPJ da empresa e mostra os contratos
 // achados. A pessoa escolhe; só então abre a tela de cadastro (onde vem o quadro "Salvar este contrato?").
 // Nada é escrito no site. A lista só mostra os contratos da unidade (UASG) em uso: se o contrato é de outra, o
-// quadro oferece "Trocar UASG" (v0.42.0, spec trocar-uasg-contratos): troca a unidade do site e procura de novo.
+// quadro oferece "Trocar UG/UASG" (v0.42.0, spec trocar-uasg-contratos): troca a unidade do site e procura de novo.
 (async function () {
   if (window.top !== window) return
   const { instrumentoCobranca: regras, configuracoes, trocarUasg: uasgs } = globalThis.ExtensaoIFTO
@@ -32,6 +32,9 @@
   // v0.45.0 (F15): nota de material = procura o empenho do ateste (contrato do tipo Empenho), não o CNPJ.
   const empenho = regras.empenhoPendente(icProcessoPendente)
   const logEmpenho = globalThis.ExtensaoIFTO.registro.criar('contrato do tipo Empenho')
+  // v0.58.0 (R2a): voltando das Minutas de empenho, a lista mostra os botões em vez de abrir as minutas outra vez.
+  const vindoDasMinutas = Boolean(icProcessoPendente.vindoDasMinutas)
+  if (vindoDasMinutas) await regras.renovarPendente(navegador, { vindoDasMinutas: false })
 
   // v0.43.0: colunas achadas pelo título (a coluna "Unidade Gestora Origem do Contrato", quando aparece, fica antes
   // de "Fornecedor" e empurra as outras); sem o título, as posições de antes (1 = número, 2 = fornecedor).
@@ -103,6 +106,8 @@
     )
   }
   function botaoDeNovo () { return q.botao('Procurar novamente', () => procurar()) }
+  // v0.58.0: a troca de UG/UASG vem de sites/contratos/trocar-uasg-janela.js (a mesma da página Minutas de empenho).
+  const { botaoTrocar, trocarPelaPagina } = globalThis.ExtensaoIFTO.trocarUasgJanela({ q, botaoDeNovo, uasgAtual, depoisDaTroca: () => location.reload() })
 
   // ---- v0.45.0 (spec instrumento-cobranca-preencher, etapas 4d1 e 4d2, F15, F22, F25) ----
   // O recado do SEI vale 10 minutos; enquanto a pessoa segue os passos no site, cada passo o renova.
@@ -171,14 +176,18 @@
     }
     // 4d2 (F22): ainda não é contrato, mas está na janela "Minutas de Empenho Substitutivas de Contrato".
     const doModal = linhasDoModal()
-    const minuta = regras.minutaNoModal(doModal, empenho, cnpj)
+    const minuta = regras.minutaNoModal(doModal, empenho, cnpj, empresaDaNota)
     logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela', '· CNPJ da nota:', cnpj.slice(0, 8) + '…', '· empenhos da janela:', doModal.map(linha => linha.numero + ' (' + globalThis.ExtensaoIFTO.ajudas.soDigitos(linha.cnpj).slice(0, 8) + '…)').join(', ') || 'nenhum', '· janela na página:', Boolean(document.getElementById('modal-lista-minutas-empenho-forca-contrato')))
+    // v0.58.0 (R5): o contrato pedido nas Minutas de empenho não apareceu; lá a extensão confere e tenta consertar.
+    if (icProcessoPendente.tentouCriar) logEmpenho('o contrato pedido nas Minutas de empenho (minuta', icProcessoPendente.tentouCriar + ') não apareceu na lista')
     if (minuta) { await prepararModal(minuta); return }
     // 4d3: nem na lista nem na janela: a página "Minutas de empenho" mostra o passo que falta.
+    // v0.58.0 (R2): a extensão vai sozinha até lá, uma vez por visita.
+    if (!vindoDasMinutas) { await irParaMinutas(); return }
     mostrar(
       criar('h2', { textContent: 'O empenho ainda não é contrato' }),
       aviso(`O empenho ${empenho} desta empresa não está na lista de contratos nem na janela "Minutas de Empenho Substitutivas de Contrato"${uasgAtual() ? ' da UASG ' + uasgAtual() : ''}.`),
-      criar('p', { textContent: 'Na página "Minutas de empenho", a extensão procura o empenho e mostra o passo que falta. Se o contrato for de outra UASG, use "Trocar UASG".' }),
+      criar('p', { textContent: 'Na página "Minutas de empenho", a extensão procura o empenho e mostra o passo que falta. Se o contrato for de outra UASG, use "Trocar UG/UASG".' }),
       q.botoes([q.botao('Abrir Minutas de empenho', abrirMinutas, true), botaoTrocar(), botaoDeNovo(), ...extra])
     )
   }
@@ -187,7 +196,9 @@
     return [...document.querySelectorAll('#modal-lista-minutas-empenho-forca-contrato tbody tr')].map(tr => {
       const textos = [...tr.cells].map(celula => celula.textContent.trim())
       const caixa = tr.querySelector('input.minuta-check')
-      return { numero: textos.find(texto => /\d{4}\s*NE\s*\d+/i.test(texto)) || '', cnpj: textos.find(texto => /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(texto)) || '', minuta: caixa ? caixa.value : '', tr, caixa }
+      const onde = textos.findIndex(texto => /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(texto))
+      // Colunas do site: número, CNPJ do fornecedor, nome do fornecedor.
+      return { numero: textos.find(texto => /\d{4}\s*NE\s*\d+/i.test(texto)) || '', cnpj: textos[onde] || '', nome: onde < 0 ? '' : textos[onde + 1] || '', minuta: caixa ? caixa.value : '', tr, caixa }
     }).filter(linha => linha.caixa)
   }
   // F22: a extensão abre a janela do site (não grava), marca o empenho e destaca "Criar Contrato(s) do tipo Empenho";
@@ -203,15 +214,28 @@
     destacar(criarBotao)
     await regras.renovarPendente(navegador)
     logEmpenho('janela de minutas aberta, empenho marcado (minuta', minuta.minuta + '); botão "Criar"', criarBotao ? 'destacado' : 'não encontrado')
+    const { soDigitos } = globalThis.ExtensaoIFTO.ajudas
+    const outroCnpj = soDigitos(minuta.cnpj).slice(0, 8) !== cnpj.slice(0, 8)
+    if (outroCnpj) logEmpenho('a linha foi aceita pelo nome do fornecedor: CNPJ diferente do da nota')
     mostrar(
       criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
+      ...(outroCnpj ? [aviso(`O CNPJ da janela (${minuta.cnpj}) é diferente do CNPJ da nota (${cnpjFormatado}). Confira antes de criar.`)] : []),
       criar('p', { textContent: `O empenho ${empenho} está na janela "Minutas de Empenho Substitutivas de Contrato". Abri a janela e marquei o empenho.` }),
       aviso('Confira e clique em "Criar Contrato(s) do tipo Empenho" (botão destacado). Depois que o site criar o contrato, a extensão procura o empenho de novo.'),
       q.botoes([botaoDeNovo()])
     )
   }
+  async function irParaMinutas () {
+    mostrar(
+      criar('h2', { textContent: 'Abrindo Minutas de empenho…' }),
+      criar('p', { textContent: `O empenho ${empenho} não está na lista de contratos. A extensão vai procurá-lo nas minutas de empenho. Para parar, clique no × do quadro.` })
+    )
+    await esperar(1500)
+    if (!parado()) await abrirMinutas()
+  }
   async function abrirMinutas () {
-    await regras.renovarPendente(navegador, { semModal: true })
+    await regras.renovarPendente(navegador, { criacaoConferida: true }) // a lista já foi procurada: contrato pedido e ausente = não criado
+    if (parado()) return
     logEmpenho('abrindo Minutas de empenho para', empenho)
     location.href = new URL('/empenho/minuta', location.origin).href
   }
@@ -240,78 +264,6 @@
       aviso('Não encontrei a aba do SEI com esta nota. No SEI, abra o processo e clique de novo em "Abrir Contratos.gov.br" na nota. Se preferir, abra o cadastro sem preencher.'),
       q.botoes([q.botao('Abrir o cadastro sem preencher', () => { window.location.href = regras.enderecoCadastro(contrato.id) }), botaoDeNovo()])
     )
-  }
-
-  // ---- v0.42.0 (spec trocar-uasg-contratos): Trocar UASG ----
-  const guardarNota = nota => navegador.storage.local.set({ trocaUasgPendente: nota })
-  function botaoTrocar () {
-    const botao = criar('button', { type: 'button', className: 'principal', textContent: 'Trocar UASG' })
-    botao.addEventListener('click', escolherUasg)
-    return botao
-  }
-
-  // R6: lê a página "Mudar UG" do mesmo site (a lista está nele), com a sessão da pessoa.
-  async function lerMudarUg () {
-    const resposta = await fetch(uasgs.enderecoMudarUg(location.origin), { credentials: 'include' })
-    log('Mudar UG: resposta', resposta.status)
-    if (!resposta.ok) throw new Error('Mudar UG respondeu ' + resposta.status)
-    const html = await resposta.text()
-    return { token: uasgs.lerTokenMudarUg(html), opcoes: uasgs.lerOpcoesMudarUg(html), atual: uasgs.uasgDoCabecalho(html) || uasgAtual() }
-  }
-
-  // R4: uma só outra UASG: troca direto; várias: lista dentro da janela (as salvas primeiro).
-  async function escolherUasg () {
-    mostrar(criar('h2', { textContent: 'Trocar UASG' }), criar('p', { textContent: 'Lendo as UASGs que o site oferece…' }))
-    let pagina
-    try { pagina = await lerMudarUg() } catch (erro) {
-      log('não consegui ler a página Mudar UG:', erro.message)
-      return trocarPelaPagina(null, 'a leitura da página Mudar UG falhou')
-    }
-    const atual = pagina.atual
-    const outras = uasgs.opcoesParaTrocar(pagina.opcoes, atual)
-    const opcoes = await configuracoes.lerConfiguracoes()
-    const { opcoes: ordenadas, ausentes } = uasgs.ordenarOpcoes(outras, uasgs.lerUasgs(opcoes.uasgsContratos))
-    log('UASG em uso:', atual || '(não lida)', '· opções do site:', pagina.opcoes.map(o => o.uasg).join(', '), '· UASGs salvas que o site não oferece:', ausentes.join(', ') || 'nenhuma')
-    if (!ordenadas.length) { mostrar(criar('h2', { textContent: 'Trocar UASG' }), aviso('O site não oferece outra UASG para o seu usuário.'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
-    if (ordenadas.length === 1) { await trocar(pagina, ordenadas[0], atual); return }
-    const lista = criar('select', {}, [criar('option', { value: '', textContent: 'Escolha a UASG…' }), ...ordenadas.map(o => criar('option', { value: o.uasg, textContent: `${o.uasg} - ${o.nome}` }))])
-    lista.addEventListener('change', () => { const escolhida = ordenadas.find(o => o.uasg === lista.value); if (escolhida) trocar(pagina, escolhida, atual) })
-    mostrar(criar('h2', { textContent: 'Trocar UASG' }), criar('p', { textContent: `O site está na UASG ${atual || '(não consegui ler)'}. Escolha a UASG do contrato:` }), lista, criar('div', { className: 'botoes' }, [botaoDeNovo()]))
-  }
-
-  // R5: UASG escolhida que não está na lista das configurações entra nela (lista vazia continua vazia).
-  async function acrescentarNasConfiguracoes (uasg) {
-    const atuais = await configuracoes.lerConfiguracoes()
-    const novo = uasgs.salvasComEscolhida(atuais.uasgsContratos, uasg)
-    if (novo === uasgs.uasgsEmTexto(uasgs.lerUasgs(atuais.uasgsContratos))) return
-    atuais.uasgsContratos = novo
-    await configuracoes.gravarConfiguracoes(atuais)
-    log('UASG', uasg, 'acrescentada à lista das configurações')
-  }
-
-  // R6: troca em segundo plano (o mesmo formulário do site); o site recarrega a lista e a janela volta sozinha.
-  async function trocar (pagina, opcao, atual) {
-    mostrar(criar('h2', { textContent: `Trocando para a UASG ${opcao.uasg}…` }), criar('p', { textContent: 'Depois da troca, a página recarrega e a procura recomeça.' }))
-    log('UASG escolhida:', opcao.uasg, '(valor do site', opcao.valor + ') · antes:', atual || '(não lida)')
-    await acrescentarNasConfiguracoes(opcao.uasg)
-    if (!pagina.token) return trocarPelaPagina(opcao.uasg, 'o formulário do site não trouxe o código de segurança')
-    await guardarNota(uasgs.notaDaTroca(opcao.uasg))
-    try {
-      const resposta = await fetch(uasgs.enderecoTrocaUg(location.origin), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: uasgs.corpoDaTroca(pagina.token, opcao.valor) })
-      log('troca em segundo plano: resposta', resposta.status)
-      if (!resposta.ok) return trocarPelaPagina(opcao.uasg, 'o site recusou a troca (' + resposta.status + ')')
-    } catch (erro) { return trocarPelaPagina(opcao.uasg, 'a troca falhou: ' + erro.message) }
-    if (q.parado) return
-    location.reload()
-  }
-
-  // R6 (etapa 3): se a troca em segundo plano não deu certo, abre a página "Mudar UG" na mesma aba;
-  // sites/contratos/mudar-ug.js escolhe a UASG, clica em "Alterar" e volta para a lista.
-  async function trocarPelaPagina (uasg, motivo) {
-    if (!uasg) { mostrar(aviso('Não consegui ler as UASGs do site. Entre no site (gov.br), troque a UASG no menu "Mudar UG/UASG" e clique em "Procurar novamente".'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
-    log('usando a página Mudar UG, porque', motivo)
-    await guardarNota(uasgs.notaDaTroca(uasg, 'formulario'))
-    location.href = uasgs.enderecoMudarUg(location.origin)
   }
 
   // Depois de uma troca (recarregamento da lista ou volta da página "Mudar UG"): a janela diz o que houve e procura de novo.

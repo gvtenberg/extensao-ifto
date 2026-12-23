@@ -3,7 +3,7 @@
 // antes do cadastro. Só mudou de lugar. Também guarda as ajudas de texto e valor que as outras partes usam.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { semAcento, soDigitos, doisDigitos, semZeros, empenhoCurto: normalizarEmpenho, centavos } = ajudas
+  const { semAcento, soDigitos, doisDigitos, semZeros, empenhoCurto: normalizarEmpenho, centavos, palavrasDoNome } = ajudas
   const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // "PRESTAÇÃO DE SERVIÇOS" e "Prestação de serviços" são o mesmo tipo; aceita o começo ("Pequenos credores").
@@ -14,6 +14,7 @@
   const SITE = 'https://contratos.sistema.gov.br/'
   // Textos do campo "Tipo Lista" do site (D35), na ordem do site.
   const TIPOS_LISTA = Object.freeze(['FORNECIMENTO DE BENS', 'LOCAÇÕES', 'PEQUENOS CREDORES', 'PRESTAÇÃO DE SERVIÇOS', 'REALIZAÇÃO DE OBRAS', 'VINCULAÇÕES ESPECÍFICAS'])
+  const TIPO_LISTA_MATERIAL = TIPOS_LISTA[0] // D36: nota de material
   // Número do processo do SEI vindo do clique vale por 2 horas (depois, a pessoa digita no quadro).
   const VALIDADE_PENDENTE_MS = 2 * 60 * 60 * 1000
   // v0.41.2 (usuário, 03/12/2026): a procura do CNPJ na lista de contratos só vale por 10 minutos depois do clique no
@@ -85,7 +86,7 @@
     if (empenhoPendente(pendente, agora)) return null
     const doId = (lista || []).filter(item => String(item.id) === String(id))
     // v0.49.0 (D36): nota de material sugere o Tipo Lista "Fornecimento de bens" (a pessoa pode trocar).
-    const sugestao = pendente && pendente.material ? { tipoLista: TIPOS_LISTA[0] } : {}
+    const sugestao = pendente && pendente.material ? { tipoLista: TIPO_LISTA_MATERIAL } : {}
     if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei, ...sugestao }
     return doId.length ? null : { processo: '', ...sugestao }
   }
@@ -116,14 +117,15 @@
     }
     return grupos
   }
-  // Janela "Minutas de Empenho Substitutivas de Contrato" (linhas: { numero, cnpj, minuta }): a do empenho e do CNPJ.
+  // Janela "Minutas de Empenho Substitutivas de Contrato" (linhas: { numero, cnpj, nome, minuta }): a do empenho e da empresa.
   // v0.43.0 (usuário, 04/12/2026): a nota pode vir de outra filial da empresa (CNPJ com o mesmo começo de 8 dígitos);
-  // CNPJ igual vale primeiro, depois a mesma empresa.
-  function minutaNoModal (linhas, empenho, cnpj) {
+  // CNPJ igual vale primeiro, depois a mesma empresa. v0.58.0: CNPJ diferente, mas o mesmo nome, também vale (a janela avisa).
+  const mesmoNome = (a, b) => { const nome = palavrasDoNome(a).join(' '); return nome !== '' && nome === palavrasDoNome(b).join(' ') }
+  function minutaNoModal (linhas, empenho, cnpj, empresa = '') {
     const alvo = soDigitos(cnpj)
     if (alvo.length !== 14) return null
     const doEmpenho = (linhas || []).filter(linha => empenhoCombina(linha.numero, empenho))
-    return doEmpenho.find(linha => soDigitos(linha.cnpj) === alvo) || doEmpenho.find(linha => soDigitos(linha.cnpj).slice(0, 8) === alvo.slice(0, 8)) || null
+    return doEmpenho.find(linha => soDigitos(linha.cnpj) === alvo) || doEmpenho.find(linha => soDigitos(linha.cnpj).slice(0, 8) === alvo.slice(0, 8)) || doEmpenho.find(linha => mesmoNome(linha.nome, empresa)) || null
   }
   // Página "Minutas de empenho" (linhas: { emitente, empenho, id, acoes: [{ texto, ativo }] }): as do empenho
   // emitidas pela UG do campus ("158336 - IFTO/CAMPUS PALMAS"); outros campi têm o mesmo número.
@@ -336,7 +338,7 @@
 
   // v0.57.2: o Instrumento de Cobrança vindo do fundo (arquivo em texto) como o resto do código usa (bytes). Antes, escrito em instrumento-cobranca.js e sicaf-ic.js.
   const icComBytes = ic => ({ bytes: ajudas.deBase64(ic.arquivo), nomeDoArquivo: ic.nomeDoArquivo, numero: ic.numero, situacao: ic.situacao, valor: ic.valor })
-  const api = { icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
+  const api = { icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, TIPO_LISTA_MATERIAL, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icContratos: api })
 })(globalThis)

@@ -700,6 +700,15 @@ test('janela de minutas substitutivas: empenho e CNPJ', () => {
   assert.equal(ic.minutaNoModal(linhas, '2026NE53', '06343763000202'), null)
 })
 
+test('janela de minutas substitutivas: CNPJ diferente vale pelo mesmo nome do fornecedor (v0.58.0)', () => {
+  const linhas = [{ numero: '2026NE000053', cnpj: '60.310.783/0001-31', nome: 'INOVE EVENTOS E TREINAMENTOS LTDA', minuta: '7179946' }]
+  const achar = empresa => (ic.minutaNoModal(linhas, '2026NE53', '11222333000181', empresa) || {}).minuta
+  assert.equal(achar('Inove Eventos e Treinamentos - ME'), '7179946', 'sem acento, maiúsculas, pontuação nem LTDA/ME')
+  assert.equal(achar('Inovação Eventos e Treinamentos'), undefined, 'nome só parecido não vale')
+  assert.equal(achar(''), undefined)
+  assert.equal(ic.minutaNoModal([{ ...linhas[0], nome: '' }], '2026NE53', '11222333000181', 'LTDA'), null, 'nomes sem palavra principal não são iguais')
+})
+
 test('minutas de empenho: só a do campus e a situação pelo menu Ações', () => {
   const linhas = [
     { emitente: '158628 - IFTO-C. DIANOPOLIS', empenho: '2026NE000105' },
@@ -1001,4 +1010,11 @@ test('instrumento de cobrança (R6): duas notas do mesmo contrato não ficam gua
   // Contrato de outra nota não é tocado.
   const outro = ic.montarPacote({ processo: '23236.010366/2024-12', contratoId: '88', nota: nota('1', '1,00'), agora })
   assert.equal(ic.juntarPacote([outro], n798, agora).length, 2)
+})
+
+test('nota de material sem contrato salvo (tipo Empenho): Tipo Lista "Fornecimento de bens"; o salvo vale mais; serviço fica para escolher', () => {
+  const base = { processo: '23236.010039/2022-91', contratoId: '1109322', nota: { modelo: 'NF-e', valor: '6.146,00' } }
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, tipoEmpenho: true })).tipoLista, 'FORNECIMENTO DE BENS')
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true }), { tipoLista: 'PEQUENOS CREDORES' }).tipoLista, 'PEQUENOS CREDORES')
+  assert.equal(ic.planoDoCadastro(ic.montarPacote(base)).tipoLista, '')
 })

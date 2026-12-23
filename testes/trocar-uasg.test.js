@@ -83,6 +83,6 @@ test('trocar UASG: nota da troca vale por 10 minutos', () => {
 })
 
 test('trocar UASG: texto de "não encontrei contrato"', () => {
-  assert.equal(t.textoSemContrato('13.019.295/0002-70', '158131'), 'Não encontrei contrato da empresa 13.019.295/0002-70 na UASG 158131, que o site está usando. O contrato pode ser de outra UASG: clique em "Trocar UASG".')
+  assert.equal(t.textoSemContrato('13.019.295/0002-70', '158131'), 'Não encontrei contrato da empresa 13.019.295/0002-70 na UASG 158131, que o site está usando. O contrato pode ser de outra UASG: clique em "Trocar UG/UASG".')
   assert.match(t.textoSemContrato('13.019.295/0002-70', ''), /na UASG que o site está usando\./)
 })

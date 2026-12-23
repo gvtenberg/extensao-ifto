@@ -27,6 +27,7 @@ test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicion
     const f = await esperarFim(aba, 300)
     assert.ok(f, comConsola(r, 'o cadastro não foi preenchido depois de adicionar a UG'))
     assert.match(f.texto, /Cadastro preenchido \(não salvo\)/, f.texto)
+    assert.match((await valores(aba)).tipolistafatura_id, /fornecimento de bens/i, f.texto)
     assert.ok(r.consola.some(l => /unidade descentralizada: .*9298/.test(l)) && r.consola.some(l => /está na lista Unidade/.test(l)), comConsola(r, 'linhas do console'))
   } finally { await r.fechar(); if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
 })

@@ -1,0 +1,7 @@
+{
+  "comum/duplicar-documento.js = comum/simples-nacional.js": 5,
+  "sites/contratos/instrumento-cobranca-preencher.js = sites/contratos/instrumento-cobranca.js": 6,
+  "sites/sei/barra-extensao.js = sites/sei/lista-assinaturas.js": 5,
+  "sites/sei/compras-ifto.js = sites/sei/instrumento-cobranca.js": 5,
+  "sites/sei/formatacao-agu.js = sites/sei/numeracao-caixas.js": 5
+}

@@ -9,6 +9,7 @@
 // Não faz merge do pull request: isso só quando o usuário disser.
 const { execFileSync } = require('child_process')
 const fs = require('fs')
+const { revisada } = require('./revisar-reuso.js')
 
 const argumentos = process.argv.slice(2)
 const semEnviar = argumentos.includes('--sem-enviar')
@@ -46,6 +47,9 @@ const juntar = (ramo, texto) => {
 }
 for (const ramo of docs) juntar(ramo, ramo)
 juntar('origin/master', 'o master')
+
+// v0.58.0: alguém leu a lista de funções novas parecidas com as que já existem (scripts/revisar-reuso.js).
+if (!revisada()) parar('falta a revisão de reaproveitamento do código desta rodada. Rode npm run revisar-reuso, junte o que for repetido e anote com npm run revisar-reuso -- --feita. Nada foi enviado.')
 
 // Testes antes de enviar: se falhar, nada vai para o GitHub.
 if (!comSaida('npm', 'test')) parar('os testes falharam. Nada foi enviado.')

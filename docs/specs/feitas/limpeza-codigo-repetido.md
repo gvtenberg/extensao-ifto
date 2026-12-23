@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. Comparison of search methods
 
-- **Status:** in progress (round `rodada/v0.57.2`, started from `rodada/v0.57.1` before its merge: user, 21/12/2026); stages 1 to 7 done; pending: the full review of stage 8 (`/code-review` and `/security-review`) and stage 9
+- **Status:** done (stages 1 to 7 in v0.57.2, 8 and 9 in v0.58.0, 23/12/2026); manual test T660
 - **Requested on:** 21/12/2026 · **Deadline or priority:** next round after v0.57.1
 - **Planned version:** 0.57.2
 
@@ -60,8 +60,8 @@ Each stage: read the group, run the agent (report only), merge the lists, join "
 - [x] Stage 5 – Group SEI tree and documents: `sei-pedidos`, `arrastar-*`, `menu-*`, `documento-*`, `duplicar-documento`, `dados-processo`, `nota-*`, `chave-imagem`, `pdf-texto`, `ordem-bancaria`, `folha-encaminhamento`, `conferir-incluidos`, matching `comum/` files.
 - [x] Stage 6 (D14; the last 12 items done in the second part) – Group SICAF, IC and habilitação: `sites/sei/sicaf-*`, `instrumento-cobranca`, `cnpj-selecionado`, `habilitacao`, `compras-ifto`, `sites/contratos`, `sites/sicaf`, `sites/compras` and the small sites, matching `comum/` files.
 - [x] Stage 7 (done in worktree `extensao-ifto-etapa7`, branch `rodada/v0.57.2-etapa7`; items 1, 4, 19, 21, 22 were done by the other agent in the main folder, item 18 went to `ideias.md`; item 3 done after the merge as `janelaAssinar.lerParaAssinar` and `perguntarDivergencias`) – Group lists, signing, bar, settings and background: `lista-*`, `assinar-*`, `bloco-*`, `janela-assinar`, `barra-extensao`, `todas-as-paginas`, `comum/configuracoes.js`, `comum/registro.js`, the rest of `fundo/`.
-- [ ] Stage 8 – `/simplify` over the whole round (done), the manual card (T660, done). Pending: full review of the round, `/code-review` and `/security-review` (D16).
-- [ ] Stage 9 – Rules against new repeats (D10): the near-repeat detector with its shrink-only list, and the reuse review that `publicar-tudo` requires; rule lines in `AGENTS.md` and `docs/regras/`.
+- [x] Stage 8 – `/simplify` over the whole round, the manual card (T660), `/code-review` and `/security-review` of 24ead82..HEAD (23/12/2026, two Opus agents; fixes in v0.58.0, `historico/v0.58.md`).
+- [x] Stage 9 – Rules against new repeats (D10), v0.58.0: `testes/blocos-repetidos.test.js` (5 lines, 5 known file pairs), `npm run revisar-reuso` required by `publicar-tudo`; rules in `docs/regras/codigo-repetido.md` and `AGENTS.md`.
 
 ## 7. Manual tests
 

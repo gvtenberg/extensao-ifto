@@ -76,7 +76,7 @@
   // R2: texto quando não achou contrato.
   function textoSemContrato (cnpjFormatado, uasgAtual) {
     const onde = uasgAtual ? `na UASG ${uasgAtual}, que o site está usando` : 'na UASG que o site está usando'
-    return `Não encontrei contrato da empresa ${cnpjFormatado} ${onde}. O contrato pode ser de outra UASG: clique em "Trocar UASG".`
+    return `Não encontrei contrato da empresa ${cnpjFormatado} ${onde}. O contrato pode ser de outra UASG: clique em "Trocar UG/UASG".`
   }
 
   const api = { VALIDADE_NOTA_MS, uasgDoCabecalho, uasgDaPagina, lerUasgs, uasgsEmTexto, lerOpcoesMudarUg, lerTokenMudarUg, opcoesParaTrocar, ordenarOpcoes, salvasComEscolhida, enderecoMudarUg, enderecoTrocaUg, corpoDaTroca, notaDaTroca, notaValida, textoSemContrato }
