@@ -64,7 +64,7 @@ curl -s "https://gitlab.com/api/v4/projects/87564795/repository/tree?path=app/Ht
 | Way | Site | Checked |
 | --- | --- | --- |
 | `POST /api/listasubelementoparainstrumentocobranca` with `empenho_id`: ids and names, used by the extension on the IC page | `sistema` | site, on the IC page; from another page: not checked |
-| `/execfin/empenho/<id>/empenhodetalhado`: one row per subelemento with saved values; filters by the empenho only | `comprasnet` | code |
+| `/execfin/empenho/<id>/empenhodetalhado`: one row per subelemento with saved values; answers 403 if the empenho is not of the header UG, so it does not serve 158336 from 158131 | `comprasnet` | code |
 
 The balance route needs the subelemento's id, not its code ("26").
 
