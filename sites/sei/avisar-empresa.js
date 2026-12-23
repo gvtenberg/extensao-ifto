@@ -173,7 +173,7 @@
     if (esperandoSicaf && esperandoSicaf.id === recado.id) esperandoSicaf.resolver(recado)
   })
   // Devolve { resposta: Promise<{ origens, falhas }>, cancelar() }.
-  function buscarNoSicaf (cnpj) {
+  function pedirEmailAoSicaf (cnpj) {
     const id = `${Date.now()}-${cnpj}`
     let terminou = false
     const chegada = new Promise(resolver => { esperandoSicaf = { id, resolver } })
@@ -205,7 +205,7 @@
     const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => { if (sicaf) sicaf.cancelar(); navegador.storage.local.remove('emailCertidao') } })
     const opcoes = await configuracoes.lerConfiguracoes()
     if (aberta.cancelada) return
-    sicaf = buscarNoSicaf(empresa.cnpj)
+    sicaf = pedirEmailAoSicaf(empresa.cnpj)
     const [doSicaf, doProcesso] = await Promise.all([sicaf.resposta, procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada)])
     if (aberta.cancelada) return
     mostrar(aberta, empresa, lida, opcoes, linkDoEmail, regras.juntarEnderecos([...doSicaf.origens, ...doProcesso.origens]), [...doSicaf.falhas, ...doProcesso.falhas])
