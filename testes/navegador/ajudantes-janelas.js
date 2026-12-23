@@ -55,7 +55,8 @@ async function esperarJanelaComTexto (pagina, padrao, tempo, lerJanelas) {
   const fim = Date.now() + tempo
   let janelas = []
   while (Date.now() < fim) {
-    janelas = await lerJanelas(pagina)
+    // Um clique pode levar a página a outro endereço no meio da leitura: lê de novo na página nova.
+    janelas = await lerJanelas(pagina).catch(erro => { if (!/context was destroyed|because of a navigation/i.test(erro.message)) throw erro; return [] })
     const j = janelas.find(j => padrao.test(j.texto))
     if (j) return { janela: j, janelas }
     await pagina.waitForTimeout(250)
@@ -74,7 +75,8 @@ async function clicarNaJanelaComTexto (pagina, texto, lerJanelas, daUltima = fal
     }
     return false
   }, { texto, daUltima })
-  assert.ok(ok, 'botão "' + texto + '" não encontrado: ' + JSON.stringify(await lerJanelas(pagina)))
+  // Só lê as janelas na falha: depois de um clique que deu certo a página pode já estar navegando.
+  if (!ok) assert.fail('botão "' + texto + '" não encontrado: ' + JSON.stringify(await lerJanelas(pagina)))
 }
 
 // Caixas "Incluir no processo:" da janela das notas: { 'SICAF': false, 'Instrumento de Cobrança': true }.
