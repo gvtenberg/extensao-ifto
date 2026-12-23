@@ -163,3 +163,11 @@ test('o pacote e o plano levam o empenho citado e o tipo Empenho', () => {
   const antigo = ic.montarPacote({ ...base, empenho: '2026NE000012' })
   assert.deepEqual(ic.planoDoCadastro(antigo).citado, { numero: '2026NE12', tambem: [], deFora: false })
 })
+
+test('lista de exceções: zeros à esquerda, linha fora do formato e contrato não lido', () => {
+  assert.deepEqual(ic.lerExcecoes(' 00063/2024\nabc\n\n12/2025\n63/2024'), { lista: ['63/2024', '12/2025'], puladas: ['abc'] })
+  assert.equal(ic.excecaoDoContrato('00063/2024', '63/2024'), true)
+  assert.equal(ic.excecaoDoContrato('00064/2024', '63/2024'), false)
+  assert.equal(ic.excecaoDoContrato('', '63/2024'), 'sem-numero')
+  assert.equal(require('../comum/configuracoes.js').PADROES.contratosSemMaisAntigo, '63/2024')
+})

@@ -408,3 +408,18 @@ test('T378 – Configurações: "UASGs do Contratos.gov.br" guarda só números 
     assert.equal(config.uasgsContratos, '', 'apagado, o campo não ficou vazio')
   } finally { await r.fechar() }
 })
+
+test('T674 – Configurações: contratos sem a regra do empenho mais antigo', async () => {
+  const r = await abrirNavegador()
+  try {
+    let pagina = await abrirConfiguracoes(r)
+    const CAMPO = '[data-config="contratosSemMaisAntigo"]'
+    assert.equal(await pagina.evaluate(s => document.querySelector(s).value, CAMPO), '63/2024', 'de início, só o 63/2024')
+    await pagina.evaluate(s => { const c = document.querySelector(s); c.value = '00063/2024\nabc\n12/2025'; c.dispatchEvent(new Event('change')) }, CAMPO)
+    await esperarGravado(pagina, r, c => c.contratosSemMaisAntigo === '63/2024\n12/2025')
+    assert.match(await pagina.evaluate(() => document.getElementById('excecoesPuladas').textContent), /2 guardado\(s\), 1 linha\(s\) ignorada\(s\): "abc"/)
+    await pagina.close()
+    pagina = await abrirConfiguracoes(r)
+    assert.equal(await pagina.evaluate(s => document.querySelector(s).value, CAMPO), '63/2024\n12/2025', 'campo depois de abrir de novo')
+  } finally { await r.fechar() }
+})

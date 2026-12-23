@@ -233,6 +233,14 @@
       // v0.42.0 (spec trocar-uasg-contratos, R3): só números de 6 dígitos ficam, sem repetir.
       // v0.56.0 (etapa 5, D6): nome da empresa de cada NP/DD, uma linha por código.
       nomesApropriacao: [globalThis.ExtensaoIFTO.nomesApropriacao.nomesEmTexto, globalThis.ExtensaoIFTO.nomesApropriacao.lerNomes],
+      // v0.59.1: linha fora do formato número/ano é dita e não entra; as outras são guardadas.
+      contratosSemMaisAntigo: [texto => texto || '', texto => {
+        const { lista, puladas } = regrasIc.lerExcecoes(texto)
+        const aviso = document.getElementById('excecoesPuladas')
+        aviso.hidden = !puladas.length
+        aviso.textContent = puladas.length ? `${lista.length} guardado(s), ${puladas.length} linha(s) ignorada(s): ${puladas.map(linha => `"${linha}"`).join(', ')}. Escreva número/ano, como 63/2024.` : ''
+        return lista.join('\n')
+      }],
       uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')

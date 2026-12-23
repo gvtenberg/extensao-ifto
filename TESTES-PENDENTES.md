@@ -1902,3 +1902,9 @@ E: Aparece na árvore um documento "Ordem Bancária" vazio, com o nome mostrado,
 ### T673 – Nota que já tem Ordem Bancária vazia não aparece (v0.59.0)
 F: Depois do T672 (ou com um documento "Ordem Bancária" vazio de outra nota), procure de novo no mesmo processo.
 E: A nota que ganhou o documento não está mais na lista.
+
+## Instrumento de Cobrança: empenho mais antigo com saldo
+
+### T674 – Configurações: contratos sem a regra do empenho mais antigo (v0.59.1)
+F: Abra as configurações, em "Instrumento de Cobrança", e olhe a caixa "Contratos sem a regra do empenho mais antigo". Acrescente uma linha "abc" e uma "12/2025" e clique fora.
+E: A caixa começa com 63/2024. Aparece o aviso de que a linha "abc" foi ignorada; ao reabrir a página, ficam 63/2024 e 12/2025. Depois apague a linha 12/2025.

@@ -462,6 +462,8 @@
           <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
           <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
           <label class="campo">UASGs do Contratos.gov.br (6 números cada, separadas por vírgula ou espaço). Quando o contrato não está na UASG que o site usa, o botão "Trocar UG/UASG" mostra estas primeiro. Vazio: a extensão usa as UASGs que o próprio site oferece.<input type="text" data-config="uasgsContratos" placeholder="158131, 158336"></label>
+          <label class="campo">Contratos sem a regra do empenho mais antigo (um número por linha, como 63/2024). Neles vale o empenho do ateste; sem ele, você escolhe.<textarea data-config="contratosSemMaisAntigo"></textarea></label>
+          <p class="apoio" id="excecoesPuladas" role="status" hidden></p>
         </div>
       </section>
 

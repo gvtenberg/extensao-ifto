@@ -292,6 +292,20 @@
     return Boolean(contrato.viaEmpenho) || /^\d{4}NE\d+$/i.test(String(contrato.numero || contrato.contrato || '').replace(/\s+/g, ''))
   }
 
+  // ---------- v0.59.1 (spec empenho-mais-antigo-com-saldo, D3 e D4): contratos sem a regra do empenho mais antigo ----------
+  // "00063/2024" → "63/2024"; fora do formato número/ano: ''.
+  const numeroDeContrato = texto => { const achado = /^\s*0*(\d+)\s*\/\s*(\d{4})\s*$/.exec(String(texto || '')); return achado ? `${achado[1]}/${achado[2]}` : '' }
+  // A caixa das configurações, um contrato por linha. Devolve { lista, puladas: [linha fora do formato] }.
+  function lerExcecoes (texto) {
+    const linhas = String(texto || '').split('\n').map(linha => linha.trim()).filter(Boolean)
+    return { lista: [...new Set(linhas.map(numeroDeContrato).filter(Boolean))], puladas: linhas.filter(linha => !numeroDeContrato(linha)) }
+  }
+  // O contrato da tela está na lista? 'sem-numero' = não li o número dele (tratado como exceção).
+  function excecaoDoContrato (numeroNaTela, texto) {
+    const numero = numeroDeContrato(numeroNaTela)
+    return numero ? lerExcecoes(texto).lista.includes(numero) : 'sem-numero'
+  }
+
   // ---------- v0.43.0 (spec unidade-descentralizada-ic, etapa 1): UASG 158336 como unidade descentralizada ----------
   // Contrato do tipo Empenho muitas vezes não tem a UASG do campus em "Unidades Descentralizadas"; sem ela, a lista
   // "Unidade" do cadastro do Instrumento de Cobrança não oferece a 158336 (F18) e nada pode ser preenchido (D1).
@@ -348,7 +362,7 @@
   // v0.57.2: o saldo cobre a nota: lido, acima de zero e não menor que o valor da nota (sem o valor, basta ter saldo).
   const cobreANota = (saldo, valorDaNota) => saldo != null && saldo > 0 && saldo >= (valorDaNota || 0)
 
-  const api = { NOME_EMPENHO, NOME_SUBELEMENTO, cobreANota, semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
+  const api = { lerExcecoes, excecaoDoContrato, NOME_EMPENHO, NOME_SUBELEMENTO, cobreANota, semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPreencher: api })
 })(globalThis)

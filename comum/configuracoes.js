@@ -133,6 +133,8 @@
     // v0.42.0 (spec trocar-uasg-contratos, R3): UASGs do Contratos.gov.br que a pessoa usa (6 dígitos, vírgula ou espaço).
     // Vazio = usar as que o site oferece na página "Mudar UG".
     uasgsContratos: '',
+    // v0.59.1 (spec empenho-mais-antigo-com-saldo, D3): contratos sem a regra do empenho mais antigo, um por linha (texto).
+    contratosSemMaisAntigo: '63/2024',
     // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
     caixasPorProcesso: Object.freeze([]),
     // v0.43.0 (spec ordens-bancarias): Ordens Bancárias nos processos: "automatica" (só na CEF), "sempre" ou "desligada";
