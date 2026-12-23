@@ -20,7 +20,7 @@
 | `testes-automaticos-pendencias.md` | Browser tests: bugs, weak tests, old cards, missing files |
 | `comandos.md` | Commands in detail, temporary install |
 | `publicacao.md` | Mozilla signing, installation, Chrome package, saved passwords |
-| `referencias/` | Other extensions; `menu-sei.md`: what the SEI already does (read before suggesting SEI improvements) |
+| `referencias/` | Other extensions; `menu-sei.md`: what the SEI already does (read before suggesting SEI improvements); `contratos-gov-br.md`: source code and routes of Contratos.gov.br (read before any work on that site) |
 | `../CONTRIBUTING.md` | Setup, pull requests, colleague's fork |
 | `../TESTES-PENDENTES.md` | Manual tests (source of the cards) |
 
