@@ -6,7 +6,7 @@
   const sicaf = noNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
   const ajudas = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const folha = noNode ? require('./folha-encaminhamento.js') : raiz.ExtensaoIFTO.folhaEncaminhamento
-  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto, criarAvisos } = sicaf
+  const { soDigitos, posicaoNoAteste, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto, criarAvisos } = sicaf
 
   // D8: material = 339030 e 449052; qualquer outra natureza é serviço.
   const NATUREZAS_DE_MATERIAL = ['339030', '449052']
@@ -79,6 +79,29 @@
   function numerosParaProcurar (texto, ateste, nota = {}) {
     const lista = [...(notaSemTexto(texto) ? [] : empenhosDoTexto(texto)), empenhoDaNota(ateste, nota)]
     return [...new Set(lista.map(numero => folha.empenhoCurto(numero)).filter(Boolean))]
+  }
+
+  // v0.59.1 (spec empenho-mais-antigo-com-saldo): o empenho que o ateste liga a esta nota; sem ligação certa, só o único
+  // que ele cita. Vários diferentes e nenhum ligado à nota: ''.
+  function empenhoLigadoNoAteste (ateste, nota) {
+    if (!ateste) return ''
+    const posicao = posicaoNoAteste(ateste, nota)
+    const ligado = posicao >= 0 && !(ateste.empenhoDuvidoso || []).includes(posicao) ? (ateste.empenhoDasNotas || [])[posicao] : ''
+    const citados = [...new Set(ateste.empenhos || [])]
+    return ligado || (citados.length === 1 ? citados[0] : '')
+  }
+
+  // v0.59.1: o empenho citado para a nota: escolhido pela pessoa na janela do SEI, ligado no ateste ou escrito na nota.
+  // O PDF que veio marcado sozinho só vale se o número dele for citado (o achado pelo nome na árvore não cita).
+  // dados: nota.empenhoDados (janela do SEI). Devolve { numero, tambem: [os outros marcados], deFora }.
+  function empenhoCitado ({ texto = '', ateste = null, nota = {}, dados = null } = {}) {
+    if (dados && dados.foraDoProcesso) return { numero: '', tambem: [], deFora: true }
+    const escolhido = dados && dados.escolhido
+    const doPdf = escolhido ? (escolhido.numeros || [escolhido.numero]).map(folha.empenhoCurto) : []
+    if (dados && dados.daPessoa && doPdf.length) return { numero: doPdf[0], tambem: doPdf.slice(1), deFora: false }
+    const daNota = notaSemTexto(texto) ? [] : [...new Set(empenhosDoTexto(texto))]
+    const citados = [empenhoLigadoNoAteste(ateste, nota), daNota.length === 1 ? daNota[0] : ''].map(folha.empenhoCurto).filter(Boolean)
+    return { numero: citados.includes(doPdf[0]) ? doPdf[0] : citados[0] || '', tambem: [], deFora: false }
   }
 
   // v0.55.2 (processo 23236.021488/2026-98): nem a nota nem o ateste citavam o empenho, mas a árvore tinha
@@ -206,7 +229,7 @@
     return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
   }
 
-  const api = { juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
+  const api = { empenhoCitado, juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)

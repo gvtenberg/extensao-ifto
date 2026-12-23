@@ -263,6 +263,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         nota: lido.nota,
         optante: lido.optante,
         empenho,
+        citado: notaEmpenho.empenhoCitado({ texto, ateste: nota.ateste, nota, dados: nota.empenhoDados }),
         recebimento: nota.ateste ? nota.ateste.data : '',
         tipoLista: contrato.tipoLista,
         arquivo: (base64 || pdfDoSite) ? { base64: pdfDoSite || base64, nome: `Nota_${lido.nota.numero || 'fiscal'}.pdf` } : null

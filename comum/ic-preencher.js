@@ -12,7 +12,7 @@
   const doisTextoBr = texto => /^(\d{2})\/(\d{2})\/(\d{4})$/.test(String(texto || '').trim()) ? String(texto).trim() : ''
   // Pacote guardado pelo SEI. Sem processo, contrato ou nota lida, não serve.
   // v0.47.0 (spec ic-produtos-da-nota, etapa 2): nota de material leva os produtos do DANFE e se o contrato é do tipo Empenho.
-  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', recebimento = '', tipoLista = '', arquivo = null, material = false, tipoEmpenho = false, produtos = null, agora = Date.now() } = {}) {
+  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', citado = null, recebimento = '', tipoLista = '', arquivo = null, material = false, tipoEmpenho = false, produtos = null, agora = Date.now() } = {}) {
     if (!processoValido(processo) || !contratoId || !nota || !nota.modelo) return null
     return {
       quando: agora,
@@ -22,6 +22,8 @@
       optante: optante && optante.valor ? optante.valor : 'Não',
       optanteSemFonte: !optante || optante.origem === 'nenhuma',
       empenho: normalizarEmpenho(empenho),
+      // v0.59.1: o empenho citado (notaEmpenho.empenhoCitado); sem ele, a tela trata o de cima como citado.
+      citado: citado ? { numero: normalizarEmpenho(citado.numero), tambem: (citado.tambem || []).map(normalizarEmpenho), deFora: Boolean(citado.deFora) } : null,
       recebimento: doisTextoBr(recebimento),
       tipoLista: tipoListaConhecido(tipoLista),
       arquivo: arquivo && arquivo.base64 ? { base64: arquivo.base64, nome: String(arquivo.nome || 'nota.pdf') } : null,
@@ -110,6 +112,8 @@
       valor,
       referencia: nota.referencia ? { mes: nota.referencia.mes, ano: nota.referencia.ano } : null,
       empenho: pacote.empenho || '', // v0.41.2: o empenho escolhido antes não serve para a próxima nota
+      citado: pacote.citado || { numero: pacote.empenho || '', tambem: [], deFora: false },
+      tipoEmpenho: Boolean(pacote.tipoEmpenho),
       itemSalvo: contrato.itemIc || '',
       optante: pacote.optante,
       recebimento: pacote.recebimento,

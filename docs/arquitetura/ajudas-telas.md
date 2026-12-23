@@ -5,7 +5,7 @@ Second part of `ajudas.md` (general, background and windows are there); same rul
 | Step | Use | File |
 | --- | --- | --- |
 | Why the SEI did not save an external document (console lines and the message for the window) | `recusaDoSei` | `sites/sei/sei-pedidos.js` |
-| List of red and yellow notices of a check | `criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/sicaf-ateste.js` |
+| List of red and yellow notices of a check | `ajudas.criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/ajudas.js` |
 | Contract header on a Contratos.gov.br screen | `instrumentoCobranca.cabecalhoDaPagina(document)` | `comum/ic-contratos.js` |
 | Key of the signing list shortcut (Alt+→ next, Alt+← previous) | `listaAssinaturas.acaoDaTecla(evento)` | `comum/lista-assinaturas.js` |
 | Before signing: read a SEI document (20 s) and list what is divergent; ask about the divergent documents of a group | `janelaAssinar.lerParaAssinar(link, opcoes, unidade)`, `perguntarDivergencias(doGrupo, linhas)` | `sites/sei/janela-assinar.js` |
@@ -50,3 +50,4 @@ Second part of `ajudas.md` (general, background and windows are there); same rul
 | Item of an ateste that cites an invoice (SEI number, then number, then company) | `sicaf.itemDoAteste(itens, { sei, numeros, fornecedor })` | `comum/sicaf-arvore.js` |
 | Attested invoices without "Ordem Bancária" (pairing by name, ateste of each one) | `ordensPendentesRegras.acharPendentes`, `comOrdemNaArvore`, `numerosDaNota` | `comum/ordens-pendentes.js` |
 | Folder number of a long process; open the folders from N to the end (strict, with progress and stop); list the folder numbers | `sei.numeroDaPasta`; `menuDocumento.arvoreCompleta(lida, null, { desde, aoAbrir, continua })`, `numerosDasPastas` | `comum/sei.js`, `sites/sei/menu-documento.js` |
+| Instrumento de Cobrança: which empenho (or split), balance confirmed by the subelementos, one row per subelemento; which empenho was named for the invoice; position of an invoice in the ateste | `saldoEmpenho.escolherEmpenhos`, `saldoConfirmado`, `linhasPorSubelemento`; `notaEmpenho.empenhoCitado`; `sicaf.posicaoNoAteste` | `comum/saldo-empenho.js`, `comum/nota-empenho.js`, `comum/sicaf-ateste.js` |

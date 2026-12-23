@@ -1,7 +1,7 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: leitura do ateste, conferência de empenho e valor, nomes parecidos e nota fiscal × ateste. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { soDigitos } = ajudas
+  const { soDigitos, criarAvisos } = ajudas
   const { CNPJ_CAMPUS_PALMAS, formatarCnpj, ehDoIfto, acharCnpjs, normalizar, semZerosIc } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
 
   // ---------- Ateste ----------
@@ -16,7 +16,7 @@
     for (const linha of linhas) {
       const n = normalizar(linha)
       if (/^(EMPRESA|FORNECEDOR|CONTRATADA|RAZAO SOCIAL)\s*:/.test(n)) {
-        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [], empenhoDasNotas: [], semEmpenho: 0 }
+        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [], empenhoDasNotas: [], empenhoDuvidoso: [], semEmpenho: 0 }
         itens.push(atual)
         continue
       }
@@ -41,7 +41,13 @@
         atual.empenhos.push(...daLinha)
         // v0.43.0 (usuário, 03/12/2026, ateste 3388446: nota 2195 = 2026NE167, nota 2190 = 2026NE171): o empenho escrito
         // depois de uma nota é o dela (todas as notas ainda sem empenho recebem o primeiro desta linha).
-        if (daLinha.length) for (; atual.semEmpenho < atual.notas.length; atual.semEmpenho++) atual.empenhoDasNotas[atual.semEmpenho] = daLinha[0]
+        // v0.59.1: linha com empenhos diferentes: não se sabe qual é o de cada nota (a ligação fica marcada como duvidosa).
+        if (daLinha.length) {
+          for (; atual.semEmpenho < atual.notas.length; atual.semEmpenho++) {
+            atual.empenhoDasNotas[atual.semEmpenho] = daLinha[0]
+            if (new Set(daLinha).size > 1) atual.empenhoDuvidoso.push(atual.semEmpenho)
+          }
+        }
       } else if (/^VALOR/.test(n)) {
         // v0.43.0 (correção, 04/12/2026, processo 23236.021491/2026-10): "4391,80" sem ponto de milhar virava "391,80".
         for (const valor of linha.matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?!\d)/g)) atual.valores.push(valor[0])
@@ -49,14 +55,19 @@
     }
     // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
     const data = dataDoAteste(texto)
-    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, ...item }) => ({ ...item, ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), data }))
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, empenhoDuvidoso, ...item }) => ({ ...item, ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), ...(empenhoDuvidoso.length ? { empenhoDuvidoso } : {}), data }))
   }
-  // v0.43.0: o empenho de uma nota do ateste (pelo número SEI ou pelo número da nota); sem ligação, o primeiro.
-  function empenhoDaNota (ateste, nota = {}) {
-    if (!ateste) return ''
+  // Posição de uma nota nas listas do ateste (pelo número SEI ou pelo número da nota); -1 = o ateste não a cita.
+  function posicaoNoAteste (ateste, nota = {}) {
     let posicao = nota.sei && (ateste.seis || []).length === (ateste.notas || []).length ? ateste.seis.indexOf(String(nota.sei)) : -1
     const numero = ajudas.semZeros(nota.numero)
     if (posicao < 0 && numero) posicao = (ateste.notas || []).indexOf(numero)
+    return posicao
+  }
+  // v0.43.0: o empenho de uma nota do ateste; sem ligação, o primeiro.
+  function empenhoDaNota (ateste, nota = {}) {
+    if (!ateste) return ''
+    const posicao = posicaoNoAteste(ateste, nota)
     return (posicao >= 0 && (ateste.empenhoDasNotas || [])[posicao]) || (ateste.empenhos || [])[0] || ''
   }
   // v0.43.0 (usuário, 04/12/2026: um ateste anterior trazia o empenho digitado errado): empenho da nota de material,
@@ -75,9 +86,7 @@
     // v0.49.0 (spec ateste-valores, V1): duas notas e um valor só: não se sabe o valor de cada nota.
     if (valores.length === 1) return ((ateste && ateste.notas) || []).length > 1 ? '' : valores[0]
     if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
-    let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
-    const numero = ajudas.semZeros(nota.numero)
-    if (posicao < 0 && numero) posicao = ateste.notas.indexOf(numero)
+    const posicao = posicaoNoAteste(ateste, nota)
     return posicao >= 0 ? valores[posicao] : ''
   }
   function dataDoAteste (texto) {
@@ -212,13 +221,6 @@
   }
 
   // Lista de avisos de uma conferência. duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
-  function criarAvisos () {
-    const avisos = []
-    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
-    const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
-    return { avisos, vermelho, amarelo }
-  }
-
   function conferirNota (texto, ateste, { naoLeu = false, chave = null } = {}) {
     const { avisos, vermelho, amarelo } = criarAvisos()
     const semTexto = notaSemTexto(texto)
@@ -287,7 +289,7 @@
     return { sicaf: Boolean(salvas.sicaf) && falta.sicaf, simples: Boolean(salvas.simples) && falta.simples, tcu: Boolean(salvas.tcu) && falta.tcu, anexo: Boolean(salvas.anexo) && falta.anexo }
   }
 
-  const api = { nomesParecidos, nomeNoTexto, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
+  const api = { nomesParecidos, nomeNoTexto, lerAteste, posicaoNoAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafAteste: api })
 })(globalThis)

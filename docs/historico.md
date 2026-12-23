@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.59.1 (23/12/2026): spec `empenho-mais-antigo-com-saldo`: the Instrumento de Cobrança uses the oldest campus empenho with balance; see `historico/v0.59.md`.
 - v0.59.0 (23/12/2026): spec `ordens-bancarias-pendentes`: the "Ordens Bancárias" window lists the attested invoices without Ordem Bancária and creates the empty documents; see `historico/v0.59.md`.
 - v0.58.1 (23/12/2026): Folha de Encaminhamento: when the last Folha has several invoices with merged cells, the old ones no longer stay in the new Folha; see `historico/v0.58.md`.
 - v0.58.0 (22/12/2026): spec `minutas-empenho-antes-de-trocar-ug`: the extension opens "Minutas de empenho" by itself before suggesting "Trocar UG/UASG", accepts the same supplier name in the site's window and repairs once a contract of type Empenho the site did not create; see `historico/v0.58.md`.

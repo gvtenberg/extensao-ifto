@@ -5,7 +5,7 @@
   const comoModulo = typeof module !== 'undefined' && module.exports
   const { centavos } = comoModulo ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
   const { empenhosDoAno } = comoModulo ? require('./ic-preencher.js') : raiz.ExtensaoIFTO.icPreencher
-  const { semRepetir } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semRepetir, listaEmTexto, valorDeCentavos, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // Só com o id que veio da lista do próprio site: id digitado ou inventado também responde "0,00".
   const enderecoDoSaldo = id => /^\d+$/.test(String(id == null ? '' : id)) ? `/consultasaldocontabilempenho/${id}/0` : null
@@ -35,7 +35,105 @@
     return [...(itens || [])].sort((a, b) => grupo(a) - grupo(b) || maisAntigoPrimeiro(a, b))
   }
 
-  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos }
+  // ---------- v0.59.1 (spec empenho-mais-antigo-com-saldo) ----------
+  const reais = valor => 'R$ ' + valorDeCentavos(valor)
+  const somar = valores => valores.reduce((total, valor) => total + valor, 0)
+
+  // Qual empenho (ou quais) vai no cadastro do Instrumento de Cobrança. Valores em centavos.
+  // empenhos: os candidatos [{ numero: '2025NE45', saldo }]; saldo null = não li (nunca zero); sem saldo (undefined) = nem
+  //   precisei conferir. Lista null = o site não deu a lista.
+  // citado: { numero, tambem, deFora } de notaEmpenho.empenhoCitado. excecao: true (contrato da lista) ou 'sem-numero'.
+  // Devolve { linhas: [{ numero, valor }], avisos: [{ nivel, texto }], hoje, motivo }; hoje = escolher do jeito antigo.
+  function escolherEmpenhos ({ empenhos = null, valor = null, citado = null, excecao = false } = {}) {
+    const { numero = '', tambem = [], deFora = false } = citado || {}
+    const { avisos, vermelho, amarelo } = criarAvisos()
+    const linha = (qual, parte = valor) => ({ numero: qual, valor: parte })
+    const fim = (linhas, motivo, hoje = false) => ({ linhas, avisos, hoje, motivo })
+    const semSaldo = `O ${numero} está sem saldo`
+    const semLista = 'Não li os saldos: pode haver empenho mais antigo.'
+
+    if (excecao) {
+      if (excecao === 'sem-numero') amarelo('Não li o número do contrato: confira o empenho.')
+      if (!numero) { vermelho('Escolha o empenho na lista.'); return fim([], 'exceção sem empenho citado') }
+      if ((empenhos || []).some(item => item.numero === numero && item.saldo === 0)) amarelo(`${semSaldo}: escolha o empenho certo`)
+      return fim([linha(numero)], 'exceção: fica o citado')
+    }
+    if (numero && tambem.length) amarelo(`Você marcou também o ${listaEmTexto(tambem)}: confira a divisão.`)
+    if (!empenhos) { amarelo(semLista); return fim(numero ? [linha(numero)] : [], 'lista não lida', true) }
+    if (!numero && deFora) {
+      if (empenhos.length === 1) return fim([linha(empenhos[0].numero)], 'empenho de fora: um só candidato')
+      if (empenhos.length) amarelo('Você indicou um empenho de fora do processo: escolha na lista.')
+      return fim([], 'empenho de fora do processo')
+    }
+
+    const emOrdem = [...empenhos].sort(maisAntigoPrimeiro)
+    const comSaldo = emOrdem.filter(item => item.saldo > 0)
+    const naoLidos = emOrdem.filter(item => item.saldo === null)
+    const avisarNaoLidos = lista => { if (lista.length) amarelo(`Não consegui ler o saldo do ${listaEmTexto(lista.map(item => item.numero))}: confira.`) }
+    const antesDe = (lista, qual) => lista.filter(item => maisAntigoPrimeiro(item, { numero: qual }) < 0)
+
+    if (numero) {
+      const doCitado = emOrdem.find(item => item.numero === numero)
+      if (!doCitado || doCitado.saldo !== 0) {
+        const antigo = antesDe(comSaldo, numero)[0]
+        if (antigo) amarelo(`O ${antigo.numero} é mais antigo e tem saldo (${reais(antigo.saldo)}).`)
+        return fim([linha(numero)], `fica o citado; mais antigos sem leitura: ${antesDe(naoLidos, numero).map(item => item.numero).join(', ') || 'nenhum'}`)
+      }
+      if (!comSaldo.length) {
+        amarelo(`${semSaldo}: escolha o empenho certo`)
+        avisarNaoLidos(naoLidos)
+        return fim([linha(numero)], 'citado sem saldo e nenhum outro com saldo lido')
+      }
+      amarelo(`${semSaldo}: usei o ${comSaldo[0].numero}.`)
+    }
+    if (!comSaldo.length) {
+      if (!emOrdem.length) return fim([], 'nenhum candidato')
+      if (naoLidos.length === 1) { avisarNaoLidos(naoLidos); return fim([linha(naoLidos[0].numero)], 'o único que pode ter saldo não foi lido') }
+      if (naoLidos.length) { amarelo(semLista); return fim([], 'saldos não lidos', true) }
+      vermelho('Nenhum empenho do campus tem saldo: escolha.')
+      return fim([], 'todos com 0,00')
+    }
+    if (valor == null) {
+      amarelo('Não li o valor da nota: confira os valores.')
+      avisarNaoLidos(antesDe(naoLidos, comSaldo[0].numero))
+      return fim([linha(comSaldo[0].numero, null)], 'sem o valor da nota: o mais antigo com saldo')
+    }
+
+    // Mais antigo primeiro, cada linha com o saldo inteiro; a última leva o que falta.
+    const linhas = []
+    let falta = valor
+    for (const item of comSaldo) {
+      const parte = Math.min(item.saldo, falta)
+      linhas.push(linha(item.numero, parte))
+      falta -= parte
+      if (!falta) break
+    }
+    const ultima = linhas[linhas.length - 1]
+    ultima.valor += falta
+    if (linhas.length > 1) amarelo(`Nota dividida: ${listaEmTexto(linhas.map(item => `${item.numero} ${reais(item.valor)}`))}. Confira.`)
+    // Com uma linha só, fica o aviso de sempre ("menor que o valor da nota").
+    if (falta && linhas.length > 1) vermelho(`Faltam ${reais(falta)} de saldo: deixei no ${ultima.numero}.`)
+    avisarNaoLidos(falta ? naoLidos : antesDe(naoLidos, ultima.numero))
+    return fim(linhas, 'mais antigo com saldo')
+  }
+
+  // v0.59.1 (D9): o saldo do empenho só vale quando o total é igual à soma dos saldos dos subelementos (0,00 também).
+  function saldoConfirmado (total, saldosDosSubelementos) {
+    const saldos = saldosDosSubelementos || []
+    const confere = total != null && saldos.length && saldos.every(saldo => saldo != null) && somar(saldos) === total
+    return confere ? total : null
+  }
+
+  // v0.59.1 (D10 a D12): uma linha por subelemento só quando o valor é igual, no centavo, à soma dos saldos e há dois ou
+  // mais com saldo; senão null (a pessoa escolhe). saldos: [{ saldo, … }] de todos os subelementos do empenho.
+  function linhasPorSubelemento (saldos, valor) {
+    if (valor == null || !(saldos || []).every(item => item.saldo != null)) return null
+    const comSaldo = (saldos || []).filter(item => item.saldo > 0)
+    if (comSaldo.length < 2 || somar(comSaldo.map(item => item.saldo)) !== valor) return null
+    return comSaldo.map(item => ({ ...item, valor: item.saldo }))
+  }
+
+  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, saldoConfirmado, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

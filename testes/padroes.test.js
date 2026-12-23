@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.59.1 (spec empenho-mais-antigo-com-saldo): qual empenho vai no cadastro e a divisão da nota.
+  { padrao: /Nota dividida:|é mais antigo e tem saldo/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.escolherEmpenhos (comum/saldo-empenho.js)' },
   // v0.59.0: número da pasta do processo longo ('PASTA49' → 49).
   { padrao: /replace\('PASTA', ''\)/, onde: ['comum/sei.js'], use: 'sei.numeroDaPasta (comum/sei.js)' },
   // v0.59.0 (spec ordens-bancarias-pendentes): qual item do ateste cita a nota.

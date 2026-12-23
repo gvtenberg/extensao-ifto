@@ -44,7 +44,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       const numeros = notaEmpenho.numerosParaProcurar(texto, nota.ateste, nota)
       const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI, chave: nota.id, nota: nota.numeroIc || nota.numero || '' }
       const lembrado = empenhosEscolhidos.get(nota.id)
-      if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, aviso: '' } }
+      if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, daPessoa: true, aviso: '' } }
       const deFora = empenhosDeFora.get(nota.id)
       if (deFora) return { ...resposta, aviso: '', foraDoProcesso: deFora }
       log('nota', nota.numeroIc || nota.numero || '?', '- empenhos a procurar:', numeros.join(', ') || 'nenhum (a nota e o ateste não citam)')
@@ -99,7 +99,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // compacto: o aviso e o campo numa linha só (cartões da janela das notas, onde cabem umas 10 notas).
     function bloco (dados, aoMudar, { compacto = false } = {}) {
       const raiz = criar('div', {})
-      const mudou = empenho => { if (dados.chave) { empenhosEscolhidos.set(dados.chave, empenho); empenhosDeFora.delete(dados.chave) } dados.escolhido = empenho; dados.foraDoProcesso = null; dados.aviso = ''; desenhar(); aoMudar(empenho) }
+      const mudou = empenho => { if (dados.chave) { empenhosEscolhidos.set(dados.chave, empenho); empenhosDeFora.delete(dados.chave) } dados.escolhido = empenho; dados.daPessoa = true; dados.foraDoProcesso = null; dados.aviso = ''; desenhar(); aoMudar(empenho) }
       const usarDeFora = ref => {
         log('a pessoa usou um empenho de fora do processo, sem conferência:', ref.numero, ref.id ? '(com link)' : '(só o número)')
         if (dados.chave) { empenhosDeFora.set(dados.chave, ref); empenhosEscolhidos.delete(dados.chave) }

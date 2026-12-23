@@ -4,7 +4,7 @@
 
 - **Status:** ready to code; reviewed three times against the code on 23/12/2026
 - **Requested on:** 21/12/2026 · **Priority:** urgent, turn of the year
-- **Planned version:** the next free one when stage 1 starts (one version with every stage, D8)
+- **Version:** 0.59.1, in the round `rodada/v0.59.0` (one version with every stage, D8)
 
 ## 1. Goal (what for)
 
@@ -80,7 +80,7 @@ Pages, files, helpers to reuse and tests that change: `empenho-mais-antigo-com-s
 
 All in the same round; published only after stage 6.
 
-- [ ] **Stage 1 - The rule and the origin of the empenho.** `escolherEmpenhos`, `linhasPorSubelemento`, `saldoConfirmado` and the "named" mark in the package; nothing changes on the page yet. Test: `npm test` with every case of section 4 (named, 0,00, not read, 0,00 plus one or two not read, split in 2 and 3, total equal to the sum, different and failed, not enough, exception, no value; ateste with two empenhos, on one line and on two; "Usar mesmo assim"; empenho only in the tree; subelementos: exact sum, one cent off, one with 0,00, only one with balance, one not read, no value).
+- [x] **Stage 1 - The rule and the origin of the empenho.** `escolherEmpenhos`, `linhasPorSubelemento`, `saldoConfirmado` and the "named" mark in the package; nothing changes on the page yet. Test: `npm test` with every case of section 4 (named, 0,00, not read, 0,00 plus one or two not read, split in 2 and 3, total equal to the sum, different and failed, not enough, exception, no value; ateste with two empenhos, on one line and on two; "Usar mesmo assim"; empenho only in the tree; subelementos: exact sum, one cent off, one with 0,00, only one with balance, one not read, no value).
 - [ ] **Stage 2 - Exception list in the settings.** Field, reading, skipped lines, copy to file and back. Test: `npm test` and the browser test of the settings page.
 - [ ] **Stage 3 - Oldest on the page, one row.** Reading of the subelementos (list and balances), the rule, the double check, the exception and the type Empenho flag. When it would split, one row and the balance warning. The check on save starts before the filling and works after a refused save. Test: browser tests, updated ones included, plus: `/0` always wrong (0,00 and higher), site's answer different, late answer of an earlier choice, balance never confirmed, refused save with a wrong sum.
 - [ ] **Stage 4 - Split.** Row index in the helpers, rows 1 onward, one row per empenho. Test: browser tests with 2 and 3 rows, balance corrected by the site after row 0, not enough, window closed between rows and then save (asks for confirmation), row not created.
