@@ -64,6 +64,9 @@ test('lerFolha: colunas, linha, competência e data da Folha de exemplo', { skip
   assert.equal(folha.linhas[0].nota, '5830')
   assert.equal(folha.linhas[0].competencia, 'Outubro/2026')
   assert.equal(folha.linhas[0].empenho, '2026NE18')
+  // v0.59.0: os ids dos documentos ligados na linha.
+  assert.match(folha.linhas[0].idNota, /^\d+$/)
+  assert.match(folha.linhas[0].idAteste, /^\d+$/)
   assert.match(folha.linhaDaData, /Palmas, 05 de novembro de 2026/)
 })
 

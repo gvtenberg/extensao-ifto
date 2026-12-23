@@ -130,6 +130,8 @@
     return 'outra'
   }
 
+  const idDoLink = celulaLida => celulaLida ? (/id="lnkSei(\d+)"/.exec(celulaLida.html) || [])[1] || '' : ''
+
   // Lê a Folha: colunas, linhas (empresa, nota, competência, empenho), data e posição da tabela. null = sem tabela.
   function lerFolha (html) {
     const tabela = acharTabela(html)
@@ -149,6 +151,9 @@
         executado: empresa ? (/(\d{2}\/\d{2}\/\d{4})/.exec(empresa.texto) || [])[1] || '' : '',
         nota: nota ? (nota.texto.split('\n')[0] || '').trim() : '',
         competencia: por('competencia') ? por('competencia').texto : '',
+        // v0.59.0: os documentos ligados na linha ("lnkSei" = id do documento na árvore), '' sem link.
+        idNota: idDoLink(nota),
+        idAteste: idDoLink(por('ateste')),
         empenho: empenho ? empenhoCurto(empenho.texto) : '',
         empenhoHtml: empenho ? empenho.html : '',
         abreCelulas: l.celulas.map(c => c.abre.replace(/\s*\browspan="?\d+"?/i, '')) // cada nota nova tem a linha dela

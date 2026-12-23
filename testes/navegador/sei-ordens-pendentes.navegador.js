@@ -23,7 +23,7 @@ function escreverAteste (notas, data) {
 }
 
 // Abre o processo com os atestes pedidos ({ número SEI: [notas, data] }); os outros citam duas notas que não existem.
-async function abrir (r, atestes, trocas = SEM_OB_DA_2022_E_1543, falhaNaPasta = '') {
+async function abrir (r, atestes, trocas = SEM_OB_DA_2022_E_1543, falhaNaPasta = '', outros = {}) {
   await configurar(r, { ordensBancarias: 'sempre' })
   await pastasDaArvoreCompleta(r, trocas, ARVORE)
   if (falhaNaPasta) {
@@ -44,7 +44,7 @@ async function abrir (r, atestes, trocas = SEM_OB_DA_2022_E_1543, falhaNaPasta =
     if (arquivo !== outro) escritos.push(arquivo)
     arquivos[sei] = arquivo
   }
-  const pagina = await abrirSei(r, PROCESSO, { arquivos })
+  const pagina = await abrirSei(r, PROCESSO, { arquivos: { ...arquivos, ...outros } })
   await esperarBotao(pagina, /^Ordens Bancárias$/)
   await clicarNaBarra(pagina, /^Ordens Bancárias$/)
   await esperarJanelaComTexto(pagina, /Ver notas sem Ordem Bancária/, 10000, janelasDosSites)
@@ -112,5 +112,41 @@ test('Uma pasta que o SEI não abre para a leitura com o motivo, sem listar nada
     const janela = await procurar(aberto.pagina, r)
     assert.match(janela.texto, /Não consegui ler o processo: o SEI não abriu a pasta 9 do processo\./)
     assert.ok(!/Criar \d/.test(janela.texto), janela.texto)
+  } finally { apagar(); await r.fechar() }
+})
+
+// Folha salva de outro processo com os links das duas primeiras linhas trocados pelas notas 2022 e 1543 deste.
+const MODELO = 'paginas-sei/SEI-folha-encaminhamento-1.html'
+const DESTA_ARVORE = [['lnkSei3649900', 'lnkSei3598430'], ['lnkSei3651012', 'lnkSei3598744'], ['lnkSei3649913', 'lnkSei2977687'], ['lnkSei3651021', 'lnkSei2986100']]
+const FOLHA_290 = 'Folha de Encaminhamento 290 (3400150)'
+
+test('Folha de Encaminhamento: acha as notas da tabela pelos links, abrindo as pastas de trás para a frente, e avisa as que não estão na árvore', { skip: SEM_PAGINA || faltam(MODELO) }, async () => {
+  const folha = `paginas-sei/folha-ob-${process.pid}.html`
+  const html = DESTA_ARVORE.reduce((texto, [de, para]) => texto.replace(de, para), fs.readFileSync(path.join(SALVOS, MODELO), 'utf8'))
+  fs.writeFileSync(path.join(SALVOS, folha), html, 'utf8')
+  const r = await abrirNavegador()
+  let apagar = () => {}
+  try {
+    const aberto = await abrir(r, DOIS(), SEM_OB_DA_2022_E_1543, '', { [FOLHA_290]: folha })
+    apagar = aberto.apagar
+    await aberto.pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="radio"]')][2].click())
+    await aberto.pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="checkbox"]')][0].click())
+    const janela = await procurar(aberto.pagina, r)
+    assert.deepEqual((await linhas(aberto.pagina)).map(l => [l.titulo, l.marcada]), [['NF 2022 - CORP TRAVEL VIAGENS', true], ['NF 1543 - CORP TRAVEL VIAGENS', false]], comConsola(r, janela))
+    assert.ok(janela.amarelos.includes('Não encontrei a nota 63 da Folha de Encaminhamento 290 na árvore.'), janela.amarelos.join(' | '))
+  } finally { apagar(); fs.rmSync(path.join(SALVOS, folha), { force: true }); await r.fechar() }
+})
+
+test('Folhas de Encaminhamento: "Mostrar mais antigas" abre uma pasta por vez até aparecer outra Folha', { skip: SEM_PAGINA }, async () => {
+  const r = await abrirNavegador()
+  let apagar = () => {}
+  try {
+    const aberto = await abrir(r, DOIS())
+    apagar = aberto.apagar
+    await aberto.pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="radio"]')][2].click())
+    await clicarNaJanelaComTexto(aberto.pagina, 'Mostrar mais antigas', janelasDosSites)
+    const { janela, janelas } = await esperarJanelaComTexto(aberto.pagina, /Folha de Encaminhamento 247/, 20000, janelasDosSites)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.deepEqual(pedidasAsPastas(r), [14])
   } finally { apagar(); await r.fechar() }
 })

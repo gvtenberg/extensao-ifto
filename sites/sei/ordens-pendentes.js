@@ -4,7 +4,7 @@
 (function () {
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { ordensPendentesRegras: regras, janela, seiPedidos, menuDocumento, sei, sicaf, ajudas } = ExtensaoIFTO
+  const { ordensPendentesRegras: regras, ordemBancaria, folhaEncaminhamento, janela, seiPedidos, menuDocumento, sei, sicaf, ajudas } = ExtensaoIFTO
   const { criar } = janela
   const log = ExtensaoIFTO.registro.criar('Ordens Bancárias')
   // Cada leitura tem um número: outra leitura, "Voltar" ou fechar a janela param a anterior.
@@ -137,6 +137,64 @@
     if (!await abrirDesde(tela, Math.max(1, desdePasta - 1), passo)) return null
     const achado = await achar(tela, passo, { desdePasta })
     return achado && { ...achado, avisos: [] }
+  }
+
+  // As linhas das Folhas escolhidas (as notas são as da tabela, não as da posição na árvore).
+  async function lerFolhas (tela, avisos, passo) {
+    const linhas = []
+    for (const folha of tela.lida.documentos.filter(doc => tela.folhas.has(doc.id))) {
+      passo.andamento(`Lendo a ${nomeDaFolha(folha)}…`)
+      let lida = null
+      try {
+        lida = folhaEncaminhamento.lerFolha((await seiPedidos.pedirAoSei((await seiPedidos.comEndereco(folha)).link)).html)
+      } catch (erro) {
+        log.erro('não consegui abrir a Folha:', folha.rotulo, erro && erro.message)
+      }
+      if (!passo.continua()) return null
+      if (!lida || !lida.linhas.length) {
+        log.erro('não reconheci a tabela da Folha:', folha.rotulo)
+        avisos.push(`Não consegui ler a ${nomeDaFolha(folha)}.`)
+        continue
+      }
+      linhas.push(...lida.linhas.map(linha => ({ ...linha, folha })))
+    }
+    return linhas
+  }
+
+  // A nota e o ateste da linha, na árvore: pelo link da Folha; a nota sem link, pelo número.
+  function daLinha (documentos, linha) {
+    const numero = ordemBancaria.numeroDaNf(linha.nota).curto
+    const nota = linha.idNota
+      ? documentos.find(doc => doc.id === linha.idNota)
+      : documentos.find(doc => sicaf.tipoNaArvore(doc.rotulo) === 'nota' && regras.numerosDaNota(doc.rotulo).some(outro => outro.curto === numero))
+    return { nota, ateste: linha.idAteste ? documentos.find(doc => doc.id === linha.idAteste) : null }
+  }
+
+  async function procurarNasFolhas (tela, passo) {
+    const avisos = []
+    const linhas = await lerFolhas(tela, avisos, passo)
+    if (!linhas) return null
+    const falta = linha => { const { nota, ateste } = daLinha(tela.lida.documentos, linha); return !nota || Boolean(linha.idAteste && !ateste) }
+    const maisAntiga = () => Math.min(...linhas.flatMap(linha => Object.values(daLinha(tela.lida.documentos, linha))).filter(Boolean).map(doc => sei.numeroDaPasta(doc.pasta)))
+    // Abre as pastas de trás para a frente até achar tudo; as OBs saem da mais antiga delas até o fim.
+    for (const pasta of menuDocumento.numerosDasPastas().reverse()) {
+      if (!linhas.some(falta) && pasta < maisAntiga()) break
+      if (!await abrirDesde(tela, pasta, passo)) return null
+    }
+    const alvos = new Set()
+    const preferidos = new Map()
+    for (const linha of linhas) {
+      const { nota, ateste } = daLinha(tela.lida.documentos, linha)
+      if (!nota) {
+        log.erro('nota da Folha não encontrada na árvore:', linha.nota, linha.folha.rotulo)
+        avisos.push(`Não encontrei a nota ${linha.nota} da ${nomeDaFolha(linha.folha)} na árvore.`)
+        continue
+      }
+      alvos.add(nota.id)
+      if (ateste) preferidos.set(nota.id, ateste)
+    }
+    const achado = await achar(tela, passo, { alvos, preferidos })
+    return achado && { ...achado, avisos: ajudas.semRepetir(avisos, texto => texto) }
   }
 
   // ---------- Lista ----------
