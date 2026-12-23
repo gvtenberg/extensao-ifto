@@ -1,9 +1,10 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.59.md`, `v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.59.0 (23/12/2026): spec `ordens-bancarias-pendentes`: the "Ordens Bancárias" window lists the attested invoices without Ordem Bancária and creates the empty documents; see `historico/v0.59.md`.
 - v0.58.1 (23/12/2026): Folha de Encaminhamento: when the last Folha has several invoices with merged cells, the old ones no longer stay in the new Folha; see `historico/v0.58.md`.
 - v0.58.0 (22/12/2026): spec `minutas-empenho-antes-de-trocar-ug`: the extension opens "Minutas de empenho" by itself before suggesting "Trocar UG/UASG", accepts the same supplier name in the site's window and repairs once a contract of type Empenho the site did not create; see `historico/v0.58.md`.
 - v0.57.2 (21/12/2026): spec `limpeza-codigo-repetido` stages 1 to 5 and the first part of 6: shared helpers for copying, queues, lists without repeats, settings changes, editor notices and the code that runs inside the SEI editor; nothing changes for the user; see `historico/v0.57.md`.

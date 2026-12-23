@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.59.0 (spec ordens-bancarias-pendentes): qual item do ateste cita a nota.
+  { padrao: /seis\.includes\(/, onde: ['comum/sicaf-arvore.js'], use: 'sicaf.itemDoAteste (comum/sicaf-arvore.js)' },
   // v0.58.0: palavras principais de um nome de empresa (sem "LTDA", "ME"…).
   { padrao: /'LTDA', 'ME', 'EPP'/, onde: ['comum/ajudas.js'], use: 'ajudas.palavrasDoNome ou PALAVRAS_FRACAS (comum/ajudas.js)' },
   // v0.58.0 (spec minutas-empenho-antes-de-trocar-ug): a troca de UG/UASG do Contratos.gov.br tem um lugar só.

@@ -89,6 +89,14 @@
     return { depois, outras }
   }
 
+  // Item do ateste que cita a nota: pelo número SEI (quando o ateste traz) ou pelo número da nota; empate: pelo nome.
+  // v0.59.0: serve também às notas sem Ordem Bancária (comum/ordens-pendentes.js). null se nenhum cita.
+  function itemDoAteste (itens, { sei, numeros, fornecedor }) {
+    let candidatos = (itens || []).filter(item => item.seis.includes(sei))
+    if (!candidatos.length) candidatos = (itens || []).filter(item => item.notas.some(outro => numeros.some(numero => mesmoNumero(outro, numero))))
+    return candidatos.find(item => nomesParecidos(item.empresa, fornecedor)) || candidatos[0] || null
+  }
+
   // ---------- Situação do processo (etapa 1) ----------
   // documentos: lerArvore().documentos; atestes: { idDoDocumento: lerAteste() }; cnpjsDosSicafs:
   // { idDoDocumento: [CNPJs achados no PDF] }. Devolve as notas pendentes e os fornecedores.
@@ -109,10 +117,7 @@
     const notas = trecho.filter(doc => tipoNaArvore(doc.rotulo) === 'nota' && doc.temArquivo).map(doc => {
       const { numero, fornecedor } = lerRotuloDaNota(doc.rotulo)
       const sei = numeroSei(doc.rotulo)
-      // Ateste da nota: pelo número SEI (quando o ateste traz) ou pelo número da nota; empate: pelo nome.
-      let candidatos = itensDeAteste.filter(item => item.seis.includes(sei))
-      if (!candidatos.length) candidatos = itensDeAteste.filter(item => item.notas.some(outro => mesmoNumero(outro, numero) || mesmoNumero(outro, numeroDoIc(doc.rotulo))))
-      const ateste = candidatos.find(item => nomesParecidos(item.empresa, fornecedor)) || candidatos[0] || null
+      const ateste = itemDoAteste(itensDeAteste, { sei, numeros: [numero, numeroDoIc(doc.rotulo)], fornecedor })
       // v0.40.0 (etapa 2 do Instrumento de Cobrança): número com o ano ("2026-1238" e "2026 1238" = 1238).
       const numeroIc = numeroDoIc(doc.rotulo)
       const doNumero = anexo => {
@@ -197,7 +202,7 @@
   // o nome é só o reserva (ver doFornecedor). Devolve { tipo, doc, vizinho, nome, antesDaFolha, outraUnidade }.
   const SEM_NOME = /^(Sicaf|Consulta|Anexo)\s*\(?\d+\)?$/i
 
-  const api = { raizDoCnpj, tipoNaArvore, ehFolha, processoDeContrato, numeroSei, ultimaFolha, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
+  const api = { raizDoCnpj, tipoNaArvore, ehFolha, processoDeContrato, numeroSei, ultimaFolha, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, itemDoAteste, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafArvore: api })
 })(globalThis)

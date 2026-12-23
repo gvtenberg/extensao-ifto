@@ -80,7 +80,7 @@ None open. Answered on 23/12/2026:
 
 One round, one version. Stages 1 to 4 write nothing to the SEI.
 
-- [ ] Stage 1 – Rules in Node: numbers in the OB and invoice names, invoice × OB, invoice × ateste, order, 12 months, and the change in `mesmaOrdem`. Test: `npm test` with the names of the technical file; the current OB tests stay green.
+- [x] Stage 1 – Rules in Node: numbers in the OB and invoice names, invoice × OB, invoice × ateste, order, 12 months, and the change in `mesmaOrdem`. Test: `npm test` with the names of the technical file; the current OB tests stay green.
 - [ ] Stage 2 – Reading of the folders (all, or from one to the end) and of the atestes, with progress and Parar. Browser test first, with folder answers and atestes simulated from the saved pages of 23236.000808/2025-95.
 - [ ] Stage 3 – Choice "Processo todo" / "Últimas pastas" and the list on screen, without creating. Manual test in the SEI in a process of 50 folders, writing down the time.
 - [ ] Stage 4 – "Folhas de Encaminhamento" choice. Browser test with a saved Folha of two or more invoices.
