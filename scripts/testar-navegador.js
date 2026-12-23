@@ -1,7 +1,7 @@
 // Roda os testes no navegador, cada teste num processo próprio (o arquivo que abre um navegador só para todos os testes
-// dele, com "before", roda inteiro e entra primeiro na fila), com quantos ao mesmo tempo o computador aguenta: até 14;
-// menos com pouca RAM livre (~0,4 GB por teste, deixando 1,5 GB de folga) ou poucos processadores (sete sextos deles:
-// os testes passam mais tempo esperando a página que usando o processador); no mínimo 2. v0.58.0: antes rodava um processo por arquivo, e o arquivo com muitos testes segurava o fim.
+// dele, com "before", roda inteiro e entra primeiro na fila), com quantos ao mesmo tempo o computador aguenta: até 12;
+// menos com pouca RAM livre (~0,4 GB por teste, deixando 1,5 GB de folga) ou poucos processadores (um por processador);
+// no mínimo 2. 23/12/2026: com 14 em 12 processadores a carga passou de 30 e testes falhavam por demora. v0.58.0: antes rodava um processo por arquivo, e o arquivo com muitos testes segurava o fim.
 // Uso: npm run testar-navegador                        (todos)
 //      npm run testar-navegador -- contratos-ic T664   (só os arquivos ou testes com um desses textos no nome)
 // Para escolher quantos ao mesmo tempo: TESTES_PARALELOS=4 npm run testar-navegador
@@ -56,9 +56,9 @@ function somar (total, { arquivo, nome }, { codigo, saida }) {
 }
 
 async function principal () {
-  const porCpu = Math.floor(os.cpus().length * 7 / 6)
+  const porCpu = Math.floor(os.cpus().length)
   const porRam = Math.floor((ramLivreGB() - 1.5) / 0.4)
-  const paralelos = Number(process.env.TESTES_PARALELOS) || Math.max(2, Math.min(14, porCpu, porRam))
+  const paralelos = Number(process.env.TESTES_PARALELOS) || Math.max(2, Math.min(12, porCpu, porRam))
   const arquivos = fs.readdirSync(PASTA).filter(f => f.endsWith('.navegador.js')).map(f => ({ arquivo: PASTA + f, codigo: fs.readFileSync(PASTA + f, 'utf8') }))
   const fila = tarefas(arquivos, process.argv.slice(2))
   if (!fila.length) { console.error('Nenhum teste com esse nome.'); process.exit(1) }
