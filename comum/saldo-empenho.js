@@ -3,7 +3,7 @@
 // sites/contratos/ic-pagina.js. Só aqui aparece o nome da rota do saldo (testes/padroes.test.js).
 (function (raiz) {
   const comoModulo = typeof module !== 'undefined' && module.exports
-  const { centavos } = comoModulo ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
+  const { centavos, empenhoLongo, UG_CAMPUS } = comoModulo ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
   const { empenhosDoAno } = comoModulo ? require('./ic-preencher.js') : raiz.ExtensaoIFTO.icPreencher
   const { semRepetir, listaEmTexto, valorDeCentavos, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
@@ -156,6 +156,47 @@
     return lidos.length > 1 && lidos.some(repetiuOTotal) ? null : soma
   }
 
+  // v0.60.1: lê os saldos dos subelementos um de cada vez, o primeiro da lista por último (o site grava cada resposta no
+  // lugar dele, e assim o total gravado termina certo). Usada pela tela do Instrumento de Cobrança e pelo menu do saldo.
+  // subs: [{ id, texto }]; lerTotal() = o total gravado (/0); lerSub(sub) = o saldo do subelemento; conferirParado() lança
+  // erro se a pessoa fechou. Devolve { subs: [{ …, antes, saldo }], saldo: soma ou null }.
+  async function lerSubelementos ({ subs, lerTotal, lerSub, conferirParado = () => {} }) {
+    const lidos = []
+    for (const sub of [...subs.slice(1), subs[0]]) {
+      conferirParado()
+      const antes = subs.length > 1 ? await lerTotal() : null
+      conferirParado()
+      lidos.push({ ...sub, antes, saldo: await lerSub(sub) })
+    }
+    conferirParado()
+    lidos.unshift(lidos.pop())
+    return { subs: lidos, saldo: somaDosSubelementos(lidos) }
+  }
+
+  // ---------- v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4): menu "Consultar Saldo Empenho" ----------
+  // "2026NE123" ou "2026NE000123" → a forma longa, que o site pesquisa; outra coisa = ''.
+  const numeroDigitado = texto => /^\s*\d{4}\s*NE\s*\d{1,6}\s*$/i.test(String(texto || '')) ? empenhoLongo(texto) : ''
+
+  // Linhas da busca de minutas (o texto de cada célula): 1 = UG da minuta, 2 = UG emitente, 3 = credor "CNPJ - nome".
+  // Só a linha com o número exato, emitente e credor; uma por emitente e credor, a UG do campus primeiro.
+  function empenhosDasMinutas (linhas, numero) {
+    const achados = (linhas || []).map(celulas => {
+      const emitente = /^(\d{6}) - (.+)$/.exec(celulas[2] || '')
+      const credor = String(celulas[3] || '')
+      if (!emitente || !/ - /.test(credor) || !celulas.includes(numero)) return null
+      return { numero, ug: emitente[1], nomeUg: emitente[2], credor, fornecedor: credor.slice(credor.indexOf(' - ') + 3) }
+    }).filter(Boolean)
+    const doCampus = item => item.ug === UG_CAMPUS ? 0 : 1
+    return semRepetir(achados, item => `${item.ug} ${item.credor}`).sort((a, b) => doCampus(a) - doCampus(b) || a.ug.localeCompare(b.ug))
+  }
+
+  // Resposta do "autocomplete" do site: o id só quando há um único empenho com o número exato. Sem achar, o site devolve
+  // um item com id "<número>empenho_nao_encontrado" ou { erro }.
+  function idDoAutocomplete (resposta, numero) {
+    const ids = (Array.isArray(resposta) ? resposta : []).filter(item => item && item.numero === numero && soNumero(item.id)).map(item => String(item.id))
+    return ids.length === 1 ? ids[0] : ''
+  }
+
   // v0.59.1 (D10 a D12): uma linha por subelemento só quando o valor é igual, no centavo, à soma dos saldos e há dois ou
   // mais com saldo; senão null (a pessoa escolhe). saldos: [{ saldo, … }] de todos os subelementos do empenho.
   function linhasPorSubelemento (saldos, valor) {
@@ -165,7 +206,7 @@
     return comSaldo.map(item => ({ ...item, valor: item.saldo }))
   }
 
-  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, linhasPorSubelemento }
+  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

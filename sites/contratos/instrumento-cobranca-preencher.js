@@ -167,11 +167,8 @@
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
-  // v0.57.0: o mesmo recado vale para a lista e a troca de empenho (comAcordado).
-  const comAcordado = async tarefa => {
-    const acordar = setInterval(() => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'manterAcordado' }), 20000) // v0.44.0: comum/recado-fundo.js
-    try { return await tarefa() } finally { clearInterval(acordar) }
-  }
+  // v0.57.0: o mesmo recado vale para a lista e a troca de empenho (recadoFundo.comAcordado).
+  const { comAcordado } = globalThis.ExtensaoIFTO.recadoFundo
   const inicio = Date.now()
   try {
     // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.

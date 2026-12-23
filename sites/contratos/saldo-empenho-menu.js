@@ -1,0 +1,153 @@
+// v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4, D10 a D12): item "Consultar Saldo Empenho" no menu lateral do
+// contratos.comprasnet.gov.br. A pessoa digita o número, a extensão procura nas Minutas de Empenho (todas as UGs
+// emitentes, a do campus primeiro), pega o id pelo "autocomplete" do site e o fundo lê o saldo. Só consulta.
+(function (raiz) {
+  if (window.top !== window) return
+  const { saldoEmpenho: regras, trocarUasg: uasgs, recadoFundo, ajudas, quadroContratos } = raiz.ExtensaoIFTO
+  const navegador = raiz.browser || raiz.chrome
+  const acimaDe = document.querySelector('.sidebar-menu a[href$="/execfin/empenho"]')
+  if (!acimaDe || document.querySelector('[data-extensao-ifto="menu-saldo"]')) return
+  const { criar } = quadroContratos
+  const log = raiz.ExtensaoIFTO.registro.criar('saldo do empenho')
+  const CHAVE = 'saldoEmpenhoPendente' // número a procurar outra vez depois de trocar a UG
+  const VALIDADE_MS = 2 * 60 * 1000
+  const reais = saldo => saldo == null ? 'saldo não lido' : 'R$ ' + ajudas.valorDeCentavos(saldo)
+  const ugDaPagina = () => uasgs.uasgDaPagina(document)
+
+  // Pedidos ao próprio site, com o código de segurança da página (o mesmo das telas dele). Só consultas.
+  async function pedirAoSite (caminho, corpo) {
+    const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+    const resposta = await fetch(location.origin + caminho, { method: 'POST', credentials: 'include', signal: AbortSignal.timeout(30000), headers: { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(corpo).toString() })
+    if (!resposta.ok) throw new Error(`${caminho.split('?')[0]} respondeu ${resposta.status}`)
+    return resposta.json()
+  }
+  // Cada célula vem em HTML: só o texto (DOMParser não roda os scripts que o site põe na primeira).
+  const textoDaCelula = html => {
+    const doc = new DOMParser().parseFromString(String(html == null ? '' : html), 'text/html')
+    doc.querySelectorAll('script, style').forEach(el => el.remove())
+    return doc.body.textContent.replace(/\s+/g, ' ').trim()
+  }
+  async function procurarNasMinutas (numero) {
+    const resposta = await pedirAoSite(`/empenho/minuta/search?ano_criacao=${numero.slice(0, 4)}`, { draw: '1', start: '0', length: '100', 'search[value]': numero })
+    if (!Array.isArray(resposta && resposta.data)) throw new Error('a busca de minutas veio num formato inesperado')
+    const linhas = resposta.data.map(celulas => Object.values(celulas).map(textoDaCelula))
+    const achados = regras.empenhosDasMinutas(linhas, numero)
+    log('minutas com', numero, ':', linhas.length, '· empenhos:', achados.map(item => item.ug).join(', ') || 'nenhum', linhas.length && !achados.length ? `· colunas: ${linhas[0].length}` : '')
+    return achados
+  }
+
+  let q = null
+  let trocar = null
+  let pedido = 0 // cada procura ou escolha nova faz a anterior não escrever mais na janela
+  const pararLeitura = () => recadoFundo.avisar({ tipo: 'saldoEmpenhoParar' })
+
+  const h2 = () => criar('h2', { textContent: 'Saldo do empenho' })
+  const campo = criar('input', { type: 'text', maxLength: 20, placeholder: '2026NE123', ariaLabel: 'Número do empenho' })
+  campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') procurar() })
+  const resultado = criar('div', {})
+  const saldoNaTela = criar('div', {})
+  function telaInicial () {
+    const botao = q.botao('Procurar', () => procurar(), true)
+    q.mostrar(h2(), campo, q.botoes([botao]), resultado, saldoNaTela)
+  }
+
+  const botoesDaUg = () => q.botoes([trocar.botaoTrocar(), q.botao('Procurar novamente', () => { telaInicial(); procurar() })])
+
+  async function procurar () {
+    const meu = ++pedido
+    pararLeitura()
+    saldoNaTela.replaceChildren()
+    const numero = regras.numeroDigitado(campo.value)
+    if (!numero) { resultado.replaceChildren(q.aviso('Digite o número como 2026NE123.')); return }
+    resultado.replaceChildren(criar('p', { textContent: 'Procurando…' }))
+    let achados
+    try { achados = await procurarNasMinutas(numero) } catch (erro) {
+      log.erro('não consegui procurar nas minutas:', erro.message)
+      if (meu === pedido) resultado.replaceChildren(q.aviso('Não consegui procurar no site. Entre novamente e clique em "Procurar".'))
+      return
+    }
+    if (meu !== pedido || q.parado) return
+    if (!achados.length) {
+      resultado.replaceChildren(q.aviso(`Não encontrei o ${ajudas.empenhoCurto(numero)} na UG ${ugDaPagina() || 'em uso'}.`), botoesDaUg())
+      return
+    }
+    const botoes = achados.map(item => q.botao(`${ajudas.empenhoCurto(numero)} · UG ${item.ug} - ${item.nomeUg} · ${item.fornecedor}`, () => mostrarSaldo(item)))
+    resultado.replaceChildren(...[
+      achados.length > 1 ? criar('p', { textContent: 'Escolha o empenho:' }) : null,
+      q.botoes(botoes),
+      criar('p', { textContent: 'Não é nenhum destes? Troque a UG.' }),
+      botoesDaUg()
+    ].filter(Boolean))
+    if (achados.length === 1) mostrarSaldo(achados[0])
+  }
+
+  async function mostrarSaldo (item) {
+    const meu = ++pedido
+    const titulo = criar('p', {}, [criar('strong', { textContent: `${ajudas.empenhoCurto(item.numero)} · UG ${item.ug} - ${item.nomeUg}` }), criar('br'), item.fornecedor])
+    const mostrar = (...filhos) => { if (meu === pedido && !q.parado) saldoNaTela.replaceChildren(titulo, ...filhos.filter(Boolean)) }
+    mostrar(criar('p', { textContent: 'Lendo o saldo…' }))
+    let id = ''
+    try {
+      // unidade_id é o código da UG emitente; o site devolve só os empenhos desse credor nela.
+      const resposta = await pedirAoSite('/api/empenho/autocomplete/select2', { fornecedor: item.credor, unidade_id: item.ug, query: item.numero })
+      id = regras.idDoAutocomplete(resposta, item.numero)
+      log(item.numero, 'UG', item.ug, ': id', id || 'não encontrado (ou mais de um)')
+    } catch (erro) { log.erro('não consegui pegar o id do empenho:', erro.message) }
+    if (meu !== pedido) return
+    if (!id) { mostrar(q.aviso('Não consegui identificar este empenho no site: não mostro o saldo.')); return }
+    const lido = await recadoFundo.comAcordado(() => recadoFundo.pedir({ tipo: 'saldoEmpenhoLer', id, numero: item.numero }))
+    if (meu !== pedido) return
+    if (!lido || !lido.ok) { mostrar(...falhaDoSaldo(lido, item)); return }
+    const linhas = lido.subs.length > 1 ? criar('ul', {}, lido.subs.map(sub => criar('li', { textContent: `${sub.texto}: ${reais(sub.saldo)}` }))) : lido.subs[0] && criar('p', { textContent: lido.subs[0].texto })
+    mostrar(
+      criar('p', {}, [criar('strong', { textContent: lido.saldo == null ? 'Saldo não lido' : `Saldo: ${reais(lido.saldo)}` })]),
+      linhas,
+      lido.semSiafi ? q.aviso('O SIAFI pode estar fora do ar. Tente mais tarde.') : null,
+      lido.saldo == null ? q.botoes([q.botao('Ler novamente', () => mostrarSaldo(item))]) : null)
+  }
+
+  function falhaDoSaldo (lido, item) {
+    const motivo = lido && lido.motivo
+    const deNovo = q.botoes([q.botao('Ler novamente', () => mostrarSaldo(item))])
+    if (motivo === 'permissao') return [q.aviso('Falta a permissão: nas configurações, marque o Instrumento de Cobrança.'), q.botoes([q.botao('Abrir configurações', () => recadoFundo.avisar({ tipo: 'abrirConfiguracoes' }))]), deNovo]
+    const entrar = criar('p', {}, [criar('a', { href: 'https://contratos.sistema.gov.br/inicio', target: '_blank', textContent: 'Abrir o contratos.sistema.gov.br' })])
+    if (motivo === 'entrada') return [q.aviso('Entre no contratos.sistema.gov.br e clique em "Ler novamente".'), entrar, deNovo]
+    return [criar('p', {}, [criar('strong', { textContent: 'Saldo não lido' })]), entrar, deNovo]
+  }
+
+  function abrir (numero = '') {
+    if (q && !q.parado) { if (numero) { campo.value = numero; procurar() } return }
+    q = quadroContratos.abrirQuadro('saldo-empenho', () => { pedido++; pararLeitura() }, 'Consultar Saldo Empenho')
+    trocar = raiz.ExtensaoIFTO.trocarUasgJanela({
+      q,
+      botaoDeNovo: () => q.botao('Procurar novamente', () => { telaInicial(); procurar() }),
+      uasgAtual: ugDaPagina,
+      depois: 'Depois da troca, a procura recomeça.',
+      qualUasg: 'do empenho',
+      // A nota da troca é da lista de contratos; aqui fica só o número, e a página recarrega.
+      depoisDaTroca: async () => { await navegador.storage.local.remove('trocaUasgPendente'); await anotarNumero(); location.reload() }
+    })
+    // Se a troca cair na página "Mudar UG", o número já está anotado quando o site volta.
+    const botaoTrocar = trocar.botaoTrocar
+    trocar.botaoTrocar = () => { const botao = botaoTrocar(); botao.addEventListener('click', anotarNumero); return botao }
+    resultado.replaceChildren()
+    saldoNaTela.replaceChildren()
+    campo.value = numero
+    telaInicial()
+    campo.focus()
+    if (numero) procurar()
+  }
+  const anotarNumero = () => navegador.storage.local.set({ [CHAVE]: { numero: campo.value, quando: Date.now() } })
+
+  const item = criar('li', {}, [criar('a', { href: '#' }, [criar('i', { className: 'fa fa-search' }), ' ', criar('span', { textContent: 'Consultar Saldo Empenho' })])])
+  item.dataset.extensaoIfto = 'menu-saldo'
+  item.addEventListener('click', evento => { evento.preventDefault(); abrir() })
+  acimaDe.closest('li').after(item)
+
+  // Volta da troca de UG: abre a janela e procura outra vez.
+  navegador.storage.local.get(CHAVE).then(async ({ [CHAVE]: pendente }) => {
+    if (!pendente || location.pathname.startsWith('/mudar-ug')) return
+    await navegador.storage.local.remove(CHAVE)
+    if (Date.now() - pendente.quando < VALIDADE_MS) abrir(pendente.numero)
+  })
+})(globalThis)

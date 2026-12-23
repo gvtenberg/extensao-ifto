@@ -55,7 +55,7 @@ curl -s "https://gitlab.com/api/v4/projects/87564795/repository/tree?path=app/Ht
 
 ## Balance of an empenho
 
-- `GET https://contratos.sistema.gov.br/consultasaldocontabilempenho/<empenho id>/<subelemento id>` answers "1.234,56". An id that does not exist answers "0,00" (site). Rules: `../regras/nota-empenho.md`; measurements: `../specs/consulta-direta-saldo-empenho-tecnico.md`.
+- `GET https://contratos.sistema.gov.br/consultasaldocontabilempenho/<empenho id>/<subelemento id>` answers "1.234,56". An id that does not exist answers "0,00" (site). Rules: `../regras/nota-empenho.md`; measurements: `../specs/feitas/consulta-direta-saldo-empenho-tecnico.md`.
 - It works from any page of `sistema`, not only the IC page (site, 23/12/2026).
 - **`/0` is not reliable: it answers the total saved on the site.** `/<id>/<subelemento id>` gives a new value and changes the saved one (site, 23/12/2026):
   - 2026NE000006, one subelemento: `/0` = 148.318,65; subelemento 02 = 160.047,20; `/0` again = 160.047,20.

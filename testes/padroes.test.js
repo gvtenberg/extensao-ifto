@@ -92,6 +92,8 @@ const SO_AQUI = [
   { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
   // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.
   { padrao: /consultasaldocontabilempenho/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.enderecoDoSaldo e lerSaldo (comum/saldo-empenho.js)' },
+  // v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4): manter o fundo ligado numa tarefa longa.
+  { padrao: /tipo: 'manterAcordado'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.comAcordado (comum/recado-fundo.js)' },
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 1): passos que estavam escritos em vários arquivos.
   { padrao: /execCommand\('copy'\)|clipboard\.writeText\(/, onde: ['comum/ajudas.js'], use: 'ajudas.copiarTexto (comum/ajudas.js)' },
   // v0.57.2 (etapa 5): unidade do SEI, texto da resposta, PDF no pdf.js, só os números.

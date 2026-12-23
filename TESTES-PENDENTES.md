@@ -1969,3 +1969,21 @@ E: O saldo do empenho é o mesmo nas duas vezes e não aparece "saldo não lido"
 ### T693 – Folha pedida logo depois da inclusão (v0.60.1)
 F: Inclua o Sicaf e a Consulta de um processo de pagamento e, assim que aparecer "Pronto.", clique em "Criar Folha de Encaminhamento".
 E: A janela mostra "Lendo os documentos do processo…" e depois os dados da Folha, sem o aviso "Não consegui ler a árvore do processo".
+
+## Consultar Saldo Empenho no Contratos.gov.br (v0.60.1)
+> antes de testar: entre no contratos.comprasnet.gov.br, na UG 158131.
+### T694 – Menu "Consultar Saldo Empenho": saldo igual ao SIAFI (Crítico) (v0.60.1)
+F: No menu lateral, em "Gestão orçamentária", clique em "Consultar Saldo Empenho", digite 2026NE166, clique em "Procurar" e escolha a linha da UG 158336.
+E: A UG 158336 aparece primeiro. O saldo e o de cada subelemento são iguais aos do SIAFI. Nada muda no site.
+### T695 – Saldo de um empenho com um só resultado (v0.60.1)
+F: Na janela, digite um número que só tenha um empenho e clique em "Procurar".
+E: O saldo aparece sem precisar clicar, com a UG e o fornecedor.
+### T696 – Número não encontrado e troca de UG (v0.60.1)
+F: Digite um número que não exista, clique em "Procurar" e depois em "Trocar UG/UASG", escolhendo outra UG.
+E: Aparece "Não encontrei o ... na UG ...". Depois da troca, a janela reabre e procura o mesmo número.
+### T697 – Menu do saldo sem ter entrado no contratos.sistema.gov.br (v0.60.1)
+F: Feche o navegador, abra novamente, entre só no contratos.comprasnet.gov.br e consulte um saldo.
+E: O saldo aparece, ou a janela mostra o link para abrir o contratos.sistema.gov.br e o botão "Ler novamente". Anote no cartão qual dos dois.
+### T698 – Fechar a janela do saldo durante a leitura (v0.60.1)
+F: Consulte um empenho com vários subelementos e, enquanto aparece "Lendo o saldo…", clique no ×. Depois abra novamente pelo menu.
+E: A janela fecha e abre vazia, sem erro.

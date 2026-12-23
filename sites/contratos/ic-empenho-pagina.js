@@ -81,22 +81,13 @@
     }
   }
 
-  // v0.60.1: o saldo do empenho é a soma dos subelementos, lidos um de cada vez. O primeiro da lista fica por último: o
-  // site grava cada resposta no lugar dele, e assim o total gravado no site termina certo.
+  // v0.60.1: o saldo do empenho é a soma dos subelementos (ordem da leitura em saldoEmpenho.lerSubelementos).
   async function lerSaldos ({ id, numero }) {
     const subs = await subelementosDoEmpenho(id)
     if (!subs) return { subs: null, saldo: null }
-    const lidos = []
-    for (const sub of [...subs.slice(1), subs[0]]) {
-      conferirParado()
-      const antes = subs.length > 1 ? await saldoDireto(id, numero) : null
-      lidos.push({ ...sub, antes, saldo: await saldoDireto(id, numero, sub.id) })
-    }
-    conferirParado()
-    lidos.unshift(lidos.pop())
-    const saldo = saldos().somaDosSubelementos(lidos)
-    if (saldo == null && lidos.every(sub => sub.saldo != null)) console.log(`Extensão IFTO: saldo do empenho ${numero}: o site repetiu o total gravado num subelemento (o SIAFI pode estar fora do ar); não uso`)
-    return { subs: lidos, saldo }
+    const lido = await saldos().lerSubelementos({ subs, lerTotal: () => saldoDireto(id, numero), lerSub: sub => saldoDireto(id, numero, sub.id), conferirParado })
+    if (lido.saldo == null && lido.subs.every(sub => sub.saldo != null)) console.log(`Extensão IFTO: saldo do empenho ${numero}: o site repetiu o total gravado num subelemento (o SIAFI pode estar fora do ar); não uso`)
+    return lido
   }
   // Não li: mais uma vez em 3 s.
   async function confirmarSaldo (item) {

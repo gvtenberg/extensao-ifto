@@ -3,7 +3,7 @@
 // usar o mesmo. depoisDaTroca: o que a página faz depois da troca em segundo plano (a lista recarrega; as minutas
 // voltam para a lista). Nos dois casos, quem procura de novo é a lista, pela nota "trocaUasgPendente".
 (function (raiz) {
-  raiz.ExtensaoIFTO.trocarUasgJanela = function ({ q, botaoDeNovo, uasgAtual, depoisDaTroca }) {
+  raiz.ExtensaoIFTO.trocarUasgJanela = function ({ q, botaoDeNovo, uasgAtual, depoisDaTroca, depois = 'Depois da troca, a procura recomeça na lista de contratos.', qualUasg = 'do contrato' }) {
     const log = raiz.ExtensaoIFTO.registro.criar('contratos, trocar UASG') // v0.44.0 (spec mensagens-console)
     const { trocarUasg: uasgs, configuracoes, ajudas: { criarElemento: criar } } = raiz.ExtensaoIFTO
     const navegador = raiz.browser || raiz.chrome
@@ -42,7 +42,7 @@
       if (ordenadas.length === 1) { await trocar(pagina, ordenadas[0], atual); return }
       const lista = criar('select', {}, [criar('option', { value: '', textContent: 'Escolha a UASG…' }), ...ordenadas.map(o => criar('option', { value: o.uasg, textContent: `${o.uasg} - ${o.nome}` }))])
       lista.addEventListener('change', () => { const escolhida = ordenadas.find(o => o.uasg === lista.value); if (escolhida) trocar(pagina, escolhida, atual) })
-      mostrar(criar('h2', { textContent: 'Trocar UG/UASG' }), criar('p', { textContent: `O site está na UASG ${atual || '(não consegui ler)'}. Escolha a UASG do contrato:` }), lista, criar('div', { className: 'botoes' }, [botaoDeNovo()]))
+      mostrar(criar('h2', { textContent: 'Trocar UG/UASG' }), criar('p', { textContent: `O site está na UASG ${atual || '(não consegui ler)'}. Escolha a UASG ${qualUasg}:` }), lista, criar('div', { className: 'botoes' }, [botaoDeNovo()]))
     }
 
     // R5: UASG escolhida que não está na lista das configurações entra nela (lista vazia continua vazia).
@@ -57,7 +57,7 @@
 
     // R6: troca em segundo plano (o mesmo formulário do site); o site recarrega a lista e a janela volta sozinha.
     async function trocar (pagina, opcao, atual) {
-      mostrar(criar('h2', { textContent: `Trocando para a UASG ${opcao.uasg}…` }), criar('p', { textContent: 'Depois da troca, a procura recomeça na lista de contratos.' }))
+      mostrar(criar('h2', { textContent: `Trocando para a UASG ${opcao.uasg}…` }), criar('p', { textContent: depois }))
       log('UASG escolhida:', opcao.uasg, '(valor do site', opcao.valor + ') · antes:', atual || '(não lida)')
       await acrescentarNasConfiguracoes(opcao.uasg)
       if (!pagina.token) return trocarPelaPagina(opcao.uasg, 'o formulário do site não trouxe o código de segurança')

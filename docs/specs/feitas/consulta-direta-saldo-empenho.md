@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1 to 3 coded in v0.57.0 (21/12/2026), waiting for the user's tests; stage 4 decided on 23/12/2026, last tests pending; stage 5 (wrong total) coded in v0.60.1
+- **Status:** done: stages 1 to 3 in v0.57.0, stages 4 and 5 in v0.60.1 (23/12/2026); manual tests pending
 - **Requested on:** 21/12/2026 · **Priority:** stage 1 first, the oldest-empenho rule depends on it (section 2)
 - **Planned version:** 0.57.0
 
@@ -78,7 +78,7 @@ Pages, files, helpers to reuse and how the site answers: `consulta-direta-saldo-
   - Browser tests: 3 years, 0,00 at the end, another UG absent, one not read, two pages, list not read, window closed during the reading with `icEsperaSalvar` still saved.
 - [x] **Stage 3 - Change by click.** The filling of the row (subelemento, value, balance warning) becomes one function, used by the first fill and by the click.
   - Browser tests: the click changes the field and sends no save request; second click ignored during a change; several subelementos; typed value kept; two rows = no change (D8).
-- [ ] **Stage 4 - Menu "Consultar Saldo Empenho" (last tests pending).** Rules, reuse and tests: `consulta-direta-saldo-empenho-menu.md`.
+- [x] **Stage 4 - Menu "Consultar Saldo Empenho" (v0.60.1, 23/12/2026).** Rules, reuse and tests: `consulta-direta-saldo-empenho-menu.md`.
 - [x] **Stage 5 - Stop using `/0` in the IC (v0.60.1, 23/12/2026).** Sum of the subelementos in the window list, in the choice and in the swap; SIAFI down noticed when there are two or more subelementos.
 
 ## 7. Manual tests
