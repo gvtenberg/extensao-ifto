@@ -16,7 +16,7 @@
 
   const { criar, abrirQuadro, pesquisar, destacar, esperar, colunaPorTitulo } = quadroContratos
   const q = abrirQuadro('minutas-empenho', async () => {
-    await navegador.storage.local.remove(['icProcessoPendente'])
+    await navegador.storage.local.remove(['icProcessoPendente', 'trocaUasgPendente'])
     globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
     console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.')
   }, 'Minutas de empenho')
@@ -30,6 +30,16 @@
   }
   const botaoVoltar = (principal = true) => q.botao('Voltar à lista de contratos', () => voltarALista(), principal)
   const botaoDeNovo = () => q.botao('Procurar novamente', () => procurar())
+  // v0.58.0 (R3): depois da troca de UG/UASG, a lista de contratos procura tudo de novo, desde o começo.
+  const { botaoTrocar } = globalThis.ExtensaoIFTO.trocarUasgJanela({
+    q,
+    botaoDeNovo,
+    uasgAtual: () => globalThis.ExtensaoIFTO.trocarUasg.uasgDaPagina(document),
+    depoisDaTroca: async () => {
+      await regras.renovarPendente(navegador)
+      location.href = new URL('/gescon/contrato', location.origin).href
+    }
+  })
 
   // Colunas pelo cabeçalho ("Unidade Emitente do Empenho", "Mensagem SIAFI"); sem ele, a ordem da página salva.
   function linhas () {
@@ -124,8 +134,8 @@
     contrato: async () => {
       mostrar(
         criar('h2', { textContent: 'O empenho já é contrato' }),
-        aviso(`O empenho ${empenho} já virou contrato do tipo Empenho, mas não apareceu na lista de contratos. Confira a UASG do site: na lista, use "Trocar UASG".`),
-        q.botoes([botaoVoltar(), botaoDeNovo()])
+        aviso(`O empenho ${empenho} já virou contrato do tipo Empenho, mas não apareceu na lista de contratos. Ele pode ser de outra UASG: clique em "Trocar UG/UASG".`),
+        q.botoes([botaoTrocar(), botaoDeNovo(), botaoVoltar(false)])
       )
     },
     usada: async () => {
@@ -151,18 +161,18 @@
     const todas = linhas()
     const doCampus = regras.minutasDoEmpenho(todas, empenho)
     log('procurei', empenho, '· linhas:', todas.length, '· da UG', regras.UG_CAMPUS + ':', doCampus.length)
+    await regras.renovarPendente(navegador) // a troca de UG/UASG pode demorar: os dados da nota continuam valendo
     if (!doCampus.length) {
       mostrar(
         criar('h2', { textContent: 'Empenho não encontrado' }),
         aviso(`Não encontrei o empenho ${empenho} emitido pela UG ${regras.UG_CAMPUS} nas minutas de empenho. Confira o número do empenho no ateste e na nota; se estiver certo, pode ser um problema do site.`),
-        q.botoes([botaoDeNovo(), botaoVoltar(false)])
+        q.botoes([botaoTrocar(), botaoDeNovo(), botaoVoltar(false)])
       )
       return
     }
     const minuta = doCampus[0]
     const estado = regras.estadoDaMinuta(minuta.acoes)
     log('situação da minuta:', estado || '(sem opção de substitutivo)', '· opções:', minuta.acoes.map(acao => acao.texto + (acao.ativo ? '' : ' (desativada)')).join('; '))
-    await regras.renovarPendente(navegador)
     await PASSOS[estado](minuta)
   }
   procurar()

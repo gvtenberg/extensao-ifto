@@ -290,7 +290,7 @@
   // ---------- v0.43.0 (spec unidade-descentralizada-ic, etapa 1): UASG 158336 como unidade descentralizada ----------
   // Contrato do tipo Empenho muitas vezes não tem a UASG do campus em "Unidades Descentralizadas"; sem ela, a lista
   // "Unidade" do cadastro do Instrumento de Cobrança não oferece a 158336 (F18) e nada pode ser preenchido (D1).
-  // Os pedidos saem da própria página (mesma origem e mesma sessão do site, como "Trocar UASG"): contratos.sistema.gov.br
+  // Os pedidos saem da própria página (mesma origem e mesma sessão do site, como "Trocar UG/UASG"): contratos.sistema.gov.br
   // e contratos.comprasnet.gov.br são o mesmo site; sem origem, a do Contratos.gov.br.
   const ORIGEM_UNIDADES = 'https://contratos.comprasnet.gov.br'
   const enderecoUnidades = (id, origem = ORIGEM_UNIDADES) => `${origem}/gescon/contrato/${id}/contratounidadedescentralizada`

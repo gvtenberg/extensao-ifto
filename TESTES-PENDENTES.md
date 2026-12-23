@@ -1857,3 +1857,7 @@ E: A mesma aba vai sozinha para "Minutas de empenho" e procura o empenho. Voltan
 ### T662 – Janela do site com o mesmo nome e outro CNPJ (v0.58.0)
 F: Se houver um empenho na janela "Minutas de Empenho Substitutivas de Contrato" com o CNPJ diferente do da nota e o mesmo nome de empresa, peça o Instrumento de Cobrança dele. (Sem um caso real, marque como não testado.)
 E: O empenho vem marcado e o quadro mostra o aviso amarelo "O CNPJ da janela … é diferente do CNPJ da nota … Confira antes de criar."
+
+### T663 – "Trocar UG/UASG" na página Minutas de empenho (v0.58.0)
+F: Peça o Instrumento de Cobrança de um empenho que não seja da UG 158336 nas "Minutas de empenho" (por exemplo, um empenho feito na UASG 158131), com o site na UASG que não o tem. Na página das minutas, clique em "Trocar UG/UASG".
+E: O quadro diz "Empenho não encontrado" com os botões "Trocar UG/UASG" e "Procurar novamente". Depois da troca, a página volta à lista de contratos, o quadro diz "UASG trocada para …" e a procura recomeça.

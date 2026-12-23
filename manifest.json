@@ -51,7 +51,7 @@
     {
       "matches": ["*://contratos.comprasnet.gov.br/empenho/minuta", "*://contratos.comprasnet.gov.br/empenho/minuta?*", "*://contratos.sistema.gov.br/empenho/minuta", "*://contratos.sistema.gov.br/empenho/minuta?*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/minutas-empenho.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/trocar-uasg-janela.js", "sites/contratos/minutas-empenho.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/*", "*://contratos.sistema.gov.br/*"],

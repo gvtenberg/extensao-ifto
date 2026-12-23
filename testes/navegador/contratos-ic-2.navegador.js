@@ -11,6 +11,7 @@ const LISTA_103 = PASTA + 'contratos-empenho-empresa-incorporada-alteracao-cnpj.
 const MINUTAS = PASTA + 'contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html' // 2026NE000105 de 6 unidades; Palmas = minuta 7269035
 const LISTA = '/gescon/contrato'
 const PAGINA_MINUTAS = '/empenho/minuta'
+const MUDAR_UG = PASTA + 'Contratos-mudar-ug.gov.br.html'
 
 // ---------- Peças copiadas de contratos-ic.navegador.js (Contratos.gov.br falso) ----------
 
@@ -262,5 +263,29 @@ test('T662 – Janela do site com o mesmo número e o mesmo nome, mas outro CNPJ
     assert.equal(q && q.h2, 'Falta criar o contrato do tipo Empenho', comConsola(r, q))
     assert.match(q.avisos.join(' '), /O CNPJ da janela \(60\.310\.783\/0001-31\) é diferente do CNPJ da nota \(19\.444\.651\/0001-07\)\. Confira antes de criar\./, q.avisos.join(' | '))
     assert.equal(await pagina.evaluate(() => document.querySelector('input.minuta-check[value="7179946"]').checked), true)
+  } finally { await r.fechar() }
+})
+
+test('T663 – Minutas de empenho sem o empenho da UG 158336: "Trocar UG/UASG" troca em segundo plano, volta à lista e procura de novo', { skip: faltam(LISTA_105, MINUTAS, MUDAR_UG) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    // O site está na UASG 158131; depois da troca, o cabeçalho da lista mostra 158336.
+    let trocou = false
+    r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_105).replace('<b>158131</b>', trocou ? '<b>158336</b>' : '<b>158131</b>'))
+    r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('')
+    r.paginasContratos['/mudar-ug'] = MUDAR_UG
+    r.paginasContratos['/mudaug'] = () => { trocou = true; return { status: 200, contentType: 'text/html', body: 'ok' } }
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE999' })
+    const pagina = await abrirContratos(r, PAGINA_MINUTAS)
+    let q = await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'Empenho não encontrado', 120)
+    assert.ok(q && q.botoes.includes('Trocar UG/UASG') && q.botoes.includes('Procurar novamente'), comConsola(r, q))
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Trocar UG/UASG')
+    await pagina.waitForURL(/\/gescon\/contrato$/, { timeout: 30000 })
+    q = await esperarQuadro(pagina, 'lista-contratos', x => /UASG trocada para 158336|Abrindo Minutas/.test(x.texto), 150)
+    assert.ok(r.consola.some(l => /depois da troca: pedida 158336 · cabeçalho do site mostra 158336/.test(l)), comConsola(r, q))
+    // O empenho continua fora da lista e da janela: as minutas abrem de novo sozinhas.
+    await pagina.waitForURL(/\/empenho\/minuta$/, { timeout: 30000 })
   } finally { await r.fechar() }
 })

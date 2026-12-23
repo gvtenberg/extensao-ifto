@@ -1,6 +1,6 @@
 // v0.43.0 (spec unidade-descentralizada-ic, etapas 2 e 3): confere se a UASG 158336 está na lista "Unidade" do
 // cadastro do Instrumento de Cobrança e, depois do clique da pessoa (D2), cadastra-a como unidade descentralizada do
-// contrato. Os pedidos saem da própria página (mesma sessão do site, como "Trocar UASG"). Usado na tela de cadastro
+// contrato. Os pedidos saem da própria página (mesma sessão do site, como "Trocar UG/UASG"). Usado na tela de cadastro
 // (sites/contratos/instrumento-cobranca-preencher.js) e na lista de contratos (sites/contratos/lista-contratos.js).
 (function (raiz) {
   const regras = raiz.ExtensaoIFTO.instrumentoCobranca
