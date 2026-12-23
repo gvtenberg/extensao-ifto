@@ -80,7 +80,7 @@ One ateste may cite several invoices (3388648 cites 2094 and 2126).
 - `menuDocumento.arvoreCompleta(lida, pasta)` opens up to 2 closed folders, or one given folder. Add an option to open from folder N to the end, with a callback for progress and for stopping. Do not write another reader.
 - It throws when the SEI does not open a folder: keep it, the reading stops with that reason. Today it also skips a folder without an address and returns the tree unchanged when the frame cannot be read: here both stop the reading, unless that folder is already loaded.
 - A document of a folder not loaded is not in the tree at all, so there is no way to know its folder: open folders backwards, one at a time, until it appears.
-- "Abrir todas as Pastas" of the SEI (`linkAbrirPastas`) was slow in large processes (v0.41.0). Stage 3 measures one request per folder in a process of 50 folders (23236.001586/2022-85: 986 documents, 63 atestes) and writes the time here.
+- "Abrir todas as Pastas" of the SEI (`linkAbrirPastas`) was slow in large processes (v0.41.0). The time of one request per folder in a process of 50 folders (23236.001586/2022-85: 986 documents, 63 atestes) is asked in test T669 and not measured yet.
 - Order of the documents: by folder number, then as the SEI gives them. `arvoreCompleta` puts the opened folder first, which is wrong when an older one was already open: sort by folder at the end.
 
 ## Folha

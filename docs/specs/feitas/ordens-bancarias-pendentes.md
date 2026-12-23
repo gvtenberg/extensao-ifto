@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code; reviewed against the code on 23/12/2026
+- **Status:** done in v0.59.0 (23/12/2026); manual tests T668 to T673 to be answered
 - **Requested on:** 23/12/2026 · **Deadline or priority:** future improvement, no deadline
-- **Planned version:** next free middle number (new feature; 0.59.0 is planned for `certidoes-sicaf.md`; check master before the first commit)
+- **Version:** v0.59.0
 
 ## 1. Goal (what for)
 
@@ -84,7 +84,7 @@ One round, one version. Stages 1 to 4 write nothing to the SEI.
 - [x] Stage 2 – Reading of the folders (all, or from one to the end) and of the atestes, with progress and Parar. Browser test first, with folder answers and atestes simulated from the saved pages of 23236.000808/2025-95.
 - [x] Stage 3 – Choice "Processo todo" / "Últimas pastas" and the list on screen, without creating. Manual test in the SEI in a process of 50 folders, writing down the time.
 - [x] Stage 4 – "Folhas de Encaminhamento" choice. Browser test with a saved Folha of two or more invoices.
-- [ ] Stage 5 – Create the empty documents. **Critical test** (writes to the SEI). User manual (`docs/manual/`) and rules file (`docs/regras/`).
+- [x] Stage 5 – Create the empty documents. **Critical test** (writes to the SEI). User manual (`docs/manual/`) and rules file (`docs/regras/`).
 
 ## 7. Manual tests
 

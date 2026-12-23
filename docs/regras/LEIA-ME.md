@@ -20,6 +20,7 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `sicaf.md` | Automatic SICAF: goal, settings and units, invoices without SICAF, invoice × ateste check |
 | `sicaf-busca.md` | SICAF search; Sicaf/Consulta/Anexo in the SEI |
 | `sicaf-cnpj.md` | Documents for a selected CNPJ |
+| `ordens-bancarias-pendentes.md` | Attested invoices without Ordem Bancária: pairing by tree name, ateste of each invoice, what comes ticked, empty documents |
 | `folha-encaminhamento.md` | Folha de Encaminhamento filled by the extension: button, data and rules, task for the editor, never saves |
 | `contratos-trocar-uasg.md` | Contratos.gov.br: switch UASG when the CNPJ search finds no contract |
 | `contratos-unidade-descentralizada.md` | Contratos.gov.br: add UASG 158336 as unidade descentralizada before filling the IC |

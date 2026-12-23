@@ -5,7 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('node:fs')
 const path = require('node:path')
-const { abrirNavegador, abrirSei, configurar, faltam, comConsola, hoje, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola, hoje, seiFalso, esperar, SALVOS } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 const { pastasDaArvoreCompleta } = require('./ic-e4-comum.js')
 
@@ -148,5 +148,48 @@ test('Folhas de Encaminhamento: "Mostrar mais antigas" abre uma pasta por vez at
     const { janela, janelas } = await esperarJanelaComTexto(aberto.pagina, /Folha de Encaminhamento 247/, 20000, janelasDosSites)
     assert.ok(janela, comConsola(r, janelas))
     assert.deepEqual(pedidasAsPastas(r), [14])
+  } finally { apagar(); await r.fechar() }
+})
+
+const salvos = r => r.salvos.map(campos => ({ nome: campos.txtNomeArvore, data: campos.txtDataElaboracao, formato: campos.rdoFormato, nivel: campos.rdoNivelAcesso, anexo: campos.hdnAnexos || '' }))
+const vazio = nome => ({ nome, data: hoje(), formato: 'N', nivel: '0', anexo: '' })
+
+test('Criar: um documento "Ordem Bancária" vazio por nota marcada (data de hoje, Nato-digital, Público), com o nome mudado na lista', { skip: SEM_PAGINA }, async () => {
+  const r = await abrirNavegador()
+  let apagar = () => {}
+  try {
+    await seiFalso(r)
+    const aberto = await abrir(r, DOIS())
+    apagar = aberto.apagar
+    await procurar(aberto.pagina, r)
+    await aberto.pagina.evaluate(() => {
+      const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
+      ;[...raiz.querySelectorAll('a')].find(a => a.textContent === 'Marcar todas').click()
+      const campo = raiz.querySelectorAll('input[type="text"]')[1]
+      campo.value = 'CORP TRAVEL - NF 1543 ANTIGA'
+      campo.dispatchEvent(new Event('input'))
+    })
+    assert.deepEqual(r.salvos, [], 'criou antes do clique')
+    await clicarNaJanelaComTexto(aberto.pagina, 'Criar 2 documentos vazios', janelasDosSites)
+    await esperar(aberto.pagina, async () => r.salvos.length === 2, 200)
+    assert.deepEqual(salvos(r), [vazio('CORP TRAVEL VIAGENS - NF 2022'), vazio('CORP TRAVEL - NF 1543 ANTIGA')], comConsola(r, r.pedidos.slice(-5)))
+    assert.deepEqual(r.enviados, [], 'enviou arquivo')
+  } finally { apagar(); await r.fechar() }
+})
+
+test('Criar: a nota que ganhou uma Ordem Bancária depois da lista é pulada', { skip: SEM_PAGINA }, async () => {
+  const r = await abrirNavegador()
+  let apagar = () => {}
+  try {
+    await seiFalso(r)
+    const aberto = await abrir(r, DOIS())
+    apagar = aberto.apagar
+    await procurar(aberto.pagina, r)
+    await pastasDaArvoreCompleta(r, [], ARVORE)
+    await clicarNaJanelaComTexto(aberto.pagina, 'Criar 1 documento vazio', janelasDosSites)
+    const { janela, janelas } = await esperarJanelaComTexto(aberto.pagina, /foi pulada/, 20000, janelasDosSites)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /NF 2022 - CORP TRAVEL VIAGENS ganhou uma Ordem Bancária nesse meio tempo e foi pulada\./)
+    assert.deepEqual(r.salvos, [])
   } finally { apagar(); await r.fechar() }
 })

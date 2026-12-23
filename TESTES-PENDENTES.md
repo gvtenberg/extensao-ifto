@@ -1881,3 +1881,24 @@ E: O campo "Tipo Lista" vem com "Fornecimento de bens" e não aparece "Tipo List
 ### T667 – Folha criada a partir de uma Folha com várias notas (v0.58.1)
 F: Na CGOC, abra um processo em que a última Folha de Encaminhamento tem duas ou mais notas e a célula da empresa vale para mais de uma linha. Com uma nota nova depois dessa Folha, clique em "Folha de Encaminhamento" e em "Criar Folha de Encaminhamento". Confira a tabela no editor antes de salvar.
 E: A tabela tem só as notas novas, uma por linha, e a linha da assinatura. Nenhuma nota da Folha anterior aparece. A competência é o mês seguinte ao da última nota da mesma empresa.
+
+## Ordens Bancárias: notas atestadas sem Ordem Bancária
+
+### T668 – PDF de Ordem Bancária continua indo para o documento vazio da mesma nota (v0.59.0)
+F: Na CEF, abra a janela "Ordens Bancárias", escolha o PDF de uma OB cujo processo tem um documento "Ordem Bancária" vazio da mesma nota e siga até "Incluir".
+E: A janela diz que vai pôr o PDF no documento vazio e o PDF entra nele, como antes.
+### T669 – Ver notas sem Ordem Bancária no processo todo (v0.59.0)
+F: Na CEF, abra um processo de pagamento grande (ex.: 23236.001586/2022-85), clique em "Ordens Bancárias", "Ver notas sem Ordem Bancária", deixe "Processo todo" e clique em "Procurar". Anote quanto tempo levou e não crie nada.
+E: Aparece "Lendo a pasta…" e "Lendo o ateste…"; a lista traz só notas atestadas que não têm Ordem Bancária na árvore, da mais recente para a mais antiga. Diga o tempo no comentário.
+### T670 – Últimas pastas e "Parar" (v0.59.0)
+F: No mesmo processo, escolha "Últimas pastas" com 3 e clique em "Procurar". Depois repita com "Processo todo" e clique em "Parar" no meio.
+E: Com 3 pastas a lista é menor e só tem notas atestadas nessas pastas. Ao parar, aparece "Leitura parada. Nada foi listado.".
+### T671 – Notas pelas Folhas de Encaminhamento (v0.59.0)
+F: Num processo com várias Folhas, escolha "Folhas de Encaminhamento", clique em "Mostrar mais antigas", marque duas Folhas e clique em "Procurar".
+E: A lista mostra só notas dessas Folhas que não têm Ordem Bancária. Se alguma nota da Folha não for achada, aparece um aviso amarelo.
+### T672 – Criar um documento vazio e pôr o PDF nele (v0.59.0) (Crítico)
+F: Num processo com uma nota atestada sem OB, abra a lista, marque só essa nota, confira o nome e clique em "Criar 1 documento vazio". Depois, pela janela "Ordens Bancárias", inclua o PDF da OB dessa nota.
+E: Aparece na árvore um documento "Ordem Bancária" vazio, com o nome mostrado, data de hoje, Nato-digital e Público. O PDF entra nesse mesmo documento.
+### T673 – Nota que já tem Ordem Bancária vazia não aparece (v0.59.0)
+F: Depois do T672 (ou com um documento "Ordem Bancária" vazio de outra nota), procure de novo no mesmo processo.
+E: A nota que ganhou o documento não está mais na lista.
