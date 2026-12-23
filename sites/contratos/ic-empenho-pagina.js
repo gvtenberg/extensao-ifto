@@ -81,22 +81,30 @@
     }
   }
 
-  // D9: duas perguntas diferentes (o total e a soma dos subelementos). Diferentes ou uma falhou: as duas de novo em 3 s.
-  async function lerSaldos ({ id, numero }, total) {
+  // v0.60.1: o saldo do empenho é a soma dos subelementos, lidos um de cada vez. O primeiro da lista fica por último: o
+  // site grava cada resposta no lugar dele, e assim o total gravado no site termina certo.
+  async function lerSaldos ({ id, numero }) {
     const subs = await subelementosDoEmpenho(id)
-    const lidos = subs && await comLimite(subs, async sub => ({ ...sub, saldo: await saldoDireto(id, numero, sub.id) }))
+    if (!subs) return { subs: null, saldo: null }
+    const lidos = []
+    for (const sub of [...subs.slice(1), subs[0]]) {
+      conferirParado()
+      const antes = subs.length > 1 ? await saldoDireto(id, numero) : null
+      lidos.push({ ...sub, antes, saldo: await saldoDireto(id, numero, sub.id) })
+    }
     conferirParado()
-    return { total, subs: lidos, saldo: lidos ? saldos().saldoConfirmado(total, lidos.map(sub => sub.saldo)) : null }
+    lidos.unshift(lidos.pop())
+    const saldo = saldos().somaDosSubelementos(lidos)
+    if (saldo == null && lidos.every(sub => sub.saldo != null)) console.log(`Extensão IFTO: saldo do empenho ${numero}: o site repetiu o total gravado num subelemento (o SIAFI pode estar fora do ar); não uso`)
+    return { subs: lidos, saldo }
   }
-  async function confirmarSaldo (item, total) {
-    let lido = await lerSaldos(item, total)
+  // Não li: mais uma vez em 3 s.
+  async function confirmarSaldo (item) {
+    let lido = await lerSaldos(item)
     if (lido.saldo == null) {
-      console.log(`Extensão IFTO: saldo do empenho ${item.numero} não conferido (total ${total == null ? 'não lido' : valorDe(total)}); leio de novo em 3 s`)
+      console.log(`Extensão IFTO: saldo do empenho ${item.numero} não lido; leio de novo em 3 s`)
       await esperarOuParar(3000)
-      const novoTotal = await saldoDireto(item.id, item.numero)
-      lido = await lerSaldos(item, novoTotal)
-      console.log(`Extensão IFTO: saldo do empenho ${item.numero}: li de novo: ${novoTotal == null ? 'não li' : valorDe(novoTotal)}`)
-      if (total != null && novoTotal != null && novoTotal !== total) console.log(`Extensão IFTO: saldo velho do empenho ${item.numero} (id ${item.id}): primeira leitura ${valorDe(total)}, depois ${valorDe(novoTotal)}, às ${new Date().toLocaleTimeString('pt-BR')}`)
+      lido = await lerSaldos(item)
     }
     console.log(`Extensão IFTO: saldo do empenho ${item.numero}: ${lido.saldo == null ? 'não conferido (tratado como não lido)' : 'conferido ' + valorDe(lido.saldo)}${lido.subs ? ' · subelementos: ' + lido.subs.map(sub => `${sub.texto || sub.id} ${sub.saldo == null ? '?' : valorDe(sub.saldo)}`).join(' | ') : ''}`)
     return lido
@@ -213,14 +221,12 @@
     const escolher = async () => {
       let conferidos = candidatos
       if (candidatos) {
-        const aLer = excecao ? candidatos.filter(item => item.numero === citado.numero) : candidatos
-        const totais = new Map(await comLimite(aLer, async item => [item.id, await saldoDireto(item.id, item.numero)]))
         conferidos = await saldos().conferirCandidatos({
           empenhos: candidatos,
           valor,
           citado: citado.numero,
           soCitado: Boolean(excecao),
-          confirmar: async item => { if (!infos.has(item.id)) infos.set(item.id, await confirmarSaldo(item, totais.has(item.id) ? totais.get(item.id) : null)); return infos.get(item.id).saldo }
+          confirmar: async item => { if (!infos.has(item.id)) infos.set(item.id, await confirmarSaldo(item)); return infos.get(item.id).saldo }
         })
       }
       const decisao = saldos().escolherEmpenhos({ empenhos: conferidos, valor, citado, excecao })
@@ -244,10 +250,9 @@
   }
   async function conferirSaldoDoEmpenho (texto, alvo, id) {
     const semSaldo = numeroDe(texto)
-    let saldo = await saldoDireto(id, semSaldo)
-    conferirParado()
-    if (saldo == null) saldo = (await lerSaldoPeloSite()).saldo
-    if (saldo !== 0) return { texto, id, saldo }
+    const info = await confirmarSaldo({ id, numero: semSaldo })
+    const saldo = info.saldo == null ? (await lerSaldoPeloSite()).saldo : info.saldo
+    if (saldo !== 0) return { texto, id, saldo, info }
     const anos = [...new Set([semSaldo.slice(0, 4), regras.anosDoEmpenho()[0]])]
     let outros = null
     try { outros = (await empenhosDoCampus(anos)).filter(item => numeroDe(item.descricao) !== semSaldo) } catch (erro) {
@@ -255,14 +260,14 @@
       console.log(`Extensão IFTO: empenho sem saldo ${semSaldo}: não li a lista (${erro.message}); procuro escolhendo um por um`)
     }
     if (!outros) return trocarEscolhendoUmPorUm(texto, alvo, semSaldo, anos)
-    const lidos = await comLimite(outros, async item => ({ item, saldo: await saldoDireto(item.id, numeroDe(item.descricao)) }))
+    const lidos = await comLimite(outros, async item => { const info = await lerSaldos({ id: item.id, numero: numeroDe(item.descricao) }); return { item, info, saldo: info.saldo } })
     conferirParado()
     const servem = lidos.filter(lido => regras.cobreANota(lido.saldo, alvo))
     console.log('Extensão IFTO: empenho sem saldo:', semSaldo, '· outros com saldo que cobre a nota:', servem.map(lido => numeroDe(lido.item.descricao)).join(', ') || 'nenhum')
-    if (servem.length !== 1) return { texto, id, saldo, semSaldo, trocado: false }
+    if (servem.length !== 1) return { texto, id, saldo, info, semSaldo, trocado: false }
     const escolhido = await escolherPorNumero(0, numeroDe(servem[0].item.descricao))
-    if (!escolhido.achou) return { texto, id, saldo, semSaldo, trocado: false }
-    return { texto: escolhido.texto, id: escolhido.valor, saldo: servem[0].saldo, semSaldo, trocado: true }
+    if (!escolhido.achou) return { texto, id, saldo, info, semSaldo, trocado: false }
+    return { texto: escolhido.texto, id: escolhido.valor, saldo: servem[0].saldo, info: servem[0].info, semSaldo, trocado: true }
   }
   // O laço de antes (v0.55.7), só quando a lista de empenhos do site não pôde ser lida.
   async function trocarEscolhendoUmPorUm (texto, alvo, semSaldo, anos) {
@@ -307,7 +312,7 @@
     const conferido = plano.excecao ? { texto: busca.texto, id: busca.valor } : await conferirSaldoDoEmpenho(busca.texto, alvo, busca.valor)
     const numero = numeroDe(conferido.texto)
     // O subelemento segue a mesma regra (D10), com o saldo conferido deste empenho.
-    const info = await confirmarSaldo({ id: conferido.id, numero }, await saldoDireto(conferido.id, numero))
+    const info = conferido.info || await confirmarSaldo({ id: conferido.id, numero })
     const feito = await preencherUm({ linha: 0, id: conferido.id, numero, valor: alvo, info, semNovasLinhas: linhasDeEmpenho(document).length > 1 })
     const saldo = feito.saldo != null ? feito.saldo : conferido.saldo
     for (const item of feito.itens({ numero, anoAtual: anos[0], saldo, alvo, semSaldo: conferido.semSaldo, trocado: conferido.trocado })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
@@ -436,7 +441,7 @@
       const emUso = campo(nomeDe(linha, 'empenho'))
       if (emUso && emUso.value && !lista.some(item => String(item.id) === String(emUso.value))) lista.push({ id: emUso.value, descricao: (emUso.selectedOptions[0] || {}).textContent || '' })
     }
-    const lidos = await comLimite(lista, async item => { const numero = numeroDe(item.descricao); return { id: String(item.id), numero, saldo: await saldoDireto(item.id, numero) } })
+    const lidos = await comLimite(lista, async item => { const numero = numeroDe(item.descricao); return { id: String(item.id), numero, saldo: (await lerSaldos({ id: item.id, numero })).saldo } })
     conferirParado()
     console.log('Extensão IFTO: empenhos do campus no contrato:', lidos.map(lido => `${lido.numero} ${lido.saldo == null ? 'saldo não lido' : valorDe(lido.saldo)}`).join(' · ') || 'nenhum')
     return { ok: true, empenhos: saldos().ordenarEmpenhos(lidos) }
@@ -455,7 +460,7 @@
     const nome = nomeDe(0, 'valorref')
     const digitouAntes = digitado(nome)
     const alvo = regras.centavos(digitouAntes ? campo(nome).value : valor)
-    const info = await confirmarSaldo({ id, numero: curto }, await saldoDireto(id, curto))
+    const info = await confirmarSaldo({ id, numero: curto })
     const feito = await preencherUm({ linha: 0, id, numero: curto, valor: alvo, info, semNovasLinhas: digitouAntes || linhasDeEmpenho(document).length > 1 })
     conferirParado()
     const saldo = feito.saldo

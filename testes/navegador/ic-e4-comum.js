@@ -31,7 +31,7 @@ const MARCA_DO_SITE = '\n;(function () { const $ = window.jQuery; if ($ && !wind
 // Contratos.gov.br falso: a entrada automática leva ao cadastro; os scripts e estilos vêm da pasta salva; o resto fica vazio.
 async function servirCadastro (r, { temUg = true } = {}) {
   r.enviados = []
-  r.estado = { temUg, paginas: {}, apis: [], saldoPedidos: [], leituras: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
+  r.estado = { temUg, paginas: {}, apis: [], saldoPedidos: [], diretos: [], leituras: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
   const pasta = path.join(SALVOS, CADASTRO.replace(/\.html$/, '_files'))
   const salvos = fs.readdirSync(pasta)
   await r.contexto.route(u => /^contratos\.(comprasnet|sistema)\.gov\.br$/.test(u.host), async rota => {
@@ -62,6 +62,7 @@ async function servirCadastro (r, { temUg = true } = {}) {
       const [, , id, sub] = url.pathname.split('/')
       r.estado.saldoPedidos.push(url.pathname)
       const doSite = Boolean(pedido.headers()['x-do-site'])
+      if (!doSite) r.estado.diretos.push(url.pathname)
       const total = sub === '0'
       const texto = body => rota.fulfill({ status: 200, contentType: 'text/plain', body })
       if (total && r.estado.atrasoSaldo) await new Promise(resolver => setTimeout(resolver, r.estado.atrasoSaldo))
@@ -74,6 +75,8 @@ async function servirCadastro (r, { temUg = true } = {}) {
       if ((!doSite && r.estado.diretoVazio) || (r.estado.saldoVazioIds || []).includes(id)) return texto('')
       const doEmpenho = (r.estado.saldoPorId || {})[id] || r.estado.saldo || '78,62'
       if (total) return texto((r.estado.totalPorId || {})[id] || doEmpenho)
+      // v0.60.1: com o SIAFI fora, o site responde a cada subelemento com o total gravado.
+      if (r.estado.siafiFora) return texto((r.estado.totalPorId || {})[id] || doEmpenho)
       const chave = `${id}/${sub}`
       if (doSite && (r.estado.saldoDoSite || {})[chave]) {
         if (r.estado.siteAtualiza) r.estado.saldoPorSub = { ...r.estado.saldoPorSub, [chave]: r.estado.saldoDoSite[chave] }
@@ -282,6 +285,6 @@ const linhasDaLista = aba => aba.evaluate(seletor => { const h = document.queryS
 const esperarLista = async (aba, cond, vezes = 150) => { let l = []; for (let i = 0; i < vezes && !cond(l); i++) { await aba.waitForTimeout(200); l = await linhasDaLista(aba) } return l }
 const clicarNoEmpenho = (aba, numero) => aba.evaluate(([seletor, n]) => { const h = document.querySelector(seletor); const b = [...h.shadowRoot.querySelectorAll('.lista-empenhos button')].find(x => x.textContent.startsWith(n + ' ')); if (b) b.click(); return Boolean(b) }, [NO_QUADRO, numero])
 const doBloco = aba => aba.evaluate(seletor => document.querySelector(seletor).shadowRoot.querySelector('.empenhos').innerText.replace(/\s+/g, ' '), NO_QUADRO)
-const pedidosDiretos = r => r.estado.saldoPedidos.filter(p => p.endsWith('/0'))
+const pedidosDiretos = r => r.estado.diretos
 
 module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, SEM_UG, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }

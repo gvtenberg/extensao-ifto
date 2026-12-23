@@ -54,7 +54,20 @@ test('T682 – Subelementos: outro valor, um só com saldo ou saldo não lido: a
       assert.doesNotMatch(await esperarBloco(aba, t => !/Saldo do subelemento/.test(t)), /Saldo do subelemento/)
     }),
     comCadastro({ vezes: 900, empenhos: [um], preparar: com({ '1/3007': '0,00', '1/3016': '42.705,02', '1/3014': '0,00' }) }, async ({ aba, q }) => umaLinha(aba, q)),
-    comCadastro({ vezes: 900, empenhos: [um], preparar: r => { com(EXATA)(r); r.estado.saldoPorSub = { ...EXATA, '1/3014': 'erro' } } }, async ({ aba, q }) => umaLinha(aba, q))
+    comCadastro({ vezes: 900, empenhos: [um], preparar: r => { com(EXATA)(r); r.estado.saldoPorSub = { ...EXATA, '1/3014': 'erro' } } }, async ({ aba, q }) => umaLinha(aba, q)),
+    // v0.60.1: SIAFI fora: o site repete o total em cada subelemento; não é saldo lido (a soma daria o triplo).
+    comCadastro({ vezes: 900, empenhos: [um], preparar: r => { com(EXATA)(r); r.estado.siafiFora = true } }, async ({ aba, q }) => {
+      await umaLinha(aba, q)
+      assert.match(q.texto, new RegExp(`Não consegui ler o saldo do ${ANO}NE12: confira`), q.texto)
+      const lista = await esperarLista(aba, l => l.length === 1)
+      assert.match(lista[0].texto, /saldo não lido/, lista[0].texto)
+    }),
+    // v0.60.1: total gravado errado (o último subelemento lido no lugar do primeiro) não atrapalha a divisão.
+    comCadastro({ vezes: 900, empenhos: [um], preparar: r => { com(EXATA)(r); r.estado.totalPorId = { 1: '50.000,00' } } }, async ({ r, aba, q }) => {
+      assert.deepEqual(await linhas(aba), TRES_LINHAS, q.texto)
+      const lidos = r.estado.saldoPedidos.filter(p => /\/1\/3\d+$/.test(p)).slice(0, 3)
+      assert.ok(lidos[2].endsWith('/3007'), 'o primeiro da lista não foi o último a ser lido: ' + lidos.join(' '))
+    })
   ])
 })
 

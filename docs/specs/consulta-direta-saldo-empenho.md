@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1 to 3 coded in v0.57.0 (21/12/2026), waiting for the user's tests; stage 4 decided on 23/12/2026, last tests pending; stage 5 (wrong total) proposed
+- **Status:** stages 1 to 3 coded in v0.57.0 (21/12/2026), waiting for the user's tests; stage 4 decided on 23/12/2026, last tests pending; stage 5 (wrong total) coded in v0.60.1
 - **Requested on:** 21/12/2026 · **Priority:** stage 1 first, the oldest-empenho rule depends on it (section 2)
 - **Planned version:** 0.57.0
 
@@ -35,7 +35,7 @@ Read the current balance of an empenho straight from Contratos.gov.br, without c
 ## 4. Decided rules
 
 **Balance**
-- `GET /consultasaldocontabilempenho/<empenho id>/0`, only with ids that came from the site's own list. Never a typed or guessed id: an id that does not exist also answers "0,00".
+- **Since v0.60.1:** `GET /consultasaldocontabilempenho/<empenho id>/<subelemento id>`, summed; `/0` is only the last total saved on the site. Only with ids that came from the site's own list. Never a typed or guessed id: an id that does not exist also answers "0,00".
 - The whole answer, trimmed, must match `^\d{1,3}(\.\d{3})*,\d{2}$`; only then `centavos` is used (alone, it accepts a value inside HTML and drops the minus sign). Anything else (empty, HTML, negative, error, no answer in 15 s) = **not read**, never zero.
 - Not read: the empenho in use falls back to today's way (D3), which calls the same route with the real subelemento. With the site down both fail: the IC is filled without a balance warning. The other empenhos show "saldo não lido".
 
@@ -79,7 +79,7 @@ Pages, files, helpers to reuse and how the site answers: `consulta-direta-saldo-
 - [x] **Stage 3 - Change by click.** The filling of the row (subelemento, value, balance warning) becomes one function, used by the first fill and by the click.
   - Browser tests: the click changes the field and sends no save request; second click ignored during a change; several subelementos; typed value kept; two rows = no change (D8).
 - [ ] **Stage 4 - Menu "Consultar Saldo Empenho" (last tests pending).** Rules, reuse and tests: `consulta-direta-saldo-empenho-menu.md`.
-- [ ] **Stage 5 - Stop using `/0` in the IC (proposed 23/12/2026, waits for the user's yes).** The window list (stage 2) shows `/0`, which can be old, and the double check compares it with the sum: after one reading of an empenho with several subelementos the two differ, and the balance is treated as not read. Use the sum of the subelementos in both. First a test that reproduces it.
+- [x] **Stage 5 - Stop using `/0` in the IC (v0.60.1, 23/12/2026).** Sum of the subelementos in the window list, in the choice and in the swap; SIAFI down noticed when there are two or more subelementos.
 
 ## 7. Manual tests
 

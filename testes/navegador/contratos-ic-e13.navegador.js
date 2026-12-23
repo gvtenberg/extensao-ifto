@@ -8,10 +8,10 @@ test('T634 – Saldo do empenho lido direto: o aviso de saldo aparece igual; se 
   // Os cenários rodam ao mesmo tempo (cada um com o seu navegador): o teste leva o tempo do mais lento.
   const cenarios = []
   const so = n => !process.env.SO_CENARIO || process.env.SO_CENARIO === n // SO_CENARIO=d9 roda só um cenário
-  // Direta funciona: a rota /<id>/0 é chamada com o id da lista do site e o aviso aparece.
+  // Direta funciona: o saldo do subelemento é pedido com o id da lista do site e o aviso aparece.
   if (so('a')) cenarios.push(comCadastro({ empenhos: um }, async ({ r, q }) => {
     assert.match(q.texto, aviso, q.texto)
-    assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/4/0'), 'sem consulta direta: ' + r.estado.saldoPedidos.join(' '))
+    assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/4/3197'), 'sem consulta direta: ' + r.estado.saldoPedidos.join(' '))
   }))
   // Direta vazia: o jeito de antes (subelemento + texto do site) acha o mesmo saldo.
   if (so('b')) cenarios.push(comCadastro({ empenhos: um, preparar: r => { r.estado.diretoVazio = true } }, async ({ r, q }) => {
@@ -32,7 +32,7 @@ test('T634 – Saldo do empenho lido direto: o aviso de saldo aparece igual; se 
     assert.match(q.texto, new RegExp(`O ${ANO}NE13 está sem saldo: usei o ${ANO}NE116\\.`), q.texto)
     // O site falso só põe o subelemento na lista quando há um só; com vários o quadro pede a escolha (um dos dois textos).
     assert.match(q.texto, /há mais de um subelemento|o site não mostrou o subelemento/, q.texto)
-    assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/2/0'), 'o outro empenho não foi lido direto: ' + r.estado.saldoPedidos.join(' '))
+    assert.ok(pedidosDiretos(r).includes('/consultasaldocontabilempenho/2/3197'), 'o outro empenho não foi lido direto: ' + r.estado.saldoPedidos.join(' '))
     assert.match((await valores(aba))['contratofaturasempenhos[0][empenho]'], new RegExp(`^${ANO}NE000116`))
   }))
   // v0.57.1: empenho do ano anterior sem saldo e um do ano atual que cobre a nota: troca pelo do ano atual.

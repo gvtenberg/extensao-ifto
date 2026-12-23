@@ -114,10 +114,18 @@ test('vários PDFs marcados: o primeiro, com aviso', () => {
   assert.ok(textos(r).includes('Você marcou também o 2026NE20: confira a divisão.'))
 })
 
-test('saldo confirmado: total igual à soma dos subelementos, 0,00 também', () => {
-  assert.equal(saldo.saldoConfirmado(490708, [5095, 441300, 44313]), 490708)
-  assert.equal(saldo.saldoConfirmado(0, [0, 0]), 0)
-  for (const [total, partes] of [[8277, [5095]], [0, [1]], [100, [100, null]], [null, [0]], [0, []], [100, null]]) assert.equal(saldo.saldoConfirmado(total, partes), null)
+test('saldo do empenho = soma dos subelementos; o total gravado no site só denuncia o SIAFI fora', () => {
+  const s = (valor, antes) => ({ saldo: valor, antes })
+  // 2026NE000166: total gravado errado (5.299,26) não muda a soma.
+  assert.equal(saldo.somaDosSubelementos([s(5095, 529926), s(441300, 529926), s(44313, 490708)]), 490708)
+  assert.equal(saldo.somaDosSubelementos([s(16004720)]), 16004720) // um só: não precisa do total
+  assert.equal(saldo.somaDosSubelementos([s(0, 0), s(0, 0)]), 0)
+  assert.equal(saldo.somaDosSubelementos([s(0, 700), s(700, 700)]), 700) // só um com saldo: igual ao total, certo
+  // SIAFI fora: cada subelemento (ou só um deles) responde o total gravado.
+  assert.equal(saldo.somaDosSubelementos([s(490708, 490708), s(490708, 490708)]), null)
+  assert.equal(saldo.somaDosSubelementos([s(5095, 490708), s(490708, 490708)]), null)
+  assert.equal(saldo.somaDosSubelementos([s(5095, null), s(44313, 490708)]), null)
+  for (const lidos of [null, [], [s(null)], [s(100, 1), s(null, 1)]]) assert.equal(saldo.somaDosSubelementos(lidos), null)
 })
 
 test('uma linha por subelemento só com a soma exata e dois ou mais com saldo', () => {

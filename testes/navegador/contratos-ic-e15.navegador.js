@@ -23,14 +23,16 @@ test('T675 – Instrumento de Cobrança sem empenho na nota usa o mais antigo do
       assert.match(q.texto, new RegExp(`Empenho ${ANO}NE12\\b`), q.texto)
       assert.match(q.texto, new RegExp(`O ${ANO - 1}NE45 é mais antigo e tem saldo \\(R\\$ 1\\.234,56\\)`), q.texto)
     }),
-    // Saldo conferido pela soma: total sempre errado (0,00 e maior) não vale.
+    // v0.60.1: vale a soma dos subelementos; o total gravado no site, velho (0,00 ou maior), não conta.
     comCadastro({ vezes: 500, empenhos: [antigo, novo], preparar: r => { r.estado.saldoPorId = { 1: '99.999,00', 2: '99.999,00' }; r.estado.totalPorId = { 1: '0,00' } } }, async ({ r, q }) => {
-      assert.match(q.texto, new RegExp(`Empenho ${ANO}NE12\\b`), q.texto)
-      assert.match(q.texto, new RegExp(`Não consegui ler o saldo do ${ANO - 1}NE45: confira`), q.texto)
-      assert.ok(r.estado.saldoPedidos.filter(p => p === '/consultasaldocontabilempenho/1/0').length >= 2, 'não leu de novo')
+      assert.match(q.texto, new RegExp(`Empenho ${ANO - 1}NE45\\b`), q.texto)
+      assert.doesNotMatch(q.texto, /Não consegui ler o saldo/, q.texto)
+      assert.ok(r.estado.saldoPedidos.includes('/consultasaldocontabilempenho/1/3197'), 'não leu o subelemento')
     }),
-    comCadastro({ vezes: 500, empenhos: [antigo, novo], preparar: r => { r.estado.saldoPorId = { 1: '99.999,00', 2: '99.999,00' }; r.estado.totalPorId = { 1: '999.999,00' } } }, async ({ q }) => {
-      assert.match(q.texto, new RegExp(`Empenho ${ANO}NE12\\b`), q.texto)
+    comCadastro({ vezes: 500, empenhos: [antigo, novo], preparar: r => { r.estado.saldoPorId = { 1: '99.999,00', 2: '99.999,00' }; r.estado.totalPorId = { 1: '999.999,00' } } }, async ({ aba, q }) => {
+      assert.match(q.texto, new RegExp(`Empenho ${ANO - 1}NE45\\b`), q.texto)
+      const lista = await esperarLista(aba, l => l.length === 2)
+      assert.match(lista[0].texto, /99\.999,00/, 'a lista mostrou o total gravado: ' + lista[0].texto)
     })
   ])
 })

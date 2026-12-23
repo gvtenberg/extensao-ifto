@@ -8,7 +8,7 @@
   const { semRepetir, listaEmTexto, valorDeCentavos, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // Só com o id que veio da lista do próprio site: id digitado ou inventado também responde "0,00".
-  // v0.59.1: sem subelemento (0) a resposta é a soma do empenho; com ele, o saldo daquele subelemento.
+  // v0.60.1: com o subelemento, o saldo dele na hora; sem ele (0), só o último total gravado no site: nunca é o saldo.
   const soNumero = valor => /^\d+$/.test(String(valor == null ? '' : valor))
   const enderecoDoSaldo = (id, subelemento = 0) => soNumero(id) && soNumero(subelemento) ? `/consultasaldocontabilempenho/${id}/${subelemento}` : null
 
@@ -146,11 +146,14 @@
     return emOrdem.map(item => ({ ...item, saldo: lidos.get(item.numero) }))
   }
 
-  // v0.59.1 (D9): o saldo do empenho só vale quando o total é igual à soma dos saldos dos subelementos (0,00 também).
-  function saldoConfirmado (total, saldosDosSubelementos) {
-    const saldos = saldosDosSubelementos || []
-    const confere = total != null && saldos.length && saldos.every(saldo => saldo != null) && somar(saldos) === total
-    return confere ? total : null
+  // v0.60.1: o saldo do empenho é a soma dos subelementos. O total do site (/<id>/0) é só o último gravado e pode estar
+  // velho ou errado. lidos: [{ saldo, antes }]; antes = o total gravado logo antes da leitura (só com dois ou mais).
+  // Com o SIAFI fora, o site responde a um subelemento com esse total: igual a ele e com saldo em outro = não li (null).
+  function somaDosSubelementos (lidos) {
+    if (!(lidos || []).length || lidos.some(item => item.saldo == null)) return null
+    const soma = somar(lidos.map(item => item.saldo))
+    const repetiuOTotal = item => item.saldo > 0 && item.saldo < soma && (item.antes == null || item.antes === item.saldo)
+    return lidos.length > 1 && lidos.some(repetiuOTotal) ? null : soma
   }
 
   // v0.59.1 (D10 a D12): uma linha por subelemento só quando o valor é igual, no centavo, à soma dos saldos e há dois ou
@@ -162,7 +165,7 @@
     return comSaldo.map(item => ({ ...item, valor: item.saldo }))
   }
 
-  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, saldoConfirmado, linhasPorSubelemento }
+  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

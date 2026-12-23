@@ -1958,3 +1958,11 @@ E: Destinatário, assunto e mensagem vazios.
 ### T690 – Modelo do e-mail nas configurações (v0.60.0)
 F: Nas configurações, em "SICAF com certidão vencida", mude o modelo, o e-mail para resposta e a assinatura; acrescente "{prazo}" no modelo; depois clique em "Voltar ao modelo original".
 E: Aparece "Campo desconhecido no modelo: {prazo}."; o e-mail seguinte usa o modelo, o e-mail e a assinatura escolhidos; o botão traz o texto original.
+
+## Saldo do empenho pela soma dos subelementos (v0.60.1)
+### T691 – Lista de empenhos com o saldo igual ao SIAFI (Crítico) (v0.60.1)
+F: Abra o cadastro do Instrumento de Cobrança de um contrato com empenho do campus, de preferência com mais de um subelemento. Compare o saldo de "Empenhos do campus" com o saldo a liquidar do SIAFI no mesmo momento.
+E: Os valores são iguais. Nada é salvo no Contratos.
+### T692 – Abrir o cadastro duas vezes seguidas (v0.60.1)
+F: Com um empenho de vários subelementos, abra o cadastro, espere a lista de empenhos, feche a aba sem salvar e abra novamente.
+E: O saldo do empenho é o mesmo nas duas vezes e não aparece "saldo não lido".

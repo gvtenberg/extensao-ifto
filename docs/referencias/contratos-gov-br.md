@@ -60,8 +60,9 @@ curl -s "https://gitlab.com/api/v4/projects/87564795/repository/tree?path=app/Ht
 - **`/0` is not reliable: it answers the total saved on the site.** `/<id>/<subelemento id>` gives a new value and changes the saved one (site, 23/12/2026):
   - 2026NE000006, one subelemento: `/0` = 148.318,65; subelemento 02 = 160.047,20; `/0` again = 160.047,20.
   - 2026NE000166, three subelementos: 50,95 + 4.413,00 + 443,13 = 4.907,08, equal to the first `/0`. After reading them, `/0` = 5.299,26: the last value read (443,13) took the place of the first one (50,95). The copy's code does that: it saves each answer in the empenho's first subelemento row.
-- **So the balance is the sum of the subelementos, never `/0`.** Reading them changes only the site's saved figure, not the SIAFI; the site does the same when a person picks a subelemento. Reading the first of the list last should leave the saved total right (to confirm).
-- Equal to the SIAFI at the moment: to confirm (T637).
+- **So the balance is the sum of the subelementos, never `/0`.** Reading them changes only the site's saved figure, not the SIAFI; the site does the same when a person picks a subelemento. Reading the first of the list last leaves the saved total right (site, 23/12/2026: back to 4.907,08).
+- Equal to the SIAFI, subelemento by subelemento, in both empenhos (user, 23/12/2026).
+- SIAFI down (code; seen on the site with a subelemento that does not exist): the answer is the saved total, not an error. Several subelementos with that same value = not read.
 - The money columns of `/execfin/empenho` are values saved on the site, updated at the time in "Atualizado em"; do not show them as the current balance. The same goes for the values in the `autocomplete` answer (one empenho came with -1650.00 as "empenhado").
 
 ## Subelementos
@@ -85,6 +86,4 @@ From the code. Never call them to investigate, even the ones that are a GET:
 
 ## Tests to repeat
 
-- Subelementos compared with the SIAFI at the same moment (T637).
-- 2026NE000166 (id 15464979): open `/consultasaldocontabilempenho/15464979/3007`, then `/15464979/0`. Expected 4.907,08 again if the first subelemento read last fixes the saved total.
 - Logged in only on `comprasnet`: does `sistema` answer without a login of its own?
