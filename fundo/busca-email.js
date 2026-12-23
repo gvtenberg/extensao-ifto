@@ -2,6 +2,8 @@
 // empresa". É uma tarefa do SICAF com a marca emailEmpresa: usa a entrada no Compras da busca (busca-sicaf.js) e o
 // Nível I (busca-habilitacao.js), sem tirar a situação do fornecedor nem baixar PDF.
 const logEmail = globalThis.ExtensaoIFTO.registro.criar('e-mail no SICAF')
+// O que a janela "Avisar a empresa" deixa para a janela de e-mail não sobra para outro dia.
+apagarAoIniciar('emailCertidao')
 const PAGINAS_SEM_SESSAO = ['login', 'loginGovBr', 'acessoNegado', 'sicafPublico']
 
 async function buscarEmailNoSicaf ({ cnpj, id }, aba) {

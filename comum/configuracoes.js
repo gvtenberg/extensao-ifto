@@ -56,6 +56,10 @@
     emailDocsEnviados: true,
     emailDocsPedido: false,
     emailDocsAta: false,
+    // v0.60.0: modelo do e-mail à empresa ('' = o original), e-mail para resposta e assinatura.
+    emailCertidaoModelo: '',
+    emailCertidaoResposta: '',
+    emailCertidaoAssinatura: '',
     // v0.55.0 (spec consulta-habilitacao-licitacao, D1, D6): botão "Consultar habilitação" no SEI e no Compras:
     // "automatica" (só na CCL), "sempre" ou "desligada"; pasta dentro de Downloads onde ficam as pastas das empresas.
     consultarHabilitacao: 'automatica',

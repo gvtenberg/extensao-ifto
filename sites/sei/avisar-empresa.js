@@ -49,9 +49,9 @@
         linhas.push('Inclua o Sicaf para avisar a empresa.')
         continue
       }
-      prontas.push({ ...empresa, id })
+      prontas.push({ ...empresa, id, documento: documentos.find(doc => String(doc.id) === id) })
     }
-    if (prontas.length && await faltaEmailDaUnidade(documentos.find(doc => String(doc.id) === prontas[0].id))) {
+    if (prontas.length && await faltaEmailDaUnidade(prontas[0].documento)) {
       linhas.push('Esta unidade não tem e-mail cadastrado no SEI.')
       return { linhas, botoes: [] }
     }
@@ -197,20 +197,23 @@
 
   async function abrir (empresa, lida) {
     if (outroProcesso(lida)) { log('outro processo aberto: não abro a janela'); janela.mensagemRapida(avisoDeOutroProcesso(lida)); return }
+    // O endereço da janela de e-mail é pedido já: no clique ela precisa abrir na hora, senão o navegador a bloqueia.
+    const linkDoEmail = linkDoEmailDoDocumento(empresa.documento).catch(erro => { log.erro('não achei a janela de e-mail do Sicaf:', erro.message); return '' })
     let sicaf = null
-    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => sicaf && sicaf.cancelar() })
+    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => { if (sicaf) sicaf.cancelar(); navegador.storage.local.remove('emailCertidao') } })
     const opcoes = await configuracoes.lerConfiguracoes()
     if (aberta.cancelada) return
     sicaf = buscarNoSicaf(empresa.cnpj)
     const [doSicaf, doProcesso] = await Promise.all([sicaf.resposta, procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada)])
     if (aberta.cancelada) return
-    mostrar(aberta, empresa, lida, opcoes, regras.juntarEnderecos([...doSicaf.origens, ...doProcesso.origens]), [...doSicaf.falhas, ...doProcesso.falhas])
+    mostrar(aberta, empresa, lida, opcoes, linkDoEmail, regras.juntarEnderecos([...doSicaf.origens, ...doProcesso.origens]), [...doSicaf.falhas, ...doProcesso.falhas])
   }
 
-  function mostrar (aberta, empresa, lida, opcoes, enderecos, falhas) {
-    const { assunto, texto } = regras.montarEmail('', {
+  function mostrar (aberta, empresa, lida, opcoes, linkDoEmail, enderecos, falhas) {
+    const { assunto, texto } = regras.montarEmail(opcoes.emailCertidaoModelo, {
       empresa: empresa.nome, cnpj: empresa.cnpj, data: empresa.emitidoEm, vencidas: empresa.vencidas,
-      hora: new Date().getHours(), unidade: ExtensaoIFTO.sei.unidadeDaPagina()
+      hora: new Date().getHours(), unidade: ExtensaoIFTO.sei.unidadeDaPagina(),
+      resposta: opcoes.emailCertidaoResposta, assinatura: opcoes.emailCertidaoAssinatura
     })
     const caixas = enderecos.map(endereco => criar('input', { type: 'checkbox', checked: endereco.marcado }))
     const lista = enderecos.map((endereco, i) => criar('li', {}, [
@@ -222,10 +225,6 @@
     const campoTexto = criar('textarea', { value: texto })
     const situacao = criar('p', { className: 'apoio', role: 'status' })
     const destinatarios = () => ajudas.semRepetir([...enderecos.filter((endereco, i) => caixas[i].checked).map(endereco => endereco.email), ...ajudas.extrairEmails(outros.value)], email => email.toLowerCase())
-    const copiar = async (conteudo, o) => {
-      if (outroProcesso(lida)) { situacao.textContent = avisoDeOutroProcesso(lida); return }
-      situacao.textContent = await ajudas.copiarTexto(conteudo) ? `${o} copiado.` : 'Não consegui copiar.'
-    }
     aberta.trocarConteudo([
       criar('p', { textContent: `${empresa.nome} (${ajudas.formatarCnpj(empresa.cnpj)})` }),
       ...falhas.map(falha => criar('p', { className: 'aviso amarelo', textContent: falha })),
@@ -235,15 +234,27 @@
       criar('label', {}, ['Texto', campoTexto]),
       situacao
     ])
+    let endereco = ''
+    const abrirNoSei = () => {
+      if (outroProcesso(lida)) { situacao.textContent = avisoDeOutroProcesso(lida); return }
+      const emails = destinatarios()
+      if (!emails.length) { situacao.textContent = 'Marque ou digite um e-mail.'; return }
+      // Sem esperar nada antes de abrir: a janela nova lê estes dados uma vez (sites/sei/enviar-email.js).
+      navegador.storage.local.set({ emailCertidao: { documento: empresa.id, hora: Date.now(), destinatarios: emails, assunto: campoAssunto.value, texto: campoTexto.value } })
+      window.open(endereco, '_blank', 'width=900,height=700')
+      log('janela de e-mail do Sicaf aberta ·', emails.length, 'destinatário(s)')
+      situacao.textContent = 'Confira e envie na janela do SEI.'
+    }
     aberta.trocarBotoes([
       { texto: 'Fechar', aoClicar: j => j.cancelar() },
-      { texto: 'Copiar texto', aoClicar: () => copiar(`${campoAssunto.value}\n\n${campoTexto.value}`, 'Texto') },
-      {
-        texto: 'Copiar e-mails',
-        tipo: 'principal',
-        aoClicar: () => destinatarios().length ? copiar(enviarEmail.listaParaCopiar(destinatarios()), 'E-mails') : (situacao.textContent = 'Marque ou digite um e-mail.')
-      }
+      { texto: 'Abrir e-mail no SEI', tipo: 'principal', aoClicar: abrirNoSei }
     ])
+    aberta.botoes[1].disabled = true
+    linkDoEmail.then(link => {
+      endereco = link
+      aberta.botoes[1].disabled = !link
+      if (!link) situacao.textContent = 'Não encontrei a janela de e-mail do Sicaf no SEI.'
+    })
   }
 
   ExtensaoIFTO.avisarEmpresa = { depoisDaInclusao, abrir }

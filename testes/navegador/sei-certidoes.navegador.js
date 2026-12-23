@@ -74,3 +74,20 @@ test('E-mail enviado sem CNPJ: o empenho do anexo diz que é desta empresa', { s
     assert.deepEqual(caixas.marcadas, [true], comConsola(r, caixas))
   })
 })
+
+test('Configurações: modelo do e-mail, campo desconhecido dito e volta ao original', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await r.contexto.newPage()
+    await pagina.goto(`chrome-extension://${r.extensaoId}/configuracoes/index.html#sicaf`, { waitUntil: 'load' })
+    const modelo = pagina.locator('[data-config="emailCertidaoModelo"]')
+    await pagina.waitForTimeout(500)
+    assert.match(await modelo.inputValue(), /^SICAF com certidão vencida - \{empresa\}/)
+    await modelo.fill('Aviso {empresa}\n\n{prazo}')
+    await modelo.blur()
+    assert.equal(await pagina.locator('#camposDoEmail').textContent(), 'Campo desconhecido no modelo: {prazo}.')
+    await pagina.click('#modeloOriginal')
+    assert.match(await modelo.inputValue(), /Prezado fornecedor/)
+    assert.equal(await pagina.locator('#camposDoEmail').isHidden(), true)
+  } finally { await r.fechar() }
+})

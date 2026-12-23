@@ -1,4 +1,5 @@
 // v0.56.3: janela "Enviar Documento por Correio Eletrônico" (páginas do SEI salvas, extensão no Chromium).
+/* global chrome */
 const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('node:fs')
@@ -62,6 +63,61 @@ test('E-mail do SEI: processo inteiro (procedimento_enviar_email) recebe os mesm
     assert.ok(f.botao, 'sem o botão Copiar e-mails. ' + msg(r))
     assert.ok(f.avisos.includes('divDe') && f.avisos.includes('divAssuntoMensagem'), 'sem o aviso de unidade sem e-mail. ' + JSON.stringify(f) + msg(r))
   } finally { await r.fechar() }
+})
+
+// v0.60.0 (spec certidoes-sicaf): o que a janela "Avisar a empresa" deixou preenche a janela de e-mail do Sicaf.
+const COM_SICAF = 'paginas-sei/email-processo-com-sicaf-anexado.html'
+const ENTREGA = { destinatarios: ['vendas@exemplo.com.br', 'fiscal@exemplo.com.br'], assunto: 'SICAF com certidão vencida', texto: 'Prezado fornecedor.' }
+const deixar = (r, dados) => r.fundo.evaluate(async dados => { await chrome.storage.local.set({ emailCertidao: { hora: Date.now(), ...dados } }) }, dados)
+const doAviso = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('emailCertidao')).emailCertidao)
+const campos = pagina => pagina.evaluate(() => ({
+  assunto: document.getElementById('txtAssunto').value,
+  texto: document.getElementById('txaMensagem').value,
+  para: [...document.querySelectorAll('#s2id_hdnDestinatario li.select2-search-choice > div')].map(d => d.textContent.trim()),
+  semSicaf: !!document.querySelector('[data-extensao-ifto="enviar-email-sem-sicaf"]')
+}))
+const idDoSicaf = () => /id_documento=(\d+)/.exec(/id="frmEmail"[^>]*action="([^"]*)"/.exec(fs.readFileSync(path.join(SALVOS, COM_SICAF), 'latin1'))[1])[1]
+
+async function abrirComSicaf (antes) {
+  const r = await abrirNavegador()
+  await antes(r)
+  const pagina = await abrirSei(r, COM_SICAF, { acao: 'documento_enviar_email' })
+  await pagina.waitForTimeout(5000)
+  return { r, pagina }
+}
+
+test('E-mail do SEI: preenchido com o aviso à empresa, usado uma vez, sem clicar em Enviar', { skip: faltam(COM_SICAF) }, async () => {
+  const { r, pagina } = await abrirComSicaf(r => deixar(r, { ...ENTREGA, documento: idDoSicaf() }))
+  try {
+    const f = await campos(pagina)
+    assert.equal(f.assunto, ENTREGA.assunto, msg(r))
+    assert.equal(f.texto, ENTREGA.texto)
+    for (const email of ENTREGA.destinatarios) assert.ok(f.para.includes(email), 'sem ' + email + ' ' + JSON.stringify(f) + msg(r))
+    assert.equal(f.semSicaf, false, msg(r))
+    assert.equal(await doAviso(r), undefined)
+    assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao === 'documento_enviar_email'), [])
+  } finally { await r.fechar() }
+})
+
+test('E-mail do SEI: janela aberta à mão (dados de outro documento) fica vazia', { skip: faltam(COM_SICAF) }, async () => {
+  const { r, pagina } = await abrirComSicaf(r => deixar(r, { ...ENTREGA, documento: '1' }))
+  try {
+    const f = await campos(pagina)
+    assert.deepEqual([f.assunto, f.texto], ['', ''], msg(r))
+  } finally { await r.fechar() }
+})
+
+test('E-mail do SEI: sem o Sicaf anexado, avisa para anexar pela lupa', { skip: faltam(COM_SICAF) }, async () => {
+  const semAnexo = `paginas-sei/_email-sem-sicaf-${process.pid}.html`
+  const pasta = fs.readFileSync(path.join(SALVOS, COM_SICAF), 'latin1')
+  fs.writeFileSync(path.join(SALVOS, semAnexo), pasta.replace(/(<select id="selDocumentos"[^>]*>)[\s\S]*?<\/select>/, '$1</select>').replace(/(id="hdnDocumentos"[^>]*value=")[^"]*"/, '$1"'), 'latin1')
+  const r = await abrirNavegador()
+  try {
+    await deixar(r, { ...ENTREGA, documento: idDoSicaf() })
+    const pagina = await abrirSei(r, semAnexo, { acao: 'documento_enviar_email' })
+    await pagina.waitForTimeout(5000)
+    assert.equal((await campos(pagina)).semSicaf, true, msg(r))
+  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, semAnexo), { force: true }) }
 })
 
 // Ícone de e-mail da barra da árvore: some nas unidades sem e-mail e volta na hora ao desligar a opção.

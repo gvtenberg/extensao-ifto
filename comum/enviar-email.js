@@ -29,7 +29,11 @@
   // v0.60.0: abre (só lê) a janela de e-mail pelo endereço e diz se a unidade não tem e-mail. pedir(endereco): devolve o HTML.
   const perguntarSemEmail = async (link, pedir) => semEmailNaPagina(await pedir(link))
 
-  const api = { listaParaCopiar, unidadeSemEmail, linkDoEmail, semEmailNaPagina, perguntarSemEmail }
+  // v0.60.0 (spec certidoes-sicaf): o que a janela "Avisar a empresa" deixa para a janela de e-mail vale por pouco tempo.
+  const LIMITE_DA_ENTREGA_MS = 2 * 60 * 1000
+  const entregaVale = (entrega, agora) => Boolean(entrega) && agora - entrega.hora < LIMITE_DA_ENTREGA_MS
+
+  const api = { entregaVale, listaParaCopiar, unidadeSemEmail, linkDoEmail, semEmailNaPagina, perguntarSemEmail }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { enviarEmail: api })
 })(globalThis)

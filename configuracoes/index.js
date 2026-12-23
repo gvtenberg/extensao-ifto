@@ -222,6 +222,7 @@
   // v0.27.0 (spec base-e-sei, etapa 2): campos de texto e listas (data-config = nome da opção); grava ao sair
   // do campo. "externoRegras" fica guardada como lista ({ contem, tipo }) e aparece uma regra por linha.
   const { lerRegras, regrasEmTexto } = globalThis.ExtensaoIFTO.documentoExterno
+  const certidoes = globalThis.ExtensaoIFTO.sicafCertidoes
   for (const campo of document.querySelectorAll('[data-config]')) {
     const chave = campo.dataset.config
     // v0.38.0 (#355): "cargosPorUnidade" também é lista ({ unidade, nome, cargo }), uma pessoa por linha.
@@ -241,7 +242,15 @@
         aviso.textContent = puladas.length ? `${lista.length} guardado(s), ${puladas.length} linha(s) ignorada(s): ${puladas.map(linha => `"${linha}"`).join(', ')}. Escreva número/ano, como 63/2024.` : ''
         return lista.join('\n')
       }],
-      uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))]
+      uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))],
+      // v0.60.0 (spec certidoes-sicaf): o modelo igual ao original não é guardado; campo desconhecido é dito e o texto fica.
+      emailCertidaoModelo: [texto => texto || certidoes.MODELO_DO_EMAIL, texto => {
+        const desconhecidos = certidoes.camposDesconhecidos(texto)
+        const aviso = document.getElementById('camposDoEmail')
+        aviso.hidden = !desconhecidos.length
+        aviso.textContent = desconhecidos.length ? `Campo desconhecido no modelo: ${desconhecidos.map(campo => `{${campo}}`).join(', ')}.` : ''
+        return texto.trim() === certidoes.MODELO_DO_EMAIL ? '' : texto.trim()
+      }]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
@@ -250,6 +259,14 @@
       mostrarAviso()
     })
   }
+
+  document.getElementById('modeloOriginal').addEventListener('click', async () => {
+    configuracoes.emailCertidaoModelo = ''
+    document.querySelector('[data-config="emailCertidaoModelo"]').value = certidoes.MODELO_DO_EMAIL
+    document.getElementById('camposDoEmail').hidden = true
+    await gravar()
+    mostrarAviso()
+  })
 
   // v0.35.0: "Escolher quem assina", no SEI, grava com esta página aberta: acompanha, para não gravar o antigo por cima.
   navegador.storage.onChanged.addListener((mudou, area) => {

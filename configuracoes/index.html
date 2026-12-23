@@ -423,6 +423,11 @@
           <label class="opcao"><input type="checkbox" id="emailDocsEnviados"><span>E-mails enviados pelo SEI</span></label>
           <label class="opcao"><input type="checkbox" id="emailDocsPedido"><span>Pedido de Aquisição</span></label>
           <label class="opcao"><input type="checkbox" id="emailDocsAta"><span>Ata de Registro de Preços</span></label>
+          <label class="campo">Modelo do e-mail (a 1ª linha é o assunto). Campos: {empresa}, {cnpj}, {data}, {certidoes}, {saudacao}, {resposta}, {assinatura}<textarea data-config="emailCertidaoModelo" rows="14"></textarea></label>
+          <p class="aviso erro" id="camposDoEmail" hidden></p>
+          <p><button type="button" class="botao pequeno" id="modeloOriginal">Voltar ao modelo original</button></p>
+          <label class="campo">E-mail para resposta<input type="email" data-config="emailCertidaoResposta"></label>
+          <label class="campo">Assinatura (vazia: o nome da unidade)<textarea data-config="emailCertidaoAssinatura" rows="3"></textarea></label>
         </div>
         <div class="cartao">
           <!-- v0.18.2: cópia de cada PDF na pasta Downloads, uma opção por documento. -->
@@ -656,6 +661,7 @@
   <script src="../comum/sicaf-inclusao.js"></script>
   <script src="../comum/sicaf-selecao.js"></script>
   <script src="../comum/sicaf.js"></script>
+  <script src="../comum/sicaf-certidoes.js"></script>
   <script src="../comum/simples-nacional.js"></script>
   <script src="../comum/tcu.js"></script>
   <script src="../comum/habilitacao.js"></script>
