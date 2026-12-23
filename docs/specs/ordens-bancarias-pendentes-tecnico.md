@@ -85,8 +85,8 @@ One ateste may cite several invoices (3388648 cites 2094 and 2126).
 
 ## Folha
 
-- `folhaEncaminhamento.lerFolha(html)` drops the rows with merged cells (rowspan): in the saved Folha with invoices 2094 and 2126 it gives only 2094, and in `SEI-folha-encaminhamento-1.html` only the first one.
-- New function in the same file, over `acharTabela` and `linhasDaTabela`: spreads the merged cells and returns, for each invoice, company, number and the SEI links (`lnkSei<id>`) of the invoice and of the ateste. `lerFolha` stays as it is for the current callers.
+- `folhaEncaminhamento.lerFolha(html)` reads every invoice, merged cells (rowspan) included, since v0.58.1 (branch `rodada/v0.58.1`): it must be in master before stage 4.
+- It does not give the SEI links: add to each row the links (`lnkSei<id>`) of the invoice and of the ateste. No second reader.
 - Find the invoice and the ateste in the tree by the id of the link (equal to `doc.id`); by number only when there is no link.
 - Two Folhas may cite the same invoice (Folha corrected and made again): list it once.
 
