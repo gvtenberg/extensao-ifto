@@ -1,6 +1,7 @@
 // Spec testes-no-navegador (economia de tokens, usuário 05/12/2026): saída curta do npm run testar-navegador.
 // Só as falhas (com a mensagem), os marcados "todo" e os pulados (com o motivo), e os totais; nada por teste que passou.
-const curto = (t, n = 600) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t }
+// v0.58.0: guarda também o fim, onde estão as últimas linhas do console (o motivo da falha costuma estar ali).
+const curto = (t, n = 600, fim = 900) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n + fim ? t.slice(0, n) + ' … ' + t.slice(-fim) : t }
 
 module.exports = async function * relatorio (eventos) {
   const total = { passou: 0, falhou: 0, todo: 0, pulado: 0 }
