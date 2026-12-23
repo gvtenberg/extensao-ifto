@@ -72,7 +72,26 @@
     janela.barra.replaceChildren(criar('button', { type: 'button', className: 'acao', textContent: 'Fechar', onclick: () => fecharJanela() }))
   }
 
+  // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
+  // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
+  // v0.59.1: ligada antes de preencher (preenchimento parado ou com erro também confere) e na tela que voltou recusada.
+  const valoresDe = grupo => [...document.querySelectorAll(`[name^="${grupo}["]`)].filter(el => /\]\[(valortotal_faturado|valorref)\]$/.test(el.name) && !el.name.includes('[-1]')).map(el => el.value)
+  const vigiarSalvar = (valorNota, numero) => document.addEventListener('submit', evento => {
+    const unidade = document.querySelector('[name="unidade_id"]')
+    const problemas = regras.problemasAoSalvar({
+      unidade: unidade ? ((unidade.options[unidade.selectedIndex] || {}).textContent || '') : '',
+      valorNota,
+      grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
+    })
+    // v0.53.0 (R6): anota a nota que está sendo salva; se o site recusar e voltar a esta tela, ela explica (ver o começo do arquivo).
+    const anotar = () => navegador.storage.local.set({ icSubmetido: { id, numero, valor: valorNota, quando: Date.now() } })
+    if (!problemas.length) { anotar(); return }
+    log.erro('confirmação ao criar o Instrumento de Cobrança:', problemas)
+    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() } else anotar()
+  }, true)
+
   if (recusado) {
+    vigiarSalvar(icSubmetido.valor || '', icSubmetido.numero)
     const erros = regras.errosDoFormulario(document.documentElement.outerHTML)
     log.erro('o site não salvou a nota', icSubmetido.numero, '-', erros.length ? erros.join(' | ') : 'sem mensagem de erro na tela')
     mostrar('Não salvei', [criar('p', { className: 'falta', textContent: `Não salvei a nota ${icSubmetido.numero}${erros.length ? ': ' + erros.join('; ') : ': o site não aceitou o cadastro'}.` }), criar('p', { textContent: 'Corrija no site e salve de novo. O cadastro da próxima nota só abre depois que esta for salva.' })])
@@ -135,11 +154,16 @@
   }
 
   const plano = regras.planoDoCadastro(pacote, salvo)
+  // v0.59.1 (spec empenho-mais-antigo-com-saldo, D3 e D4): tipo Empenho e exceções pelo número do contrato do alto da tela.
+  plano.tipoEmpenho = plano.tipoEmpenho || regras.contratoTipoEmpenho({ numero: cabecalho.contrato })
+  plano.excecao = !plano.tipoEmpenho && regras.excecaoDoContrato(cabecalho.contrato, opcoes.contratosSemMaisAntigo)
+  if (plano.excecao) log('empenho: contrato', cabecalho.contrato || '(número não lido)', 'sem a regra do empenho mais antigo')
   // v0.47.0 (spec ic-produtos-da-nota, D2): contrato do tipo Empenho (número do instrumento = empenho): uma linha, como antes.
   if (plano.produtos && regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) {
     log('contrato do tipo Empenho', cabecalho.contrato, ': item com uma linha só (os produtos da nota não dividem o item)')
     plano.produtos = null
   }
+  vigiarSalvar(plano.valor, pacote.nota.numero)
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
@@ -193,6 +217,8 @@
     pedir: globalThis.ExtensaoIFTO.recadoFundo.pedir,
     regras,
     valorDaNota: plano.valor,
+    saldosUsados: resposta.saldosUsados || {},
+    aoRemover: indices => { itens = itens.filter(item => !indices.some(indice => String(item.nome).startsWith(`contratofaturasempenhos[${indice}]`))); mostrarResultado() },
     aoTrocar: novas => {
       const nomes = new Set(novas.map(item => item.nome))
       itens = [...itens.filter(item => !nomes.has(item.nome)), ...novas]
@@ -212,23 +238,6 @@
   }
   mostrarResultado()
   empenhos.iniciar()
-
-  // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
-  // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
-  const valoresDe = grupo => [...document.querySelectorAll(`[name^="${grupo}["]`)].filter(el => /\]\[(valortotal_faturado|valorref)\]$/.test(el.name)).map(el => el.value)
-  document.addEventListener('submit', evento => {
-    const unidade = document.querySelector('[name="unidade_id"]')
-    const problemas = regras.problemasAoSalvar({
-      unidade: unidade ? ((unidade.options[unidade.selectedIndex] || {}).textContent || '') : '',
-      valorNota: plano.valor,
-      grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
-    })
-    // v0.53.0 (R6): anota a nota que está sendo salva; se o site recusar e voltar a esta tela, ela explica (ver o começo do arquivo).
-    const anotar = () => navegador.storage.local.set({ icSubmetido: { id, numero: pacote.nota.numero, quando: Date.now() } })
-    if (!problemas.length) { anotar(); return }
-    log.erro('confirmação ao criar o Instrumento de Cobrança:', problemas)
-    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() } else anotar()
-  }, true)
 
   // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.
   // v0.41.2 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.

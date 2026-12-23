@@ -12,7 +12,6 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
-- **URGENT, turn of the year: oldest empenho with balance (`specs/empenho-mais-antigo-com-saldo.md`, planned 23/12/2026, 6 stages, one version):** ready to code from stage 1.
 - **Direct query of the empenho balance (`specs/consulta-direta-saldo-empenho.md`, 21/12/2026):** 4 stages; 1 to 3 coded in v0.57.0 (tests T628 to T631 to be answered), 4 (menu) waits for how to get the id from the number.
 - **Situation names in the Contratos.gov.br apropriação (`specs/nomes-situacoes-apropriacao.md`, v0.56.0, planned 18/12/2026, 4 stages):** stages 1–3 coded in v0.56.0 (waiting for the manual tests); stage 4 (Observação in Dados Básicos) waits for the text (D5); stage 5 (company names of the NP/DD codes in the "Como deseja apropriar?" window) coded in v0.56.1, waiting for the manual tests.
 - **Supplier qualification check for bids (`specs/consulta-habilitacao-licitacao.md`, v0.55.0, 10/12/2026):** stages 1–8 coded; manual tests T579–T589 pending (the sites with captcha need a real run); stage 9 (CNJ) waits for the CNJ site and a saved result.

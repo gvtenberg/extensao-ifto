@@ -8,7 +8,9 @@
   const { semRepetir, listaEmTexto, valorDeCentavos, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // Só com o id que veio da lista do próprio site: id digitado ou inventado também responde "0,00".
-  const enderecoDoSaldo = id => /^\d+$/.test(String(id == null ? '' : id)) ? `/consultasaldocontabilempenho/${id}/0` : null
+  // v0.59.1: sem subelemento (0) a resposta é a soma do empenho; com ele, o saldo daquele subelemento.
+  const soNumero = valor => /^\d+$/.test(String(valor == null ? '' : valor))
+  const enderecoDoSaldo = (id, subelemento = 0) => soNumero(id) && soNumero(subelemento) ? `/consultasaldocontabilempenho/${id}/${subelemento}` : null
 
   // Resposta inteira (sem espaços nas pontas) no formato do site; qualquer outra coisa (vazio, HTML, negativo,
   // erro) é "não li", nunca zero. Sozinha, centavos() aceitaria um valor dentro de HTML e perderia o sinal de menos.
@@ -110,11 +112,38 @@
     }
     const ultima = linhas[linhas.length - 1]
     ultima.valor += falta
-    if (linhas.length > 1) amarelo(`Nota dividida: ${listaEmTexto(linhas.map(item => `${item.numero} ${reais(item.valor)}`))}. Confira.`)
-    // Com uma linha só, fica o aviso de sempre ("menor que o valor da nota").
-    if (falta && linhas.length > 1) vermelho(`Faltam ${reais(falta)} de saldo: deixei no ${ultima.numero}.`)
+    avisos.push(...avisosDaDivisao(linhas, falta))
     avisarNaoLidos(falta ? naoLidos : antesDe(naoLidos, ultima.numero))
     return fim(linhas, 'mais antigo com saldo')
+  }
+
+  // Avisos da nota dividida (a tela os refaz com o que de fato entrou nas linhas). Com uma linha só, nenhum: fica o aviso
+  // de sempre ("menor que o valor da nota").
+  function avisosDaDivisao (linhas, falta = 0) {
+    if ((linhas || []).length < 2) return []
+    const { avisos, vermelho, amarelo } = criarAvisos()
+    amarelo(`Nota dividida: ${listaEmTexto(linhas.map(item => `${item.numero} ${reais(item.valor)}`))}. Confira.`)
+    if (falta > 0) vermelho(`Faltam ${reais(falta)} de saldo: deixei no ${linhas[linhas.length - 1].numero}.`)
+    return avisos.map(aviso => ({ ...aviso, divisao: true }))
+  }
+
+  // Confere os saldos do mais antigo em diante até cobrir a nota; o citado é sempre conferido (soCitado: só ele).
+  // confirmar(item) = saldo conferido em centavos, ou null. Os que não precisaram voltam sem saldo (undefined).
+  async function conferirCandidatos ({ empenhos, valor = null, citado = '', soCitado = false, confirmar }) {
+    const emOrdem = [...empenhos].sort(maisAntigoPrimeiro)
+    const lidos = new Map()
+    const ler = async item => { if (!lidos.has(item.numero)) lidos.set(item.numero, await confirmar(item)); return lidos.get(item.numero) }
+    const doCitado = emOrdem.find(item => item.numero === citado)
+    const saldoCitado = doCitado ? await ler(doCitado) : undefined
+    let soma = 0
+    for (const item of soCitado ? [] : emOrdem) {
+      // Com saldo no citado, só os mais antigos que ele interessam.
+      if (doCitado && saldoCitado !== 0 && maisAntigoPrimeiro(item, doCitado) >= 0) break
+      const saldo = await ler(item)
+      soma += saldo || 0
+      if (saldo > 0 && (valor == null || soma >= valor)) break
+    }
+    return emOrdem.map(item => ({ ...item, saldo: lidos.get(item.numero) }))
   }
 
   // v0.59.1 (D9): o saldo do empenho só vale quando o total é igual à soma dos saldos dos subelementos (0,00 também).
@@ -133,7 +162,7 @@
     return comSaldo.map(item => ({ ...item, valor: item.saldo }))
   }
 
-  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, saldoConfirmado, linhasPorSubelemento }
+  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, saldoConfirmado, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

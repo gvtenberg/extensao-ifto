@@ -3,7 +3,7 @@
 // esses recursos no world MAIN; ele nunca salva. Devolve { ok, itens, escolhidos } ou { ok: false, erro }.
 async function preencherIc (remetente, recado) {
   if (!remetente.tab || !recado.plano) return { ok: false, erro: 'Pedido sem aba ou sem dados.' }
-  await navegador.scripting.executeScript({ target: abaQuePediu(remetente), world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/ic-nota.js', 'comum/ic-preencher.js', 'comum/instrumento-cobranca.js', 'comum/saldo-empenho.js', 'sites/contratos/ic-pagina.js'] })
+  await navegador.scripting.executeScript({ target: abaQuePediu(remetente), world: 'MAIN', files: ['comum/ajudas.js', 'comum/conferir-documento.js', 'comum/ic-contratos.js', 'comum/chave-nota.js', 'comum/ic-nota.js', 'comum/ic-preencher.js', 'comum/instrumento-cobranca.js', 'comum/saldo-empenho.js', 'sites/contratos/ic-campos.js', 'sites/contratos/ic-empenho-pagina.js', 'sites/contratos/ic-pagina.js'] })
   const { resultado, detalhe, erro } = await naPaginaIc(remetente, 'preencher', [recado.plano, recado.arquivo || null])
   // v0.46.1 (usuário, 03/12/2026): sem resultado, mostra o motivo no console da página (o Firefox devolve o erro em
   // execucao.error quando o preenchimento para no meio); antes só dizia "não respondeu".
@@ -37,6 +37,11 @@ async function empenhosNaPagina (remetente, nomeDaFuncao, args) {
   return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.' }
 }
 const listarEmpenhosIc = remetente => empenhosNaPagina(remetente, 'listarEmpenhos', [])
+// v0.59.1 (spec empenho-mais-antigo-com-saldo, D10): saldo do subelemento que a pessoa escolheu numa linha.
+function saldoDoSubelementoIc (remetente, recado) {
+  if (![recado.id, recado.subelemento].every(valor => /^\d+$/.test(String(valor || '')))) return Promise.resolve({ ok: false, erro: 'Pedido inválido.' })
+  return empenhosNaPagina(remetente, 'saldoDoSubelemento', [String(recado.id), String(recado.subelemento)])
+}
 function trocarEmpenhoIc (remetente, recado) {
   if (!/^\d{4}NE\d+$/.test(String(recado.numero || ''))) return Promise.resolve({ ok: false, erro: 'Empenho inválido.' })
   return empenhosNaPagina(remetente, 'trocarEmpenho', [recado.numero, String(recado.valor || '')])

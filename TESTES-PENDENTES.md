@@ -818,7 +818,7 @@ E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marc
 
 ### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.2)
 F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
-E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão procura 2026, depois 2025 e 2024: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
+E: Nunca escolhe empenho de outra unidade. A extensão olha os empenhos de 2024, 2025 e 2026 e usa o mais antigo com saldo: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
 
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
@@ -1329,7 +1329,7 @@ E: A caixa "Instrumento de Cobrança" aparece na lista (desmarcada, se não esti
 
 ### T614 – Empenho sem saldo no cadastro do Instrumento de Cobrança (v0.55.7)
 F: Abra o cadastro do Instrumento de Cobrança de uma nota da Pontual pela extensão. Não precisa salvar.
-E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o primeiro escolhido estiver com saldo 0,00, o quadro avisa em amarelo que trocou.
+E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o citado estiver com saldo 0,00, o quadro avisa em amarelo "está sem saldo: usei o …".
 
 ## Testes que passaram
 
@@ -1908,3 +1908,30 @@ E: A nota que ganhou o documento não está mais na lista.
 ### T674 – Configurações: contratos sem a regra do empenho mais antigo (v0.59.1)
 F: Abra as configurações, em "Instrumento de Cobrança", e olhe a caixa "Contratos sem a regra do empenho mais antigo". Acrescente uma linha "abc" e uma "12/2025" e clique fora.
 E: A caixa começa com 63/2024. Aparece o aviso de que a linha "abc" foi ignorada; ao reabrir a página, ficam 63/2024 e 12/2025. Depois apague a linha 12/2025.
+### T675 – Nota sem empenho usa o mais antigo do campus com saldo (v0.59.1)
+F: Num contrato contínuo com empenho do ano passado ainda com saldo, abra o cadastro pela extensão com uma nota que não cita empenho; depois com uma nota cujo ateste cita o empenho deste ano.
+E: Na primeira, vem o empenho mais antigo com saldo. Na segunda, fica o do ateste, com o aviso amarelo "O 2025NE45 é mais antigo e tem saldo (R$ …)."
+### T676 – Nenhum empenho do campus com saldo (v0.59.1)
+F: Abra o cadastro de um contrato em que todos os empenhos do campus estão com saldo 0,00 e a nota não cita empenho.
+E: O campo do empenho fica vazio, com o aviso vermelho "Nenhum empenho do campus tem saldo: escolha."
+### T677 – Contrato 63/2024: vale o empenho do ateste (v0.59.1)
+F: Abra o cadastro de uma nota do contrato 63/2024 com o empenho no ateste e depois de uma nota sem empenho.
+E: Na primeira, fica o do ateste, sem aviso de empenho mais antigo. Na segunda, o campo fica vazio com "Escolha o empenho na lista."
+### T678 – Cadastro recusado pelo site continua conferindo os valores (v0.59.1)
+F: Se o site recusar um cadastro, mude o valor do empenho para um diferente da nota e clique no botão de criar.
+E: Antes de criar, a extensão pergunta e mostra "Valor do Empenho" diferente da nota. Clique em "Cancelar".
+### T679 – Nota dividida entre dois empenhos (v0.59.1) (Crítico)
+F: Num contrato em que o empenho mais antigo tem saldo menor que a nota, abra o cadastro, confira as linhas do empenho, salve no site e compare com o SIAFI.
+E: Uma linha por empenho, do mais antigo para o mais novo, somando exatamente a nota, com o aviso "Nota dividida: …". Os saldos usados conferem com o SIAFI.
+### T680 – Saldo que não cobre a nota (v0.59.1)
+F: Abra o cadastro de uma nota maior que a soma dos saldos de dois empenhos do campus.
+E: O que falta fica no empenho mais novo, com o aviso vermelho "Faltam R$ … de saldo: deixei no …".
+### T681 – Uma linha por subelemento (v0.59.1)
+F: Abra o cadastro de uma nota de valor igual à soma dos saldos dos subelementos de um empenho com vários.
+E: Aparece uma linha por subelemento, cada uma com o seu saldo, e o aviso "… dividido em N subelementos: confira."
+### T682 – Vários subelementos: a pessoa escolhe e vê o aviso (v0.59.1)
+F: Abra o cadastro com uma nota de valor diferente da soma dos subelementos; escolha um subelemento com saldo menor que o valor e depois corrija o valor.
+E: A extensão não divide; o subelemento fica para você. Aparece "Saldo do subelemento (R$ …) menor que o valor (R$ …): confira." e some quando o valor é corrigido.
+### T683 – Trocar o empenho clicando refaz os subelementos (v0.59.1)
+F: Num cadastro, clique em outro empenho da lista que tenha vários subelementos somando a nota; repita depois de digitar um valor no campo do empenho.
+E: Sem valor digitado, vem uma linha por subelemento. Com valor digitado, ele não muda e não aparece linha nova.

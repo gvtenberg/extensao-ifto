@@ -1,6 +1,6 @@
 # Empenho PDF as the truth (v0.49.0)
 
-**Sections**: Goal · Decided rules · Where the code is · Limits
+**Sections**: Goal · Decided rules · Where the code is · Limits · Oldest empenho with balance
 
 Spec: `specs/feitas/ateste-nao-confiavel.md` (decisions D1 to D11). The ateste, the invoice and the SEI tree names are typed by people; the SIAFI "Nota de Empenho – Impressão Completa" PDF is the truth for CNPJ, company, empenho number and value limit. Every difference is a short warning; the person always decides (nothing is hidden or chosen silently).
 
@@ -37,9 +37,20 @@ Real cases: ateste 3388446 (empenhos swapped between notes 2195 and 2190), proce
 ## Balance and ties (v0.55.7)
 
 - Numbers taken from the tree names (neither invoice nor ateste cites one): newest first, so a tie picks the latest empenho, not the exhausted first one of the year.
+- **Replaced in v0.59.1** (next section) for contracts that are not of type Empenho; this and the two v0.57.x items below still apply when the site's list cannot be read and in contracts of type Empenho.
 - On Contratos.gov.br the balance appears only after the subelemento is chosen; the extension waits for it. Balance **0,00** (only then): it looks at the other campus empenhos of the same year; exactly one covering the invoice replaces it, with a yellow warning; none or several: keeps the documents' one and warns. Balance above zero but below the invoice: warning only (D32).
 - **v0.57.0 (spec `consulta-direta-saldo-empenho`):** the balance is read straight from `/consultasaldocontabilempenho/<id>/0` with the id of the site's own list (`comum/saldo-empenho.js`). The answer must match `1.234,56` whole; anything else (empty, HTML, negative, error, 15 s) is "not read", never zero. Not read: today's way (subelemento, then the text of the site's field). With 0,00 the other campus empenhos of the same year (all pages of the list) are read directly, without choosing each one; empenhos with several subelementos count too (the person chooses the subelemento). If the list cannot be read, the old loop (choose one by one).
 - **v0.57.1:** an empenho with balance 0,00 is replaced by another one that covers the invoice, searching the same year and also the current year (a 2025 empenho with 0,00 gives way to a 2026 one).
 - **v0.57.1:** if the balance read is below the invoice, the extension waits for the site's own text (after the subelemento) and reads again before showing the yellow warning; the direct read can come back old (seen: 82,77 then 42.790,67 for the same empenho).
 - The window of the cadastro lists the campus empenhos of the current year and the two before with their balance (oldest with balance first, then "saldo não lido", then 0,00 in grey; the one in use is marked). With one empenho row, a click changes the empenho in the site's field (never saves; the typed value is kept; one change at a time). With two or more rows the list only shows. Closing the window sends only `extensao-ifto-ic-parar`, never `icCancelar` (it would erase `icEsperaSalvar`).
 - Not checked: whether the balance equals the SIAFI at that moment (manual test T637).
+
+## Oldest empenho with balance (v0.59.1)
+
+Spec: `specs/feitas/empenho-mais-antigo-com-saldo.md` (and its `-tecnico`, `-divisao`, `-subelementos` files). Code: rules in `comum/saldo-empenho.js` and `notaEmpenho.empenhoCitado`; page in `sites/contratos/ic-empenho-pagina.js`.
+
+- **Named** = picked in the SEI window, linked to the invoice in the ateste (or the only one it cites) or written alone on the invoice. It stays; an older campus empenho with balance is a yellow warning. With 0,00 the oldest with balance is used.
+- **Nothing named:** the oldest campus empenho (current year and the two before) with balance. Not enough: the invoice is split, one row each, oldest first; what nobody covers stays on the last one, in red.
+- **Balance not read is never zero.** It counts only when the total of the empenho equals the sum of its subelementos (both read again after 3 s); each row is checked with the answer the site itself receives.
+- **Subelementos:** one row each only when the amount equals the sum of their balances and two or more have balance; otherwise the person picks, with a warning if the balance is below the value.
+- **Exception list** (setting, default 63/2024): no "older" warning and no swap; nothing named leaves the field empty.

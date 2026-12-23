@@ -87,6 +87,7 @@ function tratarRecado (recado, remetente) {
     case 'icPreencher': return preencherIc(remetente, recado)
     case 'icEmpenhos': return listarEmpenhosIc(remetente)
     case 'icTrocarEmpenho': return trocarEmpenhoIc(remetente, recado)
+    case 'icSaldoSubelemento': return saldoDoSubelementoIc(remetente, recado)
     case 'contratosMostrarColuna': return mostrarColunaContratos(remetente, recado)
     // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
     // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
