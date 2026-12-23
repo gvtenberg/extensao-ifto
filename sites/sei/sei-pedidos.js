@@ -610,13 +610,14 @@
   // A árvore deste processo, se for a aberta; na hora, sem esperar (a lista da direção chama sem await).
   function arvoreDoProcesso (processo) {
     const lida = arvoreAberta()
-    return lida && lida.numero === processo ? lida : null
+    return lida && (!processo || lida.numero === processo) ? lida : null
   }
-  // A página acabou de abrir o processo: tenta a cada 0,5 s até "esperar" ms ou até continua() ficar falso.
+  // A página acabou de abrir o processo, ou a árvore está recarregando depois de uma inclusão (v0.60.1, T394;
+  // processo null = o que abrir): tenta a cada 0,5 s até "esperar" ms ou até continua() ficar falso.
   async function esperarArvore (processo, { esperar = 20000, continua = () => true } = {}) {
     const lida = await ExtensaoIFTO.ajudas.esperarAte(() => arvoreDoProcesso(processo), { limite: esperar, passo: 500, continua })
     if (lida) return lida
-    if (continua()) log.erro('o processo não abriu a tempo:', processo)
+    if (continua()) log.erro('o processo não abriu a tempo:', processo || '(o aberto)')
     return null
   }
   // O SEI recarrega a árvore e a área da direita (que tem outro quadro dentro, v0.43.2) depois de assinar, reabrir…

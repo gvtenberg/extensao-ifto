@@ -66,7 +66,8 @@
   const emTexto = ref => ref ? ref.numero : 'não encontrei'
 
   async function preparar (aberta) {
-    let lida = seiPedidos.arvoreAberta()
+    let lida = await seiPedidos.esperarArvore(null, { continua: () => !aberta.cancelada })
+    if (aberta.cancelada) return null
     if (!lida) throw new Error('Não consegui ler a árvore do processo. Abra um processo e espere a árvore aparecer.')
     // v0.44.0 (etapa 4): logo depois de incluir Sicaf e Consulta a árvore da tela pode ser a de antes; lê de novo no SEI.
     const endereco = document.getElementById('ifrArvore').getAttribute('src')

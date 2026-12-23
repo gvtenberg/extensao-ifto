@@ -197,7 +197,7 @@
 
   async function abrir (empresa, lida) {
     // Logo depois da inclusão a árvore pode estar recarregando: espera um pouco antes de julgar o processo aberto.
-    for (let vez = 0; vez < 20 && !seiPedidos.arvoreAberta(); vez++) await ajudas.esperar(250)
+    await seiPedidos.esperarArvore(null, { esperar: 5000 })
     if (outroProcesso(lida)) { log('outro processo aberto: não abro a janela'); janela.mensagemRapida(avisoDeOutroProcesso(lida)); return }
     // O endereço da janela de e-mail é pedido já: no clique ela precisa abrir na hora, senão o navegador a bloqueia.
     const linkDoEmail = linkDoEmailDoDocumento(empresa.documento).catch(erro => { log.erro('não achei a janela de e-mail do Sicaf:', erro.message); return '' })

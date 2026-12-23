@@ -233,6 +233,27 @@ test('T390 – Janela da Folha de Encaminhamento: nota (número, empresa em mai�
   } finally { await r.fechar() }
 })
 
+test('T394 – Folha pedida com a árvore ainda recarregando (logo depois de uma inclusão): espera a árvore e lê o processo', { skip: FALTAM_FOLHA }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pag = await abrirSei(r, FOLHA_PENDENTE, { arquivos: ARQUIVOS_FOLHA })
+    const { achado, lista } = await esperarBotao(pag, /^Folha de Encaminhamento$/)
+    assert.ok(achado, 'barra: ' + lista.join(', '))
+    // O quadro da árvore fica 1,5 s sem a árvore, como durante a recarga, e o clique cai nesse intervalo.
+    await pag.evaluate(async () => {
+      const quadro = document.getElementById('ifrArvore')
+      const endereco = quadro.contentWindow.location.href
+      quadro.contentWindow.location.replace('about:blank')
+      await new Promise(pronto => quadro.addEventListener('load', pronto, { once: true }))
+      setTimeout(() => quadro.contentWindow.location.replace(endereco), 1500)
+      ;[...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(b => /Folha de Encaminhamento/.test(b.textContent)).click()
+    })
+    const folha = (await esperarJanela(pag, /Nota \d+|Não consegui ler a árvore/, 40000)).janela
+    assert.ok(folha, comConsola(r, 'janela da Folha'))
+    assert.match(folha.texto, /Nota \d+/, folha.texto)
+  } finally { await r.fechar() }
+})
+
 test('T393 – Fechar a janela da duplicação (× ou Cancelar) para o fluxo: a tarefa guardada some, nada é criado nem preenchido e o console não mostra "cópia achada no editor"', { skip: FALTAM_FOLHA }, async () => {
   const lerTarefa = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('folhaPendente')).folhaPendente || null) // eslint-disable-line no-undef
   for (const como of ['×', 'Cancelar']) {

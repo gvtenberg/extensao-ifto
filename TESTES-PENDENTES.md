@@ -1966,3 +1966,6 @@ E: Os valores são iguais. Nada é salvo no Contratos.
 ### T692 – Abrir o cadastro duas vezes seguidas (v0.60.1)
 F: Com um empenho de vários subelementos, abra o cadastro, espere a lista de empenhos, feche a aba sem salvar e abra novamente.
 E: O saldo do empenho é o mesmo nas duas vezes e não aparece "saldo não lido".
+### T693 – Folha pedida logo depois da inclusão (v0.60.1)
+F: Inclua o Sicaf e a Consulta de um processo de pagamento e, assim que aparecer "Pronto.", clique em "Criar Folha de Encaminhamento".
+E: A janela mostra "Lendo os documentos do processo…" e depois os dados da Folha, sem o aviso "Não consegui ler a árvore do processo".
