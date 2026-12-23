@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (all the saved pages are in place); reviewed twice against the code on 23/12/2026
+- **Status:** done on 23/12/2026 (v0.60.0); manual tests T684 to T690 pending
 - **Requested on:** 15/12/2026 · **Priority:** somewhat urgent since 22/12/2026
 - **Version:** 0.60.0, all stages
 
@@ -87,7 +87,7 @@ Each stage adds the line of its new helpers to `ajudas.md` and the check to `pad
 - [x] **Stage 3 - Empenho in the sent e-mails (D13).** Test: the two saved e-mails; empenho of this company, of another and of none; name of the attachment without CNPJ; same number with two companies.
 - [x] **Stage 4 - Address from the SICAF.** Nível I on request, in the background. Test: saved Nível I page; login needed; SICAF not answering; tab closed; cancel; another search running and not cancelled; no PDF downloaded; qualification check still works.
 - [x] **Stage 5 - SEI e-mail.** Opens the e-mail window of the Sicaf and fills it in; model, signature and reply address in the settings; removes the "Copiar" of stage 2. Test: browser test on the saved e-mail page (fields and attachment read back, "Enviar" never clicked, Sicaf missing, e-mail window opened by hand stays empty).
-- [ ] **Stage 6 - Closing.** `docs/regras/sicaf-certidoes.md`, manual, history, `npm run testar-navegador`, spec to `feitas/`.
+- [x] **Stage 6 - Closing.** `docs/regras/sicaf-certidoes.md`, manual, history, `npm run testar-navegador`, spec to `feitas/`.
 
 Stage 1 is useful by itself and may be published before the others.
 

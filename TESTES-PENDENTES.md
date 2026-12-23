@@ -1935,3 +1935,26 @@ E: A extensão não divide; o subelemento fica para você. Aparece "Saldo do sub
 ### T683 – Trocar o empenho clicando refaz os subelementos (v0.59.1)
 F: Num cadastro, clique em outro empenho da lista que tenha vários subelementos somando a nota; repita depois de digitar um valor no campo do empenho.
 E: Sem valor digitado, vem uma linha por subelemento. Com valor digitado, ele não muda e não aparece linha nova.
+
+## SICAF com certidão vencida (v0.60.0)
+### T684 – Certidão vencida aparece na janela de inclusão (v0.60.0)
+F: Num processo de pagamento de uma empresa com certidão vencida no SICAF, faça a busca do SICAF como sempre.
+E: Na janela "Incluir no processo", em vermelho, o nome e a data de cada certidão vencida, conferindo com o PDF. Sem segundo clique a mais.
+### T685 – Empresa em dia: nenhum aviso (v0.60.0)
+F: Faça a busca do SICAF de uma empresa sem certidão vencida.
+E: Nenhum aviso de certidão e a janela se fecha depois de incluir, como antes.
+### T686 – Avisar a empresa junta os e-mails (v0.60.0)
+F: Depois de incluir um Sicaf com certidão vencida, clique em "Avisar a empresa" e entre com o Gov.br se pedirem.
+E: A aba do SICAF abre e se fecha sozinha. A lista traz o e-mail do SICAF e os dos documentos, cada um com a origem; os de outra empresa vêm desmarcados com o motivo.
+### T687 – Fechar a janela durante a busca (v0.60.0)
+F: Clique em "Avisar a empresa" e, com a aba do SICAF ainda aberta, feche a janela no SEI.
+E: A aba do SICAF se fecha e nenhuma outra janela aparece.
+### T688 – E-mail preenchido no SEI, enviado primeiro para você (v0.60.0) (Crítico)
+F: Na janela "Avisar a empresa", desmarque todos os e-mails, digite o seu em "Outros e-mails", clique em "Abrir e-mail no SEI", confira e envie.
+E: A janela do SEI abre com o destinatário, o assunto, o texto e o Sicaf anexado. O e-mail que chega traz tudo, com o anexo.
+### T689 – Janela de e-mail aberta à mão fica vazia (v0.60.0)
+F: No mesmo Sicaf, abra a janela de e-mail pelo ícone do próprio SEI.
+E: Destinatário, assunto e mensagem vazios.
+### T690 – Modelo do e-mail nas configurações (v0.60.0)
+F: Nas configurações, em "SICAF com certidão vencida", mude o modelo, o e-mail para resposta e a assinatura; acrescente "{prazo}" no modelo; depois clique em "Voltar ao modelo original".
+E: Aparece "Campo desconhecido no modelo: {prazo}."; o e-mail seguinte usa o modelo, o e-mail e a assinatura escolhidos; o botão traz o texto original.
