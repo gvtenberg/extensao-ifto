@@ -1875,3 +1875,9 @@ E: A extensão escolhe o empenho normalmente, sem o aviso "não está na lista d
 ### T666 – Nota de material em contrato do tipo Empenho: o Tipo Lista vem preenchido (v0.58.0)
 F: Pelo SEI, abra o cadastro do Instrumento de Cobrança de uma nota de material cujo contrato é do tipo Empenho.
 E: O campo "Tipo Lista" vem com "Fornecimento de bens" e não aparece "Tipo Lista: escolha na tela".
+
+## Folha de Encaminhamento com várias notas
+
+### T667 – Folha criada a partir de uma Folha com várias notas (v0.58.1)
+F: Na CGOC, abra um processo em que a última Folha de Encaminhamento tem duas ou mais notas e a célula da empresa vale para mais de uma linha. Com uma nota nova depois dessa Folha, clique em "Folha de Encaminhamento" e em "Criar Folha de Encaminhamento". Confira a tabela no editor antes de salvar.
+E: A tabela tem só as notas novas, uma por linha, e a linha da assinatura. Nenhuma nota da Folha anterior aparece. A competência é o mês seguinte ao da última nota da mesma empresa.

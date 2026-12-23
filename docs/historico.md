@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.58.1 (23/12/2026): Folha de Encaminhamento: when the last Folha has several invoices with merged cells, the old ones no longer stay in the new Folha; see `historico/v0.58.md`.
 - v0.58.0 (22/12/2026): spec `minutas-empenho-antes-de-trocar-ug`: the extension opens "Minutas de empenho" by itself before suggesting "Trocar UG/UASG", accepts the same supplier name in the site's window and repairs once a contract of type Empenho the site did not create; see `historico/v0.58.md`.
 - v0.57.2 (21/12/2026): spec `limpeza-codigo-repetido` stages 1 to 5 and the first part of 6: shared helpers for copying, queues, lists without repeats, settings changes, editor notices and the code that runs inside the SEI editor; nothing changes for the user; see `historico/v0.57.md`.
 - v0.57.1 (21/12/2026): spec `desfazer-refazer-correcao-automatica`: the two automatic corrections (space between parts, blank lines of the cabeçalho) and every one-click "Corrigir…" notice end with "✓ …", a grey "Desfazer" and then a green "Refazer"; Restaurar and Colar get Desfazer and Refazer too. Browser tests of process 021489 moved to note 7679.
