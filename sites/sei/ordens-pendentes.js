@@ -197,6 +197,34 @@
     return achado && { ...achado, avisos: ajudas.semRepetir(avisos, texto => texto) }
   }
 
+  // ---------- Criar os documentos vazios ----------
+  const tituloDaNota = item => [item.numero ? `NF ${item.numero}` : 'Nota sem número', item.empresa].filter(Boolean).join(' - ')
+
+  // Antes de criar, lê a árvore de novo (da pasta da nota marcada mais antiga até o fim): a que ganhou uma OB é pulada.
+  function criarVazios (tela, marcadas) {
+    return ler(tela, async passo => {
+      passo.andamento('Conferindo a árvore do processo…')
+      const atual = await seiPedidos.lerArvoreAtual(tela.lida)
+      if (!atual) throw new Error('não consegui conferir a árvore')
+      if (!atual.processoAberto) throw new Error('o processo não está aberto nesta unidade')
+      const desde = Math.max(1, Math.min(...marcadas.map(item => sei.numeroDaPasta(item.doc.pasta))))
+      const agora = await menuDocumento.arvoreCompleta(atual, null, { desde, html: atual.html, continua: passo.continua, aoAbrir: (i, total) => passo.andamento(`Conferindo a pasta ${i} de ${total}…`) })
+      if (!agora) return null
+      // As notas e os atestes já lidos continuam valendo; as OBs são só as de agora.
+      const documentos = ajudas.semRepetir([...agora.documentos, ...tela.lida.documentos.filter(doc => !ordemBancaria.ehOrdem(doc))], doc => doc.id)
+      const comOrdem = regras.comOrdemNaArvore(documentos, marcadas)
+      return () => incluir(tela, marcadas.filter(item => !comOrdem.includes(item)), comOrdem)
+    })
+  }
+
+  async function incluir (tela, itens, pulados) {
+    const avisos = pulados.map(item => `${tituloDaNota(item)} ganhou uma Ordem Bancária nesse meio tempo e foi pulada.`)
+    log('criando documentos vazios:', JSON.stringify({ processo: tela.lida.numero, criar: itens.length, pulados: pulados.length }))
+    if (!itens.length) return tela.aberta.mostrarAviso(avisos.join(' '), 'amarelo')
+    const novos = itens.map(item => ({ tipo: ordemBancaria.TIPO, nomeArvore: sei.nomeNaArvore(item.nome) }))
+    await seiPedidos.incluirNaJanela(novos, tela.aberta, novo => novo.nomeArvore, { avisos })
+  }
+
   // ---------- Lista ----------
   function desenharNotas (tela, achado) {
     const { itens, naoLidos, avisos } = achado
@@ -236,7 +264,7 @@
       if (caixa.disabled) marcar(false)
       aoMudar()
     })
-    const titulo = [item.numero ? `NF ${item.numero}` : 'Nota sem número', item.empresa].filter(Boolean).join(' - ')
+    const titulo = tituloDaNota(item)
     const abrirNota = criar('a', { href: '#', textContent: titulo, title: 'Abrir a nota', onclick: evento => { evento.preventDefault(); seiPedidos.abrirNaArvore(item.id) } })
     const elemento = criar('div', { className: 'cartao compacto lista' }, [
       criar('div', { className: 'linha' }, [caixa, criar('h2', {}, [abrirNota])]),
