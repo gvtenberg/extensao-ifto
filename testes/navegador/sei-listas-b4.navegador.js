@@ -181,8 +181,9 @@ test('T198 – Copiar e colar conteúdo entre janelas do editor: copia o texto m
     await esperar(pagina, async () => (await textoDaSecao(pagina, secao)).includes(TEXTO_COPIADO), 60)
     assert.ok((await textoDaSecao(pagina, secao)).includes(TEXTO_COPIADO), comConsola(r, await caixaDe(pagina)))
     assert.ok(dialogos.some(m => /Trocar o texto desta janela pelo conteúdo copiado/.test(m)), 'sem o pedido de confirmação: ' + dialogos.join(' | '))
-    assert.match(await esperarCaixa(pagina, /Desfazer/), /Desfazer/, 'sem o botão Desfazer')
-    await pagina.evaluate(() => { for (const h of document.querySelectorAll('[data-extensao-ifto]')) { const b = [...(h.shadowRoot || h).querySelectorAll('button')].find(b => /^Desfazer/.test(b.textContent.trim())); if (b) { b.click(); return } } throw new Error('sem o botão Desfazer') })
+    // O espaçamento automático também tem o seu "Desfazer": o clique é no aviso da colagem.
+    assert.deepEqual((await esperarColagem(pagina, '✓ Conteúdo colado.'))?.botoes, ['Desfazer'], 'sem o botão Desfazer')
+    await clicarNaColagem(pagina, 'Desfazer')
     await esperar(pagina, async () => !(await textoDaSecao(pagina, secao)).includes(TEXTO_COPIADO), 60)
     assert.ok(!(await textoDaSecao(pagina, secao)).includes(TEXTO_COPIADO), 'o Desfazer não devolveu o texto de antes (' + original.length + ' caracteres)')
     await pagina.close()
