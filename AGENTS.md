@@ -10,10 +10,11 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - **Never state a fact you did not check now** (07/12/2026): before "not found", "missing" or "only a frame", read the real content, `ls` the folder (capital letters, new copies) and try a second way. A search with the wrong syntax proves nothing. Rule in `~/.claude/CLAUDE.md`.
 - **No repeated code: prove it BEFORE writing** (15/12/2026). Before creating any function, constant, listener or step:
-  1. Read the table in `docs/arquitetura/ajudas.md` and run at least 2 `grep` searches in `comum/ fundo/ sites/`: one by the **name** it would have, one by **what it does** (the API, selector or message it uses). Search the other screens that do the same thing too.
+  1. Read the tables in `docs/arquitetura/ajudas.md` and `ajudas-telas.md` and run at least 2 `grep` searches in `comum/ fundo/ sites/`: one by the **name** it would have, one by **what it does** (the API, selector or message it uses). Search the other screens that do the same thing too.
   2. Found the same or almost the same: use it or extend it. Two screens that need the same data call the **same** function; never a second version "for this screen".
   3. Nothing found: only then create it, in the shared place if a second screen may need it.
-  - `testes/funcoes-repetidas.test.js` fails on a function with the same code as another (even renamed) or with the name of a shared helper. Fix: use the existing one; **never** add a line to `funcoes-repetidas-conhecidas.json` (it only shrinks) without the user's OK.
+  - `npm test` fails on a function with the same code or the name of an existing one and on 5 equal lines in 2 files (`docs/regras/codigo-repetido.md`). Fix: use the existing one; **never** add or raise a line in the known lists (`testes/*-conhecid*s.json`, they only shrink) without the user's OK.
+  - Before publishing: `npm run revisar-reuso`, read each function listed, join what is repeated, then `-- --feita`; `publicar-tudo` stops without it.
   - The reply has the line **"Reuse"**: the searches run, what was reused, what is new and why nothing existing served. Never say "nothing is repeated" without searches run **after** the last edit over every new name in `git diff`; without them, say "I have not checked".
   - A repetition found later: remove it in the same work and add its pattern to `SO_AQUI` in `testes/padroes.test.js`, so `npm test` blocks it.
 - **Code patterns are checked by `npm test`** (05/12/2026): before coding read `docs/arquitetura/ajudas.md` (shared helpers) and use them; a new helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; a code file over 800 lines fails (only listed exceptions).

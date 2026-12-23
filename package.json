@@ -16,6 +16,7 @@
     "conferir-cores": "node scripts/conferir-cores.js --rigoroso",
     "testar-navegador": "node scripts/testar-navegador.js",
     "conferir-cartoes": "node scripts/conferir-cartoes.js",
+    "revisar-reuso": "node scripts/revisar-reuso.js",
     "publicar-tudo": "node scripts/publicar-tudo.js"
   },
   "devDependencies": {
