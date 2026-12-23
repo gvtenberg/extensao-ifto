@@ -49,3 +49,4 @@ Second part of `ajudas.md` (general, background and windows are there); same rul
 | Number of an invoice (whole and without the year); is it an "Ordem Bancária"; numbers and company in an OB tree name | `ordemBancaria.numeroDaNf`, `mesmoNumeroDeNf`, `ehOrdem`, `numerosDaOb`, `empresaDaOb` | `comum/ordem-bancaria.js` |
 | Item of an ateste that cites an invoice (SEI number, then number, then company) | `sicaf.itemDoAteste(itens, { sei, numeros, fornecedor })` | `comum/sicaf-arvore.js` |
 | Attested invoices without "Ordem Bancária" (pairing by name, ateste of each one) | `ordensPendentesRegras.acharPendentes`, `comOrdemNaArvore`, `numerosDaNota` | `comum/ordens-pendentes.js` |
+| Folder number of a long process; open the folders from N to the end (strict, with progress and stop); list the folder numbers | `sei.numeroDaPasta`; `menuDocumento.arvoreCompleta(lida, null, { desde, aoAbrir, continua })`, `numerosDasPastas` | `comum/sei.js`, `sites/sei/menu-documento.js` |

@@ -188,6 +188,8 @@
 
   // v0.41.0 (usuário, 02/12/2026): processo longo vem em pastas; o script da árvore tem o endereço de cada uma
   // (Pastas[n]['link'] e Pastas[n]['protocolos']), que o SEI usa ao abrir uma pasta só.
+  // Número da pasta do processo longo ('PASTA49' → 49); 0 sem pasta.
+  const numeroDaPasta = pasta => Number(String(pasta || '').replace('PASTA', '')) || 0
   function lerPastas (texto) {
     const pastas = {}
     const padrao = /Pastas\[(\d+)\]\['(link|protocolos)'\]\s*=\s*'([^']*)'/g
@@ -202,7 +204,7 @@
   // com documentos (até `quantas`), da mais nova para a mais antiga. numeros: pastas do processo; comDocumentos:
   // a pasta de cada documento já lido ("PASTA50"). Sem pastas, nada a abrir.
   function pastasParaAbrir (numeros, comDocumentos, quantas = 2) {
-    const abertas = (comDocumentos || []).map(pasta => Number(String(pasta || '').replace('PASTA', ''))).filter(Boolean)
+    const abertas = (comDocumentos || []).map(numeroDaPasta).filter(Boolean)
     if (!abertas.length) return []
     const primeira = Math.min(...abertas)
     return (numeros || []).map(Number).filter(numero => numero && numero < primeira).sort((a, b) => b - a).slice(0, quantas)
@@ -337,7 +339,7 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  const api = { linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
+  const api = { linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, numeroDaPasta, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

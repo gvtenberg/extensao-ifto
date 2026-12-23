@@ -131,8 +131,8 @@ const ARVORE_2195 = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gw
 const ATESTE_2195 = 'paginas-sei/ateste-sei-3388446.html'
 const IMG = 'notas-fiscais/Nota_Fiscal_Qualividros-img.pdf'
 // A árvore da página só traz 14 documentos e 9 pastas fechadas: o SEI devolve as pastas pedidas (procedimento_paginar) com os nós da árvore completa salva.
-async function pastasDaArvoreCompleta (r, trocas = []) {
-  const linhas = trocas.reduce((texto, [de, para]) => texto.replace(de, para), lerSalvo(ARVORE_2195)).split('\n')
+async function pastasDaArvoreCompleta (r, trocas = [], arvore = ARVORE_2195) {
+  const linhas = trocas.reduce((texto, [de, para]) => texto.replace(de, para), lerSalvo(arvore)).split('\n')
   await responderAcao(r, 'procedimento_paginar', pedido => {
     const pasta = (/hdnPastaAtual=(PASTA\d+)/.exec(pedido.postData() || '') || [])[1]
     if (!pasta) return ''

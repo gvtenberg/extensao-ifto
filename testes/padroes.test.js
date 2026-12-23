@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.59.0: número da pasta do processo longo ('PASTA49' → 49).
+  { padrao: /replace\('PASTA', ''\)/, onde: ['comum/sei.js'], use: 'sei.numeroDaPasta (comum/sei.js)' },
   // v0.59.0 (spec ordens-bancarias-pendentes): qual item do ateste cita a nota.
   { padrao: /seis\.includes\(/, onde: ['comum/sicaf-arvore.js'], use: 'sicaf.itemDoAteste (comum/sicaf-arvore.js)' },
   // v0.58.0: palavras principais de um nome de empresa (sem "LTDA", "ME"…).

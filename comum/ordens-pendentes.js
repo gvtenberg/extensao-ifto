@@ -8,10 +8,10 @@
     ? Object.assign({}, require('./sicaf-arvore.js'), require('./sicaf-ateste.js'))
     : Object.assign({}, raiz.ExtensaoIFTO.regrasSicafArvore, raiz.ExtensaoIFTO.regrasSicafAteste)
   const ordem = noNode ? require('./ordem-bancaria.js') : raiz.ExtensaoIFTO.ordemBancaria
+  const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
   const ehNotaComPdf = doc => sicaf.tipoNaArvore(doc.rotulo) === 'nota' && doc.temArquivo
   const ehBoleto = doc => /^\s*boleto/i.test(doc.rotulo)
-  const numeroDaPasta = doc => Number(String((doc && doc.pasta) || '').replace('PASTA', '')) || 0
 
   // Números da nota pelo nome. numeroDoIc pega um ano ou um dia quando não há número: só vale depois de "NF", "nº" ou
   // "n."; o do começo do nome (lerRotuloDaNota) só logo depois do tipo do documento.
@@ -155,7 +155,7 @@
     }
     const segundo = emparelhar(restantes, obs.filter(ob => !primeiro.usadas.has(ob)))
 
-    const itens = [...atestes].filter(([nota, { doc }]) => !segundo.pagas.has(nota) && numeroDaPasta(doc) >= desdePasta).map(([nota, { item, doc }]) => {
+    const itens = [...atestes].filter(([nota, { doc }]) => !segundo.pagas.has(nota) && sei.numeroDaPasta(doc.pasta) >= desdePasta).map(([nota, { item, doc }]) => {
       const numero = nota.numeros.length ? nota.numeros[0].curto : ''
       const duvida = segundo.duvidas.get(nota)
       const motivo = nota.cancelada ? 'nota cancelada'
@@ -193,7 +193,7 @@
     return itens.filter(item => [...pagas].some(nota => nota.doc.id === item.id))
   }
 
-  const api = { ehNotaComPdf, numerosDaNota, emparelhar, dosUltimos12Meses, numeroDaPasta, nomeDoVazio, temNumeroNoNome, acharPendentes, comOrdemNaArvore }
+  const api = { numerosDaNota, temNumeroNoNome, acharPendentes, comOrdemNaArvore }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordensPendentesRegras: api })
 })(globalThis)

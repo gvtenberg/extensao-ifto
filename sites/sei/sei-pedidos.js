@@ -289,7 +289,7 @@
   async function lerArvoreAtual (lida) {
     const { html } = await pedirAoSei(lida.enderecoArvore, null, 'no-store')
     const atual = lerDocumentoDaArvore(lerHtml(html), lida.enderecoArvore)
-    return atual?.idProcesso === lida.idProcesso ? atual : null
+    return atual?.idProcesso === lida.idProcesso ? { ...atual, html } : null
   }
   function recarregarArvore () {
     const quadro = document.getElementById('ifrArvore')
@@ -377,8 +377,12 @@
     try { return new URL(document.getElementById('ifrConteudoVisualizacao').contentWindow.location.href).searchParams.get('id_documento') } catch (erro) { return null }
   }
   // v0.57.2: clica no documento na árvore (abre à direita, sem recarregar a árvore); sem efeito se ele não está na árvore aberta.
+  // v0.59.0: documento de pasta fechada: abre a pasta dele e clica.
   function abrirNaArvore (id) {
-    document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + id)?.click()
+    const quadro = document.getElementById('ifrArvore')
+    const link = quadro?.contentDocument?.getElementById('anchor' + id)
+    if (link) return link.click()
+    if (quadro) abrirPastaDoDocumento(quadro, id).then(achado => achado?.click()).catch(erro => console.warn('Extensão IFTO: não consegui abrir o documento', id, erro && erro.message))
   }
 
   // Abre a pasta fechada que tem o documento (Pastas[n]['protocolos'] do script da árvore) e espera o link dele (até 15 s).
@@ -530,7 +534,7 @@
   // v0.15.0 (saiu de sicaf.js na v0.27.1 para servir também aos arquivos arrastados): inclui os itens com a
   // janela da extensão aberta: andamento, botão Parar, árvore recarregada e o resumo no fim.
   // v0.55.4: abrirFolha = a pessoa marcou a Folha de Encaminhamento: com tudo incluído, a janela dela abre sozinha.
-  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false } = {}) {
+  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false, avisos = [] } = {}) {
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
@@ -568,14 +572,15 @@
       ])
       return
     }
-    if (!erro && incluidos.length === itens.length) {
+    if (!erro && incluidos.length === itens.length && !avisos.length) {
       aberta.fechar()
       ExtensaoIFTO.janela.mensagemRapida(feitos)
       return
     }
     aberta.trocarConteudo([
       erro || andamento.parar ? criar('p', { className: 'aviso vermelho', textContent: erro ? erro.message : 'Inclusão parada.' }) : criar('p', { className: 'aviso verde', textContent: 'Pronto.' }),
-      criar('p', { textContent: feitos })
+      criar('p', { textContent: feitos }),
+      ...avisos.map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso }))
     ])
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
@@ -652,7 +657,7 @@
   async function comEndereco (doc) {
     if (doc.link) return doc
     const lida = arvoreAberta()
-    const pasta = Number(String(doc.pasta || '').replace('PASTA', '')) || null
+    const pasta = ExtensaoIFTO.sei.numeroDaPasta(doc.pasta) || null
     log.erro('documento sem o endereço do arquivo na árvore; abrindo a pasta dele.', { documento: doc.rotulo, pasta: doc.pasta || 'nenhuma' })
     if (!lida) return doc
     const aberta = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida, pasta)
