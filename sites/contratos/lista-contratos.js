@@ -32,6 +32,9 @@
   // v0.45.0 (F15): nota de material = procura o empenho do ateste (contrato do tipo Empenho), não o CNPJ.
   const empenho = regras.empenhoPendente(icProcessoPendente)
   const logEmpenho = globalThis.ExtensaoIFTO.registro.criar('contrato do tipo Empenho')
+  // v0.58.0 (R2a): voltando das Minutas de empenho, a lista mostra os botões em vez de abrir as minutas outra vez.
+  const vindoDasMinutas = Boolean(icProcessoPendente.vindoDasMinutas)
+  if (vindoDasMinutas) await regras.renovarPendente(navegador, { vindoDasMinutas: false })
 
   // v0.43.0: colunas achadas pelo título (a coluna "Unidade Gestora Origem do Contrato", quando aparece, fica antes
   // de "Fornecedor" e empurra as outras); sem o título, as posições de antes (1 = número, 2 = fornecedor).
@@ -173,10 +176,12 @@
     }
     // 4d2 (F22): ainda não é contrato, mas está na janela "Minutas de Empenho Substitutivas de Contrato".
     const doModal = linhasDoModal()
-    const minuta = regras.minutaNoModal(doModal, empenho, cnpj)
+    const minuta = regras.minutaNoModal(doModal, empenho, cnpj, empresaDaNota)
     logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela', '· CNPJ da nota:', cnpj.slice(0, 8) + '…', '· empenhos da janela:', doModal.map(linha => linha.numero + ' (' + globalThis.ExtensaoIFTO.ajudas.soDigitos(linha.cnpj).slice(0, 8) + '…)').join(', ') || 'nenhum', '· janela na página:', Boolean(document.getElementById('modal-lista-minutas-empenho-forca-contrato')))
     if (minuta) { await prepararModal(minuta); return }
     // 4d3: nem na lista nem na janela: a página "Minutas de empenho" mostra o passo que falta.
+    // v0.58.0 (R2): a extensão vai sozinha até lá, uma vez por visita.
+    if (!vindoDasMinutas) { await irParaMinutas(); return }
     mostrar(
       criar('h2', { textContent: 'O empenho ainda não é contrato' }),
       aviso(`O empenho ${empenho} desta empresa não está na lista de contratos nem na janela "Minutas de Empenho Substitutivas de Contrato"${uasgAtual() ? ' da UASG ' + uasgAtual() : ''}.`),
@@ -189,7 +194,9 @@
     return [...document.querySelectorAll('#modal-lista-minutas-empenho-forca-contrato tbody tr')].map(tr => {
       const textos = [...tr.cells].map(celula => celula.textContent.trim())
       const caixa = tr.querySelector('input.minuta-check')
-      return { numero: textos.find(texto => /\d{4}\s*NE\s*\d+/i.test(texto)) || '', cnpj: textos.find(texto => /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(texto)) || '', minuta: caixa ? caixa.value : '', tr, caixa }
+      const onde = textos.findIndex(texto => /\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(texto))
+      // Colunas do site: número, CNPJ do fornecedor, nome do fornecedor.
+      return { numero: textos.find(texto => /\d{4}\s*NE\s*\d+/i.test(texto)) || '', cnpj: textos[onde] || '', nome: onde < 0 ? '' : textos[onde + 1] || '', minuta: caixa ? caixa.value : '', tr, caixa }
     }).filter(linha => linha.caixa)
   }
   // F22: a extensão abre a janela do site (não grava), marca o empenho e destaca "Criar Contrato(s) do tipo Empenho";
@@ -205,15 +212,28 @@
     destacar(criarBotao)
     await regras.renovarPendente(navegador)
     logEmpenho('janela de minutas aberta, empenho marcado (minuta', minuta.minuta + '); botão "Criar"', criarBotao ? 'destacado' : 'não encontrado')
+    const { soDigitos } = globalThis.ExtensaoIFTO.ajudas
+    const outroCnpj = soDigitos(minuta.cnpj).slice(0, 8) !== cnpj.slice(0, 8)
+    if (outroCnpj) logEmpenho('a linha foi aceita pelo nome do fornecedor: CNPJ diferente do da nota')
     mostrar(
       criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
+      ...(outroCnpj ? [aviso(`O CNPJ da janela (${minuta.cnpj}) é diferente do CNPJ da nota (${cnpjFormatado}). Confira antes de criar.`)] : []),
       criar('p', { textContent: `O empenho ${empenho} está na janela "Minutas de Empenho Substitutivas de Contrato". Abri a janela e marquei o empenho.` }),
       aviso('Confira e clique em "Criar Contrato(s) do tipo Empenho" (botão destacado). Depois que o site criar o contrato, a extensão procura o empenho de novo.'),
       q.botoes([botaoDeNovo()])
     )
   }
+  async function irParaMinutas () {
+    mostrar(
+      criar('h2', { textContent: 'Abrindo Minutas de empenho…' }),
+      criar('p', { textContent: `O empenho ${empenho} não está na lista de contratos. A extensão vai procurá-lo nas minutas de empenho. Para parar, clique no × do quadro.` })
+    )
+    await esperar(1500)
+    if (!parado()) await abrirMinutas()
+  }
   async function abrirMinutas () {
-    await regras.renovarPendente(navegador, { semModal: true })
+    await regras.renovarPendente(navegador)
+    if (parado()) return
     logEmpenho('abrindo Minutas de empenho para', empenho)
     location.href = new URL('/empenho/minuta', location.origin).href
   }

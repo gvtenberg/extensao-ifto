@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.58.0: palavras principais de um nome de empresa (sem "LTDA", "ME"…).
+  { padrao: /'LTDA', 'ME', 'EPP'/, onde: ['comum/ajudas.js'], use: 'ajudas.palavrasDoNome ou PALAVRAS_FRACAS (comum/ajudas.js)' },
   // v0.58.0 (spec minutas-empenho-antes-de-trocar-ug): a troca de UG/UASG do Contratos.gov.br tem um lugar só.
   { padrao: /lerTokenMudarUg\(|enderecoTrocaUg\(/, onde: ['comum/trocar-uasg.js', 'sites/contratos/trocar-uasg-janela.js'], use: 'trocarUasgJanela (sites/contratos/trocar-uasg-janela.js)' },
   // v0.57.2 (etapa 8): número no fim do nome da árvore e "é Folha de Encaminhamento".

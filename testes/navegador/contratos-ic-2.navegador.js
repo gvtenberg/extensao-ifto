@@ -156,10 +156,19 @@ test('T415 – Empenho e empresa só em contrato de outra unidade: "Mostrar cont
     await servirContratos(r)
     // Cópia da lista com o contrato de Palmas com outro número: o 2026NE000103 da A A COSTA só existe em Colinas.
     r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_103).replace(/title="2026NE000103">\s*2026NE000103/, 'title="2026NE000999"> 2026NE000999'))
+    r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('')
     await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '09.664.031/0001-11', empenho: '2026NE103' })
     const pagina = await abrirContratos(r, LISTA)
+    // v0.58.0 (R2): nada da UG 158336 na lista nem na janela = as Minutas de empenho abrem sozinhas.
+    await pagina.waitForURL(/\/empenho\/minuta$/, { timeout: 30000 })
+    let m = await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'Empenho não encontrado', 120)
+    assert.equal(m && m.h2, 'Empenho não encontrado', comConsola(r, m))
+    // R2a: voltando, a lista mostra os botões e não abre as minutas outra vez.
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Voltar à lista de contratos')
+    await pagina.waitForURL(/\/gescon\/contrato$/)
     let q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.some(b => b.startsWith('Mostrar contratos de outras unidades')), 120)
     assert.ok(q && q.botoes.includes('Mostrar contratos de outras unidades (1)'), comConsola(r, q))
+    assert.equal((await lerLocal(r, 'icProcessoPendente') || {}).vindoDasMinutas, false, 'a lista não limpou o aviso de volta')
     assert.ok(!q.botoes.some(b => /COSTA/.test(b)), 'contrato de outra unidade virou botão antes do clique: ' + q.botoes.join(' | '))
     await clicarNoQuadro(pagina, 'lista-contratos', 'Mostrar contratos de outras unidades')
     q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Contratos de outras unidades')
@@ -174,7 +183,6 @@ test('T415 – Empenho e empresa só em contrato de outra unidade: "Mostrar cont
     const foi = pagina.waitForURL(/\/empenho\/minuta$/)
     await clicarNoQuadro(pagina, 'lista-contratos', 'Abrir Minutas de empenho')
     await foi
-    assert.equal((await lerLocal(r, 'icProcessoPendente') || {}).semModal, true, 'recado sem "semModal"')
   } finally { await r.fechar() }
 })
 
@@ -195,6 +203,8 @@ test('T574 – Lista de contratos sem a coluna da unidade: os contratos continua
     assert.ok(q.botoes.some(b => /^Empenho 2026NE000103 – A A COSTA/.test(b)), 'o contrato com unidade não lida sumiu: ' + q.botoes.join(' | '))
     assert.match(q.avisos.join(' '), /Não consegui ver a unidade de origem/, q.avisos.join(' | '))
     assert.ok(r.consola.some(l => /não apareceu: tentando mais uma vez/.test(l)), comConsola(r, 'linha da segunda tentativa'))
+    await pagina.waitForTimeout(2500)
+    assert.match(pagina.url(), /\/gescon\/contrato$/, 'com unidade não lida, as minutas não abrem sozinhas')
   } finally { await r.fechar() }
 })
 
@@ -212,5 +222,45 @@ test('T575 – Tela de cadastro do Instrumento de Cobrança aberta sem nota da e
     assert.match(linha, /Dados da nota guardados para este contrato: não/, linha)
     assert.match(linha, /abertura anotada pela extensão: nenhuma/, linha)
     assert.equal(await lerQuadro(pagina, 'preencher-ic'), null, 'abriu o quadro de preenchimento sem dados da nota')
+  } finally { await r.fechar() }
+})
+
+// ---------- v0.58.0 (spec minutas-empenho-antes-de-trocar-ug) ----------
+
+const LISTA_105 = PASTA + 'contratos-pesquisa-empenho.html' // janela de minutas com os empenhos 2026NE000053 e 632
+
+test('T661 – Empenho fora da lista e da janela: a extensão abre as Minutas de empenho sozinha; o × antes disso para tudo', { skip: faltam(LISTA_105) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos[LISTA] = LISTA_105
+    const pendente = { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE203' }
+    await guardarPendente(r, pendente)
+    let pagina = await abrirContratos(r, LISTA)
+    const q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Abrindo Minutas de empenho…', 150)
+    assert.equal(q && q.h2, 'Abrindo Minutas de empenho…', comConsola(r, q))
+    await clicarNoQuadro(pagina, 'lista-contratos', '×')
+    await pagina.waitForTimeout(2500)
+    assert.match(pagina.url(), /\/gescon\/contrato$/, 'o × não parou a abertura das minutas')
+    await guardarPendente(r, pendente)
+    pagina = await abrirContratos(r, LISTA)
+    await pagina.waitForURL(/\/empenho\/minuta$/, { timeout: 30000 })
+    assert.deepEqual(r.pedidosContratos.filter(p => p.metodo === 'POST'), [], 'a extensão gravou no site')
+  } finally { await r.fechar() }
+})
+
+test('T662 – Janela do site com o mesmo número e o mesmo nome, mas outro CNPJ: empenho marcado e aviso amarelo', { skip: faltam(LISTA_105) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos[LISTA] = LISTA_105
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE53', empresa: 'Inove Eventos e Treinamentos Ltda.' })
+    const pagina = await abrirContratos(r, LISTA)
+    const q = await esperarQuadro(pagina, 'lista-contratos', x => /Falta criar/.test(x.h2), 150)
+    assert.equal(q && q.h2, 'Falta criar o contrato do tipo Empenho', comConsola(r, q))
+    assert.match(q.avisos.join(' '), /O CNPJ da janela \(60\.310\.783\/0001-31\) é diferente do CNPJ da nota \(19\.444\.651\/0001-07\)\. Confira antes de criar\./, q.avisos.join(' | '))
+    assert.equal(await pagina.evaluate(() => document.querySelector('input.minuta-check[value="7179946"]').checked), true)
   } finally { await r.fechar() }
 })

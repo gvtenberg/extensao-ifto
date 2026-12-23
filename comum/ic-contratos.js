@@ -3,7 +3,7 @@
 // antes do cadastro. Só mudou de lugar. Também guarda as ajudas de texto e valor que as outras partes usam.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { semAcento, soDigitos, doisDigitos, semZeros, empenhoCurto: normalizarEmpenho, centavos } = ajudas
+  const { semAcento, soDigitos, doisDigitos, semZeros, empenhoCurto: normalizarEmpenho, centavos, palavrasDoNome } = ajudas
   const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
 
   // "PRESTAÇÃO DE SERVIÇOS" e "Prestação de serviços" são o mesmo tipo; aceita o começo ("Pequenos credores").
@@ -116,14 +116,15 @@
     }
     return grupos
   }
-  // Janela "Minutas de Empenho Substitutivas de Contrato" (linhas: { numero, cnpj, minuta }): a do empenho e do CNPJ.
+  // Janela "Minutas de Empenho Substitutivas de Contrato" (linhas: { numero, cnpj, nome, minuta }): a do empenho e da empresa.
   // v0.43.0 (usuário, 04/12/2026): a nota pode vir de outra filial da empresa (CNPJ com o mesmo começo de 8 dígitos);
-  // CNPJ igual vale primeiro, depois a mesma empresa.
-  function minutaNoModal (linhas, empenho, cnpj) {
+  // CNPJ igual vale primeiro, depois a mesma empresa. v0.58.0: CNPJ diferente, mas o mesmo nome, também vale (a janela avisa).
+  const mesmoNome = (a, b) => { const nome = palavrasDoNome(a).join(' '); return nome !== '' && nome === palavrasDoNome(b).join(' ') }
+  function minutaNoModal (linhas, empenho, cnpj, empresa = '') {
     const alvo = soDigitos(cnpj)
     if (alvo.length !== 14) return null
     const doEmpenho = (linhas || []).filter(linha => empenhoCombina(linha.numero, empenho))
-    return doEmpenho.find(linha => soDigitos(linha.cnpj) === alvo) || doEmpenho.find(linha => soDigitos(linha.cnpj).slice(0, 8) === alvo.slice(0, 8)) || null
+    return doEmpenho.find(linha => soDigitos(linha.cnpj) === alvo) || doEmpenho.find(linha => soDigitos(linha.cnpj).slice(0, 8) === alvo.slice(0, 8)) || doEmpenho.find(linha => mesmoNome(linha.nome, empresa)) || null
   }
   // Página "Minutas de empenho" (linhas: { emitente, empenho, id, acoes: [{ texto, ativo }] }): as do empenho
   // emitidas pela UG do campus ("158336 - IFTO/CAMPUS PALMAS"); outros campi têm o mesmo número.

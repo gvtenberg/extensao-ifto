@@ -25,7 +25,7 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('minutas de empenho') // v0.44.0 (spec mensagens-console)
 
   async function voltarALista (mudanca = {}) {
-    await regras.renovarPendente(navegador, { semModal: false, ...mudanca })
+    await regras.renovarPendente(navegador, { vindoDasMinutas: true, ...mudanca })
     location.href = new URL('/gescon/contrato', location.origin).href
   }
   const botaoVoltar = (principal = true) => q.botao('Voltar à lista de contratos', () => voltarALista(), principal)
@@ -70,7 +70,7 @@
   async function criarContrato (id, token, botao) {
     botao.disabled = true
     try {
-      await regras.renovarPendente(navegador, { semModal: false })
+      await regras.renovarPendente(navegador)
     } catch (erro) {
       botao.disabled = false
       console.warn('Extensão IFTO: contrato do tipo Empenho: não consegui renovar o recado antes de criar o contrato:', erro.message)

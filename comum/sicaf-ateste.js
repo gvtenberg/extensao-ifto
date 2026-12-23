@@ -86,10 +86,7 @@
   }
 
   // Nomes parecidos: palavras principais na mesma ordem, abreviações aceitas ("SERV." = "SERVIÇOS").
-  const PALAVRAS_FRACAS = new Set(['LTDA', 'ME', 'EPP', 'EIRELI', 'SA', 'S', 'A', 'DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'EM', 'MEI', 'CIA'])
-  function palavras (nome) {
-    return normalizar(nome).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(p => p && !PALAVRAS_FRACAS.has(p))
-  }
+  const { PALAVRAS_FRACAS, palavrasDoNome: palavras } = ajudas // v0.58.0: comum/ajudas.js
   function nomesParecidos (a, b) {
     return parecidosPalavraAPalavra(a, b) || comIniciais(a, b) || comIniciais(b, a)
   }

@@ -850,15 +850,15 @@ F: Abra as configurações da extensão, no cartão do Instrumento de Cobrança,
 E: O campo guarda só "158131, 158336" (sem repetir e sem o número de 5 dígitos). Apagando tudo, o campo fica vazio.
 
 ### T380 – Janela da lista de contratos se arrasta e "Procurar novamente" (v0.42.0)
-F: Na janela da extensão sobre a lista de contratos, arraste-a pelo topo (onde está "Extensão IFTO"). Depois, com um CNPJ sem contrato, confira os botões.
-E: A janela se move e os botões continuam clicáveis. Os botões se chamam "Trocar UASG" e "Procurar novamente" (nunca "Procurar de novo").
+F: (Mudou na v0.58.0.) Na janela da extensão sobre a lista de contratos, arraste-a pelo topo (onde está "Extensão IFTO"). Depois, com um CNPJ sem contrato, confira os botões.
+E: A janela se move e os botões continuam clicáveis. Os botões se chamam "Trocar UG/UASG" e "Procurar novamente" (nunca "Procurar de novo").
 
 ### T381 – Várias UASGs: lista dentro da janela e UASG acrescentada às configurações (v0.42.0)
-F: Com um usuário que tenha mais de duas UASGs no "Mudar UG/UASG" do site (ou, se só tiver duas, pule este teste), digite 158336 no campo das configurações, procure um CNPJ sem contrato e clique em "Trocar UASG". Escolha na lista uma UASG que não esteja no campo.
+F: (Mudou na v0.58.0.) Com um usuário que tenha mais de duas UASGs no "Mudar UG/UASG" do site (ou, se só tiver duas, pule este teste), digite 158336 no campo das configurações, procure um CNPJ sem contrato e clique em "Trocar UG/UASG". Escolha na lista uma UASG que não esteja no campo.
 E: A lista mostra primeiro as UASGs do campo e depois as outras do site (sem a que o site está usando). Ao escolher, a troca acontece e a UASG escolhida passa a aparecer no campo das configurações. Com o campo vazio, ele continua vazio.
 
 ### T382 – Troca pela página "Mudar UG" quando a troca em segundo plano falha (v0.42.0)
-F: Abra o Console (F12 › Rede). Faça uma troca pelo botão "Trocar UASG" (como no teste que já passou), deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UASG".
+F: (Mudou na v0.58.0.) Abra o Console (F12 › Rede). Faça uma troca pelo botão "Trocar UG/UASG" (como no teste que já passou), deixando "Manter registros" marcado. Clique com o botão direito no pedido "mudaug", escolha "Bloquear URL" e volte à UASG anterior pelo botão "Trocar UG/UASG".
 E: O site abre sozinho a página "Mudar UG/UASG", a extensão escolhe a UASG e clica em "Alterar", a lista de contratos volta e a janela diz "UASG trocada para …" e procura de novo. No Console, a linha "usando a página Mudar UG, porque…" explica o motivo.
 
 ### T383 – Fechar a janela do Instrumento de Cobrança para o fluxo (v0.42.1)
@@ -886,8 +886,8 @@ F: Repita o T387 com um empenho de material de Palmas que já é substitutivo de
 E: O quadro diz "Falta criar o contrato do tipo Empenho"; a janela "Minutas de Empenho Substitutivas de Contrato" do site abre com o empenho marcado e o botão "Criar Contrato(s) do tipo Empenho" destacado. A extensão não clica nele. Depois que você clicar e o site criar, a lista procura de novo e mostra o contrato (como no T387).
 
 ### T389 – Empenho que não está na janela: página Minutas de empenho (v0.45.0)
-F: Repita o T387 com um empenho de material de Palmas que ainda não foi definido como substitutivo. No quadro, clique em "Abrir Minutas de empenho"; siga o que o quadro pedir e volte à lista.
-E: A página "Minutas de empenho" pesquisa o empenho, fica só com a linha da Unidade Emitente "158336 - IFTO/CAMPUS PALMAS", abre o menu dele e destaca "Definir substitutivo de contrato" (a extensão não clica). Depois de você definir, o quadro diz "Substitutivo de contrato definido" e "Voltar à lista de contratos" leva à janela do T388. Com um número que não existe, o quadro diz "Empenho não encontrado".
+F: (Mudou na v0.58.0.) Repita o T387 com um empenho de material de Palmas que ainda não foi definido como substitutivo. Espere: a extensão abre sozinha a página "Minutas de empenho"; siga o que o quadro pedir e volte à lista.
+E: O quadro da lista diz "Abrindo Minutas de empenho…". A página "Minutas de empenho" pesquisa o empenho, fica só com a linha da Unidade Emitente "158336 - IFTO/CAMPUS PALMAS", abre o menu dele e destaca "Definir substitutivo de contrato" (a extensão não clica). Depois de você definir, o quadro mostra o botão "Criar contrato do tipo Empenho". Com um número que não existe, o quadro diz "Empenho não encontrado".
 
 ## Folha de Encaminhamento preenchida pela extensão
 
@@ -997,8 +997,8 @@ F: No SEI, numa nota de material ("Ateste Fatura Materiais"), clique em "Abrir C
 E: A lista do site passa a mostrar a coluna "Unidade Gestora Origem do Contrato" sozinha, sem o menu "Visibilidade da coluna" abrir na tela. A janela da extensão mostra como botão só o contrato do empenho e da empresa com "158336 - IFTO/CAMPUS PALMAS". O console mostra "Extensão IFTO: contrato do tipo Empenho: coluna Unidade Gestora Origem do Contrato pelo código do site: ligada" e quantos contratos são da UG 158336 e de outras unidades.
 
 ### T415 – Botão "Mostrar contratos de outras unidades" (v0.43.0)
-F: Repita o T414 com um empenho cujo número e empresa também existam em contrato de outra unidade do IFTO (raro; se não houver, marque como não testado).
-E: A janela mostra "Mostrar contratos de outras unidades (n)". Ao clicar, aparecem esses contratos, com "UG" e o código da unidade no botão, e um aviso vermelho para usar só se o empenho foi mesmo feito por outra unidade para o Campus Palmas.
+F: (Mudou na v0.58.0.) Repita o T414 com um empenho cujo número e empresa também existam em contrato de outra unidade do IFTO (raro; se não houver, marque como não testado). Se a extensão abrir as "Minutas de empenho", clique em "Voltar à lista de contratos".
+E: Na lista, a janela mostra "Mostrar contratos de outras unidades (n)". Ao clicar, aparecem esses contratos, com "UG" e o código da unidade no botão, e um aviso para usar só se o empenho foi mesmo feito por outra unidade para o Campus Palmas.
 
 ### T416 – Um só contrato do tipo Empenho da UG 158336 abre o cadastro do IC sozinho (v0.43.0)
 F: No SEI, numa nota de material ("Ateste Fatura Materiais") cujo empenho já é contrato do tipo Empenho, clique em "Abrir Contratos.gov.br". Abra o console (F12 > Console).
@@ -1585,8 +1585,8 @@ F: No Chrome (pasta de `npm run empacotar-chrome` carregada em chrome://extensio
 E: Como no T567 e no T568: a chave ou os dados vêm do OCR, com o aviso amarelo. O Chrome não mostra aviso novo de permissão.
 
 ### T574 – Lista de contratos sem unidade lida: sempre há um caminho (v0.54.6)
-F: Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
-E: Os contratos achados continuam como botões, com o aviso "Não consegui ver a unidade de origem…". A janela sempre tem "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente". Com um único contrato claramente da UG 158336, o cadastro abre sozinho, como antes.
+F: (Mudou na v0.58.0.) Na lista de contratos do Contratos.gov.br, procure um empenho cuja unidade de origem a extensão não consiga ler (a coluna "Unidade Gestora Origem do Contrato" não aparece) ou que só exista em outras unidades. Confira a janela da extensão.
+E: Com a unidade não lida, a extensão não abre as Minutas sozinha. Os contratos achados continuam como botões, com o aviso "Não consegui ver a unidade de origem…". A janela sempre tem "Abrir Minutas de empenho", "Trocar UG/UASG" e "Procurar novamente". Com um único contrato claramente da UG 158336, o cadastro abre sozinho, como antes.
 
 ### T575 – Cadastro do Instrumento de Cobrança aberto sem nota da extensão: o console diz por que não preencheu (v0.54.6)
 F: No Contratos.gov.br, abra à mão a tela "Adicionar instrumento de cobrança" de um contrato (sem clicar no botão da extensão no SEI). Abra o console (F12) e procure "Extensão IFTO".
@@ -1846,3 +1846,14 @@ E: Não aparece o aviso amarelo "saldo do empenho no sistema … menor que o val
 ### T660 – Um dia normal de trabalho com a extensão (v0.57.2)
 F: Use a extensão como sempre por um dia, no SEI e nos outros sites: editor, Sicaf, arrastar arquivos, Ordens Bancárias, Instrumento de Cobrança, lista e bloco de assinatura.
 E: Tudo funciona como na versão 0.57.1. Qualquer texto, botão ou janela diferente é uma falha: escreva no comentário onde foi.
+
+## Minutas de empenho antes de trocar a UG/UASG
+> Ligue a opção "debug" nas configurações e deixe o Console aberto (F12 > Console).
+
+### T661 – Empenho fora da lista e da janela: as Minutas de empenho abrem sozinhas (v0.58.0)
+F: Num processo de nota de material, peça o Instrumento de Cobrança de um empenho que não está na lista de contratos nem na janela "Minutas de Empenho Substitutivas de Contrato". Repita e clique no × enquanto o quadro diz "Abrindo Minutas de empenho…".
+E: A mesma aba vai sozinha para "Minutas de empenho" e procura o empenho. Voltando por "Voltar à lista de contratos", a lista mostra os botões e não abre as minutas outra vez. Com o ×, nada abre.
+
+### T662 – Janela do site com o mesmo nome e outro CNPJ (v0.58.0)
+F: Se houver um empenho na janela "Minutas de Empenho Substitutivas de Contrato" com o CNPJ diferente do da nota e o mesmo nome de empresa, peça o Instrumento de Cobrança dele. (Sem um caso real, marque como não testado.)
+E: O empenho vem marcado e o quadro mostra o aviso amarelo "O CNPJ da janela … é diferente do CNPJ da nota … Confira antes de criar."
