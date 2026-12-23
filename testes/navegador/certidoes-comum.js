@@ -11,11 +11,14 @@ const linhasDoSicaf = ({ cnpj = '11.222.333/0001-81', fgts = '14/12/2020' } = {}
   'Trabalhista   Validade:   13/03/2099', 'IV - Regularidade Fiscal Estadual/Distrital e Municipal',
   'Receita Estadual/Distrital   Validade:   06/01/2099', 'Receita Municipal   Validade:   23/01/2099', 'Emitido em: 22/12/2026 13:07'
 ]
-async function pdfDoSicaf (dados) {
+const pdfDoSicaf = dados => pdfDeLinhas(linhasDoSicaf(dados))
+// Nota de empenho inventada, desta empresa.
+const pdfDoEmpenho = () => pdfDeLinhas(['Nota de Empenho', '2026 NE 18', `11.222.333/0001-81 ${EMPRESA}`])
+async function pdfDeLinhas (linhas) {
   const documento = await PDFDocument.create()
   const fonte = await documento.embedFont(StandardFonts.Helvetica)
   const pagina = documento.addPage()
-  linhasDoSicaf(dados).forEach((linha, i) => pagina.drawText(linha, { x: 40, y: 780 - i * 18, size: 10, font: fonte }))
+  linhas.forEach((linha, i) => pagina.drawText(linha, { x: 40, y: 780 - i * 18, size: 10, font: fonte }))
   return Buffer.from(await documento.save()).toString('base64')
 }
 // O SICAF devolveu os PDFs: entrega à aba do SEI.
@@ -26,4 +29,4 @@ async function voltarDoSicaf (r, resultados) {
   }, resultados)
 }
 
-module.exports = { CNPJ, EMPRESA, pdfDoSicaf, voltarDoSicaf }
+module.exports = { CNPJ, EMPRESA, pdfDoSicaf, pdfDoEmpenho, voltarDoSicaf }

@@ -179,6 +179,9 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       return partes
     }
 
-    return { procurar, doNumeroSei, bloco }
+    // v0.60.0 (spec certidoes-sicaf): o PDF do empenho anexado a um e-mail (bytes); null = não é nota de empenho.
+    const lerDoArquivo = async bytes => notaEmpenho.lerNotaEmpenho((await globalThis.ExtensaoIFTO.pdfTexto.lerPdf(bytes)).texto)
+
+    return { procurar, doNumeroSei, bloco, lerDocumento, lerDoArquivo }
   }
 }

@@ -66,19 +66,81 @@
   const outroProcesso = lida => seiPedidos.arvoreAberta()?.idProcesso !== lida.idProcesso
   const avisoDeOutroProcesso = lida => `Abra novamente o processo ${lida.numero}.`
 
+  // As leituras (ateste, nota e empenho) são as guardadas por sicaf.js, uma vez por documento. null = não abriu.
+  const textoDoDocumento = async doc => doc.feitoNoSei ? ajudas.textoDoHtml((await seiPedidos.pedirAoSei(doc.link)).html, { linhas: true }) : ExtensaoIFTO.notasDoProcesso.textoDoDocumento(doc)
+
+  // CNPJ das notas fiscais e atestes do processo que citam o empenho.
+  async function cnpjsNasNotas (numero, documentos) {
+    const { sicaf, notasDoProcesso } = ExtensaoIFTO
+    const cnpjs = []
+    for (const doc of documentos) {
+      const tipo = sicaf.tipoNaArvore(doc.rotulo)
+      if (tipo === 'ateste' && doc.link) {
+        cnpjs.push(...(await notasDoProcesso.lerAteste(doc)).filter(item => item.empenhos.includes(numero)).map(item => item.cnpj))
+      } else if (tipo === 'nota' && (doc.link || doc.temArquivo)) {
+        const texto = await textoDoDocumento(doc).catch(erro => { log.erro('não consegui ler', doc.rotulo, '-', erro.message); return '' })
+        if (sicaf.empenhosDoTexto(texto).includes(numero)) cnpjs.push(sicaf.cnpjsDaNota(texto)[0])
+      }
+    }
+    return cnpjs
+  }
+
+  // De quem é cada empenho do e-mail: o PDF do empenho (anexo, depois árvore); sem ele, a nota ou o ateste.
+  async function empenhosDoEmail (email, anexos, empresa, documentos) {
+    const { sicaf, notaEmpenho, notasDoProcesso, ajudas: { semRepetir } } = ExtensaoIFTO
+    const numeros = regras.empenhosDoEmail(email)
+    const dosPdfs = [] // { numero, cnpj }
+    let abertos = 0
+    for (const anexo of anexos) {
+      const nome = anexo.nome
+      if (!/\.pdf$/i.test(nome) || /^ata[_ ]/i.test(nome) || regras.cnpjsDoAnexo(nome).length) continue
+      const doNome = sicaf.empenhosDoTexto(nome.replace(/[_-]/g, ' '))
+      const daArvore = regras.numerosSeiDoAnexo(nome).map(numero => documentos.find(doc => sicaf.numeroSei(doc.rotulo) === numero)).filter(Boolean)
+      numeros.push(...notaEmpenho.empenhosDaArvore(daArvore))
+      // Abre o PDF quando o nome não diz nada ou só traz o número do empenho (no máximo 3 por e-mail).
+      if (daArvore.length && !doNome.length) continue
+      if (abertos >= 3) continue
+      abertos++
+      let nota = null
+      try {
+        nota = await notasDoProcesso.lerEmpenhoDoArquivo(await seiPedidos.baixarPdf(new URL(anexo.link, location.href).href))
+      } catch (erro) { log.erro('não consegui ler o anexo', nome, '-', erro.message) }
+      if (nota) { dosPdfs.push(nota); numeros.push(nota.numero) }
+    }
+    const lista = []
+    for (const numero of semRepetir(numeros)) {
+      let cnpjs = dosPdfs.filter(nota => nota.numero === numero).map(nota => nota.cnpj)
+      for (const doc of notaEmpenho.documentosDoEmpenho(documentos, numero)) {
+        const nota = await notasDoProcesso.lerEmpenho(doc)
+        if (nota) cnpjs.push(nota.cnpj)
+      }
+      if (!cnpjs.length) cnpjs = await cnpjsNasNotas(numero, documentos)
+      lista.push({ numero, deQuem: regras.donoDoEmpenho(cnpjs, empresa) })
+    }
+    log('empenhos do e-mail:', lista.map(item => `${item.numero} (${item.deQuem || 'não sei de quem'})`).join(', ') || 'nenhum')
+    return lista
+  }
+
   // Lê um documento e devolve a origem { origem, enderecos }.
-  async function enderecosDe (doc, empresa) {
-    let texto
+  async function enderecosDe (doc, empresa, documentos) {
+    let origem = doc.rotulo
+    let enderecos
     if (doc.feitoNoSei || doc.email) {
       const { html } = await seiPedidos.pedirAoSei(doc.link)
       if (/pwdSenha|login\.php/i.test(html)) throw new Error('a sessão do SEI terminou')
-      texto = ajudas.textoDoHtml(html, { linhas: true })
+      const texto = ajudas.textoDoHtml(html, { linhas: true })
+      if (doc.email) {
+        const email = regras.lerEmailEnviado(texto)
+        const empenhos = regras.cnpjsDoEmail(email).length ? [] : await empenhosDoEmail(email, regras.anexosDoHtml(html), empresa, documentos)
+        const achado = regras.enderecosDoEmail(email, empresa, empenhos)
+        enderecos = achado.enderecos
+        if (achado.empenho) origem += ` (empenho ${achado.empenho})`
+      } else enderecos = regras.enderecosDoDocumento(texto, empresa)
     } else {
-      texto = (await seiPedidos.leituraDoDocumento(doc)).texto
+      enderecos = regras.enderecosDoDocumento(await textoDoDocumento(doc), empresa)
     }
-    const enderecos = doc.email ? regras.enderecosDoEmail(regras.lerEmailEnviado(texto), empresa) : regras.enderecosDoDocumento(texto, empresa)
     log(doc.rotulo, '·', enderecos.length, 'endereço(s),', enderecos.filter(item => item.marcado).length, 'desta empresa')
-    return { origem: doc.rotulo, enderecos }
+    return { origem, enderecos }
   }
 
   // Procura nos documentos do processo escolhidos nas configurações; devolve { origens, falhas }.
@@ -91,7 +153,7 @@
     for (const doc of escolhidos) {
       if (!continua()) break
       try {
-        origens.push(await enderecosDe(doc, empresa))
+        origens.push(await enderecosDe(doc, empresa, completa.documentos))
       } catch (erro) {
         log.erro('não consegui ler', doc.rotulo, '-', erro.message)
         falhas.push(`Não consegui ler ${doc.rotulo}: ${erro.message}.`)

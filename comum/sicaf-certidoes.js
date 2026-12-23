@@ -103,16 +103,38 @@
     const anexos = lista.split('\n').map(linha => linha.trim()).filter(linha => /\.\w{2,5}$/.test(linha))
     return { para, anexos, texto: tudo }
   }
-  // E-mail enviado: a primeira resposta vale: CNPJ no texto ou no nome do anexo; nome inteiro da empresa.
-  function enderecosDoEmail (email, empresa) {
+  // Os anexos com o endereço para baixar: [{ nome, link }].
+  function anexosDoHtml (html) {
+    return [...String(html || '').matchAll(/<a\b[^>]*\bhref="([^"]*acao=documento_download_anexo[^"]*)"[^>]*>([^<]*)<\/a>/gi)]
+      .map(achado => ({ link: achado[1].replace(/&amp;/g, '&'), nome: ajudas.textoDoHtml(achado[2]).trim() }))
+  }
+  // CNPJs que o e-mail traz (texto e nomes dos anexos); sem nenhum, o empenho decide.
+  const cnpjsDoEmail = email => semRepetir([...sicaf.cnpjsDaNota(email.texto), ...email.anexos.flatMap(cnpjsDoAnexo)])
+  // Empenhos do texto e dos nomes dos anexos ("_" e "-" viram espaço).
+  const empenhosDoEmail = email => semRepetir(sicaf.empenhosDoTexto([email.texto, ...email.anexos.map(nome => nome.replace(/[_-]/g, ' '))].join('\n')))
+  // Números do nome de um anexo que podem ser o número SEI de um documento da árvore.
+  const numerosSeiDoAnexo = nome => String(nome || '').split(/[_\s.-]+/).filter(parte => /^\d{6,8}$/.test(parte))
+  // De quem é um empenho pelos CNPJs que o citam: 'desta', 'outra' ou '' (não deu para saber).
+  function donoDoEmpenho (cnpjs, empresa) {
+    const raizes = semRepetir((cnpjs || []).filter(Boolean).map(sicaf.raizDoCnpj))
+    if (raizes.length !== 1) return ''
+    return raizes[0] === sicaf.raizDoCnpj(empresa.cnpj) ? 'desta' : 'outra'
+  }
+  // E-mail enviado, a primeira resposta vale: CNPJ no texto ou no anexo; o empenho (empenhos: [{ numero, deQuem }]);
+  // o nome inteiro da empresa. Devolve { enderecos, empenho } (empenho: o número que decidiu, ou '').
+  function enderecosDoEmail (email, empresa, empenhos = []) {
     const enderecos = enderecosDoTexto(email.para)
-    const cnpjs = [...sicaf.cnpjsDaNota(email.texto), ...email.anexos.flatMap(cnpjsDoAnexo)]
+    const resposta = (lista, empenho = '') => ({ enderecos: lista, empenho })
+    const cnpjs = cnpjsDoEmail(email)
     if (cnpjs.length) {
-      if (cnpjs.some(cnpj => daEmpresa(cnpj, empresa))) return enderecos.map(certo)
-      return enderecos.map(endereco => incerto(endereco, 'e-mail de outra empresa'))
+      if (cnpjs.some(cnpj => daEmpresa(cnpj, empresa))) return resposta(enderecos.map(certo))
+      return resposta(enderecos.map(endereco => incerto(endereco, 'e-mail de outra empresa')))
     }
-    if (nomeCitado(empresa.nome, email.texto)) return enderecos.map(certo)
-    return enderecos.map(endereco => incerto(endereco, 'o e-mail não cita esta empresa'))
+    const meu = empenhos.find(empenho => empenho.deQuem === 'desta')
+    if (meu) return resposta(enderecos.map(certo), meu.numero)
+    if (empenhos.some(empenho => empenho.deQuem === 'outra')) return resposta(enderecos.map(endereco => incerto(endereco, 'empenho de outra empresa')))
+    if (nomeCitado(empresa.nome, email.texto)) return resposta(enderecos.map(certo))
+    return resposta(enderecos.map(endereco => incerto(endereco, 'o e-mail não cita esta empresa')))
   }
 
   // origens: [{ origem, enderecos }]. Cada endereço aparece uma vez, marcado se algum lugar disser que é desta empresa.
@@ -193,7 +215,7 @@ Atenciosamente,
     return { assunto: assunto.trim().slice(0, LIMITE_DO_ASSUNTO), texto: resto.join('\n').trim() }
   }
 
-  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, enderecosDoEmail, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
+  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, anexosDoHtml, cnpjsDoEmail, empenhosDoEmail, numerosSeiDoAnexo, donoDoEmpenho, enderecosDoEmail, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
   if (nodejs) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sicafCertidoes: api })
 })(globalThis)

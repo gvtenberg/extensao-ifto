@@ -1,7 +1,10 @@
 // v0.60.0 (spec certidoes-sicaf): leitura das certidões do PDF do SICAF (texto como o pdf.js entrega; dados inventados).
 const test = require('node:test')
 const assert = require('node:assert')
+const fs = require('node:fs')
+const path = require('node:path')
 const regras = require('../comum/sicaf-certidoes.js')
+const ajudas = require('../comum/ajudas.js')
 
 const texto = ({ federal = '17/04/2027', fgts = '14/12/2026', estadual = '06/01/2027', municipal = '23/01/2027', qualificacao = '30/06/2027', nivel4 = true, nivel6 = true } = {}) => [
   'Dados do Fornecedor ', 'CNPJ:   11.222.333/0001-81 ', 'Razão Social:   EMPRESA EXEMPLO LTDA ',
@@ -62,7 +65,7 @@ const EMAIL = ({ cnpj = '', anexo = '', corpo = '' }) => [
   'Nota de Empenho ' + corpo, 'CNPJ: 10.742.006/0003-50' + cnpj, 'Anexos :', anexo
 ].join('\n')
 test('e-mail enviado: CNPJ no anexo ou no texto, depois o nome; só o "Para", sem o IFTO', () => {
-  const de = texto => regras.enderecosDoEmail(regras.lerEmailEnviado(texto), EMPRESA)
+  const de = texto => regras.enderecosDoEmail(regras.lerEmailEnviado(texto), EMPRESA).enderecos
   assert.deepEqual(marcados(de(EMAIL({ anexo: 'Empenho_1_NE_158336_2026NE000171_v002_11222333000181_20260928105828.pdf' }))), ['vendas@exemplo.com.br'])
   assert.equal(de(EMAIL({ cnpj: ' 45.723.174/0001-10' }))[0].motivo, 'e-mail de outra empresa')
   assert.deepEqual(marcados(de(EMAIL({ corpo: 'para a EMPRESA EXEMPLO COMERCIO LTDA' }))), ['vendas@exemplo.com.br'])
@@ -105,3 +108,40 @@ test('e-mail pronto: assunto, saudação pela hora, certidões, resposta e assin
   assert.equal(outro.texto, 'boa noite x@y.com Fulano {nada}')
   assert.deepEqual(regras.camposDesconhecidos('{empresa} {nada} {nada}'), ['nada'])
 })
+
+test('empenho decide quando o e-mail não traz CNPJ: desta empresa, de outra ou de ninguém', () => {
+  const email = regras.lerEmailEnviado(EMAIL({ anexo: 'Empenho_3339676_NE_158336_2026NE000171_v002.pdf' }))
+  assert.deepEqual(regras.empenhosDoEmail(email), ['2026NE171'])
+  const com = deQuem => regras.enderecosDoEmail(email, EMPRESA, [{ numero: '2026NE171', deQuem }])
+  assert.deepEqual([marcados(com('desta').enderecos), com('desta').empenho], [['vendas@exemplo.com.br'], '2026NE171'])
+  assert.equal(com('outra').enderecos[0].motivo, 'empenho de outra empresa')
+  assert.equal(com('').enderecos[0].motivo, 'o e-mail não cita esta empresa')
+})
+test('dono do empenho: um CNPJ só decide; o mesmo número em duas empresas não diz nada', () => {
+  assert.equal(regras.donoDoEmpenho(['11222333000262', ''], EMPRESA), 'desta')
+  assert.equal(regras.donoDoEmpenho(['45723174000110'], EMPRESA), 'outra')
+  assert.equal(regras.donoDoEmpenho(['11222333000181', '45723174000110'], EMPRESA), '')
+  assert.equal(regras.donoDoEmpenho([], EMPRESA), '')
+})
+test('anexos do e-mail: endereço de cada um e o número SEI no nome', () => {
+  const html = '<b>Anexos</b>:<br><a href="controlador.php?acao=documento_download_anexo&amp;id_anexo=1" target="_blank">Ata_externa_2984837_SEI_IFTO.pdf</a>'
+  assert.deepEqual(regras.anexosDoHtml(html), [{ link: 'controlador.php?acao=documento_download_anexo&id_anexo=1', nome: 'Ata_externa_2984837_SEI_IFTO.pdf' }])
+  assert.deepEqual(regras.numerosSeiDoAnexo('Ata_externa_2984837_SEI_IFTO.pdf'), ['2984837'])
+})
+
+const SALVOS = path.join(__dirname, '../ferramentas-de-teste/paginas-sei')
+for (const nome of ['email-enviado-com-empenho.html', 'email-enviado-com-empenho2.html']) {
+  const arquivo = path.join(SALVOS, nome)
+  test(`e-mail salvo ${nome}: o CNPJ do anexo do empenho marca os destinatários de fora do IFTO`, { skip: !fs.existsSync(arquivo) && 'sem ferramentas-de-teste/' }, () => {
+    const html = fs.readFileSync(arquivo, 'latin1')
+    const email = regras.lerEmailEnviado(ajudas.textoDoHtml(html, { linhas: true }))
+    const anexo = email.anexos.find(item => /^Empenho_/.test(item))
+    assert.ok(anexo, JSON.stringify(email.anexos))
+    const [cnpj] = regras.cnpjsDoAnexo(anexo)
+    const { enderecos } = regras.enderecosDoEmail(email, { cnpj, nome: 'Empresa Qualquer' })
+    assert.equal(enderecos.length, 1)
+    assert.ok(enderecos[0].marcado)
+    assert.equal(regras.anexosDoHtml(html).length, email.anexos.length)
+    assert.equal(regras.empenhosDoEmail(email).length, 1)
+  })
+}
