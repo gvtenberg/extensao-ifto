@@ -12,6 +12,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
+- **Minutas de empenho before switching the UG (`specs/minutas-empenho-antes-de-trocar-ug.md`, 22/12/2026):** 4 stages, ready to code (planned v0.58.0); no open decisions.
 - **Cleanup of repeated code (`specs/limpeza-codigo-repetido.md`, 21/12/2026):** 9 stages, round v0.57.2 (branch started from `rodada/v0.57.1`, not yet merged); stages 1 to 7 done; pending: the full review of the round (`/code-review` and `/security-review`, from `origin/master` before the merge) and stage 9 (rules against new repeats).
 
 - **Direct query of the empenho balance (`specs/consulta-direta-saldo-empenho.md`, 21/12/2026):** 4 stages; 1 to 3 coded in v0.57.0 (tests T628 to T631 to be answered), 4 (menu) waits for how to get the id from the number.
