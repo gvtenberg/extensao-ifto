@@ -12,7 +12,7 @@ Read the current balance of an empenho straight from Contratos.gov.br, without c
 
 ## 2. Out of scope
 
-- **Always using the oldest empenho with balance** in continuing contracts: pending and urgent (turn of the year), planned in its own spec. See "Status" in `docs/melhorias-futuras.md`.
+- **Always using the oldest empenho with balance** in continuing contracts: own spec, `empenho-mais-antigo-com-saldo.md`.
 - Empenhos of units other than UG 158336.
 - Splitting an invoice between two empenhos (D19 of the IC spec, still postponed).
 - Saving balances: every reading is made at the moment, nothing is stored.
