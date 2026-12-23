@@ -80,7 +80,6 @@ Pages, files, helpers to reuse and how the site answers: `consulta-direta-saldo-
   - Browser tests: the click changes the field and sends no save request; second click ignored during a change; several subelementos; typed value kept; two rows = no change (D8).
 - [ ] **Stage 4 - Menu "Consultar Saldo Empenho" (last tests pending).** Rules, reuse and tests: `consulta-direta-saldo-empenho-menu.md`.
 - [ ] **Stage 5 - Stop using `/0` in the IC (proposed 23/12/2026, waits for the user's yes).** The window list (stage 2) shows `/0`, which can be old, and the double check compares it with the sum: after one reading of an empenho with several subelementos the two differ, and the balance is treated as not read. Use the sum of the subelementos in both. First a test that reproduces it.
-  - Browser tests: short and long number, 158336 first, one result, not found, balance and subelementos not read, two UGs with the same number.
 
 ## 7. Manual tests
 

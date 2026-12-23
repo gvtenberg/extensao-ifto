@@ -18,3 +18,4 @@ Decisions D10 to D12: `consulta-direta-saldo-empenho.md`. Routes and what was ch
 
 - Reuse: `empenhoLongo`, `lerSaldo`, `enderecoDoSaldo`, `quadroContratos`, `trocarUasgJanela`.
 - Checked on the site (23/12/2026): balance and subelemento list outside the IC page. Still to test: the subelementos equal to the SIAFI (T637); the first subelemento read last; login only on `comprasnet`.
+- Browser tests: short and long number, 158336 first, one result, not found, balance and subelementos not read, two UGs with the same number.
