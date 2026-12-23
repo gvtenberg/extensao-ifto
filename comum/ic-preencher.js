@@ -4,7 +4,7 @@
   const { formatarProcesso } = typeof module !== 'undefined' && module.exports ? require('./conferir-documento.js') : raiz.ExtensaoIFTO.conferirDocumento
   const icContratos = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
   const icNota = typeof module !== 'undefined' && module.exports ? require('./ic-nota.js') : raiz.ExtensaoIFTO.icNota
-  const { UG_CAMPUS, VALIDADE_PENDENTE_MS, normalizarEmpenho, processoValido, tipoListaConhecido, simples, centavos } = icContratos
+  const { UG_CAMPUS, VALIDADE_PENDENTE_MS, normalizarEmpenho, processoValido, tipoListaConhecido, simples, centavos, TIPO_LISTA_MATERIAL } = icContratos
   const { MESES, valorNoSite, valorDeCentavos } = icNota
 
   // ---------- Etapas 4b e 4c (v0.41.0): preencher o cadastro (nunca salva) ----------
@@ -100,7 +100,8 @@
     return {
       unidade: UG_CAMPUS,
       processo: pacote.processo,
-      tipoLista: pacote.tipoLista || (contrato.tipoLista || ''),
+      // v0.58.0: o contrato do tipo Empenho não é salvo no processo: sem Tipo Lista guardado, a nota de material usa o dela.
+      tipoLista: pacote.tipoLista || contrato.tipoLista || (pacote.material ? TIPO_LISTA_MATERIAL : ''),
       tipoInstrumento: nota.tipoInstrumento,
       emissao: nota.emissao,
       numero: nota.numero,

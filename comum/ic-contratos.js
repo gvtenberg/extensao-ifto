@@ -14,6 +14,7 @@
   const SITE = 'https://contratos.sistema.gov.br/'
   // Textos do campo "Tipo Lista" do site (D35), na ordem do site.
   const TIPOS_LISTA = Object.freeze(['FORNECIMENTO DE BENS', 'LOCAÇÕES', 'PEQUENOS CREDORES', 'PRESTAÇÃO DE SERVIÇOS', 'REALIZAÇÃO DE OBRAS', 'VINCULAÇÕES ESPECÍFICAS'])
+  const TIPO_LISTA_MATERIAL = TIPOS_LISTA[0] // D36: nota de material
   // Número do processo do SEI vindo do clique vale por 2 horas (depois, a pessoa digita no quadro).
   const VALIDADE_PENDENTE_MS = 2 * 60 * 60 * 1000
   // v0.41.2 (usuário, 03/12/2026): a procura do CNPJ na lista de contratos só vale por 10 minutos depois do clique no
@@ -85,7 +86,7 @@
     if (empenhoPendente(pendente, agora)) return null
     const doId = (lista || []).filter(item => String(item.id) === String(id))
     // v0.49.0 (D36): nota de material sugere o Tipo Lista "Fornecimento de bens" (a pessoa pode trocar).
-    const sugestao = pendente && pendente.material ? { tipoLista: TIPOS_LISTA[0] } : {}
+    const sugestao = pendente && pendente.material ? { tipoLista: TIPO_LISTA_MATERIAL } : {}
     if (processoDoSei) return doId.some(item => mesmoProcesso(item.processo, processoDoSei)) ? null : { processo: processoDoSei, ...sugestao }
     return doId.length ? null : { processo: '', ...sugestao }
   }
@@ -337,7 +338,7 @@
 
   // v0.57.2: o Instrumento de Cobrança vindo do fundo (arquivo em texto) como o resto do código usa (bytes). Antes, escrito em instrumento-cobranca.js e sicaf-ic.js.
   const icComBytes = ic => ({ bytes: ajudas.deBase64(ic.arquivo), nomeDoArquivo: ic.nomeDoArquivo, numero: ic.numero, situacao: ic.situacao, valor: ic.valor })
-  const api = { icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
+  const api = { icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, TIPO_LISTA_MATERIAL, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icContratos: api })
 })(globalThis)

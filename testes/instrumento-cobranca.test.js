@@ -1011,3 +1011,10 @@ test('instrumento de cobrança (R6): duas notas do mesmo contrato não ficam gua
   const outro = ic.montarPacote({ processo: '23236.010366/2024-12', contratoId: '88', nota: nota('1', '1,00'), agora })
   assert.equal(ic.juntarPacote([outro], n798, agora).length, 2)
 })
+
+test('nota de material sem contrato salvo (tipo Empenho): Tipo Lista "Fornecimento de bens"; o salvo vale mais; serviço fica para escolher', () => {
+  const base = { processo: '23236.010039/2022-91', contratoId: '1109322', nota: { modelo: 'NF-e', valor: '6.146,00' } }
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true, tipoEmpenho: true })).tipoLista, 'FORNECIMENTO DE BENS')
+  assert.equal(ic.planoDoCadastro(ic.montarPacote({ ...base, material: true }), { tipoLista: 'PEQUENOS CREDORES' }).tipoLista, 'PEQUENOS CREDORES')
+  assert.equal(ic.planoDoCadastro(ic.montarPacote(base)).tipoLista, '')
+})

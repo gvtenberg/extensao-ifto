@@ -1871,3 +1871,7 @@ E: Se o site criar, o contrato aparece na lista e o cadastro segue. Se não cria
 ### T665 – Clicar em outra lista durante o preenchimento: o empenho é escolhido mesmo assim (v0.58.0)
 F: Abra o cadastro de um Instrumento de Cobrança pelo SEI e, enquanto a extensão preenche, clique na lista "País de fabricação" (ou em outra lista da tela).
 E: A extensão escolhe o empenho normalmente, sem o aviso "não está na lista do site".
+
+### T666 – Nota de material em contrato do tipo Empenho: o Tipo Lista vem preenchido (v0.58.0)
+F: Pelo SEI, abra o cadastro do Instrumento de Cobrança de uma nota de material cujo contrato é do tipo Empenho.
+E: O campo "Tipo Lista" vem com "Fornecimento de bens" e não aparece "Tipo Lista: escolha na tela".
