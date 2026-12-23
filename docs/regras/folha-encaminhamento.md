@@ -14,9 +14,10 @@ Spec: `specs/feitas/folha-encaminhamento.md` (decisions D1 to D10).
 ## Data and rules
 
 - Nota number (D3): 13 digits "year + zeros + number" (`2026000001800`) or "2026-1800"/"2026 1800" in the tree name become `2026-1800` in the Folha (the IC keeps `1800`); any other form stays as it is.
-- Competência (D4): same company as the last Folha → month after the one written; otherwise month before the nota's emission. "Mês/aaaa".
+- Last Folha with several invoices (v0.58.1): a merged cell counts for every row it covers; only the signature row goes to the new Folha, and the new rows have no merged cells.
+- Competência (D4): same company as the last Folha → month after the one written in its last row of that company; otherwise month before the nota's emission. "Mês/aaaa".
 - One row per nota (D5). Header "SIMPLES NACIONAL" or "CONSULTA TCU" follows the Consulta found (D7). Date line = today; Assunto kept (D8).
-- Empenho (D9): same as the last Folha's → keeps its link; otherwise the tree document whose name has the number (or, for "Empenho" documents made in the SEI, whose text has it); none → number without link + notice. Different empenho → notice about the Assunto.
+- Empenho (D9): same as in any row of the last Folha → keeps its link; otherwise the tree document whose name has the number (or, for "Empenho" documents made in the SEI, whose text has it); none → number without link + notice. Different empenho → notice about the Assunto.
 - Company name written in capitals (as in the sample). "Comprovante SUAP" column (materials): left empty with a notice (not done yet).
 - SEI links: `<a class="ancora_sei" id="lnkSei<id>">number</a>`; the text `#{id|number}#` only works when pasted.
 
