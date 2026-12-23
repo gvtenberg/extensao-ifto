@@ -58,10 +58,11 @@ Read on 23/12/2026: IN 3 and IN 77 on gov.br/compras, Lei 14.133 on planalto.gov
 - Made in the SEI: `seiPedidos.pedirAoSei(doc.link)` and `ajudas.textoDoHtml(html, { linhas: true })`, as in `lerAtesteDoSei`. External PDF: `seiPedidos.leituraDoDocumento`.
 - Company named = CNPJ with the same root, or `nomeNoTexto`. Ignore the CNPJs of `sicaf.ehDoIfto`.
 - Sent e-mail that does not name it (D13), in this order, stopping at the first answer:
-  1. Empenho numbers in the text and in the names of the attachments: `empenhosDoTexto`, with "_" and "-" turned into spaces first ("Empenho_2026NE18.pdf" is not found otherwise).
-  2. SEI number at the end of the attachment name ("Portaria_de_Pessoal_3084684.html"): the document with that number in the tree, and the empenho in its name.
-  3. PDF attachment whose name says nothing: open it (link `documento_download_anexo` in the block "Anexos" of the e-mail page, `seiPedidos.baixarPdf`) and read it with `notaEmpenho.lerNotaEmpenho`, which gives number and CNPJ. At most 3 per e-mail.
-- Whose empenho is it: the CNPJ of the empenho PDF, from the attachment or from the tree (`notaEmpenho.documentosDoEmpenho`). A number found only in the invoice or ateste of this company also counts. Not found out: it does not count, the address stays unchecked. Each empenho PDF is read once per window.
+  1. CNPJ in the attachment name, with "_" and "-" turned into spaces first: the 14 digits that pass `cnpjValido` and are not `ehDoIfto` (the date and time at the end also have 14 digits). In both saved e-mails the name is "Empenho_<SEI number>_NE_<UG>_<empenho>_v002_<CNPJ>_<date and time>.pdf": it gives empenho and company without opening anything. `acharCnpjs` does not find a CNPJ without punctuation.
+  2. Empenho numbers in the text and in the attachment names, same spaces: `empenhosDoTexto` ("2026NE000171" gives "2026NE171"; with "_" it finds nothing).
+  3. SEI number in the attachment name (after the type in "Empenho_3339676_NE…" and "Ata_externa_2984837_SEI…", at the end in "Portaria_de_Pessoal_3084684.html"): any number of the name that is a document of the tree, and the empenho in its name.
+  4. PDF attachment whose name says nothing: open it (link `documento_download_anexo` in the block "Anexos" of the e-mail page, `seiPedidos.baixarPdf`) and read it with `notaEmpenho.lerNotaEmpenho`, which gives number and CNPJ. At most 3 per e-mail.
+- Whose empenho is it: the CNPJ in the attachment name, or the one of the empenho PDF, from the attachment or from the tree (`notaEmpenho.documentosDoEmpenho`). A number found only in the invoice or ateste of this company also counts. Not found out: it does not count, the address stays unchecked. Each empenho PDF is read once per window.
 
 ## SEI e-mail window
 
@@ -81,6 +82,5 @@ Read on 23/12/2026: IN 3 and IN 77 on gov.br/compras, Lei 14.133 on planalto.gov
 ## Not checked
 
 - If the live SEI accepts recipients and attachment filled by script (critical manual test of stage 4).
-- The name and link of an empenho attached to a sent e-mail (no saved example; the only saved sent e-mail has one HTML attachment).
 - If a long list of recipients is cut in the tooltip of the tree.
 - How the SICAF prints an expired certificate (no saved PDF has one on its date of issue).

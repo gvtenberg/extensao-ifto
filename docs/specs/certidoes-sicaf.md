@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (stages 2 and 4 need the saved pages of section 7); technical part reviewed against the code on 23/12/2026
+- **Status:** ready to code (stage 4 needs the saved page of section 7); technical part reviewed against the code on 23/12/2026
 - **Requested on:** 15/12/2026 · **Priority:** somewhat urgent since 22/12/2026
 - **Planned version:** the next free middle number (new feature; check master before the first commit)
 
@@ -112,7 +112,7 @@ Stage 1 is useful by itself and may be published before the others.
 
 Go to `TESTES-PENDENTES.md` (in Portuguese), with the next free numbers.
 
-- **Page to save before stage 2:** a sent SEI e-mail with an empenho attached: click it in the tree, right-click the text, "Este frame" > "Salvar frame como", in `ferramentas-de-teste/paginas-sei/`, name `email-enviado-com-empenho.html`.
+- **Pages for stage 2 (saved 23/12/2026):** `email-enviado-com-empenho.html` and `email-enviado-com-empenho2.html`, in `ferramentas-de-teste/paginas-sei/`. Neither text names the company; the CNPJ is only in the name of the attachment.
 - **Page to save before stage 4:** in a process with a Sicaf, open the process e-mail window, choose the Sicaf by the magnifier under "Documentos do processo" and save as "Web Page, complete" in `ferramentas-de-teste/paginas-sei/`, name `email-processo-com-sicaf-anexado.html`. Do not send.
 - Company with an expired certificate: the warning shows the right name and date.
 - Company with everything valid: no warning.
