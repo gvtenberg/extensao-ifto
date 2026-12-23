@@ -81,3 +81,4 @@ Top rule in `AGENTS.md` (05/12/2026): before writing a step, find it here and us
 | Invoice check pages (Portal da NF-e, NFS-e, meudanfe): read result or failure, write the key, notice | `portalNfePagina.rodarNaPagina({...})` | `sites/portal-nfe/pagina.js` |
 | Notice of a site page (position and `aoParar` options) | `avisoDoSite.criarAviso({ nome, tipoParar, estilo, aoParar })` | `comum/aviso-do-site.js` |
 | SEI tree: open the closed folders when the open one has no Folha de Encaminhamento; Sicaf "Automática" in the CGOC | `menuDocumento.arvoreComFolha(lida, ehFolha, abrir)`; `sicaf.sicafAutomatico(opcoes, unidade)` | `sites/sei/menu-documento.js`, `comum/sicaf-cnpj.js` |
+| Contratos.gov.br: button "Trocar UG/UASG" and the switch (window of the list or of "Minutas de empenho") | `trocarUasgJanela({ q, botaoDeNovo, uasgAtual, depoisDaTroca })` → `{ botaoTrocar, trocarPelaPagina }` | `sites/contratos/trocar-uasg-janela.js` |

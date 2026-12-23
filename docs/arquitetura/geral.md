@@ -51,7 +51,8 @@ Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `n
 | `fundo/folha.js` | (v0.43.0, spec `folha-encaminhamento`, stage 3) Writes the new Folha de Encaminhamento in the editor copy that the SEI opened; checks before and after; never saves or signs |
 | `sites/contratos/lista-contratos.js` | (v0.40.0, D45) Contratos.gov.br contract list opened from the SEI notice: clears the filters, searches the company CNPJ, shows the contracts found; the person chooses |
 | `sites/contratos/quadro-contratos.js` | (v0.45.0) Movable window of the contract-list pages (× stops the flow, Esc too, since v0.43.0): `abrirQuadro` |
-| `sites/contratos/mudar-ug.js` | (v0.42.0, spec `trocar-uasg-contratos`) Fallback of "Trocar UASG": opens the site's "Mudar UG" page, picks the UASG, clicks "Alterar" and goes back to the list |
+| `sites/contratos/trocar-uasg-janela.js` | (v0.58.0) "Trocar UG/UASG" button, list of UASGs and switch, used by the contracts list and by "Minutas de empenho" |
+| `sites/contratos/mudar-ug.js` | (v0.42.0, spec `trocar-uasg-contratos`) Fallback of "Trocar UG/UASG": opens the site's "Mudar UG" page, picks the UASG, clicks "Alterar" and goes back to the list |
 | `sites/contratos/minutas-empenho.js` | (v0.45.0) "Minutas de empenho" page: finds the empenho of the material invoice and, when the contract of type Empenho does not exist, offers the button that creates it (the site's own form; only on click) |
 | `sites/contratos/unidade-descentralizada.js` | (v0.43.0, spec `unidade-descentralizada-ic`) Checks that UASG 158336 is in the "Unidade" list of the IC form; after the person's click, adds it as decentralized unit of the contract |
 | `scripts/conferir-md.js`, `scripts/conferir-mapa.js`, `scripts/ler-arquivo.js` | `npm run conferir-md` (`.md` files too big or without index), `npm run conferir-mapa` (code files missing in this map), saved pages and PDFs reading (see `docs/comandos.md`) |

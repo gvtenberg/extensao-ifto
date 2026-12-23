@@ -217,12 +217,12 @@ test('T351, T380, T383, T417, T448 – Lista de contratos: pesquisa o CNPJ, most
     await clicarNoQuadro(pagina, 'lista-contratos', 'Contrato 2026NE000105')
     await navegou
 
-    // CNPJ sem contrato: "Trocar UASG" e "Procurar novamente" (nunca "Procurar de novo").
+    // CNPJ sem contrato: "Trocar UG/UASG" e "Procurar novamente" (nunca "Procurar de novo").
     await guardarPendente(r, { processo: '23236.010039/2022-91', cnpj: '13.019.295/0002-70' })
     await abrirContratos(r, LISTA, { pagina })
     q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Nenhum contrato deste CNPJ', 100)
     assert.equal(q && q.h2, 'Nenhum contrato deste CNPJ', comConsola(r, q))
-    assert.ok(q.botoes.includes('Trocar UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
+    assert.ok(q.botoes.includes('Trocar UG/UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
     assert.ok(!/Procurar de novo/.test(q.texto), q.texto)
     assert.ok(/UASG/.test(q.avisos.join(' ')), 'aviso não fala da UASG: ' + q.avisos.join(' '))
     // T383: × para a procura, apaga o recado; a lista aberta de novo não mostra quadro.
@@ -255,8 +255,8 @@ test('T382 – "Trocar UASG": a troca em segundo plano falha, a página "Mudar U
     }
     await guardarPendente(r, { processo: '23236.010039/2022-91', cnpj: '13.019.295/0002-70' })
     const pagina = await abrirContratos(r, LISTA)
-    await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Trocar UASG'), 100)
-    await clicarNoQuadro(pagina, 'lista-contratos', 'Trocar UASG')
+    await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Trocar UG/UASG'), 100)
+    await clicarNoQuadro(pagina, 'lista-contratos', 'Trocar UG/UASG')
     const q = await esperarQuadro(pagina, 'lista-contratos', x => /UASG trocada para 158336/.test(x.texto) || /Não consegui trocar/.test(x.texto), 150)
     assert.match(q && q.texto, /UASG trocada para 158336/, comConsola(r, q))
     assert.equal(envios.length, 2, 'envios ao /mudaug: ' + envios.length)

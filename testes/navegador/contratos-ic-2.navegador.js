@@ -191,7 +191,7 @@ test('T574 – Lista de contratos sem a coluna da unidade: os contratos continua
     const pagina = await abrirContratos(r, LISTA)
     const q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir Minutas de empenho'), 150)
     assert.ok(q && q.botoes.includes('Abrir Minutas de empenho'), comConsola(r, q))
-    assert.ok(q.botoes.includes('Trocar UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
+    assert.ok(q.botoes.includes('Trocar UG/UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
     assert.ok(q.botoes.some(b => /^Empenho 2026NE000103 – A A COSTA/.test(b)), 'o contrato com unidade não lida sumiu: ' + q.botoes.join(' | '))
     assert.match(q.avisos.join(' '), /Não consegui ver a unidade de origem/, q.avisos.join(' | '))
     assert.ok(r.consola.some(l => /não apareceu: tentando mais uma vez/.test(l)), comConsola(r, 'linha da segunda tentativa'))
