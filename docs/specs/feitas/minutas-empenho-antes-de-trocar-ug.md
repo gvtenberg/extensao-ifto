@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code
+- **Status:** done in v0.58.0 (waiting for the manual tests T661–T664)
 - **Requested on:** 22/12/2026 · **Deadline or priority:** normal
 - **Planned version:** 0.58.0 (next round after v0.57.2)
 
@@ -35,7 +35,7 @@ None open. The answers (D1–D7, with the D3 change after the review) are in `mi
   2. "Definir": same, until the state is `substitutivo`;
   3. it sends the creation form again (same `criarContrato`), with `reparoFeito` in the note.
   No reload between the toggles, so F5 never repeats a toggle and the 10-minute note cannot expire in the middle; `renovarPendente` still runs before each step.
-- **R5b (flags):** `tentouCriar` and `reparoFeito` live in `icProcessoPendente`; they disappear with it (×, end of the flow, expiry) or when the SEI writes a new note (`sicaf-ic.js:324` replaces the whole object).
+- **R5b (flags):** `tentouCriar` and `reparoFeito` live in `icProcessoPendente`; they disappear with it (×, end of the flow, expiry) or when the SEI writes a new note (`sicaf-ic.js:324` replaces the whole object). Added while coding: seeing "Definir substitutivo" active also clears both, so that the manual steps of R6 lead back to the create button.
 - **R6 (D5):** second failure (state `substitutivo` with `reparoFeito`), or a state that did not change after 3 reads → the window stops with "Não consegui criar o contrato do tipo Empenho. No menu Ações do empenho, clique em Remover substitutivo, depois em Definir substitutivo, e volte à lista de contratos." plus "Procurar novamente". Every step and read writes an `Extensão IFTO: minutas de empenho: …` line.
 - **R7 (D5, exception to "never write without confirmation"):** the click on "Criar contrato do tipo Empenho" is the confirmation for the automatic repair (remove, define, create again, once). Added to the exception list in `docs/convencoes.md` and `AGENTS.md`.
 - **R8 (D7):** "Trocar UASG" → "Trocar UG/UASG" in every text shown to the person.
@@ -51,7 +51,7 @@ Pages, data, screens, files, reuse and the browser tests to change: `minutas-emp
 - [x] Stage 1 – Name "Trocar UG/UASG" in every text (R8) and the switch code moved to `sites/contratos/trocar-uasg-janela.js` (factory with `depoisDaTroca`, R3), used by the list as before; manifest entries; `ajudas.md` line and `SO_AQUI` check. Test: browser tests of the list (T382, T574 and the CNPJ one) with the new name in the assertions; `npm test`.
 - [x] Stage 2 – `palavras` moved to a shared file; modal match by name (R1); automatic opening of the minutas page (R2) and no bounce back (R2a, `vindoDasMinutas` replaces `semModal`). Test: browser test with the saved list + modal (empenho not in the modal → goes to `/empenho/minuta`; only other units → goes too; unread unit → buttons as today; back from the minutas page → buttons, no new opening; same number and same name with another CNPJ → yellow notice); T415 and T574 assertions updated; unit tests of the name comparison.
 - [x] Stage 3 – "Trocar UG/UASG" on the minutas page (R3, R4): not found and `contrato` state; after the switch, the minutas page goes to the list and `aposTroca` searches again. Test: browser test with the saved minutas page without a 158336 row, background switch and arrival on the list.
-- [ ] Stage 4 – Automatic repair (R5, R5a, R5b, R6, R7): `tentouCriar` before the POST, toggles by `fetch` with a new search and state check between them, one repair only; × in the middle; comment of `minutas-empenho.js`; exception in `convencoes.md` and `AGENTS.md`. Test: browser test that walks the states (substitutivo + tentouCriar → remover → definir → criar; a state that does not change after 3 reads; second failure; × after "Remover"). Manual test **critical** (writes to Contratos.gov.br).
+- [x] Stage 4 – Automatic repair (R5, R5a, R5b, R6, R7): `tentouCriar` before the POST, toggles by `fetch` with a new search and state check between them, one repair only; × in the middle; comment of `minutas-empenho.js`; exception in `convencoes.md` and `AGENTS.md`. Test: browser test that walks the states (substitutivo + tentouCriar → remover → definir → criar; a state that does not change after 3 reads; second failure; × after "Remover"). Manual test **critical** (writes to Contratos.gov.br).
 
 ## 7. Manual tests
 

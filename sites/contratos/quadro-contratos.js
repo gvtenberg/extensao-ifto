@@ -73,9 +73,14 @@
     const campo = document.querySelector('#crudTable_filter input[type="search"]')
     if (!campo) { log.erro('não achei o campo "Pesquisar" da lista'); return 'sem-campo' }
     log('pesquisando na lista:', texto)
-    campo.value = texto
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
-    campo.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: '0' }))
+    const escrever = valor => {
+      campo.value = valor
+      campo.dispatchEvent(new Event('input', { bubbles: true }))
+      campo.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: '0' }))
+    }
+    // v0.58.0: o site só busca de novo quando o texto muda; a mesma pesquisa repetida precisa passar pelo vazio.
+    if (campo.value === texto) { escrever(''); await esperar(1500); await esperarTabela(parado, 10000) }
+    escrever(texto)
     await esperar(1500)
     await esperarTabela(parado, 10000)
     return parado() ? 'parado' : 'ok'

@@ -1861,3 +1861,7 @@ E: O empenho vem marcado e o quadro mostra o aviso amarelo "O CNPJ da janela …
 ### T663 – "Trocar UG/UASG" na página Minutas de empenho (v0.58.0)
 F: Peça o Instrumento de Cobrança de um empenho que não seja da UG 158336 nas "Minutas de empenho" (por exemplo, um empenho feito na UASG 158131), com o site na UASG que não o tem. Na página das minutas, clique em "Trocar UG/UASG".
 E: O quadro diz "Empenho não encontrado" com os botões "Trocar UG/UASG" e "Procurar novamente". Depois da troca, a página volta à lista de contratos, o quadro diz "UASG trocada para …" e a procura recomeça.
+
+### T664 – O site não cria o contrato: a extensão remove, define e cria de novo (v0.58.0) (Crítico)
+F: Com um empenho real que já é substitutivo de contrato e não aparece na janela do site (opção "debug" ligada, Console aberto), clique em "Criar contrato do tipo Empenho" nas "Minutas de empenho". Só faça isso com um empenho que deve mesmo virar contrato. Depois, nas configurações, use "Copiar diagnóstico" e cole no comentário.
+E: Se o site criar, o contrato aparece na lista e o cadastro segue. Se não criar, o quadro diz "Tentando criar o contrato novamente…", remove e define o substitutivo sozinho e cria outra vez. Se falhar de novo, para e diz o que fazer no menu "Ações"; não tenta uma terceira vez. Sem um caso real, marque como não testado.

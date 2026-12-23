@@ -2,7 +2,9 @@
 // orçamentária) aberta pela janela da lista de contratos, quando o empenho da nota de material ainda não virou
 // contrato do tipo Empenho. A extensão pesquisa o empenho, fica só com a minuta emitida pela UG do campus (outros
 // campi têm o mesmo número), lê no menu "Ações" em que passo ela está e abre o menu com a opção destacada.
-// Nada é gravado pela extensão: "Definir/Remover substitutivo de contrato" é sempre clicado pela pessoa (F22).
+// "Definir substitutivo de contrato" e "Criar contrato do tipo Empenho" só com o clique da pessoa (F22). v0.58.0 (spec
+// minutas-empenho-antes-de-trocar-ug, R7): se o site não criar o contrato, a extensão remove e define o substitutivo e
+// cria outra vez sozinha, uma única vez; o clique em "Criar contrato do tipo Empenho" é a confirmação.
 (async function () {
   if (window.top !== window) return
   const { instrumentoCobranca: regras, configuracoes, quadroContratos } = globalThis.ExtensaoIFTO
@@ -15,10 +17,11 @@
   if (!empenho) return
 
   const { criar, abrirQuadro, pesquisar, destacar, esperar, colunaPorTitulo } = quadroContratos
+  let passoDoReparo = '' // v0.58.0: para o console dizer onde o conserto parou (× no meio)
   const q = abrirQuadro('minutas-empenho', async () => {
     await navegador.storage.local.remove(['icProcessoPendente', 'trocaUasgPendente'])
     globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' }) // v0.44.0: comum/recado-fundo.js
-    console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.')
+    console.log('Extensão IFTO: minutas de empenho: procura parada pela pessoa; recados apagados.' + (passoDoReparo ? ' O conserto parou em: ' + passoDoReparo + '.' : ''))
   }, 'Minutas de empenho')
   const { mostrar, aviso } = q
   const parado = () => q.parado
@@ -77,16 +80,18 @@
   }
   // Envia o mesmo formulário do botão "Criar Contrato(s) do tipo Empenho" do site (chave do site + a minuta);
   // o site responde abrindo a lista de contratos, onde a extensão segue sozinha.
-  async function criarContrato (id, token, botao) {
+  // v0.58.0 (R5): "tentouCriar" fica nos dados da nota; voltar aqui com o empenho ainda substitutivo = não foi criado.
+  async function criarContrato (id, token, botao = {}) {
     botao.disabled = true
     try {
-      await regras.renovarPendente(navegador)
+      await regras.renovarPendente(navegador, { tentouCriar: id })
     } catch (erro) {
       botao.disabled = false
       console.warn('Extensão IFTO: contrato do tipo Empenho: não consegui renovar o recado antes de criar o contrato:', erro.message)
       window.alert('Extensão IFTO: não consegui criar o contrato. Atualize a página (F5) e tente de novo.')
       return
     }
+    if (parado()) return
     log('criando o contrato do tipo Empenho pela minuta', id)
     const form = criar('form', { method: 'post', action: new URL('/gescon/contrato/contrato-tipo-empenho', location.origin).href, enctype: 'multipart/form-data', style: 'display:none' }, [
       criar('input', { type: 'hidden', name: '_token', value: token }),
@@ -96,9 +101,55 @@
     form.submit()
   }
 
+  // v0.58.0 (R5a): um dos links "Remover/Definir substitutivo" do site, sem recarregar a página. Só segue quando a
+  // situação mudar, e nunca envia outra vez antes: a resposta atrasada do site desfaria o envio anterior.
+  async function alternar (minuta, trecho, esperado) {
+    const acao = minuta.acoes.find(a => a.ativo && a.texto.toUpperCase().includes(trecho))
+    if (!acao) { log('conserto: não achei a opção', trecho); return null }
+    await regras.renovarPendente(navegador)
+    if (parado()) return null
+    passoDoReparo = trecho + ' substitutivo'
+    try {
+      const resposta = await fetch(acao.el.href, { credentials: 'include' })
+      log('conserto:', trecho, 'substitutivo · resposta do site', resposta.status)
+    } catch (erro) { log.erro('conserto:', trecho, 'substitutivo falhou:', erro.message) }
+    for (let leitura = 1; leitura <= 3 && !parado(); leitura++) {
+      const atual = await pesquisar(empenho, parado) === 'ok' ? regras.minutasDoEmpenho(linhas(), empenho)[0] : null
+      const estado = atual ? regras.estadoDaMinuta(atual.acoes) : ''
+      log('conserto: leitura', leitura, 'depois de', trecho, '· situação:', estado || '(não lida)')
+      if (estado === esperado) return atual
+      if (leitura < 3) await esperar(5000)
+    }
+    return null
+  }
+  function mostrarNaoCriou () {
+    mostrar(
+      criar('h2', { textContent: 'O contrato não foi criado' }),
+      aviso('Não consegui criar o contrato do tipo Empenho. No menu Ações do empenho, clique em Remover substitutivo, depois em Definir substitutivo, e volte à lista de contratos.'),
+      q.botoes([botaoDeNovo(), botaoVoltar(false)])
+    )
+  }
+  // R5a, R6: um conserto só ("reparoFeito" é marcado antes do primeiro envio).
+  async function consertar (minuta, id, token) {
+    await regras.renovarPendente(navegador, { reparoFeito: true })
+    log('o site não criou o contrato: vou remover e definir o substitutivo e criar outra vez')
+    mostrar(
+      criar('h2', { textContent: 'Tentando criar o contrato novamente…' }),
+      criar('p', { textContent: `O site não criou o contrato. A extensão vai remover e definir o substitutivo do empenho ${empenho} e criar o contrato novamente. Para parar, clique no × do quadro.` })
+    )
+    const semMarca = await alternar(minuta, 'REMOVER', 'definir')
+    const marcado = semMarca && await alternar(semMarca, 'DEFINIR', 'substitutivo')
+    if (parado()) return
+    if (!marcado) { log('conserto: a situação não mudou; parei'); mostrarNaoCriou(); return }
+    passoDoReparo = 'criar o contrato'
+    await criarContrato(id, token)
+  }
+
   // Um passo por situação da minuta (tabela em docs/specs/instrumento-cobranca-empenho-site.md).
   const PASSOS = {
     definir: async minuta => {
+      // v0.58.0: sem a marca de substitutivo (removida à mão, por exemplo), a próxima criação começa do zero.
+      await regras.renovarPendente(navegador, { tentouCriar: '', reparoFeito: false })
       await abrirMenu(minuta, 'DEFINIR')
       mostrar(
         criar('h2', { textContent: 'Falta definir o substitutivo de contrato' }),
@@ -124,6 +175,12 @@
         return
       }
       destacar(minuta.tr)
+      const { icProcessoPendente: nota } = await navegador.storage.local.get('icProcessoPendente')
+      if (nota && nota.tentouCriar === id) {
+        if (nota.reparoFeito) { log('a criação falhou outra vez, depois do conserto'); mostrarNaoCriou(); return }
+        await consertar(minuta, id, token)
+        return
+      }
       const botaoCriar = q.botao('Criar contrato do tipo Empenho', () => criarContrato(id, token, botaoCriar), true)
       mostrar(
         criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),

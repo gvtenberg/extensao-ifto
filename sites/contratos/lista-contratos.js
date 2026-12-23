@@ -178,6 +178,8 @@
     const doModal = linhasDoModal()
     const minuta = regras.minutaNoModal(doModal, empenho, cnpj, empresaDaNota)
     logEmpenho('janela de minutas substitutivas:', doModal.length, 'linhas · o empenho', minuta ? 'está nela' : 'não está nela', '· CNPJ da nota:', cnpj.slice(0, 8) + '…', '· empenhos da janela:', doModal.map(linha => linha.numero + ' (' + globalThis.ExtensaoIFTO.ajudas.soDigitos(linha.cnpj).slice(0, 8) + '…)').join(', ') || 'nenhum', '· janela na página:', Boolean(document.getElementById('modal-lista-minutas-empenho-forca-contrato')))
+    // v0.58.0 (R5): o contrato pedido nas Minutas de empenho não apareceu; lá a extensão confere e tenta consertar.
+    if (icProcessoPendente.tentouCriar) logEmpenho('o contrato pedido nas Minutas de empenho (minuta', icProcessoPendente.tentouCriar + ') não apareceu na lista')
     if (minuta) { await prepararModal(minuta); return }
     // 4d3: nem na lista nem na janela: a página "Minutas de empenho" mostra o passo que falta.
     // v0.58.0 (R2): a extensão vai sozinha até lá, uma vez por visita.

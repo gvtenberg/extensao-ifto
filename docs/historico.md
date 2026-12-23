@@ -1,9 +1,10 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.58.0 (22/12/2026): spec `minutas-empenho-antes-de-trocar-ug`: the extension opens "Minutas de empenho" by itself before suggesting "Trocar UG/UASG", accepts the same supplier name in the site's window and repairs once a contract of type Empenho the site did not create; see `historico/v0.58.md`.
 - v0.57.2 (21/12/2026): spec `limpeza-codigo-repetido` stages 1 to 5 and the first part of 6: shared helpers for copying, queues, lists without repeats, settings changes, editor notices and the code that runs inside the SEI editor; nothing changes for the user; see `historico/v0.57.md`.
 - v0.57.1 (21/12/2026): spec `desfazer-refazer-correcao-automatica`: the two automatic corrections (space between parts, blank lines of the cabeçalho) and every one-click "Corrigir…" notice end with "✓ …", a grey "Desfazer" and then a green "Refazer"; Restaurar and Colar get Desfazer and Refazer too. Browser tests of process 021489 moved to note 7679.
 - v0.57.0 (21/12/2026): spec `consulta-direta-saldo-empenho` stages 1 to 3: the balance of the empenho is read straight from Contratos.gov.br; the Instrumento de Cobrança window lists the campus empenhos with their balance and changes the empenho by click; see `historico/v0.57.md`.
