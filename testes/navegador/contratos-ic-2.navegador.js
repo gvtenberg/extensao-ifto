@@ -290,67 +290,151 @@ test('T663 – Minutas de empenho sem o empenho da UG 158336: "Trocar UG/UASG" t
   } finally { await r.fechar() }
 })
 
-test('T664 – O site não criou o contrato: a extensão remove e define o substitutivo, cria de novo uma vez só; situação que não muda e × param', { skip: faltam(MINUTAS) }, async () => {
+// T664: o site de mentira troca a opção da linha a cada link "Remover/Definir"; "muda" diz quais opções ele troca.
+async function prepararConserto (r, muda = ['Remover', 'Definir']) {
+  await configurar(r, { instrumentoCobranca: true })
+  await servirContratos(r)
+  const c = { pagina: null, envios: [], posts: () => r.pedidosContratos.filter(p => p.metodo === 'POST') }
+  r.paginasContratos['/empenho/minuta/7269035/toogleforcacontrato'] = async () => {
+    const antes = await c.pagina.evaluate(muda => {
+      const a = document.querySelector('a[href="/empenho/minuta/7269035/toogleforcacontrato"]')
+      const antes = a.textContent.split(' ')[0]
+      if (muda.includes(antes)) a.textContent = (antes === 'Remover' ? 'Definir' : 'Remover') + ' substitutivo de contrato'
+      return antes
+    }, muda)
+    c.envios.push(antes)
+    return { status: 200, contentType: 'text/html', body: 'ok' }
+  }
+  r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('Remover substitutivo de contrato')
+  c.abrir = async dados => {
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE105', ...dados })
+    c.pagina = await abrirContratos(r, PAGINA_MINUTAS, { pagina: c.pagina })
+  }
+  return c
+}
+test('T664 – F5 com a criação em andamento não envia nada; só conserta depois de conferir a lista de contratos', { skip: faltam(MINUTAS, LISTA_105) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const c = await prepararConserto(r)
+    // Code review (23/12/2026): F5 nas minutas com a criação ainda em andamento não prova que ela falhou: nada é
+    // enviado; só depois de a lista de contratos ser conferida a extensão conserta.
+    await c.abrir({})
+    await esperarQuadro(c.pagina, 'minutas-empenho', x => x.botoes.includes('Criar contrato do tipo Empenho'), 200)
+    await clicarNoQuadro(c.pagina, 'minutas-empenho', 'Criar contrato do tipo Empenho')
+    await c.pagina.waitForURL(/\/contrato-tipo-empenho$/, { waitUntil: 'load', timeout: 30000 })
+    c.pagina = await abrirContratos(r, PAGINA_MINUTAS, { pagina: c.pagina })
+    const espera = await esperarQuadro(c.pagina, 'minutas-empenho', x => x.h2 === 'Confira se o contrato foi criado', 200)
+    assert.equal(espera && espera.h2, 'Confira se o contrato foi criado', comConsola(r, espera))
+    assert.deepEqual([c.envios, c.posts().length], [[], 1], 'consertou sem conferir a lista de contratos')
+    r.paginasContratos[LISTA] = LISTA_105
+    await clicarNoQuadro(c.pagina, 'minutas-empenho', 'Voltar à lista de contratos')
+    await esperar(c.pagina, async () => c.posts().length === 2, 400)
+    assert.deepEqual([c.envios, c.posts().length], [['Remover', 'Definir'], 2], comConsola(r, 'depois da lista'))
+  } finally { await r.fechar() }
+})
+
+test('T664 – O site não criou o contrato: a extensão remove e define o substitutivo e cria de novo', { skip: faltam(MINUTAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const c = await prepararConserto(r)
+    // A criação falhou: conserta e cria de novo sozinha.
+    await c.abrir({ tentouCriar: '7269035', criacaoConferida: true })
+    await c.pagina.waitForURL(/\/contrato-tipo-empenho$/, { waitUntil: 'load', timeout: 60000 }) // o envio do formulário terminou
+    assert.equal(c.posts().length, 1, comConsola(r, c.envios.join(', ')))
+    assert.deepEqual(c.envios, ['Remover', 'Definir'])
+    assert.match(c.posts()[0].dados, /name="minuta\[\]"\r?\n\r?\n7269035/)
+    assert.equal((await lerLocal(r, 'icProcessoPendente')).reparoFeito, true)
+  } finally { await r.fechar() }
+})
+
+test('T664 – Falhou de novo depois do conserto: para e diz o que fazer; sem a marca, começa do zero', { skip: faltam(MINUTAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const c = await prepararConserto(r)
+    // Falhou outra vez: para e diz o que fazer à mão.
+    await c.abrir({ tentouCriar: '7269035', criacaoConferida: true, reparoFeito: true })
+    const q = await esperarQuadro(c.pagina, 'minutas-empenho', x => x.h2 === 'O contrato não foi criado', 200)
+    assert.match(q && q.avisos.join(' '), /clique em Remover substitutivo \(se aparecer\), depois em Definir substitutivo, e volte à lista de contratos/, comConsola(r, q))
+    assert.deepEqual([c.envios.length, c.posts().length], [0, 0], 'consertou duas vezes')
+    // Sem a marca (removida à mão): "Falta definir" e as marcas da tentativa saem.
+    r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('Definir substitutivo de contrato')
+    await c.abrir({ tentouCriar: '7269035', criacaoConferida: true, reparoFeito: true })
+    const definir = await esperarQuadro(c.pagina, 'minutas-empenho', x => x.h2 === 'Falta definir o substitutivo de contrato', 200)
+    assert.equal(definir && definir.h2, 'Falta definir o substitutivo de contrato', comConsola(r, definir))
+    assert.equal((await lerLocal(r, 'icProcessoPendente')).reparoFeito, false)
+  } finally { await r.fechar() }
+})
+
+test('T664 – A situação não muda: um envio só, três leituras, e para', { skip: faltam(MINUTAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const c = await prepararConserto(r, [])
+    // A situação não muda: um envio só, três leituras, e para.
+    await c.abrir({ tentouCriar: '7269035', criacaoConferida: true })
+    const q = await esperarQuadro(c.pagina, 'minutas-empenho', x => x.h2 === 'O contrato não foi criado', 300)
+    assert.equal(q && q.h2, 'O contrato não foi criado', comConsola(r, q))
+    assert.deepEqual([c.envios, c.posts().length], [['Remover'], 0])
+    assert.ok(r.consola.some(l => /conserto: leitura 3 depois de REMOVER · situação: substitutivo/.test(l)), comConsola(r, 'três leituras'))
+  } finally { await r.fechar() }
+})
+
+test('T664 – × no meio do conserto: não cria e apaga os dados da nota', { skip: faltam(MINUTAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const c = await prepararConserto(r, ['Remover'])
+    // × com o empenho já sem a marca (o "Definir" ainda sem resposta): não cria e apaga os dados da nota.
+    await c.abrir({ tentouCriar: '7269035', criacaoConferida: true })
+    await esperar(c.pagina, async () => c.envios.length === 2, 300)
+    await clicarNoQuadro(c.pagina, 'minutas-empenho', '×')
+    await c.pagina.waitForTimeout(12000)
+    assert.deepEqual([c.envios, c.posts().length], [['Remover', 'Definir'], 0])
+    assert.equal(await lerLocal(r, 'icProcessoPendente'), undefined)
+    assert.ok(r.consola.some(l => /O conserto parou em: DEFINIR substitutivo/.test(l)), comConsola(r, 'onde parou'))
+  } finally { await r.fechar() }
+})
+
+test('T664 – Extensão recarregada com a página aberta: o quadro pede para atualizar a página', { skip: faltam(MINUTAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const c = await prepararConserto(r)
+    // Code review (23/12/2026): extensão recarregada com a página aberta = os dados da nota não abrem mais.
+    await c.abrir({})
+    await esperarQuadro(c.pagina, 'minutas-empenho', x => x.botoes.includes('Procurar novamente'), 200)
+    await r.fundo.evaluate(() => chrome.runtime.reload()).catch(() => {})
+    await c.pagina.waitForTimeout(1500)
+    await clicarNoQuadro(c.pagina, 'minutas-empenho', 'Procurar novamente')
+    const q = await esperarQuadro(c.pagina, 'minutas-empenho', x => /Atualize a página \(F5\)/.test(x.texto), 200)
+    assert.match(q && q.texto, /A procura parou\. Atualize a página \(F5\)\./, comConsola(r, q))
+  } finally { await r.fechar() }
+})
+
+test('T664 – Conserto com duas minutas do mesmo empenho: "Definir" vai para a mesma minuta do "Remover"', { skip: faltam(MINUTAS) }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { instrumentoCobranca: true })
     await servirContratos(r)
     let pagina
     const envios = []
-    // Cada link do site troca a opção da linha, como o site faria; "muda" diz quais opções o site de mentira troca.
-    let muda = ['Remover', 'Definir']
+    // Depois do primeiro envio, o site passa a mostrar outra minuta do mesmo empenho e da mesma UG antes da certa.
     r.paginasContratos['/empenho/minuta/7269035/toogleforcacontrato'] = async () => {
-      const antes = await pagina.evaluate(muda => {
+      envios.push('7269035')
+      await pagina.evaluate(() => {
         const a = document.querySelector('a[href="/empenho/minuta/7269035/toogleforcacontrato"]')
-        const antes = a.textContent.split(' ')[0]
-        if (muda.includes(antes)) a.textContent = (antes === 'Remover' ? 'Definir' : 'Remover') + ' substitutivo de contrato'
-        return antes
-      }, muda)
-      envios.push(antes)
+        const estava = a.textContent.split(' ')[0]
+        a.textContent = (estava === 'Remover' ? 'Definir' : 'Remover') + ' substitutivo de contrato'
+        if (estava !== 'Remover') return
+        const tr = a.closest('tr')
+        const outra = tr.cloneNode(true)
+        outra.querySelector('a[href*="toogleforcacontrato"]').setAttribute('href', '/empenho/minuta/1111111/toogleforcacontrato')
+        tr.before(outra)
+      })
       return { status: 200, contentType: 'text/html', body: 'ok' }
     }
+    r.paginasContratos['/empenho/minuta/1111111/toogleforcacontrato'] = () => { envios.push('1111111'); return { status: 200, contentType: 'text/html', body: 'ok' } }
     r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('Remover substitutivo de contrato')
-    const pendente = { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE105' }
-    const posts = () => r.pedidosContratos.filter(p => p.metodo === 'POST')
-    const abrir = async dados => {
-      await guardarPendente(r, { ...pendente, ...dados })
-      pagina = await abrirContratos(r, PAGINA_MINUTAS, { pagina })
-    }
-    // 1) A criação falhou: conserta e cria de novo sozinha.
-    await abrir({ tentouCriar: '7269035' })
-    await pagina.waitForURL(/\/contrato-tipo-empenho$/, { waitUntil: 'load', timeout: 60000 }) // o envio do formulário terminou
-    assert.equal(posts().length, 1, comConsola(r, envios.join(', ')))
-    assert.deepEqual(envios, ['Remover', 'Definir'])
-    assert.match(posts()[0].dados, /name="minuta\[\]"\r?\n\r?\n7269035/)
-    assert.equal((await lerLocal(r, 'icProcessoPendente')).reparoFeito, true)
-    // 2) Falhou outra vez: para e diz o que fazer à mão.
-    await abrir({ tentouCriar: '7269035', reparoFeito: true })
-    let q = await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'O contrato não foi criado', 200)
-    assert.match(q && q.avisos.join(' '), /clique em Remover substitutivo, depois em Definir substitutivo, e volte à lista de contratos/, comConsola(r, q))
-    assert.deepEqual([envios.length, posts().length], [2, 1], 'consertou duas vezes')
-    // 3) A situação não muda: um envio só, três leituras, e para.
-    muda = []
-    envios.length = 0
-    await abrir({ tentouCriar: '7269035' })
-    q = await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'O contrato não foi criado', 300)
-    assert.equal(q && q.h2, 'O contrato não foi criado', comConsola(r, q))
-    assert.deepEqual([envios, posts().length], [['Remover'], 1])
-    assert.ok(r.consola.some(l => /conserto: leitura 3 depois de REMOVER · situação: substitutivo/.test(l)), comConsola(r, 'três leituras'))
-    // 4) × com o empenho já sem a marca (o "Definir" ainda sem resposta): não cria e apaga os dados da nota.
-    muda = ['Remover']
-    envios.length = 0
-    await abrir({ tentouCriar: '7269035' })
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE105', tentouCriar: '7269035', criacaoConferida: true })
+    pagina = await abrirContratos(r, PAGINA_MINUTAS)
     await esperar(pagina, async () => envios.length === 2, 300)
-    await clicarNoQuadro(pagina, 'minutas-empenho', '×')
-    await pagina.waitForTimeout(12000)
-    assert.deepEqual([envios, posts().length], [['Remover', 'Definir'], 1])
-    assert.equal(await lerLocal(r, 'icProcessoPendente'), undefined)
-    assert.ok(r.consola.some(l => /O conserto parou em: DEFINIR substitutivo/.test(l)), comConsola(r, 'onde parou'))
-    // 5) Sem a marca (removida à mão): "Falta definir" e as marcas da tentativa saem.
-    r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('Definir substitutivo de contrato')
-    await abrir({ tentouCriar: '7269035', reparoFeito: true })
-    q = await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'Falta definir o substitutivo de contrato', 200)
-    assert.equal(q && q.h2, 'Falta definir o substitutivo de contrato', comConsola(r, q))
-    assert.equal((await lerLocal(r, 'icProcessoPendente')).reparoFeito, false)
+    assert.deepEqual(envios, ['7269035', '7269035'], comConsola(r, envios.join(', ')))
   } finally { await r.fechar() }
 })

@@ -234,7 +234,7 @@
     if (!parado()) await abrirMinutas()
   }
   async function abrirMinutas () {
-    await regras.renovarPendente(navegador)
+    await regras.renovarPendente(navegador, { criacaoConferida: true }) // a lista já foi procurada: contrato pedido e ausente = não criado
     if (parado()) return
     logEmpenho('abrindo Minutas de empenho para', empenho)
     location.href = new URL('/empenho/minuta', location.origin).href

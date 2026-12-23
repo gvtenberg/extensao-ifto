@@ -60,7 +60,7 @@ Each stage: read the group, run the agent (report only), merge the lists, join "
 - [x] Stage 5 – Group SEI tree and documents: `sei-pedidos`, `arrastar-*`, `menu-*`, `documento-*`, `duplicar-documento`, `dados-processo`, `nota-*`, `chave-imagem`, `pdf-texto`, `ordem-bancaria`, `folha-encaminhamento`, `conferir-incluidos`, matching `comum/` files.
 - [x] Stage 6 (D14; the last 12 items done in the second part) – Group SICAF, IC and habilitação: `sites/sei/sicaf-*`, `instrumento-cobranca`, `cnpj-selecionado`, `habilitacao`, `compras-ifto`, `sites/contratos`, `sites/sicaf`, `sites/compras` and the small sites, matching `comum/` files.
 - [x] Stage 7 (done in worktree `extensao-ifto-etapa7`, branch `rodada/v0.57.2-etapa7`; items 1, 4, 19, 21, 22 were done by the other agent in the main folder, item 18 went to `ideias.md`; item 3 done after the merge as `janelaAssinar.lerParaAssinar` and `perguntarDivergencias`) – Group lists, signing, bar, settings and background: `lista-*`, `assinar-*`, `bloco-*`, `janela-assinar`, `barra-extensao`, `todas-as-paginas`, `comum/configuracoes.js`, `comum/registro.js`, the rest of `fundo/`.
-- [ ] Stage 8 – `/simplify` over the whole round (done), the manual card (T660, done). Pending: full review of the round, `/code-review` and `/security-review` (D16).
+- [x] Stage 8 – `/simplify` over the whole round, the manual card (T660), `/code-review` and `/security-review` of 24ead82..HEAD (23/12/2026, two Opus agents; fixes in v0.58.0, `historico/v0.58.md`).
 - [ ] Stage 9 – Rules against new repeats (D10): the near-repeat detector with its shrink-only list, and the reuse review that `publicar-tudo` requires; rule lines in `AGENTS.md` and `docs/regras/`.
 
 ## 7. Manual tests

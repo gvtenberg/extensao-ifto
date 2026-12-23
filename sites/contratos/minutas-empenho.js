@@ -80,11 +80,12 @@
   }
   // Envia o mesmo formulário do botão "Criar Contrato(s) do tipo Empenho" do site (chave do site + a minuta);
   // o site responde abrindo a lista de contratos, onde a extensão segue sozinha.
-  // v0.58.0 (R5): "tentouCriar" fica nos dados da nota; voltar aqui com o empenho ainda substitutivo = não foi criado.
+  // v0.58.0 (R5): "tentouCriar" fica nos dados da nota. "criacaoConferida" só vem da lista de contratos (abrirMinutas),
+  // depois de o contrato não aparecer lá: um F5 aqui, com o site ainda criando, não conta como falha.
   async function criarContrato (id, token, botao = {}) {
     botao.disabled = true
     try {
-      await regras.renovarPendente(navegador, { tentouCriar: id })
+      await regras.renovarPendente(navegador, { tentouCriar: id, criacaoConferida: false })
     } catch (erro) {
       botao.disabled = false
       console.warn('Extensão IFTO: contrato do tipo Empenho: não consegui renovar o recado antes de criar o contrato:', erro.message)
@@ -104,6 +105,7 @@
   // v0.58.0 (R5a): um dos links "Remover/Definir substitutivo" do site, sem recarregar a página. Só segue quando a
   // situação mudar, e nunca envia outra vez antes: a resposta atrasada do site desfaria o envio anterior.
   async function alternar (minuta, trecho, esperado) {
+    const id = idDaMinuta(minuta)
     const acao = minuta.acoes.find(a => a.ativo && a.texto.toUpperCase().includes(trecho))
     if (!acao) { log('conserto: não achei a opção', trecho); return null }
     await regras.renovarPendente(navegador)
@@ -114,7 +116,7 @@
       log('conserto:', trecho, 'substitutivo · resposta do site', resposta.status)
     } catch (erro) { log.erro('conserto:', trecho, 'substitutivo falhou:', erro.message) }
     for (let leitura = 1; leitura <= 3 && !parado(); leitura++) {
-      const atual = await pesquisar(empenho, parado) === 'ok' ? regras.minutasDoEmpenho(linhas(), empenho)[0] : null
+      const atual = await pesquisar(empenho, parado) === 'ok' ? regras.minutasDoEmpenho(linhas(), empenho).find(outra => idDaMinuta(outra) === id) : null
       const estado = atual ? regras.estadoDaMinuta(atual.acoes) : ''
       log('conserto: leitura', leitura, 'depois de', trecho, '· situação:', estado || '(não lida)')
       if (estado === esperado) return atual
@@ -125,8 +127,17 @@
   function mostrarNaoCriou () {
     mostrar(
       criar('h2', { textContent: 'O contrato não foi criado' }),
-      aviso('Não consegui criar o contrato do tipo Empenho. No menu Ações do empenho, clique em Remover substitutivo, depois em Definir substitutivo, e volte à lista de contratos.'),
+      aviso('Não consegui criar o contrato do tipo Empenho. No menu Ações do empenho, clique em Remover substitutivo (se aparecer), depois em Definir substitutivo, e volte à lista de contratos.'),
       q.botoes([botaoDeNovo(), botaoVoltar(false)])
+    )
+  }
+  // Criação pedida e lista de contratos ainda não conferida: pode estar em andamento. Nada é enviado.
+  function mostrarConferir () {
+    log('a criação foi pedida, mas a lista de contratos ainda não foi conferida')
+    mostrar(
+      criar('h2', { textContent: 'Confira se o contrato foi criado' }),
+      aviso('O contrato do tipo Empenho já foi pedido ao site. Volte à lista de contratos: a extensão procura lá.'),
+      q.botoes([q.botao('Voltar à lista de contratos', () => voltarALista({ vindoDasMinutas: false }), true)])
     )
   }
   // R5a, R6: um conserto só ("reparoFeito" é marcado antes do primeiro envio).
@@ -149,7 +160,7 @@
   const PASSOS = {
     definir: async minuta => {
       // v0.58.0: sem a marca de substitutivo (removida à mão, por exemplo), a próxima criação começa do zero.
-      await regras.renovarPendente(navegador, { tentouCriar: '', reparoFeito: false })
+      await regras.renovarPendente(navegador, { tentouCriar: '', criacaoConferida: false, reparoFeito: false })
       await abrirMenu(minuta, 'DEFINIR')
       mostrar(
         criar('h2', { textContent: 'Falta definir o substitutivo de contrato' }),
@@ -177,6 +188,7 @@
       destacar(minuta.tr)
       const { icProcessoPendente: nota } = await navegador.storage.local.get('icProcessoPendente')
       if (nota && nota.tentouCriar === id) {
+        if (!nota.criacaoConferida) { mostrarConferir(); return }
         if (nota.reparoFeito) { log('a criação falhou outra vez, depois do conserto'); mostrarNaoCriou(); return }
         await consertar(minuta, id, token)
         return
@@ -210,7 +222,14 @@
     }
   }
 
+  // Extensão atualizada com a página aberta: os dados da nota não abrem mais, e o quadro ficava parado sem dizer nada.
   async function procurar () {
+    try { await procurarEmpenho() } catch (erro) {
+      log.erro('a procura parou:', erro && erro.message)
+      if (!parado()) mostrar(aviso('A procura parou. Atualize a página (F5).'))
+    }
+  }
+  async function procurarEmpenho () {
     mostrar(criar('h2', { textContent: 'Procurando o empenho…' }), criar('p', { textContent: `Empenho ${empenho}. Tirando os filtros do site e pesquisando. Para parar, clique no × do quadro.` }))
     const situacao = await pesquisar(empenho, parado)
     if (situacao === 'parado') return

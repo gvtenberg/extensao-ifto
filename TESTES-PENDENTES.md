@@ -1864,7 +1864,7 @@ E: O quadro diz "Empenho não encontrado" com os botões "Trocar UG/UASG" e "Pro
 
 ### T664 – O site não cria o contrato: a extensão remove, define e cria de novo (v0.58.0) (Crítico)
 F: Com um empenho real que já é substitutivo de contrato e não aparece na janela do site (opção "debug" ligada, Console aberto), clique em "Criar contrato do tipo Empenho" nas "Minutas de empenho". Só faça isso com um empenho que deve mesmo virar contrato. Depois, nas configurações, use "Copiar diagnóstico" e cole no comentário.
-E: Se o site criar, o contrato aparece na lista e o cadastro segue. Se não criar, o quadro diz "Tentando criar o contrato novamente…", remove e define o substitutivo sozinho e cria outra vez. Se falhar de novo, para e diz o que fazer no menu "Ações"; não tenta uma terceira vez. Sem um caso real, marque como não testado.
+E: Se o site criar, o contrato aparece na lista e o cadastro segue. Se não criar, o quadro diz "Tentando criar o contrato novamente…", remove e define o substitutivo sozinho e cria outra vez. Se falhar de novo, para e diz o que fazer no menu "Ações"; não tenta uma terceira vez. Sem um caso real, marque como não testado. Se você apertar F5 enquanto o site cria, o quadro diz "Confira se o contrato foi criado" e não envia nada.
 
 ## Instrumento de Cobrança: empenho com outra lista aberta
 
