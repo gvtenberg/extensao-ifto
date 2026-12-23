@@ -4,7 +4,7 @@
 
 - **Status:** ready to code (stages 2 and 4 need the saved pages of section 7); technical part reviewed against the code on 23/12/2026
 - **Requested on:** 15/12/2026 · **Priority:** somewhat urgent since 22/12/2026
-- **Planned version:** 0.59.0 (new feature; check master before the first commit)
+- **Planned version:** the next free middle number (new feature; check master before the first commit)
 
 ## 1. Goal (what for)
 
