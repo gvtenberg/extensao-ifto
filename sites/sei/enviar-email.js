@@ -103,14 +103,15 @@
       return entrega.destinatarios.filter(email => !escolhidos.includes(email.toLowerCase()))
     }
     const destinatario = campoDoDestinatario()
-    if (destinatario) acrescentarEmails(destinatario, entrega.destinatarios)
+    if (destinatario && entrega.destinatarios.length) acrescentarEmails(destinatario, entrega.destinatarios)
     for (let vez = 0; vez < 12 && faltando().length; vez++) await ajudas.esperar(250)
     log('destinatários preenchidos:', entrega.destinatarios.length - faltando().length, 'de', entrega.destinatarios.length)
     const avisoNaTela = (texto, nome, lugar) => {
       const alvo = document.getElementById(lugar) || document.getElementById('frmEmail')
       documentoExterno.avisarNoFormulario(document, texto, 'erro', nome, alvo)
     }
-    if (faltando().length) avisoNaTela(`Digite em "Para": ${faltando().join('; ')}`, 'enviar-email-sem-destinatario', 'divAssuntoMensagem')
+    if (entrega.semEmpresa) avisoNaTela('Digite o e-mail da empresa em "Destinatários".', 'enviar-email-sem-empresa', 'divAssuntoMensagem')
+    if (faltando().length) avisoNaTela(`Digite em "Destinatários": ${faltando().join('; ')}`, 'enviar-email-sem-destinatario', 'divAssuntoMensagem')
 
     // O SEI já traz o Sicaf anexado; aqui só se confere.
     const lista = document.getElementById('selDocumentos')

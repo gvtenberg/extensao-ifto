@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.60.12 (23/12/2026): "Avisar a empresa" shows only the list of e-mails; "Abrir tela de e-mail do SEI" opens the SEI screen filled (it opened empty in Firefox); see `historico/v0.60.md`.
 - v0.60.11 (23/12/2026): only one extension window on the screen at a time; "Avisar a empresa" works in processes with several folders and puts the unit's e-mail in the text and in copy; see `historico/v0.60.md`.
 - v0.60.10 (23/12/2026): Instrumento de Cobrança: an invoice with a readable key is looked up on its official site on every path, and its value is compared with the ateste and the empenho; see `historico/v0.60.md`.
 - v0.60.9 (23/12/2026): notas digitalizadas pelo celular: access key, série and issue date are read (note 9750); see `historico/v0.60.md`.

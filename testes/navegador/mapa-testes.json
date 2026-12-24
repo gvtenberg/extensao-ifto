@@ -2354,7 +2354,7 @@
 "arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
 },
 "T717": {
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/SEI - Enviar Documento por Correio Eletrônico-emails-selecionados.html"],
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/email-processo-com-sicaf-anexado.html"],
 "outroArquivo": "usa o processo das duas faturas, com empresa inventada e a pasta do Sicaf fechada pelo teste (o caso do cartão)"
 }
 }

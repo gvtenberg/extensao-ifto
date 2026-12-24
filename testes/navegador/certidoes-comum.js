@@ -67,11 +67,11 @@ async function avisar ({ nome, html, trocas, anexos = {}, preparar, arvoreDepois
     janela = await esperarJanela(pagina, j => j.botoes.some(b => b.texto === 'Avisar a empresa'), 100)
     assert.ok(janela && janela.botoes.some(b => b.texto === 'Avisar a empresa'), 'sem o botão. ' + comConsola(r, janela))
     await naJanela(pagina, { clicar: 'Avisar a empresa' })
-    janela = await esperarJanela(pagina, j => j.titulo === 'Avisar a empresa' && j.botoes.some(b => b.texto === 'Abrir e-mail no SEI'), 150)
-    assert.ok(janela && janela.botoes.some(b => b.texto === 'Abrir e-mail no SEI'), 'sem a janela de aviso. ' + r.consola.filter(l => /avisar|árvore|SEI:/.test(l)).join(' | '))
+    janela = await esperarJanela(pagina, j => j.titulo === 'Avisar a empresa' && j.botoes.some(b => b.texto === 'Abrir tela de e-mail do SEI'), 150)
+    assert.ok(janela && janela.botoes.some(b => b.texto === 'Abrir tela de e-mail do SEI'), 'sem a janela de aviso. ' + r.consola.filter(l => /avisar|árvore|SEI:/.test(l)).join(' | '))
     const caixas = await pagina.evaluate(() => {
       const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
-      return { marcadas: [...raiz.querySelectorAll('input[type="checkbox"]')].map(c => c.checked), texto: raiz.querySelector('textarea').value }
+      return { marcadas: [...raiz.querySelectorAll('input[type="checkbox"]')].map(c => c.checked) }
     })
     conferir({ r, janela, caixas })
     if (depois) await depois(r, pagina)

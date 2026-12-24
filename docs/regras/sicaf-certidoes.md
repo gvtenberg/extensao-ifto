@@ -15,7 +15,7 @@ Law: IN SEGES/MP 3/2018, art. 31; IN SEGES/ME 77/2022, art. 8º; Lei 14.133/2021
 
 - Red on the company's card of the confirmation window; does not ask for a second click.
 - "Avisar a empresa" appears after the inclusion, only when that Sicaf went in. The extension never sends anything: "Enviar" is the person's click in the SEI.
-- Closing the window cancels the SICAF lookup it started (never another search) and erases the data left for the e-mail window.
+- Closing the window cancels the SICAF lookup it started (never another search).
 
 ## Addresses
 
@@ -26,6 +26,8 @@ Law: IN SEGES/MP 3/2018, art. 31; IN SEGES/ME 77/2022, art. 8º; Lei 14.133/2021
 
 ## E-mail in the SEI
 
+- The extension window shows only the list of e-mails; subject, text and other addresses are edited on the SEI screen (v0.60.12). "Abrir tela de e-mail do SEI" does not send.
+- Save with `await` before `window.open`: in Firefox the write is lost otherwise.
 - Window of the Sicaf document. Filled: recipients, subject and text, then read back; the SEI brings the Sicaf attached and the extension only checks it.
 - Data handed over by `storage.local`, valid 2 minutes, used once. Window opened by hand stays empty.
 - Unit's e-mail (v0.60.11): the SEI sends from an address that receives no replies, so the text gives the unit's e-mail and it goes checked in the recipients. Source: "E-mail para resposta e cópia", else the unit in "Minhas unidades". None: notice with "Cadastrar" and no reply line.

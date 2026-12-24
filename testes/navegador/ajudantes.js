@@ -503,7 +503,7 @@ const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-con
 const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
 const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
-module.exports = {
+module.exports = { reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

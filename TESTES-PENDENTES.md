@@ -1959,8 +1959,8 @@ E: A aba do SICAF abre e se fecha sozinha. A lista traz o e-mail do SICAF e os d
 F: Clique em "Avisar a empresa" e, com a aba do SICAF ainda aberta, feche a janela no SEI.
 E: A aba do SICAF se fecha e nenhuma outra janela aparece.
 ### T688 – E-mail preenchido no SEI, enviado primeiro para você (v0.60.0) (Crítico)
-F: Na janela "Avisar a empresa", desmarque todos os e-mails, digite o seu em "Outros e-mails", clique em "Abrir e-mail no SEI", confira e envie.
-E: A janela do SEI abre com o destinatário, o assunto, o texto e o Sicaf anexado. O e-mail que chega traz tudo, com o anexo.
+F: Na janela "Avisar a empresa", desmarque todos os e-mails, clique em "Abrir tela de e-mail do SEI", digite o seu em "Destinatários", confira e envie.
+E: A tela do SEI abre com o assunto, o texto, o Sicaf anexado e o aviso para digitar o e-mail da empresa. O e-mail que chega traz tudo, com o anexo.
 ### T689 – Janela de e-mail aberta à mão fica vazia (v0.60.0)
 F: No mesmo Sicaf, abra a janela de e-mail pelo ícone do próprio SEI.
 E: Destinatário, assunto e mensagem vazios.
@@ -2052,11 +2052,11 @@ E: O cadastro vem com chave, número, série, data de emissão e valor do Portal
 ## E-mail à empresa com resposta para o setor (v0.60.11)
 > antes de testar: nas configurações, em "Minhas unidades", preencha o e-mail da CGOC.
 ### T717 – Avisar a empresa num processo com muitas pastas (Crítico) (v0.60.11)
-F: No processo 23236.023830/2025-11 (ou outro com várias pastas na árvore), inclua o Sicaf com certidão vencida e outro documento e clique em "Avisar a empresa". Depois clique em "Abrir e-mail no SEI", confira e feche sem enviar.
-E: O botão "Abrir e-mail no SEI" funciona. O e-mail do setor vem marcado, com "Cópia para o setor", e o texto diz "Favor responder para" esse e-mail. A janela do SEI abre com os dois destinatários, o texto e o Sicaf.
+F: No processo 23236.023830/2025-11 (ou outro com várias pastas na árvore), inclua o Sicaf com certidão vencida e outro documento e clique em "Avisar a empresa". Depois clique em "Abrir tela de e-mail do SEI", confira e feche sem enviar.
+E: A janela mostra só a lista de e-mails, com o do setor marcado ("Cópia para o setor"), e se fecha ao abrir a tela do SEI. A tela do SEI abre com os destinatários, o assunto, o texto ("Favor responder para" o e-mail do setor) e o Sicaf em anexo.
 ### T718 – Uma janela da extensão por vez (v0.60.11)
 F: No mesmo processo, veja a tela depois de incluir, com "Avisar a empresa" aberta e depois de fechar cada janela.
 E: Só uma janela aparece por vez. Ao fechar "Avisar a empresa", volta a do resultado; ao fechar essa, aparece "Conferir os documentos incluídos".
 ### T719 – Aviso à empresa sem o e-mail do setor (v0.60.11)
 F: Apague o e-mail da unidade em "Minhas unidades" e o "E-mail para resposta e cópia", e abra "Avisar a empresa". Clique em "Cadastrar", preencha o e-mail da unidade e volte ao SEI.
-E: A janela avisa "Falta o e-mail do setor para a resposta." e o texto não pede para responder. Depois do cadastro, a mesma janela já mostra a resposta e a cópia.
+E: A janela avisa "Falta o e-mail do setor para a resposta.". Depois do cadastro, a mesma janela já mostra a cópia para o setor, e o texto na tela do SEI pede a resposta para ele.

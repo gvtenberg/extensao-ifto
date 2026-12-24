@@ -139,6 +139,12 @@ test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arq
   assert.deepEqual(fora, [])
 })
 
+// v0.60.12: no Firefox, window.open logo depois de um storage.set sem await perde os dados guardados.
+test('padrões: storage.local.set antes de window.open tem await', () => {
+  const semAwait = /^(?!.*await).*storage\.local\.set\(.*\n(?:.*\n){0,3}?.*window\.open\(/m
+  assert.deepEqual(CODIGO.filter(rel => semAwait.test(ler(rel))), [])
+})
+
 const LIMITE = 800
 // v0.51.0: sem exceções (sicaf.js e instrumento-cobranca.js foram divididos).
 const GRANDES = {}

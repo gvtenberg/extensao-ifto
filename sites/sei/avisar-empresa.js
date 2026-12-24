@@ -9,8 +9,6 @@
   const ESTILO = `
     .enderecos { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .enderecos .apoio { margin-left: 24px; font-size: 12px; }
-    textarea { font: inherit; font-size: 13px; width: 100%; min-height: 220px; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--cartao); color: var(--texto); }
-    label input[type="text"] { width: 100%; box-sizing: border-box; }
   `
 
   // Página do documento na árvore (com o endereço da janela de e-mail dele); '' se o SEI não tem.
@@ -221,10 +219,10 @@
     // Logo depois da inclusão a árvore pode estar recarregando: espera um pouco antes de julgar o processo aberto.
     await seiPedidos.esperarArvore(null, { esperar: 5000 })
     if (outroProcesso(lida)) { log('outro processo aberto: não abro a janela'); janela.mensagemRapida(avisoDeOutroProcesso(lida)); return }
-    // O endereço da janela de e-mail é pedido já: no clique ela precisa abrir na hora, senão o navegador a bloqueia.
+    // O endereço da tela de e-mail é pedido já: no clique ela precisa abrir logo, senão o navegador a bloqueia.
     const linkDoEmail = linkDoEmailDoDocumento(empresa.documento).catch(erro => { log.erro('não achei a janela de e-mail do Sicaf:', erro.message); return '' })
     let sicaf = null
-    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => { if (sicaf) sicaf.cancelar(); navegador.storage.local.remove('emailCertidao') } })
+    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => { if (sicaf) sicaf.cancelar() } })
     const opcoes = await configuracoes.lerConfiguracoes()
     if (aberta.cancelada) return
     sicaf = pedirEmailAoSicaf(empresa.cnpj)
@@ -259,43 +257,51 @@
       criar('label', { className: 'escolha' }, [caixas[i], endereco.email]),
       criar('p', { className: 'apoio', textContent: endereco.origens.join(', ') + (endereco.motivo ? ' – ' + endereco.motivo : '') })
     ]))
-    const outros = criar('input', { type: 'text', placeholder: 'separados por ; ou ,' })
-    const campoAssunto = criar('input', { type: 'text', value: assunto, maxLength: 250 })
-    const campoTexto = criar('textarea', { value: texto })
     const situacao = criar('p', { className: 'apoio', role: 'status' })
-    const destinatarios = () => ajudas.semRepetir([...enderecos.filter((endereco, i) => caixas[i].checked).map(endereco => endereco.email), ...ajudas.extrairEmails(outros.value)], email => email.toLowerCase())
     aberta.trocarConteudo([
       criar('p', { textContent: `${empresa.nome} (${ajudas.formatarCnpj(empresa.cnpj)})` }),
       ...falhas.map(falha => criar('p', { className: 'aviso amarelo', textContent: falha })),
-      ...(doProcesso.length ? [] : [criar('p', { className: 'aviso amarelo', textContent: 'Não encontrei e-mail da empresa. Digite abaixo.' })]),
+      ...(doProcesso.length ? [] : [criar('p', { className: 'aviso amarelo', textContent: 'Não encontrei o e-mail da empresa. Digite na tela do SEI.' })]),
       ...(enderecos.length ? [criar('ul', { className: 'enderecos' }, lista)] : []),
       ...(doSetor ? [] : [criar('p', { className: 'aviso amarelo' }, ['Falta o e-mail do setor para a resposta. ', criar('button', { type: 'button', className: 'pequeno', textContent: 'Cadastrar', onclick: () => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'abrirConfiguracoes', grupo: 'unidades' }) })])]),
-      criar('label', {}, ['Outros e-mails', outros]),
-      criar('label', {}, ['Assunto', campoAssunto]),
-      criar('label', {}, ['Texto', campoTexto]),
       situacao
     ])
     let endereco = ''
-    const abrirNoSei = () => {
+    // v0.60.12: assunto, texto e outros e-mails são conferidos e mudados só na tela do SEI.
+    const abrirNoSei = async () => {
       if (outroProcesso(lida)) { situacao.textContent = avisoDeOutroProcesso(lida); return }
-      const emails = destinatarios()
-      // A cópia do setor já vem marcada: sozinha não avisa a empresa.
-      if (!emails.some(email => email.toLowerCase() !== doSetor.toLowerCase())) { situacao.textContent = 'Marque ou digite o e-mail da empresa.'; return }
-      // Sem esperar nada antes de abrir: a janela nova lê estes dados uma vez (sites/sei/enviar-email.js).
-      navegador.storage.local.set({ emailCertidao: { documento: empresa.id, hora: Date.now(), destinatarios: emails, assunto: campoAssunto.value, texto: campoTexto.value } })
-      window.open(endereco, '_blank', 'width=900,height=700')
-      log('janela de e-mail do Sicaf aberta ·', emails.length, 'destinatário(s)')
-      situacao.textContent = 'Confira e envie na janela do SEI.'
+      const destinatarios = enderecos.filter((item, i) => caixas[i].checked).map(item => item.email)
+      const semEmpresa = !destinatarios.some(email => email.toLowerCase() !== doSetor.toLowerCase())
+      aberta.botoes[1].disabled = true
+      // v0.60.12: guarda ANTES de abrir. No Firefox, window.open logo depois de um set sem await perde os dados
+      // ("An unexpected error occurred") e a tela do SEI abria vazia.
+      try {
+        await navegador.storage.local.set({ emailCertidao: { documento: empresa.id, hora: Date.now(), destinatarios, semEmpresa, assunto, texto } })
+      } catch (erro) {
+        log.erro('não consegui guardar os dados do e-mail:', erro.message)
+        situacao.textContent = 'Não consegui preencher o e-mail. Tente novamente.'
+        aberta.botoes[1].disabled = false
+        return
+      }
+      if (!window.open(endereco, '_blank', 'width=900,height=700')) {
+        log.erro('o navegador bloqueou a tela de e-mail do SEI.')
+        navegador.storage.local.remove('emailCertidao')
+        situacao.textContent = 'O navegador bloqueou a tela do SEI. Permita pop-ups e tente novamente.'
+        aberta.botoes[1].disabled = false
+        return
+      }
+      log('tela de e-mail do SEI aberta ·', destinatarios.length, 'destinatário(s)')
+      aberta.fechar()
     }
     aberta.trocarBotoes([
       { texto: 'Fechar', aoClicar: j => j.cancelar() },
-      { texto: 'Abrir e-mail no SEI', tipo: 'principal', aoClicar: abrirNoSei }
+      { texto: 'Abrir tela de e-mail do SEI', tipo: 'principal', aoClicar: abrirNoSei }
     ])
     aberta.botoes[1].disabled = true
     linkDoEmail.then(link => {
       endereco = link
       aberta.botoes[1].disabled = !link
-      if (!link) situacao.textContent = 'Não encontrei a janela de e-mail do Sicaf no SEI.'
+      if (!link) situacao.textContent = 'Não encontrei a tela de e-mail do Sicaf no SEI.'
     })
   }
 
