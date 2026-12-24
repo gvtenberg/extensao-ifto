@@ -56,7 +56,8 @@ Search by file name (`grep`). Index: `../arquitetura.md`. Check coverage with `n
 | `sites/contratos/quadro-contratos.js` | (v0.45.0) Movable window of the contract-list pages (× stops the flow, Esc too, since v0.43.0): `abrirQuadro` |
 | `sites/contratos/trocar-uasg-janela.js` | (v0.58.0) "Trocar UG/UASG" button, list of UASGs and switch, used by the contracts list and by "Minutas de empenho" |
 | `sites/contratos/mudar-ug.js` | (v0.42.0, spec `trocar-uasg-contratos`) Fallback of "Trocar UG/UASG": opens the site's "Mudar UG" page, picks the UASG, clicks "Alterar" and goes back to the list |
-| `sites/contratos/saldo-empenho-menu.js` | (v0.60.1) Side menu item "Consultar Saldo Empenho" of `contratos.comprasnet.gov.br` and its window: search in the minutas, id by `autocomplete`, balance |
+| `comum/barra-extensao.js` | (v0.60.3) Extension bar (IFTO, –, ×, buttons), used on the SEI and on `contratos.comprasnet.gov.br` |
+| `sites/contratos/saldo-empenho-menu.js` | (v0.60.1) Extension bar and side menu item "Consultar Saldo Empenho" of `contratos.comprasnet.gov.br` and its window: search in the minutas, id by `autocomplete`, balance |
 | `fundo/saldo-empenho.js` | (v0.60.1) Balance by empenho id read on `contratos.sistema.gov.br` (token, subelement list, balances) for that window |
 | `sites/contratos/minutas-empenho.js` | (v0.45.0) "Minutas de empenho" page: finds the empenho of the material invoice and, when the contract of type Empenho does not exist, offers the button that creates it (the site's own form; only on click) |
 | `sites/contratos/unidade-descentralizada.js` | (v0.43.0, spec `unidade-descentralizada-ic`) Checks that UASG 158336 is in the "Unidade" list of the IC form; after the person's click, adds it as decentralized unit of the contract |

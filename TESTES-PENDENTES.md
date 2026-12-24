@@ -1974,7 +1974,7 @@ F: Inclua o Sicaf e a Consulta de um processo de pagamento e, assim que aparecer
 E: A janela mostra "Lendo os documentos do processo…" e depois os dados da Folha, sem o aviso "Não consegui ler a árvore do processo".
 
 ## Consultar Saldo Empenho no Contratos.gov.br (v0.60.1)
-> antes de testar: entre no contratos.comprasnet.gov.br, na UG 158131.
+> antes de testar: ligue "Consultar Saldo Empenho" em Configurações > Execução Financeira e entre no contratos.comprasnet.gov.br, na UG 158131.
 ### T695 – Saldo de um empenho com um só resultado (v0.60.1)
 F: Na janela, digite um número que só tenha um empenho e clique em "Procurar".
 E: O saldo aparece sem precisar clicar, com a UG e o fornecedor.
@@ -1994,7 +1994,7 @@ F: Numa nota de material, clique em "Abrir Contratos.gov.br" e acompanhe a janel
 E: A janela mostra "Lendo a nota no SEI…" e depois "Abrindo o cadastro…". Se o site demorar mais de 20 segundos, aparece "Abrir o cadastro novamente"; o cadastro aberto por ele vem preenchido.
 
 ## Janela "Consultar Saldo Empenho" (v0.60.3)
-> antes de testar: entre no contratos.comprasnet.gov.br, na UG 158131.
+> antes de testar: ligue "Consultar Saldo Empenho" em Configurações > Execução Financeira e entre no contratos.comprasnet.gov.br, na UG 158131.
 ### T705 – Lista de empenhos some depois da escolha (v0.60.3)
 F: Em "Consultar Saldo Empenho", procure 2026NE166 e escolha a linha da UG 158336. Depois clique em "▼ Mostrar a lista completa", em "▲ Esconder a lista completa", mostre novamente e escolha outro empenho.
 E: Ao escolher, a lista some e fica só o saldo. O botão mostra a lista logo abaixo dele e a esconde. Na nova escolha ela some sozinha. Na lista de assinaturas do SEI o botão tem o mesmo texto.
@@ -2004,3 +2004,12 @@ E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE
 ### T707 – Campo do número do empenho maior e já com o ano (v0.60.3)
 F: Abra "Consultar Saldo Empenho", digite só 166 e aperte Enter. Depois clique em "Limpar" e cole um número inteiro, como 2026NE000166.
 E: O campo ocupa a largura da janela e já vem com o ano atual e "NE". As duas procuras encontram o empenho.
+### T708 – Janelinha "Consultar Saldo Empenho" para quem não tem o módulo Empenho (Crítico) (v0.60.3)
+F: Ligue a opção em Configurações > Execução Financeira. Com um usuário que não veja "Gestão orçamentária" no menu do contratos.comprasnet.gov.br, clique na janelinha do alto à direita e consulte um empenho. Depois feche a janela, arraste a janelinha, recolha no "–" e mude de página.
+E: A janelinha fica no alto à direita, na altura do link "Contratos.gov.br", sempre no mesmo lugar. O saldo aparece, igual ao do SIAFI. A janelinha some com a janela aberta e volta quando ela fecha. Na outra página, continua no mesmo lugar e recolhida.
+### T709 – Opção "Consultar Saldo Empenho" nas Configurações (v0.60.3)
+F: Em Configurações > Execução Financeira, ligue "Mostrar a janelinha", aceite a permissão e recarregue o Contratos.gov.br. Depois desligue e recarregue novamente.
+E: Ligada, aparecem a janelinha e o item do menu lateral. Desligada, os dois somem.
+### T710 – Botão "Trocar UG/UASG" na lista de contratos e nas Minutas de empenho (v0.60.3)
+F: Abra o Instrumento de Cobrança de uma nota cujo contrato não esteja na UG em uso.
+E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".

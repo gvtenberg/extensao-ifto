@@ -25,8 +25,8 @@ async function servir (r, estado) {
     const url = new URL(pedido.url())
     const dados = new URLSearchParams(pedido.postData() || '')
     estado.pedidos.push(`${pedido.method()} ${url.host.split('.')[1]} ${url.pathname}${url.search}`)
-    if (url.pathname === '/empenho/minuta' && pedido.method() === 'GET') return rota.fulfill(respostaHtml(lerSalvo(PAGINA)))
-    if (url.pathname === '/empenho/minuta/search' && /^\?ano_criacao=\d{4}$/.test(url.search)) return rota.fulfill(json({ data: dados.get('search[value]') === NUMERO ? estado.minutas : [] }))
+    if (url.pathname === '/empenho/minuta' && pedido.method() === 'GET') return rota.fulfill(respostaHtml(estado.pagina ? estado.pagina(lerSalvo(PAGINA)) : lerSalvo(PAGINA)))
+    if (url.pathname === '/empenho/minuta/search' && /^\?ano_criacao=\d{4}$/.test(url.search)) return rota.fulfill(estado.semModulo ? { status: 403, body: '' } : json({ data: dados.get('search[value]') === NUMERO ? estado.minutas : [] }))
     if (url.pathname === '/api/empenho/autocomplete/select2') {
       estado.ultimoId = Object.fromEntries(dados)
       return rota.fulfill(json([{ id: IDS[dados.get('unidade_id')], numero: dados.get('query') }]))
@@ -53,11 +53,11 @@ async function comMenu (estado, tarefa) {
   const r = await abrirNavegador()
   try {
     await servir(r, estado)
-    await configurar(r, {})
+    await configurar(r, { consultarSaldoEmpenho: true, ...estado.opcoes })
     const aba = await r.contexto.newPage()
     aba.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
     await aba.goto('https://contratos.comprasnet.gov.br/empenho/minuta')
-    await aba.locator('[data-extensao-ifto="menu-saldo"] a').evaluate(a => a.click())
+    if (!estado.semAbrir) await aba.locator('[data-extensao-ifto="menu-saldo"] a').evaluate(a => a.click())
     await tarefa({ r, aba, estado, procurar: numero => procurar(aba, numero) })
   } finally { await r.fechar() }
 }
@@ -198,6 +198,81 @@ test('T706 – Janela do saldo: "Limpar" e o menu lateral deixam a janela como a
       await aba.waitForTimeout(4000)
       await comoAoAbrir(aba)
       assert.equal(estado.pedidos.filter(p => /consultasaldo/.test(p)).length, 1, 'a leitura continuou depois de limpar')
+    })
+  ])
+})
+
+// Barra da extensão: { visivel, recolhida, caixa } ou null.
+const barra = aba => aba.evaluate(() => {
+  const h = document.querySelector('[data-extensao-ifto="barra"]')
+  const el = h && h.shadowRoot.querySelector('.barra')
+  if (!el) return null
+  const { left, top, width, height } = el.getBoundingClientRect()
+  return { visivel: el.checkVisibility(), recolhida: el.classList.contains('recolhida'), botoes: [...el.querySelectorAll('.botoes button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), caixa: [left, top].map(Math.round), largura: width, altura: height }
+})
+const clicarBarra = (aba, texto) => aba.evaluate(t => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === t).click(), texto)
+// Página de quem não tem o módulo "Gestão orçamentária": o menu lateral vem sem o item "Empenho".
+// O arquivo salvo vem sem o estilo do site: aqui, só as medidas do alto da página (cabeçalho, menu e linha do título).
+const MEDIDAS = `<style>body { margin: 0 } .main-header { height: 50px; overflow: hidden } .main-sidebar { position: absolute; top: 50px; left: 0; width: 230px }
+  .content-wrapper { margin-left: 230px } .content-header { position: relative; padding: 15px 15px 0 } .content-header h1 { margin: 0; font-size: 24px } .content-header h1 * { display: inline }
+  .content-header .breadcrumb { position: absolute; top: 15px; right: 10px; margin: 0 } .breadcrumb li { display: inline-block }</style>`
+const semModulo = html => MEDIDAS + html.replace(/href="[^"]*\/execfin\/empenho"/g, 'href="#"')
+
+test('T708 – Janelinha "Consultar Saldo Empenho" no Contratos.gov.br: sem o módulo Empenho, no alto à direita; nunca junto com a janela; lembra o lugar e se estava recolhida', { skip: FALTA }, async () => {
+  await Promise.all([
+    comMenu({ minutas: [PALMAS], semAbrir: true, pagina: semModulo }, async ({ aba, procurar }) => {
+      await esperar(aba, async () => Boolean((await barra(aba) || {}).visivel), 100)
+      let b = await barra(aba)
+      assert.deepEqual([b.visivel, b.recolhida, b.botoes], [true, false, ['Consultar Saldo Empenho']])
+      // No alto à direita, na altura do link "Contratos.gov.br" do caminho.
+      const l = await aba.evaluate(() => {
+        const link = document.querySelector('.content-header .breadcrumb li').getBoundingClientRect()
+        return { topo: link.top, fim: link.bottom, larguraDaTela: document.documentElement.clientWidth }
+      })
+      assert.equal(Math.round(b.caixa[0] + b.largura), l.larguraDaTela - 12)
+      assert.ok(b.caixa[1] <= l.topo && b.caixa[1] + b.altura >= l.fim, JSON.stringify([b, l]))
+      assert.equal(await aba.locator('[data-extensao-ifto="menu-saldo"]').count(), 0)
+      // Abre a janela: a janelinha some; o × e o Esc a trazem de volta.
+      for (const fechar of [() => clicar(aba, '×'), () => aba.keyboard.press('Escape')]) {
+        await clicarBarra(aba, 'Consultar Saldo Empenho')
+        await procurar('2026NE6')
+        await esperarTexto(aba, /Saldo: R\$ 4\.463,95/)
+        assert.equal((await barra(aba)).visivel, false, 'as duas na tela')
+        await aba.locator('[data-extensao-ifto="saldo-empenho"] input').focus()
+        await fechar()
+        await esperar(aba, async () => (await barra(aba)).visivel, 50)
+        b = await barra(aba)
+        assert.deepEqual([b.visivel, b.recolhida, (await janela(aba)).texto], [true, false, ''])
+      }
+      // Arrasta pelo topo e recolhe; depois de recarregar a página, continua assim.
+      await aba.mouse.move(b.caixa[0] + 50, b.caixa[1] + 10)
+      await aba.mouse.down()
+      await aba.mouse.move(354, 214, { steps: 8 })
+      await aba.mouse.up()
+      await clicarBarra(aba, '–')
+      b = await barra(aba)
+      assert.deepEqual([b.caixa, b.recolhida, b.botoes], [[304, 204], true, []])
+      await aba.waitForTimeout(300)
+      await aba.reload()
+      await esperar(aba, async () => Boolean((await barra(aba) || {}).visivel), 100)
+      const depois = await barra(aba)
+      assert.deepEqual([depois.caixa, depois.recolhida], [[304, 204], true])
+      // Tela menor: continua à vista.
+      await aba.setViewportSize({ width: 300, height: 150 })
+      await esperar(aba, async () => (await barra(aba)).caixa[1] < 150, 50)
+      const menor = await barra(aba)
+      assert.ok(menor.caixa[0] + menor.largura <= 301 && menor.caixa[1] + menor.altura <= 151, JSON.stringify(menor))
+    }),
+    comMenu({ minutas: [PALMAS], semAbrir: true, semModulo: true }, async ({ aba, procurar }) => {
+      await esperar(aba, async () => Boolean((await barra(aba) || {}).visivel), 100)
+      await clicarBarra(aba, 'Consultar Saldo Empenho')
+      await procurar('2026NE6')
+      await esperarTexto(aba, /Seu usuário não tem acesso às Minutas de Empenho do site\./)
+    }),
+    comMenu({ minutas: [PALMAS], semAbrir: true, opcoes: { consultarSaldoEmpenho: false } }, async ({ aba }) => {
+      await aba.waitForTimeout(3000)
+      assert.equal(await barra(aba), null, 'opção desligada')
+      assert.equal(await aba.locator('[data-extensao-ifto="menu-saldo"]').count(), 0)
     })
   ])
 })

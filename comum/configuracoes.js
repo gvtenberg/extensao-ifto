@@ -156,6 +156,8 @@
     ordensBancariasArrastar: false,
     // v0.44.0 (spec ordens-bancarias-conclusao, D8): fora da página de configurações; o valor guardado é ignorado.
     ordensBancariasConcluir: false,
+    // v0.60.3: janelinha "Consultar Saldo Empenho" no Contratos.gov.br; desligada até a pessoa ligar e dar a permissão do site.
+    consultarSaldoEmpenho: false,
     // v0.44.0 (spec mensagens-console, R6): botões "Copiar diagnóstico" e "Apagar diagnóstico" na janela do ícone.
     diagnostico: false,
     // v0.55.6: mensagens da extensão no console do navegador (comum/registro.js).

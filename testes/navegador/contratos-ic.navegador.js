@@ -380,6 +380,24 @@ const clicarCaixa = (pagina, seletor) => pagina.evaluate(s => document.querySele
 const marcada = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).checked, seletor)
 const esperarGravado = async (pagina, r, condicao) => { await esperar(pagina, async () => condicao(await lerConfig(r)), 30); return lerConfig(r) }
 
+test('T709 – Configurações: "Consultar Saldo Empenho", em Execução Financeira, começa desligada e só liga com o acesso aceito', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirConfiguracoes(r)
+    const CAIXA = '#financeiro #consultarSaldoEmpenho'
+    assert.equal(await marcada(pagina, CAIXA), false)
+    await responderPermissao(pagina, false)
+    await clicarCaixa(pagina, CAIXA)
+    await esperar(pagina, async () => !(await marcada(pagina, CAIXA)), 30)
+    assert.equal(await marcada(pagina, CAIXA), false, 'ligou sem a permissão')
+    await responderPermissao(pagina, true)
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => c.consultarSaldoEmpenho)).consultarSaldoEmpenho, true)
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => !c.consultarSaldoEmpenho)).consultarSaldoEmpenho, false)
+  } finally { await r.fechar() }
+})
+
 test('T328, T343 – Configurações: Instrumento de Cobrança liga só com o acesso aceito; marcar no CNPJ liga junto; desligar desmarca no CNPJ', async () => {
   const r = await abrirNavegador()
   try {

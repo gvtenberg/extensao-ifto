@@ -11,7 +11,7 @@
 
     const guardarNota = nota => navegador.storage.local.set({ trocaUasgPendente: nota })
     function botaoTrocar () {
-      const botao = criar('button', { type: 'button', className: 'principal', textContent: 'Trocar UG/UASG' })
+      const botao = criar('button', { type: 'button', className: 'acao', textContent: 'Trocar UG/UASG' })
       botao.addEventListener('click', escolherUasg)
       return botao
     }

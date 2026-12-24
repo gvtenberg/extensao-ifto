@@ -16,7 +16,7 @@ Second part of `ajudas.md` (general, background and windows are there); same rul
 | Editor page: listen to the part that runs in the editor and prepare it again when it remounts; "Confira e salve" texts; list review panel (digitados, AGU) | `caixaEditor.ouvirEditor(marca, aoReceber, preparar)`, `TEXTO_SALVAR`, `TEXTO_DESFAZER`; `painelRevisao.revisarNoEditor({...})` | `sites/sei/caixa-editor.js`, `sites/sei/painel-revisao.js` |
 | Same comments in two saved versions | `salvamentoAutomatico.mesmosComentarios(a, b)` | `comum/salvamento-automatico.js` |
 | Window on the SEI page | `janela.abrir({ titulo, conteudo, botoes, aoCancelar })`, `janela.criar(tag, props, filhos)`, `mensagemRapida` | `sites/sei/sicaf-janela.js` |
-| Button in the IFTO bar | `barra.botao(id, { texto, titulo, ordem, aoClicar })`, `barra.mostrar(id, visivel)` | `sites/sei/barra-extensao.js` |
+| Button in the IFTO bar | `barra.botao(id, { texto, titulo, ordem, aoClicar })`, `barra.mostrar(id, visivel)`, `barra.esconder(sim)`; the bar on another site: `criarBarra({ lugar, inicio, aoMudar })` | `comum/barra-extensao.js` (place on the SEI: `sites/sei/barra-extensao.js`) |
 | Tree of the open process; wait for it; watch tree and right area reloads | `seiPedidos.arvoreAberta`, `arvoreDoProcesso`, `esperarArvore`, `vigiarQuadros`, `lerArvoreAtual`, `recarregarArvore` | `sites/sei/sei-pedidos.js` |
 | Tree with closed folders opened | `menuDocumento.arvoreCompleta(lida)` | `sites/sei/menu-documento.js` |
 | SEI page or file without a screen; send a form; Incluir Documento with all types (not only the ones used in the unit) | `seiPedidos.todosOsTiposDoIncluir`, `pedirAoSei`, `baixar`, `baixarPdf`, `enviar`, `lerHtml` | `sites/sei/sei-pedidos.js` |

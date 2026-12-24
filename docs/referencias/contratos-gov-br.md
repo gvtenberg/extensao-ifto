@@ -47,6 +47,7 @@ curl -s "https://gitlab.com/api/v4/projects/87564795/repository/tree?path=app/Ht
 | `GET /api/empenho/<id>` | No: gives the data of an id, useful to check it | code |
 
 - **From 158131 to an empenho of 158336** (site, 23/12/2026, two empenhos): search the minutas by the long number, keep the row of the wanted issuing UG, take the CNPJ from the row, ask `autocomplete` for the id. Keep only the exact number (the site searches by part of it).
+- **Users without the "Gestão orçamentária" menu:** the menu is hidden by profile (`sidebar_content.blade.php`), but the minutas search and the `autocomplete` have no profile check in the code (code, 23/12/2026; not seen on the site with such a user). The routes of `contratos.sistema.gov.br` were not checked for them.
 - The minutas search needs the long number (2026NE000123) and brings one row per issuing UG. The hidden columns come too, the "Credor" (CNPJ) included. The first cell has a whole script of the site: read by cell, never the row as one text.
 - An empenho made directly in the SIAFI may have no minuta, so it would not be in that list (code).
 - `/execfin/empenho/search`: body `draw`, `start`, `length`, `search[value]`; headers `X-CSRF-TOKEN` (page's `meta[name="csrf-token"]`) and `X-Requested-With`. The answer has `recordsFiltered` and `data` (cells in HTML). The id is in the link `/execfin/empenho/<id>/empenhodetalhado`; the first cell is the issuing UG.

@@ -22,6 +22,7 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 - **Copiar o nome de quem assinou** (ligada de início): na página do documento, os nomes da caixa "Documento assinado eletronicamente por…" podem ser selecionados e copiados.
 - **Menu de cópia mais rápido** (ligada de início): no menu do ícone de um documento na árvore do processo, se clicar na opção errada é só clicar na certa; o menu fecha logo depois, e Esc ou um clique fora também fecham.
 - **Imprimir a página inteira do SEI** (ligada de início): ao imprimir ou salvar em PDF uma página do SEI com rolagem própria (como Estatísticas da Unidade), sai a página toda e não só a parte que aparece na tela.
+- **Consultar Saldo Empenho** (desligada de início, grupo Execução Financeira): mostra no Contratos.gov.br uma janelinha para consultar o saldo de um empenho. Ao ligar, o navegador pede o acesso a esse site.
 - **Reconhecer Ordens Bancárias ao arrastar arquivos** (desligada de início): ligada, o PDF de Ordem Bancária arrastado para a árvore do processo ou para um documento em branco é lido e ganha o tipo, o nome e o documento em branco da mesma nota fiscal. Desligada, só o botão "Ordens Bancárias" lê o PDF.
 - **Duplicar documento** (ligada de início): opção no menu do ícone de um documento (feito no SEI ou externo), na árvore do processo.
 - **Abrir a cópia de documento externo para alteração** (ligada de início): depois de duplicar um documento externo, abre a página "Alterar Registro de Documento Externo" da cópia. Desligada, a cópia só aparece na árvore.

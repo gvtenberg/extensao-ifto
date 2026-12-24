@@ -61,7 +61,7 @@
     {
       "matches": ["*://contratos.comprasnet.gov.br/*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/saldo-empenho.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/quadro-contratos.js", "sites/contratos/trocar-uasg-janela.js", "sites/contratos/saldo-empenho-menu.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/saldo-empenho.js", "comum/trocar-uasg.js", "comum/janela-movel.js", "comum/quadro.js", "comum/barra-extensao.js", "sites/contratos/quadro-contratos.js", "sites/contratos/trocar-uasg-janela.js", "sites/contratos/saldo-empenho-menu.js"]
     },
     {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=procedimento_controlar*"],
@@ -96,6 +96,7 @@
         "comum/ordem-bancaria.js",
         "comum/ordens-pendentes.js",
         "sites/sei/todas-as-paginas.js",
+        "comum/barra-extensao.js",
         "sites/sei/barra-extensao.js",
         "sites/sei/sei-pedidos.js",
         "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/nota-imagem.js",

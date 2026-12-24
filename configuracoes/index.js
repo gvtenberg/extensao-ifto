@@ -115,11 +115,13 @@
   // v0.57.2: cada botão de permissão faz o mesmo (mostra "permitido" ou o botão, pede no clique, anota o acesso);
   // antes, os passos escritos à mão seis vezes. "tem" diz se já está permitido; "aoPermitir" roda depois do sim.
   const { temAcessoProprio, anotarAcessoProprio } = globalThis.ExtensaoIFTO.impressao
+  // O pedido tem de sair direto do clique. Devolve true ou false.
+  const pedirPermissao = pedido => navegador.permissions.request(pedido).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
   function ligarBotaoDePermissao ({ pedido, botao, permitido, tem = () => navegador.permissions.contains(pedido), aoPermitir = null, remover = null }) {
     const mostrar = sim => { botao.hidden = sim; permitido.hidden = !sim; if (remover) remover.hidden = !sim }
     tem().then(mostrar)
     botao.addEventListener('click', async () => {
-      const sim = await navegador.permissions.request(pedido).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+      const sim = await pedirPermissao(pedido)
       if (sim && aoPermitir) await aoPermitir()
       mostrar(sim)
     })
@@ -153,7 +155,7 @@
   caixaSerpro.checked = Boolean(configuracoes.entrarComSerproId) && await temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr')
   caixaSerpro.addEventListener('change', async () => {
     let ligar = caixaSerpro.checked
-    if (ligar) ligar = await navegador.permissions.request(pedidoGovBr).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    if (ligar) ligar = await pedirPermissao(pedidoGovBr)
     else await navegador.permissions.remove(pedidoGovBr).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão do Gov.br:', erro.message))
     await anotarAcessoProprio(navegador, 'govBr', ligar)
     caixaSerpro.checked = ligar
@@ -187,7 +189,7 @@
   }
   // Ligar ou desligar o Instrumento de Cobrança (pede o acesso ao Contratos.gov.br na hora do clique).
   async function ligarIc (ligar) {
-    if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    if (ligar) ligar = await pedirPermissao({ origins: regrasIc.ORIGENS_CONTRATOS })
     caixaIc.checked = ligar
     configuracoes.instrumentoCobranca = ligar
     // D5: a função desligada desmarca o Instrumento de Cobrança do CNPJ selecionado.
@@ -209,8 +211,17 @@
     await gravar()
     mostrarAviso()
   })
+  // v0.60.3: sem a permissão do Contratos.gov.br a opção não liga; desligar não a retira (outras funções a usam).
+  const caixaSaldo = document.getElementById('consultarSaldoEmpenho')
+  caixaSaldo.checked = Boolean(configuracoes.consultarSaldoEmpenho)
+  caixaSaldo.addEventListener('change', async () => {
+    if (caixaSaldo.checked) caixaSaldo.checked = await pedirPermissao({ origins: regrasIc.ORIGENS_CONTRATOS })
+    configuracoes.consultarSaldoEmpenho = caixaSaldo.checked
+    await gravar()
+    mostrarAviso()
+  })
 
-  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not([data-documento-cnpj])')) {
+  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not(#consultarSaldoEmpenho):not([data-documento-cnpj])')) {
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked
