@@ -61,8 +61,7 @@ async function lerSaldoDoEmpenho (recado, remetente) {
     const subs = await subelementosNoSistema(id, token)
     if (!subs) return { ok: false, motivo: 'subelementos' }
     const lido = await saldos.lerSubelementos({ subs, lerTotal: () => ler(0), lerSub: sub => ler(sub.id), conferirParado })
-    // Todos lidos e sem soma: o site repetiu o total gravado (SIAFI fora do ar), e os valores não servem.
-    const repetiu = lido.saldo == null && lido.subs.every(sub => sub.saldo != null)
+    const repetiu = saldos.semRespostaDoSiafi(lido)
     if (repetiu) logSaldo(de, ': o site repetiu o total gravado num subelemento; não uso')
     return { ok: true, saldo: lido.saldo, semSiafi: repetiu, subs: lido.subs.map(sub => ({ texto: sub.texto, saldo: repetiu ? null : sub.saldo })) }
   } catch (erro) {

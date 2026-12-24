@@ -155,6 +155,10 @@
     return lidos.length > 1 && lidos.some(repetiuOTotal) ? null : soma
   }
 
+  // Todos lidos e sem soma: o site repetiu o total gravado (SIAFI fora do ar), e os valores não servem.
+  // lido: o que lerSubelementos devolve.
+  const semRespostaDoSiafi = lido => Boolean(lido && lido.subs && lido.saldo == null && lido.subs.every(sub => sub.saldo != null))
+
   // v0.60.1: lê os saldos dos subelementos um de cada vez, o primeiro da lista por último (o site grava cada resposta no
   // lugar dele, e assim o total gravado termina certo). Usada pela tela do Instrumento de Cobrança e pelo menu do saldo.
   // subs: [{ id, texto }]; lerTotal() = o total gravado (/0); lerSub(sub) = o saldo do subelemento; conferirParado() lança
@@ -210,7 +214,22 @@
     return comSaldo.map(item => ({ ...item, valor: item.saldo }))
   }
 
-  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, comecoDoEmpenho, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
+  // O subelemento "26 - ENERGIA" → "26" (o que a pessoa conhece).
+  const codigoDoSubelemento = sub => (/^\s*(\d+)/.exec(sub.texto) || [])[1] || sub.texto || sub.id
+
+  // v0.60.15: sem resposta do SIAFI, as linhas pelos valores do PDF da nota de empenho: [{ codigo, valor }]. Só quando a
+  // soma é, no centavo, o valor da nota e cada código aparece uma vez na lista do site; senão null (a pessoa escolhe).
+  function linhasPeloPdf (subs, doPdf, valor) {
+    const partes = (doPdf || []).filter(item => item.valor > 0)
+    if (!subs || valor == null || partes.length < 2 || somar(partes.map(item => item.valor)) !== valor) return null
+    const linhas = partes.map(parte => {
+      const iguais = subs.filter(sub => Number(codigoDoSubelemento(sub)) === Number(parte.codigo))
+      return iguais.length === 1 ? { id: iguais[0].id, texto: iguais[0].texto, saldo: null, valor: parte.valor } : null
+    })
+    return linhas.every(Boolean) ? linhas : null
+  }
+
+  const api = { semRespostaDoSiafi, codigoDoSubelemento, linhasPeloPdf, enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, comecoDoEmpenho, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

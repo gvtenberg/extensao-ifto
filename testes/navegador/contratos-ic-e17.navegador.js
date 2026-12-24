@@ -93,3 +93,31 @@ test('T683 – Empenho usado inteiro numa nota dividida: uma linha por subelemen
     })
   ])
 })
+
+// v0.60.15 (usuário, 24/12/2026): o SIAFI não respondeu num contrato do tipo Empenho com vários subelementos.
+test('T723 – SIAFI sem resposta: os subelementos vêm da nota de empenho, sem esperar um minuto', { skip: FALTA }, async () => {
+  const fora = r => { com(EXATA)(r); r.estado.siafiFora = true }
+  const tipoEmpenho = { tipoEmpenho: true, empenho: `${ANO}NE12` }
+  const doPdf = { [`${ANO}NE12`]: [{ codigo: '17', valor: 270502 }, { codigo: '26', valor: 3000000 }, { codigo: '24', valor: 1000000 }] }
+  const semEspera = r => {
+    const levou = r.consola.map(l => (/levou (\d+) s/.exec(l) || [])[1]).filter(Boolean).map(Number).pop()
+    assert.ok(levou < 50, `o preenchimento levou ${levou} s`)
+    assert.ok(!r.consola.some(l => /subelementos do empenho na linha: não vieram/.test(l)), 'esperou a lista da linha')
+  }
+  await Promise.all([
+    comCadastro({ vezes: 900, empenhos: [um], plano: { ...tipoEmpenho, subelementosDosPdfs: doPdf }, preparar: fora }, async ({ r, aba, q }) => {
+      assert.deepEqual(await linhas(aba), TRES_LINHAS, q.texto)
+      assert.match(q.texto, new RegExp(`O SIAFI não respondeu: dividi o ${ANO}NE12 pela nota de empenho\\. Confira\\.`), q.texto)
+      assert.doesNotMatch(q.texto, /escolha o certo/, q.texto)
+      semEspera(r)
+    }),
+    // Contrato comum: a mesma divisão.
+    comCadastro({ vezes: 900, empenhos: [um], plano: { subelementosDosPdfs: doPdf }, preparar: fora }, async ({ aba, q }) => assert.deepEqual(await linhas(aba), TRES_LINHAS, q.texto)),
+    // Sem o PDF: a pessoa escolhe, com o motivo, e sem a espera.
+    comCadastro({ vezes: 900, empenhos: [um], plano: tipoEmpenho, preparar: fora }, async ({ r, q }) => {
+      assert.match(q.texto, /há mais de um subelemento: escolha o certo/, q.texto)
+      assert.match(q.texto, /o SIAFI não respondeu: não li o saldo/, q.texto)
+      semEspera(r)
+    })
+  ])
+})

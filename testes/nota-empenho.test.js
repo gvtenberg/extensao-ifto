@@ -127,6 +127,19 @@ test('conferir: sem empenho não há aviso', () => {
   assert.deepEqual(ne.conferirComEmpenho(null, { texto: 'x' }), { avisos: [], cnpjConferido: false })
 })
 
+// v0.60.15: o valor de cada subelemento, como o pdf.js entrega a lista de itens (a página 2 repete o cabeçalho).
+const comItens = itens => pdfNe({ valor: '1.000,00', total: '1.000,00' }) + '\n' + itens
+const DOIS_SUBS = 'Subelemento 26 - MATERIAL ELETRICO E ELETRONICO \n001   141,96 Item compra: 00002 - CABO,\nBITOLA 4,0 MM \n25/09/2026 Inclusão   2,00000   70,9800   141,96 \nSubelemento 24 - MATERIAL P/ MANUT.DE BENS IMOVEIS/INSTALACOES \n002   300,00 Item compra: 00035 - ELETRODUTO \nSubelemento 24 - MATERIAL P/ MANUT.DE BENS IMOVEIS/INSTALACOES \n002   300,00 Item compra: 00035 - ELETRODUTO \n003   558,04 Item compra: 00037 - CURVA '
+test('nota de empenho: valor de cada subelemento; soma diferente do total não serve', () => {
+  const e = ne.lerNotaEmpenho(comItens(DOIS_SUBS))
+  assert.deepEqual(e.subelementos, [{ codigo: '26', valor: 14196 }, { codigo: '24', valor: 85804 }])
+  assert.equal(ne.lerNotaEmpenho(comItens(DOIS_SUBS.replace('558,04', '558,05'))).subelementos, null)
+  assert.equal(ne.lerNotaEmpenho(pdfNe()).subelementos, null)
+  assert.deepEqual(ne.subelementosDosPdfs({ achados: [{ empenho: e }], escolhido: e }), { '2026NE103': e.subelementos })
+  assert.deepEqual(ne.subelementosDosPdfs({ achados: [], escolhido: ne.juntarEmpenhos([e, ne.lerNotaEmpenho(pdfNe({ numero: '104' }))]) }), { '2026NE103': e.subelementos })
+  assert.deepEqual(ne.subelementosDosPdfs(null), {})
+})
+
 // Os PDFs de verdade (ferramentas-de-teste não vai para o git: sem eles, o teste é pulado).
 const PASTA_SEI = path.join(pastaDasNotas() || '', '../paginas-sei')
 const REAIS = [
@@ -147,6 +160,7 @@ for (const real of REAIS) {
     assert.equal(e.tipo, 'material')
     assert.equal(e.valorConfere, true) // D5: o "Valor" do cabeçalho é o atual (igual ao Total da Lista)
     assert.ok(e.empresa.length > 5)
+    assert.equal(e.subelementos.reduce((soma, sub) => soma + sub.valor, 0), e.valorCentavos)
   })
 }
 

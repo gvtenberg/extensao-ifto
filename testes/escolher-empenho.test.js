@@ -179,3 +179,14 @@ test('lista de exceções: zeros à esquerda, linha fora do formato e contrato n
   assert.equal(ic.excecaoDoContrato('', '63/2024'), 'sem-numero')
   assert.equal(require('../comum/configuracoes.js').PADROES.contratosSemMaisAntigo, '63/2024')
 })
+
+test('v0.60.15: SIAFI sem resposta: linhas pelo PDF da nota de empenho só quando a soma é o valor da nota e cada código é um só na lista do site', () => {
+  const subs = [{ id: '3016', texto: '26 - MATERIAL ELETRICO', saldo: 276980 }, { id: '3014', texto: '24 - MANUTENCAO', saldo: 276980 }]
+  const pdf = [{ codigo: '26', valor: 200000 }, { codigo: '24', valor: 76980 }]
+  assert.deepEqual(saldo.linhasPeloPdf(subs, pdf, 276980), [{ id: '3016', texto: '26 - MATERIAL ELETRICO', saldo: null, valor: 200000 }, { id: '3014', texto: '24 - MANUTENCAO', saldo: null, valor: 76980 }])
+  assert.equal(saldo.linhasPeloPdf(subs, pdf, 100000), null)
+  assert.equal(saldo.linhasPeloPdf(subs, [pdf[0], { codigo: '30', valor: 76980 }], 276980), null)
+  assert.equal(saldo.linhasPeloPdf([...subs, { id: '9', texto: '26 - OUTRO' }], pdf, 276980), null)
+  assert.equal(saldo.linhasPeloPdf(subs, [{ codigo: '26', valor: 276980 }], 276980), null)
+  for (const [a, b, c] of [[null, pdf, 276980], [subs, null, 276980], [subs, pdf, null]]) assert.equal(saldo.linhasPeloPdf(a, b, c), null)
+})

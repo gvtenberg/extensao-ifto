@@ -2069,3 +2069,8 @@ E: Nas duas formas abre à direita o primeiro dos três, e "Conferir os document
 ### T722 – Peça do Compras IFTO no documento novo (v0.60.14) (Crítico)
 F: Num processo de teste com várias pastas, deixe aberta só a última e inclua uma peça por "Peças do Compras IFTO".
 E: O texto entra no documento criado agora, que abre à direita. Nenhum documento antigo é alterado.
+
+## Instrumento de Cobrança com o SIAFI fora do ar (v0.60.15)
+### T723 – Subelementos preenchidos quando o SIAFI não responde (v0.60.15) (Crítico)
+F: Peça novamente o Instrumento de Cobrança da nota 9751 (um empenho, 2 subelementos) e espere o cadastro preencher. Não salve antes de conferir.
+E: Se o SIAFI não responder, cada subelemento fica numa linha, com o valor dele na nota de empenho, e a janela avisa "O SIAFI não respondeu: dividi o 2026NE172 pela nota de empenho. Confira.". Se o valor da nota não for igual ao do empenho, ou o PDF do empenho não estiver no processo, a janela pede a escolha. O empenho não fica mais um minuto parado, e a carta de correção aparece uma vez só, sem os dados da SEFAZ.

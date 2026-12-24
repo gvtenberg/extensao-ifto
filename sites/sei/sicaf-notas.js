@@ -208,9 +208,9 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // (ateste e empenho); nota com texto: só os do site, porque a janela do CNPJ já mostrou os outros.
     async function conferirAntesDoCadastro (nota) {
       if (!nota.avisosPortal) {
-        const { texto, portal, avisosPortal, avisos } = await conferir(nota)
+        const { texto, portal, avisosPortal, avisos, empenhoDados } = await conferir(nota)
         atualizarDepois()
-        Object.assign(nota, { portal, avisosPortal, avisosDoCadastro: String(texto || '').trim() ? avisosPortal : avisos })
+        Object.assign(nota, { portal, avisosPortal, subelementosDosPdfs: notaEmpenho.subelementosDosPdfs(empenhoDados), avisosDoCadastro: String(texto || '').trim() ? avisosPortal : avisos })
       }
       return nota.avisosDoCadastro || []
     }
@@ -263,10 +263,13 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const leituraDaImagem = await leituraDaNota(nota).catch(() => null)
       const pdfDoSite = ExtensaoIFTO.notaImagem.pdfDoSite(nota, leituraDaImagem)
       if (pdfDoSite) log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF do cadastro é o do site oficial (o do SEI é só imagem)')
+      const subelementosDosPdfs = nota.empenhoDados ? notaEmpenho.subelementosDosPdfs(nota.empenhoDados) : nota.subelementosDosPdfs || {}
+      log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- subelementos lidos do PDF do empenho:', Object.entries(subelementosDosPdfs).map(([numero, subs]) => `${numero}: ${subs.map(sub => sub.codigo).join(', ')}`).join('; ') || 'nenhum')
       const pacote = regrasIc.montarPacote({
         material,
         tipoEmpenho,
         produtos,
+        subelementosDosPdfs,
         processo: lida.numero,
         contratoId: contrato.id,
         nota: lido.nota,

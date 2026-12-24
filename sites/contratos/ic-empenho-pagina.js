@@ -11,6 +11,10 @@
   const numeroDe = texto => regras.normalizarEmpenho(texto)
   // O que a extensão escreveu em cada campo de valor: um valor diferente disso foi digitado pela pessoa.
   const escritos = new Map()
+  // v0.60.15: { '2026NE172': [{ codigo, valor }] } das notas de empenho (PDF) lidas no SEI, para quando o SIAFI não responde.
+  let doPdf = {}
+  const variosSubs = info => Boolean(info && info.subs && info.subs.length > 1)
+  const semSiafi = info => saldos().semRespostaDoSiafi(info)
   const digitado = nome => { const el = campo(nome); const texto = el ? el.value.trim() : ''; return Boolean(texto) && !(escritos.has(nome) && regras.mesmoValor(texto, escritos.get(nome))) }
   async function escreverValorDaLinha (linha, valor) {
     const nome = nomeDe(linha, 'valorref')
@@ -86,7 +90,7 @@
     const subs = await subelementosDoEmpenho(id)
     if (!subs) return { subs: null, saldo: null }
     const lido = await saldos().lerSubelementos({ subs, lerTotal: () => saldoDireto(id, numero), lerSub: sub => saldoDireto(id, numero, sub.id), conferirParado })
-    if (lido.saldo == null && lido.subs.every(sub => sub.saldo != null)) console.log(`Extensão IFTO: saldo do empenho ${numero}: o site repetiu o total gravado num subelemento (o SIAFI pode estar fora do ar); não uso`)
+    if (semSiafi(lido)) console.log(`Extensão IFTO: saldo do empenho ${numero}: o site repetiu o total gravado num subelemento (o SIAFI pode estar fora do ar); não uso`)
     return lido
   }
   // Não li: mais uma vez em 3 s.
@@ -129,13 +133,12 @@
     return opcoesSub
   }
 
-  // O subelemento "26 - ENERGIA" → "26" (o que a pessoa conhece).
-  const codigoDoSub = sub => (/^\s*(\d+)/.exec(sub.texto) || [])[1] || sub.texto || sub.id
+  const codigoDoSub = sub => saldos().codigoDoSubelemento(sub)
 
   // Uma linha do empenho já escolhido na linha "linha": subelemento, valor e a conferência com a resposta do site.
   // Devolve { opcoesSub, valorOk, saldo (para o aviso), mudouPara (saldo novo), diferente: [a, b] }.
   async function completarUma ({ linha, id, numero, valor, info, limiteSub = 60000 }) {
-    const varios = info && info.subs && info.subs.length > 1
+    const varios = variosSubs(info)
     const opcoesSub = varios ? info.subs.map(sub => ({ valor: sub.id, texto: sub.texto })) : await escolherSubelemento(linha, limiteSub)
     const valorOk = valor == null ? false : digitado(nomeDe(linha, 'valorref')) ? true : await escreverValorDaLinha(linha, valorDe(valor))
     const resultado = { opcoesSub, valorOk, saldo: info ? info.saldo : null }
@@ -165,7 +168,7 @@
       if (!escolhido.achou) return { usadas: posicao + 1, semSub: codigoDoSub(parte), valorOk }
       const doSite = await respostaDoSite(id, parte.id)
       conferirParado()
-      if (doSite != null && doSite !== parte.saldo) {
+      if (parte.saldo != null && doSite != null && doSite !== parte.saldo) {
         console.log(`Extensão IFTO: saldo do subelemento ${parte.texto} do empenho ${numero}: conferido ${valorDe(parte.saldo)}, site ${valorDe(doSite)}: paro aqui`)
         return { usadas: posicao + 1, subMudou: codigoDoSub(parte), valorOk }
       }
@@ -173,8 +176,11 @@
     return { usadas: partes.length, valorOk }
   }
   // As linhas por subelemento deste valor, ou null (a pessoa escolhe). Nunca com outra linha já na tela ou valor digitado.
-  const partesPorSubelemento = (linha, info, valor, semNovasLinhas) =>
-    info && info.saldo != null && info.subs && !semNovasLinhas && !digitado(nomeDe(linha, 'valorref')) ? saldos().linhasPorSubelemento(info.subs, valor) : null
+  // v0.60.15: sem os saldos, pelos valores da nota de empenho (PDF).
+  function partesPorSubelemento (linha, numero, info, valor, semNovasLinhas) {
+    if (!info || !info.subs || semNovasLinhas || digitado(nomeDe(linha, 'valorref'))) return null
+    return info.saldo != null ? saldos().linhasPorSubelemento(info.subs, valor) : saldos().linhasPeloPdf(info.subs, doPdf[numero], valor)
+  }
 
   // Linhas do quadro sobre o empenho de uma linha (empenho, saldo, subelemento e valor).
   function itensDaLinha ({ linha, numero, anoAtual, saldo, alvo, semSaldo, trocado, opcoesSub, subOk, valorOk, temValor }) {
@@ -242,7 +248,8 @@
   async function conferirSaldoDoEmpenho (texto, alvo, id) {
     const semSaldo = numeroDe(texto)
     const info = await confirmarSaldo({ id, numero: semSaldo })
-    const saldo = info.saldo == null ? (await lerSaldoPeloSite()).saldo : info.saldo
+    // v0.60.15: com vários subelementos o site só mostra o saldo depois da escolha da pessoa: esperar não adianta (era 1 minuto).
+    const saldo = info.saldo == null && !variosSubs(info) ? (await lerSaldoPeloSite()).saldo : info.saldo
     if (saldo !== 0) return { texto, id, saldo, info }
     const anos = [...new Set([semSaldo.slice(0, 4), regras.anosDoEmpenho()[0]])]
     let outros = null
@@ -308,13 +315,14 @@
     const saldo = feito.saldo != null ? feito.saldo : conferido.saldo
     for (const item of feito.itens({ numero, anoAtual: anos[0], saldo, alvo, semSaldo: conferido.semSaldo, trocado: conferido.trocado })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
     for (const item of feito.avisos) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
+    if (semSiafi(info) && !feito.avisos.length) anotar('Saldo do empenho', nome, true, 'o SIAFI não respondeu: não li o saldo', 'amarelo')
     return saldo != null ? { [numero]: saldo } : {}
   }
 
   // Um empenho a partir da linha "linha": uma linha, ou uma por subelemento. Devolve o que o quadro precisa:
   // { usadas, saldo, mudouPara, diferente, parar, avisos: [itens do quadro], itens(base) → itens das linhas }.
   async function preencherUm ({ linha, id, numero, valor, info, semNovasLinhas }) {
-    const partes = partesPorSubelemento(linha, info, valor, semNovasLinhas)
+    const partes = partesPorSubelemento(linha, numero, info, valor, semNovasLinhas)
     const avisos = []
     const aviso = (nivel, texto, ok = true) => avisos.push(novoItem('Subelemento', nomeDe(linha, 'subelemento'), ok, texto, nivel))
     if (!partes) {
@@ -322,7 +330,9 @@
       return { usadas: 1, saldo: uma.saldo, mudouPara: uma.mudouPara, diferente: uma.diferente, avisos, itens: base => itensDaLinha({ linha, ...base, saldo: base.saldo, opcoesSub: uma.opcoesSub, valorOk: uma.valorOk, temValor: valor != null }) }
     }
     const feito = await completarSubelementos({ linha, id, numero, partes })
-    aviso('amarelo', `${numero} dividido em ${partes.length} subelementos: confira.`)
+    const peloPdf = info.saldo == null
+    console.log(`Extensão IFTO: ${numero} dividido em ${partes.length} subelementos ${peloPdf ? 'pela nota de empenho (PDF)' : 'pelos saldos'}`)
+    aviso('amarelo', peloPdf ? `${semSiafi(info) ? 'O SIAFI não respondeu' : 'Não li os saldos'}: dividi o ${numero} pela nota de empenho. Confira.` : `${numero} dividido em ${partes.length} subelementos: confira.`)
     if (feito.subMudou) aviso('vermelho', `O saldo do subelemento ${feito.subMudou} mudou: confira os valores.`)
     if (feito.semSub) aviso('vermelho', `O site não mostrou o subelemento ${feito.semSub}: escolha à mão e confira os valores.`)
     if (feito.semLinha) aviso('vermelho', `O site não criou a linha do empenho: faltam R$ ${valorDe(feito.semLinha)}.`, false)
@@ -336,6 +346,7 @@
     escutarSite()
     respostasDoSite.clear()
     escritos.clear()
+    doPdf = plano.subelementosDosPdfs || {}
     if (plano.tipoEmpenho) return jeitoDeAntes({ ...plano, excecao: false }, anotar, plano.empenho)
     const decisao = await escolherPelosSaldos(plano)
     const mostrarAvisos = (lista, semEmpenho) => { for (const aviso of lista) { const item = avisoDeEscolha(aviso, semEmpenho); anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel) } }

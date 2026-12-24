@@ -69,6 +69,16 @@ test('Portal: carta de correção é aviso amarelo e a nota segue (D5b); layout 
   assert.deepEqual(portalNfe.avisosDoPortal({ portal: p }, {}), [{ nivel: 'amarelo', texto: 'Nota com carta de correção em 10/10/2026: Endereço do destinatário corrigido.' }])
 })
 
+test('Portal: a mesma carta de correção repetida na página vira um aviso só, sem a autorização da SEFAZ (v0.60.15)', () => {
+  const evento = 'Data Evento18/11/2026 às 09:31:38-03:00 Tipo de Evento110110 - Carta de Correção Sequencial do Evento1Detalhes do EventoDescrição do EventoCarta de CorreçãoVersão1.00CorreçãoAcrescentar 2 volumes, frete por conta do remetente.Autorização pela SEFAZMensagem de Autorização135 - Evento registrado e vinculado a NF-eProtocolo100000000000001Data/Hora Autorização18/11/2026 às 09:31:39-03:00Condições de UsoA Carta de Correção é disciplinada pelo parágrafo 1o-A '
+  const outra = evento.replace('Acrescentar 2 volumes, frete por conta do remetente.', 'Peso de 10 kg.')
+  const pagina = 'Dados da NF-e: 43260919444651000107550010000098521356314140Modelo55Série1Número9852Data de Emissão24/09/2026 09:33:55-03:00 Valor Total da Nota Fiscal 24.868,020EmitenteCNPJ19.444.651/0001-07 Situação Atual: AUTORIZADA (Ambiente de autorização: produção) Eventos da NF-e ' + evento.repeat(9) + outra
+  assert.deepEqual(portalNfe.avisosDoPortal({ portal: portalNfe.lerPortal(pagina) }, {}).map(a => a.texto), [
+    'Nota com carta de correção em 18/11/2026: Acrescentar 2 volumes, frete por conta do remetente.',
+    'Nota com carta de correção em 18/11/2026: Peso de 10 kg.'
+  ])
+})
+
 test('Portal: sem leitura (site falhou) o aviso vermelho diz que não deu para ver se a nota foi cancelada (D5a); sem permissão, aviso amarelo', () => {
   assert.deepEqual(portalNfe.avisosDoPortal({ falhou: 'tempo' }, {}), [{ nivel: 'vermelho', texto: 'Não consegui conferir no Portal da NF-e se a nota foi cancelada.' }])
   assert.equal(portalNfe.avisosDoPortal({ semPermissao: true }, {})[0].nivel, 'amarelo')

@@ -15,6 +15,21 @@
   // "1.234,56" → 123456 (centavos).
   const emCentavos = ajudas.centavos // v0.57.2: comum/ajudas.js
 
+  // v0.60.15: o valor de cada subelemento, pelos itens da lista ("001   141,96 Item compra…"). O cabeçalho do subelemento
+  // se repete em cada página, e o item cortado entre duas páginas também (vale uma vez). Só vale se a soma for o total do empenho; senão null.
+  function lerSubelementosDoPdf (texto, total) {
+    const itens = []
+    let atual = ''
+    for (const achado of texto.matchAll(new RegExp(`Subelemento (\\d{1,3}) - |^ ?(\\d{3}) (${VALOR})(?!\\d)`, 'gm'))) {
+      if (achado[1]) atual = achado[1]
+      else if (atual) itens.push({ codigo: atual, item: achado[2], valor: emCentavos(achado[3]) })
+    }
+    const valores = new Map()
+    for (const { codigo, valor } of ajudas.semRepetir(itens, item => `${item.codigo} ${item.item}`)) valores.set(codigo, (valores.get(codigo) || 0) + valor)
+    const lista = [...valores].map(([codigo, valor]) => ({ codigo, valor }))
+    return lista.length && lista.reduce((soma, sub) => soma + sub.valor, 0) === total ? lista : null
+  }
+
   // Lê o texto de um PDF de nota de empenho. Sem ser uma nota de empenho (ou sem o número): null.
   function lerNotaEmpenho (texto) {
     const t = String(texto || '').replace(/[ \t ]+/g, ' ')
@@ -50,6 +65,7 @@
       empresa,
       valor,
       valorCentavos: valor ? emCentavos(valor) : 0,
+      subelementos: valor ? lerSubelementosDoPdf(t, emCentavos(valor)) : null,
       natureza,
       tipo: NATUREZAS_DE_MATERIAL.includes(natureza) ? 'material' : 'servico',
       versao,
@@ -232,7 +248,15 @@
     return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
   }
 
-  const api = { empenhoCitado, juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
+  // v0.60.15: { '2026NE172': [{ codigo, valor }] } dos PDFs lidos para a nota (dados = o que notaEmpenhoArvore.procurar
+  // devolve). A tela do Instrumento de Cobrança usa quando o SIAFI não dá os saldos.
+  function subelementosDosPdfs (dados) {
+    const { achados = [], escolhido = null } = dados || {}
+    const lidos = [...achados.map(achado => achado.empenho), ...(escolhido ? escolhido.partes || [escolhido] : [])]
+    return Object.fromEntries(lidos.filter(empenho => empenho && empenho.subelementos).map(empenho => [empenho.numero, empenho.subelementos]))
+  }
+
+  const api = { subelementosDosPdfs, empenhoCitado, juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)

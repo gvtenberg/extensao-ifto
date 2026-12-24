@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.60.15 (24/12/2026): Instrumento de Cobrança with the SIAFI down: subelementos filled from the empenho PDF, no more 1-minute wait; the correction letter of the invoice appears once; see `historico/v0.60.md`.
 - v0.60.14 (24/12/2026): "Peças do Compras IFTO" never takes an old document of a closed folder as the one just created; see `historico/v0.60.md`.
 - v0.60.13 (23/12/2026): after an inclusion, old documents of a folder that was closed are no longer opened as if just included; "Avisar a empresa" finds the Sicaf placed in a blank document of another folder; see `historico/v0.60.md`.
 - v0.60.12 (23/12/2026): "Avisar a empresa" shows only the list of e-mails; "Abrir tela de e-mail do SEI" opens the SEI screen filled (it opened empty in Firefox); see `historico/v0.60.md`.
