@@ -120,6 +120,7 @@ test('T404 – Nota 3626 da HM em pasta fechada: a chave de acesso vem preenchid
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.paginas['/gescon/contrato'] = LISTA_174
+    r.estado.paginas['/meus-contratos/1086787/instrumento-cobranca'] = () => LISTA_IC_VAZIA
     r.estado.respostas.itens = [ITENS[0]]
     const abas = []
     r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })

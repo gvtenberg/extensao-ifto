@@ -23,7 +23,7 @@ const NOTAS_EM_IMAGEM = {
   'NFS_402___IFTO_PALMAS__SETEMBRO_2026_.pdf': { chave: '17093022230643835000120000000000040326100691621460', origem: 'qr' },
   'NF_3592_nov_26.pdf': { chave: '35499042269112514000135000000000359226118396410065', origem: 'qr' },
   'nfifto29_09.pdf': { chave: '17260929524989000114550010000021901150957196', origem: 'barras' },
-  [NOTA_9750]: { chave: '53261120900592000105550010000097501838029670', origem: 'barras' }, // v0.60.6: foto de celular, página de 2048 pontos
+  [NOTA_9750]: { chave: '53261120900592000105550010000097501838029670', origem: 'barras' }, // v0.60.9: foto de celular, página de 2048 pontos
   'Nota_Fiscal_Qualividros-img.pdf': null // sem código de barras na imagem: a chave vem do OCR da linha da chave (etapa 5)
 }
 
@@ -63,7 +63,7 @@ for (const [arquivo, esperado] of Object.entries(NOTAS_EM_IMAGEM)) {
   })
 }
 
-test('T713 – Nota 9750 digitalizada pelo celular: chave, série, número e data de emissão', { skip: !fs.existsSync(path.join(NOTAS, NOTA_9750)) && 'arquivo de teste ausente', timeout: 120000 }, async () => {
+test('T715 – Nota 9750 digitalizada pelo celular: chave, série, número e data de emissão', { skip: !fs.existsSync(path.join(NOTAS, NOTA_9750)) && 'arquivo de teste ausente', timeout: 120000 }, async () => {
   const { chave } = await ler(NOTA_9750)
   const texto = await pagina.evaluate(async url => globalThis.ExtensaoIFTO.chaveImagem.lerTextoLocal(new Uint8Array(await (await fetch(url)).arrayBuffer())), '/nota/' + NOTA_9750)
   const nota = lerNotaParaIc(texto, [], camposDaChave(chave))

@@ -650,7 +650,7 @@ E: Desmarcada, a tela de impressão volta a ser só como o site quer (sem Retrat
 F: Nas configurações (Geral), clique em "Liberar em todos os sites" e aceite o pedido do navegador. Abra outro site que só imprime em retrato, recarregue (F5) e aperte Ctrl+P.
 E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tela de impressão mostra Retrato/Paisagem.
 ### T327 – Remover de todos os sites (v0.39.0)
-F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
+F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Revogar acesso", no cartão da impressão, e imprima de novo o outro site (F5, Ctrl+P).
 E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o sistema.gov.br continua com paisagem).
 
 ## Instrumento de Cobrança, etapa 1 (v0.40.0)
@@ -2025,14 +2025,26 @@ E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Inst
 F: No SEI, peça o Instrumento de Cobrança da nota 9750 (empenho 2026NE166), que já está cadastrado, e clique em "Abrir Contratos.gov.br". Depois repita com uma nota ainda sem Instrumento.
 E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instrumento e oferece o PDF para o Anexo. Na outra, a mesma aba procura a nota e depois abre o cadastro preenchido.
 
-## Nota digitalizada pelo celular (v0.60.6)
+## Consultar Saldo Empenho ligada de início (v0.60.6)
+> antes de testar: feche a extensão e abra novamente com `npm run rodar-sei`.
+### T713 – "Consultar Saldo Empenho" já vem ligada (v0.60.6)
+F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
+E: A opção está marcada e a janelinha aparece no site.
+
+## Revogar o acesso a um site (v0.60.7)
+> antes de testar: abra as Configurações da extensão.
+### T714 – O botão que permite o acesso também revoga (Crítico) (v0.60.7)
+F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o site. Depois clique em "Permitir no Contratos.gov.br", aceite e recarregue novamente. Repita com o botão do SICAF.
+E: Revogado, a janelinha some do site e o botão volta a pedir a permissão. Permitido novamente, a janelinha volta.
+
+## Nota digitalizada pelo celular (v0.60.9)
 > antes de testar: feche e abra o navegador, para a extensão ler a nota novamente.
-### T713 – Chave, série e data de emissão de nota digitalizada (v0.60.6)
+### T715 – Chave, série e data de emissão de nota digitalizada (v0.60.9)
 F: No SEI, peça o Instrumento de Cobrança de uma nota de material digitalizada pelo celular e ainda sem Instrumento e deixe o cadastro abrir.
 E: O cadastro vem com a chave de acesso, o número, a série, a data de emissão e o mês de referência da nota. A janela avisa que a data foi lida da imagem. Os itens continuam por sua conta.
 
-## Dados da nota pelo site oficial (v0.60.7)
+## Dados da nota pelo site oficial (v0.60.10)
 > antes de testar: em Configurações, "Notas fiscais", libere o Portal da NF-e.
-### T714 – Nota em imagem: dados do site oficial, ateste e empenho (Crítico) (v0.60.7)
+### T716 – Nota em imagem: dados do site oficial, ateste e empenho (Crítico) (v0.60.10)
 F: No SEI, peça o Instrumento de Cobrança de uma nota de material em imagem ainda sem Instrumento. Quando o Portal da NF-e abrir, resolva o desafio. Depois repita com outra nota e feche a aba do Portal.
 E: O cadastro vem com chave, número, série, data de emissão e valor do Portal. Valor ou CNPJ diferente do ateste ou do empenho aparece em vermelho. Ao fechar o Portal, o cadastro não abre e o SEI mostra "Cadastrar no Contratos.gov.br".

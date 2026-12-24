@@ -132,7 +132,7 @@ test('empenho: nota em imagem com chave não troca o aviso de imagem pelo do emp
   assert.equal(r.cnpj, '29524989000114')
 })
 
-// v0.60.7: a chave não traz o valor; com a nota lida no site oficial, ele é conferido com o ateste e com o empenho.
+// v0.60.10: a chave não traz o valor; com a nota lida no site oficial, ele é conferido com o ateste e com o empenho.
 test('nota em imagem lida no site oficial: valor conferido com o ateste e o empenho; CNPJ da chave com o empenho', () => {
   const lida = chave.camposDaChave(NFE)
   const conferir = (valor, empenho) => notaEmpenho.conferirNotaComEmpenho('', ATESTE, empenho, { chave: lida, numeroNota: '2195', portal: { valor } })
@@ -147,7 +147,7 @@ test('nota em imagem lida no site oficial: valor conferido com o ateste e o empe
   assert.equal(outraEmpresa.cnpjConferido, false)
 })
 
-// v0.60.6: o OCR da nota 9750 não leu "DANFE" e a nota virava Fatura, sem série; a chave (outubro de 2026) manda.
+// v0.60.9: o OCR da nota 9750 não leu "DANFE" e a nota virava Fatura, sem série; a chave (outubro de 2026) manda.
 test('IC: chave da imagem + texto do OCR: modelo e série da chave; emissão só do mês da chave, nunca adivinhada', () => {
   const emissao = texto => ic.lerNotaParaIc(texto, [], chave.camposDaChave(NFE)).emissao
   const nota = ic.lerNotaParaIc('FATURA / DUPLICATA 001 16/11/2026 EMISSÃO | 16/10/2026 10:12:35', [], chave.camposDaChave(NFE))

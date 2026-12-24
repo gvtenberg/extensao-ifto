@@ -200,7 +200,7 @@
     const nfe = campos.tipo === 'nfe'
     return { modelo: campos.tipo, tipoInstrumento: TIPO_DO_INSTRUMENTO[campos.tipo], emissao: '', numero: campos.numero, serie: nfe ? campos.serie : '', chave: nfe ? campos.chave : '', chaveNfse: nfe ? '' : campos.chave, referencia: { mes: campos.mes, ano: campos.ano, origem: 'chave' }, valor: '', origemDoValor: 'total', rotuloDoValor: '', maiorValor: '', valoresLiquidos: [], cnpjDaChave: campos.cnpj || '', daChave: true, faltando: ['data de emissão', 'valor'] }
   }
-  // v0.60.6: data de emissão no texto do OCR. A chave diz o mês e o ano: data de outro mês (vencimento, leitura errada) não
+  // v0.60.9: data de emissão no texto do OCR. A chave diz o mês e o ano: data de outro mês (vencimento, leitura errada) não
   // serve. Vale a do rótulo "Emissão"; sem ela, a do protocolo ("16/11/2026 às 11:13"); sem ela, a única data do mês.
   function emissaoPelaChave (texto, rotulada, { mes, ano }) {
     const doMes = [...String(texto).matchAll(/(?<!\d)(?:0[1-9]|[12]\d|3[01])\/(\d{2})\/(\d{4})(?!\d)/g)].filter(achado => Number(achado[1]) === mes && Number(achado[2]) === ano).map(achado => achado[0])
@@ -210,7 +210,7 @@
     return new Set(doMes).size === 1 ? doMes[0] : ''
   }
   // daImagem (opcional): campos da chave lida da imagem (chaveNota.camposDaChave), quando o PDF não tem texto. Com o texto do
-  // OCR junto (v0.60.6), a chave vale mais: modelo, número, série e chave vêm dela, e a emissão tem de ser do mês dela.
+  // OCR junto (v0.60.9), a chave vale mais: modelo, número, série e chave vêm dela, e a emissão tem de ser do mês dela.
   function lerNotaParaIc (texto, itens = null, daImagem = null) {
     if (daImagem && !String(texto || '').trim()) return notaDaChave(daImagem)
     const modelo = daImagem ? daImagem.tipo : modeloDaNota(texto)

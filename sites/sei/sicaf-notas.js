@@ -203,7 +203,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // Dt. Recebimento = dia em que o ateste foi assinado (decidido em 02/12/2026). null = nota de modelo desconhecido.
     // Cada passo tem o seu motivo de erro (aparece na tela do site e no console); o que não der para ler fica de fora
     // e a tela marca o campo para a pessoa preencher. Sem o texto da nota, usa o nome dela no SEI e o ateste.
-    // v0.60.7 (usuário, 23/12/2026): nota que chegou ao cadastro sem passar pela conferência ("CNPJ selecionado", contrato do
+    // v0.60.10 (usuário, 23/12/2026): nota que chegou ao cadastro sem passar pela conferência ("CNPJ selecionado", contrato do
     // tipo Empenho): com a chave lida, os dados vêm do site oficial antes, uma vez por nota. Nota em imagem: todos os avisos
     // (ateste e empenho); nota com texto: só os do site, porque a janela do CNPJ já mostrou os outros.
     async function conferirAntesDoCadastro (nota) {

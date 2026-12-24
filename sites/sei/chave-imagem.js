@@ -5,7 +5,7 @@
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO = globalThis.ExtensaoIFTO || {}
   const log = ExtensaoIFTO.registro.criar('chave da nota em imagem')
-  // v0.60.6 (nota 9750, digitalizada pelo celular): a página do PDF já tem o tamanho da foto (2048 pontos; a A4 tem 595).
+  // v0.60.9 (nota 9750, digitalizada pelo celular): a página do PDF já tem o tamanho da foto (2048 pontos; a A4 tem 595).
   // Ampliada 3 vezes, o código de barras não era lido e o OCR recebia 53 milhões de pontos: a página grande fica como é.
   const PAGINA_GRANDE = 1200
   const escalasDa = pagina => pagina.getViewport({ scale: 1 }).width > PAGINA_GRANDE ? [1, 1.5] : [3, 4]

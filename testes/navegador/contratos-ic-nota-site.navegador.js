@@ -1,4 +1,4 @@
-// v0.60.7: nota de material só em imagem no caminho "CNPJ selecionado" -> contrato do tipo Empenho: com a chave lida, os dados
+// v0.60.10: nota de material só em imagem no caminho "CNPJ selecionado" -> contrato do tipo Empenho: com a chave lida, os dados
 // vêm do Portal da NF-e (página salva), são comparados com o ateste e preenchem o cadastro (peças em ic-e4-comum.js).
 // A nota 9750 ocupa o lugar da 3626, e o Portal salvo (nota 9852) é servido com a chave dela: por isso o valor é diferente do ateste.
 const test = require('node:test')
@@ -33,7 +33,7 @@ async function comNotaEmImagem (responderPortal, usar) {
   }
 }
 
-test('T714 – Nota de material em imagem: emissão, série e valor vêm do Portal, e o valor diferente do ateste fica em vermelho no cadastro', { skip: SEM, timeout: 240000 }, async () => {
+test('T716 – Nota de material em imagem: emissão, série e valor vêm do Portal, e o valor diferente do ateste fica em vermelho no cadastro', { skip: SEM, timeout: 240000 }, async () => {
   const portal = () => fs.readFileSync(path.join(SALVOS, PORTAL), 'utf8').split(CHAVE_9852).join(CHAVE_9750)
   await comNotaEmImagem(portal, async ({ r, aba, sei }) => {
     await esperar(sei, async () => /\/create/.test(aba.url()), 600)
@@ -48,7 +48,7 @@ test('T714 – Nota de material em imagem: emissão, série e valor vêm do Port
   })
 })
 
-test('T714 – A pessoa fecha a aba do Portal: o cadastro não abre e o SEI deixa o botão para cadastrar', { skip: SEM, timeout: 240000 }, async () => {
+test('T716 – A pessoa fecha a aba do Portal: o cadastro não abre e o SEI deixa o botão para cadastrar', { skip: SEM, timeout: 240000 }, async () => {
   await comNotaEmImagem(() => '<!DOCTYPE html><html><body>Consulta</body></html>', async ({ r, sei }) => {
     const doPortal = () => r.contexto.pages().find(p => /nfe\.fazenda/.test(p.url()))
     await esperar(sei, async () => Boolean(doPortal()), 600)

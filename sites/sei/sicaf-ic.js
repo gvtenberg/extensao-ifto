@@ -231,7 +231,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa, aba })
         if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; nota.icNaFila = false; return true }
       } catch (erro) {
-        // v0.60.7: fechou a aba do site oficial da nota = para o fluxo; o botão "Cadastrar no Contratos.gov.br" fica na janela.
+        // v0.60.10: fechou a aba do site oficial da nota = para o fluxo; o botão "Cadastrar no Contratos.gov.br" fica na janela.
         if (erro && erro.cancelado) { nota.icNaFila = false; log('conferência da nota', nota.numeroIc, 'no site oficial cancelada pela pessoa: não abro o cadastro'); return 'cancelado' }
         log.erro('não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
       }

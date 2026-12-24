@@ -140,7 +140,7 @@
 
   // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
   // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
-  // v0.60.7: nota só em imagem: o CNPJ vem da chave e o valor, da nota lida no site oficial (portal).
+  // v0.60.10: nota só em imagem: o CNPJ vem da chave e o valor, da nota lida no site oficial (portal).
   function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '', chave = null, portal = null } = {}) {
     if (!empenho) return { avisos: [], cnpjConferido: false }
     const { avisos, vermelho, amarelo } = criarAvisos()

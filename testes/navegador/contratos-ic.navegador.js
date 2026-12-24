@@ -380,12 +380,14 @@ const clicarCaixa = (pagina, seletor) => pagina.evaluate(s => document.querySele
 const marcada = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).checked, seletor)
 const esperarGravado = async (pagina, r, condicao) => { await esperar(pagina, async () => condicao(await lerConfig(r)), 30); return lerConfig(r) }
 
-test('T709 – Configurações: "Consultar Saldo Empenho", em Execução Financeira, começa desligada e só liga com o acesso aceito', async () => {
+test('T709, T713 – Configurações: "Consultar Saldo Empenho", em Execução Financeira, começa ligada e só volta a ligar com o acesso aceito', async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirConfiguracoes(r)
     const CAIXA = '#financeiro #consultarSaldoEmpenho'
-    assert.equal(await marcada(pagina, CAIXA), false)
+    assert.equal(await marcada(pagina, CAIXA), true, 'não começou ligada')
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => c.consultarSaldoEmpenho === false)).consultarSaldoEmpenho, false)
     await responderPermissao(pagina, false)
     await clicarCaixa(pagina, CAIXA)
     await esperar(pagina, async () => !(await marcada(pagina, CAIXA)), 30)
@@ -395,6 +397,50 @@ test('T709 – Configurações: "Consultar Saldo Empenho", em Execução Finance
     assert.equal((await esperarGravado(pagina, r, c => c.consultarSaldoEmpenho)).consultarSaldoEmpenho, true)
     await clicarCaixa(pagina, CAIXA)
     assert.equal((await esperarGravado(pagina, r, c => !c.consultarSaldoEmpenho)).consultarSaldoEmpenho, false)
+  } finally { await r.fechar() }
+})
+
+// Permissões do navegador de mentira na página: uma lista de sites que os botões mudam.
+const fingirPermissoes = pagina => pagina.evaluate(() => {
+  window.dados = new Set()
+  const todos = pedido => [...(pedido.origins || []), ...(pedido.permissions || [])]
+  Object.assign(chrome.permissions, {
+    contains: async pedido => window.dados.has('*://*/*') || todos(pedido).every(item => window.dados.has(item)),
+    getAll: async () => ({ origins: [...window.dados] }),
+    request: async pedido => { todos(pedido).forEach(item => window.dados.add(item)); return true },
+    remove: async pedido => { todos(pedido).forEach(item => window.dados.delete(item)); return true }
+  })
+})
+const textoDe = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).textContent, seletor)
+
+test('T714 – Configurações: o botão que permite um site vira "Revogar acesso" e volta a pedir depois de revogado; sites repetidos e "todos os sites"', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirConfiguracoes(r)
+    await fingirPermissoes(pagina)
+    const virar = (botao, texto) => esperar(pagina, async () => (await textoDe(pagina, botao)) === texto, 30)
+    for (const botao of ['#permitirImpressao', '#permitirSicaf', '#permitirNotaSite', '#permitirApropriacao', '#permitirHabilitacao', '#permitirCompras']) {
+      const rotulo = await textoDe(pagina, botao)
+      await clicarCaixa(pagina, botao)
+      await virar(botao, 'Revogar acesso')
+      assert.equal(await textoDe(pagina, botao), 'Revogar acesso', botao + ' não oferece revogar')
+      await clicarCaixa(pagina, botao)
+      await virar(botao, rotulo)
+      assert.equal(await textoDe(pagina, botao), rotulo, botao + ' não voltou a pedir a permissão')
+      assert.deepEqual(await pagina.evaluate(() => [...window.dados]), [], botao + ' deixou permissão para trás')
+    }
+    // Revogar a habilitação tira os sites do SICAF: o botão dele acompanha.
+    await clicarCaixa(pagina, '#permitirHabilitacao')
+    await virar('#permitirSicaf', 'Revogar acesso')
+    await clicarCaixa(pagina, '#permitirHabilitacao')
+    await virar('#permitirSicaf', 'Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU')
+    assert.match(await textoDe(pagina, '#permitirSicaf'), /^Permitir/)
+    // Com "todos os sites" liberado, o navegador continua permitindo: a página diz onde revogar.
+    await clicarCaixa(pagina, '#permitirImpressao')
+    await virar('#permitirNotaSite', 'Revogar acesso')
+    await clicarCaixa(pagina, '#permitirNotaSite')
+    await esperar(pagina, async () => /ainda permite/.test(await textoDe(pagina, '#notaSitePermitido')), 30)
+    assert.match(await textoDe(pagina, '#notaSitePermitido'), /O navegador ainda permite este acesso/)
   } finally { await r.fechar() }
 })
 

@@ -197,7 +197,7 @@
   // v0.29.3 (T160): avisos curtos; o botão "Ver a nota" já fica na linha da nota.
   // v0.54.0 (spec nota-imagem, etapa 2, D2): nota só em imagem com chave de acesso lida (dígito verificador conferido): o CNPJ do
   // fornecedor e o número vêm da chave e são conferidos com o ateste, sem o aviso de "imagem". Valor e tomador a chave não traz.
-  // v0.60.7: com a nota lida no site oficial (portal), o valor dela também é conferido com o do ateste.
+  // v0.60.10: com a nota lida no site oficial (portal), o valor dela também é conferido com o do ateste.
   function conferirPelaChave (chave, ateste, portal) {
     const avisos = []
     const doAteste = ateste && ateste.cnpj ? ateste.cnpj : ''
