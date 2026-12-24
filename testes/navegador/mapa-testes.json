@@ -2364,6 +2364,10 @@
 "T721": {
 "arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"],
 "outroArquivo": "usa o processo com documentos em branco e arquivos arrastados, com um documento antigo de pasta fechada posto pelo teste"
+},
+"T722": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html"],
+"outroArquivo": "usa o processo das duas faturas, com um documento antigo e um novo postos na árvore pelo teste"
 }
 }
 }

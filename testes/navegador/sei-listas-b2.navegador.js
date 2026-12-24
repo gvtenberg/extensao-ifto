@@ -3,7 +3,7 @@
 // O editor do SEI (colocar o texto e salvar) não abre aqui: o documento criado responde só com o link de visualizar.
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, responderAcao, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, clicarNaJanela, comecarBusca, entregar } = require('./sei-listas-b-ajuda.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -13,7 +13,8 @@ const TEXTO_DA_PECA = 'Texto da peca de teste para o corpo do documento'
 const peca = (fase, extra = {}) => ({ id: '1-' + fase, titulo: fase + ' – Pregão 90001/2026', fase, processo: '90001/2026', nup: NUP_DO_PROCESSO, html: `<p>${TEXTO_DA_PECA}</p>`, chegou: Date.now(), ...extra })
 
 // SEI falso do "Incluir Documento" de documento do editor: lista de tipos, formulário e o Salvar (anotado em r.criados).
-async function seiFalsoDoEditor (r) {
+// semLink: a resposta do Salvar não traz o endereço do documento criado.
+async function seiFalsoDoEditor (r, { semLink = false } = {}) {
   r.criados = []
   await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_gerar|documento_alterar)(&|$)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
     const pedido = rota.request()
@@ -21,7 +22,7 @@ async function seiFalsoDoEditor (r) {
     if (acao === 'documento_escolher_tipo') return rota.fulfill(respostaHtml(lerSalvo(pedido.method() === 'GET' ? ESCOLHER : FORMULARIO)))
     const campos = Object.fromEntries(new URLSearchParams(pedido.postData() || ''))
     r.criados.push(campos)
-    return rota.fulfill(respostaHtml(`<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
+    return rota.fulfill(respostaHtml(semLink ? 'ok' : `<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
   })
 }
 
@@ -158,6 +159,31 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
     await clicarNaJanela(pagina, 'Criar e salvar')
     for (let i = 0; i < 40 && r.criados.length < 2; i++) await pagina.waitForTimeout(250)
     assert.equal(r.criados.length, 2, 'criou depois de marcar "Criar mesmo assim"')
+  } finally { await r.fechar() }
+})
+
+// v0.60.14: o SEI não diz o número do criado e a árvore volta com um documento antigo de uma pasta que estava fechada.
+// O texto da peça é gravado no documento encontrado: o antigo nunca pode ser escolhido.
+const ARVORE_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html'
+test('T722 – Peça do Compras IFTO: sem o número do criado, escolhe o documento novo, nunca um antigo', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, ARVORE_FATURAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await seiFalsoDoEditor(r, { semLink: true })
+    await responderAcao(r, 'procedimento_visualizar', () => {
+      const html = lerSalvo(ARVORE_FATURAS)
+      if (!r.criados.length) return html
+      const [linha] = /^\s*Nos\[\d+\]\s*=\s*new infraArvoreNo\("DOCUMENTO","3666780".*$/m.exec(html)
+      const no = (posicao, id, nome) => linha.replace(/Nos\[\d+\]/, `Nos[${posicao}]`).replace(/3666780/g, id).replace(/Ateste Fatura Servi.os 3388648/g, nome)
+      return html.replace(linha, [no(900, '100001', 'Documento antigo 1000'), linha, no(901, '9000001', 'Termo de Referencia 9000')].join('\n'))
+    })
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await incluirPrimeira(pagina)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
+    await clicarNaJanela(pagina, 'Criar e salvar')
+    const { janela, janelas } = await esperarJanela(pagina, /Documento criado:/, 30000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /Documento criado: Termo de Referencia 9000/, comConsola(r, janela))
+    assert.ok(r.consola.some(l => l.includes('abrir o documento criado: 9000001')), comConsola(r, null))
   } finally { await r.fechar() }
 })
 

@@ -2066,3 +2066,6 @@ E: À direita abre o Sicaf incluído, nunca um documento antigo, e a janela "Con
 ### T721 – Abre sempre o primeiro documento incluído (v0.60.13) (Crítico)
 F: Inclua de uma vez o Sicaf, a Consulta e o Anexo: uma vez em documentos vazios que já estão na árvore e outra vez sem vazios (documentos novos). Depois inclua só um documento de cada jeito.
 E: Nas duas formas abre à direita o primeiro dos três, e "Conferir os documentos incluídos" começa nele (1 de 3). Com um só, abre esse documento, sem a janela.
+### T722 – Peça do Compras IFTO no documento novo (v0.60.14) (Crítico)
+F: Num processo de teste com várias pastas, deixe aberta só a última e inclua uma peça por "Peças do Compras IFTO".
+E: O texto entra no documento criado agora, que abre à direita. Nenhum documento antigo é alterado.
