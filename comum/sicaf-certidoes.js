@@ -199,6 +199,13 @@ Atenciosamente,
   const saudacao = hora => hora < 12 ? 'bom dia' : hora < 18 ? 'boa tarde' : 'boa noite'
   const LIMITE_DO_ASSUNTO = 250
 
+  // v0.60.11: e-mail do setor (resposta e cópia): o das configurações do aviso ou o da unidade em "Minhas unidades".
+  const emailDoSetor = (escolhido, unidade) => String(escolhido || '').trim() || (unidade && unidade.email) || ''
+  // A cópia vem marcada e por último; endereço do setor que já veio do processo não se repete.
+  const comCopiaParaOSetor = (enderecos, email) => !email
+    ? enderecos
+    : [...enderecos.filter(item => item.email.toLowerCase() !== email.toLowerCase()), { email, marcado: true, origens: ['Cópia para o setor'], motivo: '' }]
+
   // dados: { empresa, cnpj, data, vencidas, hora, resposta, assinatura, unidade }. A 1ª linha do modelo é o assunto.
   function montarEmail (modelo, dados) {
     const valores = {
@@ -211,14 +218,14 @@ Atenciosamente,
       assinatura: dados.assinatura || dados.unidade || ''
     }
     let texto = String(modelo || '').trim() || MODELO_DO_EMAIL
-    // Sem "E-mail para resposta": a linha inteira troca.
-    if (!valores.resposta) texto = texto.replace(/^.*\{resposta\}.*$/gm, 'Favor responder a este e-mail com o SICAF atualizado.')
+    // Sem e-mail para resposta, a linha sai: o SEI envia por um endereço que não recebe resposta (v0.60.11).
+    if (!valores.resposta) texto = texto.replace(/^.*\{resposta\}.*\n?\n?/gm, '')
     texto = texto.replace(/\{(\w+)\}/g, (inteiro, campo) => campo in valores ? valores[campo] : inteiro)
     const [assunto, ...resto] = texto.split('\n')
     return { assunto: assunto.trim().slice(0, LIMITE_DO_ASSUNTO), texto: resto.join('\n').trim() }
   }
 
-  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, anexosDoHtml, cnpjsDoEmail, empenhosDoEmail, numerosSeiDoAnexo, donoDoEmpenho, enderecosDoEmail, enderecosDoSicaf, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
+  const api = { nomeCitado, enderecosDoDocumento, cnpjsDoAnexo, lerEmailEnviado, anexosDoHtml, cnpjsDoEmail, empenhosDoEmail, numerosSeiDoAnexo, donoDoEmpenho, enderecosDoEmail, enderecosDoSicaf, juntarEnderecos, ehDocumentoComEmail, idDoSicafIncluido, MODELO_DO_EMAIL, camposDesconhecidos, montarEmail, emailDoSetor, comCopiaParaOSetor, lerCertidoes, certidoesVencidas, avisosDeCertidoes, O_QUE_FAZER }
   if (nodejs) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sicafCertidoes: api })
 })(globalThis)

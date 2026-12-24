@@ -39,7 +39,8 @@ const resultado = async dados => [{ cnpj: CNPJ, nome: EMPRESA, arquivo: await pd
 // Documento inventado no lugar de um documento feito no SEI da árvore salva. trocas: como muda a linha dele na
 // árvore; arquivos: o que o SEI falso serve para ele e para os anexos ({ nome do arquivo: conteúdo }).
 // Inclui o Sicaf, abre "Avisar a empresa" e devolve a janela e as caixas a conferir().
-async function avisar ({ nome, html, trocas, anexos = {}, preparar }, conferir, depois) {
+// arvoreDepois(html): como a árvore volta do SEI depois da inclusão (v0.60.11).
+async function avisar ({ nome, html, trocas, anexos = {}, preparar, arvoreDepois = html => html }, conferir, depois) {
   const gravados = []
   const gravar = (sufixo, conteudo, formato) => {
     const rel = `paginas-sei/_certidoes-${process.pid}-${sufixo}`
@@ -56,7 +57,7 @@ async function avisar ({ nome, html, trocas, anexos = {}, preparar }, conferir, 
     // Depois de salvar, o SEI recarrega a árvore: devolve a mesma árvore salva.
     const pasta = copia.rel.replace('.html', '_files')
     const arvore = fs.readdirSync(path.join(SALVOS, pasta)).map(arq => `${pasta}/${arq}`).find(rel => /\.html$/.test(rel) && lerSalvo(rel).includes('infraArvoreNo('))
-    await responderAcao(r, 'procedimento_visualizar', () => lerSalvo(arvore))
+    await responderAcao(r, 'procedimento_visualizar', () => r.salvos.length ? arvoreDepois(lerSalvo(arvore)) : lerSalvo(arvore))
     const pagina = await abrirSei(r, copia.rel, { arquivos: { [nome]: pagina1 } })
     for (const [id, pdf] of Object.entries(anexos)) r.arquivos.set(id, gravar(`anexo-${id}.pdf`, pdf, 'base64'))
     await pagina.waitForTimeout(2000)
@@ -73,7 +74,7 @@ async function avisar ({ nome, html, trocas, anexos = {}, preparar }, conferir, 
       return { marcadas: [...raiz.querySelectorAll('input[type="checkbox"]')].map(c => c.checked), texto: raiz.querySelector('textarea').value }
     })
     conferir({ r, janela, caixas })
-    if (depois) await depois(r)
+    if (depois) await depois(r, pagina)
   } finally {
     await r.fechar()
     copia.apagar()

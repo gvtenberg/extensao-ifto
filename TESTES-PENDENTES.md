@@ -1141,8 +1141,8 @@ F: Abra a janela do ícone da extensão; depois, nas Configurações > Geral, de
 E: Na janela do ícone, "Configurações" é botão branco com contorno (sem verde cheio); nas Configurações, "Cópia das configurações" vem antes de "Dados da extensão" e o botão "Apagar todos os dados da extensão" tem contorno vermelho.
 
 ### T450 – Janelas da extensão nunca uma sobre a outra, todas à direita (v0.43.0)
-F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois arraste uma janela por cima da outra e solte.
-E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; o arrasto mantém a janela fora do espaço da outra.
+F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois feche a segunda.
+E: Só uma janela da extensão fica na tela, no canto de cima, à direita, da área do processo. A segunda esconde a primeira, que volta quando a segunda fecha.
 
 ### T451 – Lista de assinaturas com × e texto mais legível (v0.43.0)
 F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; abra de novo, cole uma lista e comece; aperte o × do alto.
@@ -2036,3 +2036,15 @@ E: A opção está marcada e a janelinha aparece no site.
 ### T714 – O botão que permite o acesso também revoga (Crítico) (v0.60.7)
 F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o site. Depois clique em "Permitir no Contratos.gov.br", aceite e recarregue novamente. Repita com o botão do SICAF.
 E: Revogado, a janelinha some do site e o botão volta a pedir a permissão. Permitido novamente, a janelinha volta.
+
+## E-mail à empresa com resposta para o setor (v0.60.11)
+> antes de testar: nas configurações, em "Minhas unidades", preencha o e-mail da CGOC.
+### T717 – Avisar a empresa num processo com muitas pastas (Crítico) (v0.60.11)
+F: No processo 23236.023830/2025-11 (ou outro com várias pastas na árvore), inclua o Sicaf com certidão vencida e outro documento e clique em "Avisar a empresa". Depois clique em "Abrir e-mail no SEI", confira e feche sem enviar.
+E: O botão "Abrir e-mail no SEI" funciona. O e-mail do setor vem marcado, com "Cópia para o setor", e o texto diz "Favor responder para" esse e-mail. A janela do SEI abre com os dois destinatários, o texto e o Sicaf.
+### T718 – Uma janela da extensão por vez (v0.60.11)
+F: No mesmo processo, veja a tela depois de incluir, com "Avisar a empresa" aberta e depois de fechar cada janela.
+E: Só uma janela aparece por vez. Ao fechar "Avisar a empresa", volta a do resultado; ao fechar essa, aparece "Conferir os documentos incluídos".
+### T719 – Aviso à empresa sem o e-mail do setor (v0.60.11)
+F: Apague o e-mail da unidade em "Minhas unidades" e o "E-mail para resposta e cópia", e abra "Avisar a empresa". Clique em "Cadastrar", preencha o e-mail da unidade e volte ao SEI.
+E: A janela avisa "Falta o e-mail do setor para a resposta." e o texto não pede para responder. Depois do cadastro, a mesma janela já mostra a resposta e a cópia.

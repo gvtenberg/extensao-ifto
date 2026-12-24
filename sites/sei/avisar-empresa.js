@@ -3,7 +3,7 @@
 (function () {
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sicafCertidoes: regras, enviarEmail, configuracoes, seiPedidos, janela, ajudas } = ExtensaoIFTO
+  const { sicafCertidoes: regras, enviarEmail, conferirDocumento, configuracoes, seiPedidos, janela, ajudas } = ExtensaoIFTO
   const log = ExtensaoIFTO.registro.criar('avisar a empresa')
 
   const ESTILO = `
@@ -30,6 +30,25 @@
     }
   }
 
+  // v0.60.11 (processo 23236.023830/2025-11): a árvore relida só traz a última pasta aberta. Se a inclusão criou uma
+  // pasta nova, o Sicaf fica na anterior: abre as pastas a partir da que tinha os documentos antes de incluir.
+  async function documentosNaArvore (ids, lida, documentos) {
+    const falta = lista => ids.some(id => !lista.some(doc => String(doc.id) === id))
+    if (!falta(documentos)) return documentos
+    const desde = Math.max(0, ...lida.documentos.map(doc => ExtensaoIFTO.sei.numeroDaPasta(doc.pasta)))
+    if (desde) {
+      log('Sicaf fora da pasta aberta: abro as pastas a partir da', desde)
+      try {
+        const atual = await seiPedidos.lerArvoreAtual(lida)
+        if (atual) documentos = (await ExtensaoIFTO.menuDocumento.arvoreCompleta(atual, null, { desde, html: atual.html })).documentos // carregado depois deste arquivo
+      } catch (erro) {
+        log.erro('não consegui abrir as pastas do processo:', erro.message)
+      }
+    }
+    if (falta(documentos)) log.erro('Sicaf não encontrado na árvore:', ids.join(', '))
+    return documentos
+  }
+
   // Depois da inclusão: o que dizer e que botões pôr na janela. empresas: { cnpj, nome, emitidoEm, vencidas, item }.
   async function depoisDaInclusao ({ lida, itens, feitos, salvos, empresas }) {
     const linhas = []
@@ -49,8 +68,10 @@
         linhas.push('Inclua o Sicaf para avisar a empresa.')
         continue
       }
-      prontas.push({ ...empresa, id, documento: documentos.find(doc => String(doc.id) === id) })
+      prontas.push({ ...empresa, id })
     }
+    const naArvore = await documentosNaArvore(prontas.map(empresa => empresa.id), lida, documentos)
+    for (const empresa of prontas) empresa.documento = naArvore.find(doc => String(doc.id) === empresa.id)
     if (prontas.length && await faltaEmailDaUnidade(prontas[0].documento)) {
       linhas.push('Esta unidade não tem e-mail cadastrado no SEI.')
       return { linhas, botoes: [] }
@@ -211,11 +232,25 @@
     mostrar(aberta, empresa, lida, opcoes, linkDoEmail, regras.juntarEnderecos([...doSicaf.origens, ...doProcesso.origens]), [...doSicaf.falhas, ...doProcesso.falhas])
   }
 
-  function mostrar (aberta, empresa, lida, opcoes, linkDoEmail, enderecos, falhas) {
+  function mostrar (aberta, empresa, lida, opcoes, linkDoEmail, doProcesso, falhas) {
+    // v0.60.11: o SEI envia por um endereço que não recebe resposta: o texto diz o e-mail do setor, que também vai em cópia.
+    const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
+    const doSetor = regras.emailDoSetor(opcoes.emailCertidaoResposta, conferirDocumento.acharUnidade(opcoes.unidades, unidade))
+    const enderecos = regras.comCopiaParaOSetor(doProcesso, doSetor)
+    if (!doSetor) {
+      log('unidade', unidade || '(não lida)', 'sem e-mail em "Minhas unidades".')
+      // Cadastrado com esta janela aberta: monta de novo, já com a resposta e a cópia.
+      let feito = false
+      configuracoes.quandoMudarem(novas => {
+        if (feito || !aberta.corpo.isConnected || !regras.emailDoSetor(novas.emailCertidaoResposta, conferirDocumento.acharUnidade(novas.unidades, unidade))) return
+        feito = true
+        mostrar(aberta, empresa, lida, novas, linkDoEmail, doProcesso, falhas)
+      })
+    }
     const { assunto, texto } = regras.montarEmail(opcoes.emailCertidaoModelo, {
       empresa: empresa.nome, cnpj: empresa.cnpj, data: empresa.emitidoEm, vencidas: empresa.vencidas,
-      hora: new Date().getHours(), unidade: ExtensaoIFTO.sei.unidadeDaPagina(),
-      resposta: opcoes.emailCertidaoResposta, assinatura: opcoes.emailCertidaoAssinatura
+      hora: new Date().getHours(), unidade,
+      resposta: doSetor, assinatura: opcoes.emailCertidaoAssinatura
     })
     const caixas = enderecos.map(endereco => criar('input', { type: 'checkbox', checked: endereco.marcado }))
     const lista = enderecos.map((endereco, i) => criar('li', {}, [
@@ -230,7 +265,9 @@
     aberta.trocarConteudo([
       criar('p', { textContent: `${empresa.nome} (${ajudas.formatarCnpj(empresa.cnpj)})` }),
       ...falhas.map(falha => criar('p', { className: 'aviso amarelo', textContent: falha })),
-      enderecos.length ? criar('ul', { className: 'enderecos' }, lista) : criar('p', { className: 'aviso amarelo', textContent: 'Não encontrei e-mail da empresa. Digite abaixo.' }),
+      ...(doProcesso.length ? [] : [criar('p', { className: 'aviso amarelo', textContent: 'Não encontrei e-mail da empresa. Digite abaixo.' })]),
+      ...(enderecos.length ? [criar('ul', { className: 'enderecos' }, lista)] : []),
+      ...(doSetor ? [] : [criar('p', { className: 'aviso amarelo' }, ['Falta o e-mail do setor para a resposta. ', criar('button', { type: 'button', className: 'pequeno', textContent: 'Cadastrar', onclick: () => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'abrirConfiguracoes', grupo: 'unidades' }) })])]),
       criar('label', {}, ['Outros e-mails', outros]),
       criar('label', {}, ['Assunto', campoAssunto]),
       criar('label', {}, ['Texto', campoTexto]),
@@ -240,7 +277,8 @@
     const abrirNoSei = () => {
       if (outroProcesso(lida)) { situacao.textContent = avisoDeOutroProcesso(lida); return }
       const emails = destinatarios()
-      if (!emails.length) { situacao.textContent = 'Marque ou digite um e-mail.'; return }
+      // A cópia do setor já vem marcada: sozinha não avisa a empresa.
+      if (!emails.some(email => email.toLowerCase() !== doSetor.toLowerCase())) { situacao.textContent = 'Marque ou digite o e-mail da empresa.'; return }
       // Sem esperar nada antes de abrir: a janela nova lê estes dados uma vez (sites/sei/enviar-email.js).
       navegador.storage.local.set({ emailCertidao: { documento: empresa.id, hora: Date.now(), destinatarios: emails, assunto: campoAssunto.value, texto: campoTexto.value } })
       window.open(endereco, '_blank', 'width=900,height=700')

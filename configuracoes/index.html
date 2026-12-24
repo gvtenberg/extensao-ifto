@@ -337,7 +337,7 @@
         <h2>Minhas unidades</h2>
         <div class="cartao">
           <!-- v0.26.0: dados de cada unidade para conferir o cabeçalho e o rodapé (spec conferir-documento). -->
-          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o cabeçalho e o rodapé dos documentos. Ficam guardados só neste navegador.</p>
+          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o cabeçalho e o rodapé dos documentos. O e-mail também vai no aviso de certidão vencida à empresa, para a resposta e em cópia. Ficam guardados só neste navegador.</p>
         </div>
         <div id="listaUnidades" class="grupo ativo"></div>
         <div><button type="button" class="botao principal" id="novaUnidade">Adicionar unidade</button></div>
@@ -425,7 +425,7 @@
           <label class="campo">Modelo do e-mail (a 1ª linha é o assunto). Campos: {empresa}, {cnpj}, {data}, {certidoes}, {saudacao}, {resposta}, {assinatura}<textarea data-config="emailCertidaoModelo" rows="14"></textarea></label>
           <p class="aviso erro" id="camposDoEmail" hidden></p>
           <p><button type="button" class="botao pequeno" id="modeloOriginal">Voltar ao modelo original</button></p>
-          <label class="campo">E-mail para resposta<input type="email" data-config="emailCertidaoResposta"></label>
+          <label class="campo">E-mail para resposta e cópia (vazio: o da unidade em "Minhas unidades")<input type="email" data-config="emailCertidaoResposta"></label>
           <label class="campo">Assinatura (vazia: o nome da unidade)<textarea data-config="emailCertidaoAssinatura" rows="3"></textarea></label>
         </div>
         <div class="cartao">

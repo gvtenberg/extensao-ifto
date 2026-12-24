@@ -1,7 +1,8 @@
 // v0.60.0 (spec certidoes-sicaf): aviso de certidão vencida na janela de confirmação.
+/* global document, getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperarJanela } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperarJanela, naJanela, responderAcao, lerSalvo } = require('./ajudantes.js')
 const { PROCESSO, pdfDoEmpenho, resultado, voltarDoSicaf, avisar } = require('./certidoes-comum.js')
 
 
@@ -57,6 +58,55 @@ test('Depois de incluir: a janela fica aberta com "Avisar a empresa", que traz o
     assert.doesNotMatch(janela.texto.split('Outros e-mails')[0], /ifto\.edu\.br/)
     assert.deepEqual(caixas.marcadas, [true], comConsola(r, caixas))
     assert.match(caixas.texto, /- FGTS: vencida em 14\/12\/2020/)
+  })
+})
+
+// v0.60.11 (processo 23236.023830/2025-11): a inclusão abriu uma pasta nova na árvore; o Sicaf ficou na anterior, fechada.
+const EMAIL_ABERTO = 'paginas-sei/SEI - Enviar Documento por Correio Eletrônico-emails-selecionados.html'
+const JANELAS_NA_TELA = () => [...document.querySelectorAll('[data-extensao-ifto="janela"]')]
+  .filter(j => getComputedStyle(j.shadowRoot.querySelector('.janela')).visibility !== 'hidden').map(j => j.dataset.titulo)
+
+test('T717 – Sicaf em pasta fechada: o botão do e-mail liga, com a resposta e a cópia do setor, e só uma janela na tela', { skip: faltam(PROCESSO, EMAIL_ABERTO) }, async () => {
+  let nosDaPasta = ''
+  const doSicaf = '"900001"'
+  await avisar({
+    nome: 'de nota de empenho 3388648',
+    html: HTML_DA_SOLICITACAO,
+    trocas: [[/Ateste Fatura Servi.os 3388648/g, 'Solicita\u00e7\u00e3o de nota de empenho 3388648']],
+    // A pasta 15 volta fechada; o SEI só mostra os documentos dela (e o Sicaf novo) quando ela é pedida.
+    arvoreDepois: html => {
+      const linhas = html.split('\n')
+      const doDocumento = linha => /^\s*Nos\[\d+\]\s*=\s*new infraArvoreNo\("DOCUMENTO"/.test(linha)
+      const nos = linhas.filter(doDocumento)
+      nosDaPasta = [...nos, nos[0].replace(/^\s*Nos\[\d+\]/, 'Nos[900]').replace(/(infraArvoreNo\("DOCUMENTO",)"\d+"/, `$1${doSicaf}`).replace(/id_documento=\d+/g, 'id_documento=900001')].join('\n') + '\n'
+      return linhas.filter(linha => !doDocumento(linha)).join('\n')
+    },
+    preparar: async r => {
+      await configurar(r, { unidades: [{ sigla: 'CGOC/GAC/DAP/PAL/REI/IFTO', telefone: '', email: 'setor@exemplo.com', linhas: '' }] })
+      await responderAcao(r, 'procedimento_paginar', () => nosDaPasta)
+      await responderAcao(r, 'arvore_visualizar', pedido => /id_documento=900001/.test(pedido.url()) ? "<script>var linkDocumentoEnviarEmail = 'controlador.php?acao=documento_enviar_email&id_documento=900001';</script>" : '<html></html>')
+      await responderAcao(r, 'documento_enviar_email', () => lerSalvo(EMAIL_ABERTO))
+    }
+  }, ({ r, janela, caixas }) => {
+    assert.match(janela.texto, /setor@exemplo\.comCópia para o setor/, comConsola(r, janela))
+    assert.deepEqual(caixas.marcadas, [true, true])
+    assert.match(caixas.texto, /Favor responder para setor@exemplo\.com com o SICAF atualizado/)
+  }, async (r, pagina) => {
+    const pronta = await esperarJanela(pagina, j => j.botoes.some(b => b.texto === 'Abrir e-mail no SEI' && !b.apagado))
+    assert.ok(pronta.botoes.some(b => b.texto === 'Abrir e-mail no SEI' && !b.apagado), comConsola(r, pronta))
+    assert.deepEqual(await pagina.evaluate(JANELAS_NA_TELA), ['Avisar a empresa'], comConsola(r, null))
+    // Só com a cópia do setor marcada, não abre.
+    const marcarEmpresa = marcada => pagina.evaluate(marcada => { [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('input[type="checkbox"]').checked = marcada }, marcada)
+    await marcarEmpresa(false)
+    await naJanela(pagina, { clicar: 'Abrir e-mail no SEI' })
+    assert.match((await esperarJanela(pagina, 'Avisar a empresa')).texto, /Marque ou digite o e-mail da empresa\./)
+    await marcarEmpresa(true)
+    const [nova] = await Promise.all([r.contexto.waitForEvent('page'), naJanela(pagina, { clicar: 'Abrir e-mail no SEI' })])
+    assert.match(nova.url(), /acao=documento_enviar_email&id_documento=900001/)
+    // Fechada, volta a janela do resultado.
+    await naJanela(pagina, { clicar: 'Fechar' })
+    await pagina.waitForTimeout(300)
+    assert.equal((await pagina.evaluate(JANELAS_NA_TELA)).length, 1)
   })
 })
 

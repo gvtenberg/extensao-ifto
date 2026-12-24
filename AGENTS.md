@@ -20,7 +20,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - **Code patterns are checked by `npm test`** (05/12/2026): before coding read `docs/arquitetura/ajudas.md` (shared helpers) and use them; a new helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; a code file over 800 lines fails (only listed exceptions).
 - **Every extension window or box (the IFTO bar too) is movable, with "–" (minimize) and "×" (close)** (02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
 - **All windows look alike, in a clean style** (02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
-- **Never one window over another; all open on the right** (04/12/2026): `evitarSobreposicao` in `comum/quadro.js`; a window with "Cancelar"/"Fechar" also has the ×.
+- **Only one extension window on the screen, on the right** (23/12/2026): the last one opened; the others wait hidden (`janelaDaFrente` in `comum/quadro.js`); a window with "Cancelar"/"Fechar" also has the ×.
 - **Closing a window stops its flow** (03/12/2026): ×, Esc, "Fechar" and "Cancelar" stop what the window started and erase what it saved (`aoCancelar` in `janela.abrir`).
 - **Texts KISS, always** (05/12/2026): the shortest text with only what matters (e.g. "CNPJ válido."); never how the extension works inside. Review every new text before committing.
 - **The person always decides** (04/12/2026): an item the extension thinks wrong or repeated is shown unchecked with the reason, never hidden.

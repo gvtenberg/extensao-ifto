@@ -28,4 +28,6 @@ Law: IN SEGES/MP 3/2018, art. 31; IN SEGES/ME 77/2022, art. 8º; Lei 14.133/2021
 
 - Window of the Sicaf document. Filled: recipients, subject and text, then read back; the SEI brings the Sicaf attached and the extension only checks it.
 - Data handed over by `storage.local`, valid 2 minutes, used once. Window opened by hand stays empty.
+- Unit's e-mail (v0.60.11): the SEI sends from an address that receives no replies, so the text gives the unit's e-mail and it goes checked in the recipients. Source: "E-mail para resposta e cópia", else the unit in "Minhas unidades". None: notice with "Cadastrar" and no reply line.
+- Long process: the new Sicaf may be in a folder the tree did not open; the folders are opened from the last one known before the inclusion.
 - Model, reply address and signature: settings. No name, e-mail or phone in code, tests or docs.

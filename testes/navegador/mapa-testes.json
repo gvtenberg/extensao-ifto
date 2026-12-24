@@ -2346,6 +2346,10 @@
 },
 "T714": {
 "arquivos": []
+},
+"T717": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/SEI - Enviar Documento por Correio Eletrônico-emails-selecionados.html"],
+"outroArquivo": "usa o processo das duas faturas, com empresa inventada e a pasta do Sicaf fechada pelo teste (o caso do cartão)"
 }
 }
 }

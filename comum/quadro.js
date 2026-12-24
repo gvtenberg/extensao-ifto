@@ -65,8 +65,9 @@
   // (comum/janela-movel.js). × e Esc = a pessoa desistiu: chamam aoCancelar (parar o fluxo) e fecham.
   // pai: onde pôr a janela (padrão document.body; null = quem chama põe e chama api.focar()).
   // focar: false nas janelas que abrem sem um clique (o foco não sai do que a pessoa digita no SEI).
+  // soSozinha: janela de apoio, que só aparece quando não há outra (v0.60.11, janelaDaFrente).
   // Devolve { hospedeiro, raiz, janela, topo, titulo, corpo, barra, cancelada, aoCancelar, cancelar(), fechar(), focar() }.
-  function criarQuadro ({ titulo = '', recolher = false, fechar = true, aoCancelar = null, aoFechar = null, estilo = '', classe = '', pai = document.body, focar = true } = {}) {
+  function criarQuadro ({ titulo = '', recolher = false, fechar = true, aoCancelar = null, aoFechar = null, estilo = '', classe = '', pai = document.body, focar = true, soSozinha = false } = {}) {
     const hospedeiro = document.createElement('div')
     hospedeiro.dataset.extensaoIfto = 'quadro'
     const raiz = hospedeiro.attachShadow({ mode: 'open' })
@@ -116,13 +117,14 @@
         if (aoFechar) aoFechar()
       },
       // O foco vai para a janela ao abrir; sem isso o Esc quase nunca chegava a ela.
-      focar () { janela.tabIndex = -1; janela.focus({ preventScroll: true }) }
+      // v0.60.11: a janela de apoio escondida não tira o foco da que está na tela.
+      focar () { if (soSozinha) arrumar(); janela.tabIndex = -1; janela.focus({ preventScroll: true }) }
     }
     // Esc só fecha quando o foco está na janela (a página continua usável por trás).
     const teclas = evento => { if (evento.key === 'Escape' && evento.composedPath().includes(hospedeiro)) { evento.stopPropagation(); api.cancelar() } }
     document.addEventListener('keydown', teclas, true)
     if (botaoFechar) botaoFechar.addEventListener('click', () => api.cancelar())
-    evitarSobreposicao(janela)
+    evitarSobreposicao(janela, { umaPorVez: true, soSozinha })
     janelasAbertas.add(hospedeiro) // conta quando entrar na página (quem a põe, ou o observador de janelas)
     if (ExtensaoIFTO.janelaMovel) ExtensaoIFTO.janelaMovel.tornarMovel(janela, alvo => topo.contains(alvo))
     else console.warn('Extensão IFTO: comum/janela-movel.js não carregado; a janela "' + titulo + '" não pode ser arrastada.')
@@ -224,13 +226,21 @@
   let prioridade = 0
   const observados = new Set()
 
+  // v0.60.11 (pedido do usuário, 23/12/2026): só uma janela da extensão na tela. Fica a última aberta; as outras
+  // esperam escondidas (o que elas fazem continua) e voltam quando ela fecha. As de apoio (soSozinha) só aparecem
+  // quando não há outra. Recebe os registros ({ ordem, umaPorVez, soSozinha }) e devolve o da frente (null = nenhuma).
+  function janelaDaFrente (registros) {
+    const ganha = (a, b) => a.soSozinha !== b.soSozinha ? !a.soSozinha : a.ordem > b.ordem
+    return registros.filter(registro => registro.umaPorVez).reduce((frente, registro) => !frente || ganha(registro, frente) ? registro : frente, null)
+  }
+
   function aplicarLugar (el, caixa, lugar) {
     const registro = registrados.get(el)
     if (!lugar) {
       if (!registro.esperando) {
         registro.esperando = true
         el.style.visibility = 'hidden'
-        console.warn('Extensão IFTO: janela em espera até abrir espaço na tela.')
+        console.log('Extensão IFTO: janela em espera: há outra janela da extensão na tela.')
       }
       return
     }
@@ -243,7 +253,7 @@
     if (registro.esperando) {
       registro.esperando = false
       el.style.visibility = registro.visibility
-      console.log('Extensão IFTO: a janela voltou a aparecer porque abriu espaço na tela.')
+      console.log('Extensão IFTO: a janela em espera voltou a aparecer.')
     }
   }
 
@@ -257,6 +267,8 @@
       observador.unobserve(el)
       observados.delete(el)
     }
+    // Janela sem tamanho (fechada ou ainda sem conteúdo) não conta.
+    const frente = janelaDaFrente(janelas.filter(el => el.offsetWidth && el.offsetHeight).map(el => registrados.get(el)).filter(Boolean))
     for (const el of janelas) {
       if (observador && !observados.has(el)) {
         observador.observe(el)
@@ -268,6 +280,10 @@
       if (!width || !height) continue
       if (!registro) {
         obstaculos.push({ left, top, right, bottom })
+        continue
+      }
+      if (registro.umaPorVez && registro !== frente) {
+        aplicarLugar(el, null, null)
         continue
       }
       const fixas = [...el.children].filter(filho => filho.matches('.topo, .cabecalho, .botoes'))
@@ -322,8 +338,8 @@
   const janelaAberta = hospedeiro => { janelasAbertas.add(hospedeiro); conferirBarra() }
   const janelaFechada = hospedeiro => { janelasAbertas.delete(hospedeiro); conferirBarra() }
 
-  function evitarSobreposicao (el) {
-    registrados.set(el, { ordem: ++prioridade, maxHeight: el.style.maxHeight, visibility: el.style.visibility, esperando: false })
+  function evitarSobreposicao (el, { umaPorVez = false, soSozinha = false } = {}) {
+    registrados.set(el, { umaPorVez, soSozinha, ordem: ++prioridade, maxHeight: el.style.maxHeight, visibility: el.style.visibility, esperando: false })
     if (!observador) {
       observador = new ResizeObserver(arrumar)
       const mudancas = new MutationObserver(registros => {
@@ -390,5 +406,5 @@
   }
 
   ExtensaoIFTO.quadro = { CORES, VARIAVEIS, ESTILO, criarQuadro, botaoNaSelecao, destacar, arrumar, evitarSobreposicao, podeMover, pessoaMexeu }
-  if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, lugarLivre, distribuirJanelas }
+  if (typeof module !== 'undefined') module.exports = { CORES, VARIAVEIS, ESTILO, criarQuadro, arrumar, evitarSobreposicao, lugarLivre, distribuirJanelas, janelaDaFrente }
 })()

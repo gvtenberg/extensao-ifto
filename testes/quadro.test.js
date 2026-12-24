@@ -90,3 +90,16 @@ test('janela nova fica à direita, sob a barra, quando a altura que sobra já se
   const lugar = lugarLivre(janela, [barra], 612, 710, 100)
   assert.equal(lugar.x, 186)
 })
+
+// v0.60.11: uma janela da extensão por vez.
+test('só a última janela aberta fica na tela; a de apoio só aparece sem outra; avisos não contam', () => {
+  const { janelaDaFrente } = require('../comum/quadro.js')
+  const inclusao = { ordem: 1, umaPorVez: true, soSozinha: false }
+  const conferir = { ordem: 2, umaPorVez: true, soSozinha: true }
+  const avisar = { ordem: 3, umaPorVez: true, soSozinha: false }
+  const mensagem = { ordem: 4, umaPorVez: false, soSozinha: false }
+  assert.equal(janelaDaFrente([inclusao, conferir, avisar, mensagem]), avisar)
+  assert.equal(janelaDaFrente([inclusao, conferir]), inclusao)
+  assert.equal(janelaDaFrente([conferir, mensagem]), conferir)
+  assert.equal(janelaDaFrente([mensagem]), null)
+})

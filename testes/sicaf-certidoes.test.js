@@ -102,11 +102,23 @@ test('e-mail pronto: assunto, saudação pela hora, certidões, resposta e assin
   assert.match(texto, /^Prezado fornecedor, bom dia\.\n/)
   assert.match(texto, /CNPJ 11\.222\.333\/0001-81/)
   assert.match(texto, /\n- FGTS: vencida em 14\/12\/2026\n/)
-  assert.match(texto, /Favor responder a este e-mail com o SICAF atualizado\./)
+  // v0.60.11: sem e-mail do setor, nada de "responda a este e-mail" (o SEI envia por um endereço que não recebe).
+  assert.doesNotMatch(texto, /responder|\{resposta\}/)
+  assert.match(texto, /apresente defesa\.\n\nAtenciosamente/)
+  assert.match(regras.montarEmail('', { ...dados, resposta: 'x@y.com' }).texto, /Favor responder para x@y\.com com o SICAF atualizado\./)
   assert.match(texto, /Atenciosamente,\nCGOC$/)
   const outro = regras.montarEmail('Assunto {empresa}\n\n{saudacao} {resposta} {assinatura} {nada}', { ...dados, hora: 20, resposta: 'x@y.com', assinatura: 'Fulano' })
   assert.equal(outro.texto, 'boa noite x@y.com Fulano {nada}')
   assert.deepEqual(regras.camposDesconhecidos('{empresa} {nada} {nada}'), ['nada'])
+})
+
+test('e-mail do setor: o do aviso vence o da unidade; vai em cópia, marcado e uma vez só', () => {
+  assert.equal(regras.emailDoSetor('', { email: 'setor@exemplo.com' }), 'setor@exemplo.com')
+  assert.equal(regras.emailDoSetor(' outro@exemplo.com ', { email: 'setor@exemplo.com' }), 'outro@exemplo.com')
+  assert.equal(regras.emailDoSetor('', null), '')
+  const lista = [{ email: 'Setor@exemplo.com', marcado: false, origens: ['X'], motivo: 'y' }, { email: 'vendas@exemplo.com.br', marcado: true, origens: ['SICAF'], motivo: '' }]
+  assert.deepEqual(regras.comCopiaParaOSetor(lista, 'setor@exemplo.com').map(item => [item.email, item.marcado]), [['vendas@exemplo.com.br', true], ['setor@exemplo.com', true]])
+  assert.equal(regras.comCopiaParaOSetor(lista, ''), lista)
 })
 
 test('empenho decide quando o e-mail não traz CNPJ: desta empresa, de outra ou de ninguém', () => {
