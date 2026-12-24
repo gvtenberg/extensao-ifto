@@ -18,6 +18,8 @@ Two tables, read both: this one (general, background, windows) and `ajudas-telas
 | List without repeats, by a key (first one stays) | `ajudas.semRepetir(lista, chave)` | `comum/ajudas.js` |
 | Kept data with its date (`em`): only what is up to 24 h old | `ajudas.recentes(guardados, agora)` | `comum/ajudas.js` |
 | What was read from an image-only invoice (key, official site): storage key and removal of the invoices already in a Folha; reading itself in the SEI page | `chaveNota.CHAVE_LIDAS`, `chaveNota.semAsNotas(lidas, numeros)`; `ExtensaoIFTO.notasDoProcesso.lerNotaEmImagem(nota)` | `comum/chave-nota.js`, `sites/sei/sicaf-notas.js` |
+| SEI tree: open closed folders, newest first, until a document (internal id) is found | `menuDocumento.arvoreAteDocumento(lida, id)` | `sites/sei/menu-documento.js` |
+| Links of a SEI document (SEI number to internal id); number and issue date of an Instrumento de Cobrança PDF | `sicaf.linksDoSei(html)`; `instrumentoCobranca.lerPdfDoIc(texto)` | `comum/sicaf-ateste.js`, `comum/ic-contratos.js` |
 | Run something again when the settings change | `configuracoes.quandoMudarem(opcoes => …)` | `comum/configuracoes.js` |
 | Paragraphs of an HTML; is the extension's style block there | `ajudas.paragrafosDoHtml(html)`, `temMarca(html, marca)` | `comum/ajudas.js` |
 | Create an element; write in a field of an Angular or React page | `ajudas.criarElemento(tag, props, filhos)`, `escreverNoCampo(campo, valor)` | `comum/ajudas.js` |

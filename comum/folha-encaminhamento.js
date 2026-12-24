@@ -164,10 +164,14 @@
     return { colunas, linhas: dados, outrasLinhas: corpo.filter(l => !l.deNota).map(l => l.html), tabela, linhaDaData: data ? data[0] : '', cabecalhoHtml: cabecalho.html }
   }
 
+  // Do "Assunto" até a tabela.
+  const assuntoDaFolha = html => (/Assunto([\s\S]*?)(?:<table|$)/i.exec(String(html || '')) || [])[1] || ''
+
   // ---------- Montar a nova Folha ----------
   const paragrafo = (conteudo, negrito) => `<p class="${CLASSE}">${negrito ? `<strong>${escapar(conteudo)}</strong>` : escapar(conteudo)}</p>`
   const paragrafoLink = ref => `<p class="${CLASSE}">${linkSei(ref) || '&nbsp;'}</p>`
   const vazio = `<p class="${CLASSE}">&nbsp;</p>`
+  const CONSUMO_IMEDIATO = `<p class="${CLASSE}"><span style="background-color:rgb(255,255,0);"><strong>Consumo Imediato</strong></span></p>` // como na Folha 281
   const celula = (abre, conteudo) => `<td${abre || ''}>${conteudo}</td>`
 
   // D9: mesmo empenho da última Folha → mantém o link dela; diferente → usa o documento achado na árvore
@@ -205,7 +209,7 @@
         case 'sicaf': return celula(abre, paragrafoLink(nota.sicaf))
         case 'consulta': return celula(abre, paragrafoLink(nota.consulta))
         case 'empenho': return celula(abre, celulaDoEmpenho(nota, doEmpenho, avisos))
-        case 'suap': return celula(abre, vazio) // o aviso, um só para todas as notas, vem de montarFolha
+        case 'suap': return celula(abre, nota.consumoImediato ? CONSUMO_IMEDIATO : vazio) // o aviso, um só, vem de montarFolha
         default:
           avisos.push(`A coluna "${coluna.titulo}" não é preenchida pela extensão: preencha-a à mão.`)
           return celula(abre, vazio)
@@ -216,8 +220,9 @@
 
   // Monta a nova Folha a partir do HTML da última (ou de uma Folha modelo de outro processo). dados.notas: uma por
   // linha da tabela (D5); dados.hoje: Date; dados.tipoConsulta: 'simples' | 'tcu' (D7).
+  // dados.htmlDoAssunto: a seção do Assunto, que no editor fica fora da seção da tabela.
   // Devolve { html, avisos } ou { erro } (a Folha modelo não tem a tabela esperada).
-  function montarFolha (htmlModelo, { notas = [], hoje = new Date(), tipoConsulta = 'simples', processoNovo = false } = {}) {
+  function montarFolha (htmlModelo, { notas = [], hoje = new Date(), tipoConsulta = 'simples', processoNovo = false, htmlDoAssunto = htmlModelo } = {}) {
     const folha = lerFolha(htmlModelo)
     if (!folha) return { erro: 'Não encontrei a tabela da Folha de Encaminhamento no documento modelo.' }
     if (!notas.length) return { erro: 'Nenhuma nota para pôr na Folha.' }
@@ -235,7 +240,8 @@
       const novo = antigo.replace(/(<strong>)[\s\S]*(<\/strong>)/i, `$1${alvo}$2`) // o título pode ocupar dois parágrafos
       cabecalho = cabecalho.replace(antigo, novo)
     }
-    if (colunas.some(c => c.tipo === 'suap')) avisos.push('A coluna "Comprovante SUAP" fica vazia: a extensão ainda não a preenche. Preencha-a à mão.')
+    const semSuap = notas.filter(nota => !nota.consumoImediato).map(nota => numeroNaFolha(nota.numero) || '?')
+    if (semSuap.length && colunas.some(c => c.tipo === 'suap')) avisos.push(`Preencha a coluna "Comprovante SUAP" (nota ${semSuap.join(', ')}).`)
     const novas = notas.map(nota => {
       if (!numeroNaFolha(nota.numero)) avisos.push('Uma das notas está sem número: preencha a coluna "Nº da Nota".')
       return linhaDaNota(nota, colunas, { linhas: folha.linhas, abreCelulas: modelo, avisos })
@@ -253,7 +259,8 @@
     // D8: o empenho da nota difere do da última Folha → o Assunto pode precisar de ajuste.
     const empenhos = [...new Set(notas.flatMap(n => n.empenhosVarios ? n.empenhosVarios.map(e => e.numero) : [empenhoCurto(n.empenho)]).filter(Boolean))]
     if (processoNovo) avisos.push('Folha copiada de outro processo: troque o Assunto (contrato e pedido de empenho) antes de salvar.')
-    else if (ultima && empenhos.length && empenhos.some(e => !folha.linhas.some(l => l.empenho === e))) avisos.push(`O empenho da nota (${empenhos.join(', ')}) é diferente do da última Folha (${ultima.empenho || 'sem número'}): confira se o Assunto precisa mudar.`)
+    // v0.60.19: só quando o Assunto cita contrato ou empenho (o de compra de material não cita).
+    else if (/contrato|empenho/i.test(assuntoDaFolha(htmlDoAssunto)) && ultima && empenhos.length && empenhos.some(e => !folha.linhas.some(l => l.empenho === e))) avisos.push(`O empenho da nota (${empenhos.join(', ')}) é diferente do da última Folha (${ultima.empenho || 'sem número'}): confira se o Assunto precisa mudar.`)
     return { html, avisos }
   }
 

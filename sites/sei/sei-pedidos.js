@@ -677,7 +677,7 @@
   }
 
   // v0.57.2: as linhas do ateste (documento da árvore), lidas do SEI. Antes, o mesmo pedido no Sicaf e na Folha de Encaminhamento.
-  const lerAtesteDoSei = doc => pedirAoSei(doc.link).then(pagina => ExtensaoIFTO.sicaf.lerAteste(ExtensaoIFTO.ajudas.textoDoHtml(pagina.html, { linhas: true })))
+  const lerAtesteDoSei = doc => pedirAoSei(doc.link).then(pagina => ExtensaoIFTO.sicaf.lerAteste(ExtensaoIFTO.ajudas.textoDoHtml(pagina.html, { linhas: true }), ExtensaoIFTO.sicaf.linksDoSei(pagina.html)))
 
   // v0.41.0 (correção, 02/12/2026): documento de pasta antiga pode estar na árvore sem o endereço do arquivo (nota 9583
   // do 23236.001586/2022-85, pasta 49): abre só a pasta dele no SEI (como o clique na pasta) e pega o endereço lá.

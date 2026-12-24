@@ -166,5 +166,19 @@
     return { ...lida, documentos: (await abrir(lida)).documentos }
   }
 
-  ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta, numerosDasPastas, arvoreCompletaOuMesma, arvoreComFolha }
+  // v0.60.19: abre as pastas fechadas, da mais nova para a mais antiga, até achar o documento. O código interno só cresce:
+  // pasta com todos os documentos anteriores a ele = ele não está no processo, e a procura para ali.
+  async function arvoreAteDocumento (lida, id) {
+    let atual = lida
+    const achou = () => atual.documentos.some(doc => doc.id === id)
+    const daPasta = numero => atual.documentos.filter(doc => posicaoDaPasta(doc) === numero)
+    for (const numero of numerosDasPastas().reverse()) {
+      if (achou()) break
+      if (!daPasta(numero).some(doc => doc.link)) { atual = await arvoreCompleta(atual, numero); log('pasta', numero, 'aberta para achar o documento', id) }
+      if (daPasta(numero).length && daPasta(numero).every(doc => Number(doc.id) < Number(id))) break
+    }
+    return atual
+  }
+
+  ExtensaoIFTO.menuDocumento = { registrar, arvoreAteDocumento, arvoreCompleta, numerosDasPastas, arvoreCompletaOuMesma, arvoreComFolha }
 })()

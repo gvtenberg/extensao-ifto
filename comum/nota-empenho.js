@@ -111,7 +111,7 @@
   // O PDF que veio marcado sozinho só vale se o número dele for citado (o achado pelo nome na árvore não cita).
   // dados: nota.empenhoDados (janela do SEI). Devolve { numero, tambem: [os outros marcados], deFora }.
   function empenhoCitado ({ texto = '', ateste = null, nota = {}, dados = null } = {}) {
-    if (dados && dados.foraDoProcesso) return { numero: '', tambem: [], deFora: true }
+    if (dados && dados.foraDoProcesso && !dados.foraDoProcesso.doAteste) return { numero: '', tambem: [], deFora: true }
     const escolhido = dados && dados.escolhido
     const doPdf = escolhido ? (escolhido.numeros || [escolhido.numero]).map(folha.empenhoCurto) : []
     if (dados && dados.daPessoa && doPdf.length) return { numero: doPdf[0], tambem: doPdf.slice(1), deFora: false }

@@ -8,7 +8,10 @@
   // Linhas "Empresa:", "CNPJ:", "Número da nota fiscal: 3.626 ( 3384844 )", "Nota de Empenho:" /
   // "Número do empenho:", "Valor da nota fiscal: R$ 914,60 (…)". Um ateste pode ter várias empresas
   // (um bloco por "Empresa:") e várias notas da mesma empresa.
-  function lerAteste (texto) {
+  // v0.60.19: links do SEI num documento feito nele: { número SEI: código interno }.
+  const linksDoSei = html => Object.fromEntries([...String(html || '').matchAll(/id="lnkSei(\d+)"[^>]*>\s*(\d{6,})\s*</g)].map(achado => [achado[2], achado[1]]))
+  // links: linksDoSei da página do ateste (para empenhosSei, v0.60.19).
+  function lerAteste (texto, links = {}) {
     const linhas = String(texto || '').split('\n')
     const itens = []
     let atual = null
@@ -39,6 +42,10 @@
       } else if (/EMPENHO/.test(n)) {
         const daLinha = empenhosDoTexto(n)
         atual.empenhos.push(...daLinha)
+        // v0.60.19: "2026NE166 ( 3333075 )": o documento do empenho, que pode estar numa pasta antiga do processo.
+        for (const [, empenho, numero] of linha.matchAll(/(\d{4}\s*NE\s*\d+)\s*\(\s*(\d{6,})\s*\)/gi)) {
+          atual.empenhosSei = { ...atual.empenhosSei, [empenhosDoTexto(empenho)[0]]: { id: links[numero] || '', numero } }
+        }
         // v0.43.0 (usuário, 03/12/2026, ateste 3388446: nota 2195 = 2026NE167, nota 2190 = 2026NE171): o empenho escrito
         // depois de uma nota é o dela (todas as notas ainda sem empenho recebem o primeiro desta linha).
         // v0.59.1: linha com empenhos diferentes: não se sabe qual é o de cada nota (a ligação fica marcada como duvidosa).
@@ -55,7 +62,10 @@
     }
     // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
     const data = dataDoAteste(texto)
-    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, empenhoDuvidoso, ...item }) => ({ ...item, ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), ...(empenhoDuvidoso.length ? { empenhoDuvidoso } : {}), data }))
+    // v0.60.19: "destinado ao consumo imediato" (o resto da frase varia): a Folha diz "Consumo Imediato" em "Comprovante SUAP".
+    const corrido = normalizar(texto).replace(/\s+/g, ' ')
+    const consumoImediato = /CONSUMO IMEDIATO/.test(corrido) && !/\bNAO (?:\S+ ){0,4}CONSUMO IMEDIATO/.test(corrido)
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, empenhoDuvidoso, ...item }) => ({ ...item, ...(consumoImediato ? { consumoImediato } : {}), ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), ...(empenhoDuvidoso.length ? { empenhoDuvidoso } : {}), data }))
   }
   // Posição de uma nota nas listas do ateste (pelo número SEI ou pelo número da nota); -1 = o ateste não a cita.
   function posicaoNoAteste (ateste, nota = {}) {
@@ -295,7 +305,7 @@
     return { sicaf: Boolean(salvas.sicaf) && falta.sicaf, simples: Boolean(salvas.simples) && falta.simples, tcu: Boolean(salvas.tcu) && falta.tcu, anexo: Boolean(salvas.anexo) && falta.anexo }
   }
 
-  const api = { nomesParecidos, nomeNoTexto, lerAteste, posicaoNoAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
+  const api = { linksDoSei, nomesParecidos, nomeNoTexto, lerAteste, posicaoNoAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafAteste: api })
 })(globalThis)

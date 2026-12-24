@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.60.19 (24/12/2026): the empenho cited in the ateste is found in old closed folders; Folha de Encaminhamento: date from the Instrumento de Cobrança of the process and "Consumo Imediato"; see `historico/v0.60.md`.
 - v0.60.18 (24/12/2026): Folha de Encaminhamento: an image-only invoice gets its issue date and competência (kept reading, official site or OCR); see `historico/v0.60.md`.
 - v0.60.17 (24/12/2026): "Revogar acesso" of Contratos.gov.br works on both addresses, even when Firefox still allows the site; see `historico/v0.60.md`.
 - v0.60.16 (24/12/2026): the reading of the invoice on the Portal da NF-e is no longer lost when the challenge takes more than 30 s (Firefox); see `historico/v0.60.md`.

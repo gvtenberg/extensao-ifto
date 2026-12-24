@@ -18,7 +18,7 @@ Spec: `specs/feitas/folha-encaminhamento.md` (decisions D1 to D10).
 - Competência (D4): same company as the last Folha → month after the one written in its last row of that company; otherwise month before the nota's emission. "Mês/aaaa".
 - One row per nota (D5). Header "SIMPLES NACIONAL" or "CONSULTA TCU" follows the Consulta found (D7). Date line = today; Assunto kept (D8).
 - Empenho (D9): same as in any row of the last Folha → keeps its link; otherwise the tree document whose name has the number (or, for "Empenho" documents made in the SEI, whose text has it); none → number without link + notice. Different empenho → notice about the Assunto.
-- Company name written in capitals (as in the sample). "Comprovante SUAP" column (materials): left empty with a notice (not done yet).
+- Company name written in capitals (as in the sample). "Comprovante SUAP" column (materials): "Consumo Imediato" with yellow background when the ateste says so (v0.60.19); otherwise empty with a notice (the SEI number of the SUAP entry report is still to be planned).
 - SEI links: `<a class="ancora_sei" id="lnkSei<id>">number</a>`; the text `#{id|number}#` only works when pasted.
 
 - **Empenho PDF (v0.49.0, D9 of `ateste-nao-confiavel`):** company or empenho number that differ between the empenho PDF and the ateste appear in the window with a choice per field (PDF pre-selected); the choice is what gets written. Rules: `nota-empenho.md`.

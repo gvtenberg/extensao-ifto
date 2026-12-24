@@ -302,6 +302,12 @@
     const quando = `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()}, ${dois(agora.getHours())}:${dois(agora.getMinutes())}`
     return { topo: ['Visualizar Instrumentos de cobrança :: Contratos.gov.br', endereco], rodape: ['{pagina} de {total}', quando] }
   }
+  // v0.60.19: o PDF do Instrumento de Cobrança que está no processo → { numero, emissao }; null = é outro documento.
+  function lerPdfDoIc (texto) {
+    const campo = padrao => (padrao.exec(String(texto || '')) || [])[1] || ''
+    const emissao = campo(/Dt\.?\s*Emiss[ãa]o:?\s*(\d{2}\/\d{2}\/\d{4})/i)
+    return emissao && /Instrumentos? de cobran[çc]a/i.test(texto) ? { numero: semZeros(campo(/N[úu]mero:?\s*(\d[\d.]*)/i)), emissao } : null
+  }
   const nomeDoArquivoIc = (numero, agora = new Date()) => `InstrumentoCobranca_${semZeros(numero) || 'nota'}_${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}.pdf`
 
   // Contratos onde procurar o Instrumento de Cobrança da nota: os salvos para o processo; com mais de um, só os
@@ -338,7 +344,7 @@
 
   // v0.57.2: o Instrumento de Cobrança vindo do fundo (arquivo em texto) como o resto do código usa (bytes). Antes, escrito em instrumento-cobranca.js e sicaf-ic.js.
   const icComBytes = ic => ({ bytes: ajudas.deBase64(ic.arquivo), nomeDoArquivo: ic.nomeDoArquivo, numero: ic.numero, situacao: ic.situacao, valor: ic.valor })
-  const api = { icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, TIPO_LISTA_MATERIAL, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
+  const api = { lerPdfDoIc, icComBytes, cabecalhoDaPagina, simples, semZeros, centavos, renovarPendente, ehAtesteDeMaterial, empenhoPendente, contratosDoEmpenhoNaLista, contratosDoEmpenhoOutroCnpj, separarPelaUg, minutaNoModal, minutasDoEmpenho, estadoDaMinuta, VALIDADE_BUSCA_CNPJ_MS, CHAVES_PENDENTES_IC, UG_CAMPUS, empenhoCombina, normalizarEmpenho, empenhoLongo, enderecoLista, idDaLista, numerosDaLista, lerLinhaDaLista, acharIc, paragrafosDoIc, folhaDoPdfIc, nomeDoArquivoIc, contratosDaNota, nomeParaEscolha, conferirContrato, ORIGENS_CONTRATOS, SITE, TIPOS_LISTA, TIPO_LISTA_MATERIAL, VALIDADE_PENDENTE_MS, processoValido, mesmoProcesso, enderecoCadastro, idDaTelaDeCadastro, lerCabecalho, tipoListaConhecido, contratosDoProcesso, guardarContrato, ENDERECO_LISTA_CONTRATOS, cnpjPendente, contratosDoCnpjNaLista, perguntaNaTela, contratosEmTexto, lerContratos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icContratos: api })
 })(globalThis)

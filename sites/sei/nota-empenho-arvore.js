@@ -73,6 +73,17 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
           if (achado) empenhos.push(achado)
         }
       }
+      // v0.60.19 (2026NE166 na pasta 6 de 11): o ateste traz o link do empenho: segue pelas pastas mais antigas até ele.
+      const doAteste = numero => ((nota.ateste || {}).empenhosSei || {})[numero]
+      for (const numero of numeros.filter(numero => doAteste(numero) && doAteste(numero).id && !empenhos.some(achado => achado.numero === numero))) {
+        try {
+          documentos = (await globalThis.ExtensaoIFTO.menuDocumento.arvoreAteDocumento({ ...lida, documentos }, doAteste(numero).id)).documentos
+          const achado = await lerDoNumero(numero, documentos)
+          if (achado) empenhos.push(achado)
+        } catch (erro) { log.erro('não abri as pastas para achar', numero, '-', erro && erro.message) }
+      }
+      const citado = numeros.map(doAteste).find(Boolean)
+      if (!empenhos.length && citado) { log('sem o PDF do empenho: uso o número SEI do ateste,', citado.numero); return { ...resposta, aviso: '', foraDoProcesso: { ...citado, doAteste: true } } }
       if (!empenhos.length) { log('nenhum PDF de empenho achado na árvore para', numeros.join(', ')); return resposta }
       empenhos = notaEmpenho.ordenarPorConferencia(empenhos, { texto, ateste: nota.ateste })
       if (empenhos.length > 1) log('a nota e o ateste citam empenhos diferentes', empenhos.map(item => `${item.empenho.numero}: CNPJ ${item.cnpjCerto ? 'confere' : 'não confere'}, valor ${item.valorCerto ? 'cabe' : 'não cabe ou não li'}`).join(' | '))
@@ -86,6 +97,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       const lida = await arvoreDoTrecho()
       let doc = lida ? notaEmpenho.documentoPeloNumeroSei(lida.documentos, texto) : null
       if (lida && !doc) doc = notaEmpenho.documentoPeloNumeroSei((await comPastasAnteriores(lida)).documentos, texto)
+      if (lida && !doc && ref.id) doc = (await globalThis.ExtensaoIFTO.menuDocumento.arvoreAteDocumento(lida, ref.id)).documentos.find(outro => outro.id === ref.id)
       if (!doc) { log('o número SEI digitado não está no processo', texto); return { aviso: 'Não encontrei este documento no processo.', fora: texto.length >= 6 ? ref : null } }
       const empenho = await lerDocumento(doc)
       if (!empenho) return { aviso: 'Este documento não é uma nota de empenho.' }
@@ -130,7 +142,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
         })
       }
       const fora = dados.foraDoProcesso
-      if (fora) partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenho ${fora.numero}${daNf}: de outro processo, não conferido.` }))
+      if (fora) partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenho ${fora.numero}${daNf}: ${fora.doAteste ? 'nº SEI do ateste' : 'de outro processo'}, não conferido.` }))
       if (dados.aviso || fora) {
         const campo = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
         const resposta = criar('p', { className: 'aviso amarelo', textContent: dados.aviso })

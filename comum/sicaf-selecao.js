@@ -49,12 +49,13 @@
     }
     const anexos = (documentos || []).filter(doc => tipoNaArvore(doc.rotulo) === 'anexo' && numeroIc &&
       numeroDoAnexo(doc) === numeroIc && daMesmaEmpresa(doc))
-    const anexoFeito = anexos.some(doc => doc.temArquivo)
+    const anexoComPdf = anexos.find(doc => doc.temArquivo) || null
+    const anexoFeito = Boolean(anexoComPdf)
     let anexoSemPdf = anexoFeito ? null : anexos.find(vazioComNome) || null
     if (!anexoFeito && !anexoSemPdf && numeroIc) {
       anexoSemPdf = anexoSemNumero(documentos, notaNaArvore)
     }
-    return { anexoFeito, anexoSemPdf }
+    return { anexoFeito, anexoComPdf, anexoSemPdf }
   }
   // Nota no formato da janela das notas (buscarIcs e documentosParaIncluir usam os mesmos campos).
   function notaDaArvore (documentos, doc, ateste = null) {

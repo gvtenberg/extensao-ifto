@@ -2081,5 +2081,8 @@ E: O PDF entra no processo. Não aparece "Esta consulta foi substituída por out
 
 ## Folha de Encaminhamento com nota em imagem (v0.60.18)
 ### T726 – Folha de Encaminhamento com nota em imagem (v0.60.18) (Crítico)
-F: No processo 23236.023830/2025-11, clique em "Folha de Encaminhamento". Se o Portal da NF-e abrir, resolva o desafio de cada nota. Depois cancele, atualize a página (F5) e clique novamente no botão.
-E: As notas 9750 e 9751 aparecem com a data de emissão, sem os avisos de data e de competência. O aviso da coluna "Comprovante SUAP" aparece uma vez só. Na segunda vez o Portal não abre.
+F: Num processo com nota em imagem e ainda sem o PDF do Instrumento de Cobrança, clique em "Folha de Encaminhamento". Quando o Portal da NF-e abrir, resolva o desafio. Depois cancele, atualize a página (F5) e clique novamente no botão.
+E: As notas aparecem com a data de emissão, sem os avisos de data e de competência. Na segunda vez o Portal não abre.
+### T727 – Folha de Encaminhamento só com os dados do processo (v0.60.19) (Crítico)
+F: No processo 23236.023830/2025-11, com as pastas antigas fechadas, exclua a Folha de teste 3437315 e clique em "Folha de Encaminhamento". Confira a janela e crie a Folha.
+E: O Portal da NF-e não abre e a janela não pede o nº SEI do empenho da NF 9750. A Folha traz as duas notas com emissão 16/11/2026, os empenhos 2026NE166 (3333075) e 2026NE172 (3339679) e "Consumo Imediato" com fundo amarelo em "Comprovante SUAP". Não aparece o aviso do Assunto.
