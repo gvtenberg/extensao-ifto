@@ -6,6 +6,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 - v0.60.10 (23/12/2026): Instrumento de Cobrança: an invoice with a readable key is looked up on its official site on every path, and its value is compared with the ateste and the empenho; see `historico/v0.60.md`.
 - v0.60.9 (23/12/2026): notas digitalizadas pelo celular: access key, série and issue date are read (note 9750); see `historico/v0.60.md`.
+- v0.60.8 (23/12/2026): "Peças do Compras IFTO": a click while the process tree reloads now waits for it (it did nothing before).
 - v0.60.7 (23/12/2026): settings: the button that allows a site also revokes the access ("Revogar acesso").
 - v0.60.6 (23/12/2026): the setting "Consultar Saldo Empenho" starts on.
 - v0.60.5 (23/12/2026): Instrumento de Cobrança de nota de material: with a contract of type Empenho already on the site, the extension looks for the invoice's IC before opening the cadastro; see `historico/v0.60.md`.
