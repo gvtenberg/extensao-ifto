@@ -4,11 +4,11 @@
 // v0.60.3: também numa barra da extensão no alto à direita, porque o menu do site muda com o perfil da pessoa.
 (async function (raiz) {
   if (window.top !== window) return
-  const { saldoEmpenho: regras, trocarUasg: uasgs, recadoFundo, ajudas, quadroContratos, configuracoes } = raiz.ExtensaoIFTO
+  const { saldoEmpenho: regras, trocarUasg: uasgs, recadoFundo, ajudas, quadroContratos, configuracoes, impressao } = raiz.ExtensaoIFTO
   const navegador = raiz.browser || raiz.chrome
   // Todo perfil tem o menu lateral; sem ele, a pessoa não entrou no site.
   if (!document.querySelector('.sidebar-menu') || document.querySelector('[data-extensao-ifto="barra"]')) return
-  if (!(await configuracoes.lerConfiguracoes()).consultarSaldoEmpenho) return
+  if (!(await configuracoes.lerConfiguracoes()).consultarSaldoEmpenho || await impressao.acessoRevogado(navegador, 'contratos')) return
   const { criar } = quadroContratos
   const log = raiz.ExtensaoIFTO.registro.criar('saldo do empenho')
   const CHAVE = 'saldoEmpenhoPendente' // número a procurar outra vez depois de trocar a UG
@@ -133,7 +133,7 @@
   function falhaDoSaldo (lido, item) {
     const motivo = lido && lido.motivo
     const deNovo = q.botoes([q.botao('Ler novamente', () => mostrarSaldo(item))])
-    if (motivo === 'permissao') return [q.aviso('Falta a permissão: nas configurações, marque novamente "Consultar Saldo Empenho".'), q.botoes([q.botao('Abrir configurações', () => recadoFundo.avisar({ tipo: 'abrirConfiguracoes' }))]), deNovo]
+    if (motivo === 'permissao') return [q.aviso('Falta a permissão: nas configurações, clique em "Permitir no Contratos.gov.br".'), q.botoes([q.botao('Abrir configurações', () => recadoFundo.avisar({ tipo: 'abrirConfiguracoes' }))]), deNovo]
     const entrar = criar('p', {}, [criar('a', { href: 'https://contratos.sistema.gov.br/inicio', target: '_blank', textContent: 'Abrir o contratos.sistema.gov.br' })])
     if (motivo === 'entrada') return [q.aviso('Entre no contratos.sistema.gov.br e clique em "Ler novamente".'), entrar, deNovo]
     return [criar('p', {}, [criar('strong', { textContent: 'Saldo não lido' })]), entrar, deNovo]

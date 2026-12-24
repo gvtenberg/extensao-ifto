@@ -3,12 +3,12 @@
 (async function () {
   const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
-  const { instrumentoCobranca: regras, configuracoes } = globalThis.ExtensaoIFTO
+  const { instrumentoCobranca: regras, configuracoes, impressao } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const id = regras.idDaTelaDeCadastro(location.href)
   if (!id || document.querySelector('[data-extensao-ifto="salvar-contrato"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!opcoes.instrumentoCobranca) return
+  if (!opcoes.instrumentoCobranca || await impressao.acessoRevogado(navegador, 'contratos')) return
   const { icProcessoPendente } = await navegador.storage.local.get('icProcessoPendente')
   const pergunta = regras.perguntaNaTela(opcoes.contratosIc, id, icProcessoPendente)
   if (!pergunta) return

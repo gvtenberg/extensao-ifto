@@ -5,8 +5,9 @@
 // O site monta a lista de novo a cada vez que a janela abre, então os nomes são postos de novo a cada mudança.
 (async function () {
   if (window.top !== window) return
-  const { configuracoes, registro, nomesApropriacao: nomes, ajudas } = globalThis.ExtensaoIFTO
+  const { configuracoes, registro, nomesApropriacao: nomes, ajudas, impressao } = globalThis.ExtensaoIFTO
   const log = registro.criar('janela de apropriação')
+  if (await impressao.acessoRevogado(globalThis.browser || globalThis.chrome, 'contratos')) { log('acesso ao Contratos.gov.br revogado nas configurações'); return }
   let estado = await configuracoes.lerConfiguracoes()
 
   const lista = () => document.getElementById('select_padrao')

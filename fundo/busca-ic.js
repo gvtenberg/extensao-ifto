@@ -5,6 +5,8 @@
 const CHAVE_IC = 'icTarefa'
 apagarAoIniciar(CHAVE_IC)
 const icRegras = globalThis.ExtensaoIFTO.instrumentoCobranca
+// v0.60.17: vale para os dois endereços do Contratos.gov.br e respeita o "Revogar acesso" das configurações.
+const temAcessoContratos = async () => !await globalThis.ExtensaoIFTO.impressao.acessoRevogado(navegador, 'contratos') && navegador.permissions.contains({ origins: icRegras.ORIGENS_CONTRATOS })
 
 const lerTarefaIc = () => lerTarefaGuardada(CHAVE_IC)
 const gravarTarefaIc = tarefa => gravarTarefaGuardada(CHAVE_IC, tarefa)
@@ -12,7 +14,7 @@ const gravarTarefaIc = tarefa => gravarTarefaGuardada(CHAVE_IC, tarefa)
 // pedidos: [{ id, notas: [{ notaId, numero, valor }] }] (um por contrato salvo).
 // idAba (v0.60.5): aba do Contratos.gov.br já aberta que vira a da busca (contrato do tipo Empenho escolhido na lista).
 async function iniciarBuscaIc (pedidos, abaSei, idAba = null) {
-  if (!await navegador.permissions.contains({ origins: icRegras.ORIGENS_CONTRATOS })) return { semPermissao: true }
+  if (!await temAcessoContratos()) return { semPermissao: true }
   const lista = (pedidos || []).filter(pedido => /^\d+$/.test(String(pedido.id)) && (pedido.notas || []).length)
   if (!lista.length) return { ok: true, faltam: 0 }
   const tarefa = { idAbaSei: abaSei.id, pedidos: lista, posicao: 0, resultados: {}, idAba: null, voltasAoInicio: 0 }
@@ -206,7 +208,7 @@ const CHAVE_LISTA = 'icListaTarefa'
 apagarAoIniciar(CHAVE_LISTA)
 
 async function abrirListaContratos (abaSei) {
-  if (!await navegador.permissions.contains({ origins: icRegras.ORIGENS_CONTRATOS })) return { semPermissao: true }
+  if (!await temAcessoContratos()) return { semPermissao: true }
   await abrirAbaAnotada(aoLadoDe(abaSei), icRegras.ENDERECO_LISTA_CONTRATOS, idAba => acompanharEntrada(idAba, null))
   return { ok: true }
 }

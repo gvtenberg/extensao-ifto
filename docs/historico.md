@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.60.17 (24/12/2026): "Revogar acesso" of Contratos.gov.br works on both addresses, even when Firefox still allows the site; see `historico/v0.60.md`.
 - v0.60.16 (24/12/2026): the reading of the invoice on the Portal da NF-e is no longer lost when the challenge takes more than 30 s (Firefox); see `historico/v0.60.md`.
 - v0.60.15 (24/12/2026): Instrumento de Cobrança with the SIAFI down: subelementos filled from the empenho PDF, no more 1-minute wait; the correction letter of the invoice appears once; see `historico/v0.60.md`.
 - v0.60.14 (24/12/2026): "Peças do Compras IFTO" never takes an old document of a closed folder as the one just created; see `historico/v0.60.md`.

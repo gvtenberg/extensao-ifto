@@ -5,11 +5,11 @@
 // quadro oferece "Trocar UG/UASG" (v0.42.0, spec trocar-uasg-contratos): troca a unidade do site e procura de novo.
 (async function () {
   if (window.top !== window) return
-  const { instrumentoCobranca: regras, configuracoes, trocarUasg: uasgs } = globalThis.ExtensaoIFTO
+  const { instrumentoCobranca: regras, configuracoes, trocarUasg: uasgs, impressao } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   if (document.querySelector('[data-extensao-ifto="lista-contratos"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!opcoes.instrumentoCobranca) return
+  if (!opcoes.instrumentoCobranca || await impressao.acessoRevogado(navegador, 'contratos')) return
   const { icProcessoPendente } = await navegador.storage.local.get('icProcessoPendente')
   const cnpj = regras.cnpjPendente(icProcessoPendente)
   if (!cnpj) return
