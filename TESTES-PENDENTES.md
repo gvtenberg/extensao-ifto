@@ -2030,3 +2030,9 @@ E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instr
 ### T713 – Chave, série e data de emissão de nota digitalizada (v0.60.6)
 F: No SEI, peça o Instrumento de Cobrança de uma nota de material digitalizada pelo celular e ainda sem Instrumento e deixe o cadastro abrir.
 E: O cadastro vem com a chave de acesso, o número, a série, a data de emissão e o mês de referência da nota. A janela avisa que a data foi lida da imagem. Os itens continuam por sua conta.
+
+## Dados da nota pelo site oficial (v0.60.7)
+> antes de testar: em Configurações, "Notas fiscais", libere o Portal da NF-e.
+### T714 – Nota em imagem: dados do site oficial, ateste e empenho (Crítico) (v0.60.7)
+F: No SEI, peça o Instrumento de Cobrança de uma nota de material em imagem ainda sem Instrumento. Quando o Portal da NF-e abrir, resolva o desafio. Depois repita com outra nota e feche a aba do Portal.
+E: O cadastro vem com chave, número, série, data de emissão e valor do Portal. Valor ou CNPJ diferente do ateste ou do empenho aparece em vermelho. Ao fechar o Portal, o cadastro não abre e o SEI mostra "Cadastrar no Contratos.gov.br".

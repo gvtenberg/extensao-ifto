@@ -7,7 +7,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
-const { LISTA_IC_VAZIA, pedeListaDeIc, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
@@ -29,6 +29,7 @@ async function servirCadastro (r, { temUg = true } = {}) {
     const url = new URL(pedido.url())
     if (r.estado.paginas && r.estado.paginas[url.pathname]) { const pg = r.estado.paginas[url.pathname]; return rota.fulfill(respostaHtml(typeof pg === 'function' ? pg() : lerSalvo(pg))) }
     if (pedeListaDeIc(pedido, url)) return rota.fulfill(respostaHtml(LISTA_IC_VAZIA))
+    if (validaChaveNfe(url)) return rota.fulfill(respostaHtml(campoDaChaveNfe(url)))
     if (/autenticarautomatica/.test(url.pathname)) return rota.fulfill({ status: 302, headers: { location: (/^meus-contratos/.test(url.searchParams.get('destino')) ? 'https://contratos.sistema.gov.br/' : 'https://contratos.comprasnet.gov.br/') + url.searchParams.get('destino') }, body: '' })
     if (/instrumento-cobranca\/create$/.test(url.pathname)) { const html = lerSalvo(CADASTRO); return rota.fulfill(respostaHtml(r.estado.temUg ? html : html.replace(/<option value="9298">158336 - [^<]*<\/option>/, ''))) }
     if (/^\/api\/lista(itens|empenhos|subelemento)paraInstrumentoCobranca$/i.test(url.pathname.replace(/paraInstrumentocobranca/i, 'paraInstrumentoCobranca')) || /^\/api\/lista(itens|empenhos|subelemento)parainstrumentocobranca$/.test(url.pathname)) {
@@ -120,8 +121,6 @@ test('T404 – Nota 3626 da HM em pasta fechada: a chave de acesso vem preenchid
     await servirCadastro(r, { temUg: true })
     r.estado.paginas['/gescon/contrato'] = LISTA_174
     r.estado.respostas.itens = [ITENS[0]]
-    // O site valida a chave (44 dígitos) e troca o campo pela resposta: aqui devolve o campo de novo, com a chave.
-    await r.contexto.route(u => /\/validar\/chave-nfe\//.test(u.pathname), rota => rota.fulfill({ status: 200, contentType: 'text/html', body: `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${new URL(rota.request().url()).pathname.split('/').pop()}" maxlength="50">` }))
     const abas = []
     r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
     await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })

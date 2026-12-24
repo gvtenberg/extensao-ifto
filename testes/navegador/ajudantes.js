@@ -498,10 +498,15 @@ function exigirCiclo (c, dica) {
 // v0.60.5: lista de Instrumentos de Cobrança de um contrato, vazia (a extensão procura a nota nela antes de abrir o cadastro).
 const LISTA_IC_VAZIA = '<!DOCTYPE html><html><body><table id="crudTable"><tbody><tr><td class="dataTables_empty">Nenhum registro encontrado</td></tr></tbody></table></body></html>'
 const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-contratos\/\d+\/instrumento-cobranca$/.test(url.pathname)
+// O site valida a chave (44 dígitos) e troca o campo pela resposta: aqui devolve o campo de novo, com a chave.
+const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
+const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
 module.exports = {
   LISTA_IC_VAZIA,
   pedeListaDeIc,
+  validaChaveNfe,
+  campoDaChaveNfe,
   copiarDiagnostico,
   diagnosticoComLinha,
   semDadosPessoais,

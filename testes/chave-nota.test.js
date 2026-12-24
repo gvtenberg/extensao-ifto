@@ -132,6 +132,21 @@ test('empenho: nota em imagem com chave não troca o aviso de imagem pelo do emp
   assert.equal(r.cnpj, '29524989000114')
 })
 
+// v0.60.7: a chave não traz o valor; com a nota lida no site oficial, ele é conferido com o ateste e com o empenho.
+test('nota em imagem lida no site oficial: valor conferido com o ateste e o empenho; CNPJ da chave com o empenho', () => {
+  const lida = chave.camposDaChave(NFE)
+  const conferir = (valor, empenho) => notaEmpenho.conferirNotaComEmpenho('', ATESTE, empenho, { chave: lida, numeroNota: '2195', portal: { valor } })
+  const empenho = { numero: '2026NE000103', cnpj: '29524989000114', empresa: 'AA ROCHA', valor: '440,96', valorCentavos: 44096, tipo: 'material' }
+  const igual = conferir('440,96', empenho)
+  assert.deepEqual([igual.avisos, igual.cnpjConferido], [[], true])
+  const [doAteste, doEmpenho] = conferir('500,96', empenho).avisos
+  assert.deepEqual(doAteste, { nivel: 'vermelho', texto: 'Valor diferente – no ateste: R$ 440,96; na nota: R$ 500,96 (diferença de R$ 60,00).', duplo: true })
+  assert.match(doEmpenho.texto, /Nota 2195 \(R\$ 500,96\) acima do empenho 2026NE000103/)
+  const outraEmpresa = conferir('440,96', { ...empenho, cnpj: '11222333000181' })
+  assert.ok(outraEmpresa.avisos.some(a => /CNPJ diferente da nota de empenho: nota 29\.524\.989/.test(a.texto)))
+  assert.equal(outraEmpresa.cnpjConferido, false)
+})
+
 // v0.60.6: o OCR da nota 9750 não leu "DANFE" e a nota virava Fatura, sem série; a chave (outubro de 2026) manda.
 test('IC: chave da imagem + texto do OCR: modelo e série da chave; emissão só do mês da chave, nunca adivinhada', () => {
   const emissao = texto => ic.lerNotaParaIc(texto, [], chave.camposDaChave(NFE)).emissao
