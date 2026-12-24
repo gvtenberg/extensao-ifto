@@ -99,8 +99,12 @@
     else if (!regras.mesmoValor(totalLido, plano.valor)) anotar('Valor total do item', total, false, `está R$ ${totalLido || 'em branco'}, mas a nota é R$ ${plano.valor}: corrija a quantidade ou o valor unitário como na nota`)
   }
 
+  // v0.60.4: diz à janela da extensão (outro "mundo") em que passo está.
+  const avisarPasso = nome => document.dispatchEvent(new CustomEvent('extensao-ifto-ic-passo', { detail: nome }))
+
   async function preencher (plano, arquivo) {
     reiniciar()
+    avisarPasso('dados básicos')
     const itens = []
     const escolhidos = { item: '' }
     const anotar = (nomeDoCampo, nome, ok, motivo = '', nivel = ok ? 'verde' : 'vermelho') => {
@@ -130,6 +134,7 @@
     anotar('Arquivo do Instrumento de Cobrança', 'arquivo_do_instrumento_de_cobranca', Boolean(arquivo) && arquivoDoPacote(arquivo), 'anexe o PDF da nota à mão')
 
     // Itens
+    avisarPasso('item')
     for (const nome of ['glosa', 'juros', 'multa']) texto(nome[0].toUpperCase() + nome.slice(1), nome, '0,00')
     const historico = campo('contratohistorico_id')
     const termo = historico ? regras.historicoMaisRecente(opcoesDe(historico)) : null
@@ -179,6 +184,7 @@
     }
 
     // Outras informações
+    avisarPasso('referência')
     const nao = document.getElementById('repactuacao_0')
     if (nao) { nao.click(); anotar('Repactuação', 'repactuacao', nao.checked, '') }
     const temReferencia = await garantirLinha('contratofaturasmesano', 'mesref')
@@ -189,10 +195,12 @@
       anotar('Referência (valor)', 'contratofaturasmesano[0][valorref]', escreverValor('contratofaturasmesano[0][valorref]', plano.valor), 'o site não aceitou o valor')
     } else anotar('Referência', 'contratofaturasmesano[0][mesref]', false, 'não consegui ler o mês da nota')
     let saldosUsados = {}
+    avisarPasso('empenho e saldo')
     if (await garantirLinha('contratofaturasempenhos', 'empenho')) saldosUsados = await empenho().preencherEmpenho(plano, anotar)
     else anotar('Empenho', regras.NOME_EMPENHO, false, 'a linha do empenho não apareceu')
 
     // Tributações e Liquidação
+    avisarPasso('tributações e liquidação')
     lista('Optante pelo Simples', 'optante_simples', plano.optante)
     anotar('Dt. Recebimento', 'protocolo', plano.recebimento ? escreverData('protocolo', plano.recebimento) : false, 'não encontrei a data do ateste')
     anotar('Dt. Liquidação de Despesa', 'ateste', plano.liquidacao ? escreverData('ateste', plano.liquidacao) : false, 'não encontrei a data do ateste')

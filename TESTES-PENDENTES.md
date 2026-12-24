@@ -2013,3 +2013,8 @@ E: Ligada, aparecem a janelinha e o item do menu lateral. Desligada, os dois som
 ### T710 – Botão "Trocar UG/UASG" na lista de contratos e nas Minutas de empenho (v0.60.3)
 F: Abra o Instrumento de Cobrança de uma nota cujo contrato não esteja na UG em uso.
 E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".
+
+## Salvar o Instrumento de Cobrança antes do fim do preenchimento (v0.60.4)
+### T711 – Salvar antes de a extensão terminar de preencher o cadastro (Crítico) (v0.60.4)
+F: No cadastro de um Instrumento de Cobrança aberto pelo SEI, enquanto a janela ainda diz "Preenchendo o cadastro…", complete os campos à mão, sem fechar a janela, e clique em criar no site.
+E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Instrumento, monta o PDF, vai para o SEI e pergunta se põe o PDF no Anexo.
