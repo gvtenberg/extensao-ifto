@@ -93,7 +93,7 @@ test('IC: nota só em imagem com a chave vem com modelo, número, série, mês e
   assert.deepEqual(resumo.avisos.map(a => a.texto), ['Não consegui ler a data de emissão: vai ficar em branco no cadastro.'])
 })
 
-test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; PDF com texto continua lendo o texto (chave é ignorada)', () => {
+test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; com o texto do OCR, número e série continuam os da chave', () => {
   const nfse = ic.lerNotaParaIc('', [], chave.camposDaChave(NFSE))
   assert.equal(nfse.modelo, 'nfse')
   assert.equal(nfse.numero, '403')
@@ -101,6 +101,7 @@ test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; PDF com texto continua 
   assert.equal(nfse.chave, '')
   const comTexto = ic.lerNotaParaIc('DANFE Nº 12 Série 1 EMISSÃO 12/10/2026', [], chave.camposDaChave(NFE))
   assert.equal(comTexto.daChave, undefined)
+  assert.deepEqual([comTexto.numero, comTexto.serie, comTexto.emissao], ['2195', '1', '12/10/2026'])
   assert.equal(ic.lerNotaParaIc('', [], null).modelo, null, 'sem chave nem texto: como antes')
 })
 
@@ -129,4 +130,16 @@ test('empenho: nota em imagem com chave não troca o aviso de imagem pelo do emp
   const r = notaEmpenho.conferirNotaComEmpenho('', ATESTE, empenho, { chave: chave.camposDaChave(NFE), numeroNota: '2195' })
   assert.ok(!r.avisos.some(a => /Nota em imagem/.test(a.texto)))
   assert.equal(r.cnpj, '29524989000114')
+})
+
+// v0.60.6: o OCR da nota 9750 não leu "DANFE" e a nota virava Fatura, sem série; a chave (outubro de 2026) manda.
+test('IC: chave da imagem + texto do OCR: modelo e série da chave; emissão só do mês da chave, nunca adivinhada', () => {
+  const emissao = texto => ic.lerNotaParaIc(texto, [], chave.camposDaChave(NFE)).emissao
+  const nota = ic.lerNotaParaIc('FATURA / DUPLICATA 001 16/11/2026 EMISSÃO | 16/10/2026 10:12:35', [], chave.camposDaChave(NFE))
+  assert.deepEqual([nota.modelo, nota.serie, nota.chave, nota.emissao], ['nfe', '1', NFE, '16/10/2026'])
+  assert.deepEqual(nota.referencia, { mes: 10, ano: 2026, origem: 'chave' })
+  assert.equal(emissao('EMISSÃO 16/11/2026 PROTOCOLO 253 EM 15/10/2026 ÀS 11:13 SAÍDA 17/10/2026'), '15/10/2026', 'rótulo com data de outro mês: vale o protocolo')
+  assert.equal(emissao('FATURA 16/11/2026 SAÍDA 17/10/2026'), '17/10/2026', 'uma só data do mês')
+  assert.equal(emissao('16/10/2026 17/10/2026 16/11/2026'), '', 'duas datas do mês sem rótulo: fica em branco')
+  assert.equal(emissao('EMISSÃO 16/11/2026'), '', 'só data de outro mês: fica em branco')
 })

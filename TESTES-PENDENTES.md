@@ -2024,3 +2024,9 @@ E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Inst
 ### T712 – Nota de material já cadastrada no contrato do tipo Empenho (Crítico) (v0.60.5)
 F: No SEI, peça o Instrumento de Cobrança da nota 9750 (empenho 2026NE166), que já está cadastrado, e clique em "Abrir Contratos.gov.br". Depois repita com uma nota ainda sem Instrumento.
 E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instrumento e oferece o PDF para o Anexo. Na outra, a mesma aba procura a nota e depois abre o cadastro preenchido.
+
+## Nota digitalizada pelo celular (v0.60.6)
+> antes de testar: feche e abra o navegador, para a extensão ler a nota novamente.
+### T713 – Chave, série e data de emissão de nota digitalizada (v0.60.6)
+F: No SEI, peça o Instrumento de Cobrança de uma nota de material digitalizada pelo celular e ainda sem Instrumento e deixe o cadastro abrir.
+E: O cadastro vem com a chave de acesso, o número, a série, a data de emissão e o mês de referência da nota. A janela avisa que a data foi lida da imagem. Os itens continuam por sua conta.

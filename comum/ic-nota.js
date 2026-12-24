@@ -200,14 +200,25 @@
     const nfe = campos.tipo === 'nfe'
     return { modelo: campos.tipo, tipoInstrumento: TIPO_DO_INSTRUMENTO[campos.tipo], emissao: '', numero: campos.numero, serie: nfe ? campos.serie : '', chave: nfe ? campos.chave : '', chaveNfse: nfe ? '' : campos.chave, referencia: { mes: campos.mes, ano: campos.ano, origem: 'chave' }, valor: '', origemDoValor: 'total', rotuloDoValor: '', maiorValor: '', valoresLiquidos: [], cnpjDaChave: campos.cnpj || '', daChave: true, faltando: ['data de emissão', 'valor'] }
   }
-  // daImagem (opcional): campos da chave lida da imagem (chaveNota.camposDaChave); só vale quando o PDF não tem texto.
+  // v0.60.6: data de emissão no texto do OCR. A chave diz o mês e o ano: data de outro mês (vencimento, leitura errada) não
+  // serve. Vale a do rótulo "Emissão"; sem ela, a do protocolo ("16/11/2026 às 11:13"); sem ela, a única data do mês.
+  function emissaoPelaChave (texto, rotulada, { mes, ano }) {
+    const doMes = [...String(texto).matchAll(/(?<!\d)(?:0[1-9]|[12]\d|3[01])\/(\d{2})\/(\d{4})(?!\d)/g)].filter(achado => Number(achado[1]) === mes && Number(achado[2]) === ano).map(achado => achado[0])
+    if (doMes.includes(rotulada)) return rotulada
+    const protocolo = (/(\d{2}\/\d{2}\/\d{4})\s+[AÀÁ]S\s+\d{2}:\d{2}/i.exec(texto) || [])[1]
+    if (doMes.includes(protocolo)) return protocolo
+    return new Set(doMes).size === 1 ? doMes[0] : ''
+  }
+  // daImagem (opcional): campos da chave lida da imagem (chaveNota.camposDaChave), quando o PDF não tem texto. Com o texto do
+  // OCR junto (v0.60.6), a chave vale mais: modelo, número, série e chave vêm dela, e a emissão tem de ser do mês dela.
   function lerNotaParaIc (texto, itens = null, daImagem = null) {
-    const modelo = modeloDaNota(texto)
-    if (!modelo && daImagem && !String(texto || '').trim()) return notaDaChave(daImagem)
+    if (daImagem && !String(texto || '').trim()) return notaDaChave(daImagem)
+    const modelo = daImagem ? daImagem.tipo : modeloDaNota(texto)
     if (!modelo) return { modelo: null, faltando: ['modelo da nota'] }
     const posicao = lerPelaPosicao(itens, modelo)
-    const chave = chaveDaNota(texto, modelo)
-    const emissao = posicao.emissao || emissaoDaNota(texto, modelo)
+    const chave = daImagem ? daImagem.chave : chaveDaNota(texto, modelo)
+    const rotulada = posicao.emissao || emissaoDaNota(texto, modelo)
+    const emissao = daImagem ? emissaoPelaChave(texto, rotulada, daImagem) : rotulada
     let numero = ''
     let serie = ''
     if (modelo === 'nfse') numero = numeroDaChaveNfse(chave)
@@ -224,9 +235,11 @@
     if (modelo === 'boleto') numero = nossoNumeroDoBoleto(texto)
     if (posicao.numero && modelo !== 'nfse' && modelo !== 'boleto') numero = posicao.numero
     if (!numero && posicao.numero) numero = posicao.numero
+    if (daImagem) { numero = daImagem.numero; serie = daImagem.serie || '' }
     const doTexto = referenciaDaNota(texto, emissao)
     // Período escrito na nota vale mais que a coluna "Referência"; esta, mais que competência ou emissão.
-    const referencia = doTexto && doTexto.origem === 'periodo' ? doTexto : posicao.referencia || doTexto
+    const daNota = doTexto && doTexto.origem === 'periodo' ? doTexto : posicao.referencia || doTexto
+    const referencia = daImagem && (!daNota || daNota.origem === 'emissao') ? notaDaChave(daImagem).referencia : daNota
     // Fatura: a posição vale primeiro (cada empresa tem seu modelo); NFS-e e NF-e: as regras do texto, que já conhecem os modelos.
     const naoZero = valor => (centavos(valor) || 0) > 0 ? valor : ''
     // v0.47.0 (spec ic-valor-bruto): vale o bruto (valorBruto) antes dos rótulos de hoje; o líquido fica para conferir o ateste.

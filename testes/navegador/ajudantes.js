@@ -495,7 +495,13 @@ function exigirCiclo (c, dica) {
   assert.ok(c.refeito.aviso.cinza && c.refeito.aviso.resolvido, 'depois de Refazer: ' + JSON.stringify(c.refeito.aviso))
 }
 
+// v0.60.5: lista de Instrumentos de Cobrança de um contrato, vazia (a extensão procura a nota nela antes de abrir o cadastro).
+const LISTA_IC_VAZIA = '<!DOCTYPE html><html><body><table id="crudTable"><tbody><tr><td class="dataTables_empty">Nenhum registro encontrado</td></tr></tbody></table></body></html>'
+const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-contratos\/\d+\/instrumento-cobranca$/.test(url.pathname)
+
 module.exports = {
+  LISTA_IC_VAZIA,
+  pedeListaDeIc,
   copiarDiagnostico,
   diagnosticoComLinha,
   semDadosPessoais,
