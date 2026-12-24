@@ -9,11 +9,12 @@ Para abrir: clique no ícone da extensão e em **Configurações**. Cada escolha
 - **Preencher documento novo** (ligada de início): data de hoje, formato e nível de acesso ao incluir um documento externo (os valores ficam em Documentos do SEI).
 - **Título vertical no editor do Compras** (ligado de início): mostra o botão "Título vertical" no editor de documentos do Compras.gov.br. Funciona depois de permitir o acesso ao Compras.gov.br (grupo SICAF e Simples). Recarregue a página depois de mudar.
 - **Imprimir em paisagem** (ligada de início): libera Retrato/Paisagem ao imprimir nos sites do sistema.gov.br (contratos, atas e compras). O botão **Liberar em todos os sites** pede ao navegador a permissão para fazer o mesmo em qualquer site (a extensão só muda o tamanho do papel da impressão; não lê nem guarda nada das páginas).
+- **Revogar acesso:** depois de permitido, o botão que pediu o acesso a um site passa a se chamar "Revogar acesso". Se a extensão disser que tem acesso, mas não funcionar no site, clique em "Revogar acesso", permita novamente e recarregue a página do site (F5). O SICAF e a consulta de habilitação usam os mesmos sites: revogar um tira também o outro. O acesso ao Gov.br sai ao desmarcar a entrada com SerproID.
 - **Navegador reconhece o campo de senha** (ligada de início): faz o navegador voltar a oferecer a senha guardada no SEI.
 - **Desativar a extensão no SEI** / **Ativar de novo:** desliga (ou liga de novo) todas as funções da extensão no SEI, por exemplo depois do aviso de versão nova do SEI.
 - **Cópia das configurações** (logo acima de "Dados da extensão"):
   - **Baixar cópia das configurações:** guarda todas as escolhas da página (inclusive "Minhas unidades" e as regras do tipo de documento) num arquivo na pasta Downloads, para guardar ou passar para outro computador ou colega.
-  - **Carregar cópia:** escolha o arquivo baixado; depois de confirmar, as configurações deste navegador são trocadas pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: permita de novo, se precisar.
+  - **Carregar cópia:** escolha o arquivo baixado; depois de confirmar, as configurações deste navegador são trocadas pelas do arquivo. As permissões (Compras.gov.br, Simples Nacional, Compras IFTO e Gov.br) não vão no arquivo: permita novamente, se precisar.
 
 - **Dados da extensão:** **Voltar às configurações padrão** (todas as escolhas voltam a ser as do início; as permissões já dadas continuam) e **Apagar todos os dados da extensão** (botão com contorno vermelho; configurações, versões salvas automaticamente, conteúdo copiado, lista de assinaturas e o restante; não é possível desfazer).
 **Documentos do SEI (todas as unidades)**

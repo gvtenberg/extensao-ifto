@@ -400,6 +400,50 @@ test('T709, T713 – Configurações: "Consultar Saldo Empenho", em Execução F
   } finally { await r.fechar() }
 })
 
+// Permissões do navegador de mentira na página: uma lista de sites que os botões mudam.
+const fingirPermissoes = pagina => pagina.evaluate(() => {
+  window.dados = new Set()
+  const todos = pedido => [...(pedido.origins || []), ...(pedido.permissions || [])]
+  Object.assign(chrome.permissions, {
+    contains: async pedido => window.dados.has('*://*/*') || todos(pedido).every(item => window.dados.has(item)),
+    getAll: async () => ({ origins: [...window.dados] }),
+    request: async pedido => { todos(pedido).forEach(item => window.dados.add(item)); return true },
+    remove: async pedido => { todos(pedido).forEach(item => window.dados.delete(item)); return true }
+  })
+})
+const textoDe = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).textContent, seletor)
+
+test('T714 – Configurações: o botão que permite um site vira "Revogar acesso" e volta a pedir depois de revogado; sites repetidos e "todos os sites"', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirConfiguracoes(r)
+    await fingirPermissoes(pagina)
+    const virar = (botao, texto) => esperar(pagina, async () => (await textoDe(pagina, botao)) === texto, 30)
+    for (const botao of ['#permitirImpressao', '#permitirSicaf', '#permitirNotaSite', '#permitirApropriacao', '#permitirHabilitacao', '#permitirCompras']) {
+      const rotulo = await textoDe(pagina, botao)
+      await clicarCaixa(pagina, botao)
+      await virar(botao, 'Revogar acesso')
+      assert.equal(await textoDe(pagina, botao), 'Revogar acesso', botao + ' não oferece revogar')
+      await clicarCaixa(pagina, botao)
+      await virar(botao, rotulo)
+      assert.equal(await textoDe(pagina, botao), rotulo, botao + ' não voltou a pedir a permissão')
+      assert.deepEqual(await pagina.evaluate(() => [...window.dados]), [], botao + ' deixou permissão para trás')
+    }
+    // Revogar a habilitação tira os sites do SICAF: o botão dele acompanha.
+    await clicarCaixa(pagina, '#permitirHabilitacao')
+    await virar('#permitirSicaf', 'Revogar acesso')
+    await clicarCaixa(pagina, '#permitirHabilitacao')
+    await virar('#permitirSicaf', 'Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU')
+    assert.match(await textoDe(pagina, '#permitirSicaf'), /^Permitir/)
+    // Com "todos os sites" liberado, o navegador continua permitindo: a página diz onde revogar.
+    await clicarCaixa(pagina, '#permitirImpressao')
+    await virar('#permitirNotaSite', 'Revogar acesso')
+    await clicarCaixa(pagina, '#permitirNotaSite')
+    await esperar(pagina, async () => /ainda permite/.test(await textoDe(pagina, '#notaSitePermitido')), 30)
+    assert.match(await textoDe(pagina, '#notaSitePermitido'), /O navegador ainda permite este acesso/)
+  } finally { await r.fechar() }
+})
+
 test('T328, T343 – Configurações: Instrumento de Cobrança liga só com o acesso aceito; marcar no CNPJ liga junto; desligar desmarca no CNPJ', async () => {
   const r = await abrirNavegador()
   try {

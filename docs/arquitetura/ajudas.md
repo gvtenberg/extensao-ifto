@@ -27,7 +27,7 @@ Two tables, read both: this one (general, background, windows) and `ajudas-telas
 | Background: entry of a tracked Contratos.gov.br tab (Gov.br page or login) | `seguirEntradaDoContratos(idDaAba, url, tarefa, gravar, govBr)` | `fundo/busca-ic.js` |
 | Background: run a function in a page by tab (`rodarNoEditor` is the one for the editor that sent the message) | `rodarNoAlvo(alvo)` | `fundo/editor.js` |
 | Open the settings page at a group | `abrirConfiguracoes(grupo)` | `fundo/fundo.js` |
-| Permission button of the settings page (shows "allowed" or the button, asks on click) | `ligarBotaoDePermissao({ pedido, botao, permitido, tem, aoPermitir, remover })` | `configuracoes/index.js` |
+| Permission button of the settings page (asks on click; once allowed, the same button is "Revogar acesso"; returns the function that asks) | `ligarBotaoDePermissao({ pedido, botao, permitido, nome })` | `configuracoes/index.js` |
 | Editor page code (world MAIN): find the editor and report a failure; watch changes; editable part; first paragraph; text of a paragraph; remove a block from all parts | `ajudas.noEditor(assunto, pegar, fazer, ausente)`, `falhaNoEditor`, `vigiarEditor`, `esperarEditorSei`, `raizEditavel`, `primeiroParagrafo`, `textoDoModelo`, `tirarDeTodas` | `comum/ajudas.js` |
 | Text without invisible characters; class of a `<p>`; style block of the extension by its mark; a promise with a time limit | `ajudas.semInvisiveis`, `classeDe(atributos)`, `blocoDaMarca`, `tirarBlocoDaMarca`, `comPrazo(promessa, ms)` | `comum/ajudas.js` |
 | Background: load files in the editor tab, ask a module of the editor, save and read again, a part by name | `carregarNoEditor`, `acaoNoEditor`, `gravarELer`, `secaoPeloNome` | `fundo/editor.js` |

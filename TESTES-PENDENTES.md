@@ -650,7 +650,7 @@ E: Desmarcada, a tela de impressão volta a ser só como o site quer (sem Retrat
 F: Nas configurações (Geral), clique em "Liberar em todos os sites" e aceite o pedido do navegador. Abra outro site que só imprime em retrato, recarregue (F5) e aperte Ctrl+P.
 E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tela de impressão mostra Retrato/Paisagem.
 ### T327 – Remover de todos os sites (v0.39.0)
-F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
+F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Revogar acesso", no cartão da impressão, e imprima de novo o outro site (F5, Ctrl+P).
 E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o sistema.gov.br continua com paisagem).
 
 ## Instrumento de Cobrança, etapa 1 (v0.40.0)
@@ -2030,3 +2030,9 @@ E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instr
 ### T713 – "Consultar Saldo Empenho" já vem ligada (v0.60.6)
 F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
 E: A opção está marcada e a janelinha aparece no site.
+
+## Revogar o acesso a um site (v0.60.7)
+> antes de testar: abra as Configurações da extensão.
+### T714 – O botão que permite o acesso também revoga (Crítico) (v0.60.7)
+F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o site. Depois clique em "Permitir no Contratos.gov.br", aceite e recarregue novamente. Repita com o botão do SICAF.
+E: Revogado, a janelinha some do site e o botão volta a pedir a permissão. Permitido novamente, a janelinha volta.
