@@ -2018,3 +2018,9 @@ E: A janelinha fica no alto à direita, na altura do link "Contratos.gov.br", se
 ### T711 – Salvar antes de a extensão terminar de preencher o cadastro (Crítico) (v0.60.4)
 F: No cadastro de um Instrumento de Cobrança aberto pelo SEI, enquanto a janela ainda diz "Preenchendo o cadastro…", complete os campos à mão, sem fechar a janela, e clique em criar no site.
 E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Instrumento, monta o PDF, vai para o SEI e pergunta se põe o PDF no Anexo.
+
+## Nota de material que já tem Instrumento de Cobrança (v0.60.5)
+> antes de testar: use uma nota de material cujo empenho já tem contrato do tipo Empenho no Contratos.gov.br.
+### T712 – Nota de material já cadastrada no contrato do tipo Empenho (Crítico) (v0.60.5)
+F: No SEI, peça o Instrumento de Cobrança da nota 9750 (empenho 2026NE166), que já está cadastrado, e clique em "Abrir Contratos.gov.br". Depois repita com uma nota ainda sem Instrumento.
+E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instrumento e oferece o PDF para o Anexo. Na outra, a mesma aba procura a nota e depois abre o cadastro preenchido.
