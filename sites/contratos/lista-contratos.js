@@ -255,13 +255,38 @@
     }
     abrirCadastro(contrato)
   }
+  // v0.60.2: a janela diz o passo da espera e, se demorar, oferece um botão. O SEI grava icAbrindo quando termina de
+  // ler a nota, logo antes de pedir a tela de cadastro (antes a mensagem culpava o SEI até o site responder).
   async function abrirCadastro (contrato) {
-    mostrar(criar('h2', { textContent: 'Abrindo o cadastro…' }), criar('p', { textContent: 'A aba do SEI está preparando os dados da nota.' }))
+    let relogio
+    const passo = (titulo, texto, demora) => {
+      const tela = (...extra) => mostrar(criar('h2', { textContent: titulo }), criar('p', { textContent: texto }), ...extra)
+      clearTimeout(relogio)
+      tela()
+      relogio = setTimeout(() => {
+        if (q.parado) return
+        logEmpenho('espera longa:', titulo)
+        tela(aviso(demora.aviso), q.botoes([q.botao(demora.botao, () => { window.location.href = regras.enderecoCadastro(contrato.id) })]))
+      }, demora.ms)
+    }
+    const aoMudar = mudancas => {
+      const aberta = mudancas.icAbrindo && mudancas.icAbrindo.newValue
+      if (!aberta || String(aberta.id) !== String(contrato.id) || q.parado) return
+      logEmpenho('o SEI terminou de ler a nota; esperando o site abrir o cadastro')
+      passo('Abrindo o cadastro…', aberta.motivo ? 'Não consegui ler a nota. Esperando o Contratos.gov.br.' : 'A nota já foi lida. Esperando o Contratos.gov.br.',
+        { ms: 20000, aviso: 'O site está demorando.', botao: 'Abrir o cadastro novamente' })
+    }
+    navegador.storage.onChanged.addListener(aoMudar)
+    passo('Lendo a nota no SEI…', 'Se o PDF da nota for uma imagem, a leitura demora mais.',
+      { ms: 90000, aviso: 'A leitura está demorando. Confira a aba do SEI.', botao: 'Abrir o cadastro sem preencher' })
     const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icContratoEmpenho', processo: icProcessoPendente.processo, empenho, contrato }) // v0.44.0: comum/recado-fundo.js
     logEmpenho('contrato escolhido', contrato.id, '· resposta:', resposta)
-    if ((resposta && resposta.ok) || q.parado) return
+    if (resposta && resposta.ok && !q.parado) return // a espera segue até o site abrir o cadastro
+    clearTimeout(relogio)
+    navegador.storage.onChanged.removeListener(aoMudar)
+    if (q.parado) return
     mostrar(
-      aviso('Não encontrei a aba do SEI com esta nota. No SEI, abra o processo e clique de novo em "Abrir Contratos.gov.br" na nota. Se preferir, abra o cadastro sem preencher.'),
+      aviso('Não encontrei a aba do SEI com esta nota. No SEI, abra o processo e clique novamente em "Abrir Contratos.gov.br" na nota. Se preferir, abra o cadastro sem preencher.'),
       q.botoes([q.botao('Abrir o cadastro sem preencher', () => { window.location.href = regras.enderecoCadastro(contrato.id) }), botaoDeNovo()])
     )
   }

@@ -1987,3 +1987,9 @@ E: O saldo aparece, ou a janela mostra o link para abrir o contratos.sistema.gov
 ### T698 – Fechar a janela do saldo durante a leitura (v0.60.1)
 F: Consulte um empenho com vários subelementos e, enquanto aparece "Lendo o saldo…", clique no ×. Depois abra novamente pelo menu.
 E: A janela fecha e abre vazia, sem erro.
+
+## Espera do cadastro do Instrumento de Cobrança (v0.60.2)
+### T699 – Espera do cadastro de nota de material: passo e botão quando demora (v0.60.2)
+F: Numa nota de material, clique em "Abrir Contratos.gov.br" e acompanhe a janela até o cadastro abrir.
+E: A janela mostra "Lendo a nota no SEI…" e depois "Abrindo o cadastro…". Se o site demorar mais de 20 segundos, aparece "Abrir o cadastro novamente"; o cadastro aberto por ele vem preenchido.
+

@@ -331,13 +331,36 @@ test('T407, T416 – Um só contrato do tipo Empenho da UG 158336: confere sozin
     assert.match(q.texto, /Ver as unidades descentralizadas do contrato/)
     assert.deepEqual(enviados, [], 'enviou ao site antes do clique')
     await clicarNoQuadro(pagina, 'lista-contratos', 'Adicionar a UG 158336')
-    q = await esperarQuadro(pagina, 'lista-contratos', x => /Abrindo o cadastro|Não encontrei a aba do SEI/.test(x.texto), 100)
+    q = await esperarQuadro(pagina, 'lista-contratos', x => /Lendo a nota no SEI|Abrindo o cadastro|Não encontrei a aba do SEI/.test(x.texto), 100)
     assert.ok(q, comConsola(r, 'não seguiu para o cadastro'))
     const post = enviados.find(e => e.metodo === 'POST')
     assert.ok(post, 'nada enviado ao site')
     const campos = new URLSearchParams(post.dados)
     assert.deepEqual([campos.get('unidades[]'), campos.get('save_action'), Boolean(campos.get('_token'))], ['9298', 'save_and_back', true], post.dados)
     assert.ok(r.consola.some(l => /unidade descentralizada: contrato \d+: tela de cadastro lida .* está na lista Unidade/.test(l)), comConsola(r, 'conferência depois do envio'))
+  } finally { await r.fechar() }
+})
+
+test('T699 – Espera do cadastro: mostra o passo (ler a nota, abrir o site) e, com o site lento, deixa abrir novamente', { skip: faltam(LISTA_174) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos[LISTA] = LISTA_174
+    // Uma aba do SEI "aceitou" o pedido e ainda está lendo a nota.
+    await r.fundo.evaluate(() => { self.levarContratoDoEmpenho = async () => ({ ok: true }) })
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '14.159.957/0006-02', empenho: '2026NE174' })
+    const pagina = await abrirContratos(r, LISTA)
+    let q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Lendo a nota no SEI…', 100)
+    assert.equal(q && q.h2, 'Lendo a nota no SEI…', comConsola(r, q))
+    const id = r.consola.map(l => /um só contrato da UG 158336 \((\d+)\)/.exec(l)).find(Boolean)[1]
+    await r.fundo.evaluate(id => chrome.storage.local.set({ icAbrindo: { id, quando: Date.now(), motivo: '' } }), id)
+    q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Abrindo o cadastro…', 30)
+    assert.match(q && q.texto, /A nota já foi lida/, comConsola(r, q))
+    q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir o cadastro novamente'), 130)
+    assert.match(q && q.texto, /O site está demorando/, comConsola(r, q))
+    await clicarNoQuadro(pagina, 'lista-contratos', 'Abrir o cadastro novamente')
+    await pagina.waitForURL(u => String(u).includes('autenticarautomatica-v2?destino=meus-contratos/' + id), { timeout: 15000 })
   } finally { await r.fechar() }
 })
 
