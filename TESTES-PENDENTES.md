@@ -2060,3 +2060,9 @@ E: Só uma janela aparece por vez. Ao fechar "Avisar a empresa", volta a do resu
 ### T719 – Aviso à empresa sem o e-mail do setor (v0.60.11)
 F: Apague o e-mail da unidade em "Minhas unidades" e o "E-mail para resposta e cópia", e abra "Avisar a empresa". Clique em "Cadastrar", preencha o e-mail da unidade e volte ao SEI.
 E: A janela avisa "Falta o e-mail do setor para a resposta.". Depois do cadastro, a mesma janela já mostra a cópia para o setor, e o texto na tela do SEI pede a resposta para ele.
+### T720 – Sicaf no lugar certo depois de incluir (v0.60.13) (Crítico)
+F: No processo 23236.023830/2025-11, deixe aberta só a última pasta e inclua um Sicaf com certidão vencida num documento em branco de uma pasta anterior. Depois clique em "Avisar a empresa".
+E: À direita abre o Sicaf incluído, nunca um documento antigo, e a janela "Conferir os documentos incluídos" não aparece com um documento só. A tela de e-mail do SEI abre preenchida.
+### T721 – Abre sempre o primeiro documento incluído (v0.60.13) (Crítico)
+F: Inclua de uma vez o Sicaf, a Consulta e o Anexo: uma vez em documentos vazios que já estão na árvore e outra vez sem vazios (documentos novos). Depois inclua só um documento de cada jeito.
+E: Nas duas formas abre à direita o primeiro dos três, e "Conferir os documentos incluídos" começa nele (1 de 3). Com um só, abre esse documento, sem a janela.

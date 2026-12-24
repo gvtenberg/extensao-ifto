@@ -94,6 +94,8 @@ test('Sicaf incluído: id novo, documento em branco ou o único novo com o nome;
   const arvore = [{ id: '1', rotulo: 'Sicaf OUTRA (1)' }, { id: '5', rotulo: 'Sicaf EXEMPLO (5)' }]
   assert.equal(regras.idDoSicafIncluido(item, { id: '1' }, ['1'], arvore), '5')
   assert.equal(regras.idDoSicafIncluido(item, { id: '1' }, ['1'], [...arvore, { id: '6', rotulo: 'Sicaf EXEMPLO (6)' }]), '')
+  // v0.60.13: Sicaf antigo da mesma empresa, de uma pasta que abriu agora, não é o incluído.
+  assert.equal(regras.idDoSicafIncluido(item, null, ['4'], [{ id: '2', rotulo: 'Sicaf EXEMPLO (2)' }, { id: '4', rotulo: 'Nota (4)' }]), '')
 })
 test('e-mail pronto: assunto, saudação pela hora, certidões, resposta e assinatura', () => {
   const dados = { empresa: 'Empresa Exemplo', cnpj: '11222333000181', data: '22/12/2026', vencidas: [{ nome: 'FGTS', validade: '14/12/2026' }], hora: 9, unidade: 'CGOC' }

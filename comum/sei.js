@@ -87,34 +87,45 @@
     const achado = /controlador\.php\?acao=procedimento_visualizar[^"'\s<>\\]*?[?&](?:amp;)?id_documento=(\d+)[^"'\s<>\\]*/.exec(html || '')
     return achado ? { id: achado[1], link: achado[0].replace(/&amp;/g, '&') } : null
   }
+  // v0.60.13 (processo 23236.023830/2025-11): ids da árvore nova que são de documentos novos. Não basta faltar na árvore de
+  // antes: o antigo de uma pasta que estava fechada também falta. O novo tem número interno maior que todos os de antes.
+  function novosNaArvore (antes, depois) {
+    const maior = Math.max(0, ...(antes || []).map(id => Number(id) || 0))
+    return (depois || []).map(String).filter(id => Number(id) > maior)
+  }
   // Qual documento abrir depois de incluir vários: o primeiro da árvore (número interno menor, o mais antigo).
   // salvos: [{ id, link }]; sem nenhum, o primeiro da árvore nova que não existia antes (antes e depois: ids).
   function primeiroIncluido (salvos, antes, depois) {
     const numero = id => Number(id) || 0
     const comId = (salvos || []).filter(salvo => salvo && numero(salvo.id))
     if (comId.length) return comId.reduce((a, b) => numero(b.id) < numero(a.id) ? b : a)
-    const maior = Math.max(0, ...(antes || []).map(numero))
-    const novo = (depois || []).find(id => numero(id) > maior)
+    const [novo] = novosNaArvore(antes, depois)
     return novo ? { id: novo } : null
   }
 
   // v0.46.0 (spec conferir-incluidos): documentos que entraram numa inclusão, na ordem da árvore nova, para a janela de
   // conferência. salvos: resultados guardados (podem ser null ou sem link); antes: ids da árvore antes; depois: ids da
-  // árvore nova, na ordem dela. Entram: os novos da árvore, os salvos com id que são novos e os existentes que receberam
-  // arquivo (alterado ou sem link). Fora: link de documento antigo que não foi alterado (o SEI devolve o que estava aberto).
+  // árvore nova, na ordem dela. Entram: os salvos com id que são novos, os existentes que receberam arquivo (alterado ou
+  // sem link) e, para cada salvo sem id certo, um novo da árvore, do mais novo para o mais antigo (v0.60.13). Fora: link de documento antigo que não foi alterado (o SEI devolve o que estava aberto).
   function documentosIncluidos (salvos, antes, depois) {
     const jaTinha = new Set((antes || []).map(String))
     const noSei = (depois || []).map(String)
-    const entram = new Set(noSei.filter(id => !jaTinha.has(id)))
+    const entram = new Set()
     const guardados = []
     for (const salvo of salvos || []) {
       if (!salvo || !Number(salvo.id)) continue
       const id = String(salvo.id)
       if (!jaTinha.has(id) || salvo.alterado || !salvo.link) { entram.add(id); guardados.push(id) }
     }
+    const semId = (salvos || []).length - entram.size
+    const outros = novosNaArvore(antes, depois).filter(id => !entram.has(id)).sort((a, b) => b - a)
+    for (const id of outros.slice(0, semId)) entram.add(id)
     const naArvore = noSei.filter(id => entram.has(id))
-    // O que o SEI não mostra ainda (pasta fechada) vai no fim, na ordem em que foi salvo.
-    return [...naArvore, ...guardados.filter(id => !naArvore.includes(id)).filter((id, i, todos) => todos.indexOf(id) === i)]
+    // O que o SEI não mostra ainda (pasta fechada) vai no fim, na ordem em que foi salvo; o mais antigo que o 1º que
+    // aparece (documento vazio de uma pasta anterior) vai no começo (v0.60.13).
+    const escondidos = guardados.filter((id, i, todos) => !naArvore.includes(id) && todos.indexOf(id) === i)
+    const antesDoPrimeiro = id => naArvore.length > 0 && Number(id) < Number(naArvore[0])
+    return [...escondidos.filter(antesDoPrimeiro).sort((a, b) => a - b), ...naArvore, ...escondidos.filter(id => !antesDoPrimeiro(id))]
   }
 
   function lerArvore (textoDoScript) {
@@ -341,7 +352,7 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  const api = { linkDaArvoreComDocumento, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, numeroDaPasta, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
+  const api = { linkDaArvoreComDocumento, novosNaArvore, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, numeroDaPasta, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

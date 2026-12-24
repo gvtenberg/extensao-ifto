@@ -159,6 +159,19 @@ test('v0.46.0: documentosIncluidos dá os documentos da inclusão na ordem da á
   assert.deepEqual(documentosIncluidos(undefined, undefined, undefined), [])
 })
 
+// v0.60.13 (processo 23236.023830/2025-11): o Sicaf entrou num documento em branco de uma pasta fechada; a árvore nova
+// abriu essa pasta e os documentos antigos dela pareciam incluídos agora.
+test('v0.60.13: documentosIncluidos deixa de fora os antigos da pasta que abriu', () => {
+  const { documentosIncluidos } = require('../comum/sei.js')
+  assert.deepEqual(documentosIncluidos([{ id: '15', alterado: true, link: 'x' }], ['21', '22'], ['10', '11', '15', '16']), ['15'])
+  // um novo com link e um sem: só o mais novo completa a conta
+  assert.deepEqual(documentosIncluidos([{ id: '23', link: 'x' }, null], ['21', '22'], ['10', '11', '21', '22', '23', '24']), ['23', '24'])
+  // vazio de uma pasta fechada, mais antigo que o novo que aparece: é o primeiro
+  assert.deepEqual(documentosIncluidos([{ id: '23', link: 'x' }, { id: '15' }], ['15', '22'], ['22', '23']), ['15', '23'])
+  // link do documento que estava aberto (repetido): conta como sem link
+  assert.deepEqual(documentosIncluidos([{ id: '23', link: 'x' }, { id: '23', link: 'x' }], ['22'], ['10', '22', '23', '24']), ['23', '24'])
+})
+
 // v0.55.7: documento cancelado não tem arquivo, mas não é "documento vazio": fica fora de documentos.
 test('lerArvore separa o documento cancelado, para não receber arquivo', () => {
   const texto = 'Nos[1] = new infraArvoreNo("DOCUMENTO","11","P","l",null,"Anexo Instrumento de Cobrança NF nº 477","Documento Cancelado: erro","svg/documento_cancelado.svg?25");\n' +

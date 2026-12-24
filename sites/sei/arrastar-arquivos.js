@@ -383,7 +383,7 @@
           nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(linha.nomeArvore),
           data: linha.data,
           // A4: no documento em branco da mesma NF só entra o arquivo (nome, data e campos dele ficam).
-          ...(linha.ob && linha.ob.acao === 'anexar' ? { nomeArvore: '', emBranco: { id: linha.ob.doc.id, sei: ExtensaoIFTO.ordemBancaria.numeroSeiDoDoc(linha.ob.doc), linkAlterar: linha.ob.doc.linkAlterar } } : {}),
+          ...(linha.ob && linha.ob.acao === 'anexar' ? { nomeArvore: '', emBranco: ExtensaoIFTO.sicaf.comoEmBranco(linha.ob.doc) } : {}),
           arquivo: { bytes: await linha.arquivo.arrayBuffer(), nome: linha.nome, tipo: linha.arquivo.type || 'application/octet-stream' }
         })))
       } catch (erro) {

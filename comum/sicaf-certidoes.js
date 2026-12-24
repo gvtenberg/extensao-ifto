@@ -3,6 +3,7 @@
   const nodejs = typeof module !== 'undefined' && module.exports
   const ajudas = nodejs ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const sicaf = nodejs ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
+  const sei = nodejs ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const { listaEmTexto, extrairEmails, palavrasDoNome, semAcento, semRepetir, semNumeroSei } = ajudas
 
   // Certidões com a data na própria linha (o pdf.js nem sempre escreve "Validade:" nela).
@@ -175,7 +176,8 @@
     if (item.emBranco) return String(item.emBranco.id)
     const antes = new Set((idsDeAntes || []).map(String))
     if (salvo && salvo.id && !antes.has(String(salvo.id))) return String(salvo.id)
-    const novos = (documentosDeAgora || []).filter(doc => !antes.has(String(doc.id)) && doc.rotulo.startsWith(item.tipo) && doc.rotulo.includes(item.nomeArvore))
+    const idsNovos = sei.novosNaArvore(idsDeAntes, (documentosDeAgora || []).map(doc => doc.id))
+    const novos = (documentosDeAgora || []).filter(doc => idsNovos.includes(String(doc.id)) && doc.rotulo.startsWith(item.tipo) && doc.rotulo.includes(item.nomeArvore))
     return novos.length === 1 ? String(novos[0].id) : ''
   }
 

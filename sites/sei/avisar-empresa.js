@@ -69,8 +69,13 @@
       }
       prontas.push({ ...empresa, id })
     }
-    const naArvore = await documentosNaArvore(prontas.map(empresa => empresa.id), lida, atual)
-    for (const empresa of prontas) empresa.documento = naArvore.find(doc => String(doc.id) === empresa.id)
+    // v0.60.13: o documento em branco que recebeu o Sicaf já tem o endereço (a pasta dele pode ter voltado fechada).
+    for (const empresa of prontas) if (empresa.item.emBranco?.linkArvore) empresa.documento = empresa.item.emBranco
+    const faltam = prontas.filter(empresa => !empresa.documento)
+    if (faltam.length) {
+      const naArvore = await documentosNaArvore(faltam.map(empresa => empresa.id), lida, atual)
+      for (const empresa of faltam) empresa.documento = naArvore.find(doc => String(doc.id) === empresa.id)
+    }
     if (prontas.length && await faltaEmailDaUnidade(prontas[0].documento)) {
       linhas.push('Esta unidade não tem e-mail cadastrado no SEI.')
       return { linhas, botoes: [] }

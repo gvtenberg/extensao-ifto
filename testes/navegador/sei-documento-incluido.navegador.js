@@ -176,6 +176,22 @@ test('T500 – Dois arquivos arrastados: janela "Conferir os documentos incluíd
   } finally { await r.fechar() }
 })
 
+// v0.60.13: a árvore nova traz também um documento antigo (100001), de uma pasta que estava fechada.
+for (const [nomes, novos] of [[['Nota Fiscal 11.pdf'], ['900001']], [['Nota Fiscal 11.pdf', 'Nota Fiscal 12.pdf', 'Nota Fiscal 13.pdf'], ['900001', '900002', '900003']]]) {
+  test(`T721 – ${novos.length} incluído(s) e um antigo que aparece: abre o primeiro incluído`, { skip: faltam(...PAGINAS) }, async () => {
+    const r = await abrirNavegador()
+    try {
+      const pagina = await arrastarEIncluir(r, nomes, ['100001', ...novos])
+      await esperar(pagina, () => documentoAberto(pagina) === '900001')
+      await pagina.waitForTimeout(2000)
+      assert.equal(documentoAberto(pagina), '900001', comConsola(r, null))
+      const texto = await textoDaConferencia(pagina)
+      if (novos.length === 1) assert.equal(texto, null, comConsola(r, texto))
+      else assert.match(texto, /1 de 3/, comConsola(r, texto))
+    } finally { await r.fechar() }
+  })
+}
+
 test('T503 – Um arquivo só: abre o documento e não mostra a janela de conferência', { skip: faltam(...PAGINAS) }, async () => {
   const r = await abrirNavegador()
   try {

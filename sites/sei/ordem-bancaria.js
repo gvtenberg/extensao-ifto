@@ -567,7 +567,7 @@
       // D12: no documento vazio só entra o arquivo (nome, data e campos dele ficam).
       nomeArvore: anexar ? '' : item.nome,
       arquivo: { bytes: sicaf.deBase64(item.base64), nome: item.arquivo },
-      emBranco: anexar ? { id: decisao.doc.id, sei: numeroSei(decisao.doc), linkAlterar: decisao.doc.linkAlterar } : null
+      emBranco: anexar ? sicaf.comoEmBranco(decisao.doc) : null
     }
     const salvos = []
     try {

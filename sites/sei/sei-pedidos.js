@@ -177,7 +177,7 @@
       if (existente) {
         const doSei = await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
         // v0.43.2: com o link que o SEI devolve ao salvar, a árvore já abre neste documento (como no SEI).
-        salvos.push(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: existente.id })
+        salvos.push({ ...(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: String(existente.id) }), pasta: existente.pasta })
         incluidos.push(tipo)
         continue
       }
@@ -307,34 +307,28 @@
     let velha = null
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
     const antes = lida.documentos.map(doc => doc.id)
-    // O link com um documento que já existia não serve (só o de um documento novo). Se o do primeiro não veio,
-    // procura na árvore nova o que não existia antes.
-    const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) && !salvo.alterado ? null : salvo)
-    const conhecidos = certos.every(Boolean) ? certos : certos.slice(0, 1).filter(Boolean)
-    const primeiro = ExtensaoIFTO.sei.primeiroIncluido(conhecidos, antes, [])
-    // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
-    // abriu): documento que já existia e recebeu o arquivo também abre, quando não há documento novo.
-    const alterado = salvos.find(salvo => salvo && !salvo.link && antes.includes(salvo.id))
-    // v0.43.0 (usuário, 04/12/2026: o IC posto num documento em branco que já estava na árvore não abria): sem o
-    // link do SEI, clica sempre; a direita ainda mostrava o documento em branco e a extensão achava que já estava aberto.
+    guardarPastas(lida.documentos)
+    guardarPastas(salvos.filter(salvo => salvo?.id && !antes.includes(salvo.id)).map(salvo => ({ id: salvo.id, pasta: salvo.pasta || 'ultima' })))
+    // O link de um documento que já existia só serve se foi ele que recebeu o arquivo.
+    const certos = salvos.filter(salvo => salvo && salvo.link && (salvo.alterado || !antes.includes(salvo.id)))
+    const primeiro = ExtensaoIFTO.sei.primeiroIncluido(certos, antes, [])
     const peloLink = Boolean(primeiro && primeiro.link)
     const rolagem = lerRolagemLateral(quadro) // v0.53.0 (R5): antes de a árvore recarregar
-    console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
+    console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink }))
     if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    let arvoreNova = null
-    let aberto = null
+    let ids = []
     await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => {
-      arvoreNova = nova
-      aberto = primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null)
-      return aberto
+      // v0.60.13 (usuário, 23/12/2026): abre sempre o primeiro da rodada, na ordem da árvore, tanto o criado agora como o
+      // documento vazio que já existia e recebeu o arquivo. A mesma lista vai para a janela de conferência.
+      ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, nova.documentos.map(doc => doc.id))
+      return ids.length ? { id: ids[0], sempreClicar: ids[0] !== primeiro?.id } : null
     }, !peloLink, rolagem)
-    if (arvoreNova) await conferirIncluidos(lida, salvos, antes, arvoreNova, aberto, naoConferir)
+    await conferirIncluidos(lida, ids, naoConferir)
   }
 
   // v0.46.0: janela "Conferir os documentos incluídos" (sites/sei/conferir-incluidos.js).
-  async function conferirIncluidos (lida, salvos, antes, arvoreNova, aberto, naoConferir) {
-    const ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, arvoreNova.documentos.map(doc => doc.id))
+  async function conferirIncluidos (lida, ids, naoConferir) {
     if (ids.length < 2 || !ExtensaoIFTO.conferirIncluidos) return
     const opcoes = await ExtensaoIFTO.configuracoes.lerConfiguracoes()
     if (!opcoes.conferirIncluidos) { console.log('Extensão IFTO: conferir incluídos: desligado nas configurações.'); return }
@@ -344,7 +338,7 @@
     ExtensaoIFTO.conferirIncluidos.abrir({
       ids,
       nomeDe,
-      jaAberto: aberto && aberto.id,
+      jaAberto: ids[0],
       abrirDocumento: id => abrirNaArvoreNova(quadro, null, lida.idProcesso, () => ({ id: String(id) }), true)
     })
   }
@@ -433,11 +427,24 @@
       }, espera)
     }
   }
+  // v0.60.13: Pastas[n]['protocolos'] traz outro número, não o do documento (em nenhuma das árvores salvas ele aparece):
+  // a pasta vem da árvore lida antes. 'ultima' = documento criado agora, que vai para a última pasta.
+  const pastasConhecidas = new Map() // id do documento → número da pasta ou 'ultima'
+  function guardarPastas (documentos) {
+    for (const { id, pasta } of documentos) if (pasta) pastasConhecidas.set(String(id), ExtensaoIFTO.sei.numeroDaPasta(pasta) || pasta)
+  }
   async function abrirPastaDoDocumento (quadro, idDocumento) {
     const arvore = quadro.contentDocument
     if (!arvore) return null
     const pastas = ExtensaoIFTO.sei.lerPastas([...arvore.scripts].map(script => script.textContent).join('\n'))
-    const numero = Object.keys(pastas).find(chave => pastas[chave].protocolos.split(',').includes(String(idDocumento)))
+    const conhecida = pastasConhecidas.get(String(idDocumento))
+    const numero = Object.keys(pastas).find(chave => pastas[chave].protocolos.split(',').includes(String(idDocumento))) ||
+      (conhecida === 'ultima' ? Math.max(0, ...Object.keys(pastas).map(Number)) : conhecida)
+    // Pasta já aberta e sem o documento: clicar nela só a fecharia.
+    if (numero && arvoreAberta()?.documentos.some(doc => doc.pasta === 'PASTA' + numero)) {
+      console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na pasta', numero + ', que já está aberta.')
+      return null
+    }
     const pasta = numero && arvore.getElementById('anchorPASTA' + numero)
     console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na árvore aberta;', numero ? 'está na pasta ' + numero + (pasta ? ', que vou abrir' : ', mas não encontrei o link dela') : 'não encontrei a pasta dele', JSON.stringify({ pastas: Object.keys(pastas).length }))
     if (!pasta) return null
@@ -462,6 +469,7 @@
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
     const lida = arvoreAberta()
     recarregarArvore()
+    if (lida) guardarPastas(lida.documentos)
     if (lida) await abrirNaArvoreNova(quadro, velha, lida.idProcesso, () => ({ id: String(idDocumento) }), true, rolagem)
   }
 

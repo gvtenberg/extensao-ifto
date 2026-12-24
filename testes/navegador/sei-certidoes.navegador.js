@@ -123,6 +123,32 @@ test('T717 – Sicaf em pasta fechada: o botão do e-mail liga, com a resposta e
   })
 })
 
+// v0.60.13 (processo 23236.023830/2025-11): o Sicaf entra num documento em branco; a árvore volta com a pasta dele fechada
+// e com uma pasta antiga aberta.
+test('T720 – Sicaf em documento em branco de outra pasta: nenhum documento antigo é aberto e a tela de e-mail abre', { skip: faltam(PROCESSO) }, async () => {
+  const noDoBranco = /^(\s*Nos\[(\d+)\]\s*=\s*new infraArvoreNo\("DOCUMENTO","3666735".*)$/m
+  await avisar({
+    nome: 'de nota de empenho 3388648',
+    html: HTML_DA_SOLICITACAO,
+    trocas: [[/Ateste Fatura Servi.os 3388648/g, 'Solicita\u00e7\u00e3o de nota de empenho 3388648'], [/[\s\S]+/, html => {
+      const [, linha, numero] = noDoBranco.exec(html)
+      return html.replace(linha, linha.replace(/Relat.rio SCDP[^"(]*\(/g, 'Sicaf (').replace(/documento_pdf/g, 'documento_sem_conteudo').replace('"PASTA15"', '"PASTA14"'))
+        .replace(new RegExp(`Nos\\[${numero}\\]\\.src\\s*=\\s*'[^']*';`), '')
+    }]],
+    arvoreDepois: html => html.replace(/anchor(Img)?3666735/g, 'fora$1').replace(noDoBranco, (tudo, linha, numero) => linha.replace(/3666735/g, '3000001').replace(/Sicaf \(3388606\)/g, 'Consulta Simples Nacional ANTIGA (3000002)').replace(/PASTA14/g, 'PASTA13') + '\n' +
+      linha.replace(`Nos[${numero}]`, 'Nos[900]').replace(/3666735/g, '3000003').replace(/Sicaf \(3388606\)/g, 'Ordem ANTIGA (3000004)').replace(/PASTA14/g, 'PASTA13')),
+    preparar: r => responderAcao(r, 'arvore_visualizar', pedido => /id_documento=3666735/.test(pedido.url()) ? "<script>var linkDocumentoEnviarEmail = 'controlador.php?acao=documento_enviar_email&id_documento=3666735';</script>" : '<html></html>')
+  }, () => {}, async (r, pagina) => {
+    const pronta = await esperarJanela(pagina, j => j.botoes.some(b => b.texto === 'Abrir tela de e-mail do SEI' && !b.apagado))
+    assert.ok(pronta?.botoes.some(b => b.texto === 'Abrir tela de e-mail do SEI' && !b.apagado), comConsola(r, pronta))
+    assert.ok(r.consola.some(l => /documento 3388606 alterado/.test(l)), 'o Sicaf não entrou no documento em branco. ' + comConsola(r, null))
+    await pagina.waitForTimeout(3000)
+    // O vazio que recebeu o Sicaf é o que abre, pela pasta em que estava antes (o SEI de mentira não devolve o link dele).
+    assert.ok(r.consola.some(l => l.includes('o documento 3666735 não está na árvore aberta; está na pasta 14')), comConsola(r, null))
+    assert.deepEqual(r.consola.filter(l => /abrir o documento incluído: 300000|conferir incluídos: \d+ documentos/.test(l)), [])
+  })
+})
+
 // E-mail enviado sem CNPJ: cita o empenho, e o PDF anexado diz de quem ele é.
 const HTML_DO_EMAIL = '<!DOCTYPE html><html><body><p>Para :</p><p>vendas@exemplo.com.br</p><p>Assunto :</p><p>Nota de Empenho 2026NE18</p><p>Anexos :</p><p><a href="controlador.php?acao=documento_download_anexo&amp;id_anexo=999001">Empenho.pdf</a></p></body></html>'
 
