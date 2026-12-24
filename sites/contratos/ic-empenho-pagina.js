@@ -434,7 +434,7 @@
     }
     const lidos = await comLimite(lista, async item => { const numero = numeroDe(item.descricao); return { id: String(item.id), numero, saldo: (await lerSaldos({ id: item.id, numero })).saldo } })
     conferirParado()
-    console.log('Extensão IFTO: empenhos do campus no contrato:', lidos.map(lido => `${lido.numero} ${lido.saldo == null ? 'saldo não lido' : valorDe(lido.saldo)}`).join(' · ') || 'nenhum')
+    console.log('Extensão IFTO: empenhos do campus no contrato:', lidos.map(lido => `${lido.numero} ${raiz.ExtensaoIFTO.ajudas.saldoEmTexto(lido.saldo)}`).join(' · ') || 'nenhum')
     return { ok: true, empenhos: saldos().ordenarEmpenhos(lidos) }
   }
   // v0.57.0 (etapa 3): troca o empenho da linha pelo que a pessoa clicou na lista da janela. Não grava nada: ela ainda

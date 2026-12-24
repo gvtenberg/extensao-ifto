@@ -4,6 +4,7 @@
 (function (raiz) {
   const { linhasDeEmpenho, nomeDoCampoDoEmpenho: nomeDe } = raiz.ExtensaoIFTO.instrumentoCobranca
   const NOME_SUBELEMENTO = raiz.ExtensaoIFTO.instrumentoCobranca.NOME_SUBELEMENTO
+  const { saldoEmTexto } = raiz.ExtensaoIFTO.ajudas
 
   const valorDoCampo = (linha, campo) => (document.querySelector(`[name="${nomeDe(linha, campo)}"]`) || {}).value || ''
   // O select2 do site não avisa a extensão: os empenhos em uso são os valores dos campos, lidos pelo id.
@@ -23,7 +24,7 @@
     let parou = false
     let relogio = null
 
-    const textoDaLinha = empenho => `${empenho.numero} · ${empenho.saldo == null ? 'saldo não lido' : 'R$ ' + regras.valorDeCentavos(empenho.saldo)}${estado.emUso.includes(empenho.id) ? ' · em uso' : ''}`
+    const textoDaLinha = empenho => `${empenho.numero} · ${saldoEmTexto(empenho.saldo)}${estado.emUso.includes(empenho.id) ? ' · em uso' : ''}`
     const linhaDaLista = (empenho, clicavel) => {
       const classe = empenho.saldo === 0 ? 'zero' : ''
       const conteudo = clicavel
@@ -65,7 +66,7 @@
           }
           const saldo = saldosDosSubs.get(chave)
           const valor = regras.centavos(valorDoCampo(linha, 'valorref'))
-          if (saldo != null && valor != null && saldo < valor) texto = `Saldo do subelemento (R$ ${regras.valorDeCentavos(saldo)}) menor que o valor (R$ ${regras.valorDeCentavos(valor)}): confira.`
+          if (saldo != null && valor != null && saldo < valor) texto = `Saldo do subelemento (${saldoEmTexto(saldo)}) menor que o valor (${saldoEmTexto(valor)}): confira.`
         }
         if ((estado.avisosDosSubs.get(linha) || '') !== texto) { texto ? estado.avisosDosSubs.set(linha, texto) : estado.avisosDosSubs.delete(linha); mudou = true }
       }

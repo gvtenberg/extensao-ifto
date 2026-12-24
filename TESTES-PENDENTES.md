@@ -1359,6 +1359,12 @@ E: O ícone "Enviar por Correio Eletrônico" não aparece nessa unidade. Ao desl
 ### T694 – Menu "Consultar Saldo Empenho": saldo igual ao SIAFI (Crítico) (v0.60.1)
 F: No menu lateral, em "Gestão orçamentária", clique em "Consultar Saldo Empenho", digite 2026NE166, clique em "Procurar" e escolha a linha da UG 158336.
 E: A UG 158336 aparece primeiro. O saldo e o de cada subelemento são iguais aos do SIAFI. Nada muda no site.
+### T709 – Opção "Consultar Saldo Empenho" nas Configurações (v0.60.3)
+F: Em Configurações > Execução Financeira, ligue "Mostrar a janelinha", aceite a permissão e recarregue o Contratos.gov.br. Depois desligue e recarregue novamente.
+E: Ligada, aparecem a janelinha e o item do menu lateral. Desligada, os dois somem.
+### T710 – Botão "Trocar UG/UASG" na lista de contratos e nas Minutas de empenho (v0.60.3)
+F: Abra o Instrumento de Cobrança de uma nota cujo contrato não esteja na UG em uso.
+E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".
 
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
@@ -2007,12 +2013,6 @@ E: O campo ocupa a largura da janela e já vem com o ano atual e "NE". As duas p
 ### T708 – Janelinha "Consultar Saldo Empenho" para quem não tem o módulo Empenho (Crítico) (v0.60.3)
 F: Ligue a opção em Configurações > Execução Financeira. Com um usuário que não veja "Gestão orçamentária" no menu do contratos.comprasnet.gov.br, clique na janelinha do alto à direita e consulte um empenho. Depois feche a janela, arraste a janelinha, recolha no "–" e mude de página.
 E: A janelinha fica no alto à direita, na altura do link "Contratos.gov.br", sempre no mesmo lugar. O saldo aparece, igual ao do SIAFI. A janelinha some com a janela aberta e volta quando ela fecha. Na outra página, continua no mesmo lugar e recolhida.
-### T709 – Opção "Consultar Saldo Empenho" nas Configurações (v0.60.3)
-F: Em Configurações > Execução Financeira, ligue "Mostrar a janelinha", aceite a permissão e recarregue o Contratos.gov.br. Depois desligue e recarregue novamente.
-E: Ligada, aparecem a janelinha e o item do menu lateral. Desligada, os dois somem.
-### T710 – Botão "Trocar UG/UASG" na lista de contratos e nas Minutas de empenho (v0.60.3)
-F: Abra o Instrumento de Cobrança de uma nota cujo contrato não esteja na UG em uso.
-E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".
 
 ## Salvar o Instrumento de Cobrança antes do fim do preenchimento (v0.60.4)
 ### T711 – Salvar antes de a extensão terminar de preencher o cadastro (Crítico) (v0.60.4)

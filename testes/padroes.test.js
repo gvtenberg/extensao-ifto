@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.60.4: saldo na tela, com o "não lido".
+  { padrao: /'saldo não lido'/, onde: ['comum/ajudas.js'], use: 'ajudas.saldoEmTexto (comum/ajudas.js)' },
   // v0.60.3: o botão que mostra e esconde a lista de uma janela.
   { padrao: /(Mostrar|Esconder) a lista completa/, onde: ['comum/ajudas.js'], use: 'ajudas.botaoDaLista (comum/ajudas.js)' },
   // v0.60.0 (spec certidoes-sicaf): endereço da janela de e-mail do SEI e de quem é cada e-mail de um documento.

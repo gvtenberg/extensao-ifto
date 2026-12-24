@@ -170,6 +170,8 @@
     return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
   }
   // 7862 → "78,62", 2942705 → "29.427,05"; sem valor (null): ''.
+  // v0.60.4: saldo ou valor em centavos na tela: "R$ 1.234,56"; não lido nunca vira 0,00.
+  const saldoEmTexto = total => total == null ? 'saldo não lido' : 'R$ ' + valorDeCentavos(total)
   function valorDeCentavos (total) {
     if (total == null) return ''
     const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -340,7 +342,7 @@
     return { avisos, vermelho, amarelo }
   }
 
-  const api = { criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  const api = { criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, saldoEmTexto, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

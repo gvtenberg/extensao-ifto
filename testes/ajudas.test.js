@@ -2,7 +2,11 @@
 // compras-ifto, data-documento), agora em comum/ajudas.js, e um teste por diferença entre elas.
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { decodificar, textoDoHtml } = require('../comum/ajudas.js')
+const { decodificar, textoDoHtml, saldoEmTexto } = require('../comum/ajudas.js')
+
+test('saldoEmTexto: centavos com ponto de milhar; não lido nunca vira 0,00', () => {
+  assert.deepEqual([saldoEmTexto(123456), saldoEmTexto(0), saldoEmTexto(null)], ['R$ 1.234,56', 'R$ 0,00', 'saldo não lido'])
+})
 
 test('decodificar: acentos, códigos com número, nomes; "&amp;" por último', () => {
   assert.equal(decodificar('Licita&ccedil;&atilde;o &Ccedil;&Atilde;O &eacute; &ecirc;'), 'Licitação ÇÃO é ê')

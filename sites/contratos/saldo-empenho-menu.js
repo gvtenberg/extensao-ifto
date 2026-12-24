@@ -14,7 +14,6 @@
   const CHAVE = 'saldoEmpenhoPendente' // número a procurar outra vez depois de trocar a UG
   const CHAVE_BARRA = 'barraContratos' // { left, top, recolhida }
   const VALIDADE_MS = 2 * 60 * 1000
-  const reais = saldo => saldo == null ? 'saldo não lido' : 'R$ ' + ajudas.valorDeCentavos(saldo)
   const ugDaPagina = () => uasgs.uasgDaPagina(document)
 
   // Pedidos ao próprio site, com o código de segurança da página (o mesmo das telas dele). Só consultas.
@@ -123,9 +122,9 @@
     const lido = await recadoFundo.comAcordado(() => recadoFundo.pedir({ tipo: 'saldoEmpenhoLer', id, numero: item.numero }))
     if (meu !== pedido) return
     if (!lido || !lido.ok) { mostrar(...falhaDoSaldo(lido, item)); return }
-    const linhas = lido.subs.length > 1 ? criar('ul', {}, lido.subs.map(sub => criar('li', { textContent: `${sub.texto}: ${reais(sub.saldo)}` }))) : lido.subs[0] && criar('p', { textContent: lido.subs[0].texto })
+    const linhas = lido.subs.length > 1 ? criar('ul', {}, lido.subs.map(sub => criar('li', { textContent: `${sub.texto}: ${ajudas.saldoEmTexto(sub.saldo)}` }))) : lido.subs[0] && criar('p', { textContent: lido.subs[0].texto })
     mostrar(
-      criar('p', {}, [criar('strong', { textContent: lido.saldo == null ? 'Saldo não lido' : `Saldo: ${reais(lido.saldo)}` })]),
+      criar('p', {}, [criar('strong', { textContent: lido.saldo == null ? 'Saldo não lido' : `Saldo: ${ajudas.saldoEmTexto(lido.saldo)}` })]),
       linhas,
       lido.semSiafi ? q.aviso('O SIAFI pode estar fora do ar. Tente mais tarde.') : null,
       lido.saldo == null ? q.botoes([q.botao('Ler novamente', () => mostrarSaldo(item))]) : null)

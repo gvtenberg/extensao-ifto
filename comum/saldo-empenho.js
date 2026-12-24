@@ -5,7 +5,7 @@
   const comoModulo = typeof module !== 'undefined' && module.exports
   const { centavos, empenhoLongo, UG_CAMPUS } = comoModulo ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
   const { empenhosDoAno } = comoModulo ? require('./ic-preencher.js') : raiz.ExtensaoIFTO.icPreencher
-  const { semRepetir, listaEmTexto, valorDeCentavos, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semRepetir, listaEmTexto, saldoEmTexto, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // Só com o id que veio da lista do próprio site: id digitado ou inventado também responde "0,00".
   // v0.60.1: com o subelemento, o saldo dele na hora; sem ele (0), só o último total gravado no site: nunca é o saldo.
@@ -38,7 +38,6 @@
   }
 
   // ---------- v0.59.1 (spec empenho-mais-antigo-com-saldo) ----------
-  const reais = valor => 'R$ ' + valorDeCentavos(valor)
   const somar = valores => valores.reduce((total, valor) => total + valor, 0)
 
   // Qual empenho (ou quais) vai no cadastro do Instrumento de Cobrança. Valores em centavos.
@@ -78,7 +77,7 @@
       const doCitado = emOrdem.find(item => item.numero === numero)
       if (!doCitado || doCitado.saldo !== 0) {
         const antigo = antesDe(comSaldo, numero)[0]
-        if (antigo) amarelo(`O ${antigo.numero} é mais antigo e tem saldo (${reais(antigo.saldo)}).`)
+        if (antigo) amarelo(`O ${antigo.numero} é mais antigo e tem saldo (${saldoEmTexto(antigo.saldo)}).`)
         return fim([linha(numero)], `fica o citado; mais antigos sem leitura: ${antesDe(naoLidos, numero).map(item => item.numero).join(', ') || 'nenhum'}`)
       }
       if (!comSaldo.length) {
@@ -122,8 +121,8 @@
   function avisosDaDivisao (linhas, falta = 0) {
     if ((linhas || []).length < 2) return []
     const { avisos, vermelho, amarelo } = criarAvisos()
-    amarelo(`Nota dividida: ${listaEmTexto(linhas.map(item => `${item.numero} ${reais(item.valor)}`))}. Confira.`)
-    if (falta > 0) vermelho(`Faltam ${reais(falta)} de saldo: deixei no ${linhas[linhas.length - 1].numero}.`)
+    amarelo(`Nota dividida: ${listaEmTexto(linhas.map(item => `${item.numero} ${saldoEmTexto(item.valor)}`))}. Confira.`)
+    if (falta > 0) vermelho(`Faltam ${saldoEmTexto(falta)} de saldo: deixei no ${linhas[linhas.length - 1].numero}.`)
     return avisos.map(aviso => ({ ...aviso, divisao: true }))
   }
 
