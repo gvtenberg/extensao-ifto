@@ -1356,6 +1356,9 @@ E: Nos dois casos os e-mails colados viram um e-mail separado cada. As opções 
 ### T633 – Ícone de e-mail escondido em unidade sem e-mail (v0.56.3)
 F: Em uma unidade sem e-mail (ex.: uma comissão), abra um processo e olhe a barra de ícones do documento e do processo. Depois vá em Configurações > Documentos do SEI > E-mail do SEI, desligue "Esconder o ícone de e-mail nas unidades sem e-mail" e volte ao SEI sem recarregar a página.
 E: O ícone "Enviar por Correio Eletrônico" não aparece nessa unidade. Ao desligar a opção, o ícone volta na hora. Numa unidade com e-mail, o ícone sempre aparece.
+### T694 – Menu "Consultar Saldo Empenho": saldo igual ao SIAFI (Crítico) (v0.60.1)
+F: No menu lateral, em "Gestão orçamentária", clique em "Consultar Saldo Empenho", digite 2026NE166, clique em "Procurar" e escolha a linha da UG 158336.
+E: A UG 158336 aparece primeiro. O saldo e o de cada subelemento são iguais aos do SIAFI. Nada muda no site.
 
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
@@ -1972,9 +1975,6 @@ E: A janela mostra "Lendo os documentos do processo…" e depois os dados da Fol
 
 ## Consultar Saldo Empenho no Contratos.gov.br (v0.60.1)
 > antes de testar: entre no contratos.comprasnet.gov.br, na UG 158131.
-### T694 – Menu "Consultar Saldo Empenho": saldo igual ao SIAFI (Crítico) (v0.60.1)
-F: No menu lateral, em "Gestão orçamentária", clique em "Consultar Saldo Empenho", digite 2026NE166, clique em "Procurar" e escolha a linha da UG 158336.
-E: A UG 158336 aparece primeiro. O saldo e o de cada subelemento são iguais aos do SIAFI. Nada muda no site.
 ### T695 – Saldo de um empenho com um só resultado (v0.60.1)
 F: Na janela, digite um número que só tenha um empenho e clique em "Procurar".
 E: O saldo aparece sem precisar clicar, com a UG e o fornecedor.
@@ -1993,3 +1993,14 @@ E: A janela fecha e abre vazia, sem erro.
 F: Numa nota de material, clique em "Abrir Contratos.gov.br" e acompanhe a janela até o cadastro abrir.
 E: A janela mostra "Lendo a nota no SEI…" e depois "Abrindo o cadastro…". Se o site demorar mais de 20 segundos, aparece "Abrir o cadastro novamente"; o cadastro aberto por ele vem preenchido.
 
+## Janela "Consultar Saldo Empenho" (v0.60.3)
+> antes de testar: entre no contratos.comprasnet.gov.br, na UG 158131.
+### T705 – Lista de empenhos some depois da escolha (v0.60.3)
+F: Em "Consultar Saldo Empenho", procure 2026NE166 e escolha a linha da UG 158336. Depois clique em "Lista completa" e escolha outro empenho.
+E: Ao escolher, a lista some e fica só o saldo. "Lista completa" mostra a lista novamente, e ela some na nova escolha.
+### T706 – Limpar resultados e menu lateral com a janela aberta (v0.60.3)
+F: Com um saldo na tela, clique em "Limpar resultados". Consulte novamente e, com a janela aberta, clique em "Consultar Saldo Empenho" no menu lateral.
+E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE") e "Procurar". Não há mais o botão "Procurar novamente".
+### T707 – Campo do número do empenho maior e já com o ano (v0.60.3)
+F: Abra "Consultar Saldo Empenho", digite só 166 e aperte Enter. Depois clique em "Limpar resultados" e cole um número inteiro, como 2026NE000166.
+E: O campo ocupa a largura da janela e já vem com o ano atual e "NE". As duas procuras encontram o empenho.

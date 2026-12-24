@@ -4,7 +4,9 @@ const assert = require('node:assert')
 const saldo = require('../comum/saldo-empenho.js')
 
 test('número digitado: curto ou longo vira o longo; outra coisa não vale', () => {
-  for (const texto of ['2026NE123', ' 2026ne000123 ', '2026 NE 123']) assert.equal(saldo.numeroDigitado(texto), '2026NE000123', texto)
+  for (const texto of ['2026NE123', ' 2026ne000123 ', '2026 NE 123', '2026NE2026NE000123', '2027NE2026NE123']) assert.equal(saldo.numeroDigitado(texto), '2026NE000123', texto)
+  assert.equal(saldo.comecoDoEmpenho(new Date(2026, 11, 31)), '2026NE')
+  assert.equal(saldo.comecoDoEmpenho(new Date(2027, 0, 1)), '2027NE')
   for (const texto of ['', '123', 'NE123', '2026NE', '2026NE1234567', 'empenho 2026NE1', null]) assert.equal(saldo.numeroDigitado(texto), '', String(texto))
 })
 

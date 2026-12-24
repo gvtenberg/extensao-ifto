@@ -74,7 +74,11 @@
     // R6 (etapa 3): se a troca em segundo plano não deu certo, abre a página "Mudar UG" na mesma aba;
     // sites/contratos/mudar-ug.js escolhe a UASG, clica em "Alterar" e volta para a lista.
     async function trocarPelaPagina (uasg, motivo) {
-      if (!uasg) { mostrar(aviso('Não consegui ler as UASGs do site. Entre no site (gov.br), troque a UASG no menu "Mudar UG/UASG" e clique em "Procurar novamente".'), criar('div', { className: 'botoes' }, [botaoDeNovo()])); return }
+      if (!uasg) {
+        const botao = botaoDeNovo() // v0.60.3: o texto do botão muda com a janela ("Voltar" na do saldo)
+        mostrar(aviso(`Não consegui ler as UASGs do site. Entre no site (gov.br), troque a UASG no menu "Mudar UG/UASG" e clique em "${botao.textContent}".`), criar('div', { className: 'botoes' }, [botao]))
+        return
+      }
       log('usando a página Mudar UG, porque', motivo)
       await guardarNota(uasgs.notaDaTroca(uasg, 'formulario'))
       location.href = uasgs.enderecoMudarUg(location.origin)

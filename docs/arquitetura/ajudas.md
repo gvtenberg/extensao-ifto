@@ -41,6 +41,7 @@ Two tables, read both: this one (general, background, windows) and `ajudas-telas
 | Button next to the selected CNPJ; SICAF report: PDF with new tries, CNPJ typed in the search | `quadro.botaoNaSelecao({ texto, titulo, retangulo, aoClicar })`; `sicafRelatorio.pegarPdfComNovasTentativas`, `pesquisarCnpj` | `comum/quadro.js`, `sites/sicaf/relatorio.js` |
 | Id of the document in an address ("…&id_documento=3662458", '' if none); change an element's text (true if it changed); run something 150 ms after the page changes | `ajudas.idDoDocumentoNoEndereco(endereco)`, `trocarTexto(el, texto)`, `vigiarPagina(aplicar, aoPor)` | `comum/ajudas.js` |
 | Tree name without the "(number)" at the end; without the SEI number (6+ digits, with or without parentheses); is it a Folha de Encaminhamento | `ajudas.semNumeroNoFim(rotulo)`, `ajudas.semNumeroSei(rotulo)`; `sicaf.ehFolha(doc)` | `comum/ajudas.js`, `comum/sicaf-arvore.js` |
+| Button that shows or hides the list of a window ("Lista completa (N)" / "Esconder a lista") | `ajudas.botaoDaLista({ total, aberta, className, aoMudar })` | `comum/ajudas.js` |
 | Outline on the button or option the person must click | `quadro.destacar(el, cor, grossura)` | `comum/quadro.js` |
 | Notice of a site page (position and `aoParar` options) | `avisoDoSite.criarAviso({ nome, tipoParar, estilo, aoParar })` | `comum/aviso-do-site.js` |
 | Main words of a company name (no accents, punctuation, LTDA, ME…) | `ajudas.palavrasDoNome(nome)`, `PALAVRAS_FRACAS` | `comum/ajudas.js` |

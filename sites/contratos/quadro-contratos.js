@@ -13,7 +13,7 @@
     p { margin: 0 0 8px; }
     .opcoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
     .opcoes button.acao { text-align: left; padding: 4px 12px; }
-    select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda-forte); font: inherit; width: 100%; }
+    input[type="text"], select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda-forte); font: inherit; width: 100%; background: var(--cartao); color: var(--texto); }
   `
 
   // Janela móvel (regra do usuário) com × e Esc que param o fluxo (regra de topo). nome: data-extensao-ifto; aoParar: o que apagar.

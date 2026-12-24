@@ -42,23 +42,41 @@
   const pararLeitura = () => recadoFundo.avisar({ tipo: 'saldoEmpenhoParar' })
 
   const h2 = () => criar('h2', { textContent: 'Saldo do empenho' })
-  const campo = criar('input', { type: 'text', maxLength: 20, placeholder: '2026NE123', ariaLabel: 'Número do empenho' })
+  const campo = criar('input', { type: 'text', maxLength: 20, ariaLabel: 'Número do empenho' })
   campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') procurar() })
   const resultado = criar('div', {})
   const saldoNaTela = criar('div', {})
+  const acoes = criar('div', {})
   function telaInicial () {
     const botao = q.botao('Procurar', () => procurar(), true)
-    q.mostrar(h2(), campo, q.botoes([botao]), resultado, saldoNaTela)
+    q.mostrar(h2(), campo, q.botoes([botao]), resultado, saldoNaTela, acoes)
   }
 
-  const botoesDaUg = () => q.botoes([trocar.botaoTrocar(), q.botao('Procurar novamente', () => { telaInicial(); procurar() })])
+  // v0.60.3: "Limpar resultados" deixa a janela como ao abrir; "Procurar" já procura outra vez.
+  const mostrarAcoes = (...antes) => acoes.replaceChildren(q.botoes([...antes, trocar.botaoTrocar(), q.botao('Limpar resultados', () => { limparTela(); campo.focus() })]))
+  function limparTela () {
+    pedido++
+    pararLeitura()
+    campo.value = regras.comecoDoEmpenho() // o ano atual; a pessoa digita só o resto
+    for (const parte of [resultado, saldoNaTela, acoes]) parte.replaceChildren()
+    resultado.hidden = false
+  }
+  // Empenho escolhido: a lista some, e com mais de um empenho fica o botão que a mostra.
+  function escolher (item, total) {
+    resultado.hidden = true
+    mostrarAcoes(...(total > 1 ? [ajudas.botaoDaLista({ total, className: 'acao', aoMudar: aberta => { resultado.hidden = !aberta } })] : []))
+    campo.focus() // o botão clicado sumiu: sem o foco na janela, o Esc não a fecharia
+    mostrarSaldo(item)
+  }
 
   async function procurar () {
     const meu = ++pedido
     pararLeitura()
     saldoNaTela.replaceChildren()
+    acoes.replaceChildren()
+    resultado.hidden = false
     const numero = regras.numeroDigitado(campo.value)
-    if (!numero) { resultado.replaceChildren(q.aviso('Digite o número como 2026NE123.')); return }
+    if (!numero) { resultado.replaceChildren(q.aviso(`Digite o número como ${regras.comecoDoEmpenho()}123.`)); return }
     resultado.replaceChildren(criar('p', { textContent: 'Procurando…' }))
     let achados
     try { achados = await procurarNasMinutas(numero) } catch (erro) {
@@ -68,17 +86,14 @@
     }
     if (meu !== pedido || q.parado) return
     if (!achados.length) {
-      resultado.replaceChildren(q.aviso(`Não encontrei o ${ajudas.empenhoCurto(numero)} na UG ${ugDaPagina() || 'em uso'}.`), botoesDaUg())
+      resultado.replaceChildren(q.aviso(`Não encontrei o ${ajudas.empenhoCurto(numero)} na UG ${ugDaPagina() || 'em uso'}.`))
+      mostrarAcoes()
       return
     }
-    const botoes = achados.map(item => q.botao(`${ajudas.empenhoCurto(numero)} · UG ${item.ug} - ${item.nomeUg} · ${item.fornecedor}`, () => mostrarSaldo(item)))
-    resultado.replaceChildren(...[
-      achados.length > 1 ? criar('p', { textContent: 'Escolha o empenho:' }) : null,
-      q.botoes(botoes),
-      criar('p', { textContent: 'Não é nenhum destes? Troque a UG.' }),
-      botoesDaUg()
-    ].filter(Boolean))
-    if (achados.length === 1) mostrarSaldo(achados[0])
+    if (achados.length === 1) { escolher(achados[0], 1); return }
+    const botoes = achados.map(item => q.botao(`${ajudas.empenhoCurto(numero)} · UG ${item.ug} - ${item.nomeUg} · ${item.fornecedor}`, () => escolher(item, achados.length)))
+    resultado.replaceChildren(criar('p', { textContent: 'Escolha o empenho:' }), q.botoes(botoes), criar('p', { textContent: 'Não é nenhum destes? Troque a UG.' }))
+    mostrarAcoes()
   }
 
   async function mostrarSaldo (item) {
@@ -116,11 +131,11 @@
   }
 
   function abrir (numero = '') {
-    if (q && !q.parado) { if (numero) { campo.value = numero; procurar() } return }
-    q = quadroContratos.abrirQuadro('saldo-empenho', () => { pedido++; pararLeitura() }, 'Consultar Saldo Empenho')
+    if (q) q.parar() // v0.60.3: o menu com a janela aberta (ou recolhida) começa uma consulta nova
+    q = quadroContratos.abrirQuadro('saldo-empenho', () => { pedido++; pararLeitura(); return esquecerNumero() }, 'Consultar Saldo Empenho')
     trocar = raiz.ExtensaoIFTO.trocarUasgJanela({
       q,
-      botaoDeNovo: () => q.botao('Procurar novamente', () => { telaInicial(); procurar() }),
+      botaoDeNovo: () => q.botao('Voltar', () => { esquecerNumero(); telaInicial() }),
       uasgAtual: ugDaPagina,
       depois: 'Depois da troca, a procura recomeça.',
       qualUasg: 'do empenho',
@@ -130,14 +145,14 @@
     // Se a troca cair na página "Mudar UG", o número já está anotado quando o site volta.
     const botaoTrocar = trocar.botaoTrocar
     trocar.botaoTrocar = () => { const botao = botaoTrocar(); botao.addEventListener('click', anotarNumero); return botao }
-    resultado.replaceChildren()
-    saldoNaTela.replaceChildren()
-    campo.value = numero
+    limparTela()
+    if (numero) campo.value = numero
     telaInicial()
     campo.focus()
     if (numero) procurar()
   }
   const anotarNumero = () => navegador.storage.local.set({ [CHAVE]: { numero: campo.value, quando: Date.now() } })
+  const esquecerNumero = () => navegador.storage.local.remove(CHAVE)
 
   const item = criar('li', {}, [criar('a', { href: '#' }, [criar('i', { className: 'fa fa-search' }), ' ', criar('span', { textContent: 'Consultar Saldo Empenho' })])])
   item.dataset.extensaoIfto = 'menu-saldo'
@@ -147,7 +162,7 @@
   // Volta da troca de UG: abre a janela e procura outra vez.
   navegador.storage.local.get(CHAVE).then(async ({ [CHAVE]: pendente }) => {
     if (!pendente || location.pathname.startsWith('/mudar-ug')) return
-    await navegador.storage.local.remove(CHAVE)
+    await esquecerNumero()
     if (Date.now() - pendente.quando < VALIDADE_MS) abrir(pendente.numero)
   })
 })(globalThis)

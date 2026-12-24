@@ -175,7 +175,12 @@
 
   // ---------- v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4): menu "Consultar Saldo Empenho" ----------
   // "2026NE123" ou "2026NE000123" → a forma longa, que o site pesquisa; outra coisa = ''.
-  const numeroDigitado = texto => /^\s*\d{4}\s*NE\s*\d{1,6}\s*$/i.test(String(texto || '')) ? empenhoLongo(texto) : ''
+  // v0.60.3: o campo já vem com o começo ("2026NE"); um número inteiro colado depois dele também vale.
+  const numeroDigitado = texto => {
+    const achado = /^\s*(?:\d{4}\s*NE\s*)?(\d{4}\s*NE\s*\d{1,6})\s*$/i.exec(String(texto || ''))
+    return achado ? empenhoLongo(achado[1]) : ''
+  }
+  const comecoDoEmpenho = (hoje = new Date()) => `${hoje.getFullYear()}NE`
 
   // Linhas da busca de minutas (o texto de cada célula): 1 = UG da minuta, 2 = UG emitente, 3 = credor "CNPJ - nome".
   // Só a linha com o número exato, emitente e credor; uma por emitente e credor, a UG do campus primeiro.
@@ -206,7 +211,7 @@
     return comSaldo.map(item => ({ ...item, valor: item.saldo }))
   }
 
-  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
+  const api = { enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, comecoDoEmpenho, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

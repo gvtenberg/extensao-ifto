@@ -313,7 +313,7 @@
       estado.pendente ? el('div', { class: 'aguardando' }, frasesDaEspera[estado.pendente.tipo] || frasesDaEspera.assinar) : null,
       botaoPrincipal(item),
       el('div', { class: 'links' },
-        el('button', { type: 'button', class: 'link', onclick: () => { verLista = !verLista; desenhar() } }, verLista ? 'Esconder a lista' : `Lista completa (${total})`),
+        ExtensaoIFTO.ajudas.botaoDaLista({ total, aberta: verLista, className: 'link', aoMudar: aberta => { verLista = aberta; desenhar() } }),
         el('button', { type: 'button', class: 'link', onclick: () => irPara(estado.posicao) }, 'Abrir de novo'),
         linkDeFeito(item),
         estado.pendente ? el('button', { type: 'button', class: 'link', onclick: cancelarPendente }, 'Cancelar a espera') : null,
