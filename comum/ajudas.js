@@ -170,6 +170,8 @@
     return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
   }
   // 7862 → "78,62", 2942705 → "29.427,05"; sem valor (null): ''.
+  // v0.60.4: saldo ou valor em centavos na tela: "R$ 1.234,56"; não lido nunca vira 0,00.
+  const saldoEmTexto = total => total == null ? 'saldo não lido' : 'R$ ' + valorDeCentavos(total)
   function valorDeCentavos (total) {
     if (total == null) return ''
     const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -225,6 +227,14 @@
     const elemento = Object.assign(document.createElement(tag), propriedades)
     elemento.append(...filhos.filter(filho => filho != null && filho !== false))
     return elemento
+  }
+  // v0.60.3: botão que mostra ou esconde a lista de uma janela (lista de assinaturas, saldo do empenho). aoMudar(aberta)
+  // mostra ou esconde a lista na tela. Só no navegador.
+  function botaoDaLista ({ total, aberta = false, className = '', aoMudar }) {
+    const texto = () => aberta ? '▲ Esconder a lista completa' : `▼ Mostrar a lista completa (${total})`
+    const botao = criarElemento('button', { type: 'button', className, textContent: texto() })
+    botao.addEventListener('click', () => { aberta = !aberta; botao.textContent = texto(); aoMudar(aberta) })
+    return botao
   }
   // Escreve num campo de página feita em Angular ou React (sem os eventos, o site não percebe o texto). Só no navegador.
   function escreverNoCampo (campo, valor) {
@@ -324,7 +334,21 @@
     return agendar
   }
 
-  const api = { semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  // Avisos vermelhos e amarelos de uma conferência.
+  function criarAvisos () {
+    const avisos = []
+    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
+    const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
+    return { avisos, vermelho, amarelo }
+  }
+
+  // Dados guardados com a data ({ chave: { …, em } }): só os de até 24 h. v0.60.18: de dados-processo.js, também para as notas lidas.
+  const VALIDADE = 24 * 60 * 60 * 1000
+  function recentes (guardados, agora = new Date()) {
+    return Object.fromEntries(Object.entries(guardados || {}).filter(([, d]) => d && agora - new Date(d.em) < VALIDADE))
+  }
+
+  const api = { recentes, criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, saldoEmTexto, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

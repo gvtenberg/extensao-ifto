@@ -1,0 +1,56 @@
+// v0.60.0 (spec certidoes-sicaf, etapa 4): o e-mail da empresa no Nível I do SICAF, só no clique de "Avisar a
+// empresa". É uma tarefa do SICAF com a marca emailEmpresa: usa a entrada no Compras da busca (busca-sicaf.js) e o
+// Nível I (busca-habilitacao.js), sem tirar a situação do fornecedor nem baixar PDF.
+const logEmail = globalThis.ExtensaoIFTO.registro.criar('e-mail no SICAF')
+// O que a janela "Avisar a empresa" deixa para a janela de e-mail não sobra para outro dia.
+apagarAoIniciar('emailCertidao')
+const PAGINAS_SEM_SESSAO = ['login', 'loginGovBr', 'acessoNegado', 'sicafPublico']
+
+async function buscarEmailNoSicaf ({ cnpj, id }, aba) {
+  const resposta = await iniciarBusca([cnpj], aba, [], null, { emailEmpresa: { id } })
+  // O id impede que o relógio de um pedido antigo encerre um mais novo.
+  if (resposta.ok) prazoNoFundo(() => encerrarEmailNoSicaf(id, 'O SICAF não respondeu a tempo.'), LIMITE_PORTAL_MS)
+  return resposta
+}
+// A tarefa deste pedido, ou null (já terminou, ou há outra busca no lugar).
+async function tarefaDoEmail (id) {
+  const tarefa = await lerTarefa()
+  return tarefa && tarefa.emailEmpresa && tarefa.emailEmpresa.id === id ? tarefa : null
+}
+async function encerrarEmailNoSicaf (id, erro) {
+  const tarefa = await tarefaDoEmail(id)
+  if (!tarefa) return
+  tarefa.emailEmpresa.erro = erro
+  await terminar(tarefa)
+}
+// A janela "Avisar a empresa" foi fechada: só cancela se a busca em andamento é a dela.
+async function cancelarEmailNoSicaf ({ id }) {
+  if (await tarefaDoEmail(id)) await cancelarBusca()
+  return { ok: true }
+}
+// Chamada por terminar() e cancelarBusca(): fecha a aba do SICAF e entrega à aba do SEI.
+async function terminarEmailNoSicaf (tarefa) {
+  const { id, emails = [], erro } = tarefa.emailEmpresa
+  const motivo = erro || tarefa.erros[tarefa.pedidos[0]] || (emails.length ? '' : 'O SICAF não mostrou o e-mail da empresa.')
+  logEmail('terminada:', emails.length, 'endereço(s)', motivo ? '- ' + motivo : '')
+  await gravarTarefa(null)
+  await fecharAbaDaBusca(tarefa)
+  if (!await entregar(tarefa.idAbaSei, { tipo: 'emailSicafPronto', id, emails, erro: motivo })) { logEmail.erro('não consegui entregar à aba do SEI'); return }
+  await trazerAbaParaFrente(tarefa.idAbaSei)
+}
+// A entrada no SICAF foi feita (a página da consulta abriu): daqui vai ao Nível I.
+async function emailEntrouNoSicaf (aba) {
+  const tarefa = await lerTarefa()
+  if (!tarefa || !tarefa.emailEmpresa || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  await irParaNivel1(tarefa, aba.id)
+  return { ok: true }
+}
+// A sessão acabou no caminho do Nível I: volta à entrada uma vez. true = seguir a entrada da busca.
+async function voltarAEntrada (tarefa) {
+  if (tarefa.emailEmpresa.voltou) { await encerrarEmailNoSicaf(tarefa.emailEmpresa.id, 'O SICAF pediu a entrada outra vez.'); return false }
+  logEmail('sem sessão no Nível I; volto à entrada')
+  Object.assign(tarefa, { fase: 'sicaf', foiAoLogin: false, cliqueiEntrar: false, idasAreaDeTrabalho: 0, nivel1Pesquisado: false })
+  tarefa.emailEmpresa.voltou = true
+  await gravarTarefa(tarefa)
+  return true
+}

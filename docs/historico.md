@@ -1,9 +1,32 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.59.md`, `v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.60.19 (24/12/2026): the empenho cited in the ateste is found in old closed folders; Folha de Encaminhamento: date from the Instrumento de Cobrança of the process and "Consumo Imediato"; see `historico/v0.60.md`.
+- v0.60.18 (24/12/2026): Folha de Encaminhamento: an image-only invoice gets its issue date and competência (kept reading, official site or OCR); see `historico/v0.60.md`.
+- v0.60.17 (24/12/2026): "Revogar acesso" of Contratos.gov.br works on both addresses, even when Firefox still allows the site; see `historico/v0.60.md`.
+- v0.60.16 (24/12/2026): the reading of the invoice on the Portal da NF-e is no longer lost when the challenge takes more than 30 s (Firefox); see `historico/v0.60.md`.
+- v0.60.15 (24/12/2026): Instrumento de Cobrança with the SIAFI down: subelementos filled from the empenho PDF, no more 1-minute wait; the correction letter of the invoice appears once; see `historico/v0.60.md`.
+- v0.60.14 (24/12/2026): "Peças do Compras IFTO" never takes an old document of a closed folder as the one just created; see `historico/v0.60.md`.
+- v0.60.13 (23/12/2026): after an inclusion, old documents of a folder that was closed are no longer opened as if just included; "Avisar a empresa" finds the Sicaf placed in a blank document of another folder; see `historico/v0.60.md`.
+- v0.60.12 (23/12/2026): "Avisar a empresa" shows only the list of e-mails; "Abrir tela de e-mail do SEI" opens the SEI screen filled (it opened empty in Firefox); see `historico/v0.60.md`.
+- v0.60.11 (23/12/2026): only one extension window on the screen at a time; "Avisar a empresa" works in processes with several folders and puts the unit's e-mail in the text and in copy; see `historico/v0.60.md`.
+- v0.60.10 (23/12/2026): Instrumento de Cobrança: an invoice with a readable key is looked up on its official site on every path, and its value is compared with the ateste and the empenho; see `historico/v0.60.md`.
+- v0.60.9 (23/12/2026): notas digitalizadas pelo celular: access key, série and issue date are read (note 9750); see `historico/v0.60.md`.
+- v0.60.8 (23/12/2026): "Peças do Compras IFTO": a click while the process tree reloads now waits for it (it did nothing before).
+- v0.60.7 (23/12/2026): settings: the button that allows a site also revokes the access ("Revogar acesso").
+- v0.60.6 (23/12/2026): the setting "Consultar Saldo Empenho" starts on.
+- v0.60.5 (23/12/2026): Instrumento de Cobrança de nota de material: with a contract of type Empenho already on the site, the extension looks for the invoice's IC before opening the cadastro; see `historico/v0.60.md`.
+- v0.60.4 (23/12/2026): Instrumento de Cobrança: se o preenchimento travar e a pessoa salvar à mão, o PDF vai ao SEI do mesmo jeito; a janela mostra o passo e avisa a demora; ver `historico/v0.60.md`.
+- v0.60.3 (23/12/2026): "Consultar Saldo Empenho": the list hides after the choice, new "Limpar", no more "Procurar novamente", the number starts with the current year; extension bar on Contratos.gov.br and its setting; see `historico/v0.60.md`.
+- v0.60.2 (23/12/2026): Instrumento de Cobrança de nota de material: a espera do cadastro diz o passo (lendo a nota ou abrindo o site) e, se demorar, mostra um botão; ver `historico/v0.60.md`.
+- v0.60.1 (23/12/2026): spec `consulta-direta-saldo-empenho`, stages 4 and 5: menu "Consultar Saldo Empenho" on Contratos.gov.br; the balance of an empenho is the sum of its subelementos, no longer the site's saved total; see `historico/v0.60.md`.
+- v0.60.0 (23/12/2026): spec `certidoes-sicaf`: aviso de certidão vencida no SICAF e e-mail para a empresa; ver `historico/v0.60.md`.
+- v0.59.1 (23/12/2026): spec `empenho-mais-antigo-com-saldo`: the Instrumento de Cobrança uses the oldest campus empenho with balance; see `historico/v0.59.md`.
+- v0.59.0 (23/12/2026): spec `ordens-bancarias-pendentes`: the "Ordens Bancárias" window lists the attested invoices without Ordem Bancária and creates the empty documents; see `historico/v0.59.md`.
+- v0.58.1 (23/12/2026): Folha de Encaminhamento: when the last Folha has several invoices with merged cells, the old ones no longer stay in the new Folha; see `historico/v0.58.md`.
 - v0.58.0 (22/12/2026): spec `minutas-empenho-antes-de-trocar-ug`: the extension opens "Minutas de empenho" by itself before suggesting "Trocar UG/UASG", accepts the same supplier name in the site's window and repairs once a contract of type Empenho the site did not create; see `historico/v0.58.md`.
 - v0.57.2 (21/12/2026): spec `limpeza-codigo-repetido` stages 1 to 5 and the first part of 6: shared helpers for copying, queues, lists without repeats, settings changes, editor notices and the code that runs inside the SEI editor; nothing changes for the user; see `historico/v0.57.md`.
 - v0.57.1 (21/12/2026): spec `desfazer-refazer-correcao-automatica`: the two automatic corrections (space between parts, blank lines of the cabeçalho) and every one-click "Corrigir…" notice end with "✓ …", a grey "Desfazer" and then a green "Refazer"; Restaurar and Colar get Desfazer and Refazer too. Browser tests of process 021489 moved to note 7679.

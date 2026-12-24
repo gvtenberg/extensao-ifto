@@ -64,6 +64,9 @@ test('lerFolha: colunas, linha, competência e data da Folha de exemplo', { skip
   assert.equal(folha.linhas[0].nota, '5830')
   assert.equal(folha.linhas[0].competencia, 'Outubro/2026')
   assert.equal(folha.linhas[0].empenho, '2026NE18')
+  // v0.59.0: os ids dos documentos ligados na linha.
+  assert.match(folha.linhas[0].idNota, /^\d+$/)
+  assert.match(folha.linhas[0].idAteste, /^\d+$/)
   assert.match(folha.linhaDaData, /Palmas, 05 de novembro de 2026/)
 })
 
@@ -123,9 +126,25 @@ test('montarFolha: empenho de outro processo: com o link vira link; só o númer
 test('montarFolha: outra empresa usa o mês anterior à emissão; coluna Comprovante SUAP fica vazia com aviso', { skip: semAmostra }, () => {
   const comSuap = amostra.replace('<strong>N° Empenho</strong></p></td>', '<strong>N° Empenho</strong></p></td><td><p><strong>Comprovante SUAP</strong></p></td>')
     .replace(/(<strong>2026NE18<\/strong>[\s\S]*?<\/td>)/, '$1<td><p>x</p></td>')
-  const { html, avisos } = f.montarFolha(comSuap, { notas: [nota({ empresa: 'OUTRA EMPRESA LTDA', emissao: '10/12/2026', empenho: '2026NE18' })], hoje: new Date(2026, 11, 10) })
+  const outra = nota({ empresa: 'OUTRA EMPRESA LTDA', emissao: '10/12/2026', empenho: '2026NE18' })
+  const { html, avisos } = f.montarFolha(comSuap, { notas: [outra, outra], hoje: new Date(2026, 11, 10) })
   assert.equal(f.lerFolha(html).linhas[0].competencia, 'Novembro/2026')
-  assert.match(avisos.join(' '), /Comprovante SUAP/)
+  assert.equal(avisos.filter(aviso => /Comprovante SUAP/.test(aviso)).length, 1, 'um aviso só, mesmo com duas notas')
+})
+
+test('montarFolha: consumo imediato em "Comprovante SUAP"; aviso só da nota sem ele; Assunto que não cita contrato nem empenho não avisa', () => {
+  const linha = textos => `<tr>${textos.map(texto => `<td><p>${texto}</p></td>`).join('')}</tr>`
+  const folha = assunto => `<p>Assunto: ${assunto}</p><table><tbody>${linha(['Empresa', 'Número da Fatura', 'Competência da Fatura', 'Ateste', 'Comprovante SUAP', 'SICAF', 'N° do Empenho'])}${linha(['X', '1', 'Outubro/2026', '1', '', '2', '2026NE1'])}</tbody></table>`
+  const montar = (assunto, ...consumo) => f.montarFolha(folha(assunto), { notas: consumo.map((consumoImediato, i) => nota({ numero: String(9750 + i), empenhoSei: { id: '1', numero: '3333075' }, consumoImediato })) })
+  const { html, avisos } = montar('aquisição de materiais', true, true)
+  assert.equal(html.split('<span style="background-color:rgb(255,255,0);"><strong>Consumo Imediato</strong></span>').length, 3)
+  assert.deepEqual(avisos, [])
+  const misto = montar('serviços do contrato 3/2025', true, false).avisos
+  assert.match(misto.join(' '), /"Comprovante SUAP" \(nota 9\.751\)/)
+  assert.match(misto.join(' '), /Assunto/)
+  // No editor o Assunto fica em outra seção.
+  const noEditor = f.montarFolha(folha(''), { notas: [nota()], htmlDoAssunto: '<p>Assunto: nos termos do Contrato 46/2026</p>' })
+  assert.match(noEditor.avisos.join(' '), /Assunto/)
 })
 
 test('montarFolha: erros claros', () => {
@@ -181,4 +200,52 @@ test('montarFolha: vários empenhos marcados vão todos na coluna do empenho, ca
   assert.match(html, /lnkSei3800001"[^>]*>3500001</)
   assert.match(html, /2026NE210/)
   assert.match(html, /lnkSei3800002"[^>]*>3500002</)
+})
+
+// v0.58.1: última Folha com várias notas e células mescladas (rowspan): as notas antigas ficavam na Folha nova.
+const cel = (textos, abre = '') => `<td${abre}>${[].concat(textos).map(t => `<p><strong>${t}</strong></p>`).join('')}</td>`
+const mescla = n => ` class="borda" rowspan="${n}"`
+const cabecalhoMesclado = ['Empresa', 'Número da Fatura', 'Competência da Fatura', 'Ateste / Liquidação', 'SICAF', ['SIMPLES&nbsp;', 'NACIONAL'], 'N° do Empenho']
+const linkEmpenho = (numero, sei) => `<td><p>${numero}</p><p><a class="ancora_sei" id="lnkSei${sei}">${sei}</a></p></td>`
+const folhaMesclada = `<p>Assunto: nota do contrato 03/2025</p><table><tbody><tr>${cabecalhoMesclado.map(t => cel(t)).join('')}</tr>` +
+  `<tr>${cel('EMPRESA UM LTDA', mescla(2))}${cel('2094')}${cel('Outubro/2026')}${cel('1', mescla(2))}${cel('2', mescla(2))}${cel('3', mescla(2))}${linkEmpenho('2026NE20', '111')}</tr>` +
+  `<tr>${cel('2126')}${cel('Novembro/2026')}${linkEmpenho('2026NE120', '222')}</tr>` +
+  `<tr>${cel('EMPRESA DOIS LTDA', mescla(1))}${cel('63')}${cel('Agosto/2026')}${cel('4')}${cel('5')}${cel('6')}${linkEmpenho('2026NE30', '333')}</tr>` +
+  '<tr><td colspan="7"><p>ASSINATURA</p></td></tr></tbody></table><p>Palmas, 05 de novembro de 2026.</p>'
+const daEmpresaUm = (extra = {}) => nota({ empresa: 'EMPRESA UM LTDA', numero: '2150', emissao: '16/12/2026', empenho: '2026NE120', ...extra })
+
+test('lerFolha: células mescladas valem para todas as notas que cobrem', () => {
+  const { linhas } = f.lerFolha(folhaMesclada)
+  assert.deepEqual(linhas.map(l => [l.empresa, l.nota, l.competencia, l.empenho]), [
+    ['EMPRESA UM LTDA', '2094', 'Outubro/2026', '2026NE20'],
+    ['EMPRESA UM LTDA', '2126', 'Novembro/2026', '2026NE120'],
+    ['EMPRESA DOIS LTDA', '63', 'Agosto/2026', '2026NE30']
+  ])
+})
+
+test('montarFolha: da Folha com células mescladas ficam só as notas novas e a assinatura, sem mescla', () => {
+  const { html, avisos } = f.montarFolha(folhaMesclada, { notas: [daEmpresaUm(), daEmpresaUm({ numero: '2151' })], hoje: new Date(2026, 11, 23) })
+  assert.deepEqual(f.lerFolha(html).linhas.map(l => l.nota), ['2.150', '2.151'])
+  assert.equal((html.match(/<tr/g) || []).length, 4) // cabeçalho, 2 notas e assinatura
+  assert.doesNotMatch(html, /2094|2126|EMPRESA DOIS|rowspan/)
+  assert.match(html, /<td colspan="7"><p>ASSINATURA/)
+  assert.match(html, /<td class="borda">/) // o resto da célula do modelo continua
+  assert.deepEqual(avisos, [])
+})
+
+test('montarFolha: competência e link do empenho vêm da última nota da mesma empresa e do mesmo empenho', () => {
+  const linha = (extra) => { const r = f.montarFolha(folhaMesclada, { notas: [daEmpresaUm(extra)], hoje: new Date(2026, 11, 23) }); return { ...r, ...f.lerFolha(r.html).linhas[0] } }
+  const ultima = linha()
+  assert.equal(ultima.competencia, 'Dezembro/2026')
+  assert.match(ultima.html, /lnkSei222"/)
+  const primeiro = linha({ empenho: '2026NE20' })
+  assert.match(primeiro.html, /lnkSei111"/)
+  assert.deepEqual(primeiro.avisos, [])
+  assert.match(linha({ empenho: '2026NE99' }).avisos.join(' '), /2026NE99.*diferente/)
+})
+
+test('montarFolha: título da consulta em dois parágrafos não repete palavra', () => {
+  const titulo = tipoConsulta => f.lerFolha(f.montarFolha(folhaMesclada, { notas: [daEmpresaUm()], tipoConsulta }).html).colunas[5].titulo
+  assert.equal(titulo('simples'), 'SIMPLES NACIONAL')
+  assert.equal(titulo('tcu'), 'CONSULTA TCU')
 })

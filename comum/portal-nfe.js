@@ -3,7 +3,7 @@
 // foi cancelada (D5a) ou tem carta de correção (D5b). Só regras, sem página (navegador e Node).
 (function (raiz) {
   const noNode = typeof module !== 'undefined' && module.exports
-  const { soDigitos, tirarZeros } = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { soDigitos, tirarZeros, semRepetir } = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   // centavos e valorDeCentavos só são precisos na comparação com a nota do SEI: a página do Portal carrega só o resto.
   const valores = () => noNode ? { ...require('./ic-contratos.js'), ...require('./ic-nota.js') } : { ...raiz.ExtensaoIFTO.icContratos, ...raiz.ExtensaoIFTO.icNota }
 
@@ -35,8 +35,9 @@
     return achados
   }
   // Texto da correção de uma carta (rótulo "Correção" do evento 110110); vazio se o layout for outro.
+  // v0.60.15: termina antes da autorização da SEFAZ, que vem colada nele.
   function textoDaCarta (detalhe) {
-    const achado = /Corre[çc][ãa]o\s*(.+?)\s*Condi[çc][õo]es de Uso/i.exec(String(detalhe || '').replace(/Descri[çc][ãa]o do Evento\s*Carta de Corre[çc][ãa]o/i, ''))
+    const achado = /Corre[çc][ãa]o\s*(.+?)\s*(?:Autoriza[çc][ãa]o pela SEFAZ|Condi[çc][õo]es de Uso)/i.exec(String(detalhe || '').replace(/Descri[çc][ãa]o do Evento\s*Carta de Corre[çc][ãa]o/i, ''))
     return achado ? achado[1].trim() : ''
   }
 
@@ -57,7 +58,8 @@
       chave: geral[1], modelo: geral[2], serie: tirarZeros(geral[3]), numero: tirarZeros(geral[4]), emissao: geral[5],
       valor, cnpjEmitente: emitente ? soDigitos(emitente[1]) : '', documentoDestinatario: destinatario ? soDigitos(destinatario[1]) : '',
       situacao, cancelada: /CANCELAD/.test(situacao) || Boolean(cancelamento), canceladaEm: cancelamento ? cancelamento.data : '',
-      cartas: eventos.filter(e => e.codigo === CODIGO_CARTA).map(e => ({ data: e.data, texto: textoDaCarta(e.detalhe) }))
+      // v0.60.15: a página pode trazer o mesmo evento várias vezes.
+      cartas: semRepetir(eventos.filter(e => e.codigo === CODIGO_CARTA).map(e => ({ data: e.data, texto: textoDaCarta(e.detalhe) })), carta => `${carta.data} ${carta.texto}`)
     }
   }
 

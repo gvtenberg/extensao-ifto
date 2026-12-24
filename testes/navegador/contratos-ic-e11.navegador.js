@@ -24,7 +24,7 @@ test('T659 – Instrumento de Cobrança: saldo direto velho (82,77) abaixo da no
   ])
   assert.match(velho.q.texto, new RegExp(`Empenho ${ANO}NE13\\b`), velho.q.texto)
   assert.ok(!/menor que o valor da nota/.test(velho.q.texto), velho.q.texto)
-  assert.ok(velho.consola.some(l => /saldo velho do empenho .*primeira leitura 82,77, depois 42\.790,67, às \d/.test(l)), velho.consola.join('\n').slice(-600))
-  assert.ok(velho.consola.some(l => /li de novo: 42\.790,67/.test(l)), velho.consola.join('\n').slice(-600))
+  // v0.60.1: o total gravado (82,77) já não é usado; vale o subelemento.
+  assert.ok(velho.consola.some(l => /conferido 42\.790,67/.test(l)), velho.consola.join('\n').slice(-600))
   assert.match(certo.q.texto, /menor que o valor da nota/, certo.q.texto)
 })

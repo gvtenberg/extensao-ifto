@@ -10,10 +10,10 @@
     return !valoresDasOpcoes.some(valor => valor && valor !== 'null')
   }
 
-  // v0.56.3: endereço da janela "Enviar Correspondência Eletrônica" do processo, escrito pelo SEI na página da árvore
-  // (linkProcedimentoEnviarEmail). Vazio se a página não tem.
-  function linkDoEmailDoProcesso (html) {
-    const achado = /controlador\.php\?acao=procedimento_enviar_email&[^"'\s<>]*/.exec(String(html || ''))
+  // v0.56.3: endereço da janela "Enviar Correspondência Eletrônica", escrito pelo SEI na página da árvore
+  // (linkProcedimentoEnviarEmail ou linkDocumentoEnviarEmail). acao: 'procedimento_enviar_email' ou 'documento_enviar_email'. Vazio se a página não tem.
+  function linkDoEmail (html, acao) {
+    const achado = new RegExp(`controlador\\.php\\?acao=${acao}&[^"'\\s<>]*`).exec(String(html || ''))
     return achado ? achado[0].replace(/&amp;/g, '&') : ''
   }
 
@@ -26,7 +26,14 @@
     return unidadeSemEmail(valores)
   }
 
-  const api = { listaParaCopiar, unidadeSemEmail, linkDoEmailDoProcesso, semEmailNaPagina }
+  // v0.60.0: abre (só lê) a janela de e-mail pelo endereço e diz se a unidade não tem e-mail. pedir(endereco): devolve o HTML.
+  const perguntarSemEmail = async (link, pedir) => semEmailNaPagina(await pedir(link))
+
+  // v0.60.0 (spec certidoes-sicaf): o que a janela "Avisar a empresa" deixa para a janela de e-mail vale por pouco tempo.
+  const LIMITE_DA_ENTREGA_MS = 2 * 60 * 1000
+  const entregaVale = (entrega, agora) => Boolean(entrega) && agora - entrega.hora < LIMITE_DA_ENTREGA_MS
+
+  const api = { entregaVale, listaParaCopiar, unidadeSemEmail, linkDoEmail, semEmailNaPagina, perguntarSemEmail }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { enviarEmail: api })
 })(globalThis)

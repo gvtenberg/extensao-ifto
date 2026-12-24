@@ -96,6 +96,26 @@
   const lerCelulas = linha => [...linha.matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)].map(c => ({ abre: c[1], html: c[2], texto: texto(c[2]) }))
   const linhasDaTabela = tabela => [...tabela.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)].map(l => ({ abre: l[1], html: l[0], celulas: lerCelulas(l[2]) }))
 
+  // v0.58.1: célula mesclada (rowspan) vale também para as linhas de baixo que ela cobre. Devolve cada linha com uma
+  // célula por coluna (celulas) e se ela é de uma nota (a da assinatura junta as colunas e não completa a linha).
+  const quantas = (abre, atributo) => Number((new RegExp(`\\b${atributo}="?(\\d+)`, 'i').exec(abre) || [])[1]) || 1
+  function semMescla (linhas, colunas) {
+    const deCima = [] // por coluna: { celula, faltam }
+    return linhas.map(linha => {
+      const proprias = [...linha.celulas]
+      const celulas = []
+      for (let i = 0; i < colunas; i++) {
+        const cobre = deCima[i]
+        if (cobre && cobre.faltam > 0) { cobre.faltam--; celulas.push(cobre.celula); continue }
+        const celula = proprias.shift()
+        if (!celula) break
+        celulas.push(celula)
+        deCima[i] = { celula, faltam: quantas(celula.abre, 'rowspan') - 1 }
+      }
+      return { ...linha, celulas, deNota: celulas.length === colunas && !proprias.length && !celulas.some(c => quantas(c.abre, 'colspan') > 1) }
+    })
+  }
+
   // Tipo de cada coluna pelo texto do cabeçalho.
   function tipoDaColuna (cabecalho) {
     const t = semAcento(cabecalho)
@@ -110,6 +130,8 @@
     return 'outra'
   }
 
+  const idDoLink = celulaLida => celulaLida ? (/id="lnkSei(\d+)"/.exec(celulaLida.html) || [])[1] || '' : ''
+
   // Lê a Folha: colunas, linhas (empresa, nota, competência, empenho), data e posição da tabela. null = sem tabela.
   function lerFolha (html) {
     const tabela = acharTabela(html)
@@ -118,7 +140,8 @@
     const cabecalho = linhas[0]
     if (!cabecalho) return null
     const colunas = cabecalho.celulas.map(c => ({ titulo: umaLinha(c.html), tipo: tipoDaColuna(c.html) }))
-    const dados = linhas.slice(1).filter(l => l.celulas.length === colunas.length).map(l => {
+    const corpo = semMescla(linhas.slice(1), colunas.length)
+    const dados = corpo.filter(l => l.deNota).map(l => {
       const por = tipo => { const i = colunas.findIndex(c => c.tipo === tipo); return i < 0 ? null : l.celulas[i] }
       const empresa = por('empresa')
       const nota = por('nota')
@@ -128,19 +151,27 @@
         executado: empresa ? (/(\d{2}\/\d{2}\/\d{4})/.exec(empresa.texto) || [])[1] || '' : '',
         nota: nota ? (nota.texto.split('\n')[0] || '').trim() : '',
         competencia: por('competencia') ? por('competencia').texto : '',
+        // v0.59.0: os documentos ligados na linha ("lnkSei" = id do documento na árvore), '' sem link.
+        idNota: idDoLink(nota),
+        idAteste: idDoLink(por('ateste')),
         empenho: empenho ? empenhoCurto(empenho.texto) : '',
         empenhoHtml: empenho ? empenho.html : '',
-        abreCelulas: l.celulas.map(c => c.abre)
+        abreCelulas: l.celulas.map(c => c.abre.replace(/\s*\browspan="?\d+"?/i, '')) // cada nota nova tem a linha dela
       }
     })
     const data = /Palmas,\s*\d{1,2}\s+de\s+[A-Za-zçÇ]+\s+de\s+\d{4}\.?/.exec(texto(String(html).slice(tabela.fim) + String(html).slice(0, tabela.inicio)))
-    return { colunas, linhas: dados, tabela, linhaDaData: data ? data[0] : '', cabecalhoHtml: cabecalho.html }
+    // Linhas que não são de nota (assinatura) ficam na Folha nova.
+    return { colunas, linhas: dados, outrasLinhas: corpo.filter(l => !l.deNota).map(l => l.html), tabela, linhaDaData: data ? data[0] : '', cabecalhoHtml: cabecalho.html }
   }
+
+  // Do "Assunto" até a tabela.
+  const assuntoDaFolha = html => (/Assunto([\s\S]*?)(?:<table|$)/i.exec(String(html || '')) || [])[1] || ''
 
   // ---------- Montar a nova Folha ----------
   const paragrafo = (conteudo, negrito) => `<p class="${CLASSE}">${negrito ? `<strong>${escapar(conteudo)}</strong>` : escapar(conteudo)}</p>`
   const paragrafoLink = ref => `<p class="${CLASSE}">${linkSei(ref) || '&nbsp;'}</p>`
   const vazio = `<p class="${CLASSE}">&nbsp;</p>`
+  const CONSUMO_IMEDIATO = `<p class="${CLASSE}"><span style="background-color:rgb(255,255,0);"><strong>Consumo Imediato</strong></span></p>` // como na Folha 281
   const celula = (abre, conteudo) => `<td${abre || ''}>${conteudo}</td>`
 
   // D9: mesmo empenho da última Folha → mantém o link dela; diferente → usa o documento achado na árvore
@@ -159,7 +190,12 @@
   }
 
   // Uma linha da tabela para uma nota, na ordem das colunas da Folha modelo.
-  function linhaDaNota (nota, colunas, { ultima, abreCelulas = [], avisos }) {
+  // v0.58.1: a última Folha pode ter várias notas: vale a última linha da mesma empresa (competência) e a do mesmo
+  // empenho (link dele).
+  function linhaDaNota (nota, colunas, { linhas, abreCelulas = [], avisos }) {
+    const deTras = [...linhas].reverse()
+    const ultima = deTras.find(l => mesmaEmpresa({ nome: l.empresa }, { nome: nota.empresa, cnpj: nota.cnpj }))
+    const doEmpenho = deTras.find(l => l.empenho && l.empenho === empenhoCurto(nota.empenho))
     const competencia = competenciaNova({ ultima, empresa: { nome: nota.empresa, cnpj: nota.cnpj }, emissao: nota.emissao })
     const celulas = colunas.map((coluna, i) => {
       const abre = abreCelulas[i] || ''
@@ -172,7 +208,8 @@
         case 'ateste': return celula(abre, paragrafoLink(nota.ateste))
         case 'sicaf': return celula(abre, paragrafoLink(nota.sicaf))
         case 'consulta': return celula(abre, paragrafoLink(nota.consulta))
-        case 'empenho': return celula(abre, celulaDoEmpenho(nota, ultima, avisos))
+        case 'empenho': return celula(abre, celulaDoEmpenho(nota, doEmpenho, avisos))
+        case 'suap': return celula(abre, nota.consumoImediato ? CONSUMO_IMEDIATO : vazio) // o aviso, um só, vem de montarFolha
         default:
           avisos.push(`A coluna "${coluna.titulo}" não é preenchida pela extensão: preencha-a à mão.`)
           return celula(abre, vazio)
@@ -183,8 +220,9 @@
 
   // Monta a nova Folha a partir do HTML da última (ou de uma Folha modelo de outro processo). dados.notas: uma por
   // linha da tabela (D5); dados.hoje: Date; dados.tipoConsulta: 'simples' | 'tcu' (D7).
+  // dados.htmlDoAssunto: a seção do Assunto, que no editor fica fora da seção da tabela.
   // Devolve { html, avisos } ou { erro } (a Folha modelo não tem a tabela esperada).
-  function montarFolha (htmlModelo, { notas = [], hoje = new Date(), tipoConsulta = 'simples', processoNovo = false } = {}) {
+  function montarFolha (htmlModelo, { notas = [], hoje = new Date(), tipoConsulta = 'simples', processoNovo = false, htmlDoAssunto = htmlModelo } = {}) {
     const folha = lerFolha(htmlModelo)
     if (!folha) return { erro: 'Não encontrei a tabela da Folha de Encaminhamento no documento modelo.' }
     if (!notas.length) return { erro: 'Nenhuma nota para pôr na Folha.' }
@@ -199,17 +237,17 @@
       const alvo = cabecalhoDaConsulta(tipoConsulta)
       const celulasDoCabecalho = [...cabecalho.matchAll(/<td\b[^>]*>[\s\S]*?<\/td>/gi)]
       const antigo = celulasDoCabecalho[i][0]
-      const novo = antigo.replace(/(<strong>)[\s\S]*?(<\/strong>)/i, `$1${alvo}$2`)
+      const novo = antigo.replace(/(<strong>)[\s\S]*(<\/strong>)/i, `$1${alvo}$2`) // o título pode ocupar dois parágrafos
       cabecalho = cabecalho.replace(antigo, novo)
     }
-    if (colunas.some(c => c.tipo === 'suap')) avisos.push('A coluna "Comprovante SUAP" fica vazia: a extensão ainda não a preenche. Preencha-a à mão.')
+    const semSuap = notas.filter(nota => !nota.consumoImediato).map(nota => numeroNaFolha(nota.numero) || '?')
+    if (semSuap.length && colunas.some(c => c.tipo === 'suap')) avisos.push(`Preencha a coluna "Comprovante SUAP" (nota ${semSuap.join(', ')}).`)
     const novas = notas.map(nota => {
       if (!numeroNaFolha(nota.numero)) avisos.push('Uma das notas está sem número: preencha a coluna "Nº da Nota".')
-      return linhaDaNota(nota, colunas, { ultima, abreCelulas: modelo, avisos })
+      return linhaDaNota(nota, colunas, { linhas: folha.linhas, abreCelulas: modelo, avisos })
     })
     // Última linha da tabela (assinatura) e abertura da tabela ficam como no modelo.
-    const linhas = linhasDaTabela(folha.tabela.html)
-    const assinatura = linhas.filter(l => l.celulas.length !== colunas.length).map(l => l.html).join('')
+    const assinatura = folha.outrasLinhas.join('')
     const abre = (/^<table\b[^>]*>(?:\s*<tbody[^>]*>)?/i.exec(folha.tabela.html) || ['<table><tbody>'])[0]
     const abreComCorpo = /<tbody/i.test(abre) ? abre : abre + '<tbody>'
     const novaTabela = `${abreComCorpo}${cabecalho}${novas.join('')}${assinatura}</tbody></table>`
@@ -221,7 +259,8 @@
     // D8: o empenho da nota difere do da última Folha → o Assunto pode precisar de ajuste.
     const empenhos = [...new Set(notas.flatMap(n => n.empenhosVarios ? n.empenhosVarios.map(e => e.numero) : [empenhoCurto(n.empenho)]).filter(Boolean))]
     if (processoNovo) avisos.push('Folha copiada de outro processo: troque o Assunto (contrato e pedido de empenho) antes de salvar.')
-    else if (ultima && empenhos.length && empenhos.some(e => e !== ultima.empenho)) avisos.push(`O empenho da nota (${empenhos.join(', ')}) é diferente do da última Folha (${ultima.empenho || 'sem número'}): confira se o Assunto precisa mudar.`)
+    // v0.60.19: só quando o Assunto cita contrato ou empenho (o de compra de material não cita).
+    else if (/contrato|empenho/i.test(assuntoDaFolha(htmlDoAssunto)) && ultima && empenhos.length && empenhos.some(e => !folha.linhas.some(l => l.empenho === e))) avisos.push(`O empenho da nota (${empenhos.join(', ')}) é diferente do da última Folha (${ultima.empenho || 'sem número'}): confira se o Assunto precisa mudar.`)
     return { html, avisos }
   }
 

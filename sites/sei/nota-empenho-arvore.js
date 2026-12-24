@@ -44,7 +44,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       const numeros = notaEmpenho.numerosParaProcurar(texto, nota.ateste, nota)
       const resposta = { numeros, achados: [], escolhido: null, aviso: NAO_ACHEI, chave: nota.id, nota: nota.numeroIc || nota.numero || '' }
       const lembrado = empenhosEscolhidos.get(nota.id)
-      if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, aviso: '' } }
+      if (lembrado) { log('nota', nota.numeroIc || nota.numero || '?', '- uso o empenho que a pessoa escolheu antes:', lembrado.numero); return { ...resposta, escolhido: lembrado, daPessoa: true, aviso: '' } }
       const deFora = empenhosDeFora.get(nota.id)
       if (deFora) return { ...resposta, aviso: '', foraDoProcesso: deFora }
       log('nota', nota.numeroIc || nota.numero || '?', '- empenhos a procurar:', numeros.join(', ') || 'nenhum (a nota e o ateste não citam)')
@@ -73,6 +73,17 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
           if (achado) empenhos.push(achado)
         }
       }
+      // v0.60.19 (2026NE166 na pasta 6 de 11): o ateste traz o link do empenho: segue pelas pastas mais antigas até ele.
+      const doAteste = numero => ((nota.ateste || {}).empenhosSei || {})[numero]
+      for (const numero of numeros.filter(numero => doAteste(numero) && doAteste(numero).id && !empenhos.some(achado => achado.numero === numero))) {
+        try {
+          documentos = (await globalThis.ExtensaoIFTO.menuDocumento.arvoreAteDocumento({ ...lida, documentos }, doAteste(numero).id)).documentos
+          const achado = await lerDoNumero(numero, documentos)
+          if (achado) empenhos.push(achado)
+        } catch (erro) { log.erro('não abri as pastas para achar', numero, '-', erro && erro.message) }
+      }
+      const citado = numeros.map(doAteste).find(Boolean)
+      if (!empenhos.length && citado) { log('sem o PDF do empenho: uso o número SEI do ateste,', citado.numero); return { ...resposta, aviso: '', foraDoProcesso: { ...citado, doAteste: true } } }
       if (!empenhos.length) { log('nenhum PDF de empenho achado na árvore para', numeros.join(', ')); return resposta }
       empenhos = notaEmpenho.ordenarPorConferencia(empenhos, { texto, ateste: nota.ateste })
       if (empenhos.length > 1) log('a nota e o ateste citam empenhos diferentes', empenhos.map(item => `${item.empenho.numero}: CNPJ ${item.cnpjCerto ? 'confere' : 'não confere'}, valor ${item.valorCerto ? 'cabe' : 'não cabe ou não li'}`).join(' | '))
@@ -86,6 +97,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       const lida = await arvoreDoTrecho()
       let doc = lida ? notaEmpenho.documentoPeloNumeroSei(lida.documentos, texto) : null
       if (lida && !doc) doc = notaEmpenho.documentoPeloNumeroSei((await comPastasAnteriores(lida)).documentos, texto)
+      if (lida && !doc && ref.id) doc = (await globalThis.ExtensaoIFTO.menuDocumento.arvoreAteDocumento(lida, ref.id)).documentos.find(outro => outro.id === ref.id)
       if (!doc) { log('o número SEI digitado não está no processo', texto); return { aviso: 'Não encontrei este documento no processo.', fora: texto.length >= 6 ? ref : null } }
       const empenho = await lerDocumento(doc)
       if (!empenho) return { aviso: 'Este documento não é uma nota de empenho.' }
@@ -99,7 +111,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // compacto: o aviso e o campo numa linha só (cartões da janela das notas, onde cabem umas 10 notas).
     function bloco (dados, aoMudar, { compacto = false } = {}) {
       const raiz = criar('div', {})
-      const mudou = empenho => { if (dados.chave) { empenhosEscolhidos.set(dados.chave, empenho); empenhosDeFora.delete(dados.chave) } dados.escolhido = empenho; dados.foraDoProcesso = null; dados.aviso = ''; desenhar(); aoMudar(empenho) }
+      const mudou = empenho => { if (dados.chave) { empenhosEscolhidos.set(dados.chave, empenho); empenhosDeFora.delete(dados.chave) } dados.escolhido = empenho; dados.daPessoa = true; dados.foraDoProcesso = null; dados.aviso = ''; desenhar(); aoMudar(empenho) }
       const usarDeFora = ref => {
         log('a pessoa usou um empenho de fora do processo, sem conferência:', ref.numero, ref.id ? '(com link)' : '(só o número)')
         if (dados.chave) { empenhosDeFora.set(dados.chave, ref); empenhosEscolhidos.delete(dados.chave) }
@@ -130,7 +142,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
         })
       }
       const fora = dados.foraDoProcesso
-      if (fora) partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenho ${fora.numero}${daNf}: de outro processo, não conferido.` }))
+      if (fora) partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenho ${fora.numero}${daNf}: ${fora.doAteste ? 'nº SEI do ateste' : 'de outro processo'}, não conferido.` }))
       if (dados.aviso || fora) {
         const campo = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
         const resposta = criar('p', { className: 'aviso amarelo', textContent: dados.aviso })
@@ -179,6 +191,9 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       return partes
     }
 
-    return { procurar, doNumeroSei, bloco }
+    // v0.60.0 (spec certidoes-sicaf): o PDF do empenho anexado a um e-mail (bytes); null = não é nota de empenho.
+    const lerDoArquivo = async bytes => notaEmpenho.lerNotaEmpenho((await globalThis.ExtensaoIFTO.pdfTexto.lerPdf(bytes)).texto)
+
+    return { procurar, doNumeroSei, bloco, lerDocumento, lerDoArquivo }
   }
 }

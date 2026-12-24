@@ -12,7 +12,7 @@
   const doisTextoBr = texto => /^(\d{2})\/(\d{2})\/(\d{4})$/.test(String(texto || '').trim()) ? String(texto).trim() : ''
   // Pacote guardado pelo SEI. Sem processo, contrato ou nota lida, não serve.
   // v0.47.0 (spec ic-produtos-da-nota, etapa 2): nota de material leva os produtos do DANFE e se o contrato é do tipo Empenho.
-  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', recebimento = '', tipoLista = '', arquivo = null, material = false, tipoEmpenho = false, produtos = null, agora = Date.now() } = {}) {
+  function montarPacote ({ processo, contratoId, nota, optante, empenho = '', citado = null, recebimento = '', tipoLista = '', arquivo = null, material = false, tipoEmpenho = false, produtos = null, subelementosDosPdfs = {}, agora = Date.now() } = {}) {
     if (!processoValido(processo) || !contratoId || !nota || !nota.modelo) return null
     return {
       quando: agora,
@@ -22,11 +22,14 @@
       optante: optante && optante.valor ? optante.valor : 'Não',
       optanteSemFonte: !optante || optante.origem === 'nenhuma',
       empenho: normalizarEmpenho(empenho),
+      // v0.59.1: o empenho citado (notaEmpenho.empenhoCitado); sem ele, a tela trata o de cima como citado.
+      citado: citado ? { numero: normalizarEmpenho(citado.numero), tambem: (citado.tambem || []).map(normalizarEmpenho), deFora: Boolean(citado.deFora) } : null,
       recebimento: doisTextoBr(recebimento),
       tipoLista: tipoListaConhecido(tipoLista),
       arquivo: arquivo && arquivo.base64 ? { base64: arquivo.base64, nome: String(arquivo.nome || 'nota.pdf') } : null,
       material: Boolean(material),
       tipoEmpenho: Boolean(tipoEmpenho),
+      subelementosDosPdfs, // v0.60.15: valor de cada subelemento nas notas de empenho lidas
       produtos: material && Array.isArray(produtos) ? produtos.map(({ quantidade, unitario, desconto, total }) => ({ quantidade, unitario, desconto, total })) : null
     }
   }
@@ -110,6 +113,9 @@
       valor,
       referencia: nota.referencia ? { mes: nota.referencia.mes, ano: nota.referencia.ano } : null,
       empenho: pacote.empenho || '', // v0.41.2: o empenho escolhido antes não serve para a próxima nota
+      citado: pacote.citado || { numero: pacote.empenho || '', tambem: [], deFora: false },
+      tipoEmpenho: Boolean(pacote.tipoEmpenho),
+      subelementosDosPdfs: pacote.subelementosDosPdfs || {},
       itemSalvo: contrato.itemIc || '',
       optante: pacote.optante,
       recebimento: pacote.recebimento,
@@ -288,6 +294,20 @@
     return Boolean(contrato.viaEmpenho) || /^\d{4}NE\d+$/i.test(String(contrato.numero || contrato.contrato || '').replace(/\s+/g, ''))
   }
 
+  // ---------- v0.59.1 (spec empenho-mais-antigo-com-saldo, D3 e D4): contratos sem a regra do empenho mais antigo ----------
+  // "00063/2024" → "63/2024"; fora do formato número/ano: ''.
+  const numeroDeContrato = texto => { const achado = /^\s*0*(\d+)\s*\/\s*(\d{4})\s*$/.exec(String(texto || '')); return achado ? `${achado[1]}/${achado[2]}` : '' }
+  // A caixa das configurações, um contrato por linha. Devolve { lista, puladas: [linha fora do formato] }.
+  function lerExcecoes (texto) {
+    const linhas = String(texto || '').split('\n').map(linha => linha.trim()).filter(Boolean)
+    return { lista: [...new Set(linhas.map(numeroDeContrato).filter(Boolean))], puladas: linhas.filter(linha => !numeroDeContrato(linha)) }
+  }
+  // O contrato da tela está na lista? 'sem-numero' = não li o número dele (tratado como exceção).
+  function excecaoDoContrato (numeroNaTela, texto) {
+    const numero = numeroDeContrato(numeroNaTela)
+    return numero ? lerExcecoes(texto).lista.includes(numero) : 'sem-numero'
+  }
+
   // ---------- v0.43.0 (spec unidade-descentralizada-ic, etapa 1): UASG 158336 como unidade descentralizada ----------
   // Contrato do tipo Empenho muitas vezes não tem a UASG do campus em "Unidades Descentralizadas"; sem ela, a lista
   // "Unidade" do cadastro do Instrumento de Cobrança não oferece a 158336 (F18) e nada pode ser preenchido (D1).
@@ -341,10 +361,14 @@
   // v0.57.2: nomes dos campos da primeira linha de empenho do cadastro (a página e a janela da extensão usam os mesmos).
   const NOME_EMPENHO = 'contratofaturasempenhos[0][empenho]'
   const NOME_SUBELEMENTO = 'contratofaturasempenhos[0][subelemento]'
+  // v0.59.1: índices das linhas de empenho do cadastro (sem a linha modelo do site, "[-1]"), na ordem da tela.
+  const linhasDeEmpenho = doc => [...doc.querySelectorAll('select[name^="contratofaturasempenhos["][name$="][empenho]"]')].map(el => Number((/\[(-?\d+)\]/.exec(el.name) || [])[1])).filter(indice => indice >= 0)
+  const nomeDoCampoDoEmpenho = (indice, campo) => `contratofaturasempenhos[${indice}][${campo}]`
+
   // v0.57.2: o saldo cobre a nota: lido, acima de zero e não menor que o valor da nota (sem o valor, basta ter saldo).
   const cobreANota = (saldo, valorDaNota) => saldo != null && saldo > 0 && saldo >= (valorDaNota || 0)
 
-  const api = { NOME_EMPENHO, NOME_SUBELEMENTO, cobreANota, semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
+  const api = { linhasDeEmpenho, nomeDoCampoDoEmpenho, lerExcecoes, excecaoDoContrato, NOME_EMPENHO, NOME_SUBELEMENTO, cobreANota, semPacote, ORIGEM_UNIDADES, enderecoUnidades, enderecoNovaUnidade, enderecoBuscaUnidade, enderecoCadastroDireto, codigoDaUnidade, tokenDoFormulario, unidadeNasOpcoes, unidadeNosTextos, corpoNovaUnidade, errosDoFormulario, produtosDaNota, conferirContasDaNota, planoDosItens, contratoTipoEmpenho, mesmoValor, quantidadeEhUm, problemasAoSalvar, empenhoDoCampus, empenhosDoAno, anosDoEmpenho, ehOpcaoTodos, juntarPacote, tirarPacote, montarPacote, pacoteValido, acharOpcao, historicoMaisRecente, saldoDoEmpenho, opcaoDoMes, opcaoDoAno, planoDoCadastro }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icPreencher: api })
 })(globalThis)

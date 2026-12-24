@@ -56,6 +56,7 @@
       mostrar(aberta, preparo)
     } catch (erro) {
       if (aberta.cancelada) return
+      if (erro.cancelado) { log('a pessoa fechou a consulta da nota: a Folha não segue'); aberta.cancelar(); return }
       console.warn(LOG, 'não consegui preparar:', erro)
       aberta.mostrarAviso(erro.message)
     }
@@ -66,7 +67,8 @@
   const emTexto = ref => ref ? ref.numero : 'não encontrei'
 
   async function preparar (aberta) {
-    let lida = seiPedidos.arvoreAberta()
+    let lida = await seiPedidos.esperarArvore(null, { continua: () => !aberta.cancelada })
+    if (aberta.cancelada) return null
     if (!lida) throw new Error('Não consegui ler a árvore do processo. Abra um processo e espere a árvore aparecer.')
     // v0.44.0 (etapa 4): logo depois de incluir Sicaf e Consulta a árvore da tela pode ser a de antes; lê de novo no SEI.
     const endereco = document.getElementById('ifrArvore').getAttribute('src')
@@ -131,6 +133,17 @@
   const tipoDasNotas = notas => tiposDasNotas(notas)[0] || 'simples'
   const prever = ({ modeloHtml, notas, tipoConsulta }) => modeloHtml ? regras.montarFolha(modeloHtml, { notas, tipoConsulta, hoje: new Date() }) : { avisos: [] }
 
+  // v0.60.19: o PDF do Instrumento de Cobrança desta nota, no Anexo do processo; null = não há, não abriu ou é de outra nota.
+  async function lerIcDoProcesso (nota, documentos, docNota) {
+    const { anexoComPdf } = sicaf.anexosDaNota(documentos, nota.numeroIc, nota.fornecedor, docNota)
+    if (!anexoComPdf) return null
+    try {
+      const ic = regrasIc.lerPdfDoIc((await seiPedidos.leituraDoDocumento(anexoComPdf)).texto)
+      const serve = ic && ic.numero === ajudas.semZeros(nota.numeroIc)
+      log('nota', nota.numeroIc, serve ? '- data do Instrumento de Cobrança:' : '- o Anexo não serve:', anexoComPdf.rotulo, ic ? `(número ${ic.numero}, emissão ${ic.emissao})` : '(não reconheci o PDF)')
+      return serve ? ic : null
+    } catch (erro) { log.erro('não li o Instrumento de Cobrança', anexoComPdf.rotulo, erro && erro.message); return null }
+  }
   // Tudo o que a linha da Folha precisa de uma nota. O que não for achado fica vazio e vira aviso amarelo.
   async function dadosDaNota (nota, documentos, procurador) {
     const avisos = [] // desta nota: só entram na janela se ela estiver marcada
@@ -138,17 +151,24 @@
     const docNota = documentos.find(doc => doc.id === nota.id)
     let texto = ''
     let lido = null
+    let doIc = null
     try {
       if (!docNota || !docNota.link) throw new Error('o documento da nota está sem o endereço do arquivo na árvore')
       const leitura = await seiPedidos.leituraDoDocumento(docNota)
       texto = leitura.texto
       lido = regrasIc.lerNotaParaIc(texto, leitura.itens)
+      // v0.60.19: nota em imagem: a data está no PDF do Instrumento de Cobrança do processo.
+      if (!String(texto || '').trim()) doIc = await lerIcDoProcesso(nota, documentos, docNota)
+      // v0.60.18: sem ele, a mesma leitura do Instrumento de Cobrança (guardada, site oficial ou OCR).
+      if (!String(texto || '').trim() && !doIc) lido = await ExtensaoIFTO.notasDoProcesso.lerNotaEmImagem(nota) || lido
+      if (lido && lido.doOcr && lido.emissao) avisos.push(`Nota ${rotulo}: data lida da imagem. Confira.`)
     } catch (erro) {
+      if (erro && erro.cancelado) throw erro
       console.warn(LOG, 'não li o PDF da nota', rotulo, '-', erro && erro.message)
       avisos.push(`Nota ${rotulo}: não li o PDF; confira a data de emissão e o número na Folha.`)
     }
     const nota2 = lido && lido.modelo ? lido : null
-    const emissao = nota2 ? nota2.emissao : ''
+    const emissao = doIc ? doIc.emissao : nota2 ? nota2.emissao : ''
     if (!emissao && !avisos.length) avisos.push(`Nota ${rotulo}: não li a data de emissão.`)
     const empresa = String((nota.ateste && nota.ateste.empresa) || nota.fornecedor || '').toUpperCase()
     // D9: o PDF da nota de empenho vale mais que o ateste; o que diferir é escolhido pela pessoa na janela (valor do PDF marcado).
@@ -180,6 +200,7 @@
       numero: regras.numeroParaFolha({ chaveNfse: nota2 ? nota2.chaveNfse : '', rotulo: nota.rotulo, numero: (nota2 && nota2.numero) || nota.numeroIc || nota.numero || '' }),
       seiNota: refSei(docNota),
       ateste: refSei(atesteDoc),
+      consumoImediato: Boolean(nota.ateste && nota.ateste.consumoImediato),
       sicaf: refSei(sicafDoc),
       consulta: refSei(consultaDoc),
       tipoConsulta: comConsulta ? (comConsulta.simples ? 'simples' : 'tcu') : '',

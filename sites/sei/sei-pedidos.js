@@ -177,7 +177,7 @@
       if (existente) {
         const doSei = await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
         // v0.43.2: com o link que o SEI devolve ao salvar, a árvore já abre neste documento (como no SEI).
-        salvos.push(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: existente.id })
+        salvos.push({ ...(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: String(existente.id) }), pasta: existente.pasta })
         incluidos.push(tipo)
         continue
       }
@@ -289,7 +289,7 @@
   async function lerArvoreAtual (lida) {
     const { html } = await pedirAoSei(lida.enderecoArvore, null, 'no-store')
     const atual = lerDocumentoDaArvore(lerHtml(html), lida.enderecoArvore)
-    return atual?.idProcesso === lida.idProcesso ? atual : null
+    return atual?.idProcesso === lida.idProcesso ? { ...atual, html } : null
   }
   function recarregarArvore () {
     const quadro = document.getElementById('ifrArvore')
@@ -307,34 +307,28 @@
     let velha = null
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
     const antes = lida.documentos.map(doc => doc.id)
-    // O link com um documento que já existia não serve (só o de um documento novo). Se o do primeiro não veio,
-    // procura na árvore nova o que não existia antes.
-    const certos = salvos.map(salvo => salvo && salvo.link && antes.includes(salvo.id) && !salvo.alterado ? null : salvo)
-    const conhecidos = certos.every(Boolean) ? certos : certos.slice(0, 1).filter(Boolean)
-    const primeiro = ExtensaoIFTO.sei.primeiroIncluido(conhecidos, antes, [])
-    // v0.43.0 (usuário, 03/12/2026: o PDF do IC foi anexado ao "Anexo" que já existia, numa pasta fechada, e nada
-    // abriu): documento que já existia e recebeu o arquivo também abre, quando não há documento novo.
-    const alterado = salvos.find(salvo => salvo && !salvo.link && antes.includes(salvo.id))
-    // v0.43.0 (usuário, 04/12/2026: o IC posto num documento em branco que já estava na árvore não abria): sem o
-    // link do SEI, clica sempre; a direita ainda mostrava o documento em branco e a extensão achava que já estava aberto.
+    guardarPastas(lida.documentos)
+    guardarPastas(salvos.filter(salvo => salvo?.id && !antes.includes(salvo.id)).map(salvo => ({ id: salvo.id, pasta: salvo.pasta || 'ultima' })))
+    // O link de um documento que já existia só serve se foi ele que recebeu o arquivo.
+    const certos = salvos.filter(salvo => salvo && salvo.link && (salvo.alterado || !antes.includes(salvo.id)))
+    const primeiro = ExtensaoIFTO.sei.primeiroIncluido(certos, antes, [])
     const peloLink = Boolean(primeiro && primeiro.link)
     const rolagem = lerRolagemLateral(quadro) // v0.53.0 (R5): antes de a árvore recarregar
-    console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink, jaExistia: Boolean(alterado) }))
+    console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink }))
     if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    let arvoreNova = null
-    let aberto = null
+    let ids = []
     await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => {
-      arvoreNova = nova
-      aberto = primeiro || ExtensaoIFTO.sei.primeiroIncluido([], antes, nova.documentos.map(doc => doc.id)) || (alterado ? { id: String(alterado.id) } : null)
-      return aberto
+      // v0.60.13 (usuário, 23/12/2026): abre sempre o primeiro da rodada, na ordem da árvore, tanto o criado agora como o
+      // documento vazio que já existia e recebeu o arquivo. A mesma lista vai para a janela de conferência.
+      ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, nova.documentos.map(doc => doc.id))
+      return ids.length ? { id: ids[0], sempreClicar: ids[0] !== primeiro?.id } : null
     }, !peloLink, rolagem)
-    if (arvoreNova) await conferirIncluidos(lida, salvos, antes, arvoreNova, aberto, naoConferir)
+    await conferirIncluidos(lida, ids, naoConferir)
   }
 
   // v0.46.0: janela "Conferir os documentos incluídos" (sites/sei/conferir-incluidos.js).
-  async function conferirIncluidos (lida, salvos, antes, arvoreNova, aberto, naoConferir) {
-    const ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, arvoreNova.documentos.map(doc => doc.id))
+  async function conferirIncluidos (lida, ids, naoConferir) {
     if (ids.length < 2 || !ExtensaoIFTO.conferirIncluidos) return
     const opcoes = await ExtensaoIFTO.configuracoes.lerConfiguracoes()
     if (!opcoes.conferirIncluidos) { console.log('Extensão IFTO: conferir incluídos: desligado nas configurações.'); return }
@@ -344,7 +338,7 @@
     ExtensaoIFTO.conferirIncluidos.abrir({
       ids,
       nomeDe,
-      jaAberto: aberto && aberto.id,
+      jaAberto: ids[0],
       abrirDocumento: id => abrirNaArvoreNova(quadro, null, lida.idProcesso, () => ({ id: String(id) }), true)
     })
   }
@@ -377,8 +371,12 @@
     try { return new URL(document.getElementById('ifrConteudoVisualizacao').contentWindow.location.href).searchParams.get('id_documento') } catch (erro) { return null }
   }
   // v0.57.2: clica no documento na árvore (abre à direita, sem recarregar a árvore); sem efeito se ele não está na árvore aberta.
+  // v0.59.0: documento de pasta fechada: abre a pasta dele e clica.
   function abrirNaArvore (id) {
-    document.getElementById('ifrArvore')?.contentDocument?.getElementById('anchor' + id)?.click()
+    const quadro = document.getElementById('ifrArvore')
+    const link = quadro?.contentDocument?.getElementById('anchor' + id)
+    if (link) return link.click()
+    if (quadro) abrirPastaDoDocumento(quadro, id).then(achado => achado?.click()).catch(erro => console.warn('Extensão IFTO: não consegui abrir o documento', id, erro && erro.message))
   }
 
   // Abre a pasta fechada que tem o documento (Pastas[n]['protocolos'] do script da árvore) e espera o link dele (até 15 s).
@@ -429,11 +427,24 @@
       }, espera)
     }
   }
+  // v0.60.13: Pastas[n]['protocolos'] traz outro número, não o do documento (em nenhuma das árvores salvas ele aparece):
+  // a pasta vem da árvore lida antes. 'ultima' = documento criado agora, que vai para a última pasta.
+  const pastasConhecidas = new Map() // id do documento → número da pasta ou 'ultima'
+  function guardarPastas (documentos) {
+    for (const { id, pasta } of documentos) if (pasta) pastasConhecidas.set(String(id), ExtensaoIFTO.sei.numeroDaPasta(pasta) || pasta)
+  }
   async function abrirPastaDoDocumento (quadro, idDocumento) {
     const arvore = quadro.contentDocument
     if (!arvore) return null
     const pastas = ExtensaoIFTO.sei.lerPastas([...arvore.scripts].map(script => script.textContent).join('\n'))
-    const numero = Object.keys(pastas).find(chave => pastas[chave].protocolos.split(',').includes(String(idDocumento)))
+    const conhecida = pastasConhecidas.get(String(idDocumento))
+    const numero = Object.keys(pastas).find(chave => pastas[chave].protocolos.split(',').includes(String(idDocumento))) ||
+      (conhecida === 'ultima' ? Math.max(0, ...Object.keys(pastas).map(Number)) : conhecida)
+    // Pasta já aberta e sem o documento: clicar nela só a fecharia.
+    if (numero && arvoreAberta()?.documentos.some(doc => doc.pasta === 'PASTA' + numero)) {
+      console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na pasta', numero + ', que já está aberta.')
+      return null
+    }
     const pasta = numero && arvore.getElementById('anchorPASTA' + numero)
     console.log('Extensão IFTO: abrir o documento incluído: o documento', idDocumento, 'não está na árvore aberta;', numero ? 'está na pasta ' + numero + (pasta ? ', que vou abrir' : ', mas não encontrei o link dela') : 'não encontrei a pasta dele', JSON.stringify({ pastas: Object.keys(pastas).length }))
     if (!pasta) return null
@@ -458,6 +469,7 @@
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
     const lida = arvoreAberta()
     recarregarArvore()
+    if (lida) guardarPastas(lida.documentos)
     if (lida) await abrirNaArvoreNova(quadro, velha, lida.idProcesso, () => ({ id: String(idDocumento) }), true, rolagem)
   }
 
@@ -530,7 +542,9 @@
   // v0.15.0 (saiu de sicaf.js na v0.27.1 para servir também aos arquivos arrastados): inclui os itens com a
   // janela da extensão aberta: andamento, botão Parar, árvore recarregada e o resumo no fim.
   // v0.55.4: abrirFolha = a pessoa marcou a Folha de Encaminhamento: com tudo incluído, a janela dela abre sozinha.
-  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false } = {}) {
+  // v0.60.0 (spec certidoes-sicaf): vencidas = empresas com certidão vencida e o item do Sicaf delas; com elas a
+  // janela fica aberta no fim, com o botão "Avisar a empresa".
+  async function incluirNaJanela (itens, aberta, nomeDoItem, { abrirFolha = false, avisos = [], vencidas = [] } = {}) {
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
@@ -559,6 +573,23 @@
     // Encaminhamento (a pessoa clica; nada é criado sozinho).
     const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
     const irParaFolha = j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() }
+    const certidao = vencidas.length ? await ExtensaoIFTO.avisarEmpresa.depoisDaInclusao({ lida, itens, feitos: incluidos.length, salvos, empresas: vencidas }) : null
+    if (aberta.cancelada) return
+    if (certidao) {
+      const comFolha = !erro && incluidos.length === itens.length && passoFolha && (abrirFolha || passoFolha.quer(itens, lida))
+      aberta.trocarConteudo([
+        erro || andamento.parar ? criar('p', { className: 'aviso vermelho', textContent: erro ? erro.message : 'Inclusão parada.' }) : criar('p', { className: 'aviso verde', textContent: 'Pronto.' }),
+        criar('p', { textContent: feitos }),
+        ...avisos.map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso })),
+        ...certidao.linhas.map(texto => criar('p', { className: 'aviso amarelo', textContent: texto }))
+      ])
+      aberta.trocarBotoes([
+        { texto: 'Fechar', aoClicar: j => j.fechar() },
+        ...(comFolha ? [{ texto: 'Criar Folha de Encaminhamento', aoClicar: irParaFolha }] : []),
+        ...certidao.botoes
+      ])
+      return
+    }
     if (!erro && abrirFolha && incluidos.length === itens.length && passoFolha) { irParaFolha(aberta); return }
     if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens, lida)) {
       aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
@@ -568,14 +599,15 @@
       ])
       return
     }
-    if (!erro && incluidos.length === itens.length) {
+    if (!erro && incluidos.length === itens.length && !avisos.length) {
       aberta.fechar()
       ExtensaoIFTO.janela.mensagemRapida(feitos)
       return
     }
     aberta.trocarConteudo([
       erro || andamento.parar ? criar('p', { className: 'aviso vermelho', textContent: erro ? erro.message : 'Inclusão parada.' }) : criar('p', { className: 'aviso verde', textContent: 'Pronto.' }),
-      criar('p', { textContent: feitos })
+      criar('p', { textContent: feitos }),
+      ...avisos.map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso }))
     ])
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
@@ -586,13 +618,14 @@
   // A árvore deste processo, se for a aberta; na hora, sem esperar (a lista da direção chama sem await).
   function arvoreDoProcesso (processo) {
     const lida = arvoreAberta()
-    return lida && lida.numero === processo ? lida : null
+    return lida && (!processo || lida.numero === processo) ? lida : null
   }
-  // A página acabou de abrir o processo: tenta a cada 0,5 s até "esperar" ms ou até continua() ficar falso.
+  // A página acabou de abrir o processo, ou a árvore está recarregando depois de uma inclusão (v0.60.1, T394;
+  // processo null = o que abrir): tenta a cada 0,5 s até "esperar" ms ou até continua() ficar falso.
   async function esperarArvore (processo, { esperar = 20000, continua = () => true } = {}) {
     const lida = await ExtensaoIFTO.ajudas.esperarAte(() => arvoreDoProcesso(processo), { limite: esperar, passo: 500, continua })
     if (lida) return lida
-    if (continua()) log.erro('o processo não abriu a tempo:', processo)
+    if (continua()) log.erro('o processo não abriu a tempo:', processo || '(o aberto)')
     return null
   }
   // O SEI recarrega a árvore e a área da direita (que tem outro quadro dentro, v0.43.2) depois de assinar, reabrir…
@@ -644,7 +677,7 @@
   }
 
   // v0.57.2: as linhas do ateste (documento da árvore), lidas do SEI. Antes, o mesmo pedido no Sicaf e na Folha de Encaminhamento.
-  const lerAtesteDoSei = doc => pedirAoSei(doc.link).then(pagina => ExtensaoIFTO.sicaf.lerAteste(ExtensaoIFTO.ajudas.textoDoHtml(pagina.html, { linhas: true })))
+  const lerAtesteDoSei = doc => pedirAoSei(doc.link).then(pagina => ExtensaoIFTO.sicaf.lerAteste(ExtensaoIFTO.ajudas.textoDoHtml(pagina.html, { linhas: true }), ExtensaoIFTO.sicaf.linksDoSei(pagina.html)))
 
   // v0.41.0 (correção, 02/12/2026): documento de pasta antiga pode estar na árvore sem o endereço do arquivo (nota 9583
   // do 23236.001586/2022-85, pasta 49): abre só a pasta dele no SEI (como o clique na pasta) e pega o endereço lá.
@@ -652,7 +685,7 @@
   async function comEndereco (doc) {
     if (doc.link) return doc
     const lida = arvoreAberta()
-    const pasta = Number(String(doc.pasta || '').replace('PASTA', '')) || null
+    const pasta = ExtensaoIFTO.sei.numeroDaPasta(doc.pasta) || null
     log.erro('documento sem o endereço do arquivo na árvore; abrindo a pasta dele.', { documento: doc.rotulo, pasta: doc.pasta || 'nenhuma' })
     if (!lida) return doc
     const aberta = await ExtensaoIFTO.menuDocumento.arvoreCompleta(lida, pasta)

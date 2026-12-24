@@ -13,7 +13,9 @@
     p { margin: 0 0 8px; }
     .opcoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
     .opcoes button.acao { text-align: left; padding: 4px 12px; }
-    select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda-forte); font: inherit; width: 100%; }
+    .lado-a-lado { display: flex; gap: 8px; margin-top: 8px; }
+    .lado-a-lado button.acao { flex: 1; min-height: 36px; }
+    input[type="text"], select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--borda-forte); font: inherit; width: 100%; background: var(--cartao); color: var(--texto); }
   `
 
   // Janela móvel (regra do usuário) com × e Esc que param o fluxo (regra de topo). nome: data-extensao-ifto; aoParar: o que apagar.
@@ -34,6 +36,7 @@
       mostrar (...filhos) { quadro.corpo.replaceChildren(...filhos.filter(Boolean)) },
       aviso: texto => criar('p', { className: 'aviso amarelo', textContent: texto }),
       botoes: lista => criar('div', { className: 'opcoes' }, lista),
+      ladoALado: lista => criar('div', { className: 'lado-a-lado' }, lista), // v0.60.3: poucos botões curtos, na mesma linha
       botao (texto, aoClicar, principal = false) {
         const botao = criar('button', { type: 'button', className: 'acao' + (principal ? ' principal' : ''), textContent: texto })
         botao.addEventListener('click', aoClicar)

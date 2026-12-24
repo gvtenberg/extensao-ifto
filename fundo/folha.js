@@ -15,7 +15,8 @@ async function folhaNoEditor (remetente) {
   const secao = lido.secoes.find(outra => outra.editavel && regras.editorCombina(guardada, outra.html))
   if (!secao) return { ok: true, nada: true }
   logFundo('Folha de Encaminhamento: cópia achada no editor; escrevendo', guardada.dados.notas.length, 'nota(s) sem salvar.')
-  const montada = regras.montarFolha(secao.html, { ...guardada.dados, hoje: new Date(guardada.dados.hoje) })
+  const doAssunto = lido.secoes.find(outra => /Assunto/i.test(outra.html)) || secao
+  const montada = regras.montarFolha(secao.html, { ...guardada.dados, hoje: new Date(guardada.dados.hoje), htmlDoAssunto: doAssunto.html })
   if (montada.erro) return { ok: false, erro: montada.erro }
   const gravado = await rodar(globalThis.ExtensaoIFTO.editorGravar, [{ [secao.nome]: montada.html }])
   if (!gravado.ok) return { ok: false, erro: gravado.erro }
@@ -24,5 +25,9 @@ async function folhaNoEditor (remetente) {
   const folha = nova ? regras.lerFolha(nova) : null
   if (!folha || folha.linhas.length !== guardada.dados.notas.length) return { ok: false, erro: 'O editor não ficou com a Folha nova.' }
   await gravarTarefaGuardada(regras.CHAVE_TAREFA, null)
+  // v0.60.18: a Folha está feita: apaga o que foi lido das notas em imagem dela.
+  const { CHAVE_LIDAS, semAsNotas } = globalThis.ExtensaoIFTO.chaveNota
+  const { [CHAVE_LIDAS]: lidas } = await navegador.storage.local.get(CHAVE_LIDAS)
+  if (lidas) await navegador.storage.local.set({ [CHAVE_LIDAS]: semAsNotas(lidas, guardada.dados.notas.map(nota => nota.seiNota && nota.seiNota.numero).filter(Boolean)) })
   return { ok: true, avisos: montada.avisos, linhas: folha.linhas.length }
 }

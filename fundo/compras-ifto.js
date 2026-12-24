@@ -43,7 +43,7 @@ async function abrirEditor ({ urlEditor, idDocumento, html }, abaSei) {
   const idAba = janela.tabs && janela.tabs[0] ? janela.tabs[0].id : null
   const tarefa = { idAbaSei: abaSei.id, idJanela: janela.id, idAba, idDocumento: String(idDocumento || ''), html, estado: 'abrindo', inicio: Date.now() }
   await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
-  setTimeout(async () => {
+  prazoNoFundo(async () => {
     const atual = await lerTarefaGuardada(CHAVE_EDITOR)
     if (atual && atual.inicio === tarefa.inicio) concluirEditor({ ok: false, erro: 'O editor do SEI demorou demais para salvar.' }, false)
   }, ESPERA_DO_EDITOR)

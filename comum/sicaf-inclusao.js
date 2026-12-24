@@ -197,7 +197,9 @@
   // v0.55.3 (pedido de 15/12/2026): documento externo vazio do processo, depois da última Folha, que serve para o item.
   // Vale para qualquer documento que a extensão inclui. O item diz: tipo (o do SEI, "Consulta"), especies (como o nome
   // começa na árvore: ['CGU - CNPJ']; a primeira que servir) e empresas (nomes possíveis). Vazio sem o nome da empresa
-  // também serve; com o de outra empresa, não. usados: ids já escolhidos. Devolve { id, sei, linkAlterar } ou null.
+  // também serve; com o de outra empresa, não. usados: ids já escolhidos. Devolve comoEmBranco() ou null.
+  // v0.60.13: pasta e linkArvore servem para abrir o documento e a tela de e-mail dele com a pasta fechada.
+  const comoEmBranco = doc => ({ id: doc.id, sei: numeroSei(doc.rotulo), linkAlterar: doc.linkAlterar, ...(doc.pasta ? { pasta: doc.pasta } : {}), ...(doc.linkArvore ? { linkArvore: doc.linkArvore } : {}) })
   function vazioDoItem (documentos, { tipo, especies, empresas }, usados = []) {
     const limpo = texto => normalizar(texto).replace(/[^A-Z0-9]+/g, ' ').trim()
     const vazios = trechoPendente(documentos).filter(doc => !doc.temArquivo && !doc.feitoNoSei && doc.linkAlterar && !usados.includes(doc.id))
@@ -209,7 +211,7 @@
         const daEmpresa = nome.slice(comeco.length).trim()
         return !daEmpresa || (empresas || []).some(empresa => nomesParecidos(empresa, daEmpresa))
       })
-      if (doc) return { id: doc.id, sei: numeroSei(doc.rotulo), linkAlterar: doc.linkAlterar }
+      if (doc) return comoEmBranco(doc)
     }
     return null
   }
@@ -232,15 +234,15 @@
     return itens.map(item => {
       // v0.53.0 (spec documentos-vazios-ic, R2): a pessoa mandou este PDF para um documento novo; o vazio fica como está.
       if (item.novo) return item
-      if (item.anexoDoProcesso) return { ...item, emBranco: { id: item.anexoDoProcesso.id, sei: numeroSei(item.anexoDoProcesso.rotulo), linkAlterar: item.anexoDoProcesso.linkAlterar } }
+      if (item.anexoDoProcesso) return { ...item, emBranco: comoEmBranco(item.anexoDoProcesso) }
       const nomeado = item.semPdfDoProcesso
-      if (nomeado && !item.semPdf) return { ...item, emBranco: { id: nomeado.doc.id, sei: numeroSei(nomeado.doc.rotulo), linkAlterar: nomeado.doc.linkAlterar } }
+      if (nomeado && !item.semPdf) return { ...item, emBranco: comoEmBranco(nomeado.doc) }
       const vazio = vazioDoItem(documentos, item, usados)
       if (vazio) { usados.push(vazio.id); return { ...item, emBranco: vazio } }
       const posicao = livres.findIndex(doc => tipoNaArvore(doc.rotulo) === item.tipo.toLowerCase())
       if (posicao < 0) return item
       const [doc] = livres.splice(posicao, 1)
-      return { ...item, emBranco: { id: doc.id, sei: numeroSei(doc.rotulo), linkAlterar: doc.linkAlterar } }
+      return { ...item, emBranco: comoEmBranco(doc) }
     })
   }
 
@@ -434,7 +436,7 @@
     return lista.length > empresas ? `${textoEmpresas} (${lista.length} notas)` : textoEmpresas
   }
 
-  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoPdfSicaf, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
+  const api = { LIMITE_DA_RESPOSTA_MS, siteRespondeu, pularAntes, textoDoAviso, textoDaBusca, confirmacoesNecessarias, caixasDoProcesso, guardarCaixas, caixasParaGuardar, agruparPorFornecedor, URL_CONSULTA_SICAF, URL_NIVEL1_SICAF, URL_INICIO_SICAF, URL_LOGIN_COMPRAS, URL_AREA_DE_TRABALHO, ORIGENS_COMPRAS, ORIGENS_GOVBR, paginaDoCompras, nomeDoPdfSicaf, lerLinhaDoResultado, lerPdfDoSicaf, paraBase64, deBase64, nomeDoSicaf, nomeDoAnexo, documentosParaIncluir, semPdfNomeados, nomeDoDocumento, cnpjsPeloNome, doFornecedor, comoEmBranco, aproveitarEmBranco, marcarNovos, vazioDoItem, nomesDoFornecedor, notasSemVazio, anexoVazioDaNota, textoDaNotaNoCnpj, destinosNoProcesso, nomeDoItem, lerRespostaDoUpload, enderecoDoUpload, lerUsuarioDoUpload, linhaDoAnexo, SEM_RESPOSTA_MS, andamentoDaBusca, pularFase, buscaComErro, nomeNaArvore }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafInclusao: api })
 })(globalThis)

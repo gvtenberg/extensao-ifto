@@ -3,8 +3,9 @@
 // concluir o processo. Spec: docs/specs/ordens-bancarias.md (D3 a D15).
 (function (raiz) {
   // v0.43.3 (spec juntar-ajudas): ajudas pequenas em comum/ajudas.js.
-  const { semAcento, semZeros } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const noNode = typeof module !== 'undefined' && module.exports
+  const { semAcento, semZeros, semNumeroNoFim, nossoNumeroDoBoleto } = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { nomesParecidos } = noNode ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
   const sei = noNode ? require('./sei.js') : raiz.ExtensaoIFTO.sei
 
   const TIPO = 'Ordem Bancária'
@@ -83,13 +84,57 @@
     const achado = /(\d+)\s*[ªºa°]?\s*PARCELA|PARCELA\s*(\d+)/i.exec(rotulo || '')
     return achado ? String(Number(achado[1] || achado[2])) : ''
   }
-  const ehOrdem = doc => semAcento((doc && doc.rotulo)).toUpperCase().startsWith('ORDEM BANCARIA')
+  // v0.59.0: também "Ordem Ordem Bancária_…" (tipo repetido no nome); "Anexo Ordem Bancária" não é.
+  const ehOrdem = doc => /^\s*(ORDEM[\s_]+)+BANCARIA/.test(semAcento((doc && doc.rotulo)).toUpperCase())
+
+  // v0.59.0 (spec ordens-bancarias-pendentes): o número de uma nota, inteiro e sem o ano ("2026-331" = 2026331 e 331).
+  const COM_ANO = /^(20(?:1[5-9]|[23]\d))(?:[\s\-/]+|(?=0))(\d{1,9})$/
+  function numeroDaNf (bruto) {
+    const texto = String(bruto || '').trim()
+    const doBoleto = nossoNumeroDoBoleto(texto)
+    if (doBoleto) return { inteiro: semZeros(doBoleto), curto: semZeros(doBoleto) }
+    const inteiro = semZeros(texto)
+    const comAno = COM_ANO.exec(texto)
+    return { inteiro, curto: comAno ? semZeros(comAno[2]) : inteiro }
+  }
+  const mesmoNumeroDeNf = (a, b) => [a.inteiro, a.curto].some(numero => numero !== '' && (numero === b.inteiro || numero === b.curto))
+
+  // Nome da OB sem o tipo, o número do SEI, "_" e o número "2026OB000673".
+  const semTipoDaOrdem = rotulo => semNumeroNoFim(rotulo).replace(/\.pdf\b/ig, '').replace(/_/g, ' ').replace(/\d{4}OB\d+/ig, ' ')
+    .replace(/^\s*(?:(?:ordem|banc[aá]ria)[\s-]*)+/i, '').trim()
+  const NUMERO = '(\\d{2,3}/\\d{6,10}-\\d{1,2}|20\\d\\d[\\s\\-/]+\\d{1,9}(?![\\-/\\d])|\\d[\\d.]*)'
+  const MARCA = '(?:\\bNF(?:S-?E)?|\\bFATURA|\\bBOLETO|\\bNOTA FISCAL(?:\\s+ELETR[OÔ]NICA)?|\\bN[º°]|\\bn\\.)'
+  // Números de uma OB pelo nome na árvore; nunca os de "REF SET/2024" ou de uma data.
+  function numerosDaOb (rotulo) {
+    const texto = semTipoDaOrdem(rotulo)
+    if (/^\d[\d.]*$/.test(texto)) return [numeroDaNf(texto)]
+    const achados = texto.matchAll(new RegExp(`${MARCA}\\s*[/:.]?\\s*(?:n[º°o]?\\.?\\s*)?${NUMERO}`, 'gi'))
+    return [...achados].map(achado => numeroDaNf(achado[1])).filter(numero => numero.inteiro)
+  }
+  // Empresa no nome da OB: o primeiro pedaço com letras antes do número ('' se o nome não traz).
+  const MES = /^(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*[\s/.]*$/i
+  function empresaDaOb (rotulo) {
+    for (const pedaco of semTipoDaOrdem(rotulo).split(/\s*[-–]\s+|\s+[-–]\s*/)) {
+      const nome = pedaco.split(new RegExp(`${MARCA}|\\d`, 'i'))[0].replace(/[\s.,;:/-]+$/, '').trim()
+      if (nome.length > 1 && !/^REF\b/i.test(nome) && !MES.test(nome)) return nome
+    }
+    return ''
+  }
 
   // D8: o documento é da mesma OB? Pela NF; sem NF, pela parcela, senão pelo número da OB.
   function mesmaOrdem (doc, dados) {
     if (!ehOrdem(doc) || !dados) return false
     const nf = semZeros(dados.nf)
-    if (nf) return nfDoRotulo(doc.rotulo) === nf
+    if (nf) {
+      if (nfDoRotulo(doc.rotulo) === nf) return true
+      // v0.59.0: os outros formatos ("FATURA", "_NF", só o número, ano + número) valem com o nome parecido; sem
+      // empresa no nome do documento, só o número inteiro (o PDF nunca vai para o documento de outra empresa).
+      const alvo = numeroDaNf(dados.nf)
+      const numeros = numerosDaOb(doc.rotulo)
+      const empresa = empresaDaOb(doc.rotulo)
+      if (!empresa) return numeros.some(numero => numero.inteiro === alvo.inteiro)
+      return nomesParecidos(empresa, dados.favorecido) && numeros.some(numero => mesmoNumeroDeNf(numero, alvo))
+    }
     if (dados.parcela && parcelaDoRotulo(doc.rotulo) === String(Number(dados.parcela))) return true
     const ob = String(dados.ob || '')
     return Boolean(ob) && (doc.rotulo.includes(ob) || new RegExp(`\\bOB\\s*0*${obCurta(ob)}\\b`, 'i').test(doc.rotulo))
@@ -240,7 +285,7 @@
     const motivo = ['erro', 'naoEnviada', 'jaNoProcesso'].includes(item.estado) ? item.resultado : ''
     return { quem, situacao: textos[item.estado] || textos.pendente, nota: [motivo, item.nota].filter(Boolean).join(' · ') }
   }
-  const api = { TIPO, numeroSeiDoDoc, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDoFavorecido, nomeDaOrdemNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, podeConcluirSozinho, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
+  const api = { TIPO, ehOrdem, numeroDaNf, mesmoNumeroDeNf, numerosDaOb, empresaDaOb, numeroSeiDoDoc, ehParada, outraParada, primeiraParada, detalheDoResumo, lerOrdemBancaria, nomeDoFavorecido, nomeDaOrdemNaArvore, semRepetidas, obCurta, mesmaOrdem, candidatos, criadoPorEstaUnidade, decidir, linhaArrastada, avisoDoVazio, podeConcluir, podeConcluirSozinho, textoNaoIncluidas, agruparPorProcesso, ultimaDoProcesso, botoesDaParada }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ordemBancaria: api })
 })(globalThis)

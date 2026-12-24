@@ -52,7 +52,7 @@ test('textoDoHtml e lerAteste (modelos de materiais e de serviços)', () => {
   const html = '<p>Empresa: HM COMERCIO</p><p>CNPJ: 14.159.957/0006-02</p><p>N&uacute;mero da nota fiscal: 3.626 ( 3384844 )</p>' +
     '<p>Nota de Empenho: 2026NE174 ( 3339685 )</p><p>Valor da nota fiscal: R$&nbsp;914,60 (novecentos)</p>'
   assert.deepEqual(sicaf.lerAteste(textoDaPagina(html)), [{
-    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], empenhoDasNotas: ['2026NE174'], data: ''
+    empresa: 'HM COMERCIO', cnpj: '14159957000602', notas: ['3626'], seis: ['3384844'], empenhos: ['2026NE174'], valores: ['914,60'], empenhosSei: { '2026NE174': { id: '', numero: '3339685' } }, empenhoDasNotas: ['2026NE174'], data: ''
   }])
   const servicos = 'Empresa: VICENTE FILHO SOARES\nCNPJ: 15.267.066/0001-10\nNúmero da nota fiscal: 121\nNúmero do empenho: 2026NE14\nValor da nota fiscal: 3.589,00 (três mil)'
   assert.deepEqual(sicaf.lerAteste(servicos)[0], {
@@ -64,6 +64,15 @@ test('textoDoHtml e lerAteste (modelos de materiais e de serviços)', () => {
   const duasNotas = 'Empresa: CHC\nCNPJ: 31.302.907/0001-39\nNúmero das notas fiscais: 063 ( 3375105 ) e 064 ( 3375106 )'
   const item = sicaf.lerAteste(duasNotas)[0]
   assert.deepEqual([item.notas, item.seis], [['63', '64'], ['3375105', '3375106']])
+})
+
+// v0.60.19: o ateste liga o documento do empenho e diz se o material é de consumo imediato.
+test('lerAteste: link do empenho no SEI e consumo imediato', () => {
+  const html = '<p>Empresa: X</p><p>Nota de Empenho: <strong>2026NE000166</strong> (<a class="ancora_sei" id="lnkSei3608098" href="x">3333075</a>)</p>'
+  const ler = (frase = '') => sicaf.lerAteste(textoDaPagina(html + `<p>${frase}</p>`), sicaf.linksDoSei(html))[0]
+  assert.deepEqual(ler().empenhosSei, { '2026NE166': { id: '3608098', numero: '3333075' } })
+  for (const frase of ['Obs.: o material das referidas notas fiscais é destinado ao consumo imediato e, portanto, não entra no estoque do Almoxarifado.', 'As frutas recebidas são destinadas ao consumo&nbsp;imediato dos estudantes.']) assert.equal(ler(frase).consumoImediato, true, frase)
+  for (const frase of ['', 'O material não é destinado ao consumo imediato.']) assert.equal(ler(frase).consumoImediato, undefined, frase)
 })
 
 test('nomes parecidos: abreviações e acentos', () => {

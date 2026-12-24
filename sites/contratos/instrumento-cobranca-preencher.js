@@ -5,12 +5,13 @@
 (async function () {
   const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
-  const { instrumentoCobranca: regras, configuracoes } = globalThis.ExtensaoIFTO
+  const { instrumentoCobranca: regras, configuracoes, impressao } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const id = regras.idDaTelaDeCadastro(location.href)
   if (!id || document.querySelector('[data-extensao-ifto="preencher-ic"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.instrumentoCobranca) { log('cadastro do contrato', id + ': não preencho, porque o Instrumento de Cobrança está desligado nas configurações.'); return }
+  if (await impressao.acessoRevogado(navegador, 'contratos')) { log('acesso ao Contratos.gov.br revogado nas configurações; não preencho'); return }
   // v0.41.0: lista de pacotes (uma nota por aba); esta aba leva o do seu contrato e deixa os outros.
   const { icPreencher: guardados } = await navegador.storage.local.get('icPreencher')
   const { pacote } = regras.tirarPacote(guardados, id)
@@ -65,14 +66,41 @@
   document.body.append(janela.hospedeiro)
   janela.focar()
   const fecharJanela = () => janela.cancelar()
+  // v0.60.4: passo do preenchimento (ic-pagina.js avisa por um evento) e aviso quando um passo passa de 60 s.
+  let relogioDoPasso
   const mostrar = (titulo, filhos, aoFechar) => {
+    clearTimeout(relogioDoPasso) // tela nova: o aviso de demora do passo anterior não vale mais
     aoFecharAtual = aoFechar || null
     janela.titulo.textContent = tituloDaJanela(titulo)
     janela.corpo.replaceChildren(...filhos)
     janela.barra.replaceChildren(criar('button', { type: 'button', className: 'acao', textContent: 'Fechar', onclick: () => fecharJanela() }))
   }
 
+  // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
+  // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
+  // v0.59.1: ligada antes de preencher (preenchimento parado ou com erro também confere) e na tela que voltou recusada.
+  const valoresDe = grupo => [...document.querySelectorAll(`[name^="${grupo}["]`)].filter(el => /\]\[(valortotal_faturado|valorref)\]$/.test(el.name) && !el.name.includes('[-1]')).map(el => el.value)
+  const vigiarSalvar = (valorNota, numero) => document.addEventListener('submit', evento => {
+    const unidade = document.querySelector('[name="unidade_id"]')
+    const problemas = regras.problemasAoSalvar({
+      unidade: unidade ? ((unidade.options[unidade.selectedIndex] || {}).textContent || '') : '',
+      valorNota,
+      grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
+    })
+    // v0.53.0 (R6): anota a nota que está sendo salva; se o site recusar e voltar a esta tela, ela explica (ver o começo do arquivo).
+    // v0.60.4: salvou = os dados da nota deste cadastro não preenchem outro (mesmo com o preenchimento parado). Quem
+    // apaga é o fundo, que continua ligado enquanto a página muda.
+    const anotar = () => {
+      navegador.storage.local.set({ icSubmetido: { id, numero, valor: valorNota, quando: Date.now() } })
+      if (pacote) globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icPacoteUsado', contratoId: pacote.contratoId, quando: pacote.quando })
+    }
+    if (!problemas.length) { anotar(); return }
+    log.erro('confirmação ao criar o Instrumento de Cobrança:', problemas)
+    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() } else anotar()
+  }, true)
+
   if (recusado) {
+    vigiarSalvar(icSubmetido.valor || '', icSubmetido.numero)
     const erros = regras.errosDoFormulario(document.documentElement.outerHTML)
     log.erro('o site não salvou a nota', icSubmetido.numero, '-', erros.length ? erros.join(' | ') : 'sem mensagem de erro na tela')
     mostrar('Não salvei', [criar('p', { className: 'falta', textContent: `Não salvei a nota ${icSubmetido.numero}${erros.length ? ': ' + erros.join('; ') : ': o site não aceitou o cadastro'}.` }), criar('p', { textContent: 'Corrija no site e salve de novo. O cadastro da próxima nota só abre depois que esta for salva.' })])
@@ -98,7 +126,26 @@
     globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icCancelar' })
     log('janela fechada pela pessoa; preenchimento parado e recados apagados.')
   }
-  mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' })], pararPreenchimento)
+  const textoDoPasso = criar('p', {})
+  const avisoDeDemora = criar('p', { className: 'confira' })
+  mostrar('Preenchendo o cadastro…', [criar('p', { textContent: 'Aguarde: a extensão está preenchendo as abas. Ela não salva nada.' }), textoDoPasso, avisoDeDemora], pararPreenchimento)
+  const passo = nome => {
+    clearTimeout(relogioDoPasso)
+    textoDoPasso.textContent = `Passo: ${nome}.`
+    avisoDeDemora.textContent = ''
+    log('passo do preenchimento:', nome)
+    relogioDoPasso = setTimeout(() => {
+      avisoDeDemora.textContent = 'Este passo está demorando. Se quiser, termine à mão e salve sem fechar esta janela: a extensão busca o PDF depois.'
+      log.erro('passo demorando há mais de 60 s:', nome)
+    }, 60000)
+  }
+  document.addEventListener('extensao-ifto-ic-passo', evento => passo(String(evento.detail)))
+  // v0.60.4 (bug: preenchimento travado, a pessoa salvou e o PDF não foi ao SEI): a espera do PDF e a conferência do
+  // salvar valem desde já, sem depender de o preenchimento terminar.
+  const dadosDoPlano = regras.planoDoCadastro(pacote, salvo)
+  vigiarSalvar(dadosDoPlano.valor, pacote.nota.numero)
+  globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'icEsperar', espera: { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo } })
+  passo('esperando a tela do site carregar')
   const { esperar } = globalThis.ExtensaoIFTO.ajudas // v0.43.3 (spec juntar-ajudas)
   // O site carrega a tela por uns 2 segundos depois de abrir e costuma ser lento (usuário, 02/12/2026): espera a página
   // terminar, as listas do site ficarem prontas (select2) e mais 3 segundos; até 90 segundos no total.
@@ -134,25 +181,24 @@
     return
   }
 
-  const plano = regras.planoDoCadastro(pacote, salvo)
+  const plano = dadosDoPlano
+  // v0.59.1 (spec empenho-mais-antigo-com-saldo, D3 e D4): tipo Empenho e exceções pelo número do contrato do alto da tela.
+  plano.tipoEmpenho = plano.tipoEmpenho || regras.contratoTipoEmpenho({ numero: cabecalho.contrato })
+  plano.excecao = !plano.tipoEmpenho && regras.excecaoDoContrato(cabecalho.contrato, opcoes.contratosSemMaisAntigo)
+  if (plano.excecao) log('empenho: contrato', cabecalho.contrato || '(número não lido)', 'sem a regra do empenho mais antigo')
   // v0.47.0 (spec ic-produtos-da-nota, D2): contrato do tipo Empenho (número do instrumento = empenho): uma linha, como antes.
   if (plano.produtos && regras.contratoTipoEmpenho({ numero: cabecalho.contrato })) {
     log('contrato do tipo Empenho', cabecalho.contrato, ': item com uma linha só (os produtos da nota não dividem o item)')
     plano.produtos = null
   }
+  passo('preenchendo as abas')
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
-  // v0.57.0: o mesmo recado vale para a lista e a troca de empenho (comAcordado).
-  const comAcordado = async tarefa => {
-    const acordar = setInterval(() => globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'manterAcordado' }), 20000) // v0.44.0: comum/recado-fundo.js
-    try { return await tarefa() } finally { clearInterval(acordar) }
-  }
+  // v0.60.16: recadoFundo.pedir faz isso em toda espera.
   const inicio = Date.now()
   try {
-    // v0.41.1: espera = a nota deste cadastro; depois de "Salvar", a lista do contrato leva o PDF ao SEI.
-    const espera = { contratoId: id, numero: pacote.nota.numero, valor: pacote.nota.valor || null, processo: pacote.processo }
-    resposta = await comAcordado(() => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo, espera })) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
+    resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo }) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
   } finally {
@@ -169,6 +215,7 @@
   let itens = [...resposta.itens]
   for (const aviso of pacote.avisos || []) itens.push({ campo: 'Leitura da nota no SEI', nome: '', ok: true, nivel: 'amarelo', motivo: 'não consegui ' + aviso })
   for (const aviso of pacote.avisosVermelhos || []) itens.push({ campo: 'Nota fiscal', nome: '', ok: true, nivel: 'vermelho', motivo: aviso }) // v0.49.0 (ateste-valores, V5)
+  for (const aviso of pacote.avisosAmarelos || []) itens.push({ campo: 'Nota fiscal', nome: '', ok: true, nivel: 'amarelo', motivo: aviso }) // v0.60.10
   if (pacote.optanteSemFonte) itens.push({ campo: 'Optante pelo Simples', nome: 'optante_simples', ok: true, nivel: 'amarelo', motivo: 'não encontrei na Consulta nem na nota: pus "Não"' })
   // Campos que faltam: borda vermelha no próprio campo até a pessoa mexer nele.
   const alvoDoCampo = nome => { const el = document.querySelector(`[name="${nome}"]`); return { el, alvo: el && (el.closest('[bp-field-wrapper]') || el) } }
@@ -189,10 +236,11 @@
   // linhas novas do empenho, que entram no lugar das antigas (e saem as bordas vermelhas dos campos agora preenchidos).
   const empenhos = globalThis.ExtensaoIFTO.icEmpenhosJanela.criarBloco({
     criarEl: criar,
-    comAcordado,
     pedir: globalThis.ExtensaoIFTO.recadoFundo.pedir,
     regras,
     valorDaNota: plano.valor,
+    saldosUsados: resposta.saldosUsados || {},
+    aoRemover: indices => { itens = itens.filter(item => !indices.some(indice => String(item.nome).startsWith(`contratofaturasempenhos[${indice}]`))); mostrarResultado() },
     aoTrocar: novas => {
       const nomes = new Set(novas.map(item => item.nome))
       itens = [...itens.filter(item => !nomes.has(item.nome)), ...novas]
@@ -212,23 +260,6 @@
   }
   mostrarResultado()
   empenhos.iniciar()
-
-  // v0.41.2 (usuário, 03/12/2026, F18 e F21): ao clicar em criar, se a unidade não for a 158336 ou algum valor (item,
-  // Referência, Empenho) não der o da nota, pede confirmação antes de o site salvar. Escutar na captura, antes do site.
-  const valoresDe = grupo => [...document.querySelectorAll(`[name^="${grupo}["]`)].filter(el => /\]\[(valortotal_faturado|valorref)\]$/.test(el.name)).map(el => el.value)
-  document.addEventListener('submit', evento => {
-    const unidade = document.querySelector('[name="unidade_id"]')
-    const problemas = regras.problemasAoSalvar({
-      unidade: unidade ? ((unidade.options[unidade.selectedIndex] || {}).textContent || '') : '',
-      valorNota: plano.valor,
-      grupos: [{ rotulo: 'Valor total do item', valores: valoresDe('contratofaturasitem') }, { rotulo: 'Valor da Referência', valores: valoresDe('contratofaturasmesano') }, { rotulo: 'Valor do Empenho', valores: valoresDe('contratofaturasempenhos') }]
-    })
-    // v0.53.0 (R6): anota a nota que está sendo salva; se o site recusar e voltar a esta tela, ela explica (ver o começo do arquivo).
-    const anotar = () => navegador.storage.local.set({ icSubmetido: { id, numero: pacote.nota.numero, quando: Date.now() } })
-    if (!problemas.length) { anotar(); return }
-    log.erro('confirmação ao criar o Instrumento de Cobrança:', problemas)
-    if (!window.confirm('Confira antes de criar:\n\n- ' + problemas.join('\n- ') + '\n\nCriar o Instrumento de Cobrança mesmo assim?')) { evento.preventDefault(); evento.stopImmediatePropagation() } else anotar()
-  }, true)
 
   // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.
   // v0.41.2 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.

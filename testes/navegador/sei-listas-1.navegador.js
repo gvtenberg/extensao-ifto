@@ -28,12 +28,13 @@ const listaGuardada = r => r.fundo.evaluate(async () => (await chrome.storage.lo
 const guardarLista = (r, lista) => r.fundo.evaluate(l => chrome.storage.local.set({ listaAssinaturas: l }), lista)
 
 // Pesquisa rápida do SEI (abrir o item): anota o texto pesquisado e responde 204, para a página ficar onde está
-// (a página salva já é o processo do item).
+// (a página salva já é o processo do item). Anota só depois de responder: recarregar com a pesquisa no meio dá ERR_ABORTED.
 async function pegarPesquisa (r) {
   r.pesquisas = []
   await r.contexto.route(u => new URL(u).searchParams.get('acao') === 'protocolo_pesquisa_rapida', async rota => {
-    r.pesquisas.push(new URLSearchParams(rota.request().postData() || '').get('txtPesquisaRapida'))
+    const texto = new URLSearchParams(rota.request().postData() || '').get('txtPesquisaRapida')
     await rota.fulfill({ status: 204, body: '' })
+    r.pesquisas.push(texto)
   })
 }
 
@@ -140,8 +141,9 @@ test('T17, T18 – Feito e próximo, lista completa com ✓, ciência em destaqu
     await noPainel(pagina, '✓ Feito e próximo')
     p = await esperarPainel(pagina, p => /^5\/5/.test(p.contador))
     assert.equal(p.contador, '5/5 · 2 feitos', comConsola(r, p))
-    await noPainel(pagina, 'Lista completa')
+    await noPainel(pagina, '▼ Mostrar a lista completa (5)')
     p = await esperarPainel(pagina, p => p.lista.length === 5)
+    assert.ok(p.botoes.includes('▲ Esconder a lista completa'), p.botoes.join(' | '))
     assert.deepEqual(p.lista.map(l => l[0]), ['•', '•', '✓', '✓', '•'], 'feitos sem ✓ na lista: ' + p.lista)
     // Clique num item da lista: abre esse item.
     await pagina.evaluate(() => document.querySelector('[data-extensao-ifto="lista-assinaturas"]').shadowRoot.querySelectorAll('ol.lista li button')[0].click())
@@ -202,7 +204,9 @@ test('T20, T23, T24 – "Assinar e próximo": clica em "Assinar Documento" do SE
   const r = await abrirNavegador()
   try {
     await servirDocumento(r, DOCUMENTO_DO_DESPACHO)
-    const pagina = await abrirComLista(r, DESPACHO)
+    // A data do documento salvo não é a de hoje: com as conferências ligadas, a extensão pararia o clique para perguntar
+    // "Assinar mesmo assim?" (sites/sei/assinar-conferir.js) sempre que o documento já tivesse terminado de abrir.
+    const pagina = await abrirComLista(r, DESPACHO, { listaAssinaturas: 'sempre', conferirData: false, conferirProcesso: false, conferirCargo: false })
     await colar(r, pagina, '23236.023277/2026-90 - 3392797\n23236.023277/2026-90 - 3391581')
     await esperarPainel(pagina, p => /^1\/2/.test(p.contador))
     // Nada é assinado pela extensão aqui: ela só clica no botão do SEI (que abre a janela da senha).
@@ -213,7 +217,10 @@ test('T20, T23, T24 – "Assinar e próximo": clica em "Assinar Documento" do SE
     let p = await esperarPainel(pagina, p => /Aguardando a assinatura/.test(p.texto))
     assert.ok(p, 'sem "Aguardando a assinatura…": ' + comConsola(r, await lerPainel(pagina)))
     // T24: senha errada ou janela fechada: o SEI não recarrega a árvore como depois de assinar; o painel não avança.
+    const recarregou = pagina.waitForEvent('framenavigated', f => f.name() === 'ifrArvore')
     await pagina.frame('ifrArvore').evaluate(() => location.reload())
+    await recarregou
+    await pagina.frame('ifrArvore').waitForLoadState('load')
     await pagina.waitForTimeout(1500)
     p = await lerPainel(pagina)
     assert.ok(/^1\/2/.test(p.contador) && /Aguardando a assinatura/.test(p.texto), 'avançou sem assinar: ' + JSON.stringify(p))

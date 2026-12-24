@@ -1,6 +1,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const d = require('../comum/dados-processo.js')
+const { recentes } = require('../comum/ajudas.js')
 
 // v0.33.0: página "Consultar/Alterar Processo" (mesmos campos do Iniciar Processo).
 const PAGINA = '<form id="frmProcedimentoCadastro"><select id="selTipoProcedimento" name="selTipoProcedimento"><option value="null">&nbsp;</option>' +
@@ -29,7 +30,7 @@ test('link da página dos dados: Alterar ou, sem permissão, Consultar', () => {
 test('dados com mais de 24 h somem (recentes e guardarDados)', () => {
   const velho = { A: { processo: 'A', em: new Date(2026, 10, 1).toISOString() }, B: { processo: 'B', em: new Date(2026, 10, 2, 10).toISOString() } }
   const agora = new Date(2026, 10, 2, 12)
-  assert.deepEqual(Object.keys(d.recentes(velho, agora)), ['B'])
+  assert.deepEqual(Object.keys(recentes(velho, agora)), ['B'])
   assert.deepEqual(Object.keys(d.guardarDados(velho, { processo: 'C' }, agora)).sort(), ['B', 'C'])
 })
 test('guarda só os últimos processos vistos', () => {

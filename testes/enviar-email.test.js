@@ -28,7 +28,7 @@ test('unidade sem e-mail: Remetente só com a opção vazia', () => {
 })
 
 // v0.56.3: esconder o ícone de e-mail nas unidades sem e-mail.
-const { linkDoEmailDoProcesso, semEmailNaPagina } = require('../comum/enviar-email.js')
+const { linkDoEmail, semEmailNaPagina } = require('../comum/enviar-email.js')
 const fs = require('node:fs')
 const PAGINAS = 'ferramentas-de-teste/paginas-sei/'
 const salva = nome => fs.readFileSync(PAGINAS + nome, 'latin1')
@@ -36,8 +36,8 @@ const existe = nome => fs.existsSync(PAGINAS + nome)
 
 test('link do e-mail do processo, como o SEI escreve na página da árvore', () => {
   const html = "var linkProcedimentoEnviarEmail = 'controlador.php?acao=procedimento_enviar_email&acao_origem=arvore_visualizar&id_procedimento=3237278&arvore=1&infra_hash=abc';"
-  assert.equal(linkDoEmailDoProcesso(html), 'controlador.php?acao=procedimento_enviar_email&acao_origem=arvore_visualizar&id_procedimento=3237278&arvore=1&infra_hash=abc')
-  assert.equal(linkDoEmailDoProcesso('<html></html>'), '')
+  assert.equal(linkDoEmail(html, 'procedimento_enviar_email'), 'controlador.php?acao=procedimento_enviar_email&acao_origem=arvore_visualizar&id_procedimento=3237278&arvore=1&infra_hash=abc')
+  assert.equal(linkDoEmail('<html></html>', 'procedimento_enviar_email'), '')
 })
 test('Remetente: sem endereço = sem e-mail; com endereço = com e-mail; sem o campo = não sei', () => {
   assert.equal(semEmailNaPagina('<select id="selDe" name="selDe"><option value="null" selected="selected">&nbsp;</option></select>'), true)

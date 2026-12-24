@@ -93,7 +93,7 @@ test('IC: nota só em imagem com a chave vem com modelo, número, série, mês e
   assert.deepEqual(resumo.avisos.map(a => a.texto), ['Não consegui ler a data de emissão: vai ficar em branco no cadastro.'])
 })
 
-test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; PDF com texto continua lendo o texto (chave é ignorada)', () => {
+test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; com o texto do OCR, número e série continuam os da chave', () => {
   const nfse = ic.lerNotaParaIc('', [], chave.camposDaChave(NFSE))
   assert.equal(nfse.modelo, 'nfse')
   assert.equal(nfse.numero, '403')
@@ -101,6 +101,7 @@ test('IC: NFS-e Nacional em imagem usa a chave da NFS-e; PDF com texto continua 
   assert.equal(nfse.chave, '')
   const comTexto = ic.lerNotaParaIc('DANFE Nº 12 Série 1 EMISSÃO 12/10/2026', [], chave.camposDaChave(NFE))
   assert.equal(comTexto.daChave, undefined)
+  assert.deepEqual([comTexto.numero, comTexto.serie, comTexto.emissao], ['2195', '1', '12/10/2026'])
   assert.equal(ic.lerNotaParaIc('', [], null).modelo, null, 'sem chave nem texto: como antes')
 })
 
@@ -129,4 +130,31 @@ test('empenho: nota em imagem com chave não troca o aviso de imagem pelo do emp
   const r = notaEmpenho.conferirNotaComEmpenho('', ATESTE, empenho, { chave: chave.camposDaChave(NFE), numeroNota: '2195' })
   assert.ok(!r.avisos.some(a => /Nota em imagem/.test(a.texto)))
   assert.equal(r.cnpj, '29524989000114')
+})
+
+// v0.60.10: a chave não traz o valor; com a nota lida no site oficial, ele é conferido com o ateste e com o empenho.
+test('nota em imagem lida no site oficial: valor conferido com o ateste e o empenho; CNPJ da chave com o empenho', () => {
+  const lida = chave.camposDaChave(NFE)
+  const conferir = (valor, empenho) => notaEmpenho.conferirNotaComEmpenho('', ATESTE, empenho, { chave: lida, numeroNota: '2195', portal: { valor } })
+  const empenho = { numero: '2026NE000103', cnpj: '29524989000114', empresa: 'AA ROCHA', valor: '440,96', valorCentavos: 44096, tipo: 'material' }
+  const igual = conferir('440,96', empenho)
+  assert.deepEqual([igual.avisos, igual.cnpjConferido], [[], true])
+  const [doAteste, doEmpenho] = conferir('500,96', empenho).avisos
+  assert.deepEqual(doAteste, { nivel: 'vermelho', texto: 'Valor diferente – no ateste: R$ 440,96; na nota: R$ 500,96 (diferença de R$ 60,00).', duplo: true })
+  assert.match(doEmpenho.texto, /Nota 2195 \(R\$ 500,96\) acima do empenho 2026NE000103/)
+  const outraEmpresa = conferir('440,96', { ...empenho, cnpj: '11222333000181' })
+  assert.ok(outraEmpresa.avisos.some(a => /CNPJ diferente da nota de empenho: nota 29\.524\.989/.test(a.texto)))
+  assert.equal(outraEmpresa.cnpjConferido, false)
+})
+
+// v0.60.9: o OCR da nota 9750 não leu "DANFE" e a nota virava Fatura, sem série; a chave (outubro de 2026) manda.
+test('IC: chave da imagem + texto do OCR: modelo e série da chave; emissão só do mês da chave, nunca adivinhada', () => {
+  const emissao = texto => ic.lerNotaParaIc(texto, [], chave.camposDaChave(NFE)).emissao
+  const nota = ic.lerNotaParaIc('FATURA / DUPLICATA 001 16/11/2026 EMISSÃO | 16/10/2026 10:12:35', [], chave.camposDaChave(NFE))
+  assert.deepEqual([nota.modelo, nota.serie, nota.chave, nota.emissao], ['nfe', '1', NFE, '16/10/2026'])
+  assert.deepEqual(nota.referencia, { mes: 10, ano: 2026, origem: 'chave' })
+  assert.equal(emissao('EMISSÃO 16/11/2026 PROTOCOLO 253 EM 15/10/2026 ÀS 11:13 SAÍDA 17/10/2026'), '15/10/2026', 'rótulo com data de outro mês: vale o protocolo')
+  assert.equal(emissao('FATURA 16/11/2026 SAÍDA 17/10/2026'), '17/10/2026', 'uma só data do mês')
+  assert.equal(emissao('16/10/2026 17/10/2026 16/11/2026'), '', 'duas datas do mês sem rótulo: fica em branco')
+  assert.equal(emissao('EMISSÃO 16/11/2026'), '', 'só data de outro mês: fica em branco')
 })

@@ -15,7 +15,9 @@
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
   const { cnpj } = pedido
-  mostrarAviso(`Extensão IFTO: buscando o SICAF do CNPJ ${regras.formatarCnpj(cnpj)} (${pedido.posicao + 1} de ${pedido.total}). Não feche esta aba.`)
+  mostrarAviso(pedido.soEntrada
+    ? 'Extensão IFTO: buscando o e-mail da empresa no SICAF. Não feche esta aba.'
+    : `Extensão IFTO: buscando o SICAF do CNPJ ${regras.formatarCnpj(cnpj)} (${pedido.posicao + 1} de ${pedido.total}). Não feche esta aba.`)
 
   if (regras.paginaDoCompras(location.href) !== 'consulta') {
     // v0.37.0 (T299, teste do usuário, 26/11/2026): a página de entrada do SICAF (aberta pelo menu da Área de
@@ -29,6 +31,9 @@
     location.href = regras.URL_CONSULTA_SICAF
     return
   }
+
+  // v0.60.0 (spec certidoes-sicaf): na busca do e-mail, a consulta só serve de entrada; o resto é no Nível I.
+  if (pedido.soEntrada) { await enviar({ tipo: 'emailSicafEntrou' }); return }
 
   // A pesquisa costuma recarregar a página: o script desta página para e o da próxima continua.
   let saindo = false

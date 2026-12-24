@@ -471,8 +471,8 @@ test('T340 – Janela das notas: a escolha das caixas fica guardada para o proce
   } finally { await r.fechar() }
 })
 
-const cruzam = (a, b) => a.x < b.x + b.largura && b.x < a.x + a.largura && a.y < b.y + b.altura && b.y < a.y + a.altura
-test('T450 – Janelas da extensão à direita, a segunda sem cobrir a primeira, e o arrasto não as sobrepõe', { skip: SEM_FATURAS }, async () => {
+// v0.60.11: uma janela por vez (antes, a segunda abria ao lado ou abaixo da primeira).
+test('T450 – Só uma janela da extensão na tela, à direita: a segunda esconde a primeira, que volta quando ela fecha', { skip: SEM_FATURAS }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { ordensBancarias: 'sempre' })
@@ -480,18 +480,16 @@ test('T450 – Janelas da extensão à direita, a segunda sem cobrir a primeira,
     await clicarNaBarra(pagina, /^Ordens Bancárias$/, { tudo: true }) // a barra se recolhe com a janela das notas aberta
     await esperarJanela(pagina, /Arraste para cá/)
     await pagina.waitForTimeout(500)
-    let [a, b] = (await janelasAbertas(pagina)).map(j => j.lugar)
-    assert.ok(a && b, 'duas janelas')
-    assert.ok(!cruzam(a, b), 'uma janela cobre a outra: ' + JSON.stringify([a, b]))
-    assert.ok(Math.max(a.x + a.largura, b.x + b.largura) > 1400 - 60, 'as janelas não estão à direita: ' + JSON.stringify([a, b]))
-    // Arrasta a segunda pelo título para cima da primeira.
-    const topo = await pagina.evaluate(() => { const t = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.topo').getBoundingClientRect(); return { x: t.left + 80, y: t.top + t.height / 2 } })
-    await pagina.mouse.move(topo.x, topo.y)
-    await pagina.mouse.down()
-    await pagina.mouse.move(a.x + 80, a.y + 10, { steps: 8 })
-    await pagina.mouse.up()
+    const visiveis = () => pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].map(j => {
+      const janela = j.shadowRoot.querySelector('.janela')
+      return { visivel: getComputedStyle(janela).visibility !== 'hidden', direita: janela.getBoundingClientRect().right }
+    }))
+    let [notas, ordens] = await visiveis()
+    assert.deepEqual([notas.visivel, ordens.visivel], [false, true])
+    assert.ok(ordens.direita > 1400 - 60, 'a janela não está à direita: ' + JSON.stringify(ordens))
+    await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.fechar').click())
     await pagina.waitForTimeout(300)
-    ;[a, b] = (await janelasAbertas(pagina)).map(j => j.lugar)
-    assert.ok(!cruzam(a, b), 'o arrasto pôs uma janela sobre a outra: ' + JSON.stringify([a, b]))
+    ;[notas, ordens] = await visiveis()
+    assert.deepEqual([notas.visivel, ordens], [true, undefined])
   } finally { await r.fechar() }
 })

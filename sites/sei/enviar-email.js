@@ -24,6 +24,12 @@
   const CAIXA = '#s2id_hdnDestinatario'
   const emailsEscolhidos = () => [...document.querySelectorAll(CAIXA + ' li.select2-search-choice > div')].map(div => div.textContent.trim()).filter(Boolean)
 
+  // O próprio SEI separa os e-mails ao ver ";" no campo.
+  const acrescentarEmails = (campo, emails) => {
+    campo.value = campo.value + emails.join(';') + ';'
+    campo.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+
   // Colar: o próprio SEI separa os e-mails ao ver ";" no campo; a extensão só entrega a lista já limpa.
   if (opcoes.emailColarLista) document.addEventListener('paste', evento => {
     const campo = evento.target
@@ -32,8 +38,7 @@
     const emails = ajudas.extrairEmails(texto)
     if (!emails.length) return
     evento.preventDefault()
-    campo.value = campo.value + emails.join(';') + ';'
-    campo.dispatchEvent(new Event('input', { bubbles: true }))
+    acrescentarEmails(campo, emails)
     log('colados', emails.length, 'e-mail(s).')
   }, true)
 
@@ -49,6 +54,8 @@
     evento.preventDefault()
     log('copiados', emails.length, 'e-mail(s) selecionados.')
   })
+
+  await preencherDoAviso()
 
   const caixa = document.querySelector(CAIXA)
   if (!caixa || !opcoes.emailCopiarLista) return
@@ -68,4 +75,49 @@
     mostrar('Não consegui copiar')
   })
   caixa.insertAdjacentElement('afterend', botao)
+
+  // v0.60.0 (spec certidoes-sicaf): o que a janela "Avisar a empresa" deixou para o Sicaf desta janela. Usado uma
+  // vez; sem nada (janela aberta à mão), nada é preenchido. Nunca clica em Enviar.
+  async function preencherDoAviso () {
+    const navegador = globalThis.browser || globalThis.chrome
+    const entrega = (await navegador.storage.local.get('emailCertidao')).emailCertidao
+    const id = ajudas.idDoDocumentoNoEndereco(document.getElementById('frmEmail').getAttribute('action'))
+    if (!entrega || entrega.documento !== id) return
+    await navegador.storage.local.remove('emailCertidao')
+    if (!regras.entregaVale(entrega, Date.now())) return log('dados do aviso à empresa vencidos: nada preenchido.')
+    // O SEI monta o campo dos destinatários quando a página termina de abrir.
+    if (document.readyState !== 'complete') await new Promise(pronto => window.addEventListener('load', pronto, { once: true }))
+    // O campo vivo é o último (a página salva do teste traz uma cópia parada antes dele).
+    const campoDoDestinatario = () => [...document.querySelectorAll(CAIXA + ' .select2-input')].pop()
+    for (let vez = 0; vez < 20 && !campoDoDestinatario(); vez++) await ajudas.esperar(250)
+
+    for (const [nome, valor] of [['txtAssunto', entrega.assunto], ['txaMensagem', entrega.texto]]) {
+      const campo = document.getElementById(nome)
+      if (!campo) { log.erro('não encontrei o campo', nome); continue }
+      campo.value = valor
+      for (const evento of ['input', 'change']) campo.dispatchEvent(new Event(evento, { bubbles: true }))
+      log('preenchido:', nome)
+    }
+    const faltando = () => {
+      const escolhidos = emailsEscolhidos().join(' ').toLowerCase()
+      return entrega.destinatarios.filter(email => !escolhidos.includes(email.toLowerCase()))
+    }
+    const destinatario = campoDoDestinatario()
+    if (destinatario && entrega.destinatarios.length) acrescentarEmails(destinatario, entrega.destinatarios)
+    for (let vez = 0; vez < 12 && faltando().length; vez++) await ajudas.esperar(250)
+    log('destinatários preenchidos:', entrega.destinatarios.length - faltando().length, 'de', entrega.destinatarios.length)
+    const avisoNaTela = (texto, nome, lugar) => {
+      const alvo = document.getElementById(lugar) || document.getElementById('frmEmail')
+      documentoExterno.avisarNoFormulario(document, texto, 'erro', nome, alvo)
+    }
+    if (entrega.semEmpresa) avisoNaTela('Digite o e-mail da empresa em "Destinatários".', 'enviar-email-sem-empresa', 'divAssuntoMensagem')
+    if (faltando().length) avisoNaTela(`Digite em "Destinatários": ${faltando().join('; ')}`, 'enviar-email-sem-destinatario', 'divAssuntoMensagem')
+
+    // O SEI já traz o Sicaf anexado; aqui só se confere.
+    const lista = document.getElementById('selDocumentos')
+    const anexado = lista && [...lista.options].some(opcao => opcao.value === id) &&
+      new RegExp(`(^|\\D)${id}\\D`).test(document.getElementById('hdnDocumentos')?.value || '')
+    log(anexado ? 'o Sicaf está anexado.' : 'o Sicaf não está anexado.')
+    if (!anexado) avisoNaTela('O Sicaf não foi anexado: anexe pela lupa antes de enviar.', 'enviar-email-sem-sicaf', 'lblDocumentos')
+  }
 })()

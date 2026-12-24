@@ -43,13 +43,13 @@
   navegador.runtime.onMessage.addListener((recado, remetente, responder) => {
     if (!recado) return
     // v0.45.0 (F15): a pessoa confirmou no site o contrato do tipo Empenho da nota de material: esta aba (com o
-    // processo aberto e a nota à espera) prepara os dados e abre o cadastro na aba da lista. Não salva o contrato.
+    // processo aberto e a nota à espera) procura o Instrumento da nota nele e, se não houver, abre o cadastro na aba da lista. Não salva o contrato.
     if (recado.tipo === 'icContratoEmpenho') {
-      const nota = partes.ic.esperandoEmpenho.get(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
-      if (!nota) { log('Instrumento de Cobrança: o contrato do tipo Empenho foi escolhido no site, mas esta aba do SEI não tem a nota à espera (processo', recado.processo, '· empenho', recado.empenho, '· notas à espera:', [...partes.ic.esperandoEmpenho.keys()].join(', ') || 'nenhuma', ')'); responder({ recebido: false }); return }
+      const espera = partes.ic.esperandoEmpenho.get(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
+      if (!espera) { log('Instrumento de Cobrança: o contrato do tipo Empenho foi escolhido no site, mas esta aba do SEI não tem a nota à espera (processo', recado.processo, '· empenho', recado.empenho, '· notas à espera:', [...partes.ic.esperandoEmpenho.keys()].join(', ') || 'nenhuma', ')'); responder({ recebido: false }); return }
       responder({ recebido: true })
       partes.ic.esperandoEmpenho.delete(partes.ic.chaveDoEmpenho(recado.processo, recado.empenho))
-      partes.notas.cadastrarNoEmpenho(nota, recado.contrato, recado.aba)
+      partes.ic.cadastrarNoEmpenho(espera, recado).catch(erro => log.erro('Instrumento de Cobrança: não consegui seguir com o contrato do tipo Empenho -', erro && erro.message))
       return
     }
     if (recado.tipo === 'icPronto') {
@@ -123,10 +123,10 @@
 
   // v0.40.0 (etapa 3): o botão "Instrumento de Cobrança" (sites/sei/instrumento-cobranca.js) usa a mesma leitura
   // das notas, a mesma conferência com o ateste e a mesma busca no site.
-  ExtensaoIFTO.notasDoProcesso = { abrirCadastroIc: (...args) => partes.ic.abrirCadastroIc(...args), pacoteDoCadastro: (...args) => partes.notas.pacoteDoCadastro(...args), lerDadosDaNota: (...args) => partes.notas.lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => partes.notas.conferir(...args), reconferir: (...args) => partes.notas.reconferir(...args), blocoDoEmpenho: (...args) => partes.empenho.bloco(...args), buscarIcs: (...args) => partes.ic.buscarIcs(...args), abrirProximoIc: (...args) => partes.ic.abrirProximoIc(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic) => { const aberta = partes.inclusao.janelaDoResultado(); return Boolean(aberta && aberta.receberIc && aberta.receberIc(numeroIc, ic)) }, arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
+  ExtensaoIFTO.notasDoProcesso = { lerEmpenho: doc => partes.empenho.lerDocumento(doc), lerEmpenhoDoArquivo: bytes => partes.empenho.lerDoArquivo(bytes), lerAteste: doc => atesteDoDocumento(doc), textoDoDocumento: doc => textoDoDocumento(doc), abrirCadastroIc: (...args) => partes.ic.abrirCadastroIc(...args), pacoteDoCadastro: (...args) => partes.notas.pacoteDoCadastro(...args), lerNotaEmImagem: nota => partes.notas.lerNotaEmImagem(nota), lerDadosDaNota: (...args) => partes.notas.lerDadosDaNota(...args), analisar: (...args) => analisar(...args), conferir: (...args) => partes.notas.conferir(...args), reconferir: (...args) => partes.notas.reconferir(...args), blocoDoEmpenho: (...args) => partes.empenho.bloco(...args), buscarIcs: (...args) => partes.ic.buscarIcs(...args), abrirProximoIc: (...args) => partes.ic.abrirProximoIc(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), icNaJanelaAberta: (numeroIc, ic, situacao) => { const aberta = partes.inclusao.janelaDoResultado(); return Boolean(aberta && aberta.receberIc && aberta.receberIc(numeroIc, ic, situacao)) }, arvoreDoTrecho: (...args) => arvoreDoTrecho(...args) }
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 3): janela do resultado, matriz da filial e inclusão no SEI em sicaf-inclusao.js.
-  partes.inclusao = ExtensaoIFTO.sicafInclusao.criar({ regras, seiPedidos, janela, unidade, criar, comIc, partes, TITULOS, pedirAoFundo, buscarNoSicaf: (...args) => partes.busca.buscarNoSicaf(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), buscarTcu: (...args) => partes.busca.consultarTcu(...args), arvoreDoTrecho, jaNoProcesso, analisar })
+  partes.inclusao = ExtensaoIFTO.sicafInclusao.criar({ regras, seiPedidos, janela, unidade, criar, comIc, opcoes: () => opcoes, partes, TITULOS, pedirAoFundo, buscarNoSicaf: (...args) => partes.busca.buscarNoSicaf(...args), linkDoPdf: (...args) => partes.busca.linkDoPdf(...args), buscarTcu: (...args) => partes.busca.consultarTcu(...args), arvoreDoTrecho, jaNoProcesso, analisar })
 
   if (!quadroArvore) return
   // v0.55.0 (spec consulta-habilitacao-licitacao, D2): o botão "Incluir SICAF" ("Sempre ligada") saiu; a equipe de licitação usa "Consultar habilitação".
@@ -283,7 +283,7 @@
   quadroArvore.addEventListener('load', atualizarDepois)
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 1): notas sem SICAF e preparo do Instrumento de Cobrança em sicaf-notas.js.
-  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, notaEmpenho: ExtensaoIFTO.notaEmpenho, opcoes: () => opcoes, comIc, guardarPacote: (...args) => partes.ic.guardarPacote(...args), escreverNoBotao, funcaoLigada: nome => ExtensaoIFTO.sei.funcaoLigada(opcoes, nome, unidade), leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args), pedirAoFundo })
+  partes.notas = ExtensaoIFTO.sicafNotas.criar({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes, notaEmpenho: ExtensaoIFTO.notaEmpenho, opcoes: () => opcoes, comIc, escreverNoBotao, funcaoLigada: nome => ExtensaoIFTO.sei.funcaoLigada(opcoes, nome, unidade), leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores: (...args) => partes.busca.buscarFornecedores(...args) })
 
   configuracoes.quandoMudarem(novas => { opcoes = novas; atualizarDepois() })
 

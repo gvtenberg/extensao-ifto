@@ -60,3 +60,22 @@ test('recado ao fundo: avisar nunca dá erro, nem com o envio falhando na hora',
   comRuntime(() => { throw new Error('Extension context invalidated.') })
   assert.doesNotThrow(() => avisar({ tipo: 'x' }))
 })
+
+test('v0.60.16: enquanto espera a resposta, pedir mantém o fundo ligado (o Firefox o desliga com 30 s e a resposta se perde)', async t => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] })
+  const antes = globalThis.browser
+  const enviados = []
+  let responder
+  globalThis.browser = { runtime: { sendMessage: recado => { enviados.push(recado.tipo); return recado.tipo === 'portalConferir' ? new Promise(resolve => { responder = resolve }) : Promise.resolve() } } }
+  try {
+    const { pedir } = require('../comum/recado-fundo.js')
+    const pedido = pedir({ tipo: 'portalConferir', chave: '1' })
+    await Promise.resolve()
+    t.mock.timers.tick(65000)
+    assert.deepEqual(enviados, ['portalConferir', 'manterAcordado', 'manterAcordado', 'manterAcordado'])
+    responder({ portal: {} })
+    assert.deepEqual(await pedido, { portal: {} })
+    t.mock.timers.tick(65000)
+    assert.equal(enviados.length, 4) // terminou: para de avisar
+  } finally { globalThis.browser = antes }
+})

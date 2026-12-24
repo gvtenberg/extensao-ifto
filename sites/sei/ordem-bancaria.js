@@ -186,6 +186,8 @@
       ...itens.filter(item => !item.erro).map(linhaDaLista),
       ...itens.filter(item => item.erro).map(linhaDaLista)
     ]
+    // v0.59.0 (spec ordens-bancarias-pendentes): no processo aberto nesta unidade, sem PDFs na lista.
+    if (!itens.length && sei.processoAbertoNaPagina(document)) conteudo.push(criar('p', {}, [criar('button', { className: 'pequeno', type: 'button', textContent: 'Ver notas sem Ordem Bancária', onclick: seguro(() => ExtensaoIFTO.ordensPendentes.abrir({ aberta, voltar: desenharLista })) })]))
     if (itens.length) conteudo.splice(1, 0, criar('p', { className: 'apoio', textContent: 'Pode juntar mais arquivos antes de começar.' }))
     // v0.44.0 (spec ordens-bancarias-conclusao, D9, D10): com "Incluir sem pedir confirmação", "Incluir todas" e a
     // caixa "Concluir os processos" (desmarcada no início).
@@ -216,12 +218,14 @@
       caixa.classList.toggle('aviso', ligada)
       caixa.classList.toggle('verde', ligada)
     }
+    // v0.59.0: fora da lista (notas sem Ordem Bancária) o arquivo solto não entra, e a página não o abre.
     corpo.addEventListener('dragover', evento => { if (estado && estado.fase !== 'lista') return; evento.preventDefault(); marcar(true) })
     corpo.addEventListener('dragleave', evento => { if (!corpo.contains(evento.relatedTarget)) marcar(false) })
     corpo.addEventListener('drop', evento => {
       if (estado && estado.fase !== 'lista') return
       evento.preventDefault()
       marcar(false)
+      if (!area()) return
       adicionarArquivos([...evento.dataTransfer.files]).catch(erro => mostrarErro(erro.message))
     })
   }
@@ -563,7 +567,7 @@
       // D12: no documento vazio só entra o arquivo (nome, data e campos dele ficam).
       nomeArvore: anexar ? '' : item.nome,
       arquivo: { bytes: sicaf.deBase64(item.base64), nome: item.arquivo },
-      emBranco: anexar ? { id: decisao.doc.id, sei: numeroSei(decisao.doc), linkAlterar: decisao.doc.linkAlterar } : null
+      emBranco: anexar ? sicaf.comoEmBranco(decisao.doc) : null
     }
     const salvos = []
     try {

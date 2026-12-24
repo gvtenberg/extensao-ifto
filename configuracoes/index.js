@@ -113,23 +113,43 @@
   const navegador = globalThis.browser || globalThis.chrome
   const pedidoSicaf = { origins: [...globalThis.ExtensaoIFTO.sicaf.ORIGENS_COMPRAS, ...globalThis.ExtensaoIFTO.simplesNacional.ORIGENS_SIMPLES, ...globalThis.ExtensaoIFTO.tcu.ORIGENS_TCU], permissions: ['downloads'] }
   // v0.57.2: cada botão de permissão faz o mesmo (mostra "permitido" ou o botão, pede no clique, anota o acesso);
-  // antes, os passos escritos à mão seis vezes. "tem" diz se já está permitido; "aoPermitir" roda depois do sim.
+  // antes, os passos escritos à mão seis vezes.
   const { temAcessoProprio, anotarAcessoProprio } = globalThis.ExtensaoIFTO.impressao
-  function ligarBotaoDePermissao ({ pedido, botao, permitido, tem = () => navegador.permissions.contains(pedido), aoPermitir = null, remover = null }) {
-    const mostrar = sim => { botao.hidden = sim; permitido.hidden = !sim; if (remover) remover.hidden = !sim }
-    tem().then(mostrar)
-    botao.addEventListener('click', async () => {
-      const sim = await navegador.permissions.request(pedido).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
-      if (sim && aoPermitir) await aoPermitir()
-      mostrar(sim)
-    })
-    // "Remover de todos os sites" desfaz a permissão (v0.39.0, revisão).
-    if (remover) {
-      remover.addEventListener('click', async () => {
-        await navegador.permissions.remove(pedido).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão:', erro.message))
-        mostrar(await navegador.permissions.contains(pedido))
-      })
+  // O pedido tem de sair direto do clique. Devolve true ou false.
+  const pedirPermissao = pedido => navegador.permissions.request(pedido).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+  // v0.60.7: o mesmo botão permite e, depois de permitido, revoga (antes, só a impressão tinha como tirar o acesso). Dois
+  // botões podem pedir o mesmo site (SICAF e habilitação): cada clique atualiza todos. `nome`: site com acesso anotado
+  // à parte (comum/impressao.js). Devolve a função que pede o acesso, para as opções que dependem dele.
+  const atualizacoes = []
+  const atualizarPermissoes = () => Promise.all(atualizacoes.map(atualizar => atualizar()))
+  function ligarBotaoDePermissao ({ pedido, botao, permitido, nome = null }) {
+    const [rotulo, textoPermitido, principal] = [botao.textContent, permitido.textContent, botao.classList.contains('principal')]
+    const anotar = sim => nome ? anotarAcessoProprio(navegador, nome, sim) : null
+    let liberado = false
+    async function mostrar () {
+      liberado = await (nome ? temAcessoProprio(navegador, pedido.origins, nome) : navegador.permissions.contains(pedido))
+      permitido.hidden = !liberado
+      permitido.textContent = textoPermitido
+      botao.textContent = liberado ? 'Revogar acesso' : rotulo
+      botao.classList.toggle('principal', principal && !liberado)
     }
+    async function permitir () {
+      const sim = await pedirPermissao(pedido)
+      if (sim) await anotar(true)
+      await atualizarPermissoes()
+      return sim
+    }
+    async function revogar () {
+      await navegador.permissions.remove(pedido).catch(erro => console.warn('Extensão IFTO: configurações: não consegui revogar a permissão:', erro.message))
+      await anotar(false)
+      await atualizarPermissoes()
+      console.log('Extensão IFTO: configurações: acesso revogado:', pedido.origins.join(', '), liberado ? '- o navegador ainda permite' : '')
+      if (liberado) permitido.textContent = 'O navegador ainda permite este acesso. Se "Imprimir em paisagem" está liberado em todos os sites (grupo Geral), revogue lá também.'
+    }
+    botao.addEventListener('click', () => liberado ? revogar() : permitir())
+    atualizacoes.push(mostrar)
+    mostrar()
+    return permitir
   }
   ligarBotaoDePermissao({ pedido: pedidoSicaf, botao: document.getElementById('permitirSicaf'), permitido: document.getElementById('sicafPermitido') })
   // v0.55.0 (spec consulta-habilitacao-licitacao, D5a): permissão da consulta de habilitação (os sites do SICAF, Simples e
@@ -139,12 +159,12 @@
   ligarBotaoDePermissao({ pedido: { origins: globalThis.ExtensaoIFTO.portalNfe.ORIGENS_PORTAL }, botao: document.getElementById('permitirNotaSite'), permitido: document.getElementById('notaSitePermitido') })
   // v0.19.0: permissão do Compras IFTO (só quem usa o Compras IFTO pede; D2 da spec compras-ifto-no-sei).
   const pedidoCompras = { origins: globalThis.ExtensaoIFTO.comprasIfto.ORIGENS_COMPRAS }
-  ligarBotaoDePermissao({ pedido: pedidoCompras, botao: document.getElementById('permitirCompras'), permitido: document.getElementById('comprasPermitido'), tem: () => temAcessoProprio(navegador, pedidoCompras.origins, 'comprasIfto'), aoPermitir: () => anotarAcessoProprio(navegador, 'comprasIfto', true) })
+  ligarBotaoDePermissao({ pedido: pedidoCompras, botao: document.getElementById('permitirCompras'), permitido: document.getElementById('comprasPermitido'), nome: 'comprasIfto' })
   // v0.56.0 (spec nomes-situacoes-apropriacao): permissão do Contratos.gov.br para os nomes das situações.
   const origensContratos = globalThis.ExtensaoIFTO.instrumentoCobranca.ORIGENS_CONTRATOS
-  ligarBotaoDePermissao({ pedido: { origins: origensContratos }, botao: document.getElementById('permitirApropriacao'), permitido: document.getElementById('apropriacaoPermitida'), tem: () => temAcessoProprio(navegador, origensContratos, 'contratos'), aoPermitir: () => anotarAcessoProprio(navegador, 'contratos', true) })
+  const permitirContratos = ligarBotaoDePermissao({ pedido: { origins: origensContratos }, botao: document.getElementById('permitirApropriacao'), permitido: document.getElementById('apropriacaoPermitida'), nome: 'contratos' })
   // v0.39.0: impressão em paisagem em todos os sites (permissão opcional).
-  ligarBotaoDePermissao({ pedido: { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }, botao: document.getElementById('permitirImpressao'), permitido: document.getElementById('impressaoPermitida'), remover: document.getElementById('removerImpressao') })
+  ligarBotaoDePermissao({ pedido: { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }, botao: document.getElementById('permitirImpressao'), permitido: document.getElementById('impressaoPermitida') })
 
   // v0.21.3: entrada com SerproID no Gov.br. Ligar pede o acesso à página de entrada do Gov.br (o pedido sai
   // direto do clique); sem a permissão a opção não liga. Desligar retira o acesso.
@@ -153,7 +173,7 @@
   caixaSerpro.checked = Boolean(configuracoes.entrarComSerproId) && await temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr')
   caixaSerpro.addEventListener('change', async () => {
     let ligar = caixaSerpro.checked
-    if (ligar) ligar = await navegador.permissions.request(pedidoGovBr).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    if (ligar) ligar = await pedirPermissao(pedidoGovBr)
     else await navegador.permissions.remove(pedidoGovBr).catch(erro => console.warn('Extensão IFTO: configurações: não consegui tirar a permissão do Gov.br:', erro.message))
     await anotarAcessoProprio(navegador, 'govBr', ligar)
     caixaSerpro.checked = ligar
@@ -187,7 +207,7 @@
   }
   // Ligar ou desligar o Instrumento de Cobrança (pede o acesso ao Contratos.gov.br na hora do clique).
   async function ligarIc (ligar) {
-    if (ligar) ligar = await navegador.permissions.request({ origins: regrasIc.ORIGENS_CONTRATOS }).catch(erro => { console.warn('Extensão IFTO: configurações: o navegador não deu a permissão:', erro.message); return false })
+    if (ligar) ligar = await permitirContratos()
     caixaIc.checked = ligar
     configuracoes.instrumentoCobranca = ligar
     // D5: a função desligada desmarca o Instrumento de Cobrança do CNPJ selecionado.
@@ -209,8 +229,17 @@
     await gravar()
     mostrarAviso()
   })
+  // v0.60.3: sem a permissão do Contratos.gov.br a opção não liga; desligar não a retira (outras funções a usam).
+  const caixaSaldo = document.getElementById('consultarSaldoEmpenho')
+  caixaSaldo.checked = Boolean(configuracoes.consultarSaldoEmpenho)
+  caixaSaldo.addEventListener('change', async () => {
+    if (caixaSaldo.checked) caixaSaldo.checked = await permitirContratos()
+    configuracoes.consultarSaldoEmpenho = caixaSaldo.checked
+    await gravar()
+    mostrarAviso()
+  })
 
-  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not([data-documento-cnpj])')) {
+  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not(#consultarSaldoEmpenho):not([data-documento-cnpj])')) {
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked
@@ -222,6 +251,7 @@
   // v0.27.0 (spec base-e-sei, etapa 2): campos de texto e listas (data-config = nome da opção); grava ao sair
   // do campo. "externoRegras" fica guardada como lista ({ contem, tipo }) e aparece uma regra por linha.
   const { lerRegras, regrasEmTexto } = globalThis.ExtensaoIFTO.documentoExterno
+  const certidoes = globalThis.ExtensaoIFTO.sicafCertidoes
   for (const campo of document.querySelectorAll('[data-config]')) {
     const chave = campo.dataset.config
     // v0.38.0 (#355): "cargosPorUnidade" também é lista ({ unidade, nome, cargo }), uma pessoa por linha.
@@ -233,7 +263,23 @@
       // v0.42.0 (spec trocar-uasg-contratos, R3): só números de 6 dígitos ficam, sem repetir.
       // v0.56.0 (etapa 5, D6): nome da empresa de cada NP/DD, uma linha por código.
       nomesApropriacao: [globalThis.ExtensaoIFTO.nomesApropriacao.nomesEmTexto, globalThis.ExtensaoIFTO.nomesApropriacao.lerNomes],
-      uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))]
+      // v0.59.1: linha fora do formato número/ano é dita e não entra; as outras são guardadas.
+      contratosSemMaisAntigo: [texto => texto || '', texto => {
+        const { lista, puladas } = regrasIc.lerExcecoes(texto)
+        const aviso = document.getElementById('excecoesPuladas')
+        aviso.hidden = !puladas.length
+        aviso.textContent = puladas.length ? `${lista.length} guardado(s), ${puladas.length} linha(s) ignorada(s): ${puladas.map(linha => `"${linha}"`).join(', ')}. Escreva número/ano, como 63/2024.` : ''
+        return lista.join('\n')
+      }],
+      uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))],
+      // v0.60.0 (spec certidoes-sicaf): o modelo igual ao original não é guardado; campo desconhecido é dito e o texto fica.
+      emailCertidaoModelo: [texto => texto || certidoes.MODELO_DO_EMAIL, texto => {
+        const desconhecidos = certidoes.camposDesconhecidos(texto)
+        const aviso = document.getElementById('camposDoEmail')
+        aviso.hidden = !desconhecidos.length
+        aviso.textContent = desconhecidos.length ? `Campo desconhecido no modelo: ${desconhecidos.map(campo => `{${campo}}`).join(', ')}.` : ''
+        return texto.trim() === certidoes.MODELO_DO_EMAIL ? '' : texto.trim()
+      }]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
@@ -242,6 +288,14 @@
       mostrarAviso()
     })
   }
+
+  document.getElementById('modeloOriginal').addEventListener('click', async () => {
+    configuracoes.emailCertidaoModelo = ''
+    document.querySelector('[data-config="emailCertidaoModelo"]').value = certidoes.MODELO_DO_EMAIL
+    document.getElementById('camposDoEmail').hidden = true
+    await gravar()
+    mostrarAviso()
+  })
 
   // v0.35.0: "Escolher quem assina", no SEI, grava com esta página aberta: acompanha, para não gravar o antigo por cima.
   navegador.storage.onChanged.addListener((mudou, area) => {

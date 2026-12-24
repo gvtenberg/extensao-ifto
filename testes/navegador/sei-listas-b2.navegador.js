@@ -3,7 +3,7 @@
 // O editor do SEI (colocar o texto e salvar) não abre aqui: o documento criado responde só com o link de visualizar.
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, responderAcao, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, clicarNaJanela, comecarBusca, entregar } = require('./sei-listas-b-ajuda.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -13,7 +13,8 @@ const TEXTO_DA_PECA = 'Texto da peca de teste para o corpo do documento'
 const peca = (fase, extra = {}) => ({ id: '1-' + fase, titulo: fase + ' – Pregão 90001/2026', fase, processo: '90001/2026', nup: NUP_DO_PROCESSO, html: `<p>${TEXTO_DA_PECA}</p>`, chegou: Date.now(), ...extra })
 
 // SEI falso do "Incluir Documento" de documento do editor: lista de tipos, formulário e o Salvar (anotado em r.criados).
-async function seiFalsoDoEditor (r) {
+// semLink: a resposta do Salvar não traz o endereço do documento criado.
+async function seiFalsoDoEditor (r, { semLink = false } = {}) {
   r.criados = []
   await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_gerar|documento_alterar)(&|$)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
     const pedido = rota.request()
@@ -21,7 +22,7 @@ async function seiFalsoDoEditor (r) {
     if (acao === 'documento_escolher_tipo') return rota.fulfill(respostaHtml(lerSalvo(pedido.method() === 'GET' ? ESCOLHER : FORMULARIO)))
     const campos = Object.fromEntries(new URLSearchParams(pedido.postData() || ''))
     r.criados.push(campos)
-    return rota.fulfill(respostaHtml(`<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
+    return rota.fulfill(respostaHtml(semLink ? 'ok' : `<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
   })
 }
 
@@ -35,6 +36,11 @@ async function abrirListaDePecas (r, pecas) {
   const { janela, janelas } = await esperarJanela(pagina, /Escolha a peça/)
   assert.ok(janela, 'lista de peças não abriu: ' + JSON.stringify(janelas))
   return pagina
+}
+// Espera a janela e, se ela não abrir, para aqui dizendo qual faltou.
+async function abriu (r, pagina, padrao, tempo) {
+  const { janela, janelas } = await esperarJanela(pagina, padrao, tempo)
+  assert.ok(janela, 'a janela não abriu: ' + padrao + ' ' + comConsola(r, janelas))
 }
 // Clica em "Incluir neste processo" da primeira peça da lista.
 const incluirPrimeira = pagina => pagina.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('button.pequeno')].find(b => b.textContent === 'Incluir neste processo').click())
@@ -87,7 +93,7 @@ test('T99 – Criar e salvar (Público): o SEI recebe o documento do tipo escolh
     await seiFalsoDoEditor(r)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     await clicarNaJanela(pagina, 'Criar e salvar')
     const { janela, janelas } = await esperarJanela(pagina, /Documento criado: Termo de Referência/, 30000)
     assert.ok(janela, 'sem a mensagem de documento criado: ' + JSON.stringify(janelas.map(j => j.texto)) + ' Console: ' + r.consola.join(' | '))
@@ -106,7 +112,7 @@ test('T101 – Documento restrito: o SEI recebe o nível Restrito com a hipótes
     await seiFalsoDoEditor(r)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('input[type="radio"]')[1].click())
     for (let i = 0; i < 30 && (await lerConfirmacao(pagina)).hipoteses.length < 2; i++) await pagina.waitForTimeout(200)
     await clicarNaJanela(pagina, 'Criar e salvar')
@@ -132,17 +138,17 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
     await seiFalsoDoEditor(r)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     await clicarNaJanela(pagina, 'Criar e salvar')
-    await esperarJanela(pagina, /Documento criado: Termo de Referência/, 30000)
+    await abriu(r, pagina, /Documento criado: Termo de Referência/, 30000)
     assert.equal(r.criados.length, 1)
     // A mesma peça de novo (a lista é recarregada com a peça outra vez).
     await clicarNaJanela(pagina, 'Fechar')
     await r.fundo.evaluate(p => chrome.storage.local.set({ pecasCompras: p }), [peca('Termo de Referência')])
     await clicarNaBarra(pagina, /peças? do Compras IFTO/)
-    await esperarJanela(pagina, /Escolha a peça/)
+    await abriu(r, pagina, /Escolha a peça/)
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     const c = await lerConfirmacao(pagina)
     assert.ok(c.avisos.some(a => /^amarelo: Atenção: a extensão já criou um documento "Termo de Referência" hoje neste processo/.test(a)), 'aviso de repetido: ' + c.avisos.join(' | '))
     await clicarNaJanela(pagina, 'Criar e salvar')
@@ -153,6 +159,52 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
     await clicarNaJanela(pagina, 'Criar e salvar')
     for (let i = 0; i < 40 && r.criados.length < 2; i++) await pagina.waitForTimeout(250)
     assert.equal(r.criados.length, 2, 'criou depois de marcar "Criar mesmo assim"')
+  } finally { await r.fechar() }
+})
+
+// v0.60.14: o SEI não diz o número do criado e a árvore volta com um documento antigo de uma pasta que estava fechada.
+// O texto da peça é gravado no documento encontrado: o antigo nunca pode ser escolhido.
+const ARVORE_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html'
+test('T722 – Peça do Compras IFTO: sem o número do criado, escolhe o documento novo, nunca um antigo', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, ARVORE_FATURAS) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await seiFalsoDoEditor(r, { semLink: true })
+    await responderAcao(r, 'procedimento_visualizar', () => {
+      const html = lerSalvo(ARVORE_FATURAS)
+      if (!r.criados.length) return html
+      const [linha] = /^\s*Nos\[\d+\]\s*=\s*new infraArvoreNo\("DOCUMENTO","3666780".*$/m.exec(html)
+      const no = (posicao, id, nome) => linha.replace(/Nos\[\d+\]/, `Nos[${posicao}]`).replace(/3666780/g, id).replace(/Ateste Fatura Servi.os 3388648/g, nome)
+      return html.replace(linha, [no(900, '100001', 'Documento antigo 1000'), linha, no(901, '9000001', 'Termo de Referencia 9000')].join('\n'))
+    })
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await incluirPrimeira(pagina)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
+    await clicarNaJanela(pagina, 'Criar e salvar')
+    const { janela, janelas } = await esperarJanela(pagina, /Documento criado:/, 30000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /Documento criado: Termo de Referencia 9000/, comConsola(r, janela))
+    assert.ok(r.consola.some(l => l.includes('abrir o documento criado: 9000001')), comConsola(r, null))
+  } finally { await r.fechar() }
+})
+
+// v0.60.8: era a causa de o T102 falhar às vezes: a árvore recarrega depois de criar o documento, e o clique no botão
+// nessa hora não abria nada nem avisava.
+test('T102 – Clicar no botão das peças com a árvore do processo ainda carregando: a lista abre quando a árvore termina', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await clicarNaJanela(pagina, 'Fechar')
+    const endereco = await pagina.evaluate(async () => {
+      const quadro = document.getElementById('ifrArvore')
+      const antes = quadro.contentWindow.location.href
+      await new Promise(resolve => { quadro.addEventListener('load', resolve, { once: true }); quadro.src = 'about:blank' })
+      return antes
+    })
+    await clicarNaBarra(pagina, /peças? do Compras IFTO/)
+    await pagina.waitForTimeout(1000)
+    await pagina.evaluate(endereco => { document.getElementById('ifrArvore').src = endereco }, endereco)
+    const { janela, janelas } = await esperarJanela(pagina, /Escolha a peça/)
+    assert.ok(janela, 'a lista não abriu: ' + comConsola(r, janelas))
   } finally { await r.fechar() }
 })
 

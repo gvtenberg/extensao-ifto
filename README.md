@@ -48,6 +48,7 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Lista de assinaturas (Direção-geral)
 - Lista para a direção (Direção-geral)
 - SICAF e Simples Nacional da nota fiscal (CGOC)
+- Aviso de certidão vencida no SICAF, com o e-mail à empresa pronto no SEI
 - Instrumento de Cobrança (CGOC, opcional)
 - CNPJ selecionado (qualquer unidade)
 - Folha de Encaminhamento (CGOC)

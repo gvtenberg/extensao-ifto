@@ -1,9 +1,9 @@
 // v0.44.0 (spec dividir-sicaf-sei, etapa 1): parte de sites/sei/sicaf.js, só movida (mesmo comportamento).
 // Notas sem SICAF: clique no botão, leitura e conferência das notas com o ateste, janela das notas e preparo
-// do cadastro do Instrumento de Cobrança (pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura).
+// do cadastro do Instrumento de Cobrança (pacoteDoCadastro, avisarAbertura).
 // sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
 globalThis.ExtensaoIFTO.sicafNotas = {
-  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, guardarPacote, escreverNoBotao, funcaoLigada, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, escreverNoBotao, funcaoLigada, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
     const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
@@ -96,7 +96,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // escolhida (a mais recente do número; a pessoa escolhe entre dois, D3b); refeita quando a pessoa muda o empenho.
     function aplicarConferencia (nota) {
       const empenho = nota.empenhoDados && nota.empenhoDados.escolhido
-      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '', chave: nota.chaveDaImagem })
+      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '', chave: nota.chaveDaImagem, portal: nota.portal })
       // v0.54.0 (spec nota-imagem, D11): "Conferir a nota com o ateste" desligada: nenhum aviso desta conferência (o CNPJ continua a escolher).
       if (!funcaoLigada('conferirNotaAteste')) resultado.avisos = []
       const numero = nota.numeroIc || nota.numero || '?'
@@ -127,7 +127,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const desta = regras.valorDaNota(nota.ateste, nota)
       return desta ? [desta] : nota.ateste.valores
     }
-    async function lerDadosDaNota (nota, lida) {
+    // v0.60.18: a leitura da nota (PDF, chave, site oficial ou OCR), a mesma para o IC e a Folha de Encaminhamento.
+    async function lerNota (nota) {
       let { texto, itens, chaveDaImagem, doOcr } = await leituraDaNota(nota)
       // v0.54.5 (etapa 5, D1 passo 4): a nota tem chave mas o site oficial não deu os dados: o OCR lê a imagem (só com a opção ligada).
       const doPortalAntes = nota.portal || await ExtensaoIFTO.notaImagem.portalGuardado(nota).catch(() => null)
@@ -138,12 +139,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       }
       // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
       if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
-      let dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
-      if (ocrComChave && doOcr) {
-        // a chave (código de barras) vale mais que o texto do OCR: o que o OCR não leu vem dela; sem modelo no texto, tudo vem dela.
-        const daChave = regrasIc.lerNotaParaIc('', [], chaveDaImagem)
-        if (!dados.modelo) { dados = daChave; doOcr = false } else for (const campo of ['numero', 'serie', 'chave', 'chaveNfse']) if (!dados[campo]) dados[campo] = daChave[campo]
-      }
+      const dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
       if (doOcr) dados.doOcr = true // v0.54.3: aviso amarelo "Lido da imagem" (resumoDaNota)
       // v0.54.0 (spec nota-imagem, etapa 3, D4): os dados do Portal da NF-e valem mais que o PDF (a empresa pode ter mexido nele).
       const doPortal = doPortalAntes
@@ -152,6 +148,18 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- emissão, número, série e valor vieram do Portal da NF-e')
       }
       if (dados.daChave) console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- nota em imagem: número, série, mês e ano vieram da chave de acesso; data de emissão e valor ficam para a pessoa (ou o valor do ateste)')
+      return { dados, texto, chaveDaImagem }
+    }
+    // v0.60.18: nota em imagem para a Folha de Encaminhamento: consulta o site oficial se a leitura não está guardada.
+    // null = o PDF tem texto. A pessoa fechar a aba do site para o fluxo (erro.cancelado).
+    async function lerNotaEmImagem (nota) {
+      const leitura = await leituraDaNota(nota)
+      if (!leitura.somenteImagem) return null
+      try { await conferirNoSite(nota, leitura) } finally { atualizarDepois() }
+      return (await lerNota(nota)).dados
+    }
+    async function lerDadosDaNota (nota, lida) {
+      const { dados, texto, chaveDaImagem } = await lerNota(nota)
       // v0.47.0 (spec ic-valor-bruto): qual valor foi lido, por qual rótulo, o maior valor do texto e o líquido (sem dados pessoais).
       console.info('Extensão IFTO: Instrumento de Cobrança: valor da nota', nota.numeroIc || nota.numero || '?', '- rótulo:', dados.rotuloDoValor || '?', ', valor lido:', dados.valor || '?', ', maior valor do texto:', dados.maiorValor || '?', ', valor líquido:', (dados.valoresLiquidos || []).join(' / ') || '?', ', número:', dados.numero || '?')
       const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || (chaveDaImagem && chaveDaImagem.cnpj) || '')
@@ -208,11 +216,23 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // Dt. Recebimento = dia em que o ateste foi assinado (decidido em 02/12/2026). null = nota de modelo desconhecido.
     // Cada passo tem o seu motivo de erro (aparece na tela do site e no console); o que não der para ler fica de fora
     // e a tela marca o campo para a pessoa preencher. Sem o texto da nota, usa o nome dela no SEI e o ateste.
+    // v0.60.10 (usuário, 23/12/2026): nota que chegou ao cadastro sem passar pela conferência ("CNPJ selecionado", contrato do
+    // tipo Empenho): com a chave lida, os dados vêm do site oficial antes, uma vez por nota. Nota em imagem: todos os avisos
+    // (ateste e empenho); nota com texto: só os do site, porque a janela do CNPJ já mostrou os outros.
+    async function conferirAntesDoCadastro (nota) {
+      if (!nota.avisosPortal) {
+        const { texto, portal, avisosPortal, avisos, empenhoDados } = await conferir(nota)
+        atualizarDepois()
+        Object.assign(nota, { portal, avisosPortal, subelementosDosPdfs: notaEmpenho.subelementosDosPdfs(empenhoDados), avisosDoCadastro: String(texto || '').trim() ? avisosPortal : avisos })
+      }
+      return nota.avisosDoCadastro || []
+    }
     async function pacoteDoCadastro (nota, lida, contrato) {
       const avisos = []
       const avisosVermelhos = []
       const passo = async (nome, fazer) => {
         try { return await fazer() } catch (erro) {
+          if (erro && erro.cancelado) throw erro // a pessoa fechou a aba do site oficial: para o fluxo
           console.warn(`Extensão IFTO: Instrumento de Cobrança, passo "${nome}" da nota ${nota.numeroIc || nota.numero || '?'}:`, erro)
           avisos.push(`${nome}: ${(erro && erro.message) || erro}`)
           return null
@@ -220,6 +240,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       }
       // v0.43.0 (correção, 04/12/2026): nota achada logo antes do ateste porque o nome dela no SEI tem outro número.
       if (nota.nomeComOutroNumero) avisos.push(`achar a nota pelo número do ateste (${nota.numeroIc}): usei "${nota.nomeComOutroNumero}", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste`)
+      const daConferencia = await passo('conferir a nota com o ateste e o empenho', () => conferirAntesDoCadastro(nota)) || []
+      avisosVermelhos.push(...daConferencia.filter(aviso => aviso.nivel === 'vermelho').map(aviso => aviso.texto))
       let lido = await passo('ler o texto da nota', () => lerDadosDaNota(nota, lida))
       if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
       if (!lido || !lido.nota.modelo) {
@@ -254,15 +276,19 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const leituraDaImagem = await leituraDaNota(nota).catch(() => null)
       const pdfDoSite = ExtensaoIFTO.notaImagem.pdfDoSite(nota, leituraDaImagem)
       if (pdfDoSite) log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF do cadastro é o do site oficial (o do SEI é só imagem)')
+      const subelementosDosPdfs = nota.empenhoDados ? notaEmpenho.subelementosDosPdfs(nota.empenhoDados) : nota.subelementosDosPdfs || {}
+      log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- subelementos lidos do PDF do empenho:', Object.entries(subelementosDosPdfs).map(([numero, subs]) => `${numero}: ${subs.map(sub => sub.codigo).join(', ')}`).join('; ') || 'nenhum')
       const pacote = regrasIc.montarPacote({
         material,
         tipoEmpenho,
         produtos,
+        subelementosDosPdfs,
         processo: lida.numero,
         contratoId: contrato.id,
         nota: lido.nota,
         optante: lido.optante,
         empenho,
+        citado: notaEmpenho.empenhoCitado({ texto, ateste: nota.ateste, nota, dados: nota.empenhoDados }),
         recebimento: nota.ateste ? nota.ateste.data : '',
         tipoLista: contrato.tipoLista,
         arquivo: (base64 || pdfDoSite) ? { base64: pdfDoSite || base64, nome: `Nota_${lido.nota.numero || 'fiscal'}.pdf` } : null
@@ -270,26 +296,11 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       if (!pacote) throw new Error(`faltou o número do processo (${lida.numero || 'vazio'}) ou o ID do contrato`)
       pacote.avisos = avisos
       pacote.avisosVermelhos = avisosVermelhos
+      pacote.avisosAmarelos = daConferencia.filter(aviso => aviso.nivel !== 'vermelho').map(aviso => aviso.texto)
       return pacote
     }
     // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela
     // mostra o motivo em vez de ficar em branco sem dizer nada.
-    async function cadastrarNoEmpenho (nota, contrato, aba) {
-      console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc, 'no contrato do tipo Empenho', contrato.contrato, '(ID', contrato.id + ')')
-      let pacote = null
-      let motivo = ''
-      try {
-        const lida = await arvoreDoTrecho()
-        if (!lida) throw new Error('não consegui ler a árvore do processo')
-        pacote = await pacoteDoCadastro(nota, lida, { ...contrato, viaEmpenho: true })
-      } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
-      // v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 2): o que foi preparado para a tela de cadastro (sem dados pessoais).
-      console.log('Extensão IFTO: Instrumento de Cobrança: dados da nota', nota.numeroIc || '?', pacote ? `preparados (nota ${(pacote.nota || {}).numero || '?'}, valor ${(pacote.nota || {}).valor || 'vazio'}, emissão ${(pacote.nota || {}).emissao || 'vazia'}, PDF ${pacote.arquivo ? 'sim' : 'não'}, ${(pacote.avisos || []).length} aviso(s), ${(pacote.avisosVermelhos || []).length} vermelho(s))` : 'NÃO preparados: ' + (motivo || 'sem motivo'))
-      if (pacote) await guardarPacote(pacote)
-      await avisarAbertura(contrato.id, motivo)
-      const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, aba })
-      console.log('Extensão IFTO: Instrumento de Cobrança: cadastro do contrato do tipo Empenho', resposta && resposta.ok ? 'aberto' : 'não abriu', resposta || '')
-    }
     async function avisarAbertura (contratoId, motivo) {
       await navegador.storage.local.set({ icAbrindo: { id: String(contratoId), quando: Date.now(), motivo: motivo || '' } })
     }
@@ -469,6 +480,6 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return botao
     }
 
-    return { clicou, conferir, reconferir, lerDadosDaNota, pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura }
+    return { clicou, conferir, reconferir, lerNotaEmImagem, lerDadosDaNota, pacoteDoCadastro, avisarAbertura }
   }
 }

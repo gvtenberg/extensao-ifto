@@ -98,7 +98,6 @@
           <p class="apoio">Para liberar também nos outros sites, o navegador pede permissão para a extensão funcionar em todos os sites. Ela só muda o tamanho do papel na impressão; não lê nem guarda nada das páginas.</p>
           <p><button type="button" class="botao" id="permitirImpressao">Liberar em todos os sites</button></p>
           <div class="aviso sucesso" id="impressaoPermitida" hidden>Liberado em todos os sites. Recarregue a página que for imprimir (F5).</div>
-          <p><button type="button" class="botao pequeno" id="removerImpressao" hidden>Remover de todos os sites</button></p>
         </div>
         <!-- v0.27.2 (spec base-e-sei, etapa 5): baixar e carregar uma cópia das configurações (D5).
              v0.47.3 (usuário, 03/12/2026): subseção de Geral (antes era um grupo do menu).
@@ -338,7 +337,7 @@
         <h2>Minhas unidades</h2>
         <div class="cartao">
           <!-- v0.26.0: dados de cada unidade para conferir o cabeçalho e o rodapé (spec conferir-documento). -->
-          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o cabeçalho e o rodapé dos documentos. Ficam guardados só neste navegador.</p>
+          <p class="apoio">Cadastre as unidades em que você trabalha no SEI. A extensão usa estes dados para conferir o cabeçalho e o rodapé dos documentos. O e-mail também vai no aviso de certidão vencida à empresa, para a resposta e em cópia. Ficam guardados só neste navegador.</p>
         </div>
         <div id="listaUnidades" class="grupo ativo"></div>
         <div><button type="button" class="botao principal" id="novaUnidade">Adicionar unidade</button></div>
@@ -415,6 +414,21 @@
           <label class="opcao"><input type="checkbox" data-documento-cnpj="ic"><span>Instrumento de Cobrança (liga também a opção "Instrumento de Cobrança (Contratos.gov.br)", mais abaixo)</span></label>
         </div>
         <div class="cartao">
+          <!-- v0.60.0 (spec certidoes-sicaf): aviso e botão "Avisar a empresa". -->
+          <h3>SICAF com certidão vencida</h3>
+          <label class="opcao"><input type="checkbox" id="avisarCertidaoVencida"><span>Avisar quando uma certidão estiver vencida</span></label>
+          <p class="apoio">Para avisar a empresa, procurar o e-mail dela nestes documentos do processo:</p>
+          <label class="opcao"><input type="checkbox" id="emailDocsSolicitacao"><span>Solicitação de nota de empenho</span></label>
+          <label class="opcao"><input type="checkbox" id="emailDocsEnviados"><span>E-mails enviados pelo SEI</span></label>
+          <label class="opcao"><input type="checkbox" id="emailDocsPedido"><span>Pedido de Aquisição</span></label>
+          <label class="opcao"><input type="checkbox" id="emailDocsAta"><span>Ata de Registro de Preços</span></label>
+          <label class="campo">Modelo do e-mail (a 1ª linha é o assunto). Campos: {empresa}, {cnpj}, {data}, {certidoes}, {saudacao}, {resposta}, {assinatura}<textarea data-config="emailCertidaoModelo" rows="14"></textarea></label>
+          <p class="aviso erro" id="camposDoEmail" hidden></p>
+          <p><button type="button" class="botao pequeno" id="modeloOriginal">Voltar ao modelo original</button></p>
+          <label class="campo">E-mail para resposta e cópia (vazio: o da unidade em "Minhas unidades")<input type="email" data-config="emailCertidaoResposta"></label>
+          <label class="campo">Assinatura (vazia: o nome da unidade)<textarea data-config="emailCertidaoAssinatura" rows="3"></textarea></label>
+        </div>
+        <div class="cartao">
           <!-- v0.18.2: cópia de cada PDF na pasta Downloads, uma opção por documento. -->
           <h3>Cópia na pasta Downloads</h3>
           <p class="apoio">Os PDFs são incluídos diretamente no processo do SEI. Marque as opções abaixo se também quiser guardar uma cópia no computador. Valem para os documentos do CNPJ selecionado e para as notas; na janela "Consultar habilitação", quem decide é a caixa "Salvar no computador" dela.</p>
@@ -454,7 +468,7 @@
           <h3>Instrumento de Cobrança (Contratos.gov.br)</h3>
           <p class="apoio">Opcional e desligado no início. Com a opção "Automática" acima, o botão "Instrumento de Cobrança" aparece nos processos com nota ou fatura e abre o cadastro do Instrumento de Cobrança do contrato no Contratos.gov.br. Com o contrato salvo, a janela das notas também busca no site o Instrumento já cadastrado e coloca o PDF dele no Anexo da nota.</p>
           <ul class="apoio">
-            <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
+            <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.comprasnet.gov.br e contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
             <li><strong>O que a extensão lê:</strong> o número do contrato, a empresa, o CNPJ e a unidade que aparecem no alto da tela. Ela não lê nem guarda sua senha e não salva nada no site. Só quando você clica em "Trocar UG/UASG" na lista de contratos, ela muda a UASG que o site está usando (o mesmo que o menu "Mudar UG/UASG" do site faz).</li>
             <li><strong>Ao ligar:</strong> o navegador pede a permissão de acesso ao Contratos.gov.br. Sem essa permissão, a opção continua desligada.</li>
             <li><strong>Desligada:</strong> o botão não aparece; o Instrumento de Cobrança é feito no site, sem ajuda da extensão.</li>
@@ -462,6 +476,8 @@
           <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
           <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
           <label class="campo">UASGs do Contratos.gov.br (6 números cada, separadas por vírgula ou espaço). Quando o contrato não está na UASG que o site usa, o botão "Trocar UG/UASG" mostra estas primeiro. Vazio: a extensão usa as UASGs que o próprio site oferece.<input type="text" data-config="uasgsContratos" placeholder="158131, 158336"></label>
+          <label class="campo">Contratos sem a regra do empenho mais antigo (um número por linha, como 63/2024). Neles vale o empenho do ateste; sem ele, você escolhe.<textarea data-config="contratosSemMaisAntigo"></textarea></label>
+          <p class="apoio" id="excecoesPuladas" role="status" hidden></p>
         </div>
       </section>
 
@@ -515,12 +531,18 @@
               <span class="dica">O botão "Incluir todas" abre cada processo e inclui as Ordens Bancárias uma por uma, sem esperar o seu clique. Desligada: a extensão espera o seu clique em "Incluir" em cada processo.</span></span>
           </label>
         </div>
+        <!-- v0.60.3. -->
+        <div class="cartao" id="saldo-empenho">
+          <h3>Consultar Saldo Empenho (Contratos.gov.br)</h3>
+          <p class="apoio">Mostra no Contratos.gov.br uma janelinha para consultar o saldo de um empenho pelo número. Nada é alterado no site. Se ela não aparecer, clique em "Permitir no Contratos.gov.br", logo abaixo, e recarregue a página do site (F5).</p>
+          <label class="opcao"><input type="checkbox" id="consultarSaldoEmpenho"><span>Mostrar a janelinha "Consultar Saldo Empenho"</span></label>
+        </div>
         <!-- v0.56.0 (spec nomes-situacoes-apropriacao, D4). -->
         <div class="cartao" id="situacoes-apropriacao">
           <h3>Descrição das situações na apropriação</h3>
-          <p class="apoio">Para mostrar os nomes, a extensão precisa funcionar no Contratos.gov.br. O navegador pede essa permissão uma vez; depois, recarregue a apropriação (F5).</p>
+          <p class="apoio">Para mostrar os nomes, a extensão precisa funcionar no Contratos.gov.br (contratos.comprasnet.gov.br e contratos.sistema.gov.br). O navegador pede essa permissão uma vez; depois, recarregue a apropriação (F5).</p>
           <p><button type="button" class="botao principal" id="permitirApropriacao">Permitir no Contratos.gov.br</button></p>
-          <div class="aviso sucesso" id="apropriacaoPermitida" hidden>Acesso ao Contratos.gov.br permitido.</div>
+          <div class="aviso sucesso" id="apropriacaoPermitida" hidden>Acesso permitido: contratos.comprasnet.gov.br e contratos.sistema.gov.br.</div>
           <label class="opcao">
             <input type="checkbox" id="situacoesApropriacao">
             <span>Mostrar o nome de cada situação
@@ -644,6 +666,7 @@
   <script src="../comum/sicaf-inclusao.js"></script>
   <script src="../comum/sicaf-selecao.js"></script>
   <script src="../comum/sicaf.js"></script>
+  <script src="../comum/sicaf-certidoes.js"></script>
   <script src="../comum/simples-nacional.js"></script>
   <script src="../comum/tcu.js"></script>
   <script src="../comum/habilitacao.js"></script>

@@ -6,7 +6,7 @@
   const sicaf = noNode ? require('./sicaf.js') : raiz.ExtensaoIFTO.sicaf
   const ajudas = noNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const folha = noNode ? require('./folha-encaminhamento.js') : raiz.ExtensaoIFTO.folhaEncaminhamento
-  const { soDigitos, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto, criarAvisos } = sicaf
+  const { soDigitos, posicaoNoAteste, empenhoDaNota, cnpjValido, ehDoIfto, formatarCnpj, cnpjsDaNota, notaSemTexto, nomesParecidos, nomeNoTexto, empenhosDoTexto, numeroSei, valorTotalDoTexto, criarAvisos } = sicaf
 
   // D8: material = 339030 e 449052; qualquer outra natureza é serviço.
   const NATUREZAS_DE_MATERIAL = ['339030', '449052']
@@ -14,6 +14,21 @@
 
   // "1.234,56" → 123456 (centavos).
   const emCentavos = ajudas.centavos // v0.57.2: comum/ajudas.js
+
+  // v0.60.15: o valor de cada subelemento, pelos itens da lista ("001   141,96 Item compra…"). O cabeçalho do subelemento
+  // se repete em cada página, e o item cortado entre duas páginas também (vale uma vez). Só vale se a soma for o total do empenho; senão null.
+  function lerSubelementosDoPdf (texto, total) {
+    const itens = []
+    let atual = ''
+    for (const achado of texto.matchAll(new RegExp(`Subelemento (\\d{1,3}) - |^ ?(\\d{3}) (${VALOR})(?!\\d)`, 'gm'))) {
+      if (achado[1]) atual = achado[1]
+      else if (atual) itens.push({ codigo: atual, item: achado[2], valor: emCentavos(achado[3]) })
+    }
+    const valores = new Map()
+    for (const { codigo, valor } of ajudas.semRepetir(itens, item => `${item.codigo} ${item.item}`)) valores.set(codigo, (valores.get(codigo) || 0) + valor)
+    const lista = [...valores].map(([codigo, valor]) => ({ codigo, valor }))
+    return lista.length && lista.reduce((soma, sub) => soma + sub.valor, 0) === total ? lista : null
+  }
 
   // Lê o texto de um PDF de nota de empenho. Sem ser uma nota de empenho (ou sem o número): null.
   function lerNotaEmpenho (texto) {
@@ -50,6 +65,7 @@
       empresa,
       valor,
       valorCentavos: valor ? emCentavos(valor) : 0,
+      subelementos: valor ? lerSubelementosDoPdf(t, emCentavos(valor)) : null,
       natureza,
       tipo: NATUREZAS_DE_MATERIAL.includes(natureza) ? 'material' : 'servico',
       versao,
@@ -79,6 +95,29 @@
   function numerosParaProcurar (texto, ateste, nota = {}) {
     const lista = [...(notaSemTexto(texto) ? [] : empenhosDoTexto(texto)), empenhoDaNota(ateste, nota)]
     return [...new Set(lista.map(numero => folha.empenhoCurto(numero)).filter(Boolean))]
+  }
+
+  // v0.59.1 (spec empenho-mais-antigo-com-saldo): o empenho que o ateste liga a esta nota; sem ligação certa, só o único
+  // que ele cita. Vários diferentes e nenhum ligado à nota: ''.
+  function empenhoLigadoNoAteste (ateste, nota) {
+    if (!ateste) return ''
+    const posicao = posicaoNoAteste(ateste, nota)
+    const ligado = posicao >= 0 && !(ateste.empenhoDuvidoso || []).includes(posicao) ? (ateste.empenhoDasNotas || [])[posicao] : ''
+    const citados = [...new Set(ateste.empenhos || [])]
+    return ligado || (citados.length === 1 ? citados[0] : '')
+  }
+
+  // v0.59.1: o empenho citado para a nota: escolhido pela pessoa na janela do SEI, ligado no ateste ou escrito na nota.
+  // O PDF que veio marcado sozinho só vale se o número dele for citado (o achado pelo nome na árvore não cita).
+  // dados: nota.empenhoDados (janela do SEI). Devolve { numero, tambem: [os outros marcados], deFora }.
+  function empenhoCitado ({ texto = '', ateste = null, nota = {}, dados = null } = {}) {
+    if (dados && dados.foraDoProcesso && !dados.foraDoProcesso.doAteste) return { numero: '', tambem: [], deFora: true }
+    const escolhido = dados && dados.escolhido
+    const doPdf = escolhido ? (escolhido.numeros || [escolhido.numero]).map(folha.empenhoCurto) : []
+    if (dados && dados.daPessoa && doPdf.length) return { numero: doPdf[0], tambem: doPdf.slice(1), deFora: false }
+    const daNota = notaSemTexto(texto) ? [] : [...new Set(empenhosDoTexto(texto))]
+    const citados = [empenhoLigadoNoAteste(ateste, nota), daNota.length === 1 ? daNota[0] : ''].map(folha.empenhoCurto).filter(Boolean)
+    return { numero: citados.includes(doPdf[0]) ? doPdf[0] : citados[0] || '', tambem: [], deFora: false }
   }
 
   // v0.55.2 (processo 23236.021488/2026-98): nem a nota nem o ateste citavam o empenho, mas a árvore tinha
@@ -117,17 +156,20 @@
 
   // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
   // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
-  function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '' } = {}) {
+  // v0.60.10: nota só em imagem: o CNPJ vem da chave e o valor, da nota lida no site oficial (portal).
+  function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '', chave = null, portal = null } = {}) {
     if (!empenho) return { avisos: [], cnpjConferido: false }
     const { avisos, vermelho, amarelo } = criarAvisos()
     const comTexto = !notaSemTexto(texto)
     let cnpjConferido = false
 
     // D6: CNPJ (igual) e empresa (parecida: o PDF pode cortar o nome, "…ESPORTIVOS LTD").
+    const daNota = comTexto ? cnpjsDaNota(texto)[0] || '' : (chave && chave.cnpj) || ''
+    if (daNota && empenho.cnpj) {
+      if (daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
+      else cnpjConferido = true
+    }
     if (comTexto) {
-      const daNota = cnpjsDaNota(texto)[0] || ''
-      if (daNota && empenho.cnpj && daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
-      else if (daNota && empenho.cnpj) cnpjConferido = true
       if ((!daNota || daNota === empenho.cnpj) && empenho.empresa && !nomeNoTexto(empenho.empresa, texto)) amarelo('Empresa diferente da nota de empenho.')
       const daNotaEmpenhos = empenhosDoTexto(texto)
       if (daNotaEmpenhos.length && !daNotaEmpenhos.includes(empenho.numero)) vermelho(`Empenho diferente: nota ${daNotaEmpenhos[0]}, nota de empenho ${empenho.numero}.`)
@@ -143,7 +185,7 @@
 
     // D7: o valor da nota maior que o do empenho. Menor está certo (entrega parcial, várias notas por empenho).
     // Sem o total da nota (imagem, rótulo desconhecido), vale o valor do ateste.
-    const totalDaNota = comTexto ? valorTotalDoTexto(texto) : ''
+    const totalDaNota = comTexto ? valorTotalDoTexto(texto) : (portal && portal.valor) || ''
     const valores = totalDaNota ? [totalDaNota] : ((ateste && ateste.valores) || [])
     const acima = empenho.valorCentavos ? valores.find(valor => emCentavos(valor) > empenho.valorCentavos) : ''
     if (acima) {
@@ -158,8 +200,8 @@
   // vale mais). empenho = lerNotaEmpenho ou null. Devolve o mesmo que conferirNota, mais cnpjDoEmpenho e cnpjConferido.
   // CNPJ: o do empenho vem escolhido; se a nota ou o ateste trazem outro, a pessoa escolhe (escolher).
   // D10: nota sem texto (imagem) usa os dados do empenho; sem empenho, o do ateste, com aviso vermelho.
-  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '', chave = null } = {}) {
-    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu, chave })
+  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '', chave = null, portal = null } = {}) {
+    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu, chave, portal })
     const semTexto = notaSemTexto(texto)
     resultado.cnpjDoEmpenho = empenho && empenho.cnpj ? empenho.cnpj : ''
     resultado.cnpjConferido = false
@@ -172,7 +214,7 @@
       resultado.avisos = resultado.avisos.filter(aviso => !/imagem|Não consegui ler a nota/.test(aviso.texto))
       resultado.avisos.unshift({ nivel: 'amarelo', texto: semTexto ? 'Nota em imagem: usei o CNPJ da nota de empenho.' : 'Não consegui ler a nota: usei o CNPJ da nota de empenho.' })
     }
-    const { avisos, cnpjConferido } = conferirComEmpenho(empenho, { texto: naoLeu ? '' : texto, ateste, numeroNota })
+    const { avisos, cnpjConferido } = conferirComEmpenho(empenho, { texto: naoLeu ? '' : texto, ateste, numeroNota, chave, portal })
     resultado.avisos.push(...avisos)
     resultado.cnpjConferido = cnpjConferido
     if (empenho.cnpj) {
@@ -206,7 +248,15 @@
     return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
   }
 
-  const api = { juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
+  // v0.60.15: { '2026NE172': [{ codigo, valor }] } dos PDFs lidos para a nota (dados = o que notaEmpenhoArvore.procurar
+  // devolve). A tela do Instrumento de Cobrança usa quando o SIAFI não dá os saldos.
+  function subelementosDosPdfs (dados) {
+    const { achados = [], escolhido = null } = dados || {}
+    const lidos = [...achados.map(achado => achado.empenho), ...(escolhido ? escolhido.partes || [escolhido] : [])]
+    return Object.fromEntries(lidos.filter(empenho => empenho && empenho.subelementos).map(empenho => [empenho.numero, empenho.subelementos]))
+  }
+
+  const api = { subelementosDosPdfs, empenhoCitado, juntarEmpenhos, lerNotaEmpenho, maisRecente, conferirComEmpenho, conferirNotaComEmpenho, diferencasComEmpenho, numerosParaProcurar, empenhosDaArvore, documentosDoEmpenho, documentoPeloNumeroSei, refDoSeiDigitado, ordenarPorConferencia }
   if (noNode) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { notaEmpenho: api })
 })(globalThis)

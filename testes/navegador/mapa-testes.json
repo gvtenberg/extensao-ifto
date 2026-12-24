@@ -1595,7 +1595,7 @@
 },
 "T394": {
 "etapa": 5,
-"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+"arquivos": ["paginas-sei/processo-folha-pendente.html","paginas-sei/processo-sem-folha.html","paginas-sei/empenho-2026NE195.pdf","paginas-sei/ateste-materiais.html","notas-fiscais/NOTA_1.pdf","paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
 },
 "T395": {
 "etapa": 3,
@@ -2271,6 +2271,116 @@
 },
 "T665": {
 "arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T674": {
+"arquivos": []
+},
+"T675": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T676": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T677": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T678": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T679": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T680": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T681": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T724": {
+"arquivos": []
+},
+"T723": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"],
+"outroArquivo": "a queda do SIAFI e os valores da nota de empenho são postos pelo teste"
+},
+"T682": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T683": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T693": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T694": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T695": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T696": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T699": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html"]
+},
+"T705": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T706": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T707": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T709": {
+"arquivos": []
+},
+"T708": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T710": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-empenho-empresa-incorporada-alteracao-cnpj.html"]
+},
+"T711": {
+"arquivos": ["paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html","paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf"]
+},
+"T712": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
+},
+"T713": {
+"arquivos": []
+},
+"T714": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html"]
+},
+"T715": {
+"arquivos": []
+},
+"T716": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11.html","paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html","paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html"]
+},
+"T717": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/email-processo-com-sicaf-anexado.html"],
+"outroArquivo": "usa o processo das duas faturas, com empresa inventada e a pasta do Sicaf fechada pelo teste (o caso do cartão)"
+},
+"T720": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html"],
+"outroArquivo": "usa o processo das duas faturas, com um Sicaf em branco e a pasta fechada postos pelo teste (o caso do cartão)"
+},
+"T721": {
+"arquivos": ["paginas-sei/documento-externo-branco.html","paginas-sei/documento-externo-branco_files/controlador_KJlu.html","paginas-sei/pagina-consultar-alterar-documento-externo.html","paginas-sei/SEI-registrar-documento-externo.html","paginas-sei/SEI-gerar-documento.html"],
+"outroArquivo": "usa o processo com documentos em branco e arquivos arrastados, com um documento antigo de pasta fechada posto pelo teste"
+},
+"T722": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html"],
+"outroArquivo": "usa o processo das duas faturas, com um documento antigo e um novo postos na árvore pelo teste"
+},
+"T726": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11-dezembro.html","paginas-sei/SEI - 23236.023830_2025-11-arvore.html","paginas-sei/SEI - 23236.023830_2025-11-arvore_files/controlador_KkIm.html","paginas-sei/3435831.html","paginas-sei/3400095.html","paginas-sei/InstrumentoCobranca_9750_2026_12_23.pdf","paginas-sei/InstrumentoCobranca_9751_2026_12_24.pdf","paginas-sei/SEI_IFTO - 3412522 - Folha de Encaminhamento.html","notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_53_04.pdf","notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_54_25.pdf","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html"]
+},
+"T727": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11-dezembro.html","paginas-sei/SEI - 23236.023830_2025-11-arvore.html","paginas-sei/SEI - 23236.023830_2025-11-arvore_files/controlador_KkIm.html","paginas-sei/3435831.html","paginas-sei/3400095.html","paginas-sei/InstrumentoCobranca_9750_2026_12_23.pdf","paginas-sei/InstrumentoCobranca_9751_2026_12_24.pdf","paginas-sei/SEI_IFTO - 3412522 - Folha de Encaminhamento.html","notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_53_04.pdf","notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_54_25.pdf","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html"]
 }
 }
 }

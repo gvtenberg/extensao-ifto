@@ -80,7 +80,8 @@
   painel.addEventListener('pointerdown', () => { antesDeArrastar = painel.getBoundingClientRect() }, true)
   globalThis.ExtensaoIFTO.janelaMovel.tornarMovel(painel, alvo => Boolean(alvo.closest('.cabecalho')))
   // v0.43.0 (usuário, 04/12/2026): nunca sobre outra janela da extensão (comum/quadro.js).
-  globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(painel)
+  // v0.60.11: fica aberto o tempo todo; some enquanto outra janela está na tela.
+  globalThis.ExtensaoIFTO.quadro.evitarSobreposicao(painel, { umaPorVez: true, soSozinha: true })
   // v0.43.0 (usuário, 04/12/2026): toda janela com "Cancelar" tem também o × no alto; Esc faz o mesmo que o ×.
   let aoFecharPainel = null
   const botaoFechar = (acao, titulo) => { aoFecharPainel = acao; return el('button', { type: 'button', class: 'icone', title: titulo, onclick: acao }, '×') }
@@ -313,7 +314,7 @@
       estado.pendente ? el('div', { class: 'aguardando' }, frasesDaEspera[estado.pendente.tipo] || frasesDaEspera.assinar) : null,
       botaoPrincipal(item),
       el('div', { class: 'links' },
-        el('button', { type: 'button', class: 'link', onclick: () => { verLista = !verLista; desenhar() } }, verLista ? 'Esconder a lista' : `Lista completa (${total})`),
+        ExtensaoIFTO.ajudas.botaoDaLista({ total, aberta: verLista, className: 'link', aoMudar: aberta => { verLista = aberta; desenhar() } }),
         el('button', { type: 'button', class: 'link', onclick: () => irPara(estado.posicao) }, 'Abrir de novo'),
         linkDeFeito(item),
         estado.pendente ? el('button', { type: 'button', class: 'link', onclick: cancelarPendente }, 'Cancelar a espera') : null,

@@ -1,14 +1,17 @@
 // v0.51.0 (spec dividir-sicaf-comum): SICAF e pagamento: leitura do ateste, conferência de empenho e valor, nomes parecidos e nota fiscal × ateste. Só mudou de lugar.
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
-  const { soDigitos } = ajudas
+  const { soDigitos, criarAvisos } = ajudas
   const { CNPJ_CAMPUS_PALMAS, formatarCnpj, ehDoIfto, acharCnpjs, normalizar, semZerosIc } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
 
   // ---------- Ateste ----------
   // Linhas "Empresa:", "CNPJ:", "Número da nota fiscal: 3.626 ( 3384844 )", "Nota de Empenho:" /
   // "Número do empenho:", "Valor da nota fiscal: R$ 914,60 (…)". Um ateste pode ter várias empresas
   // (um bloco por "Empresa:") e várias notas da mesma empresa.
-  function lerAteste (texto) {
+  // v0.60.19: links do SEI num documento feito nele: { número SEI: código interno }.
+  const linksDoSei = html => Object.fromEntries([...String(html || '').matchAll(/id="lnkSei(\d+)"[^>]*>\s*(\d{6,})\s*</g)].map(achado => [achado[2], achado[1]]))
+  // links: linksDoSei da página do ateste (para empenhosSei, v0.60.19).
+  function lerAteste (texto, links = {}) {
     const linhas = String(texto || '').split('\n')
     const itens = []
     let atual = null
@@ -16,7 +19,7 @@
     for (const linha of linhas) {
       const n = normalizar(linha)
       if (/^(EMPRESA|FORNECEDOR|CONTRATADA|RAZAO SOCIAL)\s*:/.test(n)) {
-        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [], empenhoDasNotas: [], semEmpenho: 0 }
+        atual = { empresa: valorDepois(linha), cnpj: null, notas: [], comAno: [], seis: [], empenhos: [], valores: [], empenhoDasNotas: [], empenhoDuvidoso: [], semEmpenho: 0 }
         itens.push(atual)
         continue
       }
@@ -39,9 +42,19 @@
       } else if (/EMPENHO/.test(n)) {
         const daLinha = empenhosDoTexto(n)
         atual.empenhos.push(...daLinha)
+        // v0.60.19: "2026NE166 ( 3333075 )": o documento do empenho, que pode estar numa pasta antiga do processo.
+        for (const [, empenho, numero] of linha.matchAll(/(\d{4}\s*NE\s*\d+)\s*\(\s*(\d{6,})\s*\)/gi)) {
+          atual.empenhosSei = { ...atual.empenhosSei, [empenhosDoTexto(empenho)[0]]: { id: links[numero] || '', numero } }
+        }
         // v0.43.0 (usuário, 03/12/2026, ateste 3388446: nota 2195 = 2026NE167, nota 2190 = 2026NE171): o empenho escrito
         // depois de uma nota é o dela (todas as notas ainda sem empenho recebem o primeiro desta linha).
-        if (daLinha.length) for (; atual.semEmpenho < atual.notas.length; atual.semEmpenho++) atual.empenhoDasNotas[atual.semEmpenho] = daLinha[0]
+        // v0.59.1: linha com empenhos diferentes: não se sabe qual é o de cada nota (a ligação fica marcada como duvidosa).
+        if (daLinha.length) {
+          for (; atual.semEmpenho < atual.notas.length; atual.semEmpenho++) {
+            atual.empenhoDasNotas[atual.semEmpenho] = daLinha[0]
+            if (new Set(daLinha).size > 1) atual.empenhoDuvidoso.push(atual.semEmpenho)
+          }
+        }
       } else if (/^VALOR/.test(n)) {
         // v0.43.0 (correção, 04/12/2026, processo 23236.021491/2026-10): "4391,80" sem ponto de milhar virava "391,80".
         for (const valor of linha.matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?!\d)/g)) atual.valores.push(valor[0])
@@ -49,14 +62,22 @@
     }
     // v0.41.0: dia em que o ateste foi assinado no SEI (Dt. Recebimento e Dt. Liquidação do Instrumento de Cobrança).
     const data = dataDoAteste(texto)
-    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, ...item }) => ({ ...item, ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), data }))
+    // v0.60.19: "destinado ao consumo imediato" (o resto da frase varia): a Folha diz "Consumo Imediato" em "Comprovante SUAP".
+    const corrido = normalizar(texto).replace(/\s+/g, ' ')
+    const consumoImediato = /CONSUMO IMEDIATO/.test(corrido) && !/\bNAO (?:\S+ ){0,4}CONSUMO IMEDIATO/.test(corrido)
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, empenhoDuvidoso, ...item }) => ({ ...item, ...(consumoImediato ? { consumoImediato } : {}), ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), ...(empenhoDuvidoso.length ? { empenhoDuvidoso } : {}), data }))
   }
-  // v0.43.0: o empenho de uma nota do ateste (pelo número SEI ou pelo número da nota); sem ligação, o primeiro.
-  function empenhoDaNota (ateste, nota = {}) {
-    if (!ateste) return ''
+  // Posição de uma nota nas listas do ateste (pelo número SEI ou pelo número da nota); -1 = o ateste não a cita.
+  function posicaoNoAteste (ateste, nota = {}) {
     let posicao = nota.sei && (ateste.seis || []).length === (ateste.notas || []).length ? ateste.seis.indexOf(String(nota.sei)) : -1
     const numero = ajudas.semZeros(nota.numero)
     if (posicao < 0 && numero) posicao = (ateste.notas || []).indexOf(numero)
+    return posicao
+  }
+  // v0.43.0: o empenho de uma nota do ateste; sem ligação, o primeiro.
+  function empenhoDaNota (ateste, nota = {}) {
+    if (!ateste) return ''
+    const posicao = posicaoNoAteste(ateste, nota)
     return (posicao >= 0 && (ateste.empenhoDasNotas || [])[posicao]) || (ateste.empenhos || [])[0] || ''
   }
   // v0.43.0 (usuário, 04/12/2026: um ateste anterior trazia o empenho digitado errado): empenho da nota de material,
@@ -75,9 +96,7 @@
     // v0.49.0 (spec ateste-valores, V1): duas notas e um valor só: não se sabe o valor de cada nota.
     if (valores.length === 1) return ((ateste && ateste.notas) || []).length > 1 ? '' : valores[0]
     if (valores.length !== ((ateste && ateste.notas) || []).length) return ''
-    let posicao = nota.sei && (ateste.seis || []).length === ateste.notas.length ? ateste.seis.indexOf(String(nota.sei)) : -1
-    const numero = ajudas.semZeros(nota.numero)
-    if (posicao < 0 && numero) posicao = ateste.notas.indexOf(numero)
+    const posicao = posicaoNoAteste(ateste, nota)
     return posicao >= 0 ? valores[posicao] : ''
   }
   function dataDoAteste (texto) {
@@ -188,7 +207,8 @@
   // v0.29.3 (T160): avisos curtos; o botão "Ver a nota" já fica na linha da nota.
   // v0.54.0 (spec nota-imagem, etapa 2, D2): nota só em imagem com chave de acesso lida (dígito verificador conferido): o CNPJ do
   // fornecedor e o número vêm da chave e são conferidos com o ateste, sem o aviso de "imagem". Valor e tomador a chave não traz.
-  function conferirPelaChave (chave, ateste) {
+  // v0.60.10: com a nota lida no site oficial (portal), o valor dela também é conferido com o do ateste.
+  function conferirPelaChave (chave, ateste, portal) {
     const avisos = []
     const doAteste = ateste && ateste.cnpj ? ateste.cnpj : ''
     const daChave = chave.cnpj || ''
@@ -208,18 +228,19 @@
     if (naoBateu.length && ateste.notas.length === 1) avisos.push({ nivel: 'vermelho', texto: `Número da nota do ateste (${ateste.notas[0]}) não é o da nota (${chave.numero}).` })
     if (ateste.notas.length > 1 && naoBateu.length === ateste.notas.length) avisos.push({ nivel: 'vermelho', texto: `Nenhum número de nota do ateste (${ateste.notas.join(', ')}) é o da nota (${chave.numero}).` })
     if (ateste.notas.length > 1 && ateste.valores.length === 1) avisos.push({ nivel: 'vermelho', texto: `O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.` })
+    const valor = portal && portal.valor
+    if (valor && ateste.valores.length && !ateste.valores.some(doAteste => ajudas.centavos(doAteste) === ajudas.centavos(valor))) avisos.push({ nivel: 'vermelho', texto: textoDoValorDiferente(ateste, valor), duplo: true })
     return { cnpj: daChave || doAteste || null, escolher, opcoes, avisos }
   }
 
-  // Lista de avisos de uma conferência. duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
-  function criarAvisos () {
-    const avisos = []
-    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
-    const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
-    return { avisos, vermelho, amarelo }
+  // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
+  function textoDoValorDiferente (ateste, daNota) {
+    const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${ajudas.valorDeCentavos(Math.abs(ajudas.centavos(daNota) - ajudas.centavos(ateste.valores[0])))})` : ''
+    return `Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não encontrei o valor total'}${diferenca}.`
   }
 
-  function conferirNota (texto, ateste, { naoLeu = false, chave = null } = {}) {
+  // Lista de avisos de uma conferência. duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
+  function conferirNota (texto, ateste, { naoLeu = false, chave = null, portal = null } = {}) {
     const { avisos, vermelho, amarelo } = criarAvisos()
     const semTexto = notaSemTexto(texto)
     const daNota = semTexto ? [] : cnpjsDaNota(texto)
@@ -229,7 +250,7 @@
       amarelo('Não consegui ler a nota: confira o CNPJ.')
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
     }
-    if (semTexto && chave && !naoLeu) return conferirPelaChave(chave, ateste)
+    if (semTexto && chave && !naoLeu) return conferirPelaChave(chave, ateste, portal)
     if (semTexto) {
       amarelo('A nota é uma imagem: confira o CNPJ.')
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
@@ -258,11 +279,8 @@
     // v0.49.0 (spec ateste-valores, V1): aviso do ateste, não da nota; nunca bloqueia.
     if (ateste.notas.length > 1 && ateste.valores.length === 1) vermelho(`O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.`)
     const valores = valoresDoTexto(texto)
-    // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
     if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {
-      const daNota = valorTotalDoTexto(texto)
-      const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${ajudas.valorDeCentavos(Math.abs(ajudas.centavos(daNota) - ajudas.centavos(ateste.valores[0])))})` : ''
-      vermelho(`Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não encontrei o valor total'}${diferenca}.`, true)
+      vermelho(textoDoValorDiferente(ateste, valorTotalDoTexto(texto)), true)
     }
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {
@@ -287,7 +305,7 @@
     return { sicaf: Boolean(salvas.sicaf) && falta.sicaf, simples: Boolean(salvas.simples) && falta.simples, tcu: Boolean(salvas.tcu) && falta.tcu, anexo: Boolean(salvas.anexo) && falta.anexo }
   }
 
-  const api = { nomesParecidos, nomeNoTexto, lerAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
+  const api = { linksDoSei, nomesParecidos, nomeNoTexto, lerAteste, posicaoNoAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafAteste: api })
 })(globalThis)

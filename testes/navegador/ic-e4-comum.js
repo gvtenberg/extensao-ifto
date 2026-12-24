@@ -11,7 +11,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
-const { textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
@@ -26,16 +26,21 @@ const SUBS = [{ id: 3197, descricao_subelemento: '03 - VIGILANCIA OSTENSIVA' }]
 const GRADE = { id: 4892196, saldoable_id: 99, valorunitario: '42.705,0200', quantidade: '1.00000000000000000', descricao_item: 'SERVIÇO DE VIGILÂNCIA ARMADA', descricaodetalhadaitem: 'Vigilância', tipo: 'Serviço', tipo_item_id: 150, numero_item_compra: '2', historico_contrato: 'Termo Aditivo - 00002/2026' }
 const FALTA = faltam(CADASTRO, UNIDADES, PROCESSO, NOTA)
 
+// Os pedidos do próprio site (globais no jQuery) levam um cabeçalho; os da extensão vão com global: false.
+const MARCA_DO_SITE = '\n;(function () { const $ = window.jQuery; if ($ && !window.marcaDoSite) { window.marcaDoSite = true; $.ajaxPrefilter((opcoes, originais, xhr) => { if (opcoes.global) xhr.setRequestHeader("X-Do-Site", "1") }) } })();\n'
 // Contratos.gov.br falso: a entrada automática leva ao cadastro; os scripts e estilos vêm da pasta salva; o resto fica vazio.
 async function servirCadastro (r, { temUg = true } = {}) {
   r.enviados = []
-  r.estado = { temUg, paginas: {}, apis: [], saldoPedidos: [], leituras: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
+  r.estado = { temUg, paginas: {}, apis: [], saldoPedidos: [], diretos: [], leituras: [], respostas: { itens: ITENS, empenhos: EMPENHOS, sub: SUBS, grade: [GRADE] } }
   const pasta = path.join(SALVOS, CADASTRO.replace(/\.html$/, '_files'))
   const salvos = fs.readdirSync(pasta)
   await r.contexto.route(u => /^contratos\.(comprasnet|sistema)\.gov\.br$/.test(u.host), async rota => {
     const pedido = rota.request()
     const url = new URL(pedido.url())
     if (r.estado.paginas && r.estado.paginas[url.pathname]) { const pg = r.estado.paginas[url.pathname]; return rota.fulfill(respostaHtml(typeof pg === 'function' ? pg() : lerSalvo(pg))) }
+    // v0.60.5: lista de Instrumentos do contrato, vazia (a extensão procura a nota nela antes de abrir o cadastro).
+    if (pedeListaDeIc(pedido, url)) return rota.fulfill(respostaHtml(LISTA_IC_VAZIA))
+    if (validaChaveNfe(url)) return rota.fulfill(respostaHtml(campoDaChaveNfe(url)))
     if (/autenticarautomatica/.test(url.pathname)) return rota.fulfill({ status: 302, headers: { location: (/^meus-contratos/.test(url.searchParams.get('destino')) ? 'https://contratos.sistema.gov.br/' : 'https://contratos.comprasnet.gov.br/') + url.searchParams.get('destino') }, body: '' })
     if (/instrumento-cobranca\/create$/.test(url.pathname)) { const html = lerSalvo(CADASTRO); return rota.fulfill(respostaHtml(r.estado.temUg ? html : html.replace(/<option value="9298">158336 - [^<]*<\/option>/, ''))) }
     if (/^\/api\/lista(itens|empenhos|subelemento)paraInstrumentoCobranca$/i.test(url.pathname.replace(/paraInstrumentocobranca/i, 'paraInstrumentoCobranca')) || /^\/api\/lista(itens|empenhos|subelemento)parainstrumentocobranca$/.test(url.pathname)) {
@@ -50,21 +55,40 @@ async function servirCadastro (r, { temUg = true } = {}) {
         const paginas = r.estado.paginasEmpenhos
         if (paginas) return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: pagina, last_page: paginas.length, data: paginas[pagina - 1] || [] }) })
       }
-      return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: 1, last_page: 1, data: r.estado.respostas[qual] }) })
+      const doEmpenho = qual === 'sub' && (r.estado.subsPorId || {})[new URLSearchParams(pedido.postData() || '').get('empenho_id')]
+      return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ current_page: 1, last_page: 1, data: doEmpenho || r.estado.respostas[qual] }) })
     }
     if (url.pathname === '/api/instrumento-cobranca/carregarItensGridParaInstCobranca') { r.estado.apis.push('grade'); return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.searchParams.get('saldohistoricoitem_id') ? r.estado.respostas.grade : []) }) }
     if (/^\/consultasaldocontabilempenho\//.test(url.pathname)) {
-      // v0.57.0: /<id>/0 é a consulta direta da extensão; /<id>/<subelemento> é a do próprio site.
+      // /<id>/0 é o total (só a extensão); /<id>/<subelemento> é da extensão (conferência) ou do próprio site, que o
+      // cabeçalho abaixo separa (posto no jQuery do site falso só nos pedidos globais, os do site).
       const [, , id, sub] = url.pathname.split('/')
       r.estado.saldoPedidos.push(url.pathname)
-      const direto = sub === '0'
-      if (direto && r.estado.atrasoSaldo) await new Promise(resolver => setTimeout(resolver, r.estado.atrasoSaldo))
-      // v0.57.1: a primeira consulta direta devolve um saldo velho; a do site (com o subelemento) e as seguintes, o certo.
-      if (direto && r.estado.diretoVelho) { const velho = r.estado.diretoVelho; r.estado.diretoVelho = null; return rota.fulfill({ status: 200, contentType: 'text/plain', body: velho }) }
-      if (direto && r.estado.diretoFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
-      if (!direto && r.estado.siteFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
-      if ((direto && r.estado.diretoVazio) || (r.estado.saldoVazioIds || []).includes(id)) return rota.fulfill({ status: 200, contentType: 'text/plain', body: '' })
-      return rota.fulfill({ status: 200, contentType: 'text/plain', body: (r.estado.saldoPorId || {})[id] || r.estado.saldo || '78,62' })
+      const doSite = Boolean(pedido.headers()['x-do-site'])
+      if (!doSite) r.estado.diretos.push(url.pathname)
+      const total = sub === '0'
+      const texto = body => rota.fulfill({ status: 200, contentType: 'text/plain', body })
+      if (total && r.estado.atrasoSaldo) await new Promise(resolver => setTimeout(resolver, r.estado.atrasoSaldo))
+      // v0.57.1: a primeira consulta direta devolve um saldo velho; a do site e as seguintes, o certo.
+      if (total && r.estado.diretoVelho) { const velho = r.estado.diretoVelho; r.estado.diretoVelho = null; return texto(velho) }
+      if (!doSite && r.estado.diretoFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+      const atrasoDoSite = doSite && (r.estado.atrasoDoSite || {})[id]
+      if (atrasoDoSite) await new Promise(resolver => setTimeout(resolver, atrasoDoSite))
+      if (doSite && r.estado.siteFalha) return rota.fulfill({ status: 500, contentType: 'text/plain', body: 'erro' })
+      if ((!doSite && r.estado.diretoVazio) || (r.estado.saldoVazioIds || []).includes(id)) return texto('')
+      const doEmpenho = (r.estado.saldoPorId || {})[id] || r.estado.saldo || '78,62'
+      if (total) return texto((r.estado.totalPorId || {})[id] || doEmpenho)
+      // v0.60.1: com o SIAFI fora, o site responde a cada subelemento com o total gravado.
+      if (r.estado.siafiFora) return texto((r.estado.totalPorId || {})[id] || doEmpenho)
+      const chave = `${id}/${sub}`
+      if (doSite && (r.estado.saldoDoSite || {})[chave]) {
+        if (r.estado.siteAtualiza) r.estado.saldoPorSub = { ...r.estado.saldoPorSub, [chave]: r.estado.saldoDoSite[chave] }
+        if (r.estado.siteAtualiza) r.estado.totalPorId = { ...r.estado.totalPorId, [id]: r.estado.saldoDoSite[chave] }
+        return texto(r.estado.saldoDoSite[chave])
+      }
+      if ((r.estado.saldoPorSub || {})[chave]) return texto(r.estado.saldoPorSub[chave])
+      const subs = (r.estado.subsPorId || {})[id] || r.estado.respostas.sub
+      return texto(String(subs[0].id) === sub ? doEmpenho : '0,00')
     }
     if (url.pathname === '/api/unidade') return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 9298, codigo: '158336', nomeresumido: 'IFTO/CAMPUS PALMAS' }] }) })
     if (/contratounidadedescentralizada\/create$/.test(url.pathname)) return rota.fulfill(respostaHtml(lerSalvo(UNIDADES)))
@@ -75,15 +99,15 @@ async function servirCadastro (r, { temUg = true } = {}) {
     }
     const ext = path.extname(url.pathname)
     const achado = ext && salvos.find(f => f.replace(/_6FLK/, '') === path.basename(url.pathname))
-    if (achado) return rota.fulfill({ status: 200, contentType: ext === '.css' ? 'text/css' : 'text/javascript', body: fs.readFileSync(path.join(pasta, achado)) })
+    if (achado) return rota.fulfill({ status: 200, contentType: ext === '.css' ? 'text/css' : 'text/javascript', body: ext === '.css' ? fs.readFileSync(path.join(pasta, achado)) : fs.readFileSync(path.join(pasta, achado), 'utf8') + MARCA_DO_SITE })
     if (pedido.method() === 'POST') r.enviados.push({ metodo: 'POST', dados: pedido.postData(), url: pedido.url() })
     return rota.fulfill({ status: 200, contentType: 'text/html', body: '<html><body></body></html>' })
   })
 }
 
 // Do botão do SEI até a aba do cadastro; devolve a aba.
-async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '' } = {}) {
-  await configurar(r, { instrumentoCobranca: true, contratosIc: [contrato] })
+async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {} } = {}) {
+  await configurar(r, { instrumentoCobranca: true, contratosIc: [contrato], ...configuracao })
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
   const pagina = await abrirSei(r, rel, { arquivos })
@@ -131,8 +155,8 @@ const ARVORE_2195 = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gw
 const ATESTE_2195 = 'paginas-sei/ateste-sei-3388446.html'
 const IMG = 'notas-fiscais/Nota_Fiscal_Qualividros-img.pdf'
 // A árvore da página só traz 14 documentos e 9 pastas fechadas: o SEI devolve as pastas pedidas (procedimento_paginar) com os nós da árvore completa salva.
-async function pastasDaArvoreCompleta (r, trocas = []) {
-  const linhas = trocas.reduce((texto, [de, para]) => texto.replace(de, para), lerSalvo(ARVORE_2195)).split('\n')
+async function pastasDaArvoreCompleta (r, trocas = [], arvore = ARVORE_2195) {
+  const linhas = trocas.reduce((texto, [de, para]) => texto.replace(de, para), lerSalvo(arvore)).split('\n')
   await responderAcao(r, 'procedimento_paginar', pedido => {
     const pasta = (/hdnPastaAtual=(PASTA\d+)/.exec(pedido.postData() || '') || [])[1]
     if (!pasta) return ''
@@ -172,22 +196,41 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
 
 // ---------- T406: o mesmo caminho do T387, mas o contrato do tipo Empenho (1086787) ainda sem a UG 158336 ----------
 // Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
-async function cadastroDeMaterialSemUg (r) {
+const cadastroDeMaterialSemUg = r => materialNaLista(r, { temUg: false })
+// O mesmo caminho até a lista de contratos aberta; preparar() roda antes, com o site falso já no ar.
+async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf = HM } = {}) {
   const ateste = atesteHm()
-  await servirCadastro(r, { temUg: false })
+  await servirCadastro(r, { temUg })
+  preparar()
   r.estado.paginas['/gescon/contrato'] = LISTA_174
   r.estado.respostas.itens = [ITENS[0]]
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
-  const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': HM }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo Outro ']] })
+  const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': notaPdf }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo Outro ']] })
   await sei.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
   await esperar(sei, async () => abas.some(a => /gescon\/contrato/.test(a.url())), 100)
   const lista = abas.find(a => /gescon\/contrato/.test(a.url()))
   assert.ok(lista, comConsola(r, 'a lista de contratos não abriu'))
   // Sem a UG no contrato, a extensão lê o cadastro e avisa na própria lista (não abre o cadastro sozinha).
-  return { aba: lista, ateste }
+  return { aba: lista, ateste, sei }
 }
 const SEM_UG = { skip: faltam(P2195, ARVORE_2195, LISTA_174, HM, CADASTRO) }
+
+// v0.60.18: o Portal da NF-e de mentira, com a conferência ligada; r.portalAbriu conta as vezes que ele abriu.
+async function servirPortal (r, responder) {
+  r.portalAbriu = 0
+  await configurar(r, { conferirNotaSite: 'sempre' })
+  await r.contexto.route(u => u.hostname === 'www.nfe.fazenda.gov.br', async rota => {
+    if (rota.request().resourceType() !== 'document') return rota.abort()
+    r.portalAbriu++
+    await rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: responder() })
+  })
+}
+// O Portal salvo (nota 9852) servido com a chave de outra nota. A 9750 é só imagem.
+const NOTA_9750 = 'notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_53_04.pdf'
+const PORTAL = 'paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html'
+const CHAVE_9750 = '53261120900592000105550010000097501838029670'
+const portalCom = chave => fs.readFileSync(path.join(SALVOS, PORTAL), 'utf8').split('43260919444651000107550010000098521356314140').join(chave)
 
 // A janela da lista de contratos (antes do cadastro): texto, botões e links.
 const janelaDaLista = aba => aba.evaluate(() => {
@@ -215,7 +258,7 @@ async function cadastroComEmpenhos (empenhos, saldo, saldoPorId, doDocumento, ex
     r.estado.saldoPorId = saldoPorId
     Object.assign(r.estado, extra)
     // Empenho achado nos documentos do processo (o que o SEI manda junto com os dados da nota).
-    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
+    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero, citado: { numero, tambem: [], deFora: false } } }) }, doDocumento)
     const aba = await abrirCadastro(r)
     const q = await esperarFim(aba, 300)
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
@@ -241,17 +284,20 @@ const DOIS = [doCampus(1, `${ANO}NE000013`), doCampus(2, `${ANO}NE000116`)]
 // ---------- v0.57.0 (spec consulta-direta-saldo-empenho): saldo pela consulta direta, lista e troca por clique ----------
 const campusNe = (id, ano, numero, extra = '') => ({ id, descricao: `${ano}NE${String(numero).padStart(6, '0')} - (UG 158336${extra}) - 13.019.295/0002-70 - 15/01/${ano}` })
 // Abre o cadastro com o site falso preparado por `preparar(r)`; `usar({ r, aba, q })` roda com o cadastro já preenchido.
-async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300 }, usar) {
+// plano: campos a mais do plano que vai à página (ex.: tipoEmpenho).
+async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300, configuracao, plano, semFim = false }, usar) {
   const r = await abrirNavegador()
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]
     r.estado.respostas.empenhos = empenhos
-    preparar(r)
-    if (doDocumento) await r.fundo.evaluate(numero => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, empenho: numero } }) }, doDocumento)
-    const aba = await abrirCadastro(r)
-    const q = await esperarFim(aba, vezes)
-    assert.ok(q && /Cadastro preenchido|Não preenchi|Não consegui preencher/.test(q.texto), comConsola(r, 'o quadro final não apareceu: ' + (q && q.texto)))
+    await preparar(r)
+    const extra = { ...(doDocumento ? { empenho: doDocumento, citado: { numero: doDocumento, tambem: [], deFora: false } } : {}), ...plano }
+    if (Object.keys(extra).length) await r.fundo.evaluate(campos => { const original = globalThis.preencherIc; globalThis.preencherIc = (remetente, recado) => original(remetente, { ...recado, plano: { ...recado.plano, ...campos } }) }, extra)
+    const aba = await abrirCadastro(r, { configuracao })
+    // semFim: o teste fecha a janela no meio e não há quadro final.
+    const q = semFim ? null : await esperarFim(aba, vezes)
+    if (!semFim) assert.ok(q && /Cadastro preenchido|Não preenchi|Não consegui preencher/.test(q.texto), comConsola(r, 'o quadro final não apareceu: ' + (q && q.texto)))
     return await usar({ r, aba, q })
   } finally { await r.fechar() }
 }
@@ -261,6 +307,6 @@ const linhasDaLista = aba => aba.evaluate(seletor => { const h = document.queryS
 const esperarLista = async (aba, cond, vezes = 150) => { let l = []; for (let i = 0; i < vezes && !cond(l); i++) { await aba.waitForTimeout(200); l = await linhasDaLista(aba) } return l }
 const clicarNoEmpenho = (aba, numero) => aba.evaluate(([seletor, n]) => { const h = document.querySelector(seletor); const b = [...h.shadowRoot.querySelectorAll('.lista-empenhos button')].find(x => x.textContent.startsWith(n + ' ')); if (b) b.click(); return Boolean(b) }, [NO_QUADRO, numero])
 const doBloco = aba => aba.evaluate(seletor => document.querySelector(seletor).shadowRoot.querySelector('.empenhos').innerText.replace(/\s+/g, ' '), NO_QUADRO)
-const pedidosDiretos = r => r.estado.saldoPedidos.filter(p => p.endsWith('/0'))
+const pedidosDiretos = r => r.estado.diretos
 
-module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, SEM_UG, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }
+module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, materialNaLista, SEM_UG, servirPortal, NOTA_9750, PORTAL, CHAVE_9750, portalCom, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }

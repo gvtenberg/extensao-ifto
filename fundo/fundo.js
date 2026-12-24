@@ -10,8 +10,8 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-habilitacao.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/titulo-vertical.js')
+  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/saldo-empenho.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-habilitacao.js', '/fundo/busca-email.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/saldo-empenho.js', '/fundo/titulo-vertical.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -70,6 +70,10 @@ function tratarRecado (recado, remetente) {
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
     case 'editorConferirDeNovo': return avisarEditores(recado)
     case 'sicafCancelar': return cancelarBuscaPelaPessoa()
+    // v0.60.0 (spec certidoes-sicaf): o e-mail da empresa no Nível I.
+    case 'emailSicaf': return buscarEmailNoSicaf(recado, aba)
+    case 'emailSicafEntrou': return emailEntrouNoSicaf(aba)
+    case 'emailSicafCancelar': return cancelarEmailNoSicaf(recado)
     case 'sicafAndamento': return lerTarefa().then(tarefa => regras.andamentoDaBusca(tarefa))
     case 'sicafPular': return pularBusca()
     case 'sicafQualCnpj': return qualCnpj(aba)
@@ -79,14 +83,17 @@ function tratarRecado (recado, remetente) {
     case 'simplesPesquisei': return simplesPesquisei(recado.cnpj)
     case 'simplesResultado': return receberSimples(recado, aba)
     // v0.40.0 (spec instrumento-cobranca, etapa 2): PDF do Instrumento de Cobrança já cadastrado.
-    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba)
+    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba, recado.aba)
     case 'icQualBusca': return icQualBusca(aba)
     case 'icResultado': return receberIc(recado, aba)
     case 'icAbrirLista': return abrirListaContratos(aba)
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
+    case 'icEsperar': return esperarSalvarIc(remetente, recado)
+    case 'icPacoteUsado': return tirarPacoteUsadoIc(recado)
     case 'icEmpenhos': return listarEmpenhosIc(remetente)
     case 'icTrocarEmpenho': return trocarEmpenhoIc(remetente, recado)
+    case 'icSaldoSubelemento': return saldoDoSubelementoIc(remetente, recado)
     case 'contratosMostrarColuna': return mostrarColunaContratos(remetente, recado)
     // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
     // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
@@ -98,6 +105,9 @@ function tratarRecado (recado, remetente) {
     case 'icContratoEmpenho': return levarContratoDoEmpenho(recado, aba)
     case 'icAndamento': return andamentoIc()
     case 'contratosLer': return lerContratosDoSite(recado)
+    // v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4): menu "Consultar Saldo Empenho" (só consulta).
+    case 'saldoEmpenhoLer': return lerSaldoDoEmpenho(recado, remetente)
+    case 'saldoEmpenhoParar': return Promise.resolve(pararSaldoDoEmpenho(remetente))
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU.
     // v0.55.0 (spec consulta-habilitacao-licitacao): fila da consulta de habilitação, a janela dela e as páginas que ela abre.
     case 'habilitacaoIniciar': return iniciarHabilitacao(recado, aba)

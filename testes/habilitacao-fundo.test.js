@@ -1,54 +1,8 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
 
-// v0.55.1: falhas da consulta de habilitação e da busca no SICAF achadas na revisão. Carrega as partes de fundo
-// de verdade num navegador de mentira (abas, memória e downloads guardados em listas).
-const raiz = path.join(__dirname, '..')
-const manifest = JSON.parse(fs.readFileSync(path.join(raiz, 'manifest.json'), 'utf8'))
-
-function carregar () {
-  const memoria = { configuracoes: { debug: true } } // v0.55.6: sem o debug o console fica calado
-  const feito = { abas: [], fechadas: [], recados: [], downloads: [], linhas: [] }
-  let proximaAba = 100
-  const nada = { addListener () {} }
-  const qualquer = new Proxy(function () {}, {
-    get: (alvo, nome) => nome === 'then' ? undefined : (/^on[A-Z]/.test(String(nome)) ? nada : qualquer),
-    apply: () => Promise.resolve({})
-  })
-  const com = partes => new Proxy(partes, { get: (alvo, nome) => nome in alvo ? alvo[nome] : qualquer[nome] })
-  const area = com({
-    get: async chave => chave in memoria ? { [chave]: structuredClone(memoria[chave]) } : {},
-    set: async valores => { Object.assign(memoria, structuredClone(valores)) },
-    remove: async chaves => { for (const chave of [].concat(chaves)) delete memoria[chave] }
-  })
-  const navegador = com({
-    permissions: com({ contains: async () => true }),
-    storage: com({ local: area }),
-    tabs: com({
-      create: async dados => { const aba = { id: ++proximaAba, ...dados }; feito.abas.push(aba); return aba },
-      remove: async id => { feito.fechadas.push(id) },
-      update: async () => ({}),
-      sendMessage: async (id, recado) => { feito.recados.push(recado); return { recebido: true } }
-    }),
-    downloads: com({ download: async dados => { feito.downloads.push(dados); return 1 } })
-  })
-  const anotar = (...partes) => feito.linhas.push(partes.map(String).join(' '))
-  const contexto = { console: { log: anotar, info: anotar, warn: anotar, error: anotar }, URL, Blob: globalThis.Blob, TextDecoder, TextEncoder, setTimeout: () => 0, clearTimeout () {}, setInterval: () => 0, clearInterval () {}, atob, btoa, structuredClone, fetch: () => Promise.reject(new Error('sem rede')) }
-  contexto.globalThis = contexto
-  contexto.browser = navegador
-  vm.createContext(contexto)
-  for (const arquivo of manifest.background.scripts.filter(nome => !/pdf-texto|zxing|tesseract/.test(nome))) {
-    vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), 'utf8'), contexto, { filename: arquivo })
-  }
-  const rodar = codigo => vm.runInContext(codigo, contexto)
-  return { rodar, feito, memoria, contexto }
-}
-const CNPJ = '10742006000350'
-const ABA = { id: 1, windowId: 1, index: 0 }
-const esperar = async () => { for (let i = 0; i < 50; i++) await new Promise(resolver => setImmediate(resolver)) }
+// v0.55.1: falhas da consulta de habilitação e da busca no SICAF achadas na revisão.
+const { carregar, CNPJ, ABA, esperar } = require('./fundo-de-mentira.js')
 
 test('busca no SICAF não passa por cima da consulta de habilitação em andamento', async () => {
   const { rodar, memoria, contexto } = carregar()
@@ -122,4 +76,42 @@ test('o CPF nunca aparece nas mensagens ao salvar em Downloads (D15)', async () 
   assert.equal(feito.downloads.length, 1)
   assert.ok(feito.linhas.some(linha => linha.includes('111.***.***-35')))
   assert.ok(!feito.linhas.some(linha => linha.includes('111.444.777-35')))
+})
+
+// v0.60.16: o Firefox desliga o fundo em 30 s sem uso; o que ele guarda ou espera sozinho se perdia.
+function comRelogios () {
+  const mundo = carregar()
+  const prazos = []
+  const ligados = new Set()
+  let proximo = 0
+  Object.assign(mundo.contexto, {
+    cnpj: CNPJ,
+    aba: ABA,
+    setTimeout: (funcao, ms) => { prazos.push({ funcao, ms }); return ++proximo },
+    setInterval: (funcao, ms) => { ligados.add(++proximo); return proximo },
+    clearInterval: id => ligados.delete(id)
+  })
+  return { ...mundo, prazos, ligados }
+}
+test('consulta de habilitação: o fundo fica ligado até a janela fechar (os PDFs estão só na memória)', async () => {
+  const { rodar, ligados } = comRelogios()
+  await rodar("iniciarHabilitacao({ cnpj, ids: ['sicaf-situacao'] }, aba)")
+  await esperar()
+  await rodar('encerrarBuscaNoPrazo()')
+  await esperar()
+  assert.equal(rodar('trabalho.fim'), true)
+  assert.equal(ligados.size, 1)
+  await rodar('cancelarHabilitacao()')
+  await esperar()
+  assert.equal(ligados.size, 0)
+})
+test('prazos do e-mail no SICAF e do editor do Compras: o fundo fica ligado até o prazo tocar', async () => {
+  const { rodar, ligados, prazos, feito } = comRelogios()
+  await rodar("buscarEmailNoSicaf({ cnpj, id: 'a' }, aba)")
+  await rodar("abrirEditor({ urlEditor: 'https://sei.ifto.edu.br/sei/controlador.php?acao=editor_montar', idDocumento: '1', html: '<p>x</p>' }, aba)")
+  assert.equal(ligados.size, 2)
+  for (const prazo of prazos.splice(0)) prazo.funcao()
+  await esperar()
+  assert.equal(ligados.size, 0)
+  assert.match(feito.recados.find(recado => recado.tipo === 'emailSicafPronto').erro, /não respondeu a tempo/)
 })

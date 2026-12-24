@@ -331,13 +331,36 @@ test('T407, T416 – Um só contrato do tipo Empenho da UG 158336: confere sozin
     assert.match(q.texto, /Ver as unidades descentralizadas do contrato/)
     assert.deepEqual(enviados, [], 'enviou ao site antes do clique')
     await clicarNoQuadro(pagina, 'lista-contratos', 'Adicionar a UG 158336')
-    q = await esperarQuadro(pagina, 'lista-contratos', x => /Abrindo o cadastro|Não encontrei a aba do SEI/.test(x.texto), 100)
+    q = await esperarQuadro(pagina, 'lista-contratos', x => /Lendo a nota no SEI|Abrindo o cadastro|Não encontrei a aba do SEI/.test(x.texto), 100)
     assert.ok(q, comConsola(r, 'não seguiu para o cadastro'))
     const post = enviados.find(e => e.metodo === 'POST')
     assert.ok(post, 'nada enviado ao site')
     const campos = new URLSearchParams(post.dados)
     assert.deepEqual([campos.get('unidades[]'), campos.get('save_action'), Boolean(campos.get('_token'))], ['9298', 'save_and_back', true], post.dados)
     assert.ok(r.consola.some(l => /unidade descentralizada: contrato \d+: tela de cadastro lida .* está na lista Unidade/.test(l)), comConsola(r, 'conferência depois do envio'))
+  } finally { await r.fechar() }
+})
+
+test('T699 – Espera do cadastro: mostra o passo (ler a nota, abrir o site) e, com o site lento, deixa abrir novamente', { skip: faltam(LISTA_174) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos[LISTA] = LISTA_174
+    // Uma aba do SEI "aceitou" o pedido e ainda está lendo a nota.
+    await r.fundo.evaluate(() => { self.levarContratoDoEmpenho = async () => ({ ok: true }) })
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '14.159.957/0006-02', empenho: '2026NE174' })
+    const pagina = await abrirContratos(r, LISTA)
+    let q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Lendo a nota no SEI…', 100)
+    assert.equal(q && q.h2, 'Lendo a nota no SEI…', comConsola(r, q))
+    const id = r.consola.map(l => /um só contrato da UG 158336 \((\d+)\)/.exec(l)).find(Boolean)[1]
+    await r.fundo.evaluate(id => chrome.storage.local.set({ icAbrindo: { id, quando: Date.now(), motivo: '' } }), id)
+    q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Abrindo o cadastro…', 30)
+    assert.match(q && q.texto, /A nota já foi lida/, comConsola(r, q))
+    q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir o cadastro novamente'), 250)
+    assert.match(q && q.texto, /O site está demorando/, comConsola(r, q))
+    await clicarNoQuadro(pagina, 'lista-contratos', 'Abrir o cadastro novamente')
+    await pagina.waitForURL(u => String(u).includes('autenticarautomatica-v2?destino=meus-contratos/' + id), { timeout: 15000 })
   } finally { await r.fechar() }
 })
 
@@ -356,6 +379,70 @@ const responderPermissao = (pagina, resposta) => pagina.evaluate(resposta => { c
 const clicarCaixa = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).click(), seletor)
 const marcada = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).checked, seletor)
 const esperarGravado = async (pagina, r, condicao) => { await esperar(pagina, async () => condicao(await lerConfig(r)), 30); return lerConfig(r) }
+
+test('T709, T713 – Configurações: "Consultar Saldo Empenho", em Execução Financeira, começa ligada e só volta a ligar com o acesso aceito', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirConfiguracoes(r)
+    const CAIXA = '#financeiro #consultarSaldoEmpenho'
+    assert.equal(await marcada(pagina, CAIXA), true, 'não começou ligada')
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => c.consultarSaldoEmpenho === false)).consultarSaldoEmpenho, false)
+    await responderPermissao(pagina, false)
+    await clicarCaixa(pagina, CAIXA)
+    await esperar(pagina, async () => !(await marcada(pagina, CAIXA)), 30)
+    assert.equal(await marcada(pagina, CAIXA), false, 'ligou sem a permissão')
+    await responderPermissao(pagina, true)
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => c.consultarSaldoEmpenho)).consultarSaldoEmpenho, true)
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => !c.consultarSaldoEmpenho)).consultarSaldoEmpenho, false)
+  } finally { await r.fechar() }
+})
+
+// Permissões do navegador de mentira na página: uma lista de sites que os botões mudam.
+const fingirPermissoes = pagina => pagina.evaluate(() => {
+  window.dados = new Set()
+  const todos = pedido => [...(pedido.origins || []), ...(pedido.permissions || [])]
+  Object.assign(chrome.permissions, {
+    contains: async pedido => window.dados.has('*://*/*') || todos(pedido).every(item => window.dados.has(item)),
+    getAll: async () => ({ origins: [...window.dados] }),
+    request: async pedido => { todos(pedido).forEach(item => window.dados.add(item)); return true },
+    remove: async pedido => { todos(pedido).forEach(item => window.dados.delete(item)); return true }
+  })
+})
+const textoDe = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).textContent, seletor)
+
+test('T714 – Configurações: o botão que permite um site vira "Revogar acesso" e volta a pedir depois de revogado; sites repetidos e "todos os sites"', async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirConfiguracoes(r)
+    await fingirPermissoes(pagina)
+    const virar = (botao, texto) => esperar(pagina, async () => (await textoDe(pagina, botao)) === texto, 30)
+    for (const botao of ['#permitirImpressao', '#permitirSicaf', '#permitirNotaSite', '#permitirApropriacao', '#permitirHabilitacao', '#permitirCompras']) {
+      const rotulo = await textoDe(pagina, botao)
+      await clicarCaixa(pagina, botao)
+      await virar(botao, 'Revogar acesso')
+      assert.equal(await textoDe(pagina, botao), 'Revogar acesso', botao + ' não oferece revogar')
+      await clicarCaixa(pagina, botao)
+      await virar(botao, rotulo)
+      assert.equal(await textoDe(pagina, botao), rotulo, botao + ' não voltou a pedir a permissão')
+      assert.deepEqual(await pagina.evaluate(() => [...window.dados]), [], botao + ' deixou permissão para trás')
+    }
+    // Revogar a habilitação tira os sites do SICAF: o botão dele acompanha.
+    await clicarCaixa(pagina, '#permitirHabilitacao')
+    await virar('#permitirSicaf', 'Revogar acesso')
+    await clicarCaixa(pagina, '#permitirHabilitacao')
+    await virar('#permitirSicaf', 'Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU')
+    assert.match(await textoDe(pagina, '#permitirSicaf'), /^Permitir/)
+    // Com "todos os sites" liberado, o navegador continua permitindo: a página diz onde revogar.
+    await clicarCaixa(pagina, '#permitirImpressao')
+    await virar('#permitirNotaSite', 'Revogar acesso')
+    await clicarCaixa(pagina, '#permitirNotaSite')
+    await esperar(pagina, async () => /ainda permite/.test(await textoDe(pagina, '#notaSitePermitido')), 30)
+    assert.match(await textoDe(pagina, '#notaSitePermitido'), /O navegador ainda permite este acesso/)
+  } finally { await r.fechar() }
+})
 
 test('T328, T343 – Configurações: Instrumento de Cobrança liga só com o acesso aceito; marcar no CNPJ liga junto; desligar desmarca no CNPJ', async () => {
   const r = await abrirNavegador()
@@ -406,5 +493,20 @@ test('T378 – Configurações: "UASGs do Contratos.gov.br" guarda só números 
     await digitar('')
     const config = await esperarGravado(pagina, r, c => c.uasgsContratos === '')
     assert.equal(config.uasgsContratos, '', 'apagado, o campo não ficou vazio')
+  } finally { await r.fechar() }
+})
+
+test('T674 – Configurações: contratos sem a regra do empenho mais antigo', async () => {
+  const r = await abrirNavegador()
+  try {
+    let pagina = await abrirConfiguracoes(r)
+    const CAMPO = '[data-config="contratosSemMaisAntigo"]'
+    assert.equal(await pagina.evaluate(s => document.querySelector(s).value, CAMPO), '63/2024', 'de início, só o 63/2024')
+    await pagina.evaluate(s => { const c = document.querySelector(s); c.value = '00063/2024\nabc\n12/2025'; c.dispatchEvent(new Event('change')) }, CAMPO)
+    await esperarGravado(pagina, r, c => c.contratosSemMaisAntigo === '63/2024\n12/2025')
+    assert.match(await pagina.evaluate(() => document.getElementById('excecoesPuladas').textContent), /2 guardado\(s\), 1 linha\(s\) ignorada\(s\): "abc"/)
+    await pagina.close()
+    pagina = await abrirConfiguracoes(r)
+    assert.equal(await pagina.evaluate(s => document.querySelector(s).value, CAMPO), '63/2024\n12/2025', 'campo depois de abrir de novo')
   } finally { await r.fechar() }
 })

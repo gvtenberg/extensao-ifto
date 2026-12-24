@@ -650,7 +650,7 @@ E: Desmarcada, a tela de impressão volta a ser só como o site quer (sem Retrat
 F: Nas configurações (Geral), clique em "Liberar em todos os sites" e aceite o pedido do navegador. Abra outro site que só imprime em retrato, recarregue (F5) e aperte Ctrl+P.
 E: Aparece "Liberado em todos os sites" no lugar do botão; no outro site, a tela de impressão mostra Retrato/Paisagem.
 ### T327 – Remover de todos os sites (v0.39.0)
-F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Remover de todos os sites" e imprima de novo o outro site (F5, Ctrl+P).
+F: Depois do T326, nas configurações (Geral), veja o grupo "Licitação": o botão "Permitir no Compras IFTO" deve continuar lá. Depois clique em "Revogar acesso", no cartão da impressão, e imprima de novo o outro site (F5, Ctrl+P).
 E: "Permitir no Compras IFTO" não some por causa do T326; depois de remover, volta o botão "Liberar em todos os sites" e o outro site volta a imprimir só em retrato (o sistema.gov.br continua com paisagem).
 
 ## Instrumento de Cobrança, etapa 1 (v0.40.0)
@@ -818,7 +818,7 @@ E: As duas janelas têm o mesmo jeito: "Incluir no processo:" com caixas de marc
 
 ### T371 – Instrumento de Cobrança escolhe só empenho do campus Palmas (v0.41.2)
 F: Abra o cadastro de Instrumento de Cobrança pela extensão num contrato sem empenho de 2026 do campus (como o do teste anterior) e depois num contrato com um só empenho de 2026 do campus.
-E: Nunca escolhe empenho de outra unidade. No primeiro contrato, a extensão procura 2026, depois 2025 e 2024: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
+E: Nunca escolhe empenho de outra unidade. A extensão olha os empenhos de 2024, 2025 e 2026 e usa o mais antigo com saldo: sem nenhum do campus, aparece em vermelho "não há empenho de 2026, 2025 nem 2024 do campus (UG 158336)"; se encontrar um de 2025, aparece em amarelo o número dele na forma curta, por exemplo "Empenho 2025NE45 (restos a pagar)". No segundo, aparece o número na forma curta, por exemplo "Empenho 2026NE13" (sem os zeros depois do NE); se o saldo do sistema for menor que o valor da nota, aparece em amarelo o saldo e o valor da nota. Numa nota seguinte do mesmo contrato, a extensão não repete o empenho escolhido antes.
 
 ### T372 – Fatura com CNPJ sem pontos e mensagens sem "achei" (v0.41.2)
 F: No processo da fatura 5971 (TELECOMUNICAÇÕES BRASÍLIA), abra a janela das notas sem SICAF ou Simples, ou selecione o CNPJ no ateste da fatura.
@@ -1141,8 +1141,8 @@ F: Abra a janela do ícone da extensão; depois, nas Configurações > Geral, de
 E: Na janela do ícone, "Configurações" é botão branco com contorno (sem verde cheio); nas Configurações, "Cópia das configurações" vem antes de "Dados da extensão" e o botão "Apagar todos os dados da extensão" tem contorno vermelho.
 
 ### T450 – Janelas da extensão nunca uma sobre a outra, todas à direita (v0.43.0)
-F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois arraste uma janela por cima da outra e solte.
-E: As janelas abrem no canto de cima, à direita, da área do processo; a segunda abre ao lado ou abaixo da primeira, sem cobri-la; o arrasto mantém a janela fora do espaço da outra.
+F: Num processo da CGOC, abra "N notas sem SICAF ou Simples" e, com ela aberta, outra janela da extensão (ex.: Instrumento de Cobrança ou Folha de Encaminhamento); depois feche a segunda.
+E: Só uma janela da extensão fica na tela, no canto de cima, à direita, da área do processo. A segunda esconde a primeira, que volta quando a segunda fecha.
 
 ### T451 – Lista de assinaturas com × e texto mais legível (v0.43.0)
 F: Na Direção-geral, clique em "Lista de assinaturas", aperte o × do alto; abra de novo, cole uma lista e comece; aperte o × do alto.
@@ -1329,7 +1329,7 @@ E: A caixa "Instrumento de Cobrança" aparece na lista (desmarcada, se não esti
 
 ### T614 – Empenho sem saldo no cadastro do Instrumento de Cobrança (v0.55.7)
 F: Abra o cadastro do Instrumento de Cobrança de uma nota da Pontual pela extensão. Não precisa salvar.
-E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o primeiro escolhido estiver com saldo 0,00, o quadro avisa em amarelo que trocou.
+E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o citado estiver com saldo 0,00, o quadro avisa em amarelo "está sem saldo: usei o …".
 
 ## Testes que passaram
 
@@ -1356,6 +1356,19 @@ E: Nos dois casos os e-mails colados viram um e-mail separado cada. As opções 
 ### T633 – Ícone de e-mail escondido em unidade sem e-mail (v0.56.3)
 F: Em uma unidade sem e-mail (ex.: uma comissão), abra um processo e olhe a barra de ícones do documento e do processo. Depois vá em Configurações > Documentos do SEI > E-mail do SEI, desligue "Esconder o ícone de e-mail nas unidades sem e-mail" e volte ao SEI sem recarregar a página.
 E: O ícone "Enviar por Correio Eletrônico" não aparece nessa unidade. Ao desligar a opção, o ícone volta na hora. Numa unidade com e-mail, o ícone sempre aparece.
+### T694 – Menu "Consultar Saldo Empenho": saldo igual ao SIAFI (Crítico) (v0.60.1)
+F: No menu lateral, em "Gestão orçamentária", clique em "Consultar Saldo Empenho", digite 2026NE166, clique em "Procurar" e escolha a linha da UG 158336.
+E: A UG 158336 aparece primeiro. O saldo e o de cada subelemento são iguais aos do SIAFI. Nada muda no site.
+### T709 – Opção "Consultar Saldo Empenho" nas Configurações (v0.60.3)
+F: Em Configurações > Execução Financeira, ligue "Mostrar a janelinha", aceite a permissão e recarregue o Contratos.gov.br. Depois desligue e recarregue novamente.
+E: Ligada, aparecem a janelinha e o item do menu lateral. Desligada, os dois somem.
+### T710 – Botão "Trocar UG/UASG" na lista de contratos e nas Minutas de empenho (v0.60.3)
+F: Abra o Instrumento de Cobrança de uma nota cujo contrato não esteja na UG em uso.
+E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".
+
+### T713 – "Consultar Saldo Empenho" já vem ligada (v0.60.6)
+F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
+E: A opção está marcada e a janelinha aparece no site.
 
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
@@ -1875,3 +1888,201 @@ E: A extensão escolhe o empenho normalmente, sem o aviso "não está na lista d
 ### T666 – Nota de material em contrato do tipo Empenho: o Tipo Lista vem preenchido (v0.58.0)
 F: Pelo SEI, abra o cadastro do Instrumento de Cobrança de uma nota de material cujo contrato é do tipo Empenho.
 E: O campo "Tipo Lista" vem com "Fornecimento de bens" e não aparece "Tipo Lista: escolha na tela".
+
+## Folha de Encaminhamento com várias notas
+
+### T667 – Folha criada a partir de uma Folha com várias notas (v0.58.1)
+F: Na CGOC, abra um processo em que a última Folha de Encaminhamento tem duas ou mais notas e a célula da empresa vale para mais de uma linha. Com uma nota nova depois dessa Folha, clique em "Folha de Encaminhamento" e em "Criar Folha de Encaminhamento". Confira a tabela no editor antes de salvar.
+E: A tabela tem só as notas novas, uma por linha, e a linha da assinatura. Nenhuma nota da Folha anterior aparece. A competência é o mês seguinte ao da última nota da mesma empresa.
+
+## Ordens Bancárias: notas atestadas sem Ordem Bancária
+
+### T668 – PDF de Ordem Bancária continua indo para o documento vazio da mesma nota (v0.59.0)
+F: Na CEF, abra a janela "Ordens Bancárias", escolha o PDF de uma OB cujo processo tem um documento "Ordem Bancária" vazio da mesma nota e siga até "Incluir".
+E: A janela diz que vai pôr o PDF no documento vazio e o PDF entra nele, como antes.
+### T669 – Ver notas sem Ordem Bancária no processo todo (v0.59.0)
+F: Na CEF, abra um processo de pagamento grande (ex.: 23236.001586/2022-85), clique em "Ordens Bancárias", "Ver notas sem Ordem Bancária", deixe "Processo todo" e clique em "Procurar". Anote quanto tempo levou e não crie nada.
+E: Aparece "Lendo a pasta…" e "Lendo o ateste…"; a lista traz só notas atestadas que não têm Ordem Bancária na árvore, da mais recente para a mais antiga. Diga o tempo no comentário.
+### T670 – Últimas pastas e "Parar" (v0.59.0)
+F: No mesmo processo, escolha "Últimas pastas" com 3 e clique em "Procurar". Depois repita com "Processo todo" e clique em "Parar" no meio.
+E: Com 3 pastas a lista é menor e só tem notas atestadas nessas pastas. Ao parar, aparece "Leitura parada. Nada foi listado.".
+### T671 – Notas pelas Folhas de Encaminhamento (v0.59.0)
+F: Num processo com várias Folhas, escolha "Folhas de Encaminhamento", clique em "Mostrar mais antigas", marque duas Folhas e clique em "Procurar".
+E: A lista mostra só notas dessas Folhas que não têm Ordem Bancária. Se alguma nota da Folha não for achada, aparece um aviso amarelo.
+### T672 – Criar um documento vazio e pôr o PDF nele (v0.59.0) (Crítico)
+F: Num processo com uma nota atestada sem OB, abra a lista, marque só essa nota, confira o nome e clique em "Criar 1 documento vazio". Depois, pela janela "Ordens Bancárias", inclua o PDF da OB dessa nota.
+E: Aparece na árvore um documento "Ordem Bancária" vazio, com o nome mostrado, data de hoje, Nato-digital e Público. O PDF entra nesse mesmo documento.
+### T673 – Nota que já tem Ordem Bancária vazia não aparece (v0.59.0)
+F: Depois do T672 (ou com um documento "Ordem Bancária" vazio de outra nota), procure de novo no mesmo processo.
+E: A nota que ganhou o documento não está mais na lista.
+
+## Instrumento de Cobrança: empenho mais antigo com saldo
+
+### T674 – Configurações: contratos sem a regra do empenho mais antigo (v0.59.1)
+F: Abra as configurações, em "Instrumento de Cobrança", e olhe a caixa "Contratos sem a regra do empenho mais antigo". Acrescente uma linha "abc" e uma "12/2025" e clique fora.
+E: A caixa começa com 63/2024. Aparece o aviso de que a linha "abc" foi ignorada; ao reabrir a página, ficam 63/2024 e 12/2025. Depois apague a linha 12/2025.
+### T675 – Nota sem empenho usa o mais antigo do campus com saldo (v0.59.1)
+F: Num contrato contínuo com empenho do ano passado ainda com saldo, abra o cadastro pela extensão com uma nota que não cita empenho; depois com uma nota cujo ateste cita o empenho deste ano.
+E: Na primeira, vem o empenho mais antigo com saldo. Na segunda, fica o do ateste, com o aviso amarelo "O 2025NE45 é mais antigo e tem saldo (R$ …)."
+### T676 – Nenhum empenho do campus com saldo (v0.59.1)
+F: Abra o cadastro de um contrato em que todos os empenhos do campus estão com saldo 0,00 e a nota não cita empenho.
+E: O campo do empenho fica vazio, com o aviso vermelho "Nenhum empenho do campus tem saldo: escolha."
+### T677 – Contrato 63/2024: vale o empenho do ateste (v0.59.1)
+F: Abra o cadastro de uma nota do contrato 63/2024 com o empenho no ateste e depois de uma nota sem empenho.
+E: Na primeira, fica o do ateste, sem aviso de empenho mais antigo. Na segunda, o campo fica vazio com "Escolha o empenho na lista."
+### T678 – Cadastro recusado pelo site continua conferindo os valores (v0.59.1)
+F: Se o site recusar um cadastro, mude o valor do empenho para um diferente da nota e clique no botão de criar.
+E: Antes de criar, a extensão pergunta e mostra "Valor do Empenho" diferente da nota. Clique em "Cancelar".
+### T679 – Nota dividida entre dois empenhos (v0.59.1) (Crítico)
+F: Num contrato em que o empenho mais antigo tem saldo menor que a nota, abra o cadastro, confira as linhas do empenho, salve no site e compare com o SIAFI.
+E: Uma linha por empenho, do mais antigo para o mais novo, somando exatamente a nota, com o aviso "Nota dividida: …". Os saldos usados conferem com o SIAFI.
+### T680 – Saldo que não cobre a nota (v0.59.1)
+F: Abra o cadastro de uma nota maior que a soma dos saldos de dois empenhos do campus.
+E: O que falta fica no empenho mais novo, com o aviso vermelho "Faltam R$ … de saldo: deixei no …".
+### T681 – Uma linha por subelemento (v0.59.1)
+F: Abra o cadastro de uma nota de valor igual à soma dos saldos dos subelementos de um empenho com vários.
+E: Aparece uma linha por subelemento, cada uma com o seu saldo, e o aviso "… dividido em N subelementos: confira."
+### T682 – Vários subelementos: a pessoa escolhe e vê o aviso (v0.59.1)
+F: Abra o cadastro com uma nota de valor diferente da soma dos subelementos; escolha um subelemento com saldo menor que o valor e depois corrija o valor.
+E: A extensão não divide; o subelemento fica para você. Aparece "Saldo do subelemento (R$ …) menor que o valor (R$ …): confira." e some quando o valor é corrigido.
+### T683 – Trocar o empenho clicando refaz os subelementos (v0.59.1)
+F: Num cadastro, clique em outro empenho da lista que tenha vários subelementos somando a nota; repita depois de digitar um valor no campo do empenho.
+E: Sem valor digitado, vem uma linha por subelemento. Com valor digitado, ele não muda e não aparece linha nova.
+
+## SICAF com certidão vencida (v0.60.0)
+### T684 – Certidão vencida aparece na janela de inclusão (v0.60.0)
+F: Num processo de pagamento de uma empresa com certidão vencida no SICAF, faça a busca do SICAF como sempre.
+E: Na janela "Incluir no processo", em vermelho, o nome e a data de cada certidão vencida, conferindo com o PDF. Sem segundo clique a mais.
+### T685 – Empresa em dia: nenhum aviso (v0.60.0)
+F: Faça a busca do SICAF de uma empresa sem certidão vencida.
+E: Nenhum aviso de certidão e a janela se fecha depois de incluir, como antes.
+### T686 – Avisar a empresa junta os e-mails (v0.60.0)
+F: Depois de incluir um Sicaf com certidão vencida, clique em "Avisar a empresa" e entre com o Gov.br se pedirem.
+E: A aba do SICAF abre e se fecha sozinha. A lista traz o e-mail do SICAF e os dos documentos, cada um com a origem; os de outra empresa vêm desmarcados com o motivo.
+### T687 – Fechar a janela durante a busca (v0.60.0)
+F: Clique em "Avisar a empresa" e, com a aba do SICAF ainda aberta, feche a janela no SEI.
+E: A aba do SICAF se fecha e nenhuma outra janela aparece.
+### T688 – E-mail preenchido no SEI, enviado primeiro para você (v0.60.0) (Crítico)
+F: Na janela "Avisar a empresa", desmarque todos os e-mails, clique em "Abrir tela de e-mail do SEI", digite o seu em "Destinatários", confira e envie.
+E: A tela do SEI abre com o assunto, o texto, o Sicaf anexado e o aviso para digitar o e-mail da empresa. O e-mail que chega traz tudo, com o anexo.
+### T689 – Janela de e-mail aberta à mão fica vazia (v0.60.0)
+F: No mesmo Sicaf, abra a janela de e-mail pelo ícone do próprio SEI.
+E: Destinatário, assunto e mensagem vazios.
+### T690 – Modelo do e-mail nas configurações (v0.60.0)
+F: Nas configurações, em "SICAF com certidão vencida", mude o modelo, o e-mail para resposta e a assinatura; acrescente "{prazo}" no modelo; depois clique em "Voltar ao modelo original".
+E: Aparece "Campo desconhecido no modelo: {prazo}."; o e-mail seguinte usa o modelo, o e-mail e a assinatura escolhidos; o botão traz o texto original.
+
+## Saldo do empenho pela soma dos subelementos (v0.60.1)
+### T691 – Lista de empenhos com o saldo igual ao SIAFI (Crítico) (v0.60.1)
+F: Abra o cadastro do Instrumento de Cobrança de um contrato com empenho do campus, de preferência com mais de um subelemento. Compare o saldo de "Empenhos do campus" com o saldo a liquidar do SIAFI no mesmo momento.
+E: Os valores são iguais. Nada é salvo no Contratos.
+### T692 – Abrir o cadastro duas vezes seguidas (v0.60.1)
+F: Com um empenho de vários subelementos, abra o cadastro, espere a lista de empenhos, feche a aba sem salvar e abra novamente.
+E: O saldo do empenho é o mesmo nas duas vezes e não aparece "saldo não lido".
+### T693 – Folha pedida logo depois da inclusão (v0.60.1)
+F: Inclua o Sicaf e a Consulta de um processo de pagamento e, assim que aparecer "Pronto.", clique em "Criar Folha de Encaminhamento".
+E: A janela mostra "Lendo os documentos do processo…" e depois os dados da Folha, sem o aviso "Não consegui ler a árvore do processo".
+
+## Consultar Saldo Empenho no Contratos.gov.br (v0.60.1)
+> antes de testar: ligue "Consultar Saldo Empenho" em Configurações > Execução Financeira e entre no contratos.comprasnet.gov.br, na UG 158131.
+### T695 – Saldo de um empenho com um só resultado (v0.60.1)
+F: Na janela, digite um número que só tenha um empenho e clique em "Procurar".
+E: O saldo aparece sem precisar clicar, com a UG e o fornecedor.
+### T696 – Número não encontrado e troca de UG (v0.60.1)
+F: Digite um número que não exista, clique em "Procurar" e depois em "Trocar UG/UASG", escolhendo outra UG.
+E: Aparece "Não encontrei o ... na UG ...". Depois da troca, a janela reabre e procura o mesmo número.
+### T697 – Menu do saldo sem ter entrado no contratos.sistema.gov.br (v0.60.1)
+F: Feche o navegador, abra novamente, entre só no contratos.comprasnet.gov.br e consulte um saldo.
+E: O saldo aparece, ou a janela mostra o link para abrir o contratos.sistema.gov.br e o botão "Ler novamente". Anote no cartão qual dos dois.
+### T698 – Fechar a janela do saldo durante a leitura (v0.60.1)
+F: Consulte um empenho com vários subelementos e, enquanto aparece "Lendo o saldo…", clique no ×. Depois abra novamente pelo menu.
+E: A janela fecha e abre vazia, sem erro.
+
+## Espera do cadastro do Instrumento de Cobrança (v0.60.2)
+### T699 – Espera do cadastro de nota de material: passo e botão quando demora (v0.60.2)
+F: Numa nota de material, clique em "Abrir Contratos.gov.br" e acompanhe a janela até o cadastro abrir.
+E: A janela mostra "Lendo a nota no SEI…" e depois "Abrindo o cadastro…". Se o site demorar mais de 20 segundos, aparece "Abrir o cadastro novamente"; o cadastro aberto por ele vem preenchido.
+
+## Janela "Consultar Saldo Empenho" (v0.60.3)
+> antes de testar: ligue "Consultar Saldo Empenho" em Configurações > Execução Financeira e entre no contratos.comprasnet.gov.br, na UG 158131.
+### T705 – Lista de empenhos some depois da escolha (v0.60.3)
+F: Em "Consultar Saldo Empenho", procure 2026NE166 e escolha a linha da UG 158336. Depois clique em "▼ Mostrar a lista completa", em "▲ Esconder a lista completa", mostre novamente e escolha outro empenho.
+E: Ao escolher, a lista some e fica só o saldo. O botão mostra a lista logo abaixo dele e a esconde. Na nova escolha ela some sozinha. Na lista de assinaturas do SEI o botão tem o mesmo texto.
+### T706 – Limpar e menu lateral com a janela aberta (v0.60.3)
+F: Com um saldo na tela, clique em "Limpar". Consulte novamente e, com a janela aberta, clique em "Consultar Saldo Empenho" no menu lateral.
+E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE") e "Procurar". Não há mais o botão "Procurar novamente". "Trocar UG/UASG" e "Limpar" ficam lado a lado, do mesmo tamanho.
+### T707 – Campo do número do empenho maior e já com o ano (v0.60.3)
+F: Abra "Consultar Saldo Empenho", digite só 166 e aperte Enter. Depois clique em "Limpar" e cole um número inteiro, como 2026NE000166.
+E: O campo ocupa a largura da janela e já vem com o ano atual e "NE". As duas procuras encontram o empenho.
+### T708 – Janelinha "Consultar Saldo Empenho" para quem não tem o módulo Empenho (Crítico) (v0.60.3)
+F: Ligue a opção em Configurações > Execução Financeira. Com um usuário que não veja "Gestão orçamentária" no menu do contratos.comprasnet.gov.br, clique na janelinha do alto à direita e consulte um empenho. Depois feche a janela, arraste a janelinha, recolha no "–" e mude de página.
+E: A janelinha fica no alto à direita, na altura do link "Contratos.gov.br", sempre no mesmo lugar. O saldo aparece, igual ao do SIAFI. A janelinha some com a janela aberta e volta quando ela fecha. Na outra página, continua no mesmo lugar e recolhida.
+
+## Salvar o Instrumento de Cobrança antes do fim do preenchimento (v0.60.4)
+### T711 – Salvar antes de a extensão terminar de preencher o cadastro (Crítico) (v0.60.4)
+F: No cadastro de um Instrumento de Cobrança aberto pelo SEI, enquanto a janela ainda diz "Preenchendo o cadastro…", complete os campos à mão, sem fechar a janela, e clique em criar no site.
+E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Instrumento, monta o PDF, vai para o SEI e pergunta se põe o PDF no Anexo.
+
+## Nota de material que já tem Instrumento de Cobrança (v0.60.5)
+> antes de testar: use uma nota de material cujo empenho já tem contrato do tipo Empenho no Contratos.gov.br.
+### T712 – Nota de material já cadastrada no contrato do tipo Empenho (Crítico) (v0.60.5)
+F: No SEI, peça o Instrumento de Cobrança da nota 9750 (empenho 2026NE166), que já está cadastrado, e clique em "Abrir Contratos.gov.br". Depois repita com uma nota ainda sem Instrumento.
+E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instrumento e oferece o PDF para o Anexo. Na outra, a mesma aba procura a nota e depois abre o cadastro preenchido.
+
+## Revogar o acesso a um site (v0.60.7)
+> antes de testar: abra as Configurações da extensão.
+### T714 – O botão que permite o acesso também revoga (Crítico) (v0.60.7)
+F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o contratos.comprasnet.gov.br. Feche o navegador, abra novamente com `npm run rodar-sei` e entre no site outra vez. Depois clique em "Permitir no Contratos.gov.br" e recarregue o site.
+E: Revogado, a janelinha some do site, também depois de abrir o navegador novamente, e o botão volta a pedir a permissão. Permitido, a janelinha volta.
+
+## Nota digitalizada pelo celular (v0.60.9)
+> antes de testar: feche e abra o navegador, para a extensão ler a nota novamente.
+### T715 – Chave, série e data de emissão de nota digitalizada (v0.60.9)
+F: No SEI, peça o Instrumento de Cobrança de uma nota de material digitalizada pelo celular e ainda sem Instrumento e deixe o cadastro abrir.
+E: O cadastro vem com a chave de acesso, o número, a série, a data de emissão e o mês de referência da nota. A janela avisa que a data foi lida da imagem. Os itens continuam por sua conta.
+
+## Dados da nota pelo site oficial (v0.60.10)
+> antes de testar: em Configurações, "Notas fiscais", libere o Portal da NF-e.
+### T716 – Nota em imagem: dados do site oficial, ateste e empenho (Crítico) (v0.60.10)
+F: No SEI, peça o Instrumento de Cobrança de uma nota de material em imagem ainda sem Instrumento. Quando o Portal da NF-e abrir, resolva o desafio. Depois repita com outra nota e feche a aba do Portal.
+E: O cadastro vem com chave, número, série, data de emissão e valor do Portal. Valor ou CNPJ diferente do ateste ou do empenho aparece em vermelho. Ao fechar o Portal, o cadastro não abre e o SEI mostra "Cadastrar no Contratos.gov.br".
+
+## E-mail à empresa com resposta para o setor (v0.60.11)
+> antes de testar: nas configurações, em "Minhas unidades", preencha o e-mail da CGOC.
+### T717 – Avisar a empresa num processo com muitas pastas (Crítico) (v0.60.11)
+F: No processo 23236.023830/2025-11 (ou outro com várias pastas na árvore), inclua o Sicaf com certidão vencida e outro documento e clique em "Avisar a empresa". Depois clique em "Abrir tela de e-mail do SEI", confira e feche sem enviar.
+E: A janela mostra só a lista de e-mails, com o do setor marcado ("Cópia para o setor"), e se fecha ao abrir a tela do SEI. A tela do SEI abre com os destinatários, o assunto, o texto ("Favor responder para" o e-mail do setor) e o Sicaf em anexo.
+### T718 – Uma janela da extensão por vez (v0.60.11)
+F: No mesmo processo, veja a tela depois de incluir, com "Avisar a empresa" aberta e depois de fechar cada janela.
+E: Só uma janela aparece por vez. Ao fechar "Avisar a empresa", volta a do resultado; ao fechar essa, aparece "Conferir os documentos incluídos".
+### T719 – Aviso à empresa sem o e-mail do setor (v0.60.11)
+F: Apague o e-mail da unidade em "Minhas unidades" e o "E-mail para resposta e cópia", e abra "Avisar a empresa". Clique em "Cadastrar", preencha o e-mail da unidade e volte ao SEI.
+E: A janela avisa "Falta o e-mail do setor para a resposta.". Depois do cadastro, a mesma janela já mostra a cópia para o setor, e o texto na tela do SEI pede a resposta para ele.
+### T720 – Sicaf no lugar certo depois de incluir (v0.60.13) (Crítico)
+F: No processo 23236.023830/2025-11, deixe aberta só a última pasta e inclua um Sicaf com certidão vencida num documento em branco de uma pasta anterior. Depois clique em "Avisar a empresa".
+E: À direita abre o Sicaf incluído, nunca um documento antigo, e a janela "Conferir os documentos incluídos" não aparece com um documento só. A tela de e-mail do SEI abre preenchida.
+### T721 – Abre sempre o primeiro documento incluído (v0.60.13) (Crítico)
+F: Inclua de uma vez o Sicaf, a Consulta e o Anexo: uma vez em documentos vazios que já estão na árvore e outra vez sem vazios (documentos novos). Depois inclua só um documento de cada jeito.
+E: Nas duas formas abre à direita o primeiro dos três, e "Conferir os documentos incluídos" começa nele (1 de 3). Com um só, abre esse documento, sem a janela.
+### T722 – Peça do Compras IFTO no documento novo (v0.60.14) (Crítico)
+F: Num processo de teste com várias pastas, deixe aberta só a última e inclua uma peça por "Peças do Compras IFTO".
+E: O texto entra no documento criado agora, que abre à direita. Nenhum documento antigo é alterado.
+
+## Instrumento de Cobrança com o SIAFI fora do ar (v0.60.15)
+### T723 – Subelementos preenchidos quando o SIAFI não responde (v0.60.15) (Crítico)
+F: Peça novamente o Instrumento de Cobrança da nota 9751 (um empenho, 2 subelementos) e espere o cadastro preencher. Não salve antes de conferir.
+E: Se o SIAFI não responder, cada subelemento fica numa linha, com o valor dele na nota de empenho, e a janela avisa "O SIAFI não respondeu: dividi o 2026NE172 pela nota de empenho. Confira.". Se o valor da nota não for igual ao do empenho, ou o PDF do empenho não estiver no processo, a janela pede a escolha. O empenho não fica mais um minuto parado, e a carta de correção aparece uma vez só, sem os dados da SEFAZ.
+### T724 – Portal da NF-e sem pressa (v0.60.16) (Crítico)
+F: No Firefox, feche e abra o navegador de testes e peça o Instrumento de Cobrança da nota 9751 (imagem). Quando o Portal da NF-e abrir, espere 40 segundos antes de resolver o desafio e clicar em "Continuar".
+E: O Portal abre uma vez só. Depois do desafio, a aba dele se fecha e o cadastro abre preenchido: número 9751, série 1, emissão 16/11/2026 e valor R$ 2.769,80.
+### T725 – Arquivos da consulta de habilitação sem pressa (v0.60.16)
+F: No Firefox, em "Consultar habilitação" marque só o TCU e "Incluir no processo". Quando a consulta terminar, espere 1 minuto com a janela aberta e clique em "Incluir no processo".
+E: O PDF entra no processo. Não aparece "Esta consulta foi substituída por outra".
+
+## Folha de Encaminhamento com nota em imagem (v0.60.18)
+### T726 – Folha de Encaminhamento com nota em imagem (v0.60.18) (Crítico)
+F: Num processo com nota em imagem e ainda sem o PDF do Instrumento de Cobrança, clique em "Folha de Encaminhamento". Quando o Portal da NF-e abrir, resolva o desafio. Depois cancele, atualize a página (F5) e clique novamente no botão.
+E: As notas aparecem com a data de emissão, sem os avisos de data e de competência. Na segunda vez o Portal não abre.
+### T727 – Folha de Encaminhamento só com os dados do processo (v0.60.19) (Crítico)
+F: No processo 23236.023830/2025-11, com as pastas antigas fechadas, exclua a Folha de teste 3437315 e clique em "Folha de Encaminhamento". Confira a janela e crie a Folha.
+E: O Portal da NF-e não abre e a janela não pede o nº SEI do empenho da NF 9750. A Folha traz as duas notas com emissão 16/11/2026, os empenhos 2026NE166 (3333075) e 2026NE172 (3339679) e "Consumo Imediato" com fundo amarelo em "Comprovante SUAP". Não aparece o aviso do Assunto.

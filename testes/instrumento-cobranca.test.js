@@ -487,6 +487,10 @@ test('instrumento de cobrança (4b): pacote só vale com processo, contrato e no
   assert.equal(pacote.tipoLista, 'PRESTAÇÃO DE SERVIÇOS')
   assert.equal(pacote.optante, 'Sim')
   assert.equal(ic.pacoteValido(pacote, '144270', agora + 60 * 60 * 1000), true)
+  // v0.60.15: os valores por subelemento da nota de empenho chegam ao plano da tela.
+  const subelementosDosPdfs = { '2026NE13': [{ codigo: '26', valor: 100 }, { codigo: '24', valor: 200 }] }
+  assert.deepEqual(ic.planoDoCadastro({ ...pacote, subelementosDosPdfs }).subelementosDosPdfs, subelementosDosPdfs)
+  assert.deepEqual(ic.planoDoCadastro(ic.montarPacote({ processo: '23236010039202291', contratoId: 1, nota, subelementosDosPdfs })).subelementosDosPdfs, subelementosDosPdfs)
   assert.equal(ic.pacoteValido(pacote, '144270', agora + 3 * 60 * 60 * 1000), false)
   assert.equal(ic.pacoteValido(pacote, '999', agora), false)
   assert.equal(ic.pacoteValido(null, '1'), false)

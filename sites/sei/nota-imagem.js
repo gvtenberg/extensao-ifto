@@ -1,11 +1,14 @@
 // v0.54.0 (spec nota-imagem, etapa 2, D10): uma leitura por nota. A nota que é só imagem tem a chave de acesso lida do
-// código de barras ou QR (sites/sei/chave-imagem.js); o resultado (só dados, nunca o PDF) fica na memória da página e em
-// storage.session pelo número do documento no SEI, e vale para o IC, a conferência com o ateste e o CNPJ.
+// código de barras ou QR (sites/sei/chave-imagem.js); o resultado (só dados, nunca o PDF) fica na memória da página pelo
+// número do documento no SEI, e vale para o IC, a conferência com o ateste, o CNPJ e a Folha de Encaminhamento.
+// v0.60.18: a chave e os dados do site oficial ficam também em storage.local por até 24 h ou até a Folha ser feita
+// (fundo/folha.js). Antes era storage.session, que não existe na página do SEI: recarregar perdia a leitura.
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO = globalThis.ExtensaoIFTO || {}
   const navegador = globalThis.browser || globalThis.chrome
   const log = ExtensaoIFTO.registro.criar('nota em imagem')
-  const CHAVE_SESSAO = 'notaImagem'
+  const { CHAVE_LIDAS } = ExtensaoIFTO.chaveNota
+  const { recentes } = ExtensaoIFTO.ajudas
   const naPagina = new Map()
   const pdfsDoSite = new Map() // v0.54.5: PDF oficial (DANFSe ou meudanfe) em base64, só na memória
   const pdfsDaPagina = new Map() // v0.54.5: bytes da nota em imagem, só na memória da página (D10: o PDF nunca vai para o storage)
@@ -13,20 +16,27 @@
   const ehNota = doc => /\b(nota|fatura|boleto|NFS?-?e?|DANFE)\b/i.test(String((doc && doc.rotulo) || ''))
   const idDoDocumento = doc => String((doc && (doc.sei || doc.id)) || '')
 
+  const lidas = async () => recentes((await navegador.storage.local.get(CHAVE_LIDAS))[CHAVE_LIDAS])
+  // As de mais de 24 h saem ao abrir qualquer página do SEI.
+  navegador.storage.local.get(CHAVE_LIDAS).then(({ [CHAVE_LIDAS]: todas = {} }) => {
+    const novas = recentes(todas)
+    if (Object.keys(novas).length < Object.keys(todas).length) return navegador.storage.local.set({ [CHAVE_LIDAS]: novas })
+  }).catch(erro => log.erro('não apaguei as leituras antigas:', erro && erro.message))
+
   async function guardado (id) {
     if (naPagina.has(id)) return naPagina.get(id)
-    try {
-      const { [CHAVE_SESSAO]: todos = {} } = await navegador.storage.session.get(CHAVE_SESSAO)
-      if (todos[id]) naPagina.set(id, todos[id])
-      return todos[id]
-    } catch (erro) { return undefined }
+    const lida = (await lidas())[id]
+    if (lida) naPagina.set(id, lida)
+    return lida
   }
   async function guardar (id, achado) {
     naPagina.set(id, achado)
+    // O texto do OCR (pode ter nomes e endereços) e a chave não achada valem só enquanto a página está aberta.
+    const { texto, ...dados } = achado
+    if (!dados.chave && !dados.portal) return
     try {
-      const { [CHAVE_SESSAO]: todos = {} } = await navegador.storage.session.get(CHAVE_SESSAO)
-      await navegador.storage.session.set({ [CHAVE_SESSAO]: { ...todos, [id]: achado } })
-    } catch (erro) { /* sem storage.session: vale só enquanto a página está aberta */ }
+      await navegador.storage.local.set({ [CHAVE_LIDAS]: { ...await lidas(), [id]: { ...dados, em: new Date().toISOString() } } })
+    } catch (erro) { log.erro('não guardei a leitura da nota', id, '-', erro && erro.message) }
   }
 
   // leitura: { texto, itens, bytes? } (bytes só vêm quando o PDF não tem texto). Devolve a leitura com `chaveDaImagem`

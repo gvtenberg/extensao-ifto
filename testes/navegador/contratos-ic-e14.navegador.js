@@ -7,10 +7,10 @@ test('T635 – Janela do cadastro lista os empenhos do campus dos 3 anos com o s
   // Os cenários rodam ao mesmo tempo (cada um com o seu navegador).
   const cenarios = []
   const lista = [campusNe(11, ANO, 13), campusNe(12, ANO - 1, 40), campusNe(13, ANO, 5), { id: 14, descricao: `${ANO}NE000099 - (UG 158131) - 13.019.295/0002-70 - 15/01/${ANO}` }, campusNe(15, ANO - 2, 1)]
-  const saldos = { 11: '100,00', 12: '300,00', 13: '0,00' }
+  const saldos = { 11: '100,00', 12: '300,00', 13: '0,00' } // a nota é maior: dividida entre os dois (v0.59.1)
   cenarios.push(comCadastro({ empenhos: lista, preparar: r => { r.estado.saldoPorId = saldos; r.estado.saldoVazioIds = ['15'] } }, async ({ aba }) => {
     const linhas = await esperarLista(aba, l => l.length >= 4)
-    assert.deepEqual(linhas.map(l => l.texto), [`${ANO - 1}NE40 · R$ 300,00`, `${ANO}NE13 · R$ 100,00`, `${ANO - 2}NE1 · saldo não lido`, `${ANO}NE5 · R$ 0,00`])
+    assert.deepEqual(linhas.map(l => l.texto), [`${ANO - 1}NE40 · R$ 300,00 · em uso`, `${ANO}NE13 · R$ 100,00 · em uso`, `${ANO - 2}NE1 · saldo não lido`, `${ANO}NE5 · R$ 0,00`])
     assert.deepEqual(linhas.map(l => l.cinza), [false, false, false, true])
   }))
   // Duas páginas da lista: os empenhos das duas entram.

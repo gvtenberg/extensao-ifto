@@ -20,7 +20,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - **Code patterns are checked by `npm test`** (05/12/2026): before coding read `docs/arquitetura/ajudas.md` (shared helpers) and use them; a new helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; a code file over 800 lines fails (only listed exceptions).
 - **Every extension window or box (the IFTO bar too) is movable, with "–" (minimize) and "×" (close)** (02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
 - **All windows look alike, in a clean style** (02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
-- **Never one window over another; all open on the right** (04/12/2026): `evitarSobreposicao` in `comum/quadro.js`; a window with "Cancelar"/"Fechar" also has the ×.
+- **Only one extension window on the screen, on the right** (23/12/2026): the last one opened; the others wait hidden (`janelaDaFrente` in `comum/quadro.js`); a window with "Cancelar"/"Fechar" also has the ×.
 - **Closing a window stops its flow** (03/12/2026): ×, Esc, "Fechar" and "Cancelar" stop what the window started and erase what it saved (`aoCancelar` in `janela.abrir`).
 - **Texts KISS, always** (05/12/2026): the shortest text with only what matters (e.g. "CNPJ válido."); never how the extension works inside. Review every new text before committing.
 - **The person always decides** (04/12/2026): an item the extension thinks wrong or repeated is shown unchecked with the reason, never hidden.
@@ -35,7 +35,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - First command of each session, only on the owner's computers (the ones that have the folder `~/regras-claude`): `timeout 10 git -C ~/regras-claude pull -q --ff-only`; if it fails, say so in one line and go on.
 - Do not read `docs/` or `TESTES-PENDENTES.md` at the start; read only the needed part, once. Files with several sections: "**Sections**" index on line 3 (read 5 lines, then search the title). `TESTES-PENDENTES.md`: search `### T12`; `docs/historico.md`: the version; to resume work: "Status" in `docs/melhorias-futuras.md`.
 - **Saved pages and PDFs (`ferramentas-de-teste/`): ALWAYS read with `node scripts/ler-arquivo.js`** (03/12/2026): modes `texto` (plain term, no `|`), `arvore`, `tabela`, `campos`, `procurar`, `pdf-info`. Read a file directly only if the script fails, and then fix the script. Detail: `docs/comandos.md`.
-- Where things are: `docs/README.md`; `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`.
+- Where things are: `docs/README.md`; `grep -rn "name" docs/arquitetura/`; rules: `docs/regras/LEIA-ME.md`. **Contratos.gov.br** (routes, ids, UG, source code): always read `docs/referencias/contratos-gov-br.md` first and add there what you learn.
 
 ## Documentation
 
@@ -59,7 +59,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - Manual tests: `TESTES-PENDENTES.md` (Portuguese), source of the GitHub cards; format and cards in `docs/testes.md` (read before writing or reading tests). New number at the end, never reused; never change the title of a test already in master (`npm test` checks); never delete a test without "Passou" on the card.
 - **Browser test = the card's file** (06/12/2026): uses the saved file of its card's `F:` line (`arquivos` in `testes/navegador/mapa-testes.json`, else `outroArquivo`). **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (07/12/2026); when asking, say the exact name, format and SEI number.
 - A test that reads `ferramentas-de-teste/` skips when it does not exist (not in git): `{ skip: !fs.existsSync(…) && 'sem ferramentas-de-teste/' }`.
-- **New SEI feature = browser test first** (05/12/2026): write it in `testes/navegador/`, then the manual card. At every stage run `npm test` and `npm run conferir`; stop earlier only for a **critical** test. **Never test with screenshots** without the user's request. Full rules: `docs/testes.md`.
+- **New SEI feature = browser test first** (05/12/2026): write it in `testes/navegador/`, then the manual card. Run browser tests with `npm run testar-navegador` (also for a few files: `-- name`), up to 12 at once; never one at a time. At every stage run `npm test` and `npm run conferir`; stop earlier only for a **critical** test. **Never test with screenshots** without the user's request. Full rules: `docs/testes.md`.
 
 ## Version and git
 

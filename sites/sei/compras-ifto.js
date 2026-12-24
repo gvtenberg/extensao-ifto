@@ -44,10 +44,11 @@
   // ---------- Lista de peças (D8) ----------
   let janelaAberta = null
   async function abrirLista () {
-    if (janelaAberta) janelaAberta.fechar()
-    const pecas = await lerPecas()
-    const lida = seiPedidos.arvoreAberta()
+    // v0.60.8 (T102): a árvore recarrega depois de criar um documento; o clique nessa hora não abria nada nem avisava.
+    const lida = await seiPedidos.esperarArvore(null)
     if (!lida) return
+    const pecas = await lerPecas()
+    if (janelaAberta) janelaAberta.fechar()
     const cartoes = pecas.map(peca => {
       const nup = regras.compararNup(peca.nup, lida.numero)
       return criar('div', { className: 'cartao' }, [
@@ -83,7 +84,7 @@
   // ---------- Janela de confirmação ----------
   async function confirmar (peca) {
     if (janelaAberta) janelaAberta.fechar()
-    const lida = seiPedidos.arvoreAberta()
+    const lida = await seiPedidos.esperarArvore(null)
     if (!lida) return
     if (!funcaoLigada()) return
     const espera = janela.abrir({ titulo: peca.titulo, conteudo: [criar('p', { textContent: 'Lendo os tipos de documento do SEI…' })], botoes: [] })
@@ -237,18 +238,23 @@
     }
     return { ...links, idDocumento: links.idDocumento || (novo && novo.id) || '', rotulo: novo ? novo.rotulo : '' }
   }
-  // Recarrega a árvore e espera o documento novo aparecer (até 15 s): o de id conhecido ou o que não existia.
+  // Recarrega a árvore e espera o documento novo aparecer (até 15 s): o de id conhecido ou o único novo da árvore.
+  // v0.60.14: o texto da peça é gravado nele; um antigo de pasta que abriu agora não serve, e na dúvida (2 ou mais) nenhum.
   async function documentoNovo (lidaAntes, idDocumento) {
-    const antes = new Set(lidaAntes.documentos.map(doc => doc.id))
+    const antes = lidaAntes.documentos.map(doc => doc.id)
+    let novos = []
     seiPedidos.recarregarArvore()
     const fim = Date.now() + 15000
     while (Date.now() < fim) {
       await ExtensaoIFTO.ajudas.esperar(700)
       const lida = seiPedidos.arvoreAberta()
       if (!lida) continue
-      const achado = idDocumento ? lida.documentos.find(doc => doc.id === idDocumento) : lida.documentos.find(doc => !antes.has(doc.id))
+      novos = ExtensaoIFTO.sei.novosNaArvore(antes, lida.documentos.map(doc => doc.id))
+      const id = idDocumento || (novos.length === 1 ? novos[0] : '')
+      const achado = lida.documentos.find(doc => doc.id === id)
       if (achado) return achado
     }
+    log.erro('não encontrei o documento criado na árvore:', idDocumento || `sem número; ${novos.length} novo(s)`)
     return null
   }
 

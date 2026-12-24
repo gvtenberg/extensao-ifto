@@ -49,6 +49,17 @@
     // em qualquer unidade) ou "desligada". v0.18.0: o botão "Incluir Sicaf, Consulta e Anexo" (documentos em
     // branco) saiu; o botão das notas faz tudo. "sempre" = só "Incluir SICAF" (equipe de licitação).
     incluirSicaf: 'automatica',
+    // v0.60.0 (spec certidoes-sicaf): aviso de certidão vencida no SICAF e botão "Avisar a empresa".
+    avisarCertidaoVencida: true,
+    // v0.60.0 (D5): documentos do processo em que procurar o e-mail da empresa.
+    emailDocsSolicitacao: true,
+    emailDocsEnviados: true,
+    emailDocsPedido: false,
+    emailDocsAta: false,
+    // v0.60.0: modelo do e-mail à empresa ('' = o original), e-mail para resposta e assinatura.
+    emailCertidaoModelo: '',
+    emailCertidaoResposta: '',
+    emailCertidaoAssinatura: '',
     // v0.55.0 (spec consulta-habilitacao-licitacao, D1, D6): botão "Consultar habilitação" no SEI e no Compras:
     // "automatica" (só na CCL), "sempre" ou "desligada"; pasta dentro de Downloads onde ficam as pastas das empresas.
     consultarHabilitacao: 'automatica',
@@ -133,6 +144,8 @@
     // v0.42.0 (spec trocar-uasg-contratos, R3): UASGs do Contratos.gov.br que a pessoa usa (6 dígitos, vírgula ou espaço).
     // Vazio = usar as que o site oferece na página "Mudar UG".
     uasgsContratos: '',
+    // v0.59.1 (spec empenho-mais-antigo-com-saldo, D3): contratos sem a regra do empenho mais antigo, um por linha (texto).
+    contratosSemMaisAntigo: '63/2024',
     // v0.40.0 (etapa 2b, D43): caixas da janela das notas guardadas por processo { processo, sicaf, simples, tcu, anexo }.
     caixasPorProcesso: Object.freeze([]),
     // v0.43.0 (spec ordens-bancarias): Ordens Bancárias nos processos: "automatica" (só na CEF), "sempre" ou "desligada";
@@ -143,6 +156,8 @@
     ordensBancariasArrastar: false,
     // v0.44.0 (spec ordens-bancarias-conclusao, D8): fora da página de configurações; o valor guardado é ignorado.
     ordensBancariasConcluir: false,
+    // v0.60.3: janelinha "Consultar Saldo Empenho" no Contratos.gov.br. v0.60.6: ligada de início; só aparece com a permissão do site.
+    consultarSaldoEmpenho: true,
     // v0.44.0 (spec mensagens-console, R6): botões "Copiar diagnóstico" e "Apagar diagnóstico" na janela do ícone.
     diagnostico: false,
     // v0.55.6: mensagens da extensão no console do navegador (comum/registro.js).

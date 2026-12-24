@@ -5,6 +5,7 @@
 globalThis.ExtensaoIFTO.sicafBusca = {
   criar ({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo }) {
     const log = globalThis.ExtensaoIFTO.registro.criar('busca no SICAF (SEI)') // v0.49.0 (spec mensagens-console, etapa 5)
+    const certidoes = globalThis.ExtensaoIFTO.sicafCertidoes
     // ---------- Busca no SICAF (v0.13.0) ----------
     // v0.13.0: busca em andamento (fornecedores pedidos e situação do processo) e a janela que espera o SICAF.
     let pedidoAtual = null
@@ -152,11 +153,14 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         if (item.arquivo) {
           fornecedor.bytes = regras.deBase64(item.arquivo)
           try {
-            const lido = regras.lerPdfDoSicaf(await pdfTexto.textoDoPdf(fornecedor.bytes))
+            const textoDoPdf = await pdfTexto.textoDoPdf(fornecedor.bytes)
+            const lido = regras.lerPdfDoSicaf(textoDoPdf)
             if (lido.cnpj && lido.cnpj !== item.cnpj) log.erro('o PDF do SICAF é de outro CNPJ: pedi', item.cnpj, 'e veio', lido.cnpj)
             if (lido.cnpj && lido.cnpj !== item.cnpj) fornecedor.avisos.push({ nivel: 'vermelho', texto: `O PDF do SICAF é de outro CNPJ (${regras.formatarCnpj(lido.cnpj)}).` })
             // v0.18.2: a razão social do próprio PDF vale mais que a lida na página do SICAF.
             if (lido.razaoSocial) fornecedor.nomeNoSicaf = lido.razaoSocial
+            // v0.60.0 (spec certidoes-sicaf): só com o CNPJ do PDF conferido, para nunca avisar a empresa errada.
+            if (lido.cnpj === item.cnpj) Object.assign(fornecedor, { cnpjDoPdf: lido.cnpj, nomeDoPdf: lido.razaoSocial, certidoes: certidoes.lerCertidoes(textoDoPdf) })
           } catch (erro) {
             log.erro('não consegui ler o PDF do SICAF do CNPJ', item.cnpj, '-', erro && erro.message)
             fornecedor.avisos.push({ nivel: 'amarelo', texto: 'Não consegui ler o PDF do SICAF para conferir o CNPJ.' })
@@ -172,7 +176,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         const achado = fornecedores[0]
         filial.matrizBuscada = true
         if (achado && achado.bytes) {
-          Object.assign(filial, { bytes: achado.bytes, nomeDoArquivo: achado.nomeDoArquivo, nomeNoSicaf: achado.nomeNoSicaf || filial.nomeNoSicaf, salvo: achado.salvo, erro: null })
+          Object.assign(filial, { bytes: achado.bytes, nomeDoArquivo: achado.nomeDoArquivo, nomeNoSicaf: achado.nomeNoSicaf || filial.nomeNoSicaf, salvo: achado.salvo, erro: null, cnpjDoPdf: achado.cnpjDoPdf, nomeDoPdf: achado.nomeDoPdf, certidoes: achado.certidoes })
           filial.avisos = [...filial.avisos, ...achado.avisos, { nivel: 'amarelo', texto: `SICAF da matriz ${regras.formatarCnpj(achado.cnpj)}: a filial não tem SICAF próprio.` }]
         } else {
           filial.avisos = [...filial.avisos, { nivel: 'vermelho', texto: `Matriz ${regras.formatarCnpj((achado && achado.cnpj) || '')}: ${(achado && achado.erro) || 'o SICAF não respondeu.'}` }]

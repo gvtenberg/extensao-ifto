@@ -127,12 +127,16 @@ test('T487 – "Incluir todas": abre cada processo sozinha, inclui e conclui; a 
     assert.deepEqual(r.pesquisas, ['23236.019425/2022-48', '23236.012601/2024-82'], 'abriu cada processo sozinha')
     assert.match(janela.texto, /OB 627 · Já estava no processo Já há uma Ordem Bancária da NF 1299 no processo \(3366159\)\./)
     assert.ok(['Abrir o processo', 'Incluir'].every(t => janela.botoes.some(b => b.texto === t)), 'botões da OB que já estava: ' + janela.botoes.map(b => b.texto))
-    assert.deepEqual(r.salvos.map(s => s.txtNomeArvore), ['BANCO DO BRASIL - NF 28942859'], 'só a OB 672 entrou')
+    // v0.59.0: o documento vazio "Ordem Bancária FATURA 28942859" (3401344) é reconhecido; antes nascia um segundo documento.
+    assert.match(janela.texto, /OB 672 · incluída no documento vazio 3401344/)
+    assert.equal(r.enviados.length, 1, 'só a OB 672 entrou: ' + r.enviados.join(', '))
+    assert.match(r.enviados[0], /OB000672/)
+    assert.deepEqual(r.salvos, [], 'não criou documento novo')
     assert.equal(r.concluidos.length, 1, 'concluiu o processo da OB que entrou (e só ele): ' + JSON.stringify(r.concluidos))
     // "Incluir" do resumo põe a OB 627 no processo.
     await clicarNaJanela(pagina, 'Incluir')
-    await esperar(pagina, async () => r.salvos.length === 2, 100)
-    assert.deepEqual(r.salvos.map(s => s.txtNomeArvore).sort(), ['BANCO DO BRASIL - NF 28942859', 'C M S MATOS - NF 1299'])
+    await esperar(pagina, async () => r.salvos.length === 1, 100)
+    assert.deepEqual(r.salvos.map(s => s.txtNomeArvore), ['C M S MATOS - NF 1299'])
     await pagina.waitForTimeout(1500)
     assert.deepEqual(r.concluidos, ['2627266', '1898415'], 'cada processo é concluído depois da sua OB (o da OB 627 só depois de "Incluir")')
   } finally { await r.fechar() }

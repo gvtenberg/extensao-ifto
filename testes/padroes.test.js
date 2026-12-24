@@ -20,6 +20,24 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.60.16: espera longa solta no fundo se perde quando o Firefox o desliga (30 s). Os da lista correm dentro de um pedido da página ou da consulta de habilitação, que já o mantêm ligado.
+  { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
+  { padrao: /manterAcordado|getPlatformInfo/, onde: ['comum/recado-fundo.js', 'fundo/base.js', 'fundo/fundo.js'], use: 'recadoFundo.pedir (páginas) ou comFundoLigado (fundo)' },
+  // v0.60.4: saldo na tela, com o "não lido".
+  { padrao: /'saldo não lido'/, onde: ['comum/ajudas.js'], use: 'ajudas.saldoEmTexto (comum/ajudas.js)' },
+  // v0.60.3: o botão que mostra e esconde a lista de uma janela.
+  { padrao: /(Mostrar|Esconder) a lista completa/, onde: ['comum/ajudas.js'], use: 'ajudas.botaoDaLista (comum/ajudas.js)' },
+  // v0.60.0 (spec certidoes-sicaf): endereço da janela de e-mail do SEI e de quem é cada e-mail de um documento.
+  { padrao: /acao=(procedimento|documento)_enviar_email&|documento_enviar_email&\[/, onde: ['comum/enviar-email.js'], use: 'enviarEmail.linkDoEmail (comum/enviar-email.js)' },
+  { padrao: /documento_email\//, onde: ['comum/sei.js'], use: 'doc.email da árvore (sei.lerArvore, comum/sei.js)' },
+  // v0.60.0 (spec certidoes-sicaf): as certidões do PDF do SICAF são lidas num lugar só.
+  { padrao: /Receita Federal e PGFN|Qualificação Econômico-Financeira/, onde: ['comum/sicaf-certidoes.js'], use: 'sicafCertidoes.lerCertidoes (comum/sicaf-certidoes.js)' },
+  // v0.59.1 (spec empenho-mais-antigo-com-saldo): qual empenho vai no cadastro e a divisão da nota.
+  { padrao: /Nota dividida:|é mais antigo e tem saldo/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.escolherEmpenhos (comum/saldo-empenho.js)' },
+  // v0.59.0: número da pasta do processo longo ('PASTA49' → 49).
+  { padrao: /replace\('PASTA', ''\)/, onde: ['comum/sei.js'], use: 'sei.numeroDaPasta (comum/sei.js)' },
+  // v0.59.0 (spec ordens-bancarias-pendentes): qual item do ateste cita a nota.
+  { padrao: /seis\.includes\(/, onde: ['comum/sicaf-arvore.js'], use: 'sicaf.itemDoAteste (comum/sicaf-arvore.js)' },
   // v0.58.0: palavras principais de um nome de empresa (sem "LTDA", "ME"…).
   { padrao: /'LTDA', 'ME', 'EPP'/, onde: ['comum/ajudas.js'], use: 'ajudas.palavrasDoNome ou PALAVRAS_FRACAS (comum/ajudas.js)' },
   // v0.58.0 (spec minutas-empenho-antes-de-trocar-ug): a troca de UG/UASG do Contratos.gov.br tem um lugar só.
@@ -81,6 +99,7 @@ const SO_AQUI = [
   { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
   // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.
   { padrao: /consultasaldocontabilempenho/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.enderecoDoSaldo e lerSaldo (comum/saldo-empenho.js)' },
+  // v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4): manter o fundo ligado numa tarefa longa.
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 1): passos que estavam escritos em vários arquivos.
   { padrao: /execCommand\('copy'\)|clipboard\.writeText\(/, onde: ['comum/ajudas.js'], use: 'ajudas.copiarTexto (comum/ajudas.js)' },
   // v0.57.2 (etapa 5): unidade do SEI, texto da resposta, PDF no pdf.js, só os números.
@@ -111,15 +130,21 @@ const SO_AQUI = [
   { padrao: /new MutationObserver\(agendar\)/, onde: ['comum/ajudas.js'], use: 'ajudas.vigiarPagina (comum/ajudas.js)' },
   // Janelas: o quadro único; as exceções são as de docs/padrao-visual-janelas.md (barra, caixa do editor, painel da
   // lista de assinaturas, botão do CNPJ selecionado) e a própria janela do SEI.
-  { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'sites/sei/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }
+  { padrao: /attachShadow\(/, onde: ['comum/quadro.js', 'sites/sei/sicaf-janela.js', 'comum/barra-extensao.js', 'sites/sei/caixa-editor.js', 'sites/sei/cnpj-selecionado.js', 'sites/compras/habilitacao.js', 'sites/sei/lista-assinaturas.js'], use: 'janela.abrir (SEI, sites/sei/sicaf-janela.js) ou criarQuadro (comum/quadro.js)' }
 ]
 
 test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arquitetura/ajudas.md)', () => {
   const fora = []
-  for (const { padrao, onde, use } of SO_AQUI) {
-    for (const rel of CODIGO) if (!onde.includes(rel) && padrao.test(ler(rel))) fora.push(`${rel}: use ${use}`)
+  for (const { padrao, onde, use, so = /./ } of SO_AQUI) {
+    for (const rel of CODIGO) if (so.test(rel) && !onde.includes(rel) && padrao.test(ler(rel))) fora.push(`${rel}: use ${use}`)
   }
   assert.deepEqual(fora, [])
+})
+
+// v0.60.12: no Firefox, window.open logo depois de um storage.set sem await perde os dados guardados.
+test('padrões: storage.local.set antes de window.open tem await', () => {
+  const semAwait = /^(?!.*await).*storage\.local\.set\(.*\n(?:.*\n){0,3}?.*window\.open\(/m
+  assert.deepEqual(CODIGO.filter(rel => semAwait.test(ler(rel))), [])
 })
 
 const LIMITE = 800

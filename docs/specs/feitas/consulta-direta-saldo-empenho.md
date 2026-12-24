@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1 to 3 coded in v0.57.0 (21/12/2026), waiting for the user's tests; stage 4 waits for the investigation
+- **Status:** done: stages 1 to 3 in v0.57.0, stages 4 and 5 in v0.60.1 (23/12/2026); manual tests pending
 - **Requested on:** 21/12/2026 · **Priority:** stage 1 first, the oldest-empenho rule depends on it (section 2)
 - **Planned version:** 0.57.0
 
@@ -12,8 +12,8 @@ Read the current balance of an empenho straight from Contratos.gov.br, without c
 
 ## 2. Out of scope
 
-- **Always using the oldest empenho with balance** in continuing contracts: pending and urgent (turn of the year), planned in its own spec. See "Status" in `docs/melhorias-futuras.md`.
-- Empenhos of units other than UG 158336.
+- **Always using the oldest empenho with balance** in continuing contracts: own spec, `empenho-mais-antigo-com-saldo.md`.
+- Empenhos of units other than UG 158336 (stages 1 to 3). The menu of stage 4 lists them, always after the ones of 158336, the only UG the extension is tested with.
 - Splitting an invoice between two empenhos (D19 of the IC spec, still postponed).
 - Saving balances: every reading is made at the moment, nothing is stored.
 
@@ -28,12 +28,14 @@ Read the current balance of an empenho straight from Contratos.gov.br, without c
 - [x] D7 - Menu "Consultar Saldo Empenho"? (21/12/2026) Last stage, blocked until we know where the site gives the id from the number.
 - [x] D8 - IC with two or more empenho rows: what does the click do? (21/12/2026) Nothing: the list only shows the balances and the person changes the empenho on the site.
 - [x] D9 - Do empenhos with several subelementos, whose balance can now be read, count for the 0,00 swap? (21/12/2026) Yes, with the same yellow warning; the person chooses the subelemento.
-- [ ] D10 - (stage 4 only) Where the menu goes and what it shows when the number is not found. Ask after the investigation.
+- [x] D10 - (stage 4) How does the menu work? (23/12/2026) The person types the number, the extension searches the minutas, shows the empenhos found, the person picks one and sees the total balance and the balance of each subelemento when there is more than one. Not in the list: offer the UG switch and search again.
+- [x] D11 - (stage 4) Which UGs are listed? (23/12/2026) All the issuing UGs, 158336 always first.
+- [x] D12 - (stage 4) Only one empenho found? (23/12/2026) Shows the balance at once, without a click, with the UG and the supplier visible.
 
 ## 4. Decided rules
 
 **Balance**
-- `GET /consultasaldocontabilempenho/<empenho id>/0`, only with ids that came from the site's own list. Never a typed or guessed id: an id that does not exist also answers "0,00".
+- **Since v0.60.1:** `GET /consultasaldocontabilempenho/<empenho id>/<subelemento id>`, summed; `/0` is only the last total saved on the site. Only with ids that came from the site's own list. Never a typed or guessed id: an id that does not exist also answers "0,00".
 - The whole answer, trimmed, must match `^\d{1,3}(\.\d{3})*,\d{2}$`; only then `centavos` is used (alone, it accepts a value inside HTML and drops the minus sign). Anything else (empty, HTML, negative, error, no answer in 15 s) = **not read**, never zero.
 - Not read: the empenho in use falls back to today's way (D3), which calls the same route with the real subelemento. With the site down both fail: the IC is filled without a balance warning. The other empenhos show "saldo não lido".
 
@@ -58,6 +60,8 @@ Read the current balance of an empenho straight from Contratos.gov.br, without c
 - The row value is written only when empty; a value already there is never overwritten. The person still clicks the site's save button.
 - Afterwards the window updates the lines of empenho, balance, subelemento and value, and removes the red border of the fields filled.
 
+**Menu "Consultar Saldo Empenho" (stage 4):** rules in `consulta-direta-saldo-empenho-menu.md`.
+
 **Console:** empenho, id, balance, time taken, and the reason when it was not read.
 
 ## 5. What changes
@@ -74,7 +78,8 @@ Pages, files, helpers to reuse and how the site answers: `consulta-direta-saldo-
   - Browser tests: 3 years, 0,00 at the end, another UG absent, one not read, two pages, list not read, window closed during the reading with `icEsperaSalvar` still saved.
 - [x] **Stage 3 - Change by click.** The filling of the row (subelemento, value, balance warning) becomes one function, used by the first fill and by the click.
   - Browser tests: the click changes the field and sends no save request; second click ignored during a change; several subelementos; typed value kept; two rows = no change (D8).
-- [ ] **Stage 4 - Menu "Consultar Saldo Empenho" (blocked).** First investigate, read-only, where the site gives the id from the number, for UG 158336. Candidates, not checked: the empenho list route called outside the IC page, and `/gescon/consulta/empenhos`. Confirm that the id is the one the balance route uses (known pair: 2026NE000006 = 14236723). Then answer D10. Accepts "2026NE123" and "2026NE000123".
+- [x] **Stage 4 - Menu "Consultar Saldo Empenho" (v0.60.1, 23/12/2026).** Rules, reuse and tests: `consulta-direta-saldo-empenho-menu.md`.
+- [x] **Stage 5 - Stop using `/0` in the IC (v0.60.1, 23/12/2026).** Sum of the subelementos in the window list, in the choice and in the swap; SIAFI down noticed when there are two or more subelementos.
 
 ## 7. Manual tests
 

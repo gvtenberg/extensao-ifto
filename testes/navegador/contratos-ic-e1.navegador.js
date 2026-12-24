@@ -28,13 +28,15 @@ async function resumoDaNota ({ arquivo, processo, arquivos, nota, trocas = SEM_A
     const pagina = await abrirSei(r, copia.rel, { arquivos })
     await esperar(pagina, async () => (await pagina.evaluate(() => { const b = document.querySelector('[data-extensao-ifto="barra"]'); return b && b.shadowRoot ? [...b.shadowRoot.querySelectorAll('.botoes button')].map(x => x.textContent.trim()) : [] })).includes('Instrumento de Cobrança'), 80)
     await pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="barra"]').shadowRoot.querySelectorAll('.botoes button')].find(b => b.textContent.trim() === 'Instrumento de Cobrança').click())
-    let j = await esperarJanela(pagina, x => x.botoes.some(b => /^Nota /.test(b.texto) || /^Abrir o cadastro/.test(b.texto)))
-    assert.ok(j, comConsola(r, 'a janela do Instrumento de Cobrança não abriu'))
+    // A janela abre em "Lendo as notas…": com o computador carregado, a leitura passa dos 6 s do padrão.
+    const comEscolha = x => Boolean(x) && x.botoes.some(b => /^Nota /.test(b.texto) || /^Abrir o cadastro/.test(b.texto))
+    let j = await esperarJanela(pagina, comEscolha, 200)
+    assert.ok(comEscolha(j), comConsola(r, 'a janela do Instrumento de Cobrança não mostrou as notas: ' + await corpoDaJanela(pagina)))
     if (j.botoes.some(b => /^Nota /.test(b.texto))) {
       assert.ok(j.botoes.some(b => b.texto.startsWith('Nota ' + nota)), comConsola(r, 'sem botão da nota ' + nota + ': ' + j.botoes.map(b => b.texto).join(' | ')))
       await naJanela(pagina, { clicar: 'Nota ' + nota })
     }
-    j = await esperarJanela(pagina, x => /Valor: R\$/.test(x.texto), 80)
+    j = await esperarJanela(pagina, x => /Valor: R\$/.test(x.texto), 200)
     assert.ok(j, comConsola(r, 'o resumo da nota não apareceu: ' + await corpoDaJanela(pagina)))
     const texto = await corpoDaJanela(pagina)
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI')

@@ -189,7 +189,7 @@ test('T415 – Empenho e empresa só em contrato de outra unidade: "Mostrar cont
 
 // ---------- v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 1): unidade não lida = sempre há caminho ----------
 
-test('T574 – Lista de contratos sem a coluna da unidade: os contratos continuam como opção, com o aviso, e há sempre "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente"', { skip: faltam(LISTA_103) }, async () => {
+test('T574, T710 – Lista de contratos sem a coluna da unidade: os contratos continuam como opção, com o aviso, e há sempre "Abrir Minutas de empenho", "Trocar UASG" e "Procurar novamente"', { skip: faltam(LISTA_103) }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { instrumentoCobranca: true })
@@ -201,6 +201,13 @@ test('T574 – Lista de contratos sem a coluna da unidade: os contratos continua
     const q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir Minutas de empenho'), 150)
     assert.ok(q && q.botoes.includes('Abrir Minutas de empenho'), comConsola(r, q))
     assert.ok(q.botoes.includes('Trocar UG/UASG') && q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
+    // v0.60.3: "Trocar UG/UASG" com o mesmo estilo dos outros botões (antes, o botão cru do navegador).
+    const estilos = await pagina.evaluate(() => ['Trocar UG/UASG', 'Procurar novamente'].map(texto => {
+      const botao = [...document.querySelector('[data-extensao-ifto="lista-contratos"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent === texto)
+      const { color, backgroundColor, borderRadius, minHeight } = getComputedStyle(botao)
+      return { color, backgroundColor, borderRadius, minHeight }
+    }))
+    assert.deepEqual(estilos[0], estilos[1])
     assert.ok(q.botoes.some(b => /^Empenho 2026NE000103 – A A COSTA/.test(b)), 'o contrato com unidade não lida sumiu: ' + q.botoes.join(' | '))
     assert.match(q.avisos.join(' '), /Não consegui ver a unidade de origem/, q.avisos.join(' | '))
     assert.ok(r.consola.some(l => /não apareceu: tentando mais uma vez/.test(l)), comConsola(r, 'linha da segunda tentativa'))

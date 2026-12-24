@@ -11,17 +11,41 @@
   // demorava muito nos processos grandes; agora abre só as pastas fechadas logo antes da aberta (até 2), uma por vez,
   // com o mesmo pedido que o SEI faz ao clicar na pasta (só leitura). pasta: abrir só esta (número).
   const PASTAS_ANTERIORES = 2
-  async function arvoreCompleta (lida, pasta = null) {
+  // As pastas do processo (número → endereço e documentos), pelo script do quadro da árvore; null se não der para ler.
+  function lerPastasDaArvore (html) {
     let documentoDaArvore
-    try { documentoDaArvore = document.getElementById('ifrArvore').contentDocument } catch (erro) { return lida }
-    if (!documentoDaArvore) return lida
+    try { documentoDaArvore = html ? ExtensaoIFTO.seiPedidos.lerHtml(html) : document.getElementById('ifrArvore').contentDocument } catch (erro) { return null }
+    if (!documentoDaArvore) return null
+    return { documentoDaArvore, pastas: ExtensaoIFTO.sei.lerPastas([...documentoDaArvore.scripts].map(script => script.textContent).join('\n')) }
+  }
+  const numerosDasPastas = () => Object.keys((lerPastasDaArvore() || {}).pastas || {}).map(Number).sort((a, b) => a - b)
+  // Documento sem pasta vai para o fim.
+  const posicaoDaPasta = doc => ExtensaoIFTO.sei.numeroDaPasta(doc.pasta) || Infinity
+
+  // v0.59.0 (spec ordens-bancarias-pendentes): desde = abre da pasta N até o fim, todas as que faltam; aqui uma pasta
+  // que não abre (ou a árvore que não dá para ler) para a leitura. html: página da árvore lida de novo no SEI.
+  // aoAbrir(numero da vez, total, pasta); continua() falso: devolve null.
+  async function arvoreCompleta (lida, pasta = null, { desde = 0, html = '', aoAbrir = () => {}, continua = () => true } = {}) {
+    const daArvore = lerPastasDaArvore(html)
+    if (!daArvore) {
+      if (desde) throw new Error('não consegui ler as pastas do processo')
+      return lida
+    }
+    const { documentoDaArvore, pastas } = daArvore
     const { sei, seiPedidos, documentosPagamento } = ExtensaoIFTO
-    const pastas = sei.lerPastas([...documentoDaArvore.scripts].map(script => script.textContent).join('\n'))
-    const numeros = pasta ? [pasta] : sei.pastasParaAbrir(Object.keys(pastas), lida.documentos.filter(doc => doc.link).map(doc => doc.pasta), PASTAS_ANTERIORES)
+    const jaAbertas = new Set(lida.documentos.map(posicaoDaPasta))
+    const numeros = desde
+      ? Object.keys(pastas).map(Number).filter(numero => numero >= desde && !jaAbertas.has(numero)).sort((a, b) => b - a)
+      : pasta ? [pasta] : sei.pastasParaAbrir(Object.keys(pastas), lida.documentos.filter(doc => doc.link).map(doc => doc.pasta), PASTAS_ANTERIORES)
     const campoArvore = documentoDaArvore.getElementById('hdnArvore')
     let documentos = lida.documentos
-    for (const numero of numeros) {
-      if (!pastas[numero] || !pastas[numero].link) continue
+    for (const [i, numero] of numeros.entries()) {
+      if (!continua()) return null
+      if (!pastas[numero] || !pastas[numero].link) {
+        if (desde) throw new Error(`o SEI não deu o endereço da pasta ${numero} do processo`)
+        continue
+      }
+      aoAbrir(i + 1, numeros.length, numero)
       const corpo = documentosPagamento.montarCorpo([['hdnPastaAtual', 'PASTA' + numero], ['hdnProtocolos', pastas[numero].protocolos], ['hdnArvore', campoArvore ? campoArvore.value : '']])
       const { html } = await seiPedidos.pedirAoSei(pastas[numero].link, corpo)
       if (!/infraArvoreNo\(/.test(html)) throw new Error(`o SEI não abriu a pasta ${numero} do processo`)
@@ -36,6 +60,8 @@
       }
       documentos = [...daPasta, ...documentos.filter(doc => !daPasta.some(outro => outro.id === doc.id))]
     }
+    // Pela ordem das pastas (a que já estava aberta pode ser mais antiga que uma lida agora).
+    if (desde) documentos = [...documentos].sort((a, b) => posicaoDaPasta(a) - posicaoDaPasta(b) || 0)
     return { ...lida, documentos }
   }
   async function acharDocumento (id) {
@@ -140,5 +166,19 @@
     return { ...lida, documentos: (await abrir(lida)).documentos }
   }
 
-  ExtensaoIFTO.menuDocumento = { registrar, arvoreCompleta, arvoreCompletaOuMesma, arvoreComFolha }
+  // v0.60.19: abre as pastas fechadas, da mais nova para a mais antiga, até achar o documento. O código interno só cresce:
+  // pasta com todos os documentos anteriores a ele = ele não está no processo, e a procura para ali.
+  async function arvoreAteDocumento (lida, id) {
+    let atual = lida
+    const achou = () => atual.documentos.some(doc => doc.id === id)
+    const daPasta = numero => atual.documentos.filter(doc => posicaoDaPasta(doc) === numero)
+    for (const numero of numerosDasPastas().reverse()) {
+      if (achou()) break
+      if (!daPasta(numero).some(doc => doc.link)) { atual = await arvoreCompleta(atual, numero); log('pasta', numero, 'aberta para achar o documento', id) }
+      if (daPasta(numero).length && daPasta(numero).every(doc => Number(doc.id) < Number(id))) break
+    }
+    return atual
+  }
+
+  ExtensaoIFTO.menuDocumento = { registrar, arvoreAteDocumento, arvoreCompleta, numerosDasPastas, arvoreCompletaOuMesma, arvoreComFolha }
 })()

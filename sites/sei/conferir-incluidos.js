@@ -20,7 +20,8 @@
     log('conferir incluídos:', ids.length, 'documentos', JSON.stringify(ids))
     const nome = criar('p')
     const contagem = criar('p', { className: 'apoio' })
-    const minha = janela.abrir({ titulo: TITULO, conteudo: [nome, contagem], botoes: [], aoFechar: () => { if (aberta === minha) aberta = null } })
+    // v0.60.11: janela de apoio: espera a do resultado da inclusão e a "Avisar a empresa" fecharem.
+    const minha = janela.abrir({ titulo: TITULO, conteudo: [nome, contagem], botoes: [], soSozinha: true, aoFechar: () => { if (aberta === minha) aberta = null } })
     aberta = minha
 
     function mostrar () {
