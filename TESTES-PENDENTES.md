@@ -2024,3 +2024,9 @@ E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Inst
 ### T712 – Nota de material já cadastrada no contrato do tipo Empenho (Crítico) (v0.60.5)
 F: No SEI, peça o Instrumento de Cobrança da nota 9750 (empenho 2026NE166), que já está cadastrado, e clique em "Abrir Contratos.gov.br". Depois repita com uma nota ainda sem Instrumento.
 E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instrumento e oferece o PDF para o Anexo. Na outra, a mesma aba procura a nota e depois abre o cadastro preenchido.
+
+## Consultar Saldo Empenho ligada de início (v0.60.6)
+> antes de testar: feche a extensão e abra novamente com `npm run rodar-sei`.
+### T713 – "Consultar Saldo Empenho" já vem ligada (v0.60.6)
+F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
+E: A opção está marcada e a janelinha aparece no site.

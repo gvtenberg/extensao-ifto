@@ -2,7 +2,7 @@
 
 Spec: `specs/feitas/consulta-direta-saldo-empenho-menu.md`. Routes, ids and UG: `referencias/contratos-gov-br.md`. Code: `sites/contratos/saldo-empenho-menu.js`, `fundo/saldo-empenho.js`, rules in `comum/saldo-empenho.js`.
 
-- Only with the setting "Consultar Saldo Empenho" (Execução Financeira, off at first; turning it on asks for the Contratos.gov.br permission). Read-only.
+- Only with the setting "Consultar Saldo Empenho" (Execução Financeira, on at first since v0.60.6; nothing appears until the person allows Contratos.gov.br, with "Permitir no Contratos.gov.br" in the card below or by turning the setting on). Read-only.
 - **Extension bar** on every page of `contratos.comprasnet.gov.br`, at the top right, at the height of the line of the title (`section.content-header`, the one with the breadcrumb), always in the same place, because each sector sees only its own menus. Never together with the window: it hides when the window opens and comes back when it closes. It remembers its place and if it was collapsed.
 - Also in the side menu, below "Empenho", for who has that menu.
 - Accepts "2026NE123" and "2026NE000123"; searches the long number in the minutas of that year. The field starts with the current year ("2026NE", `saldoEmpenho.comecoDoEmpenho`); the year can be changed.

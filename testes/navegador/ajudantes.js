@@ -286,6 +286,9 @@ const textoSalvo = rel => { const b = fs.readFileSync(path.join(SALVOS, rel)); c
 // Resposta HTML do SEI falso. Páginas salvas pelo Firefox vêm em UTF-8 (o meta diz ISO-8859-1): o charset segue os bytes.
 const respostaHtml = texto => { const body = Buffer.from(texto, 'latin1'); return { status: 200, contentType: 'text/html; charset=' + (isUtf8(body) ? 'utf-8' : 'iso-8859-1'), body } }
 
+// v0.60.5: lista de Instrumentos de Cobrança de um contrato, vazia (a extensão procura a nota nela antes de abrir o cadastro).
+const LISTA_IC_VAZIA = '<!DOCTYPE html><html><body><table id="crudTable"><tbody><tr><td class="dataTables_empty">Nenhum registro encontrado</td></tr></tbody></table></body></html>'
+
 // Abre uma página salva num endereço qualquer do SEI (a tela de entrada é login.php, não controlador.php).
 async function abrirEndereco (r, rel, endereco) {
   const pagina = await r.contexto.newPage()
@@ -496,6 +499,7 @@ function exigirCiclo (c, dica) {
 }
 
 module.exports = {
+  LISTA_IC_VAZIA,
   copiarDiagnostico,
   diagnosticoComLinha,
   semDadosPessoais,

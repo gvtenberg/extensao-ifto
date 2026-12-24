@@ -7,7 +7,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
-const { textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { LISTA_IC_VAZIA, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
@@ -118,6 +118,7 @@ test('T404 – Nota 3626 da HM em pasta fechada: a chave de acesso vem preenchid
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.paginas['/gescon/contrato'] = LISTA_174
+    r.estado.paginas['/meus-contratos/1086787/instrumento-cobranca'] = () => LISTA_IC_VAZIA
     r.estado.respostas.itens = [ITENS[0]]
     // O site valida a chave (44 dígitos) e troca o campo pela resposta: aqui devolve o campo de novo, com a chave.
     await r.contexto.route(u => /\/validar\/chave-nfe\//.test(u.pathname), rota => rota.fulfill({ status: 200, contentType: 'text/html', body: `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${new URL(rota.request().url()).pathname.split('/').pop()}" maxlength="50">` }))

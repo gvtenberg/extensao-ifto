@@ -380,12 +380,14 @@ const clicarCaixa = (pagina, seletor) => pagina.evaluate(s => document.querySele
 const marcada = (pagina, seletor) => pagina.evaluate(s => document.querySelector(s).checked, seletor)
 const esperarGravado = async (pagina, r, condicao) => { await esperar(pagina, async () => condicao(await lerConfig(r)), 30); return lerConfig(r) }
 
-test('T709 – Configurações: "Consultar Saldo Empenho", em Execução Financeira, começa desligada e só liga com o acesso aceito', async () => {
+test('T709, T713 – Configurações: "Consultar Saldo Empenho", em Execução Financeira, começa ligada e só volta a ligar com o acesso aceito', async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirConfiguracoes(r)
     const CAIXA = '#financeiro #consultarSaldoEmpenho'
-    assert.equal(await marcada(pagina, CAIXA), false)
+    assert.equal(await marcada(pagina, CAIXA), true, 'não começou ligada')
+    await clicarCaixa(pagina, CAIXA)
+    assert.equal((await esperarGravado(pagina, r, c => c.consultarSaldoEmpenho === false)).consultarSaldoEmpenho, false)
     await responderPermissao(pagina, false)
     await clicarCaixa(pagina, CAIXA)
     await esperar(pagina, async () => !(await marcada(pagina, CAIXA)), 30)
