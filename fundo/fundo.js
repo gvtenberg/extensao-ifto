@@ -89,6 +89,8 @@ function tratarRecado (recado, remetente) {
     case 'icAbrirLista': return abrirListaContratos(aba)
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
+    case 'icEsperar': return esperarSalvarIc(remetente, recado)
+    case 'icPacoteUsado': return tirarPacoteUsadoIc(recado)
     case 'icEmpenhos': return listarEmpenhosIc(remetente)
     case 'icTrocarEmpenho': return trocarEmpenhoIc(remetente, recado)
     case 'icSaldoSubelemento': return saldoDoSubelementoIc(remetente, recado)

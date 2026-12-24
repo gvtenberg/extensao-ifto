@@ -2004,3 +2004,8 @@ E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE
 ### T707 – Campo do número do empenho maior e já com o ano (v0.60.3)
 F: Abra "Consultar Saldo Empenho", digite só 166 e aperte Enter. Depois clique em "Limpar" e cole um número inteiro, como 2026NE000166.
 E: O campo ocupa a largura da janela e já vem com o ano atual e "NE". As duas procuras encontram o empenho.
+
+## Salvar o Instrumento de Cobrança antes do fim do preenchimento (v0.60.4)
+### T711 – Salvar antes de a extensão terminar de preencher o cadastro (Crítico) (v0.60.4)
+F: No cadastro de um Instrumento de Cobrança aberto pelo SEI, enquanto a janela ainda diz "Preenchendo o cadastro…", complete os campos à mão, sem fechar a janela, e clique em criar no site.
+E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Instrumento, monta o PDF, vai para o SEI e pergunta se põe o PDF no Anexo.

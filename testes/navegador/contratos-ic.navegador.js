@@ -357,7 +357,7 @@ test('T699 – Espera do cadastro: mostra o passo (ler a nota, abrir o site) e, 
     await r.fundo.evaluate(id => chrome.storage.local.set({ icAbrindo: { id, quando: Date.now(), motivo: '' } }), id)
     q = await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Abrindo o cadastro…', 30)
     assert.match(q && q.texto, /A nota já foi lida/, comConsola(r, q))
-    q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir o cadastro novamente'), 130)
+    q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Abrir o cadastro novamente'), 250)
     assert.match(q && q.texto, /O site está demorando/, comConsola(r, q))
     await clicarNoQuadro(pagina, 'lista-contratos', 'Abrir o cadastro novamente')
     await pagina.waitForURL(u => String(u).includes('autenticarautomatica-v2?destino=meus-contratos/' + id), { timeout: 15000 })

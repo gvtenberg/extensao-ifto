@@ -11,10 +11,22 @@ async function preencherIc (remetente, recado) {
     logFundo.erro('preencher o Instrumento de Cobrança falhou:', detalhe, erro || '')
     return { ok: false, erro: 'A página do Contratos.gov.br não respondeu.', detalhe }
   }
-  // v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a
-  // extensão acha o Instrumento novo, monta o PDF e o leva ao SEI (fundo/busca-ic.js, icSalvoNaLista).
-  if (recado.espera) await guardarEsperaIc(remetente.tab.id, recado.espera)
   return { ok: true, ...resultado }
+}
+
+// v0.41.1 (usuário, 02/12/2026): depois de a pessoa salvar, o site volta à lista do contrato nesta aba; aí a
+// extensão acha o Instrumento novo, monta o PDF e o leva ao SEI (fundo/busca-ic.js, icSalvoNaLista).
+// v0.60.4: pedido ao abrir o cadastro, antes de preencher (antes, só depois de o preenchimento terminar).
+async function esperarSalvarIc (remetente, recado) {
+  if (!remetente.tab || !recado.espera) return { ok: false, erro: 'Pedido sem aba ou sem a nota.' }
+  await guardarEsperaIc(remetente.tab.id, recado.espera)
+  return { ok: true }
+}
+// v0.60.4: a pessoa clicou em criar: tira dos guardados os dados da nota deste cadastro.
+async function tirarPacoteUsadoIc (recado) {
+  const { icPreencher } = await navegador.storage.local.get('icPreencher')
+  await navegador.storage.local.set({ icPreencher: globalThis.ExtensaoIFTO.instrumentoCobranca.semPacote(icPreencher, recado) })
+  return { ok: true }
 }
 
 // v0.57.2: roda icPagina[nome](...args) na aba que pediu (world MAIN). Devolve { resultado } ou, sem resultado,

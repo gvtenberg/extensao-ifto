@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.60.4 (23/12/2026): Instrumento de Cobrança: se o preenchimento travar e a pessoa salvar à mão, o PDF vai ao SEI do mesmo jeito; a janela mostra o passo e avisa a demora; ver `historico/v0.60.md`.
 - v0.60.3 (23/12/2026): "Consultar Saldo Empenho": the list hides after the choice, new "Limpar", no more "Procurar novamente", the number starts with the current year; see `historico/v0.60.md`.
 - v0.60.2 (23/12/2026): Instrumento de Cobrança de nota de material: a espera do cadastro diz o passo (lendo a nota ou abrindo o site) e, se demorar, mostra um botão; ver `historico/v0.60.md`.
 - v0.60.1 (23/12/2026): spec `consulta-direta-saldo-empenho`, stages 4 and 5: menu "Consultar Saldo Empenho" on Contratos.gov.br; the balance of an empenho is the sum of its subelementos, no longer the site's saved total; see `historico/v0.60.md`.
