@@ -32,15 +32,16 @@
 
   // v0.60.11 (processo 23236.023830/2025-11): a árvore relida só traz a última pasta aberta. Se a inclusão criou uma
   // pasta nova, o Sicaf fica na anterior: abre as pastas a partir da que tinha os documentos antes de incluir.
-  async function documentosNaArvore (ids, lida, documentos) {
+  // atual: a árvore relida (null = não deu para ler).
+  async function documentosNaArvore (ids, lida, atual) {
+    let documentos = atual?.documentos || []
     const falta = lista => ids.some(id => !lista.some(doc => String(doc.id) === id))
     if (!falta(documentos)) return documentos
     const desde = Math.max(0, ...lida.documentos.map(doc => ExtensaoIFTO.sei.numeroDaPasta(doc.pasta)))
-    if (desde) {
+    if (atual && desde) {
       log('Sicaf fora da pasta aberta: abro as pastas a partir da', desde)
       try {
-        const atual = await seiPedidos.lerArvoreAtual(lida)
-        if (atual) documentos = (await ExtensaoIFTO.menuDocumento.arvoreCompleta(atual, null, { desde, html: atual.html })).documentos // carregado depois deste arquivo
+        documentos = (await ExtensaoIFTO.menuDocumento.arvoreCompleta(atual, null, { desde, html: atual.html })).documentos // carregado depois deste arquivo
       } catch (erro) {
         log.erro('não consegui abrir as pastas do processo:', erro.message)
       }
@@ -53,16 +54,16 @@
   async function depoisDaInclusao ({ lida, itens, feitos, salvos, empresas }) {
     const linhas = []
     const prontas = []
-    let documentos = []
+    let atual = null
     try {
-      documentos = (await seiPedidos.lerArvoreAtual(lida))?.documentos || []
+      atual = await seiPedidos.lerArvoreAtual(lida)
     } catch (erro) {
       log.erro('não consegui ler a árvore depois de incluir:', erro.message)
     }
     const idsDeAntes = lida.documentos.map(doc => doc.id)
     for (const empresa of empresas) {
       const posicao = itens.indexOf(empresa.item)
-      const id = posicao < feitos ? regras.idDoSicafIncluido(empresa.item, salvos[posicao], idsDeAntes, documentos) : ''
+      const id = posicao < feitos ? regras.idDoSicafIncluido(empresa.item, salvos[posicao], idsDeAntes, atual?.documentos) : ''
       if (!id) {
         log('Sicaf não incluído ou não identificado: sem o botão', posicao < feitos ? '(documento não identificado)' : '(não incluído)')
         linhas.push('Inclua o Sicaf para avisar a empresa.')
@@ -70,7 +71,7 @@
       }
       prontas.push({ ...empresa, id })
     }
-    const naArvore = await documentosNaArvore(prontas.map(empresa => empresa.id), lida, documentos)
+    const naArvore = await documentosNaArvore(prontas.map(empresa => empresa.id), lida, atual)
     for (const empresa of prontas) empresa.documento = naArvore.find(doc => String(doc.id) === empresa.id)
     if (prontas.length && await faltaEmailDaUnidade(prontas[0].documento)) {
       linhas.push('Esta unidade não tem e-mail cadastrado no SEI.')
@@ -235,14 +236,15 @@
   function mostrar (aberta, empresa, lida, opcoes, linkDoEmail, doProcesso, falhas) {
     // v0.60.11: o SEI envia por um endereço que não recebe resposta: o texto diz o e-mail do setor, que também vai em cópia.
     const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
-    const doSetor = regras.emailDoSetor(opcoes.emailCertidaoResposta, conferirDocumento.acharUnidade(opcoes.unidades, unidade))
+    const emailDoSetor = escolhas => regras.emailDoSetor(escolhas.emailCertidaoResposta, conferirDocumento.acharUnidade(escolhas.unidades, unidade))
+    const doSetor = emailDoSetor(opcoes)
     const enderecos = regras.comCopiaParaOSetor(doProcesso, doSetor)
     if (!doSetor) {
       log('unidade', unidade || '(não lida)', 'sem e-mail em "Minhas unidades".')
       // Cadastrado com esta janela aberta: monta de novo, já com a resposta e a cópia.
       let feito = false
       configuracoes.quandoMudarem(novas => {
-        if (feito || !aberta.corpo.isConnected || !regras.emailDoSetor(novas.emailCertidaoResposta, conferirDocumento.acharUnidade(novas.unidades, unidade))) return
+        if (feito || !aberta.corpo.isConnected || !emailDoSetor(novas)) return
         feito = true
         mostrar(aberta, empresa, lida, novas, linkDoEmail, doProcesso, falhas)
       })
