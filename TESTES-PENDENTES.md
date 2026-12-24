@@ -2074,3 +2074,9 @@ E: O texto entra no documento criado agora, que abre à direita. Nenhum document
 ### T723 – Subelementos preenchidos quando o SIAFI não responde (v0.60.15) (Crítico)
 F: Peça novamente o Instrumento de Cobrança da nota 9751 (um empenho, 2 subelementos) e espere o cadastro preencher. Não salve antes de conferir.
 E: Se o SIAFI não responder, cada subelemento fica numa linha, com o valor dele na nota de empenho, e a janela avisa "O SIAFI não respondeu: dividi o 2026NE172 pela nota de empenho. Confira.". Se o valor da nota não for igual ao do empenho, ou o PDF do empenho não estiver no processo, a janela pede a escolha. O empenho não fica mais um minuto parado, e a carta de correção aparece uma vez só, sem os dados da SEFAZ.
+### T724 – Portal da NF-e sem pressa (v0.60.16) (Crítico)
+F: No Firefox, feche e abra o navegador de testes e peça o Instrumento de Cobrança da nota 9751 (imagem). Quando o Portal da NF-e abrir, espere 40 segundos antes de resolver o desafio e clicar em "Continuar".
+E: O Portal abre uma vez só. Depois do desafio, a aba dele se fecha e o cadastro abre preenchido: número 9751, série 1, emissão 16/11/2026 e valor R$ 2.769,80.
+### T725 – Arquivos da consulta de habilitação sem pressa (v0.60.16)
+F: No Firefox, em "Consultar habilitação" marque só o TCU e "Incluir no processo". Quando a consulta terminar, espere 1 minuto com a janela aberta e clique em "Incluir no processo".
+E: O PDF entra no processo. Não aparece "Esta consulta foi substituída por outra".

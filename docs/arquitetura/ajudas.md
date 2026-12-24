@@ -8,7 +8,7 @@ Two tables, read both: this one (general, background, windows) and `ajudas-telas
 | --- | --- | --- |
 | Console line (`Extensão IFTO: …`), kept for "Copiar diagnóstico" | `ExtensaoIFTO.registro.criar('assunto')` → `log()`, `log.erro()` | `comum/registro.js` |
 | Message from a page to the background | `recadoFundo.pedir`, `pedirOuNada` (failure = null), `pedirOuErro` (failure = error), `entregarPagina` (habilitação sites), `avisar` (no wait); editor: `caixaEditor.pedirAoFundo` | `comum/recado-fundo.js` |
-| Keep the background awake during a long task (a message every 20 s) | `recadoFundo.comAcordado(() => tarefa)` | `comum/recado-fundo.js` |
+| Keep the background awake (Firefox turns it off after 30 s): pages do nothing, `pedir` does it while it waits; in the background, a task that goes on after the answer, or a deadline instead of `setTimeout` (v0.60.16) | `recadoFundo.pedir`; `comFundoLigado(() => tarefa)`, `prazoNoFundo(funcao, ms)` | `comum/recado-fundo.js`; `fundo/base.js` |
 | HTML to text, wait, escape, digits only, two digits, no accents, find the SEI editor | `ajudas.textoDoHtml`, `esperar`, `escapar`, `soDigitos`, `numeroComMilhar` (7679 → 7.679), `doisDigitos`, `semAcento`, `acharEditor` | `comum/ajudas.js` |
 | No zeros on the left; empenho "2026NE18"; "A, B e C" | `ajudas.semZeros` (digits only), `tirarZeros` (any text), `empenhoCurto`, `listaEmTexto`, `nossoNumeroDoBoleto` ("109/69057787-1", do PDF ou do nome no SEI) | `comum/ajudas.js` |
 | All e-mail addresses in a text (list with ";" or ",", "Name <email>"), no repeats | `ajudas.extrairEmails(texto)` | `comum/ajudas.js` |

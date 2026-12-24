@@ -57,6 +57,9 @@ async function iniciarHabilitacao (recado, aba) {
   if (trabalho) await descartar()
   trabalho = novoTrabalho(recado, aba)
   logHab('consulta iniciada: CNPJ', trabalho.cnpj, '; verificações', trabalho.ids.join(', '))
+  // Os PDFs ficam só na memória até a janela fechar (descartar): o fundo segue ligado até lá.
+  const esteTrabalho = trabalho
+  comFundoLigado(() => new Promise(resolver => { esteTrabalho.aoDescartar = resolver }))
   rodarFila(trabalho, trabalho.ids)
   return { ok: true, numero: trabalho.numero }
 }
@@ -154,7 +157,7 @@ async function irParaNivel1 (tarefa, idDaAba) {
   await gravarTarefa(tarefa)
   logHab('indo ao Nível I do SICAF')
   // v0.55.1: página do Nível I que não abre não prende a consulta nem perde os relatórios que já vieram.
-  setTimeout(async () => {
+  prazoNoFundo(async () => {
     const atual = await lerTarefa()
     if (!atual || atual.fase !== 'nivel1' || !atual.habilitacao) return
     atual.habilitacao.nivel1Resultado = { erro: 'A página do Nível I do SICAF não abriu a tempo.' }
@@ -401,6 +404,7 @@ async function descartar () {
   trabalho = null
   if (!t) return
   t.cancelado = true
+  if (t.aoDescartar) t.aoDescartar()
   if (t.passo) t.passo.encerrar({ erro: 'Cancelado.' })
   for (const idDaAba of [...t.abas]) fecharAba(idDaAba)
   if (t.esperaSicaf) { await cancelarBusca(); t.esperaSicaf({ demorou: true }) }

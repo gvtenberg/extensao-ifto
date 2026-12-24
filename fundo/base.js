@@ -23,6 +23,15 @@ async function gravarTarefaGuardada (chave, tarefa) {
 // v0.57.2: o quadro da aba que mandou o recado, para executeScript (antes, a mesma linha em 12 funções).
 const abaQuePediu = remetente => ({ tabId: remetente.tab.id, frameIds: [remetente.frameId || 0] })
 
+// v0.60.16: o Firefox desliga o fundo em 30 s sem uso e apaga o que estava na memória, relógios incluídos. Quem espera um
+// recado (recadoFundo.pedir) já o mantém ligado; isto é para o que o fundo continua a fazer sozinho depois de responder.
+async function comFundoLigado (tarefa) {
+  const relogio = setInterval(() => navegador.runtime.getPlatformInfo().catch(() => {}), 20000)
+  try { return await tarefa() } finally { clearInterval(relogio) }
+}
+// No lugar de um setTimeout solto no fundo.
+const prazoNoFundo = (funcao, ms) => comFundoLigado(() => new Promise(resolver => setTimeout(resolver, ms)).then(funcao))
+
 async function entregar (idDaAba, recado) {
   try {
     const resposta = await navegador.tabs.sendMessage(idDaAba, recado, { frameId: 0 })

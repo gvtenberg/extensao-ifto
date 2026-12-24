@@ -20,7 +20,11 @@
     try { return Promise.resolve(navegador().runtime.sendMessage(recado)) } catch (erro) { return Promise.reject(erro) }
   }
 
-  async function pedir (recado, textos = {}) {
+  // v0.60.16: toda espera mantém o fundo ligado. O Firefox o desliga em 30 s mesmo com a resposta pendente: a do Portal da
+  // NF-e se perdia enquanto a pessoa resolvia o desafio, e a segunda tentativa abria outra aba.
+  const pedir = (recado, textos) => comAcordado(() => pedirUmaVez(recado, textos))
+
+  async function pedirUmaVez (recado, textos = {}) {
     const { semExtensao, demorou } = { ...TEXTOS, ...textos }
     const falha = (motivo, extra = {}) => ({ ok: false, erro: motivo, recadoFalhou: true, ...extra })
     const tentar = () => enviar(recado).then(resposta => ({ resposta }), erro => ({ erro }))
@@ -64,7 +68,7 @@
     try { return await tarefa() } finally { clearInterval(acordar) }
   }
 
-  const api = { pedir, pedirOuNada, pedirOuErro, entregarPagina, avisar, comAcordado }
+  const api = { pedir, pedirOuNada, pedirOuErro, entregarPagina, avisar }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { recadoFundo: api })
 })(globalThis)

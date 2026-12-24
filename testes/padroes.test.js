@@ -20,6 +20,9 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.60.16: espera longa solta no fundo se perde quando o Firefox o desliga (30 s). Os da lista correm dentro de um pedido da página ou da consulta de habilitação, que já o mantêm ligado.
+  { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
+  { padrao: /manterAcordado|getPlatformInfo/, onde: ['comum/recado-fundo.js', 'fundo/base.js', 'fundo/fundo.js'], use: 'recadoFundo.pedir (páginas) ou comFundoLigado (fundo)' },
   // v0.60.4: saldo na tela, com o "não lido".
   { padrao: /'saldo não lido'/, onde: ['comum/ajudas.js'], use: 'ajudas.saldoEmTexto (comum/ajudas.js)' },
   // v0.60.3: o botão que mostra e esconde a lista de uma janela.
@@ -97,7 +100,6 @@ const SO_AQUI = [
   // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.
   { padrao: /consultasaldocontabilempenho/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.enderecoDoSaldo e lerSaldo (comum/saldo-empenho.js)' },
   // v0.60.1 (spec consulta-direta-saldo-empenho, etapa 4): manter o fundo ligado numa tarefa longa.
-  { padrao: /tipo: 'manterAcordado'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.comAcordado (comum/recado-fundo.js)' },
   // v0.57.2 (spec limpeza-codigo-repetido, etapa 1): passos que estavam escritos em vários arquivos.
   { padrao: /execCommand\('copy'\)|clipboard\.writeText\(/, onde: ['comum/ajudas.js'], use: 'ajudas.copiarTexto (comum/ajudas.js)' },
   // v0.57.2 (etapa 5): unidade do SEI, texto da resposta, PDF no pdf.js, só os números.
@@ -133,8 +135,8 @@ const SO_AQUI = [
 
 test('padrões: cada passo com ajuda comum só aparece no arquivo dela (docs/arquitetura/ajudas.md)', () => {
   const fora = []
-  for (const { padrao, onde, use } of SO_AQUI) {
-    for (const rel of CODIGO) if (!onde.includes(rel) && padrao.test(ler(rel))) fora.push(`${rel}: use ${use}`)
+  for (const { padrao, onde, use, so = /./ } of SO_AQUI) {
+    for (const rel of CODIGO) if (so.test(rel) && !onde.includes(rel) && padrao.test(ler(rel))) fora.push(`${rel}: use ${use}`)
   }
   assert.deepEqual(fora, [])
 })

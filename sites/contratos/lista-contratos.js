@@ -277,8 +277,8 @@
         { ms: 20000, aviso: 'O site está demorando.', botao: 'Abrir o cadastro novamente' })
     }
     navegador.storage.onChanged.addListener(aoMudar)
-    passo('Lendo a nota no SEI…', 'Se o PDF da nota for uma imagem, a leitura demora mais.',
-      { ms: 90000, aviso: 'A leitura está demorando. Confira a aba do SEI.', botao: 'Abrir o cadastro sem preencher' })
+    passo('Lendo a nota no SEI…', 'Se o Portal da NF-e abrir, resolva o desafio dele. Nota em imagem demora mais.',
+      { ms: 90000, aviso: 'A leitura está demorando. Veja se o Portal da NF-e ou o SEI espera por você.', botao: 'Abrir o cadastro sem preencher' })
     const resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icContratoEmpenho', processo: icProcessoPendente.processo, empenho, contrato }) // v0.44.0: comum/recado-fundo.js
     logEmpenho('contrato escolhido', contrato.id, '· resposta:', resposta)
     if (resposta && resposta.ok && !q.parado) return // a espera segue até o site abrir o cadastro

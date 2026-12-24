@@ -194,11 +194,10 @@
   let resposta
   // v0.46.1 (usuário, 03/12/2026): o preenchimento passa de 1 minuto (empenho, subelemento) e o Firefox desligava o
   // fundo da extensão no meio; um recado a cada 20 s o mantém ligado até a resposta chegar.
-  // v0.57.0: o mesmo recado vale para a lista e a troca de empenho (recadoFundo.comAcordado).
-  const { comAcordado } = globalThis.ExtensaoIFTO.recadoFundo
+  // v0.60.16: recadoFundo.pedir faz isso em toda espera.
   const inicio = Date.now()
   try {
-    resposta = await comAcordado(() => globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo })) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
+    resposta = await globalThis.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'icPreencher', plano, arquivo: pacote.arquivo }) // v0.44.0: comum/recado-fundo.js (sem limite, D4)
   } catch (erro) {
     resposta = { ok: false, erro: erro.message }
   } finally {
@@ -236,7 +235,6 @@
   // linhas novas do empenho, que entram no lugar das antigas (e saem as bordas vermelhas dos campos agora preenchidos).
   const empenhos = globalThis.ExtensaoIFTO.icEmpenhosJanela.criarBloco({
     criarEl: criar,
-    comAcordado,
     pedir: globalThis.ExtensaoIFTO.recadoFundo.pedir,
     regras,
     valorDaNota: plano.valor,

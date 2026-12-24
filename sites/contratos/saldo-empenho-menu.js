@@ -119,7 +119,7 @@
     } catch (erro) { log.erro('não consegui pegar o id do empenho:', erro.message) }
     if (meu !== pedido) return
     if (!id) { mostrar(q.aviso('Não consegui identificar este empenho no site: não mostro o saldo.')); return }
-    const lido = await recadoFundo.comAcordado(() => recadoFundo.pedir({ tipo: 'saldoEmpenhoLer', id, numero: item.numero }))
+    const lido = await recadoFundo.pedir({ tipo: 'saldoEmpenhoLer', id, numero: item.numero })
     if (meu !== pedido) return
     if (!lido || !lido.ok) { mostrar(...falhaDoSaldo(lido, item)); return }
     const linhas = lido.subs.length > 1 ? criar('ul', {}, lido.subs.map(sub => criar('li', { textContent: `${sub.texto}: ${ajudas.saldoEmTexto(sub.saldo)}` }))) : lido.subs[0] && criar('p', { textContent: lido.subs[0].texto })

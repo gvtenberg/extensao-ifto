@@ -10,9 +10,9 @@
   // O select2 do site não avisa a extensão: os empenhos em uso são os valores dos campos, lidos pelo id.
   const empenhosEmUso = () => linhasDeEmpenho(document).map(linha => String(valorDoCampo(linha, 'empenho'))).filter(Boolean)
 
-  // criar(tag, props, filhos) = ajudas.criarElemento; comAcordado(tarefa) mantém o fundo ligado enquanto espera;
+  // criar(tag, props, filhos) = ajudas.criarElemento;
   // aoTrocar(itens) recebe as linhas novas do quadro depois de uma troca.
-  function criarBloco ({ criarEl, comAcordado, pedir, regras, valorDaNota, saldosUsados = {}, aoTrocar, aoRemover }) {
+  function criarBloco ({ criarEl, pedir, regras, valorDaNota, saldosUsados = {}, aoTrocar, aoRemover }) {
     const log = raiz.ExtensaoIFTO.registro.criar('empenhos do Instrumento de Cobrança')
     const elemento = criarEl('div', { className: 'empenhos' })
     const estado = { fase: 'lendo', empenhos: [], emUso: empenhosEmUso(), linhas: linhasDeEmpenho(document), trocando: false, aviso: '', mudaram: [], avisosDosSubs: new Map() }
@@ -59,7 +59,7 @@
         if (id && sub && daExtensao.get(linha) !== sub) {
           if (!saldosDosSubs.has(chave)) {
             saldosDosSubs.set(chave, null) // uma pergunta só por escolha
-            const resposta = await comAcordado(() => pedir({ tipo: 'icSaldoSubelemento', id, subelemento: sub }))
+            const resposta = await pedir({ tipo: 'icSaldoSubelemento', id, subelemento: sub })
             saldosDosSubs.set(chave, resposta && resposta.ok ? resposta.saldo : null)
             // Outra escolha enquanto a resposta vinha: ignora.
             if (parou || `${valorDoCampo(linha, 'empenho')}/${valorDoCampo(linha, 'subelemento')}` !== chave) continue
@@ -91,7 +91,7 @@
       desenhar()
       relogio = setInterval(vigiar, 1000)
       setTimeout(() => clearInterval(relogio), 30 * 60 * 1000)
-      const resposta = await comAcordado(() => pedir({ tipo: 'icEmpenhos' }))
+      const resposta = await pedir({ tipo: 'icEmpenhos' })
       if (parou) return
       estado.fase = resposta && resposta.ok ? 'pronta' : 'falhou'
       estado.empenhos = resposta && resposta.ok ? resposta.empenhos : []
@@ -108,7 +108,7 @@
       estado.trocando = true
       estado.aviso = ''
       desenhar()
-      const resposta = await comAcordado(() => pedir({ tipo: 'icTrocarEmpenho', numero: empenho.numero, valor: valorDaNota }))
+      const resposta = await pedir({ tipo: 'icTrocarEmpenho', numero: empenho.numero, valor: valorDaNota })
       estado.trocando = false
       if (parou) return
       if (resposta && resposta.ok) {
