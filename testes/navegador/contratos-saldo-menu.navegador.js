@@ -103,13 +103,21 @@ test('T694, T705 – Menu "Consultar Saldo Empenho": número curto, a UG 158336 
     assert.ok(trocar.caixa[2] >= 36 && trocar.caixa[1] < 210, trocar.caixa.join())
     // v0.60.3: a lista some depois da escolha; o botão a mostra outra vez.
     assert.doesNotMatch(q.texto, /Escolha o empenho/)
-    assert.deepEqual(q.botoes.filter(b => !/^[–×]$/.test(b)), ['Procurar', 'Lista completa (2)', 'Trocar UG/UASG', 'Limpar'])
+    assert.deepEqual(q.botoes.filter(b => !/^[–×]$/.test(b)), ['Procurar', '▼ Mostrar a lista completa (2)', 'Trocar UG/UASG', 'Limpar'])
     assert.deepEqual(estado.ultimoId, { fornecedor: '04.795.101/0001-57 - FENIX ASSESSORIA LTDA', unidade_id: '158336', query: NUMERO })
-    await clicar(aba, 'Lista completa')
-    assert.ok((await esperarTexto(aba, /Escolha o empenho/)).botoes.includes('Esconder a lista'))
+    await clicar(aba, 'Mostrar a lista completa')
+    assert.ok((await esperarTexto(aba, /Escolha o empenho/)).botoes.includes('▲ Esconder a lista completa'))
+    // A seta para baixo é verdadeira: a lista abre logo abaixo do botão.
+    assert.ok(await aba.evaluate(() => {
+      const [botao, lista] = ['Esconder a lista', 'UG 158336'].map(t => [...document.querySelector('[data-extensao-ifto="saldo-empenho"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent.includes(t)))
+      return botao.getBoundingClientRect().bottom <= lista.getBoundingClientRect().top
+    }), 'a lista abriu acima do botão')
+    await clicar(aba, 'Esconder a lista')
+    assert.doesNotMatch((await janela(aba)).texto, /Escolha o empenho/)
+    await clicar(aba, 'Mostrar a lista completa')
     await clicar(aba, 'UG 158131')
     const outro = await esperarTexto(aba, /UG 158131 - IF DO TOCANTINS BALMANT VIAGENS Saldo: R\$ 160\.047,20 02 - LIMPEZA/)
-    assert.ok(!/Escolha o empenho/.test(outro.texto) && outro.botoes.includes('Lista completa (2)'), outro.texto)
+    assert.ok(!/Escolha o empenho/.test(outro.texto) && outro.botoes.includes('▼ Mostrar a lista completa (2)'), outro.texto)
   })
 })
 

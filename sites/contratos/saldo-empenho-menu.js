@@ -44,31 +44,33 @@
   const h2 = () => criar('h2', { textContent: 'Saldo do empenho' })
   const campo = criar('input', { type: 'text', maxLength: 20, ariaLabel: 'Número do empenho' })
   campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') procurar() })
+  const verLista = criar('div', {}) // o botão que mostra e esconde a lista, logo acima dela
   const resultado = criar('div', {})
   const saldoNaTela = criar('div', {})
   const acoes = criar('div', {})
   function telaInicial () {
     const botao = q.botao('Procurar', () => procurar(), true)
-    q.mostrar(h2(), campo, q.ladoALado([botao]), resultado, saldoNaTela, acoes)
+    q.mostrar(h2(), campo, q.ladoALado([botao]), verLista, resultado, saldoNaTela, acoes)
   }
 
   // v0.60.3: "Limpar" deixa a janela como ao abrir; "Procurar" já procura outra vez.
-  function mostrarAcoes (botaoDaLista = null) {
+  function mostrarAcoes () {
     const limpar = q.botao('Limpar', () => { limparTela(); campo.focus() })
     limpar.classList.add('perigo')
-    acoes.replaceChildren(...[botaoDaLista && q.ladoALado([botaoDaLista]), q.ladoALado([trocar.botaoTrocar(), limpar])].filter(Boolean))
+    acoes.replaceChildren(q.ladoALado([trocar.botaoTrocar(), limpar]))
   }
   function limparTela () {
     pedido++
     pararLeitura()
     campo.value = regras.comecoDoEmpenho() // o ano atual; a pessoa digita só o resto
-    for (const parte of [resultado, saldoNaTela, acoes]) parte.replaceChildren()
+    for (const parte of [verLista, resultado, saldoNaTela, acoes]) parte.replaceChildren()
     resultado.hidden = false
   }
   // Empenho escolhido: a lista some, e com mais de um empenho fica o botão que a mostra.
   function escolher (item, total) {
     resultado.hidden = true
-    mostrarAcoes(total > 1 ? ajudas.botaoDaLista({ total, className: 'acao', aoMudar: aberta => { resultado.hidden = !aberta } }) : null)
+    if (total > 1) verLista.replaceChildren(q.ladoALado([ajudas.botaoDaLista({ total, className: 'acao', aoMudar: aberta => { resultado.hidden = !aberta } })]))
+    mostrarAcoes()
     campo.focus() // o botão clicado sumiu: sem o foco na janela, o Esc não a fecharia
     mostrarSaldo(item)
   }
@@ -77,6 +79,7 @@
     const meu = ++pedido
     pararLeitura()
     saldoNaTela.replaceChildren()
+    verLista.replaceChildren()
     acoes.replaceChildren()
     resultado.hidden = false
     const numero = regras.numeroDigitado(campo.value)

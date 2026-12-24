@@ -229,7 +229,7 @@
   // v0.60.3: botão que mostra ou esconde a lista de uma janela (lista de assinaturas, saldo do empenho). aoMudar(aberta)
   // mostra ou esconde a lista na tela. Só no navegador.
   function botaoDaLista ({ total, aberta = false, className = '', aoMudar }) {
-    const texto = () => aberta ? 'Esconder a lista' : `Lista completa (${total})`
+    const texto = () => aberta ? '▲ Esconder a lista completa' : `▼ Mostrar a lista completa (${total})`
     const botao = criarElemento('button', { type: 'button', className, textContent: texto() })
     botao.addEventListener('click', () => { aberta = !aberta; botao.textContent = texto(); aoMudar(aberta) })
     return botao

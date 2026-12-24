@@ -1996,8 +1996,8 @@ E: A janela mostra "Lendo a nota no SEI…" e depois "Abrindo o cadastro…". Se
 ## Janela "Consultar Saldo Empenho" (v0.60.3)
 > antes de testar: entre no contratos.comprasnet.gov.br, na UG 158131.
 ### T705 – Lista de empenhos some depois da escolha (v0.60.3)
-F: Em "Consultar Saldo Empenho", procure 2026NE166 e escolha a linha da UG 158336. Depois clique em "Lista completa" e escolha outro empenho.
-E: Ao escolher, a lista some e fica só o saldo. "Lista completa" mostra a lista novamente, e ela some na nova escolha.
+F: Em "Consultar Saldo Empenho", procure 2026NE166 e escolha a linha da UG 158336. Depois clique em "▼ Mostrar a lista completa", em "▲ Esconder a lista completa", mostre novamente e escolha outro empenho.
+E: Ao escolher, a lista some e fica só o saldo. O botão mostra a lista logo abaixo dele e a esconde. Na nova escolha ela some sozinha. Na lista de assinaturas do SEI o botão tem o mesmo texto.
 ### T706 – Limpar e menu lateral com a janela aberta (v0.60.3)
 F: Com um saldo na tela, clique em "Limpar". Consulte novamente e, com a janela aberta, clique em "Consultar Saldo Empenho" no menu lateral.
 E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE") e "Procurar". Não há mais o botão "Procurar novamente". "Trocar UG/UASG" e "Limpar" ficam lado a lado, do mesmo tamanho.

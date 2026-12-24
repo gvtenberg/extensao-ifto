@@ -140,8 +140,9 @@ test('T17, T18 – Feito e próximo, lista completa com ✓, ciência em destaqu
     await noPainel(pagina, '✓ Feito e próximo')
     p = await esperarPainel(pagina, p => /^5\/5/.test(p.contador))
     assert.equal(p.contador, '5/5 · 2 feitos', comConsola(r, p))
-    await noPainel(pagina, 'Lista completa')
+    await noPainel(pagina, '▼ Mostrar a lista completa (5)')
     p = await esperarPainel(pagina, p => p.lista.length === 5)
+    assert.ok(p.botoes.includes('▲ Esconder a lista completa'), p.botoes.join(' | '))
     assert.deepEqual(p.lista.map(l => l[0]), ['•', '•', '✓', '✓', '•'], 'feitos sem ✓ na lista: ' + p.lista)
     // Clique num item da lista: abre esse item.
     await pagina.evaluate(() => document.querySelector('[data-extensao-ifto="lista-assinaturas"]').shadowRoot.querySelectorAll('ol.lista li button')[0].click())

@@ -21,7 +21,7 @@ const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
   // v0.60.3: o botão que mostra e esconde a lista de uma janela.
-  { padrao: /Lista completa \(|Esconder a lista/, onde: ['comum/ajudas.js'], use: 'ajudas.botaoDaLista (comum/ajudas.js)' },
+  { padrao: /(Mostrar|Esconder) a lista completa/, onde: ['comum/ajudas.js'], use: 'ajudas.botaoDaLista (comum/ajudas.js)' },
   // v0.60.0 (spec certidoes-sicaf): endereço da janela de e-mail do SEI e de quem é cada e-mail de um documento.
   { padrao: /acao=(procedimento|documento)_enviar_email&|documento_enviar_email&\[/, onde: ['comum/enviar-email.js'], use: 'enviarEmail.linkDoEmail (comum/enviar-email.js)' },
   { padrao: /documento_email\//, onde: ['comum/sei.js'], use: 'doc.email da árvore (sei.lerArvore, comum/sei.js)' },
