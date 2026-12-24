@@ -49,11 +49,15 @@
   const acoes = criar('div', {})
   function telaInicial () {
     const botao = q.botao('Procurar', () => procurar(), true)
-    q.mostrar(h2(), campo, q.botoes([botao]), resultado, saldoNaTela, acoes)
+    q.mostrar(h2(), campo, q.ladoALado([botao]), resultado, saldoNaTela, acoes)
   }
 
-  // v0.60.3: "Limpar resultados" deixa a janela como ao abrir; "Procurar" já procura outra vez.
-  const mostrarAcoes = (...antes) => acoes.replaceChildren(q.botoes([...antes, trocar.botaoTrocar(), q.botao('Limpar resultados', () => { limparTela(); campo.focus() })]))
+  // v0.60.3: "Limpar" deixa a janela como ao abrir; "Procurar" já procura outra vez.
+  function mostrarAcoes (botaoDaLista = null) {
+    const limpar = q.botao('Limpar', () => { limparTela(); campo.focus() })
+    limpar.classList.add('perigo')
+    acoes.replaceChildren(...[botaoDaLista && q.ladoALado([botaoDaLista]), q.ladoALado([trocar.botaoTrocar(), limpar])].filter(Boolean))
+  }
   function limparTela () {
     pedido++
     pararLeitura()
@@ -64,7 +68,7 @@
   // Empenho escolhido: a lista some, e com mais de um empenho fica o botão que a mostra.
   function escolher (item, total) {
     resultado.hidden = true
-    mostrarAcoes(...(total > 1 ? [ajudas.botaoDaLista({ total, className: 'acao', aoMudar: aberta => { resultado.hidden = !aberta } })] : []))
+    mostrarAcoes(total > 1 ? ajudas.botaoDaLista({ total, className: 'acao', aoMudar: aberta => { resultado.hidden = !aberta } }) : null)
     campo.focus() // o botão clicado sumiu: sem o foco na janela, o Esc não a fecharia
     mostrarSaldo(item)
   }
@@ -144,7 +148,7 @@
     })
     // Se a troca cair na página "Mudar UG", o número já está anotado quando o site volta.
     const botaoTrocar = trocar.botaoTrocar
-    trocar.botaoTrocar = () => { const botao = botaoTrocar(); botao.addEventListener('click', anotarNumero); return botao }
+    trocar.botaoTrocar = () => { const botao = botaoTrocar(); botao.className = 'acao'; botao.addEventListener('click', anotarNumero); return botao }
     limparTela()
     if (numero) campo.value = numero
     telaInicial()

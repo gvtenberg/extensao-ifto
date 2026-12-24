@@ -1998,9 +1998,9 @@ E: A janela mostra "Lendo a nota no SEI…" e depois "Abrindo o cadastro…". Se
 ### T705 – Lista de empenhos some depois da escolha (v0.60.3)
 F: Em "Consultar Saldo Empenho", procure 2026NE166 e escolha a linha da UG 158336. Depois clique em "Lista completa" e escolha outro empenho.
 E: Ao escolher, a lista some e fica só o saldo. "Lista completa" mostra a lista novamente, e ela some na nova escolha.
-### T706 – Limpar resultados e menu lateral com a janela aberta (v0.60.3)
-F: Com um saldo na tela, clique em "Limpar resultados". Consulte novamente e, com a janela aberta, clique em "Consultar Saldo Empenho" no menu lateral.
-E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE") e "Procurar". Não há mais o botão "Procurar novamente".
+### T706 – Limpar e menu lateral com a janela aberta (v0.60.3)
+F: Com um saldo na tela, clique em "Limpar". Consulte novamente e, com a janela aberta, clique em "Consultar Saldo Empenho" no menu lateral.
+E: Nos dois casos a janela fica vazia, só com o começo do número (o ano e "NE") e "Procurar". Não há mais o botão "Procurar novamente". "Trocar UG/UASG" e "Limpar" ficam lado a lado, do mesmo tamanho.
 ### T707 – Campo do número do empenho maior e já com o ano (v0.60.3)
-F: Abra "Consultar Saldo Empenho", digite só 166 e aperte Enter. Depois clique em "Limpar resultados" e cole um número inteiro, como 2026NE000166.
+F: Abra "Consultar Saldo Empenho", digite só 166 e aperte Enter. Depois clique em "Limpar" e cole um número inteiro, como 2026NE000166.
 E: O campo ocupa a largura da janela e já vem com o ano atual e "NE". As duas procuras encontram o empenho.

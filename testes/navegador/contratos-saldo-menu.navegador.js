@@ -91,9 +91,19 @@ test('T694, T705 – Menu "Consultar Saldo Empenho": número curto, a UG 158336 
     const q = await esperarTexto(aba, /Saldo: R\$ 4\.463,95/)
     assert.match(q.texto, /17 - TIC: R\$ 50,95 26 - ENERGIA: R\$ 4\.413,00/)
     assert.doesNotMatch(q.texto, /9\.999/)
+    // v0.60.3: "Trocar UG/UASG" e "Limpar" na mesma linha, do mesmo tamanho, com cores diferentes.
+    const [trocar, limpar] = await aba.evaluate(() => ['Trocar UG/UASG', 'Limpar'].map(texto => {
+      const botao = [...document.querySelector('[data-extensao-ifto="saldo-empenho"]').shadowRoot.querySelectorAll('button')].find(b => b.textContent === texto)
+      const { top, width, height } = botao.getBoundingClientRect()
+      return { caixa: [top, width, height].map(Math.round), raio: getComputedStyle(botao).borderRadius, cor: getComputedStyle(botao).color }
+    }))
+    assert.deepEqual(trocar.caixa, limpar.caixa)
+    assert.equal(trocar.raio, limpar.raio)
+    assert.notEqual(trocar.cor, limpar.cor)
+    assert.ok(trocar.caixa[2] >= 36 && trocar.caixa[1] < 210, trocar.caixa.join())
     // v0.60.3: a lista some depois da escolha; o botão a mostra outra vez.
     assert.doesNotMatch(q.texto, /Escolha o empenho/)
-    assert.deepEqual(q.botoes.filter(b => !/^[–×]$/.test(b)), ['Procurar', 'Lista completa (2)', 'Trocar UG/UASG', 'Limpar resultados'])
+    assert.deepEqual(q.botoes.filter(b => !/^[–×]$/.test(b)), ['Procurar', 'Lista completa (2)', 'Trocar UG/UASG', 'Limpar'])
     assert.deepEqual(estado.ultimoId, { fornecedor: '04.795.101/0001-57 - FENIX ASSESSORIA LTDA', unidade_id: '158336', query: NUMERO })
     await clicar(aba, 'Lista completa')
     assert.ok((await esperarTexto(aba, /Escolha o empenho/)).botoes.includes('Esconder a lista'))
@@ -138,7 +148,7 @@ test('T696, T707 – Menu do saldo: número errado e não encontrado; fechar a j
       await esperarTexto(aba, new RegExp(`Digite o número como ${COMECO}123\\.`))
       await procurar('2026NE999')
       const q = await esperarTexto(aba, /Não encontrei o 2026NE999 na UG 158131\./)
-      assert.ok(q.botoes.includes('Trocar UG/UASG') && q.botoes.includes('Limpar resultados') && !q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
+      assert.ok(q.botoes.includes('Trocar UG/UASG') && q.botoes.includes('Limpar') && !q.botoes.includes('Procurar novamente'), q.botoes.join(' | '))
       assert.ok(!estado.pedidos.some(p => /sistema/.test(p)))
     }),
     comMenu({ minutas: [PALMAS], atraso: 2000 }, async ({ aba, estado, procurar }) => {
@@ -151,7 +161,7 @@ test('T696, T707 – Menu do saldo: número errado e não encontrado; fechar a j
   ])
 })
 
-test('T706 – Janela do saldo: "Limpar resultados" e o menu lateral deixam a janela como ao abrir, mesmo recolhida ou com a leitura em andamento', { skip: FALTA }, async () => {
+test('T706 – Janela do saldo: "Limpar" e o menu lateral deixam a janela como ao abrir, mesmo recolhida ou com a leitura em andamento', { skip: FALTA }, async () => {
   const comoAoAbrir = async aba => {
     await esperar(aba, async () => !/2026NE6|Lendo/.test((await janela(aba)).texto), 100)
     const j = await janela(aba)
@@ -165,7 +175,7 @@ test('T706 – Janela do saldo: "Limpar resultados" e o menu lateral deixam a ja
       await procurar('2026NE6')
       const q = await esperarTexto(aba, /Saldo: R\$ 4\.463,95/)
       assert.ok(!q.botoes.some(b => /lista/i.test(b)), 'um só empenho não precisa do botão da lista')
-      await clicar(aba, 'Limpar resultados')
+      await clicar(aba, 'Limpar')
       await comoAoAbrir(aba)
       await procurar('2026NE6')
       await esperarTexto(aba, /Saldo: R\$ 4\.463,95/)
@@ -176,7 +186,7 @@ test('T706 – Janela do saldo: "Limpar resultados" e o menu lateral deixam a ja
     comMenu({ minutas: [PALMAS], atraso: 1500 }, async ({ aba, estado, procurar }) => {
       await procurar('2026NE6')
       await esperar(aba, async () => estado.pedidos.some(p => /consultasaldo/.test(p)), 100)
-      await clicar(aba, 'Limpar resultados')
+      await clicar(aba, 'Limpar')
       await aba.waitForTimeout(4000)
       await comoAoAbrir(aba)
       assert.equal(estado.pedidos.filter(p => /consultasaldo/.test(p)).length, 1, 'a leitura continuou depois de limpar')
