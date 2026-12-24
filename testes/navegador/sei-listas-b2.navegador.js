@@ -36,6 +36,11 @@ async function abrirListaDePecas (r, pecas) {
   assert.ok(janela, 'lista de peças não abriu: ' + JSON.stringify(janelas))
   return pagina
 }
+// Espera a janela e, se ela não abrir, para aqui dizendo qual faltou.
+async function abriu (r, pagina, padrao, tempo) {
+  const { janela, janelas } = await esperarJanela(pagina, padrao, tempo)
+  assert.ok(janela, 'a janela não abriu: ' + padrao + ' ' + comConsola(r, janelas))
+}
 // Clica em "Incluir neste processo" da primeira peça da lista.
 const incluirPrimeira = pagina => pagina.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('button.pequeno')].find(b => b.textContent === 'Incluir neste processo').click())
 // Lê a janela de confirmação: tipo escolhido, hipóteses, prévia e avisos.
@@ -87,7 +92,7 @@ test('T99 – Criar e salvar (Público): o SEI recebe o documento do tipo escolh
     await seiFalsoDoEditor(r)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     await clicarNaJanela(pagina, 'Criar e salvar')
     const { janela, janelas } = await esperarJanela(pagina, /Documento criado: Termo de Referência/, 30000)
     assert.ok(janela, 'sem a mensagem de documento criado: ' + JSON.stringify(janelas.map(j => j.texto)) + ' Console: ' + r.consola.join(' | '))
@@ -106,7 +111,7 @@ test('T101 – Documento restrito: o SEI recebe o nível Restrito com a hipótes
     await seiFalsoDoEditor(r)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('input[type="radio"]')[1].click())
     for (let i = 0; i < 30 && (await lerConfirmacao(pagina)).hipoteses.length < 2; i++) await pagina.waitForTimeout(200)
     await clicarNaJanela(pagina, 'Criar e salvar')
@@ -132,17 +137,17 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
     await seiFalsoDoEditor(r)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     await clicarNaJanela(pagina, 'Criar e salvar')
-    await esperarJanela(pagina, /Documento criado: Termo de Referência/, 30000)
+    await abriu(r, pagina, /Documento criado: Termo de Referência/, 30000)
     assert.equal(r.criados.length, 1)
     // A mesma peça de novo (a lista é recarregada com a peça outra vez).
     await clicarNaJanela(pagina, 'Fechar')
     await r.fundo.evaluate(p => chrome.storage.local.set({ pecasCompras: p }), [peca('Termo de Referência')])
     await clicarNaBarra(pagina, /peças? do Compras IFTO/)
-    await esperarJanela(pagina, /Escolha a peça/)
+    await abriu(r, pagina, /Escolha a peça/)
     await incluirPrimeira(pagina)
-    await esperarJanela(pagina, /Tipo de documento no SEI/)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
     const c = await lerConfirmacao(pagina)
     assert.ok(c.avisos.some(a => /^amarelo: Atenção: a extensão já criou um documento "Termo de Referência" hoje neste processo/.test(a)), 'aviso de repetido: ' + c.avisos.join(' | '))
     await clicarNaJanela(pagina, 'Criar e salvar')
@@ -153,6 +158,27 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
     await clicarNaJanela(pagina, 'Criar e salvar')
     for (let i = 0; i < 40 && r.criados.length < 2; i++) await pagina.waitForTimeout(250)
     assert.equal(r.criados.length, 2, 'criou depois de marcar "Criar mesmo assim"')
+  } finally { await r.fechar() }
+})
+
+// v0.60.8: era a causa de o T102 falhar às vezes: a árvore recarrega depois de criar o documento, e o clique no botão
+// nessa hora não abria nada nem avisava.
+test('T102 – Clicar no botão das peças com a árvore do processo ainda carregando: a lista abre quando a árvore termina', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await clicarNaJanela(pagina, 'Fechar')
+    const endereco = await pagina.evaluate(async () => {
+      const quadro = document.getElementById('ifrArvore')
+      const antes = quadro.contentWindow.location.href
+      await new Promise(resolve => { quadro.addEventListener('load', resolve, { once: true }); quadro.src = 'about:blank' })
+      return antes
+    })
+    await clicarNaBarra(pagina, /peças? do Compras IFTO/)
+    await pagina.waitForTimeout(1000)
+    await pagina.evaluate(endereco => { document.getElementById('ifrArvore').src = endereco }, endereco)
+    const { janela, janelas } = await esperarJanela(pagina, /Escolha a peça/)
+    assert.ok(janela, 'a lista não abriu: ' + comConsola(r, janelas))
   } finally { await r.fechar() }
 })
 
