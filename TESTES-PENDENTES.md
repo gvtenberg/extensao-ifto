@@ -2078,3 +2078,8 @@ E: O Portal abre uma vez só. Depois do desafio, a aba dele se fecha e o cadastr
 ### T725 – Arquivos da consulta de habilitação sem pressa (v0.60.16)
 F: No Firefox, em "Consultar habilitação" marque só o TCU e "Incluir no processo". Quando a consulta terminar, espere 1 minuto com a janela aberta e clique em "Incluir no processo".
 E: O PDF entra no processo. Não aparece "Esta consulta foi substituída por outra".
+
+## Folha de Encaminhamento com nota em imagem (v0.60.18)
+### T726 – Folha de Encaminhamento com nota em imagem (v0.60.18) (Crítico)
+F: No processo 23236.023830/2025-11, clique em "Folha de Encaminhamento". Se o Portal da NF-e abrir, resolva o desafio de cada nota. Depois cancele, atualize a página (F5) e clique novamente no botão.
+E: As notas 9750 e 9751 aparecem com a data de emissão, sem os avisos de data e de competência. O aviso da coluna "Comprovante SUAP" aparece uma vez só. Na segunda vez o Portal não abre.

@@ -16,6 +16,8 @@ Two tables, read both: this one (general, background, windows) and `ajudas-telas
 | Copy a text to the clipboard (true if copied) | `ajudas.copiarTexto(texto)` | `comum/ajudas.js` |
 | One task at a time (each waits for the previous one) | `const naFila = ajudas.emFila()`; `naFila(tarefa)` | `comum/ajudas.js` |
 | List without repeats, by a key (first one stays) | `ajudas.semRepetir(lista, chave)` | `comum/ajudas.js` |
+| Kept data with its date (`em`): only what is up to 24 h old | `ajudas.recentes(guardados, agora)` | `comum/ajudas.js` |
+| What was read from an image-only invoice (key, official site): storage key and removal of the invoices already in a Folha; reading itself in the SEI page | `chaveNota.CHAVE_LIDAS`, `chaveNota.semAsNotas(lidas, numeros)`; `ExtensaoIFTO.notasDoProcesso.lerNotaEmImagem(nota)` | `comum/chave-nota.js`, `sites/sei/sicaf-notas.js` |
 | Run something again when the settings change | `configuracoes.quandoMudarem(opcoes => …)` | `comum/configuracoes.js` |
 | Paragraphs of an HTML; is the extension's style block there | `ajudas.paragrafosDoHtml(html)`, `temMarca(html, marca)` | `comum/ajudas.js` |
 | Create an element; write in a field of an Angular or React page | `ajudas.criarElemento(tag, props, filhos)`, `escreverNoCampo(campo, valor)` | `comum/ajudas.js` |

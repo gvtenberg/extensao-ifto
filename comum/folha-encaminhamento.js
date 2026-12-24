@@ -205,6 +205,7 @@
         case 'sicaf': return celula(abre, paragrafoLink(nota.sicaf))
         case 'consulta': return celula(abre, paragrafoLink(nota.consulta))
         case 'empenho': return celula(abre, celulaDoEmpenho(nota, doEmpenho, avisos))
+        case 'suap': return celula(abre, vazio) // o aviso, um só para todas as notas, vem de montarFolha
         default:
           avisos.push(`A coluna "${coluna.titulo}" não é preenchida pela extensão: preencha-a à mão.`)
           return celula(abre, vazio)

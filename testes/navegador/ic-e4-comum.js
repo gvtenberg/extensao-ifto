@@ -216,6 +216,22 @@ async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf 
 }
 const SEM_UG = { skip: faltam(P2195, ARVORE_2195, LISTA_174, HM, CADASTRO) }
 
+// v0.60.18: o Portal da NF-e de mentira, com a conferência ligada; r.portalAbriu conta as vezes que ele abriu.
+async function servirPortal (r, responder) {
+  r.portalAbriu = 0
+  await configurar(r, { conferirNotaSite: 'sempre' })
+  await r.contexto.route(u => u.hostname === 'www.nfe.fazenda.gov.br', async rota => {
+    if (rota.request().resourceType() !== 'document') return rota.abort()
+    r.portalAbriu++
+    await rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: responder() })
+  })
+}
+// O Portal salvo (nota 9852) servido com a chave de outra nota. A 9750 é só imagem.
+const NOTA_9750 = 'notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_53_04.pdf'
+const PORTAL = 'paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html'
+const CHAVE_9750 = '53261120900592000105550010000097501838029670'
+const portalCom = chave => fs.readFileSync(path.join(SALVOS, PORTAL), 'utf8').split('43260919444651000107550010000098521356314140').join(chave)
+
 // A janela da lista de contratos (antes do cadastro): texto, botões e links.
 const janelaDaLista = aba => aba.evaluate(() => {
   const h = document.querySelector('[data-extensao-ifto="lista-contratos"]')
@@ -293,4 +309,4 @@ const clicarNoEmpenho = (aba, numero) => aba.evaluate(([seletor, n]) => { const 
 const doBloco = aba => aba.evaluate(seletor => document.querySelector(seletor).shadowRoot.querySelector('.empenhos').innerText.replace(/\s+/g, ' '), NO_QUADRO)
 const pedidosDiretos = r => r.estado.diretos
 
-module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, materialNaLista, SEM_UG, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }
+module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, materialNaLista, SEM_UG, servirPortal, NOTA_9750, PORTAL, CHAVE_9750, portalCom, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }

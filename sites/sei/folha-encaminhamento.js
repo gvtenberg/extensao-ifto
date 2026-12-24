@@ -56,6 +56,7 @@
       mostrar(aberta, preparo)
     } catch (erro) {
       if (aberta.cancelada) return
+      if (erro.cancelado) { log('a pessoa fechou a consulta da nota: a Folha não segue'); aberta.cancelar(); return }
       console.warn(LOG, 'não consegui preparar:', erro)
       aberta.mostrarAviso(erro.message)
     }
@@ -144,7 +145,11 @@
       const leitura = await seiPedidos.leituraDoDocumento(docNota)
       texto = leitura.texto
       lido = regrasIc.lerNotaParaIc(texto, leitura.itens)
+      // v0.60.18: nota em imagem: a mesma leitura do Instrumento de Cobrança (guardada, site oficial ou OCR).
+      if (!String(texto || '').trim()) lido = await ExtensaoIFTO.notasDoProcesso.lerNotaEmImagem(nota) || lido
+      if (lido && lido.doOcr && lido.emissao) avisos.push(`Nota ${rotulo}: data lida da imagem. Confira.`)
     } catch (erro) {
+      if (erro && erro.cancelado) throw erro
       console.warn(LOG, 'não li o PDF da nota', rotulo, '-', erro && erro.message)
       avisos.push(`Nota ${rotulo}: não li o PDF; confira a data de emissão e o número na Folha.`)
     }

@@ -127,7 +127,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const desta = regras.valorDaNota(nota.ateste, nota)
       return desta ? [desta] : nota.ateste.valores
     }
-    async function lerDadosDaNota (nota, lida) {
+    // v0.60.18: a leitura da nota (PDF, chave, site oficial ou OCR), a mesma para o IC e a Folha de Encaminhamento.
+    async function lerNota (nota) {
       let { texto, itens, chaveDaImagem, doOcr } = await leituraDaNota(nota)
       // v0.54.5 (etapa 5, D1 passo 4): a nota tem chave mas o site oficial não deu os dados: o OCR lê a imagem (só com a opção ligada).
       const doPortalAntes = nota.portal || await ExtensaoIFTO.notaImagem.portalGuardado(nota).catch(() => null)
@@ -147,6 +148,18 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- emissão, número, série e valor vieram do Portal da NF-e')
       }
       if (dados.daChave) console.info('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- nota em imagem: número, série, mês e ano vieram da chave de acesso; data de emissão e valor ficam para a pessoa (ou o valor do ateste)')
+      return { dados, texto, chaveDaImagem }
+    }
+    // v0.60.18: nota em imagem para a Folha de Encaminhamento: consulta o site oficial se a leitura não está guardada.
+    // null = o PDF tem texto. A pessoa fechar a aba do site para o fluxo (erro.cancelado).
+    async function lerNotaEmImagem (nota) {
+      const leitura = await leituraDaNota(nota)
+      if (!leitura.somenteImagem) return null
+      try { await conferirNoSite(nota, leitura) } finally { atualizarDepois() }
+      return (await lerNota(nota)).dados
+    }
+    async function lerDadosDaNota (nota, lida) {
+      const { dados, texto, chaveDaImagem } = await lerNota(nota)
       // v0.47.0 (spec ic-valor-bruto): qual valor foi lido, por qual rótulo, o maior valor do texto e o líquido (sem dados pessoais).
       console.info('Extensão IFTO: Instrumento de Cobrança: valor da nota', nota.numeroIc || nota.numero || '?', '- rótulo:', dados.rotuloDoValor || '?', ', valor lido:', dados.valor || '?', ', maior valor do texto:', dados.maiorValor || '?', ', valor líquido:', (dados.valoresLiquidos || []).join(' / ') || '?', ', número:', dados.numero || '?')
       const raiz = regras.raizDoCnpj(nota.cnpjEscolhido || nota.cnpj || regras.cnpjsDaNota(texto)[0] || (chaveDaImagem && chaveDaImagem.cnpj) || '')
@@ -467,6 +480,6 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return botao
     }
 
-    return { clicou, conferir, reconferir, lerDadosDaNota, pacoteDoCadastro, avisarAbertura }
+    return { clicou, conferir, reconferir, lerNotaEmImagem, lerDadosDaNota, pacoteDoCadastro, avisarAbertura }
   }
 }

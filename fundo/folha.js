@@ -24,5 +24,9 @@ async function folhaNoEditor (remetente) {
   const folha = nova ? regras.lerFolha(nova) : null
   if (!folha || folha.linhas.length !== guardada.dados.notas.length) return { ok: false, erro: 'O editor não ficou com a Folha nova.' }
   await gravarTarefaGuardada(regras.CHAVE_TAREFA, null)
+  // v0.60.18: a Folha está feita: apaga o que foi lido das notas em imagem dela.
+  const { CHAVE_LIDAS, semAsNotas } = globalThis.ExtensaoIFTO.chaveNota
+  const { [CHAVE_LIDAS]: lidas } = await navegador.storage.local.get(CHAVE_LIDAS)
+  if (lidas) await navegador.storage.local.set({ [CHAVE_LIDAS]: semAsNotas(lidas, guardada.dados.notas.map(nota => nota.seiNota && nota.seiNota.numero).filter(Boolean)) })
   return { ok: true, avisos: montada.avisos, linhas: folha.linhas.length }
 }

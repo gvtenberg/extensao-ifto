@@ -2375,6 +2375,9 @@
 "T722": {
 "arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/incluir-documento-restrito.html","paginas-sei/SEI-gerar-documento.html","paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html"],
 "outroArquivo": "usa o processo das duas faturas, com um documento antigo e um novo postos na árvore pelo teste"
+},
+"T726": {
+"arquivos": ["paginas-sei/SEI - 23236.023830_2025-11-dezembro.html","paginas-sei/SEI_IFTO - 3412522 - Folha de Encaminhamento.html","notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_53_04.pdf","notas-fiscais/Digitalizacao_em_23_de_dez._de_2026__08_54_25.pdf","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html"]
 }
 }
 }

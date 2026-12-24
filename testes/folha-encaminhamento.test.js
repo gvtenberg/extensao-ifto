@@ -126,9 +126,10 @@ test('montarFolha: empenho de outro processo: com o link vira link; só o númer
 test('montarFolha: outra empresa usa o mês anterior à emissão; coluna Comprovante SUAP fica vazia com aviso', { skip: semAmostra }, () => {
   const comSuap = amostra.replace('<strong>N° Empenho</strong></p></td>', '<strong>N° Empenho</strong></p></td><td><p><strong>Comprovante SUAP</strong></p></td>')
     .replace(/(<strong>2026NE18<\/strong>[\s\S]*?<\/td>)/, '$1<td><p>x</p></td>')
-  const { html, avisos } = f.montarFolha(comSuap, { notas: [nota({ empresa: 'OUTRA EMPRESA LTDA', emissao: '10/12/2026', empenho: '2026NE18' })], hoje: new Date(2026, 11, 10) })
+  const outra = nota({ empresa: 'OUTRA EMPRESA LTDA', emissao: '10/12/2026', empenho: '2026NE18' })
+  const { html, avisos } = f.montarFolha(comSuap, { notas: [outra, outra], hoje: new Date(2026, 11, 10) })
   assert.equal(f.lerFolha(html).linhas[0].competencia, 'Novembro/2026')
-  assert.match(avisos.join(' '), /Comprovante SUAP/)
+  assert.equal(avisos.filter(aviso => /Comprovante SUAP/.test(aviso)).length, 1, 'um aviso só, mesmo com duas notas')
 })
 
 test('montarFolha: erros claros', () => {
