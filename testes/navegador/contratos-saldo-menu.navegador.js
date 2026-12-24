@@ -276,3 +276,27 @@ test('T708 – Janelinha "Consultar Saldo Empenho" no Contratos.gov.br: sem o m�
     })
   ])
 })
+
+test('T714 – Acesso revogado nas configurações: a extensão não age em nenhum dos dois endereços do Contratos.gov.br, mesmo com o navegador ainda permitindo', { skip: FALTA }, async () => {
+  await comMenu({ minutas: [PALMAS] }, async ({ r, aba, procurar }) => {
+    const anotar = sim => r.fundo.evaluate(sim => chrome.storage.local.set({ permissoesProprias: { contratos: sim } }), sim)
+    const daExtensao = () => aba.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto]')].map(e => e.dataset.extensaoIfto).filter(nome => nome !== 'impressao-paisagem'))
+    await anotar(false)
+    // Página que já estava aberta: a janelinha continua até recarregar, mas o saldo não é lido.
+    await procurar(NUMERO)
+    await esperarTexto(aba, /Falta a permissão: nas configurações, clique em "Permitir no Contratos\.gov\.br"/)
+    await configurar(r, { instrumentoCobranca: true, consultarSaldoEmpenho: true })
+    await r.fundo.evaluate(() => chrome.storage.local.set({ icProcessoPendente: { processo: '23235.000001/2026-01', cnpj: '04795101000157', empresa: 'FENIX', empenho: '2026NE000006', material: true, quando: Date.now() } }))
+    for (const host of ['contratos.comprasnet.gov.br', 'contratos.sistema.gov.br']) {
+      await aba.goto(`https://${host}/empenho/minuta`)
+      await new Promise(resolver => setTimeout(resolver, 1500))
+      assert.deepEqual(await daExtensao(), [], host)
+    }
+    await anotar(true)
+    for (const [host, nome] of [['contratos.sistema.gov.br', 'minutas-empenho'], ['contratos.comprasnet.gov.br', 'menu-saldo']]) {
+      await aba.goto(`https://${host}/empenho/minuta`)
+      await esperar(aba, async () => (await daExtensao()).includes(nome), 50)
+      assert.ok((await daExtensao()).includes(nome), `${host}: permitido novamente, não apareceu: ${await daExtensao()}`)
+    }
+  })
+})

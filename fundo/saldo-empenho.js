@@ -37,7 +37,7 @@ async function lerSaldoDoEmpenho (recado, remetente) {
   const id = String(recado.id || '')
   const saldos = globalThis.ExtensaoIFTO.saldoEmpenho
   if (!remetente.tab || !saldos.enderecoDoSaldo(id)) return { ok: false, motivo: 'falha' }
-  if (!await navegador.permissions.contains({ origins: icRegras.ORIGENS_CONTRATOS })) { logSaldo('sem a permissão do Contratos.gov.br'); return { ok: false, motivo: 'permissao' } }
+  if (!await temAcessoContratos()) { logSaldo('sem a permissão do Contratos.gov.br'); return { ok: false, motivo: 'permissao' } }
   const aba = remetente.tab.id
   const esta = {}
   leiturasDeSaldo.set(aba, esta)

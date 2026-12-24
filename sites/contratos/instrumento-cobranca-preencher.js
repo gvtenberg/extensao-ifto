@@ -5,12 +5,13 @@
 (async function () {
   const log = globalThis.ExtensaoIFTO.registro.criar('Instrumento de Cobrança') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
-  const { instrumentoCobranca: regras, configuracoes } = globalThis.ExtensaoIFTO
+  const { instrumentoCobranca: regras, configuracoes, impressao } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   const id = regras.idDaTelaDeCadastro(location.href)
   if (!id || document.querySelector('[data-extensao-ifto="preencher-ic"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
   if (!opcoes.instrumentoCobranca) { log('cadastro do contrato', id + ': não preencho, porque o Instrumento de Cobrança está desligado nas configurações.'); return }
+  if (await impressao.acessoRevogado(navegador, 'contratos')) { log('acesso ao Contratos.gov.br revogado nas configurações; não preencho'); return }
   // v0.41.0: lista de pacotes (uma nota por aba); esta aba leva o do seu contrato e deixa os outros.
   const { icPreencher: guardados } = await navegador.storage.local.get('icPreencher')
   const { pacote } = regras.tirarPacote(guardados, id)

@@ -4,9 +4,10 @@
 // então os nomes são postos de novo a cada mudança da página. Nada é enviado ao site.
 (async function () {
   if (window.top !== window) return
-  const { configuracoes, registro, situacoesApropriacao: situacoes, ajudas } = globalThis.ExtensaoIFTO
+  const { configuracoes, registro, situacoesApropriacao: situacoes, ajudas, impressao } = globalThis.ExtensaoIFTO
   const { trocarTexto } = ajudas
   const log = registro.criar('apropriação') // v0.44.0 (spec mensagens-console)
+  if (await impressao.acessoRevogado(globalThis.browser || globalThis.chrome, 'contratos')) { log('acesso ao Contratos.gov.br revogado nas configurações'); return }
   const opcoes = await configuracoes.lerConfiguracoes()
   if (opcoes.situacoesApropriacao === false) { log('nomes das situações desligados nas configurações'); return }
 

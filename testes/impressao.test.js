@@ -34,6 +34,23 @@ test('impressão: "todos os sites" não conta como permissão do Compras IFTO ne
   assert.equal(impressao.acessoProprio(undefined, compras, false), false)
 })
 
+test('impressão: "Revogar acesso" vale mesmo com o navegador ainda permitindo o site (v0.60.17)', async () => {
+  const contratos = ['*://contratos.sistema.gov.br/*', '*://contratos.comprasnet.gov.br/*']
+  const guardado = {}
+  // O Firefox devolve as permissões quando a extensão é instalada novamente: aqui elas estão sempre dadas.
+  const navegador = {
+    storage: { local: { get: async () => structuredClone(guardado), set: async novo => { Object.assign(guardado, novo) } } },
+    permissions: { contains: async () => true, getAll: async () => ({ origins: ['*://*.sistema.gov.br/*', ...contratos] }) }
+  }
+  assert.equal(await impressao.temAcessoProprio(navegador, contratos, 'contratos'), true)
+  assert.equal(await impressao.acessoRevogado(navegador, 'contratos'), false) // sem anotação: não foi revogado
+  await impressao.anotarAcessoProprio(navegador, 'contratos', false)
+  assert.equal(await impressao.temAcessoProprio(navegador, contratos, 'contratos'), false)
+  assert.equal(await impressao.acessoRevogado(navegador, 'contratos'), true)
+  await impressao.anotarAcessoProprio(navegador, 'contratos', true)
+  assert.equal(await impressao.temAcessoProprio(navegador, contratos, 'contratos'), true)
+})
+
 test('impressão: o padrão do manifest cobre contratos, atas e compras do sistema.gov.br', () => {
   const re = new RegExp('^' + impressao.ORIGENS_SISTEMA_GOV[0].replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$')
   assert.ok(re.test('https://contratos.sistema.gov.br/arp/adesao/161847/show'))

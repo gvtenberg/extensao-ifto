@@ -21,8 +21,15 @@
   function acessoProprio (concedidas, pedidas, anotado) {
     return Boolean(anotado) || pedidas.every(origem => (concedidas || []).includes(origem))
   }
+  // v0.60.17: "Revogar acesso" vale mesmo que o navegador ainda permita o site: o Firefox devolve o acesso quando a
+  // extensão é instalada novamente, e "*.sistema.gov.br" (impressão) cobre o contratos.sistema.gov.br.
+  async function acessoRevogado (navegador, nome) {
+    const lido = await navegador.storage.local.get(CHAVE_PROPRIAS)
+    return (lido[CHAVE_PROPRIAS] || {})[nome] === false
+  }
   async function temAcessoProprio (navegador, pedidas, nome) {
     try {
+      if (await acessoRevogado(navegador, nome)) return false
       const lido = await navegador.storage.local.get(CHAVE_PROPRIAS)
       const anotado = (lido[CHAVE_PROPRIAS] || {})[nome] && await navegador.permissions.contains({ origins: pedidas })
       return acessoProprio((await navegador.permissions.getAll()).origins, pedidas, anotado)
@@ -38,7 +45,7 @@
     porNoFim()
     window.addEventListener('beforeprint', porNoFim)
   }
-  const api = { manterNoFim, ESTILO_LIBERAR, ESTILO_PAGINA_INTEIRA, ORIGENS_SISTEMA_GOV, ORIGENS_TODOS, ehPaginaDaWeb, acessoProprio, temAcessoProprio, anotarAcessoProprio }
+  const api = { manterNoFim, ESTILO_LIBERAR, ESTILO_PAGINA_INTEIRA, ORIGENS_SISTEMA_GOV, ORIGENS_TODOS, ehPaginaDaWeb, acessoProprio, acessoRevogado, temAcessoProprio, anotarAcessoProprio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { impressao: api })
 })(globalThis)

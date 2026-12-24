@@ -7,11 +7,11 @@
 // cria outra vez sozinha, uma única vez; o clique em "Criar contrato do tipo Empenho" é a confirmação.
 (async function () {
   if (window.top !== window) return
-  const { instrumentoCobranca: regras, configuracoes, quadroContratos } = globalThis.ExtensaoIFTO
+  const { instrumentoCobranca: regras, configuracoes, quadroContratos, impressao } = globalThis.ExtensaoIFTO
   const navegador = globalThis.browser || globalThis.chrome
   if (document.querySelector('[data-extensao-ifto="minutas-empenho"]')) return
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!opcoes.instrumentoCobranca) return
+  if (!opcoes.instrumentoCobranca || await impressao.acessoRevogado(navegador, 'contratos')) return
   const { icProcessoPendente } = await navegador.storage.local.get('icProcessoPendente')
   const empenho = regras.empenhoPendente(icProcessoPendente)
   if (!empenho) return

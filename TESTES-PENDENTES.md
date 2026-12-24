@@ -1366,6 +1366,10 @@ E: Ligada, aparecem a janelinha e o item do menu lateral. Desligada, os dois som
 F: Abra o Instrumento de Cobrança de uma nota cujo contrato não esteja na UG em uso.
 E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".
 
+### T713 – "Consultar Saldo Empenho" já vem ligada (v0.60.6)
+F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
+E: A opção está marcada e a janelinha aparece no site.
+
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
 ### T520 – Ordem Bancária arrastada para a árvore: documento vazio da mesma NF e documento novo (v0.48.0) (Crítico)
@@ -2025,17 +2029,11 @@ E: A janela mostrava o passo atual. Depois de salvar, a extensão procura o Inst
 F: No SEI, peça o Instrumento de Cobrança da nota 9750 (empenho 2026NE166), que já está cadastrado, e clique em "Abrir Contratos.gov.br". Depois repita com uma nota ainda sem Instrumento.
 E: Na nota já cadastrada, o cadastro não abre; o SEI mostra o número do Instrumento e oferece o PDF para o Anexo. Na outra, a mesma aba procura a nota e depois abre o cadastro preenchido.
 
-## Consultar Saldo Empenho ligada de início (v0.60.6)
-> antes de testar: feche a extensão e abra novamente com `npm run rodar-sei`.
-### T713 – "Consultar Saldo Empenho" já vem ligada (v0.60.6)
-F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
-E: A opção está marcada e a janelinha aparece no site.
-
 ## Revogar o acesso a um site (v0.60.7)
 > antes de testar: abra as Configurações da extensão.
 ### T714 – O botão que permite o acesso também revoga (Crítico) (v0.60.7)
-F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o site. Depois clique em "Permitir no Contratos.gov.br", aceite e recarregue novamente. Repita com o botão do SICAF.
-E: Revogado, a janelinha some do site e o botão volta a pedir a permissão. Permitido novamente, a janelinha volta.
+F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o contratos.comprasnet.gov.br. Feche o navegador, abra novamente com `npm run rodar-sei` e entre no site outra vez. Depois clique em "Permitir no Contratos.gov.br" e recarregue o site.
+E: Revogado, a janelinha some do site, também depois de abrir o navegador novamente, e o botão volta a pedir a permissão. Permitido, a janelinha volta.
 
 ## Nota digitalizada pelo celular (v0.60.9)
 > antes de testar: feche e abra o navegador, para a extensão ler a nota novamente.
