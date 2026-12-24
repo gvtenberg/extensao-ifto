@@ -140,17 +140,20 @@
 
   // Compara o empenho com a nota fiscal (texto do PDF) e o ateste (item de lerAteste ou null).
   // Devolve { avisos, cnpjConferido }; avisos como os de conferirNota: { nivel: 'vermelho' | 'amarelo', texto, duplo? }.
-  function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '' } = {}) {
+  // v0.60.10: nota só em imagem: o CNPJ vem da chave e o valor, da nota lida no site oficial (portal).
+  function conferirComEmpenho (empenho, { texto = '', ateste = null, numeroNota = '', chave = null, portal = null } = {}) {
     if (!empenho) return { avisos: [], cnpjConferido: false }
     const { avisos, vermelho, amarelo } = criarAvisos()
     const comTexto = !notaSemTexto(texto)
     let cnpjConferido = false
 
     // D6: CNPJ (igual) e empresa (parecida: o PDF pode cortar o nome, "…ESPORTIVOS LTD").
+    const daNota = comTexto ? cnpjsDaNota(texto)[0] || '' : (chave && chave.cnpj) || ''
+    if (daNota && empenho.cnpj) {
+      if (daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
+      else cnpjConferido = true
+    }
     if (comTexto) {
-      const daNota = cnpjsDaNota(texto)[0] || ''
-      if (daNota && empenho.cnpj && daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
-      else if (daNota && empenho.cnpj) cnpjConferido = true
       if ((!daNota || daNota === empenho.cnpj) && empenho.empresa && !nomeNoTexto(empenho.empresa, texto)) amarelo('Empresa diferente da nota de empenho.')
       const daNotaEmpenhos = empenhosDoTexto(texto)
       if (daNotaEmpenhos.length && !daNotaEmpenhos.includes(empenho.numero)) vermelho(`Empenho diferente: nota ${daNotaEmpenhos[0]}, nota de empenho ${empenho.numero}.`)
@@ -166,7 +169,7 @@
 
     // D7: o valor da nota maior que o do empenho. Menor está certo (entrega parcial, várias notas por empenho).
     // Sem o total da nota (imagem, rótulo desconhecido), vale o valor do ateste.
-    const totalDaNota = comTexto ? valorTotalDoTexto(texto) : ''
+    const totalDaNota = comTexto ? valorTotalDoTexto(texto) : (portal && portal.valor) || ''
     const valores = totalDaNota ? [totalDaNota] : ((ateste && ateste.valores) || [])
     const acima = empenho.valorCentavos ? valores.find(valor => emCentavos(valor) > empenho.valorCentavos) : ''
     if (acima) {
@@ -181,8 +184,8 @@
   // vale mais). empenho = lerNotaEmpenho ou null. Devolve o mesmo que conferirNota, mais cnpjDoEmpenho e cnpjConferido.
   // CNPJ: o do empenho vem escolhido; se a nota ou o ateste trazem outro, a pessoa escolhe (escolher).
   // D10: nota sem texto (imagem) usa os dados do empenho; sem empenho, o do ateste, com aviso vermelho.
-  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '', chave = null } = {}) {
-    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu, chave })
+  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '', chave = null, portal = null } = {}) {
+    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu, chave, portal })
     const semTexto = notaSemTexto(texto)
     resultado.cnpjDoEmpenho = empenho && empenho.cnpj ? empenho.cnpj : ''
     resultado.cnpjConferido = false
@@ -195,7 +198,7 @@
       resultado.avisos = resultado.avisos.filter(aviso => !/imagem|Não consegui ler a nota/.test(aviso.texto))
       resultado.avisos.unshift({ nivel: 'amarelo', texto: semTexto ? 'Nota em imagem: usei o CNPJ da nota de empenho.' : 'Não consegui ler a nota: usei o CNPJ da nota de empenho.' })
     }
-    const { avisos, cnpjConferido } = conferirComEmpenho(empenho, { texto: naoLeu ? '' : texto, ateste, numeroNota })
+    const { avisos, cnpjConferido } = conferirComEmpenho(empenho, { texto: naoLeu ? '' : texto, ateste, numeroNota, chave, portal })
     resultado.avisos.push(...avisos)
     resultado.cnpjConferido = cnpjConferido
     if (empenho.cnpj) {

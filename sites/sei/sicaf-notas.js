@@ -96,7 +96,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // escolhida (a mais recente do número; a pessoa escolhe entre dois, D3b); refeita quando a pessoa muda o empenho.
     function aplicarConferencia (nota) {
       const empenho = nota.empenhoDados && nota.empenhoDados.escolhido
-      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '', chave: nota.chaveDaImagem })
+      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '', chave: nota.chaveDaImagem, portal: nota.portal })
       // v0.54.0 (spec nota-imagem, D11): "Conferir a nota com o ateste" desligada: nenhum aviso desta conferência (o CNPJ continua a escolher).
       if (!funcaoLigada('conferirNotaAteste')) resultado.avisos = []
       const numero = nota.numeroIc || nota.numero || '?'
@@ -138,12 +138,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       }
       // v0.43.0 (usuário, 04/12/2026, notas 2195 e 2190 "Microsoft: Print To PDF"): PDF só com imagem não tem texto.
       if (!String(texto || '').trim()) console.warn('Extensão IFTO: Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', '- o PDF da nota foi baixado, mas é só imagem (sem texto): não dá para ler data, mês nem produtos', { sei: nota.sei, rotulo: nota.rotulo })
-      let dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
-      if (ocrComChave && doOcr) {
-        // a chave (código de barras) vale mais que o texto do OCR: o que o OCR não leu vem dela; sem modelo no texto, tudo vem dela.
-        const daChave = regrasIc.lerNotaParaIc('', [], chaveDaImagem)
-        if (!dados.modelo) { dados = daChave; doOcr = false } else for (const campo of ['numero', 'serie', 'chave', 'chaveNfse']) if (!dados[campo]) dados[campo] = daChave[campo]
-      }
+      const dados = regrasIc.lerNotaParaIc(texto, itens, chaveDaImagem)
       if (doOcr) dados.doOcr = true // v0.54.3: aviso amarelo "Lido da imagem" (resumoDaNota)
       // v0.54.0 (spec nota-imagem, etapa 3, D4): os dados do Portal da NF-e valem mais que o PDF (a empresa pode ter mexido nele).
       const doPortal = doPortalAntes
@@ -208,11 +203,23 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // Dt. Recebimento = dia em que o ateste foi assinado (decidido em 02/12/2026). null = nota de modelo desconhecido.
     // Cada passo tem o seu motivo de erro (aparece na tela do site e no console); o que não der para ler fica de fora
     // e a tela marca o campo para a pessoa preencher. Sem o texto da nota, usa o nome dela no SEI e o ateste.
+    // v0.60.10 (usuário, 23/12/2026): nota que chegou ao cadastro sem passar pela conferência ("CNPJ selecionado", contrato do
+    // tipo Empenho): com a chave lida, os dados vêm do site oficial antes, uma vez por nota. Nota em imagem: todos os avisos
+    // (ateste e empenho); nota com texto: só os do site, porque a janela do CNPJ já mostrou os outros.
+    async function conferirAntesDoCadastro (nota) {
+      if (!nota.avisosPortal) {
+        const { texto, portal, avisosPortal, avisos } = await conferir(nota)
+        atualizarDepois()
+        Object.assign(nota, { portal, avisosPortal, avisosDoCadastro: String(texto || '').trim() ? avisosPortal : avisos })
+      }
+      return nota.avisosDoCadastro || []
+    }
     async function pacoteDoCadastro (nota, lida, contrato) {
       const avisos = []
       const avisosVermelhos = []
       const passo = async (nome, fazer) => {
         try { return await fazer() } catch (erro) {
+          if (erro && erro.cancelado) throw erro // a pessoa fechou a aba do site oficial: para o fluxo
           console.warn(`Extensão IFTO: Instrumento de Cobrança, passo "${nome}" da nota ${nota.numeroIc || nota.numero || '?'}:`, erro)
           avisos.push(`${nome}: ${(erro && erro.message) || erro}`)
           return null
@@ -220,6 +227,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       }
       // v0.43.0 (correção, 04/12/2026): nota achada logo antes do ateste porque o nome dela no SEI tem outro número.
       if (nota.nomeComOutroNumero) avisos.push(`achar a nota pelo número do ateste (${nota.numeroIc}): usei "${nota.nomeComOutroNumero}", logo antes do ateste. O número da nota no nome dela no SEI não é o do ateste: devolva o processo ao setor de origem para corrigir o Ateste`)
+      const daConferencia = await passo('conferir a nota com o ateste e o empenho', () => conferirAntesDoCadastro(nota)) || []
+      avisosVermelhos.push(...daConferencia.filter(aviso => aviso.nivel === 'vermelho').map(aviso => aviso.texto))
       let lido = await passo('ler o texto da nota', () => lerDadosDaNota(nota, lida))
       if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
       if (!lido || !lido.nota.modelo) {
@@ -271,6 +280,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       if (!pacote) throw new Error(`faltou o número do processo (${lida.numero || 'vazio'}) ou o ID do contrato`)
       pacote.avisos = avisos
       pacote.avisosVermelhos = avisosVermelhos
+      pacote.avisosAmarelos = daConferencia.filter(aviso => aviso.nivel !== 'vermelho').map(aviso => aviso.texto)
       return pacote
     }
     // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela

@@ -2037,6 +2037,18 @@ E: A opção está marcada e a janelinha aparece no site.
 F: Em Execução Financeira, com o Contratos.gov.br permitido, clique em "Revogar acesso" e recarregue o site. Depois clique em "Permitir no Contratos.gov.br", aceite e recarregue novamente. Repita com o botão do SICAF.
 E: Revogado, a janelinha some do site e o botão volta a pedir a permissão. Permitido novamente, a janelinha volta.
 
+## Nota digitalizada pelo celular (v0.60.9)
+> antes de testar: feche e abra o navegador, para a extensão ler a nota novamente.
+### T715 – Chave, série e data de emissão de nota digitalizada (v0.60.9)
+F: No SEI, peça o Instrumento de Cobrança de uma nota de material digitalizada pelo celular e ainda sem Instrumento e deixe o cadastro abrir.
+E: O cadastro vem com a chave de acesso, o número, a série, a data de emissão e o mês de referência da nota. A janela avisa que a data foi lida da imagem. Os itens continuam por sua conta.
+
+## Dados da nota pelo site oficial (v0.60.10)
+> antes de testar: em Configurações, "Notas fiscais", libere o Portal da NF-e.
+### T716 – Nota em imagem: dados do site oficial, ateste e empenho (Crítico) (v0.60.10)
+F: No SEI, peça o Instrumento de Cobrança de uma nota de material em imagem ainda sem Instrumento. Quando o Portal da NF-e abrir, resolva o desafio. Depois repita com outra nota e feche a aba do Portal.
+E: O cadastro vem com chave, número, série, data de emissão e valor do Portal. Valor ou CNPJ diferente do ateste ou do empenho aparece em vermelho. Ao fechar o Portal, o cadastro não abre e o SEI mostra "Cadastrar no Contratos.gov.br".
+
 ## E-mail à empresa com resposta para o setor (v0.60.11)
 > antes de testar: nas configurações, em "Minhas unidades", preencha o e-mail da CGOC.
 ### T717 – Avisar a empresa num processo com muitas pastas (Crítico) (v0.60.11)

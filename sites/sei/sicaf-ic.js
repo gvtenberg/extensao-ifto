@@ -222,7 +222,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         const contrato = nota.icContratos[0]
         let pacote = null
         let motivo = lida ? '' : 'não consegui ler a árvore do processo'
-        if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
+        if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { if (erro && erro.cancelado) throw erro; motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
         // v0.54.6: o que foi preparado para a tela de cadastro (sem dados pessoais).
         log('dados da nota', nota.numeroIc || '?', pacote ? `preparados (nota ${pacote.nota.numero || '?'}, valor ${pacote.nota.valor || 'vazio'}, emissão ${pacote.nota.emissao || 'vazia'}, PDF ${pacote.arquivo ? 'sim' : 'não'}, ${pacote.avisos.length} aviso(s), ${pacote.avisosVermelhos.length} vermelho(s))` : 'NÃO preparados: ' + (motivo || 'sem motivo'))
         if (pacote) await guardarPacote(pacote)
@@ -231,6 +231,8 @@ globalThis.ExtensaoIFTO.sicafIc = {
         const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa, aba })
         if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; nota.icNaFila = false; return true }
       } catch (erro) {
+        // v0.60.10: fechou a aba do site oficial da nota = para o fluxo; o botão "Cadastrar no Contratos.gov.br" fica na janela.
+        if (erro && erro.cancelado) { nota.icNaFila = false; log('conferência da nota', nota.numeroIc, 'no site oficial cancelada pela pessoa: não abro o cadastro'); return 'cancelado' }
         log.erro('não consegui abrir o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '-', erro && erro.message)
       }
       return false
@@ -241,7 +243,9 @@ globalThis.ExtensaoIFTO.sicafIc = {
       if (!faltam.length) { if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null; return }
       const lida = await arvoreDoTrecho()
       const [primeira, ...resto] = faltam
-      if (await abrirCadastroDaNota(primeira, lida, true, abaLivreIc)) abaLivreIc = null
+      const abriu = await abrirCadastroDaNota(primeira, lida, true, abaLivreIc)
+      if (abriu === 'cancelado') { if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null; return }
+      if (abriu) abaLivreIc = null
       for (const nota of resto) { nota.icNaFila = true; nota.icDepoisDe = primeira.numeroIc; fila.push(nota) }
       if (resto.length) log('na fila para o cadastro, um de cada vez:', resto.map(nota => nota.numeroIc).join(', '), '(abre depois de salvar a nota', primeira.numeroIc + ')')
     }
@@ -279,7 +283,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
       let pacote = null
       let motivo = nota ? '' : 'sem nota escolhida'
       if (nota && lida) {
-        try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) }
+        try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { if (erro && erro.cancelado) { if (aba) aba.close(); return } motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) }
       }
       if (pacote) await guardarPacote(pacote)
       await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)

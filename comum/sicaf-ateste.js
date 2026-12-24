@@ -197,7 +197,8 @@
   // v0.29.3 (T160): avisos curtos; o botão "Ver a nota" já fica na linha da nota.
   // v0.54.0 (spec nota-imagem, etapa 2, D2): nota só em imagem com chave de acesso lida (dígito verificador conferido): o CNPJ do
   // fornecedor e o número vêm da chave e são conferidos com o ateste, sem o aviso de "imagem". Valor e tomador a chave não traz.
-  function conferirPelaChave (chave, ateste) {
+  // v0.60.10: com a nota lida no site oficial (portal), o valor dela também é conferido com o do ateste.
+  function conferirPelaChave (chave, ateste, portal) {
     const avisos = []
     const doAteste = ateste && ateste.cnpj ? ateste.cnpj : ''
     const daChave = chave.cnpj || ''
@@ -217,11 +218,19 @@
     if (naoBateu.length && ateste.notas.length === 1) avisos.push({ nivel: 'vermelho', texto: `Número da nota do ateste (${ateste.notas[0]}) não é o da nota (${chave.numero}).` })
     if (ateste.notas.length > 1 && naoBateu.length === ateste.notas.length) avisos.push({ nivel: 'vermelho', texto: `Nenhum número de nota do ateste (${ateste.notas.join(', ')}) é o da nota (${chave.numero}).` })
     if (ateste.notas.length > 1 && ateste.valores.length === 1) avisos.push({ nivel: 'vermelho', texto: `O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.` })
+    const valor = portal && portal.valor
+    if (valor && ateste.valores.length && !ateste.valores.some(doAteste => ajudas.centavos(doAteste) === ajudas.centavos(valor))) avisos.push({ nivel: 'vermelho', texto: textoDoValorDiferente(ateste, valor), duplo: true })
     return { cnpj: daChave || doAteste || null, escolher, opcoes, avisos }
   }
 
+  // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
+  function textoDoValorDiferente (ateste, daNota) {
+    const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${ajudas.valorDeCentavos(Math.abs(ajudas.centavos(daNota) - ajudas.centavos(ateste.valores[0])))})` : ''
+    return `Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não encontrei o valor total'}${diferenca}.`
+  }
+
   // Lista de avisos de uma conferência. duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
-  function conferirNota (texto, ateste, { naoLeu = false, chave = null } = {}) {
+  function conferirNota (texto, ateste, { naoLeu = false, chave = null, portal = null } = {}) {
     const { avisos, vermelho, amarelo } = criarAvisos()
     const semTexto = notaSemTexto(texto)
     const daNota = semTexto ? [] : cnpjsDaNota(texto)
@@ -231,7 +240,7 @@
       amarelo('Não consegui ler a nota: confira o CNPJ.')
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
     }
-    if (semTexto && chave && !naoLeu) return conferirPelaChave(chave, ateste)
+    if (semTexto && chave && !naoLeu) return conferirPelaChave(chave, ateste, portal)
     if (semTexto) {
       amarelo('A nota é uma imagem: confira o CNPJ.')
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
@@ -260,11 +269,8 @@
     // v0.49.0 (spec ateste-valores, V1): aviso do ateste, não da nota; nunca bloqueia.
     if (ateste.notas.length > 1 && ateste.valores.length === 1) vermelho(`O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.`)
     const valores = valoresDoTexto(texto)
-    // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
     if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {
-      const daNota = valorTotalDoTexto(texto)
-      const diferenca = daNota && ateste.valores.length === 1 ? ` (diferença de R$ ${ajudas.valorDeCentavos(Math.abs(ajudas.centavos(daNota) - ajudas.centavos(ateste.valores[0])))})` : ''
-      vermelho(`Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não encontrei o valor total'}${diferenca}.`, true)
+      vermelho(textoDoValorDiferente(ateste, valorTotalDoTexto(texto)), true)
     }
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {

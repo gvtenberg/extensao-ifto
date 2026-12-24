@@ -11,7 +11,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
-const { LISTA_IC_VAZIA, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
@@ -39,7 +39,8 @@ async function servirCadastro (r, { temUg = true } = {}) {
     const url = new URL(pedido.url())
     if (r.estado.paginas && r.estado.paginas[url.pathname]) { const pg = r.estado.paginas[url.pathname]; return rota.fulfill(respostaHtml(typeof pg === 'function' ? pg() : lerSalvo(pg))) }
     // v0.60.5: lista de Instrumentos do contrato, vazia (a extensão procura a nota nela antes de abrir o cadastro).
-    if (pedido.method() === 'GET' && /^\/meus-contratos\/\d+\/instrumento-cobranca$/.test(url.pathname)) return rota.fulfill(respostaHtml(LISTA_IC_VAZIA))
+    if (pedeListaDeIc(pedido, url)) return rota.fulfill(respostaHtml(LISTA_IC_VAZIA))
+    if (validaChaveNfe(url)) return rota.fulfill(respostaHtml(campoDaChaveNfe(url)))
     if (/autenticarautomatica/.test(url.pathname)) return rota.fulfill({ status: 302, headers: { location: (/^meus-contratos/.test(url.searchParams.get('destino')) ? 'https://contratos.sistema.gov.br/' : 'https://contratos.comprasnet.gov.br/') + url.searchParams.get('destino') }, body: '' })
     if (/instrumento-cobranca\/create$/.test(url.pathname)) { const html = lerSalvo(CADASTRO); return rota.fulfill(respostaHtml(r.estado.temUg ? html : html.replace(/<option value="9298">158336 - [^<]*<\/option>/, ''))) }
     if (/^\/api\/lista(itens|empenhos|subelemento)paraInstrumentoCobranca$/i.test(url.pathname.replace(/paraInstrumentocobranca/i, 'paraInstrumentoCobranca')) || /^\/api\/lista(itens|empenhos|subelemento)parainstrumentocobranca$/.test(url.pathname)) {
@@ -197,7 +198,7 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
 // Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
 const cadastroDeMaterialSemUg = r => materialNaLista(r, { temUg: false })
 // O mesmo caminho até a lista de contratos aberta; preparar() roda antes, com o site falso já no ar.
-async function materialNaLista (r, { temUg = true, preparar = () => {} } = {}) {
+async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf = HM } = {}) {
   const ateste = atesteHm()
   await servirCadastro(r, { temUg })
   preparar()
@@ -205,7 +206,7 @@ async function materialNaLista (r, { temUg = true, preparar = () => {} } = {}) {
   r.estado.respostas.itens = [ITENS[0]]
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
-  const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': HM }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo Outro ']] })
+  const sei = await pedirIcDeMaterial(r, { cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': notaPdf }, trocas: [[/Anexo Instrumento de Cobran.{1,2}a NF nº 3626[^"(]*/g, 'Anexo Outro ']] })
   await sei.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
   await esperar(sei, async () => abas.some(a => /gescon\/contrato/.test(a.url())), 100)
   const lista = abas.find(a => /gescon\/contrato/.test(a.url()))

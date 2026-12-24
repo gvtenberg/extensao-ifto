@@ -498,8 +498,16 @@ function exigirCiclo (c, dica) {
   assert.ok(c.refeito.aviso.cinza && c.refeito.aviso.resolvido, 'depois de Refazer: ' + JSON.stringify(c.refeito.aviso))
 }
 
+const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-contratos\/\d+\/instrumento-cobranca$/.test(url.pathname)
+// O site valida a chave (44 dígitos) e troca o campo pela resposta: aqui devolve o campo de novo, com a chave.
+const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
+const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
+
 module.exports = {
   LISTA_IC_VAZIA,
+  pedeListaDeIc,
+  validaChaveNfe,
+  campoDaChaveNfe,
   copiarDiagnostico,
   diagnosticoComLinha,
   semDadosPessoais,

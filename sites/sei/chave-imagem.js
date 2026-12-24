@@ -5,7 +5,10 @@
 (function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO = globalThis.ExtensaoIFTO || {}
   const log = ExtensaoIFTO.registro.criar('chave da nota em imagem')
-  const ESCALAS = [3, 4]
+  // v0.60.9 (nota 9750, digitalizada pelo celular): a página do PDF já tem o tamanho da foto (2048 pontos; a A4 tem 595).
+  // Ampliada 3 vezes, o código de barras não era lido e o OCR recebia 53 milhões de pontos: a página grande fica como é.
+  const PAGINA_GRANDE = 1200
+  const escalasDa = pagina => pagina.getViewport({ scale: 1 }).width > PAGINA_GRANDE ? [1, 1.5] : [3, 4]
 
   function lerCodigos (cinza, largura, altura, formatos) {
     const Z = globalThis.ZXing
@@ -42,12 +45,13 @@
   const ocrDaPagina = { lerTexto: tela => ExtensaoIFTO.recadoFundo.pedir({ tipo: 'ocrImagem', base64: tela.toDataURL('image/png').split(',')[1] }) }
   const temOcr = () => Boolean(ExtensaoIFTO.ocrNota || (ExtensaoIFTO.pdfTexto && !ExtensaoIFTO.pdfTexto.viaFundo && ExtensaoIFTO.recadoFundo))
   async function lerPeloOcr (pagina) {
-    const { tela } = await desenharPagina(pagina, 3)
+    const [escala] = escalasDa(pagina)
+    const { tela } = await desenharPagina(pagina, escala)
     const { texto, confiavel } = await (ExtensaoIFTO.ocrNota || ocrDaPagina).lerTexto(tela)
     const chave = ExtensaoIFTO.chaveNota.chaveNoTexto(texto)
     log(chave ? 'chave lida pelo OCR (' + chave.length + ' números)' : 'o OCR não achou uma chave válida: o texto lido segue para os dados da nota')
     // v0.54.3 (etapa 5, D1 passo 4, D6): sem chave, o texto das palavras seguras é o que a nota tem (textoOcr).
-    return chave ? { chave, origem: 'ocr', escala: 3, textoOcr: '' } : { chave: '', origem: '', escala: 3, textoOcr: confiavel }
+    return chave ? { chave, origem: 'ocr', escala, textoOcr: '' } : { chave: '', origem: '', escala, textoOcr: confiavel }
   }
 
   // Lê a página 1 e devolve { chave, origem: 'qr' | 'barras' | 'ocr', escala } ou null.
@@ -57,7 +61,7 @@
     const Z = globalThis.ZXing
     return ExtensaoIFTO.pdfTexto.comPdf(bytes, async documento => {
       const pagina = await documento.getPage(1)
-      for (const escala of ESCALAS) {
+      for (const escala of escalasDa(pagina)) {
         const { cinza, largura, altura } = await desenharPagina(pagina, escala)
         // 1) a página inteira e pedaços dela (acha o QR do DANFSe); 2) só as faixas com barras (DANFE, sem a moldura da nota)
         const formatos = [Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.CODE_128]
@@ -86,7 +90,8 @@
   async function lerTextoLocal (bytes) {
     if (!temOcr()) return ''
     return ExtensaoIFTO.pdfTexto.comPdf(bytes, async documento => {
-      const { tela } = await desenharPagina(await documento.getPage(1), 3)
+      const pagina = await documento.getPage(1)
+      const { tela } = await desenharPagina(pagina, escalasDa(pagina)[0])
       return (await (ExtensaoIFTO.ocrNota || ocrDaPagina).lerTexto(tela)).confiavel || ''
     })
   }
