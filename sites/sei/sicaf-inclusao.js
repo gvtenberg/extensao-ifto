@@ -239,7 +239,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       // janela ainda esperando o clique: o PDF entra no Anexo da nota aqui. Antes abria outra janela, e cada uma
       // criava o seu Anexo (um vazio e outro com o PDF).
       const estaJanela = janelaDoResultado
-      estaJanela.receberIc = (numeroIc, ic) => {
+      estaJanela.receberIc = (numeroIc, ic, situacao) => {
         if (estaJanela.incluindo || !estaJanela.corpo.isConnected) return false
         const daNota = item => fornecedores.flatMap(fornecedor => fornecedor.notas || []).find(nota => nota.id === item.notaId)
         const item = itens.find(item => item.tipo === 'Anexo' && !item.arquivo && daNota(item) && daNota(item).numeroIc === numeroIc)
@@ -248,7 +248,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         item.arquivo = { bytes: ic.bytes, nome: ic.nomeDoArquivo }
         const linha = linhasDosItens.get(item)
         if (linha) linha.textContent = textoDoItem(item)
-        estaJanela.corpo.insertBefore(criar('p', { className: 'aviso verde' }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'} salvo no Contratos.gov.br; o PDF vai para o Anexo desta nota. `, linkDoPdf(ic.bytes)]), alerta)
+        estaJanela.corpo.insertBefore(criar('p', { className: 'aviso verde' }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'} ${situacao} no Contratos.gov.br; o PDF vai para o Anexo desta nota. `, linkDoPdf(ic.bytes)]), alerta)
         return true
       }
     }

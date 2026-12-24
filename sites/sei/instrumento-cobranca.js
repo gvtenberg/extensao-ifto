@@ -212,18 +212,24 @@
     const lida = opcoes.instrumentoCobranca ? seiPedidos.arvoreAberta() : null
     if (!lida || !regras.mesmoProcesso(lida.numero, recado.processo)) { responder({ recebido: false }); return }
     responder({ recebido: true })
+    levarIcAoAnexo({ ...recado, contrato: (opcoes.contratosIc || []).find(item => String(item.id) === String(recado.contratoId)), ic: globalThis.ExtensaoIFTO.icContratos.icComBytes(recado.ic) })
+    // v0.53.0 (spec documentos-vazios-ic, R6): o PDF desta nota chegou ao SEI: agora abre o cadastro da próxima nota da fila.
+    const notas = ExtensaoIFTO.notasDoProcesso
+    if (notas && notas.abrirProximoIc) notas.abrirProximoIc('nota ' + numeroDoRecado(recado) + ' salva').catch(erro => log.erro('não consegui abrir o cadastro da próxima nota -', erro && erro.message))
+  })
+  // Leva o PDF ao Anexo: { numero, contrato, ic, jaExistia }. v0.60.5: também o Instrumento que já estava cadastrado
+  // (nota de material, sites/sei/sicaf-ic.js); jaExistia só muda os textos.
+  function levarIcAoAnexo (recado) {
     // v0.41.2 (usuário, 03/12/2026): a janela "Incluir no processo" ainda está aberta com o Anexo desta nota: o PDF
     // entra nela, sem abrir outra (antes as duas criavam um Anexo cada).
     const notas = ExtensaoIFTO.notasDoProcesso
-    const naJanela = Boolean(notas && notas.icNaJanelaAberta(numeroDoRecado(recado), icDoRecado(recado)))
-    // v0.53.0 (spec documentos-vazios-ic, R6): o PDF desta nota chegou ao SEI: agora abre o cadastro da próxima nota da fila.
-    if (notas && notas.abrirProximoIc) notas.abrirProximoIc('nota ' + numeroDoRecado(recado) + ' salva').catch(erro => log.erro('não consegui abrir o cadastro da próxima nota -', erro && erro.message))
-    if (naJanela) return
+    if (notas && notas.icNaJanelaAberta(numeroDoRecado(recado), recado.ic, situacaoDoRecado(recado))) return
     salvos = salvos.filter(outro => outro.numero !== recado.numero).concat([recado])
     mostrarSalvos().catch(erro => log.erro('não consegui mostrar o Instrumento de Cobrança salvo -', erro && erro.message))
-  })
+  }
+  ExtensaoIFTO.icSalvo = { receber: levarIcAoAnexo }
   const numeroDoRecado = recado => globalThis.ExtensaoIFTO.ajudas.semZeros(recado.numero)
-  const icDoRecado = recado => globalThis.ExtensaoIFTO.icContratos.icComBytes(recado.ic)
+  const situacaoDoRecado = recado => recado.jaExistia ? 'já estava cadastrado' : 'salvo'
   // Linhas da janela e documentos a incluir, com a árvore de agora.
   async function montarSalvos () {
     const notas = ExtensaoIFTO.notasDoProcesso
@@ -240,9 +246,9 @@
     const linhas = []
     const itens = []
     for (const recado of salvos) {
-      const contrato = (opcoes.contratosIc || []).find(item => String(item.id) === String(recado.contratoId)) || {}
+      const contrato = recado.contrato || {}
       const numeroIc = numeroDoRecado(recado)
-      const ic = icDoRecado(recado)
+      const { ic } = recado
       let anexos = sicaf.anexosDaNota(lida.documentos, numeroIc, contrato.fornecedor || '')
       if (!anexos.anexoFeito && !anexos.anexoSemPdf) {
         const maior = await lerPastasAnteriores()
@@ -256,7 +262,7 @@
         : !daNota.length ? 'o Anexo desta nota foi criado por outra unidade: anexe o PDF à mão.'
           : daNota[0].anexoDoProcesso ? `vai para o Anexo vazio ${String(daNota[0].anexoDoProcesso.rotulo || '').trim()}.`
             : 'não encontrei Anexo vazio desta nota: será criado um Anexo novo.'
-      linhas.push(criar('p', { className: 'aviso ' + (daNota.length ? 'verde' : 'amarelo') }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'}${ic.situacao ? ', ' + ic.situacao : ''}${ic.valor ? ', ' + ic.valor : ''} salvo no Contratos.gov.br; ${destino} `, notas ? notas.linkDoPdf(ic.bytes) : '']))
+      linhas.push(criar('p', { className: 'aviso ' + (daNota.length ? 'verde' : 'amarelo') }, [`Nota ${numeroIc}: Instrumento de Cobrança nº ${ic.numero || '?'}${ic.situacao ? ', ' + ic.situacao : ''}${ic.valor ? ', ' + ic.valor : ''} ${situacaoDoRecado(recado)} no Contratos.gov.br; ${destino} `, notas ? notas.linkDoPdf(ic.bytes) : '']))
       itens.push(...daNota)
     }
     return { linhas, itens }
@@ -268,7 +274,7 @@
     if (janelaDosSalvos) janelaDosSalvos.fechar()
     const { nomeDoItem } = sicaf
     janelaDosSalvos = janela.abrir({
-      titulo: 'Instrumento de Cobrança salvo',
+      titulo: salvos.every(recado => recado.jaExistia) ? 'Instrumento de Cobrança já cadastrado' : 'Instrumento de Cobrança salvo',
       aoCancelar: cancelarIc,
       conteudo: [...linhas, criar('p', { className: 'apoio', textContent: itens.length ? 'Quer pôr o PDF no processo?' : 'Nada para pôr no processo.' })],
       botoes: [

@@ -20,7 +20,8 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // Para cada nota sem o PDF do Instrumento no Anexo: procura no Contratos.gov.br, nos contratos salvos para o
     // processo (D24), pelo número da nota (D12, D26). Achou: nota.ic (PDF da página "Visualizar"); não: nota.icErro.
     // soEstes: só estes contratos (botão "Instrumento de Cobrança", contrato já escolhido).
-    async function buscarIcs (fornecedores, processo, soEstes = null, { cadastrar = true } = {}) {
+    // aba (v0.60.5): aba do Contratos.gov.br já aberta, usada na busca em vez de abrir outra.
+    async function buscarIcs (fornecedores, processo, soEstes = null, { cadastrar = true, aba = null } = {}) {
       // v0.41.0 (usuário, 02/12/2026): empresa com 2 ou mais contratos no processo: a pessoa diz antes de qual contrato é
       // cada nota (ou "Não sei", que procura em todos, como antes). Não fica guardado: cada nota tem um número diferente.
       const escolhidos = soEstes ? new Map() : await escolherContratos(fornecedores, processo)
@@ -87,7 +88,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         botoes: [{ texto: 'Pular o Contratos.gov.br', aoClicar: j => { j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'icPular' }) } }]
       })
       const chegou = new Promise(resolve => { esperaIc = resolve })
-      const resposta = await pedirAoFundo({ tipo: 'icBuscar', pedidos: [...porContrato].map(([id, notas]) => ({ id, notas })) })
+      const resposta = await pedirAoFundo({ tipo: 'icBuscar', pedidos: [...porContrato].map(([id, notas]) => ({ id, notas })), aba })
       let resultados = {}
       if (!resposta || resposta.erro || resposta.semPermissao || !resposta.faltam) {
         esperaIc = null
@@ -107,8 +108,8 @@ globalThis.ExtensaoIFTO.sicafIc = {
       aberta.fechar()
       for (const nota of todas) {
         const achado = resultados[nota.id] || { erro: 'O Contratos.gov.br não respondeu.' }
+        nota.icNenhum = Boolean(achado.nenhum) // v0.60.5: o "não tem" de uma busca anterior não vale mais
         if (achado.arquivo) nota.ic = globalThis.ExtensaoIFTO.icContratos.icComBytes(achado)
-        else if (achado.nenhum) nota.icNenhum = true
         if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
         else nota.icErro = achado.erro || 'O Contratos.gov.br não respondeu.'
       }
@@ -178,7 +179,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         : nota.icSemContrato ? avisoSemContrato(nota)
         : nota.icCadastroAberto ? avisoCadastroAberto(nota)
         : nota.icNaFila ? avisoNaFila(nota)
-        : nota.icNenhum && (nota.icContratos || []).length ? avisoCadastrar(nota)
+        : (nota.icNenhum || nota.icSemConferir) && (nota.icContratos || []).length ? avisoCadastrar(nota)
         : criar('p', { className: 'aviso amarelo', textContent: `Nota ${nota.numeroIc || nota.numero || '?'}: ${nota.icErro}` })))
     }
     function avisoCadastroAberto (nota) {
@@ -222,6 +223,8 @@ globalThis.ExtensaoIFTO.sicafIc = {
         let pacote = null
         let motivo = lida ? '' : 'não consegui ler a árvore do processo'
         if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
+        // v0.54.6: o que foi preparado para a tela de cadastro (sem dados pessoais).
+        log('dados da nota', nota.numeroIc || '?', pacote ? `preparados (nota ${pacote.nota.numero || '?'}, valor ${pacote.nota.valor || 'vazio'}, emissão ${pacote.nota.emissao || 'vazia'}, PDF ${pacote.arquivo ? 'sim' : 'não'}, ${pacote.avisos.length} aviso(s), ${pacote.avisosVermelhos.length} vermelho(s))` : 'NÃO preparados: ' + (motivo || 'sem motivo'))
         if (pacote) await guardarPacote(pacote)
         await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
         log('abri o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '(contrato', contrato.id + ', valor ' + (pacote ? pacote.nota.valor || '?' : 'sem dados') + ')')
@@ -287,8 +290,32 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
     // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.
     // v0.45.0 (F15): notas de material à espera do contrato do tipo Empenho escolhido no site (chave: processo + empenho).
+    // v0.60.5: cada uma é { nota, processo, fornecedor, mostrar(linhas) }.
     const esperandoEmpenho = new Map()
     const chaveDoEmpenho = (processo, empenho) => globalThis.ExtensaoIFTO.ajudas.soDigitos(processo) + '|' + regrasIc.normalizarEmpenho(empenho)
+    // v0.60.5 (usuário, 23/12/2026): a pessoa escolheu no site o contrato do tipo Empenho da nota de material. O contrato já
+    // existia, então a nota pode já ter Instrumento de Cobrança: procura antes, com a mesma busca dos contratos salvos, na
+    // aba da lista. Não tem = buscarIcs abre o cadastro nessa aba. Tem = o PDF vai para o Anexo. Sem resposta = a pessoa decide.
+    async function cadastrarNoEmpenho ({ nota, processo, fornecedor, mostrar }, { contrato, aba }) {
+      log('nota', nota.numeroIc, 'no contrato do tipo Empenho', contrato.contrato, '(ID', contrato.id + '): procurando se já tem Instrumento de Cobrança')
+      const semContrato = nota.icSemContrato
+      const contratos = [{ ...contrato, viaEmpenho: true }]
+      Object.assign(nota, { icCadastroAberto: false, icSemConferir: false, icContratos: contratos })
+      if (!nota.numeroIc) { // sem o número não há o que procurar: abre o cadastro, como antes
+        log.erro('nota sem número lido: abro o cadastro sem procurar se já tem Instrumento de Cobrança')
+        await abrirCadastroDaNota(nota, await arvoreDoTrecho(), true, aba)
+        return
+      }
+      const fim = await buscarIcs([{ ...fornecedor, notas: [nota] }], processo, contratos, { aba })
+      if (fim === 'cancelado') { nota.icSemContrato = semContrato; return }
+      log('nota', nota.numeroIc, nota.ic ? `já tem Instrumento de Cobrança (nº ${nota.ic.numero}): não abro o cadastro` : nota.icNenhum ? 'sem Instrumento de Cobrança' : 'sem conferir: ' + nota.icErro)
+      if (!nota.ic && !nota.icNenhum) {
+        nota.icSemConferir = true
+        nota.icErro = `não consegui conferir se já tem Instrumento de Cobrança. ${nota.icErro} Confira no site antes de cadastrar.`
+      }
+      mostrar(linhasDoIc({ notas: [nota] }))
+      if (nota.ic) globalThis.ExtensaoIFTO.icSalvo.receber({ numero: nota.numeroIc, contrato, ic: nota.ic, jaExistia: true })
+    }
     function avisoSemContrato (nota) {
       const { processo, cnpj, empresa, conferencia = {}, pedirEmpenho } = nota.icSemContrato
       let { empenho } = nota.icSemContrato
@@ -320,7 +347,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
           if (paragrafo.isConnected) paragrafo.replaceWith(...linhasDoIc({ notas: [nota] }))
           return
         }
-        if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), nota)
+        if (empenho) esperandoEmpenho.set(chaveDoEmpenho(processo, empenho), { nota, processo, fornecedor: { cnpj, nome: empresa }, mostrar: mostrarNoLugar })
         await navegador.storage.local.set({ icProcessoPendente: { processo, cnpj, empresa: empresa || '', empenho: empenho || '', material: Boolean(nota.ateste && nota.ateste.material), quando: Date.now() } })
         log('abrindo a lista de contratos para procurar', empenho ? 'o empenho ' + empenho + ' (nota de material)' : 'o CNPJ')
         // O fundo abre a aba e cuida da entrada no site (como no SICAF); sem resposta dele, abre a lista simples.
@@ -346,6 +373,11 @@ globalThis.ExtensaoIFTO.sicafIc = {
       }
       const texto = linhas.flatMap((linha, posicao) => posicao ? [criar('br'), ...linha] : linha)
       const paragrafo = criar('p', { className: 'aviso amarelo' }, [...texto, ...(campoEmpenho ? [campoEmpenho, ' '] : []), botao, erroEmpenho])
+      // v0.60.5: o fim da procura entra no lugar deste aviso; com a janela já fechada, o que falta decidir abre outra.
+      const mostrarNoLugar = novas => {
+        if (paragrafo.isConnected) paragrafo.replaceWith(...novas)
+        else if (nota.icSemConferir) janela.abrir({ titulo: 'Instrumento de Cobrança', conteudo: novas, botoes: [{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }] })
+      }
       // v0.41.1 (correção, usuário 02/12/2026): contrato salvo no site com esta janela aberta = o aviso muda na hora
       // (antes continuava pedindo para abrir o Contratos.gov.br).
       const aoMudar = (mudancas, area) => {
@@ -364,6 +396,6 @@ globalThis.ExtensaoIFTO.sicafIc = {
       return paragrafo
     }
 
-    return { buscarIcs, linhasDoIc, guardarPacote, abrirProximoIc, limparFila, abrirCadastroIc, icPronto, esperandoEmpenho, chaveDoEmpenho }
+    return { buscarIcs, linhasDoIc, abrirProximoIc, limparFila, abrirCadastroIc, icPronto, cadastrarNoEmpenho, esperandoEmpenho, chaveDoEmpenho }
   }
 }

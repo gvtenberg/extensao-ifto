@@ -38,6 +38,8 @@ async function servirCadastro (r, { temUg = true } = {}) {
     const pedido = rota.request()
     const url = new URL(pedido.url())
     if (r.estado.paginas && r.estado.paginas[url.pathname]) { const pg = r.estado.paginas[url.pathname]; return rota.fulfill(respostaHtml(typeof pg === 'function' ? pg() : lerSalvo(pg))) }
+    // v0.60.5: lista de Instrumentos do contrato, vazia (a extensão procura a nota nela antes de abrir o cadastro).
+    if (pedido.method() === 'GET' && /^\/meus-contratos\/\d+\/instrumento-cobranca$/.test(url.pathname)) return rota.fulfill(respostaHtml('<!DOCTYPE html><html><body><table id="crudTable"><tbody><tr><td class="dataTables_empty">Nenhum registro encontrado</td></tr></tbody></table></body></html>'))
     if (/autenticarautomatica/.test(url.pathname)) return rota.fulfill({ status: 302, headers: { location: (/^meus-contratos/.test(url.searchParams.get('destino')) ? 'https://contratos.sistema.gov.br/' : 'https://contratos.comprasnet.gov.br/') + url.searchParams.get('destino') }, body: '' })
     if (/instrumento-cobranca\/create$/.test(url.pathname)) { const html = lerSalvo(CADASTRO); return rota.fulfill(respostaHtml(r.estado.temUg ? html : html.replace(/<option value="9298">158336 - [^<]*<\/option>/, ''))) }
     if (/^\/api\/lista(itens|empenhos|subelemento)paraInstrumentoCobranca$/i.test(url.pathname.replace(/paraInstrumentocobranca/i, 'paraInstrumentoCobranca')) || /^\/api\/lista(itens|empenhos|subelemento)parainstrumentocobranca$/.test(url.pathname)) {
@@ -193,9 +195,12 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
 
 // ---------- T406: o mesmo caminho do T387, mas o contrato do tipo Empenho (1086787) ainda sem a UG 158336 ----------
 // Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
-async function cadastroDeMaterialSemUg (r) {
+const cadastroDeMaterialSemUg = r => materialNaLista(r, { temUg: false })
+// O mesmo caminho até a lista de contratos aberta; preparar() roda antes, com o site falso já no ar.
+async function materialNaLista (r, { temUg = true, preparar = () => {} } = {}) {
   const ateste = atesteHm()
-  await servirCadastro(r, { temUg: false })
+  await servirCadastro(r, { temUg })
+  preparar()
   r.estado.paginas['/gescon/contrato'] = LISTA_174
   r.estado.respostas.itens = [ITENS[0]]
   const abas = []
@@ -206,7 +211,7 @@ async function cadastroDeMaterialSemUg (r) {
   const lista = abas.find(a => /gescon\/contrato/.test(a.url()))
   assert.ok(lista, comConsola(r, 'a lista de contratos não abriu'))
   // Sem a UG no contrato, a extensão lê o cadastro e avisa na própria lista (não abre o cadastro sozinha).
-  return { aba: lista, ateste }
+  return { aba: lista, ateste, sei }
 }
 const SEM_UG = { skip: faltam(P2195, ARVORE_2195, LISTA_174, HM, CADASTRO) }
 
@@ -287,4 +292,4 @@ const clicarNoEmpenho = (aba, numero) => aba.evaluate(([seletor, n]) => { const 
 const doBloco = aba => aba.evaluate(seletor => document.querySelector(seletor).shadowRoot.querySelector('.empenhos').innerText.replace(/\s+/g, ' '), NO_QUADRO)
 const pedidosDiretos = r => r.estado.diretos
 
-module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, SEM_UG, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }
+module.exports = { CADASTRO, UNIDADES, PROCESSO, NOTA, CONTRATO, ITENS, EMPENHOS, SUBS, GRADE, FALTA, servirCadastro, abrirCadastro, quadro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, ATESTE_2195, IMG, pastasDaArvoreCompleta, LISTA_174, HM, atesteHm, textoDoHtml, corpoDaJanela, pedirIcDeMaterial, cadastroDeMaterialSemUg, materialNaLista, SEM_UG, janelaDaLista, esperarAvisoDaUg, ANO, cadastroComEmpenhos, listaComTresContratos, doCampus, DOIS, campusNe, comCadastro, NO_QUADRO, linhasDaLista, esperarLista, clicarNoEmpenho, doBloco, pedidosDiretos, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS, fs, path }

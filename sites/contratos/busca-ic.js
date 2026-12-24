@@ -55,6 +55,13 @@
         ? `Extensão IFTO: não encontrei o processo ${entrega.processo} aberto no SEI. Abra o processo no SEI e recarregue esta página (F5) para a extensão levar o PDF da nota ${numero}.`
         : `Extensão IFTO: não encontrei na lista o Instrumento de Cobrança da nota ${numero}${entrega && entrega.erro ? ' (' + entrega.erro + ')' : ''}. Se você ainda não salvou, salve; se salvou, recarregue esta página (F5).`
     setTimeout(() => caixaDoAviso.getRootNode().host.remove(), 20000)
+  } else if (entrega && entrega.fim && pedido.total === 1 && Object.values(resposta.resultados).some(achado => achado.nenhum)) {
+    // v0.60.5: esta aba espera o SEI ler a nota (com PDF em imagem demora) e abrir o cadastro; demorou = um botão.
+    caixaDoAviso.textContent = 'Ainda não há Instrumento de Cobrança desta nota. Lendo a nota no SEI para abrir o cadastro…'
+    setTimeout(() => {
+      const abrir = globalThis.ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', className: 'acao', textContent: 'Abrir o cadastro sem preencher', onclick: () => { location.href = regras.enderecoCadastro(pedido.id) } })
+      caixaDoAviso.replaceChildren('A leitura está demorando. Confira a aba do SEI. ', abrir)
+    }, 90000)
   }
 
   function acharNa ({ linhas, cabecalhos }, nota) {

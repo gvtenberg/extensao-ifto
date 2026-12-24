@@ -83,7 +83,7 @@ function tratarRecado (recado, remetente) {
     case 'simplesPesquisei': return simplesPesquisei(recado.cnpj)
     case 'simplesResultado': return receberSimples(recado, aba)
     // v0.40.0 (spec instrumento-cobranca, etapa 2): PDF do Instrumento de Cobrança já cadastrado.
-    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba)
+    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba, recado.aba)
     case 'icQualBusca': return icQualBusca(aba)
     case 'icResultado': return receberIc(recado, aba)
     case 'icAbrirLista': return abrirListaContratos(aba)

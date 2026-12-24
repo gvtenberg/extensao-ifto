@@ -1,9 +1,9 @@
 // v0.44.0 (spec dividir-sicaf-sei, etapa 1): parte de sites/sei/sicaf.js, só movida (mesmo comportamento).
 // Notas sem SICAF: clique no botão, leitura e conferência das notas com o ateste, janela das notas e preparo
-// do cadastro do Instrumento de Cobrança (pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura).
+// do cadastro do Instrumento de Cobrança (pacoteDoCadastro, avisarAbertura).
 // sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
 globalThis.ExtensaoIFTO.sicafNotas = {
-  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, guardarPacote, escreverNoBotao, funcaoLigada, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores, pedirAoFundo }) {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, escreverNoBotao, funcaoLigada, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
     const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
@@ -275,22 +275,6 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     }
     // v0.41.0: recado para a tela de cadastro que vai abrir: quando os dados da nota não puderam ser preparados, ela
     // mostra o motivo em vez de ficar em branco sem dizer nada.
-    async function cadastrarNoEmpenho (nota, contrato, aba) {
-      console.log('Extensão IFTO: Instrumento de Cobrança: nota', nota.numeroIc, 'no contrato do tipo Empenho', contrato.contrato, '(ID', contrato.id + ')')
-      let pacote = null
-      let motivo = ''
-      try {
-        const lida = await arvoreDoTrecho()
-        if (!lida) throw new Error('não consegui ler a árvore do processo')
-        pacote = await pacoteDoCadastro(nota, lida, { ...contrato, viaEmpenho: true })
-      } catch (erro) { motivo = (erro && erro.message) || 'erro desconhecido'; console.warn('Extensão IFTO: não consegui preparar os dados da nota de material:', motivo) }
-      // v0.54.6 (spec bugs-compras-ic-descentralizar, etapa 2): o que foi preparado para a tela de cadastro (sem dados pessoais).
-      console.log('Extensão IFTO: Instrumento de Cobrança: dados da nota', nota.numeroIc || '?', pacote ? `preparados (nota ${(pacote.nota || {}).numero || '?'}, valor ${(pacote.nota || {}).valor || 'vazio'}, emissão ${(pacote.nota || {}).emissao || 'vazia'}, PDF ${pacote.arquivo ? 'sim' : 'não'}, ${(pacote.avisos || []).length} aviso(s), ${(pacote.avisosVermelhos || []).length} vermelho(s))` : 'NÃO preparados: ' + (motivo || 'sem motivo'))
-      if (pacote) await guardarPacote(pacote)
-      await avisarAbertura(contrato.id, motivo)
-      const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, aba })
-      console.log('Extensão IFTO: Instrumento de Cobrança: cadastro do contrato do tipo Empenho', resposta && resposta.ok ? 'aberto' : 'não abriu', resposta || '')
-    }
     async function avisarAbertura (contratoId, motivo) {
       await navegador.storage.local.set({ icAbrindo: { id: String(contratoId), quando: Date.now(), motivo: motivo || '' } })
     }
@@ -470,6 +454,6 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return botao
     }
 
-    return { clicou, conferir, reconferir, lerDadosDaNota, pacoteDoCadastro, cadastrarNoEmpenho, avisarAbertura }
+    return { clicou, conferir, reconferir, lerDadosDaNota, pacoteDoCadastro, avisarAbertura }
   }
 }
