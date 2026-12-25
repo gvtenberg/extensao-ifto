@@ -12,6 +12,7 @@ Summary to resume work (on another machine or by another person) without reading
 
 ### Planned (with spec)
 
+- **Faster browser tests (`specs/testes-navegador-rapidos.md`):** 9 stages, none coded; from 522 s to about 300 s. All decisions answered. Starts after `rodada/v0.66.2` is committed.
 - **Small SEI improvements (`specs/melhorias-pequenas-sei.md`):** all 9 stages coded in v0.60.21 and v0.61.0, waiting for T733 to T754 and T765 to T768 on the real SEI (then the spec goes to `feitas/`).
 - **SerproID selected on every Gov.br login (`specs/serproid-sempre.md`):** coded in v0.64.1, waiting for T850 to T856 on the real site.
 - **Number of rows to insert in the SEI editor table menu (`specs/linhas-da-tabela.md`, coded 25/12/2026):** waiting for T860 to T868 in the real SEI.
