@@ -15,6 +15,8 @@ Part of the visual pattern (`padrao-visual.md` has the colours of the extension'
 - **Closing a window stops its flow** (user, 03/12/2026): the × (and Esc, and the "Fechar"/"Cancelar" buttons) of a window that started something (a search, a waiting note saved for another site) must stop it and erase what it saved, so the extension never keeps acting by itself on a page the person opened. `janela.abrir` has `aoCancelar` (only × and Esc; buttons call `j.cancelar()`; it can be replaced while the flow advances: `janela.aoCancelar = …`) and `janela.cancelada` (the flow checks it after every wait and stops, never opening tabs or writing after the ×); SICAF/Simples (`sicafCancelar`), TCU (`tcuCancelar`), Compras editor (`comprasCancelar`) and Instrumento de Cobrança (`icCancelar`) have a background message that aborts the work and erases what it saved; on the Contratos.gov.br boxes the × does the same by hand. Any recado saved for another page must also expire in minutes, not hours.
 - Never two windows for the same item on one page (user, 26/11/2026): `janela.abrir` (`sites/sei/sicaf-janela.js`) closes any open window with the same title first; quick messages with the same text too.
 
+- From the first version of a window (02/12 and 05/12/2026): `tornarMovel` and `botaoRecolher` in `comum/janela-movel.js`; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours); plain checkboxes and lists.
+
 ## Style on the page
 
 - **Discreet and in the site's style**, not the system's: what is added should look like part of the page.

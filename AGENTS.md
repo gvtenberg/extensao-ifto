@@ -9,19 +9,11 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 ## Top rules (never forget)
 
 - **Never state a fact you did not check now** (07/12/2026): before "not found", "missing" or "only a frame", read the real content, `ls` the folder (capital letters, new copies) and try a second way. A search with the wrong syntax proves nothing. Rule in `~/.claude/CLAUDE.md`.
-- **No repeated code: prove it BEFORE writing** (15/12/2026). Before creating any function, constant, listener or step:
-  1. Read the tables in `docs/arquitetura/ajudas*.md` and run at least 2 `grep` searches in `comum/ fundo/ sites/`: one by the **name** it would have, one by **what it does** (the API, selector or message it uses). Search the other screens that do the same thing too.
-  2. Found the same or almost the same: use it or extend it. Two screens that need the same data call the **same** function; never a second version "for this screen".
-  3. Nothing found: only then create it, in the shared place if a second screen may need it.
-  - `npm test` fails on a function with the same code or the name of an existing one and on 5 equal lines in 2 files (`docs/regras/codigo-repetido.md`). Fix: use the existing one; **never** add or raise a line in the known lists (`testes/*-conhecid*s.json`, they only shrink) without the user's OK.
-  - Before publishing: `npm run revisar-reuso`, read each function listed, join what is repeated, then `-- --feita`; `publicar-tudo` stops without it.
-  - The reply has the line **"Reuse"**: the searches run, what was reused, what is new and why nothing existing served. Never say "nothing is repeated" without searches run **after** the last edit over every new name in `git diff`; without them, say "I have not checked".
-  - A repetition found later: remove it in the same work and add its pattern to `SO_AQUI` in `testes/padroes.test.js`, so `npm test` blocks it.
+- **No repeated code: prove it BEFORE writing** (15/12/2026). Before creating any function, constant, listener or step: read the tables in `docs/arquitetura/ajudas*.md` and run at least 2 `grep` searches in `comum/ fundo/ sites/`, one by the **name** it would have, one by **what it does**. Found the same or almost the same: use it or extend it, never a second version "for this screen". Nothing found: create it, in the shared place if a second screen may need it.
+  - `npm test` blocks repeats: use the existing one; **never** add or raise a line in the known lists (`testes/*-conhecid*s.json`) without the user's OK. Before publishing: `npm run revisar-reuso`. Details: `docs/regras/codigo-repetido.md`.
+  - The reply has the line **"Reuse"**: searches run after the last edit, what was reused, what is new and why. Not searched: say "I have not checked".
 - **Code patterns are checked by `npm test`** (05/12/2026): before coding read `docs/arquitetura/ajudas.md` (shared helpers) and use them; a new helper adds its line there and its "only here" check to `testes/padroes.test.js` in the same commit; a code file over 800 lines fails (only listed exceptions).
-- **Every extension window or box (the IFTO bar too) is movable, with "–" (minimize) and "×" (close)** (02/12 and 05/12/2026): `tornarMovel`, `botaoRecolher` in `comum/janela-movel.js`, from the first version. Detail: `docs/padrao-visual-janelas.md`.
-- **All windows look alike, in a clean style** (02/12/2026): plain checkboxes and lists; frame and colours only from `criarQuadro` in `comum/quadro.js` (`npm test` checks the colours).
-- **Only one extension window on the screen, on the right** (23/12/2026): the last one opened; the others wait hidden (`janelaDaFrente` in `comum/quadro.js`); a window with "Cancelar"/"Fechar" also has the ×.
-- **Closing a window stops its flow** (03/12/2026): ×, Esc, "Fechar" and "Cancelar" stop what the window started and erase what it saved (`aoCancelar` in `janela.abrir`).
+- **Windows** (02 to 23/12/2026): every window or box is movable, with "–" and "×"; one plain, clean look, only from `criarQuadro` in `comum/quadro.js`; only one on the screen, on the right; closing it stops its flow and erases what it saved. Before touching one: `docs/padrao-visual-janelas.md`.
 - **Texts KISS, always** (05/12/2026): the shortest text with only what matters (e.g. "CNPJ válido."); never how the extension works inside. Review every new text before committing.
 - **The person always decides** (04/12/2026): an item the extension thinks wrong or repeated is shown unchecked with the reason, never hidden.
 
@@ -39,7 +31,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Documentation
 
-- **Keep the `.md` files organized** (03/12/2026): one subject per file, nothing repeated. Files always read whole (`AGENTS.md`, `ajudas*.md`): up to ~1,500 words. The others: `##` sections of up to ~600 words with titles that work as search terms and the "**Sections**" index on line 3, no total limit; read only the section needed. Check with `npm run conferir-md -- --mudados` whenever a `.md` changes; split or move at once when it grows.
+- **Keep the `.md` files organized** (03/12/2026): one subject per file, nothing repeated. Always read whole (this file, `ajudas*.md`): up to ~1,500 words. The others: `##` sections of up to ~600 words and the "**Sections**" index on line 3; read only the section needed. A `.md` changed: `npm run conferir-md -- --mudados`.
 - All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`; pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`. **When the user asks what is pending** (06/12/2026): list "Status" and also `docs/ideias.md` and `docs/ideias-gerais.md`, the ideas in their own group.
 
 ## How we work (small specs)
@@ -56,9 +48,8 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Tests
 
-- Manual tests: `TESTES-PENDENTES.md` (Portuguese), source of the GitHub cards; format and cards in `docs/testes.md` (read before writing or reading tests). New number at the end, never reused; never change the title of a test already in master (`npm test` checks); never delete a test without "Passou" on the card.
-- **Browser test = the card's file** (06/12/2026): uses the saved file of its card's `F:` line (`arquivos` in `testes/navegador/mapa-testes.json`, else `outroArquivo`). **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (07/12/2026); when asking, say the exact name, format and SEI number.
-- A test that reads `ferramentas-de-teste/` skips when it does not exist (not in git): `{ skip: !fs.existsSync(…) && 'sem ferramentas-de-teste/' }`.
+- Before writing or reading manual tests (`TESTES-PENDENTES.md`, Portuguese, source of the GitHub cards): `docs/testes.md`. New number at the end, never reused; never change the title of a test already in master; never delete a test without "Passou" on the card.
+- **Browser test = the card's file** (06/12/2026): the saved file of its card's `F:` line. **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (07/12/2026).
 - **New SEI feature = browser test first** (05/12/2026): write it in `testes/navegador/`, then the manual card. Run browser tests with `npm run testar-navegador` (also for a few files: `-- name`), up to 12 at once; never one at a time. At every stage run `npm test` and `npm run conferir`; stop earlier only for a **critical** test. **Never test with screenshots** without the user's request. Full rules: `docs/testes.md`.
 
 ## Version and git
@@ -85,4 +76,4 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 - Plain JavaScript, no build step, Manifest V3. Pure rules in `comum/`; page code in `sites/<site>/`. Short Portuguese comments on **why**, with the version for new rules (`// v0.2.0: ...`).
 - **Console messages, ALWAYS** (03/12/2026): every feature writes `Extensão IFTO: …` lines (step, data used without passwords or personal data, the site's answer) and, above all, why it failed. Never guess a cause without them. The console shows them only with the setting "debug" on (v0.55.6): ask for it before asking for a console.
 - Extension texts in plain, **correct** Portuguese ("Não encontrei", never "Não achei"; no technical terms): `docs/padrao-visual.md`. Values like the system ("R$ 1.234,56"); budget types never added together.
-- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming; exceptions: "Assinar e próximo", process assignment in the director's list, the "Título vertical" button, "Duplicar documento" (the menu choice is the confirmation), the one repair after "Criar contrato do tipo Empenho" and Ordens Bancárias with "incluir sem pedir confirmação" turned on. Detail: `docs/convencoes.md`.
+- Never write to an official system (SEI, spreadsheet, SIAFI…) without the user seeing and confirming. The only exceptions are the ones listed in `docs/convencoes.md`; a new one needs the user's OK.
