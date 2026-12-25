@@ -2528,3 +2528,11 @@ E: As quatro linhas do SICAF ficam "Pronto" e o CPF é lido. Se falhar: copie as
 ### T938 – "Consultar habilitação" abre a CGU e a Receita no Firefox (v0.66.3) (Crítico)
 F: Em "Consultar habilitação", marque todas as linhas. Resolva os captchas da CGU e da Receita.
 E: As abas da CGU e da Receita abrem e as linhas ficam "Pronto". Se falhar: copie as linhas "Extensão IFTO:" do console da extensão.
+
+### T939 – "Marcar todas" e "Desmarcar todas" em "Consultar habilitação" (v0.66.3)
+F: Abra "Consultar habilitação" e clique em "Desmarcar todas" e depois em "Marcar todas".
+E: Todas as consultas são desmarcadas e depois marcadas. "Salvar no computador" não muda.
+
+### T940 – A CGU é preenchida sozinha e salva uma cópia só (v0.66.3) (Crítico)
+F: Em "Consultar habilitação", clique em "Desmarcar todas", marque a CGU (CNPJ) e clique em "Consultar". Só resolva o captcha. Depois clique em "Fechar" e faça de novo.
+E: As duas vezes a extensão marca "Ente Privado" e digita o CNPJ. O PDF fica só na pasta da empresa. Se falhar: copie as linhas "Extensão IFTO:" do console da aba da CGU.

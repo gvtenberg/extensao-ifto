@@ -18,6 +18,8 @@
     .linha-da-consulta .situacao.erro { color: var(--erro); }
     .linha-da-consulta .motivo { grid-column: 1 / -1; font-size: 12px; color: var(--erro); }
     .apoio { font-size: 12px; color: var(--texto-2); }
+    .marcar-todas { display: flex; gap: 12px; }
+    .marcar-todas button { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--texto-2); text-decoration: underline; cursor: pointer; }
   `
 
   // ctx: { abrir, criar, pedir, cnpj, nome, comProcesso, incluir(itens, aberta), vazioPara(item, usados), aoFechar }
@@ -61,6 +63,11 @@
       const conteudo = [
         criar('label', { className: 'campo-cnpj' }, [criar('span', { textContent: 'CNPJ da empresa' }), campo]),
         ctx.nome ? criar('p', { className: 'nome-da-empresa', textContent: ctx.nome }) : null,
+        criar('div', { className: 'marcar-todas' }, [['Marcar todas', true], ['Desmarcar todas', false]].map(([texto, marcar]) => {
+          const botao = criar('button', { type: 'button', textContent: texto })
+          botao.addEventListener('click', () => { for (const { caixa } of caixas) caixa.checked = marcar })
+          return botao
+        })),
         criar('div', {}, caixas.map(achado => achado.linha)),
         criar('label', { className: 'escolha' }, [salvar, criar('span', { textContent: 'Salvar no computador' })]),
         ctx.comProcesso ? criar('label', { className: 'escolha' }, [incluir, criar('span', { textContent: 'Incluir no processo' })]) : null,

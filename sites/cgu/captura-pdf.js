@@ -7,6 +7,7 @@
   const MARCA = 'extensao-ifto-captura-pdf'
   const PADRAO_BASE64 = /JVBERi0[A-Za-z0-9+/=]{100,}/
   const urlsCapturadas = new Set()
+  const leituras = new Map() // endereço do Blob -> promessa que diz se era PDF
   console.log('Extensão IFTO: habilitação, CGU: capturador de PDF preparado na página')
   const enviar = base64 => { console.log('Extensão IFTO: habilitação, CGU: PDF do relatório capturado (' + base64.length + ' letras em base64)'); window.postMessage({ origem: MARCA, base64 }, window.location.origin) }
 
@@ -16,10 +17,12 @@
     return btoa(texto)
   }
   function lerBlob (blob, url) {
-    blob.arrayBuffer().then(buffer => {
+    leituras.set(url, blob.arrayBuffer().then(buffer => {
       const bytes = new Uint8Array(buffer)
-      if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) { urlsCapturadas.add(url); enviar(bytesParaBase64(bytes)) }
-    }).catch(() => {})
+      const ehPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46
+      if (ehPdf) { urlsCapturadas.add(url); enviar(bytesParaBase64(bytes)) }
+      return ehPdf
+    }).catch(() => false))
   }
   function procurarNoTexto (texto) {
     const achado = PADRAO_BASE64.exec(String(texto || ''))
@@ -40,6 +43,9 @@
     const endereco = String(this.href || '')
     if (/^data:application\/pdf/i.test(endereco)) { enviar(endereco.split(',')[1] || ''); return }
     if (urlsCapturadas.has(endereco)) return
+    // v0.66.3: o PDF da CGU vem num Blob sem tipo, e o clique chega antes da leitura: espera saber o que é.
+    const leitura = leituras.get(endereco)
+    if (leitura) { leitura.then(ehPdf => { if (!ehPdf) clicar.apply(this, arguments) }); return }
     return clicar.apply(this, arguments)
   }
   // 3) resposta do site com o PDF em base64 (fetch e XMLHttpRequest)

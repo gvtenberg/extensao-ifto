@@ -50,6 +50,12 @@ test('T580 – Botão "Consultar habilitação" e a janela: caixas, CNPJ errado,
     assert.ok(caixas.filter(c => /Simples/.test(c[0])).every(c => !c[1]), 'Simples desmarcado: ' + JSON.stringify(caixas))
     assert.ok(caixas.filter(c => !/Simples|Incluir no processo/.test(c[0])).every(c => c[1]), 'as demais marcadas: ' + JSON.stringify(caixas))
     assert.deepEqual(caixas.filter(c => /Salvar no computador|Incluir no processo/.test(c[0])), [['Salvar no computador', true], ['Incluir no processo', false]])
+    // v0.66.3: "Desmarcar todas" e "Marcar todas" valem para as consultas, não para "Salvar" e "Incluir".
+    const marcadas = async () => (await esperarJanela(pagina, /CNPJ da empresa/)).janela.caixas.filter(c => !/Salvar no computador|Incluir no processo/.test(c.texto)).map(c => c.marcada)
+    await clicarNaJanela(pagina, 'Desmarcar todas')
+    assert.ok((await marcadas()).every(m => !m), 'sobrou caixa marcada')
+    await clicarNaJanela(pagina, 'Marcar todas')
+    assert.ok((await marcadas()).every(m => m), 'faltou marcar')
     // CNPJ errado: o aviso aparece e nenhuma consulta começa.
     await escreverCnpj(pagina, '05929934000127')
     await clicarNaJanela(pagina, 'Consultar')

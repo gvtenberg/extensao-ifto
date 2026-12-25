@@ -5,35 +5,11 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 // v0.66.3: o site da CGU manda para a tela de login quando recusa o pedido; a extensão não pode ficar esperando.
-test('CGU: a tela de login encerra a consulta com o motivo', async () => {
-  const entregues = []
-  const contexto = {
-    console: { log () {}, info () {}, warn () {}, error () {} },
-    location: { pathname: '/signin' },
-    window: { addEventListener () {} },
-    document: { querySelector: () => null, getElementById: () => null },
-    ExtensaoIFTO: {
-      habilitacao: { formatarCpf: texto => texto, cpfParaConsole: texto => texto },
-      ajudas: { esperar: async () => {}, soDigitos: texto => texto.replace(/\D/g, '') },
-      regrasSicafCnpj: { formatarCnpj: texto => texto },
-      habilitacaoPagina: { comecarPagina: async () => ({ log: Object.assign(() => {}, { erro () {} }), pedido: { documento: '10742006000350', esperaMs: 50 } }) },
-      avisoDoSite: { criarAviso: () => ({}) },
-      recadoFundo: { entregarPagina: resultado => entregues.push(resultado) }
-    }
-  }
-  contexto.globalThis = contexto
-  vm.createContext(contexto)
-  await vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sites', 'cgu', 'certidao.js'), 'utf8'), contexto)
-  assert.equal(entregues.length, 1)
-  assert.match(entregues[0].erro, /login/)
-})
-
-test('CGU: entra pela página inicial, espera a lista de certidões e só então consulta', async () => {
+// Página da CGU de mentira: no site nada vem marcado, e o campo do CNPJ só existe depois de escolher "Ente Privado".
+async function rodarCgu ({ aoConsultar }) {
   const passos = []
-  let tela = 'inicio'
-  let esperas = 0
   const entregues = []
-  const campo = { id: 'cpfCnpj' }
+  const pagina = { tela: 'inicio', ente: false, esperas: 0, marcada: false }
   const botao = (nome, fazer) => ({ click () { passos.push(nome); if (fazer) fazer() } })
   const contexto = {
     console: { log () {}, info () {}, warn () {}, error () {} },
@@ -41,18 +17,23 @@ test('CGU: entra pela página inicial, espera a lista de certidões e só então
     window: { addEventListener () {} },
     document: {
       querySelector (seletor) {
-        if (seletor.startsWith('a[href="/consulta-certidao"]')) return tela === 'inicio' ? botao('entes', () => { tela = 'form' }) : null
-        if (seletor.startsWith('input[type="checkbox"]')) return esperas >= 5 ? {} : null
+        if (seletor.startsWith('a[href="/consulta-certidao"]')) return pagina.tela === 'inicio' ? botao('entes', () => { pagina.tela = 'form' }) : null
+        if (seletor === 'a[href="/"]') return botao('início', () => { pagina.tela = 'inicio'; pagina.ente = false; contexto.location.pathname = '/' })
         return null
       },
-      querySelectorAll: () => [],
-      getElementById: id => tela !== 'form' ? null : id === 'cpfCnpj' ? campo : botao('consultar', () => { contexto.location.pathname = '/signin' })
+      querySelectorAll (seletor) {
+        if (pagina.tela !== 'form') return []
+        if (seletor.includes('radio')) return [{ checked: pagina.ente, labels: [{ textContent: 'Ente Privado (Ex.: Uso em licitações)' }], click () { passos.push('ente privado'); pagina.ente = true } }]
+        if (seletor.includes('checkbox')) return pagina.ente && pagina.esperas >= 5 ? [{ checked: pagina.marcada, click () { passos.push('certidão'); pagina.marcada = true } }] : []
+        return []
+      },
+      getElementById: id => pagina.tela !== 'form' || !pagina.ente ? null : id === 'cpfCnpj' ? {} : id === 'consultar' ? botao('consultar', () => aoConsultar(contexto)) : null
     },
     ExtensaoIFTO: {
       habilitacao: { formatarCpf: texto => texto, cpfParaConsole: texto => texto },
-      ajudas: { esperar: async () => { esperas++ }, soDigitos: texto => texto.replace(/\D/g, ''), escreverNoCampo: () => passos.push('cnpj com a lista ' + (esperas >= 5)) },
+      ajudas: { esperar: async () => { pagina.esperas++ }, soDigitos: texto => texto.replace(/\D/g, ''), escreverNoCampo: () => passos.push('cnpj') },
       regrasSicafCnpj: { formatarCnpj: texto => texto },
-      habilitacaoPagina: { comecarPagina: async () => ({ log: Object.assign(() => {}, { erro () {} }), pedido: { documento: '10742006000350', esperaMs: 2000 } }) },
+      habilitacaoPagina: { comecarPagina: async () => ({ log: Object.assign(() => {}, { erro () {} }), pedido: { documento: '10742006000350', esperaMs: 1000 } }) },
       avisoDoSite: { criarAviso: () => ({}) },
       recadoFundo: { entregarPagina: resultado => entregues.push(resultado) }
     }
@@ -60,5 +41,18 @@ test('CGU: entra pela página inicial, espera a lista de certidões e só então
   contexto.globalThis = contexto
   vm.createContext(contexto)
   await vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sites', 'cgu', 'certidao.js'), 'utf8'), contexto)
-  assert.deepEqual(passos, ['entes', 'cnpj com a lista true', 'consultar'])
+  return { passos, entregues }
+}
+const INICIO = ['entes', 'ente privado', 'certidão', 'cnpj', 'consultar']
+
+test('CGU: entra pela página inicial, marca "Ente Privado" e a certidão, digita e consulta', async () => {
+  const { passos } = await rodarCgu({ aoConsultar () {} })
+  assert.deepEqual(passos, INICIO)
+})
+
+test('CGU: mandada ao login, volta à página inicial uma vez; na segunda, encerra com o motivo', async () => {
+  const { passos, entregues } = await rodarCgu({ aoConsultar: contexto => { contexto.location.pathname = '/signin' } })
+  assert.deepEqual(passos, [...INICIO, 'início', 'entes', 'ente privado', 'cnpj', 'consultar'])
+  assert.equal(entregues.length, 1)
+  assert.match(entregues[0].erro, /login/)
 })
