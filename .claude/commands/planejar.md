@@ -20,4 +20,4 @@ Do not code anything in this conversation.
    - in "Decisions to confirm", everything I have not answered clearly yet, with `[ ]`; **ask these in the chat before finishing** (choice window; do not send me to the file) and record the answers as decisions;
    - small stages, each fitting in one conversation and with a way to test.
 4. On the improvement's line in `docs/ideias.md`, `docs/ideias-gerais.md` or `docs/ideias-plano.md`, add the **[spec]** mark and the spec path.
-5. Update the "Status" section of `docs/melhorias-futuras.md`. At the end, tell me in a few lines which decisions are still open and commit ("docs: spec <name>") on the local branch; no push and no pull request unless the user asks (AGENTS.md, "Version and git"); ask before the merge.
+5. Update the "Status" section of `docs/melhorias-futuras.md`. Run `npm run conferir-md -- --mudados` and fix what is new. At the end, tell me in a few lines which decisions are still open and commit ("docs: spec <name>") on the local branch; no push and no pull request unless the user asks (AGENTS.md, "Version and git"); ask before the merge.

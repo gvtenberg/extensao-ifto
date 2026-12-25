@@ -39,7 +39,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Documentation
 
-- **Keep the `.md` files organized** (03/12/2026): one subject per file, nothing repeated. Files always read whole (`AGENTS.md`, `ajudas*.md`): up to ~1,500 words. The others: `##` sections of up to ~600 words with titles that work as search terms and the "**Sections**" index on line 3, no total limit; read only the section needed. Check with `npm run conferir-md` whenever a `.md` changes; split or move at once when it grows.
+- **Keep the `.md` files organized** (03/12/2026): one subject per file, nothing repeated. Files always read whole (`AGENTS.md`, `ajudas*.md`): up to ~1,500 words. The others: `##` sections of up to ~600 words with titles that work as search terms and the "**Sections**" index on line 3, no total limit; read only the section needed. Check with `npm run conferir-md -- --mudados` whenever a `.md` changes; split or move at once when it grows.
 - All `.md` files go into git (except `ferramentas-de-teste/`); a code or rule change updates the right `.md` in the same commit. Done: `docs/historico.md`, `docs/specs/feitas/`; pending: "Status" in `docs/melhorias-futuras.md`, `docs/specs/`. **When the user asks what is pending** (06/12/2026): list "Status" and also `docs/ideias.md` and `docs/ideias-gerais.md`, the ideas in their own group.
 
 ## How we work (small specs)
