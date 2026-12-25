@@ -6,13 +6,14 @@ const vm = require('node:vm')
 
 // v0.66.3: o site da CGU manda para a tela de login quando recusa o pedido; a extensão não pode ficar esperando.
 // Página da CGU de mentira: no site nada vem marcado, e o campo do CNPJ só existe depois de escolher "Ente Privado".
-async function rodarCgu ({ aoConsultar }) {
+async function rodarCgu ({ aoConsultar, escondidos = [] }) {
   const passos = []
   const entregues = []
   const pagina = { tela: 'inicio', ente: false, esperas: 0, marcada: false }
   const botao = (nome, fazer) => ({ click () { passos.push(nome); if (fazer) fazer() } })
   const contexto = {
     console: { log () {}, info () {}, warn () {}, error () {} },
+    Event: class {},
     location: { pathname: '/' },
     window: { addEventListener () {} },
     document: {
@@ -22,6 +23,7 @@ async function rodarCgu ({ aoConsultar }) {
         return null
       },
       querySelectorAll (seletor) {
+        if (seletor === '*') return escondidos
         if (pagina.tela !== 'form') return []
         if (seletor.includes('radio')) return [{ checked: pagina.ente, labels: [{ textContent: 'Ente Privado (Ex.: Uso em licitações)' }], click () { passos.push('ente privado'); pagina.ente = true } }]
         if (seletor.includes('checkbox')) return pagina.ente && pagina.esperas >= 5 ? [{ checked: pagina.marcada, click () { passos.push('certidão'); pagina.marcada = true } }] : []
@@ -55,4 +57,13 @@ test('CGU: mandada ao login, volta à página inicial uma vez; na segunda, encer
   assert.deepEqual(passos, [...INICIO, 'início', 'entes', 'ente privado', 'cnpj', 'consultar'])
   assert.equal(entregues.length, 1)
   assert.match(entregues[0].erro, /login/)
+})
+
+test('CGU: o captcha em outro idioma é mudado para português, mesmo dentro de um quadro escondido da página', async () => {
+  let aplicou = 0
+  const lista = { value: 'en', dispatchEvent () {} }
+  const quadro = { querySelector: seletor => seletor.includes('lang-select') ? lista : { click () { aplicou++ } }, querySelectorAll: () => [] }
+  await rodarCgu({ aoConsultar () {}, escondidos: [{ openOrClosedShadowRoot: quadro }] })
+  assert.equal(lista.value, 'pt')
+  assert.equal(aplicou, 1, 'aplica uma vez só')
 })

@@ -2536,3 +2536,7 @@ E: Todas as consultas são desmarcadas e depois marcadas. "Salvar no computador"
 ### T940 – A CGU é preenchida sozinha e salva uma cópia só (v0.66.3) (Crítico)
 F: Em "Consultar habilitação", clique em "Desmarcar todas", marque a CGU (CNPJ) e clique em "Consultar". Só resolva o captcha. Depois clique em "Fechar" e faça de novo.
 E: As duas vezes a extensão marca "Ente Privado" e digita o CNPJ. O PDF fica só na pasta da empresa. Se falhar: copie as linhas "Extensão IFTO:" do console da aba da CGU.
+
+### T941 – O captcha da CGU aparece em português (v0.66.3)
+F: Com o navegador em inglês, faça a consulta da CGU em "Consultar habilitação".
+E: O captcha aparece em português sem você mexer. Se falhar: salve a página com o captcha e copie as linhas "Extensão IFTO:" do console da aba da CGU.

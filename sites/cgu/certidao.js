@@ -40,6 +40,7 @@
       log.erro('o site foi para a tela de login; a consulta não foi feita')
       return entregarPagina({ erro: 'A CGU pediu login e não fez a consulta.' })
     }
+    captchaEmPortugues()
     const botaoRelatorio = document.querySelector('button[id^="btnEmitirCertidao_"]')
     if (botaoRelatorio && !clicouRelatorio) {
       clicouRelatorio = true
@@ -67,6 +68,22 @@
   }
   log.erro('passou do tempo de espera do resultado')
   return entregarPagina({ erro: 'Passou do tempo de espera. Resolva o desafio (captcha) mais depressa ou tente de novo.' })
+
+  // v0.66.3 (usuário): o captcha da CGU vem no idioma do navegador; a extensão escolhe português e clica em "Apply".
+  // Ele pode estar num quadro escondido da página (shadow root), por isso a procura entra neles.
+  function captchaEmPortugues (raiz = document) {
+    const lista = raiz.querySelector('#amzn-captcha-lang-select')
+    if (lista && lista.value !== 'pt') {
+      lista.value = 'pt'
+      for (const tipo of ['input', 'change']) lista.dispatchEvent(new Event(tipo, { bubbles: true }))
+      const aplicar = raiz.querySelector('.amzn-captcha-lang-apply')
+      if (aplicar) { log('captcha em outro idioma; mudo para português'); aplicar.click() }
+    }
+    for (const elemento of raiz.querySelectorAll('*')) {
+      const dentro = elemento.openOrClosedShadowRoot || (globalThis.chrome && globalThis.chrome.dom ? globalThis.chrome.dom.openOrClosedShadowRoot(elemento) : elemento.shadowRoot)
+      if (dentro) captchaEmPortugues(dentro)
+    }
+  }
 
   // "Consultado: NOME CPF/CNPJ: número" da página do resultado.
   function nomeConsultado () {
