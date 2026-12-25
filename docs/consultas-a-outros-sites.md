@@ -2,7 +2,7 @@
 
 **Sections**: How to read · Invoice sites · SICAF, Simples Nacional, TCU · Habilitação sites · Contratos.gov.br · SEI and others · Suggested fixes
 
-Stage 9 of `specs/dados-da-nota.md` (D16: a site that is down never blocks the extension). Read in the code on 24/12/2026 (v0.64.0). **Only a list: nothing here was fixed**; the fixes wait for the user's yes. Not tried against sites that are really down.
+Stage 9 of `specs/dados-da-nota.md` (D16: a site that is down never blocks the extension). Read in the code on 24/12/2026 (v0.64.0). **Only a list: nothing here was fixed**; the fixes are saved as a future improvement in `ideias.md` (25/12/2026). Not tried against sites that are really down.
 
 ## How to read
 
