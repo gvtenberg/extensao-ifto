@@ -2518,3 +2518,9 @@ E: A aba continua aberta durante o login e o e-mail da empresa é lido no fim. O
 ### T936 – "Consultar habilitação" espera 15 minutos pelo captcha (v0.66.2)
 F: Em "Consultar habilitação", marque a Receita e o Simples Nacional. Em cada site, espere mais de 6 minutos antes de resolver o captcha.
 E: As abas continuam abertas e os dois PDFs ficam prontos. Se falhar: copie as linhas "Extensão IFTO: consulta de habilitação".
+
+## SICAF na consulta de habilitação (v0.66.3)
+
+### T937 – "Consultar habilitação" traz os quatro relatórios do SICAF (v0.66.3) (Crítico)
+F: Em "Consultar habilitação", deixe marcadas as quatro linhas do SICAF e a CGU (CPF do responsável legal). Entre no SICAF, espere aparecer a linha da empresa e vá para outra aba e fique lá.
+E: As quatro linhas do SICAF ficam "Pronto" e o CPF é lido. Se falhar: copie as linhas "Extensão IFTO:" do console da aba do SICAF.
