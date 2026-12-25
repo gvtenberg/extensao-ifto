@@ -184,7 +184,7 @@
       const mensagens = []
       if (salvou && salvou.erro) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: salvou.erro }))
       else if (salvou && salvou.falhas && salvou.falhas.length) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: 'Não consegui salvar: ' + salvou.falhas.join(', ') + '.' }))
-      else if (pasta && prontas) mensagens.push(criar('p', { className: 'aviso verde', textContent: 'Salvo em Downloads/' + pasta + '.' }))
+      else if (pasta && prontas) mensagens.push(criar('p', { className: 'aviso verde', textContent: salvou.onde ? `Salvo em ${salvou.onde}.` : `Salvo na pasta ${pasta}.` }))
       for (const aviso of estado.avisos || []) mensagens.push(criar('p', { className: 'aviso amarelo' }, [aviso.texto + ' ', aviso.link ? criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Abrir' }) : null]))
       const incluir = ctx.comProcesso && escolhas.incluir && prontas
       const marcados = new Set(estado.arquivos.map(arquivo => arquivo.nome))

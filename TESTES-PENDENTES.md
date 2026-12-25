@@ -2544,3 +2544,7 @@ E: O captcha aparece em português sem você mexer. Se falhar: salve a página c
 ### T942 – A mesma empresa fica numa pasta só (v0.66.3)
 F: Em "Consultar habilitação", consulte uma empresa que tem acento no nome marcando só o TCU. Depois consulte a mesma marcando só a Receita.
 E: Os dois PDFs ficam na mesma pasta, com o nome em maiúsculas e sem acentos.
+
+### T943 – "Consultar habilitação" mostra a pasta onde salvou (v0.66.3)
+F: Faça uma consulta só do TCU, com "Salvar no computador" marcado.
+E: A janela mostra o caminho real da pasta, o mesmo onde o PDF está.

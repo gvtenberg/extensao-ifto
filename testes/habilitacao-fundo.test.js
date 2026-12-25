@@ -432,3 +432,13 @@ test('CGU e Receita: a aba em branco do Firefox não é dada como falta de permi
     await rodar('cancelarHabilitacao()')
   }
 })
+
+// v0.66.3: o navegador pode salvar fora de "Downloads"; a janela mostra a pasta onde o arquivo ficou de verdade.
+test('salvar mostra a pasta real do navegador', async () => {
+  const { rodar, contexto } = carregar()
+  Object.assign(contexto, { cnpj: CNPJ, aba: ABA })
+  contexto.browser.downloads.search = async () => [{ filename: '/casa/Área de Trabalho/Habilitação/10.742.006 X/TCU - CNPJ.pdf' }]
+  rodar("trabalho = novoTrabalho({ cnpj, ids: ['tcu'] }, aba); guardarArquivo(trabalho, 'tcu', 'TCU - CNPJ.pdf', 'JVBERg=='); trabalho.fim = true")
+  const salvo = await rodar('salvarHabilitacao()')
+  assert.equal(salvo.onde, '/casa/Área de Trabalho/Habilitação/10.742.006 X')
+})

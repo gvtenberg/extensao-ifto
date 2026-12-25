@@ -45,7 +45,7 @@ function novoTrabalho (recado, aba) {
     abas: new Set(), passo: null, esperaSicaf: null,
     controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
     cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
-    cancelado: false, fim: false, rodando: false, pasta: ''
+    cancelado: false, fim: false, rodando: false, pasta: '', onde: ''
   }
 }
 
@@ -411,7 +411,7 @@ async function salvarHabilitacao (acao, numero) {
   const { habilitacaoPasta } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
   const pasta = hab.pastaDaEmpresa(habilitacaoPasta, t.cnpj, hab.nomeDaEmpresa(t.nomes))
   const pendentes = [...t.arquivos].filter(([, arquivo]) => !arquivo.salvo)
-  if (!pendentes.length) return { pasta, salvos: 0, falhas: [] }
+  if (!pendentes.length) return { pasta, onde: t.onde, salvos: 0, falhas: [] }
   if (!acao) {
     const conflitos = hab.conflitos(pendentes.map(([nome]) => `${pasta}/${nome}`), await arquivosJaSalvos(pasta))
     if (conflitos.length) return { pasta, conflitos: conflitos.map(caminho => caminho.split('/').pop()) }
@@ -419,12 +419,13 @@ async function salvarHabilitacao (acao, numero) {
   const falhas = []
   let salvos = 0
   for (const [nome, arquivo] of pendentes) {
-    const ok = await salvarEmDownloads(arquivo.base64, `${pasta}/${nome}`, acao === 'substituir' ? 'overwrite' : 'uniquify')
+    const { ok, id } = await gravarEmDownloads(arquivo.base64, `${pasta}/${nome}`, { conflito: acao === 'substituir' ? 'overwrite' : 'uniquify' })
     arquivo.salvo = ok
+    if (ok && !t.onde) t.onde = await pastaGravada(id)
     if (ok) salvos++; else falhas.push(nome)
   }
   t.pasta = pasta
-  return { pasta, salvos, falhas }
+  return { pasta, onde: t.onde, salvos, falhas }
 }
 // "Incluir no processo" (D5): os PDFs que a pessoa marcou, em texto (base64), para a janela do SEI incluir.
 function arquivosDaHabilitacao (nomes, numero) {

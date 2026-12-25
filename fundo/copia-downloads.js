@@ -11,6 +11,15 @@ async function salvarSeConfigurado (opcao, base64, nomeDoArquivo) {
 async function salvarEmDownloads (base64, nomeDoArquivo, conflito = 'uniquify') {
   return (await gravarEmDownloads(base64, nomeDoArquivo, { conflito })).ok
 }
+// v0.66.3: a pasta onde o navegador gravou de verdade (ele pode não usar "Downloads"); '' se não der para saber.
+async function pastaGravada (id) {
+  try {
+    const [item] = await navegador.downloads.search({ id })
+    return String((item && item.filename) || '').replace(/[\\/][^\\/]*$/, '')
+  } catch (erro) {
+    return ''
+  }
+}
 // Chrome: endereço "data" grande pode ser recusado. Acima disto, o "blob" é feito na página escondida.
 const MAIOR_EM_DATA = 1500000
 // Espera o navegador terminar: '' se gravou; senão o motivo que ele deu.
@@ -31,8 +40,9 @@ async function gravarEmDownloads (base64, nomeDoArquivo, { conflito = 'uniquify'
   try {
     // Firefox (página de fundo): endereço "blob"; Chrome (service worker): endereço "data" ou, grande, "blob" da
     // página escondida.
+    let id = null
     const gravar = async url => {
-      const id = await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: conflito })
+      id = await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: conflito })
       const motivo = esperar || url.startsWith('blob:chrome') ? await fimDoDownload(id) : ''
       if (motivo) throw new Error(motivo)
     }
@@ -44,7 +54,7 @@ async function gravarEmDownloads (base64, nomeDoArquivo, { conflito = 'uniquify'
       await comEnderecoNaPaginaEscondida(base64, tipo, gravar)
     } else await gravar(`data:${tipo};base64,${base64}`)
     logDownloads('arquivo salvo em Downloads:', nomeNoConsole)
-    return { ok: true }
+    return { ok: true, id }
   } catch (erro) {
     logDownloads.erro('não consegui salvar', nomeNoConsole, 'em Downloads:', erro && erro.message)
     return { ok: false, motivo: (erro && erro.message) || 'o navegador não deu o motivo' }
