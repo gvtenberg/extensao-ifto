@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** coded in v0.47.0 (awaiting manual tests T510–T515)
+- **Status:** done (v0.47.0, all stages); manual tests T510 to T515 pending
 - **Requested on:** 03/12/2026 · **Planned on:** 05/12/2026 (checked against 28 readable invoices and reviewed by an Opus agent the same day) · **Deadline or priority:** none given
 - **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups)
 

@@ -77,12 +77,6 @@ test('contador "8/28 · 7 feitos"', () => {
   assert.equal(lista.textoDoContador({ itens: [{ feito: true }], posicao: 0 }), '1/1 · 1 feito')
 })
 
-test('limitarPosicao fica dentro da lista', () => {
-  assert.equal(lista.limitarPosicao(-1, 5), 0)
-  assert.equal(lista.limitarPosicao(9, 5), 4)
-  assert.equal(lista.limitarPosicao(2, 0), 0)
-})
-
 test('próximo pendente: depois da posição, senão o primeiro antes; todos feitos: -1', () => {
   const itens = [{ feito: false }, { feito: true }, { feito: false }, { feito: true }]
   assert.equal(lista.proximoPendente(itens, 0), 2)

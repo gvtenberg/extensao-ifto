@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** done (the tests that wait for saved files are tracked in `docs/testes-automaticos-pendencias.md` and the spec `testes-fracos-corrigir`); move to `feitas/` after the user runs the command
+- **Status:** done; the tests that wait for saved files are in `docs/testes-automaticos-pendencias.md` and in the spec `../testes-fracos-corrigir.md`
 - **Requested on:** 05/12/2026 · **Deadline or priority:** after the current round (user suspects new bugs slip in)
 - **Planned version:** none (only `testes/`, `scripts/`, `package*.json` and docs: no version, see `AGENTS.md` "Version and git")
 

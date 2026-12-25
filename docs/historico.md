@@ -1,9 +1,22 @@
 # Version history (summary)
 
-One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.59.md`, `v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
+One or two lines per version, with the date (dd/mm/yyyy), newest first. Full detail of v0.40 onward: one file per version in `historico/` (`v0.66.md`, `v0.65.md`, `v0.64.md`, `v0.63.md`, `v0.62.md`, `v0.61.md`, `v0.60.md`, `v0.59.md`, `v0.58.md`, `v0.57.md`, `v0.51.md`, `v0.44.md`, `v0.43.md`, `v0.41.md`, `v0.40.md`, `v0.42.md`, `v0.45-a-v0.49.md`, `v0.50.md`, `v0.52.md`, `v0.53.md`, `v0.54.md`, `v0.55.md`). Older: `historico/v0.30-a-v0.39.md`, `historico/v0.20-a-v0.29.md`, `historico/ate-v0.20.0.md` (`grep -rn "v0.12.1" docs/historico*`).
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.66.1 (25/12/2026): fixes of the reviews of "Enviar empenhos" (charge, copies, invoices with "Empenho" in the name); see `historico/v0.66.md`.
+- v0.66.0 (25/12/2026): overdue deliveries in "Enviar empenhos" (spec `enviar-empenhos-fornecedores`, stage 9); see `historico/v0.66.md`.
+- v0.65.2 (25/12/2026): "Enviar empenhos" also sends the empenho of a dispensa, without an ata, with the proposta of the company and its own text; see `historico/v0.65.md`.
+- v0.65.1 (25/12/2026): "Consultar habilitação" also takes the CNJ certificate by the CPF of each legal representative, without stopping when the CNJ site is down; fixes the final list of the window, which never showed; see `historico/v0.65.md`.
+- v0.65.0 (25/12/2026): Folha de Encaminhamento for material invoices (spec `folha-encaminhamento-material`): rules of the SUAP report column, competência, sending dates, checks in the window, official site before the window, invoices left out of a Folha and expired SICAF; see `historico/v0.65.md`.
+- v0.64.2 (25/12/2026): table menu of the SEI editor: a number field beside "Inserir linha acima" and "abaixo" inserts up to 50 rows at once, one Ctrl+Z undoes them; the new rows copy the formatting of the row, also above and with merged cells; see `historico/v0.64.md`.
+- v0.64.1 (24/12/2026): a second box selects SerproID also on the Gov.br login the person opens; see `historico/v0.64.md`.
+- v0.64.0 (24/12/2026): data of the invoice read once and checked across the documents (spec `dados-da-nota`); see `historico/v0.64.md`.
+- v0.63.0 (24/12/2026): button that opens "Enviar Processo" with the unit chosen, after warning about what is missing in the payment; see `historico/v0.63.md`.
+- v0.62.0 (24/12/2026): "Enviar empenhos": material empenhos to the suppliers by the SEI e-mail, one company at a time, with atas, Edital and Termo de Referência attached; see `historico/v0.62.md`.
+- v0.61.0 (24/12/2026): "Baixar em HTML" of a document made in the SEI, to attach to another process, with the links to other documents and processes; see `historico/v0.61.md`.
+- v0.60.21 (24/12/2026): in the Blocos Internos the description opens the block and the notes open the process; the Capa de Processo warns when the Assunto is not the one of the process; no more window to check the added documents (the summary of the Ordens Bancárias has Anterior/Próximo); see `historico/v0.60.md`.
+- v0.60.20 (24/12/2026): fixes from the four reviews (code, simplify, critique, security): invoices of two companies with the same number, safer ticked e-mails, cadastro queue, keyboard focus and messages; see `historico/v0.60.md`.
 - v0.60.19 (24/12/2026): the empenho cited in the ateste is found in old closed folders; Folha de Encaminhamento: date from the Instrumento de Cobrança of the process and "Consumo Imediato"; see `historico/v0.60.md`.
 - v0.60.18 (24/12/2026): Folha de Encaminhamento: an image-only invoice gets its issue date and competência (kept reading, official site or OCR); see `historico/v0.60.md`.
 - v0.60.17 (24/12/2026): "Revogar acesso" of Contratos.gov.br works on both addresses, even when Firefox still allows the site; see `historico/v0.60.md`.

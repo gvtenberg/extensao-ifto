@@ -79,7 +79,12 @@ test('Portal: a mesma carta de correção repetida na página vira um aviso só,
   ])
 })
 
+test('Portal antes do Instrumento de Cobrança (v0.64.0, D6): sem a permissão do site o aviso é vermelho', () => {
+  assert.deepEqual(portalNfe.avisosDoPortal({ semPermissao: true }, {}, 'Portal da NF-e', true), [{ nivel: 'vermelho', texto: 'Não conferi a nota no Portal da NF-e: libere o site em Configurações, "Notas fiscais".', desmarca: true }])
+  assert.equal(portalNfe.avisosDoPortal({ semPermissao: true }, {})[0].nivel, 'amarelo')
+})
+
 test('Portal: sem leitura (site falhou) o aviso vermelho diz que não deu para ver se a nota foi cancelada (D5a); sem permissão, aviso amarelo', () => {
-  assert.deepEqual(portalNfe.avisosDoPortal({ falhou: 'tempo' }, {}), [{ nivel: 'vermelho', texto: 'Não consegui conferir no Portal da NF-e se a nota foi cancelada.' }])
+  assert.deepEqual(portalNfe.avisosDoPortal({ falhou: 'tempo' }, {}), [{ nivel: 'vermelho', texto: 'Não consegui consultar a Receita Federal.', desmarca: true }])
   assert.equal(portalNfe.avisosDoPortal({ semPermissao: true }, {})[0].nivel, 'amarelo')
 })

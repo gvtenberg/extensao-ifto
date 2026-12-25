@@ -179,9 +179,23 @@
     desconto: /^(?:(?:VALOR|VLR)\s+)?(?:DESCONTO|DESC\.?)$/,
     total: /^(?:(?:VALOR|VLR)\s+)?(?:TOTAL|TOT|LIQUIDO)$/
   })
+  // v0.64.0 (E1): o pdf.js às vezes entrega quantidade e unitário num pedaço só ("2,0000 3.652,6000"): separa,
+  // dividindo a largura pelos caracteres.
+  function partirNumeros (item) {
+    const texto = String(item.t).trim()
+    const partes = texto.split(/\s+/)
+    if (partes.length < 2 || !partes.every(parte => NUMERO_DANFE.test(parte))) return [item]
+    const porLetra = (item.w || 0) / texto.length
+    let inicio = 0
+    return partes.map(parte => {
+      const posicao = texto.indexOf(parte, inicio)
+      inicio = posicao + parte.length
+      return { ...item, t: parte, x: item.x + posicao * porLetra, w: parte.length * porLetra }
+    })
+  }
   const FIM_DA_TABELA = /^(?:DADOS ADICIONAIS|CALCULO DO ISSQN|INFORMACOES COMPLEMENTARES)/
   function produtosDaNota (itens) {
-    const lista = (itens || []).filter(item => item && String(item.t || '').trim())
+    const lista = (itens || []).filter(item => item && String(item.t || '').trim()).flatMap(partirNumeros)
     const produtos = []
     for (const titulo of lista.filter(item => /^DADOS DOS? PRODUTOS?/.test(simples(item.t)))) {
       const daPagina = lista.filter(item => item.p === titulo.p)
@@ -223,7 +237,21 @@
   // v0.49.0 (spec ateste-valores, V2–V4): conta de cada linha da tabela da nota (quantidade × unitário − desconto = total)
   // e soma das linhas contra o valor da nota; diferença acima de 1 centavo por item é erro. Linha com número que não
   // entendi não entra na conta. Devolve { avisos: [texto vermelho], resumo: [linha para o console] }; sem produtos, vazio.
-  function conferirContasDaNota (produtos, notaValor) {
+  // v0.64.0 (S4): soma diferente mas explicada pelos encargos impressos na nota não é erro: vem em "explicada" (amarelo).
+  const NOMES_DOS_ENCARGOS = { frete: 'frete', seguro: 'seguro', outras: 'outras despesas', ipi: 'IPI', icmsSt: 'ICMS-ST' }
+  // A conta que dá o valor da nota, com ou sem o desconto geral (o que já saiu dos itens não conta outra vez); '' = nenhuma.
+  function contaDosEncargos (soma, alvo, tolerancia, encargos) {
+    const somados = Object.keys(NOMES_DOS_ENCARGOS).filter(nome => encargos[nome])
+    const acrescimo = somados.reduce((total, nome) => total + encargos[nome], 0)
+    for (const desconto of [encargos.desconto || 0, 0]) {
+      if ((!somados.length && !desconto) || Math.abs(soma + acrescimo - desconto - alvo) > tolerancia) continue
+      const mais = somados.map(nome => ` + ${NOMES_DOS_ENCARGOS[nome]} R$ ${valorDeCentavos(encargos[nome])}`).join('')
+      return `Itens R$ ${valorDeCentavos(soma)}${mais}${desconto ? ' − desconto R$ ' + valorDeCentavos(desconto) : ''} = R$ ${valorDeCentavos(alvo)}.`
+    }
+    return ''
+  }
+  function conferirContasDaNota (produtos, notaValor, encargos = null) {
+    let explicada = ''
     const avisos = []
     const resumo = []
     const lidas = []
@@ -244,9 +272,11 @@
     if (lidas.length && alvo != null) {
       const soma = lidas.reduce((total, valor) => total + valor, 0)
       resumo.push(`soma dos itens R$ ${valorDeCentavos(soma)}; valor da nota R$ ${valorDeCentavos(alvo)}`)
-      if (Math.abs(soma - alvo) > lidas.length) avisos.push(`Os itens somam R$ ${valorDeCentavos(soma)}, mas a nota é R$ ${valorDeCentavos(alvo)}. Peça à empresa outra nota fiscal.`)
+      const difere = Math.abs(soma - alvo) > lidas.length
+      if (difere && encargos) explicada = contaDosEncargos(soma, alvo, lidas.length, encargos)
+      if (difere && !explicada) avisos.push(`Os itens somam R$ ${valorDeCentavos(soma)}, mas a nota é R$ ${valorDeCentavos(alvo)}. Peça à empresa outra nota fiscal.`)
     }
-    return { avisos, resumo }
+    return { avisos, resumo, explicada }
   }
 
   // v0.47.0 (D3, D5–D7): linhas do item do cadastro, uma por produto da nota, ou o motivo de não preencher o item.

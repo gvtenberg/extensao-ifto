@@ -29,6 +29,15 @@
     let janela = null
     const parar = () => { clearInterval(relogio); relogio = null }
     let numero = '' // só a janela que começou a consulta mexe nela (a outra não derruba a consulta em andamento)
+    // v0.65.1: antes do "return janela"; declarados depois dele, a tela final falhava e não aparecia.
+    // v0.55.3: especies e empresas servem para achar o documento vazio do processo (sicafInclusao.vazioDoItem).
+    const vazios = new Map() // nome do arquivo → documento vazio mostrado na lista, o mesmo usado ao incluir
+    const itemDoArquivo = (nome, empresa) => ({
+      tipo: regras.tipoNoSei(nome),
+      nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(regras.nomeParaArvore(nome, empresa)),
+      especies: [regras.nomeParaArvore(nome, '')],
+      empresas: [empresa].filter(Boolean)
+    })
     const fim = () => { parar(); if (numero) pedir({ tipo: 'habilitacaoCancelar', numero }) } // D19: fechar para a fila e joga fora os PDFs
     // v0.55.1: recarregar a página também fecha a janela, então a consulta para.
     raiz.addEventListener('pagehide', fim)
@@ -127,7 +136,8 @@
           criar('span', { textContent: linha.rotulo }),
           criar('span', { className: 'situacao ' + (linha.estado === 'erro' ? 'erro' : ['Pronto', 'Salvo'].includes(texto) ? 'pronto' : ''), textContent: texto })
         ]
-        if (linha.motivo) filhos.push(criar('span', { className: 'motivo', textContent: linha.motivo }))
+        const link = linha.link ? criar('a', { href: linha.link, target: '_blank', rel: 'noopener', textContent: 'Abrir o site' }) : null
+        if (linha.motivo) filhos.push(criar('span', { className: 'motivo' }, [linha.motivo + ' ', link]))
         return criar('div', { className: 'linha-da-consulta' }, filhos)
       })
     }
@@ -199,14 +209,6 @@
     }
 
     // ---------- 4. Incluir no processo (D5): só aqui o SEI recebe alguma coisa ----------
-    // v0.55.3: especies e empresas servem para achar o documento vazio do processo (sicafInclusao.vazioDoItem).
-    const vazios = new Map() // nome do arquivo → documento vazio mostrado na lista, o mesmo usado ao incluir
-    const itemDoArquivo = (nome, empresa) => ({
-      tipo: regras.tipoNoSei(nome),
-      nomeArvore: ExtensaoIFTO.sei.nomeNaArvore(regras.nomeParaArvore(nome, empresa)),
-      especies: [regras.nomeParaArvore(nome, '')],
-      empresas: [empresa].filter(Boolean)
-    })
     async function incluirNoProcesso (nomes, empresa, aviso) {
       const mostrarAviso = texto => { aviso.textContent = texto; aviso.hidden = false }
       if (!nomes.length) return mostrarAviso('Marque ao menos um arquivo.')

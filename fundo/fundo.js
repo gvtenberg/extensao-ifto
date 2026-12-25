@@ -10,8 +10,8 @@
 // editor); aqui ficam só o menu do botão direito e a distribuição dos recados.
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
-  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/saldo-empenho.js', '/comum/instrumento-cobranca.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-habilitacao.js', '/fundo/busca-email.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/saldo-empenho.js', '/fundo/titulo-vertical.js')
+  importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/enviar-email.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/saldo-empenho.js', '/comum/instrumento-cobranca.js', '/comum/leituras.js', '/comum/folha-regras.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/cnj.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-cnj.js', '/fundo/busca-habilitacao.js', '/fundo/busca-email.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/saldo-empenho.js', '/fundo/titulo-vertical.js', '/fundo/login-govbr.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -55,6 +55,8 @@ function tratarRecado (recado, remetente) {
     case 'sicafCnpj': return levarParaOSei({ ...recado, valido: regras.cnpjValido(recado.cnpj) }, aba)
     // v0.44.0 (spec mensagens-console, etapa 1): linha de uma página para o diagnóstico (comum/registro.js).
     case 'registroLinha': globalThis.ExtensaoIFTO.registro.guardarLinha(recado.linha); return
+    // v0.64.1 (spec serproid-sempre): o que a página de login do Gov.br fez nesta aba.
+    case 'serproIdAnotar': return anotarLoginGovBr(recado, remetente)
     case 'sicafPermissao': return temPermissao().then(sim => ({ permitido: sim }))
     // v0.43.2 (teste no navegador T427): o Chrome bloqueia o clique da extensão no link "javascript:" da pasta da
     // árvore; a função do próprio SEI (abrirFecharPasta) é chamada na página, no quadro da árvore.
@@ -64,11 +66,20 @@ function tratarRecado (recado, remetente) {
       func: pasta => { if (typeof globalThis.abrirFecharPasta === 'function' && document.getElementById('anchor' + pasta)) { globalThis.abrirFecharPasta(pasta); return true } return false },
       args: [recado.pasta]
     }).then(resultados => ({ ok: resultados.some(r => r.result === true) }))
+    // v0.63.0 (spec enviar-financeiro): os tipos de processo são lidos por uma aba do SEI.
+    case 'buscarTiposDeProcesso': return entregarAUmaAbaDoSei({ tipo: 'lerTiposDeProcesso' }, { url: PAGINAS_DO_SEI, recentesPrimeiro: true }).then(aba => ({ ok: Boolean(aba) }))
     case 'abrirConfiguracoes': return abrirConfiguracoes(recado.grupo || 'sicaf')
     case 'sicafBuscar': return iniciarBusca(recado.cnpjs || [], aba, recado.cnpjsSimples, recado.pular)
     case 'sitesRespondem': return sitesRespondem(recado.sites || [])
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
     case 'editorConferirDeNovo': return avisarEditores(recado)
+    // v0.61.0 (spec melhorias-pequenas-sei, etapa 6): "Baixar vários documentos".
+    case 'downloadsPermitidos': return navegador.permissions.contains({ permissions: ['downloads'] }).then(sim => ({ permitido: sim }))
+    case 'salvarArquivo': return navegador.permissions.contains({ permissions: ['downloads'] }).then(sim => sim
+      ? gravarEmDownloads(recado.base64, recado.nome, { tipo: recado.tipoDoArquivo, esperar: true })
+      : { ok: false, motivo: 'Falta permitir os downloads.' })
+    // v0.61.0 (etapa 7): o editor da primeira cópia de "Duplicar vários": só abre a janela (não escreve nada).
+    case 'abrirEditorDoSei': return abrirEditorDoSei(recado.url)
     case 'sicafCancelar': return cancelarBuscaPelaPessoa()
     // v0.60.0 (spec certidoes-sicaf): o e-mail da empresa no Nível I.
     case 'emailSicaf': return buscarEmailNoSicaf(recado, aba)
@@ -123,8 +134,10 @@ function tratarRecado (recado, remetente) {
     case 'nivel1Resultado': return nivel1Resultado(recado, aba)
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     case 'tcuCancelar': return cancelarTcu()
-    // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba aberta pela extensão).
-    case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba)
+    // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba, janela ou quadro aberto pela extensão).
+    case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba, recado.onde)
+    case 'portalPermissao': return navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL }).then(permitido => ({ permitido }))
+    case 'portalQuadro': return porLeitorNoQuadro(aba)
     case 'portalLido': case 'portalFalhou': case 'portalCancelar': return Promise.resolve(receberDoPortal(recado, aba))
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
@@ -177,12 +190,19 @@ function tratarRecado (recado, remetente) {
     case 'lerTextoImagem': return globalThis.ExtensaoIFTO.chaveImagem.lerTextoLocal(globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64)).then(texto => ({ texto })).catch(erro => ({ erro: erro && erro.message }))
     case 'lerChaveImagem': return globalThis.ExtensaoIFTO.chaveImagem ? globalThis.ExtensaoIFTO.chaveImagem.lerLocal(globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64), { ocr: recado.ocr }).then(chave => ({ chave })).catch(erro => ({ erro: erro && erro.message })) : Promise.resolve({ erro: 'Leitura de código de barras indisponível.' })
     // v0.17.5: texto de um PDF pedido pela página do SEI (no Firefox o pdf.js só funciona aqui).
-    case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.lerPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })
+    case 'lerPdf': return globalThis.ExtensaoIFTO.pdfTexto ? globalThis.ExtensaoIFTO.pdfTexto.lerPdf(recado.base64 ? globalThis.ExtensaoIFTO.sicaf.deBase64(recado.base64) : recado.bytes, recado.paginas) : Promise.resolve({ erro: 'Leitura de PDF indisponível.' })
   }
 }
 
 
 // v0.57.2: abre a página de configurações no grupo pedido (antes escrito nos dois recados).
+async function abrirEditorDoSei (endereco) {
+  let url
+  try { url = new URL(endereco) } catch (erro) { return { ok: false, erro: 'endereço do editor inválido' } }
+  if (url.protocol !== 'https:' || url.hostname !== 'sei.ifto.edu.br' || url.searchParams.get('acao') !== 'editor_montar') return { ok: false, erro: 'endereço do editor inválido' }
+  await navegador.windows.create({ url: url.href, type: 'popup', width: 1100, height: 820 })
+  return { ok: true }
+}
 const abrirConfiguracoes = grupo => navegador.tabs.create({ url: navegador.runtime.getURL('configuracoes/index.html#' + grupo) }).then(() => ({ ok: true }))
 
 // Leva o CNPJ para a página principal do SEI (quadro 0) da aba; se a aba não tem a página da extensão

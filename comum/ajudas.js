@@ -48,8 +48,10 @@
   // v0.58.0: saiu de comum/sicaf-ateste.js para o Contratos.gov.br comparar nomes sem carregar as regras do SICAF.
   const PALAVRAS_FRACAS = new Set(['LTDA', 'ME', 'EPP', 'EIRELI', 'SA', 'S', 'A', 'DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'EM', 'MEI', 'CIA'])
   const palavrasDoNome = nome => semAcento(nome).toUpperCase().split(/[^A-Z0-9]+/).filter(p => p && !PALAVRAS_FRACAS.has(p))
-  // v0.57.2: a promessa, ou null se não terminar em "ms" milissegundos (antes, um Promise.race em cada tela).
-  const comPrazo = (promessa, ms) => Promise.race([promessa, esperar(ms).then(() => null)])
+  // v0.57.2: a promessa, ou null se não terminar no limite (antes, um Promise.race em cada tela). O limite é em
+  // milissegundos ou (v0.65.1) um AbortSignal: para quem precisa cancelar também.
+  const aoAbortar = sinal => new Promise(resolve => { if (sinal.aborted) resolve(); else sinal.addEventListener('abort', () => resolve(), { once: true }) })
+  const comPrazo = (promessa, limite) => Promise.race([promessa, (typeof limite === 'number' ? esperar(limite) : aoAbortar(limite)).then(() => null)])
   // v0.57.2: espera até "teste()" devolver algo; olha a cada "passo" ms; null depois do "limite" (ms). Antes, um laço em cada tela.
   // continua() (opcional): quando devolve falso, para e devolve null (a janela foi fechada, a página mudou…).
   async function esperarAte (teste, { limite = 30000, passo = 300, continua = () => true } = {}) {
@@ -169,9 +171,9 @@
     const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/.exec(String(texto || ''))
     return achado ? Number(achado[1].replace(/\./g, '') + achado[2]) : null
   }
-  // 7862 → "78,62", 2942705 → "29.427,05"; sem valor (null): ''.
   // v0.60.4: saldo ou valor em centavos na tela: "R$ 1.234,56"; não lido nunca vira 0,00.
   const saldoEmTexto = total => total == null ? 'saldo não lido' : 'R$ ' + valorDeCentavos(total)
+  // 7862 → "78,62", 2942705 → "29.427,05"; sem valor (null): ''.
   function valorDeCentavos (total) {
     if (total == null) return ''
     const inteiro = String(Math.floor(total / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -252,6 +254,51 @@
     const doRotulo = /NOSSO N[ÚU]MERO\s*:?\s*(\d[\d./-]{4,}\d)/i.exec(t)
     return doRotulo ? doRotulo[1] : ''
   }
+  // Nome de arquivo ou pasta que serve em qualquer sistema. v0.61.0 (de comum/habilitacao.js): os caracteres não
+  // aceitos saem; com trocarPor, viram esse sinal (vários seguidos, um só), sem sobrar no começo nem no fim.
+  function limparNome (texto, { trocarPor = '' } = {}) {
+    // eslint-disable-next-line no-control-regex
+    let nome = String(texto || '').replace(/[\u0000-\u001f]/g, '').replace(/[/\\:*?"<>|]+/g, trocarPor).replace(/\s+/g, ' ')
+    nome = nome.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '')
+    return trocarPor ? nome.replace(new RegExp(`^[\\${trocarPor}\\s.]+|[\\${trocarPor}\\s.]+$`, 'g'), '') : nome
+  }
+
+  // "dd/mm/aaaa" → { dia, mes, ano }; sem data: null.
+  function partesDaData (data) {
+    const achado = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(data || '').trim())
+    return achado ? { dia: Number(achado[1]), mes: Number(achado[2]), ano: Number(achado[3]) } : null
+  }
+  // v0.66.0: datas "dd/mm/aaaa" como dias desde 1970, para comparar e somar (antes em envio-empenho.js,
+  // conferencia-nota.js e ordens-pendentes.js). anos: o mesmo dia anos depois. Sem data: null.
+  function diaDoCalendario (data, anos = 0) {
+    const lida = partesDaData(data)
+    return lida ? Date.UTC(lida.ano + anos, lida.mes - 1, lida.dia) / 86400000 : null
+  }
+  const dataDoDia = dia => { const data = new Date(dia * 86400000); return `${doisDigitos(data.getUTCDate())}/${doisDigitos(data.getUTCMonth() + 1)}/${data.getUTCFullYear()}` }
+  const ultimaData = datas => [...(datas || [])].sort((a, b) => diaDoCalendario(a) - diaDoCalendario(b)).pop() || ''
+
+  // Data e hora curtas ("24/12/2026, 10:01"). v0.61.0 (de sites/sei/lista-direcao.js).
+  const diaEHora = em => new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+  // Salva um arquivo na pasta de downloads por um link "download" da própria página (um só, sem permissão).
+  // v0.61.0 (de configuracoes/index.js).
+  function salvarNoNavegador (conteudo, tipo, nome) {
+    const endereco = URL.createObjectURL(new Blob([conteudo], { type: tipo }))
+    const link = document.createElement('a')
+    link.href = endereco
+    link.download = nome
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(endereco), 60000)
+  }
+
+  // v0.60.21: posição que fica dentro de uma lista de "total" itens (lista de assinaturas e resumo das OBs).
+  function limitarPosicao (posicao, total) {
+    if (!total) return 0
+    return Math.min(Math.max(Number(posicao) || 0, 0), total - 1)
+  }
+
   // v0.55.6: nova lista com o item uma posição antes (passo -1) ou depois (1); na ponta, devolve a mesma.
   function moverNaLista (lista, item, passo) {
     const posicao = lista.indexOf(item)
@@ -278,8 +325,10 @@
 
   // v0.56.3: todo endereço de e-mail do texto (lista com ";" ou ",", "Nome <email>"), sem repetir, na ordem em que aparecem.
   function extrairEmails (texto) {
-    return semRepetir(String(texto || '').match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g), email => email.toLowerCase())
+    return semRepetirEmails(String(texto || '').match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g))
   }
+  // E-mails sem repetir, sem olhar maiúsculas (o primeiro fica como foi escrito).
+  const semRepetirEmails = emails => semRepetir(emails, email => email.toLowerCase())
   // v0.57.2: a lista sem repetidos, pela chave (o primeiro de cada chave fica, na ordem). Antes, um Set em cada arquivo.
   function semRepetir (lista, chave = item => item) {
     const vistos = new Set()
@@ -290,6 +339,12 @@
       return true
     })
   }
+
+  // v0.64.0: "1.234,5000" → 1234.5 (quantidades e valores do DANFE e do SUAP).
+  const numeroBr = texto => Number(String(texto).replace(/\./g, '').replace(',', '.'))
+
+  // v0.64.0 (S9): o ateste com o valor líquido (janelas das notas e do Instrumento de Cobrança).
+  const textoDoValorLiquido = (liquido, bruto) => `Atestada pelo valor líquido (R$ ${liquido}). Avise o setor: o ateste deve ter o valor bruto (R$ ${bruto}).`
 
   // v0.57.2: fila: cada tarefa espera a anterior terminar (com erro ou não). const naFila = emFila();
   // naFila(tarefa) devolve a promessa da tarefa; await naFila(() => {}) espera a fila esvaziar.
@@ -335,20 +390,23 @@
   }
 
   // Avisos vermelhos e amarelos de uma conferência.
+  // duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
   function criarAvisos () {
     const avisos = []
-    const vermelho = (mensagem, duplo = false) => avisos.push(duplo ? { nivel: 'vermelho', texto: mensagem, duplo: true } : { nivel: 'vermelho', texto: mensagem })
+    // desmarca (v0.64.0): a nota começa desmarcada na Folha.
+    const vermelho = (mensagem, duplo = false, desmarca = false) => avisos.push({ nivel: 'vermelho', texto: mensagem, ...(duplo ? { duplo: true } : {}), ...(desmarca ? { desmarca: true } : {}) })
     const amarelo = mensagem => avisos.push({ nivel: 'amarelo', texto: mensagem })
     return { avisos, vermelho, amarelo }
   }
 
   // Dados guardados com a data ({ chave: { …, em } }): só os de até 24 h. v0.60.18: de dados-processo.js, também para as notas lidas.
   const VALIDADE = 24 * 60 * 60 * 1000
-  function recentes (guardados, agora = new Date()) {
-    return Object.fromEntries(Object.entries(guardados || {}).filter(([, d]) => d && agora - new Date(d.em) < VALIDADE))
+  // validade (v0.64.0): em milissegundos, para quem guarda por mais tempo (comum/leituras.js).
+  function recentes (guardados, agora = new Date(), validade = VALIDADE) {
+    return Object.fromEntries(Object.entries(guardados || {}).filter(([, d]) => d && agora - new Date(d.em) < validade))
   }
 
-  const api = { recentes, criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, saldoEmTexto, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, emFila, copiarTexto, extrairEmails,moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  const api = { textoDoValorLiquido, numeroBr, recentes, criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, saldoEmTexto, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, semRepetirEmails, emFila, copiarTexto, extrairEmails, partesDaData, diaDoCalendario, dataDoDia, ultimaData, diaEHora, salvarNoNavegador, limitarPosicao, limparNome, moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

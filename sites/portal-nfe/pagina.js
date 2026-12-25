@@ -9,7 +9,8 @@
   // logCampo e textoDoAviso: o que fica no console e o que a pessoa lê quando a chave foi escrita.
   function rodarNaPagina ({ nomeDoLog, nomeDoAviso, seletorCampo, soSeVazio = false, lerResultado, lerFalha, logResultado, aoLer, logCampo, textoDoAviso }) {
     const log = ExtensaoIFTO.registro.criar(nomeDoLog)
-    const { chave } = raiz.extensaoIftoAviso || {}
+    // janela: título e texto da janela pequena (D13). semAviso: o site está num quadro, e o texto fica na janela do SEI.
+    const { chave, janela, semAviso } = raiz.extensaoIftoAviso || {}
     if (lerResultado || lerFalha) {
       const texto = ExtensaoIFTO.ajudas.textoDoHtml(document.documentElement.outerHTML)
       const lido = lerResultado && lerResultado(texto)
@@ -30,7 +31,8 @@
     if (!campo || !chave) { log('página sem o campo da chave: esperando'); return }
     if (!soSeVazio || !campo.value) ExtensaoIFTO.ajudas.escreverNoCampo(campo, chave)
     log(logCampo)
-    ExtensaoIFTO.avisoDoSite.criarAviso({ nome: nomeDoAviso, tipoParar: 'portalCancelar', titulo: 'Conferência da nota', destaque: true }).textContent = textoDoAviso
+    if (semAviso) return
+    ExtensaoIFTO.avisoDoSite.criarAviso({ nome: nomeDoAviso, tipoParar: 'portalCancelar', titulo: janela ? janela.titulo : 'Conferência da nota', destaque: true }).textContent = janela ? janela.texto : textoDoAviso
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfePagina: { rodarNaPagina } })

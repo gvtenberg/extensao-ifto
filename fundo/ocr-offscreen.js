@@ -2,6 +2,11 @@
 // da página da nota (PNG em base64) do service worker, lê com o OCR e devolve { texto, confiavel } ou { erro }.
 const log = globalThis.ExtensaoIFTO.registro.criar('OCR da nota (página escondida)')
 chrome.runtime.onMessage.addListener((recado, remetente, responder) => {
+  // v0.61.0: o service worker não cria endereço "blob"; esta página cria.
+  if (recado && recado.tipo === 'blobOffscreen') {
+    responder({ url: URL.createObjectURL(new Blob([globalThis.ExtensaoIFTO.ajudas.deBase64(recado.base64)], { type: recado.tipoDoArquivo })) })
+    return
+  }
   if (!recado || recado.tipo !== 'ocrOffscreen') return
   log('imagem recebida:', Math.round(recado.base64.length / 1024), 'KB')
   ;(async () => {

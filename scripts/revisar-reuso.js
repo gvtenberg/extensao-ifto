@@ -3,6 +3,7 @@
 // desde o master e as que já existem com o código parecido ou com o nome parecido. Só mostra; não muda nada.
 // Uso:
 //   npm run revisar-reuso              (a lista, para ler e juntar o que for repetido)
+//   npm run revisar-reuso -- --desde HEAD~1   (só o que mudou depois desse commit: no fim de cada etapa)
 //   npm run revisar-reuso -- --feita   (depois de ler: anota que o código desta rodada foi revisado)
 // O publicar-tudo para se o código da rodada não foi revisado, ou se mudou depois da revisão.
 const { execFileSync } = require('node:child_process')
@@ -53,8 +54,9 @@ function revisar (antes, agora) {
   })
 }
 
-function codigoDoMaster () {
-  const base = git('merge-base', 'origin/master', 'HEAD').trim()
+// O código como era no commit "desde" (sem ele, no ponto em que a rodada saiu do master).
+function codigoDeAntes (desde) {
+  const base = git('merge-base', desde || 'origin/master', 'HEAD').trim()
   const mudados = git('diff', '--name-only', '--diff-filter=MDR', '--no-renames', base, 'HEAD', '--', ...PASTAS).split('\n').filter(a => a.endsWith('.js'))
   const novos = git('diff', '--name-only', '--diff-filter=A', '--no-renames', base, 'HEAD', '--', ...PASTAS).split('\n')
   const outros = arquivosDoCodigo().filter(a => !mudados.includes(a.rel) && !novos.includes(a.rel))
@@ -68,7 +70,10 @@ function principal () {
     console.log('Anotado: o código desta rodada foi revisado.')
     return
   }
-  const lista = revisar(codigoDoMaster(), arquivosDoCodigo())
+  const posicao = process.argv.indexOf('--desde')
+  const desde = posicao > 0 ? process.argv[posicao + 1] : ''
+  if (posicao > 0 && !desde) { console.error('Diga o commit: npm run revisar-reuso -- --desde HEAD~1'); process.exit(1) }
+  const lista = revisar(codigoDeAntes(desde), arquivosDoCodigo())
   const onde = f => `${f.rel}:${f.linha} ${f.nome}`
   for (const f of lista) {
     if (!f.parecidas.length && !f.mesmoNome.length) continue
@@ -78,7 +83,7 @@ function principal () {
   }
   const sem = lista.filter(f => !f.parecidas.length && !f.mesmoNome.length)
   if (sem.length) console.log(`\nSem nada parecido: ${sem.map(f => f.nome).join(', ')}`)
-  console.log(`\n${lista.length} funções novas ou mudadas. Junte o que for repetido; depois: npm run revisar-reuso -- --feita`)
+  console.log(`\n${lista.length} funções novas ou mudadas. Junte o que for repetido${desde ? '.' : '; depois: npm run revisar-reuso -- --feita'}`)
 }
 
 module.exports = { revisar, revisada, marcaDoDiff }

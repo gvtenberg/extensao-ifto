@@ -86,19 +86,22 @@ test('Diagnóstico da lista de assinaturas e da barra (parte do T526: sem assina
   } finally { await r.fechar() }
 })
 
-// T386 (c): o × da janela "Adicionar vários" enquanto lê as pastas: a lista não aparece depois.
-test('× em "Adicionar vários" durante a leitura: nenhuma lista aparece depois (parte do T386, item c)', { skip: SEM }, async () => {
+// T386 (c): o × da janela "Adicionar vários": as caixas saem da árvore e nada entra na lista.
+test('× em "Adicionar vários": as caixas somem e nada entra na lista (parte do T386, item c)', { skip: SEM }, async () => {
   const r = await abrirNavegador()
   try {
-    await r.contexto.route(u => new URL(u).searchParams.get('acao') === 'procedimento_paginar', async rota => { await new Promise(resolve => setTimeout(resolve, 1500)); await rota.fulfill({ status: 200, contentType: 'text/html; charset=iso-8859-1', body: Buffer.from(respostaDaPasta(rota.request()), 'latin1') }) })
     const { pagina } = await abrirComRede(r, PASTAS, { unidade: DIRECAO })
     await pagina.locator('[data-extensao-ifto="barra"] button', { hasText: 'Lista para a direção' }).click()
     await botaoDaJanela(pagina, 'Lista para a direção', 'Adicionar vários').click()
-    await pagina.waitForTimeout(300)
+    const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
+    const caixas = arvore.locator('input[data-extensao-ifto-escolha="documento"]')
+    assert.ok(await ate(async () => (await caixas.count()) > 0, 8000), comConsola(r, 'sem caixas'))
+    for (const caixa of await caixas.all()) if (await caixa.isEnabled()) await caixa.check()
     const fechou = await pagina.evaluate(() => { const j = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const x = j && j.shadowRoot.querySelector('.fechar'); if (x) x.click(); return Boolean(x) })
     assert.ok(fechou, comConsola(r, 'sem janela para fechar'))
-    await pagina.waitForTimeout(6000)
-    assert.equal(await janelaCom(pagina, 'que podem ser assinados').count(), 0, 'a lista apareceu depois do ×')
+    await pagina.waitForTimeout(800)
+    assert.equal(await arvore.locator('input[data-extensao-ifto-escolha]').count(), 0, 'as caixas ficaram')
+    assert.deepEqual((await lerLista(r)).itens, [])
   } finally { await r.fechar() }
 })
 
@@ -110,10 +113,9 @@ test('Diagnóstico da lista da direção (parte do T524: linha "lista da direç�
     const { pagina } = await abrirComRede(r, PASTAS, { unidade: DIRECAO })
     await pagina.locator('[data-extensao-ifto="barra"] button', { hasText: 'Lista para a direção' }).click()
     await botaoDaJanela(pagina, 'Lista para a direção', 'Adicionar vários').click()
-    const janela = janelaCom(pagina, 'que podem ser assinados')
-    await ate(async () => (await janela.count()) > 0, 8000)
-    await janela.locator('label.escolha', { hasText: 'Despacho 9' }).locator('input').check()
-    await janela.locator('button', { hasText: /^Adicionar$/ }).click()
+    const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
+    await arvore.locator('#anchorImg3678881').first().locator('xpath=preceding-sibling::input[1]').check()
+    await janelaCom(pagina, '1 marcado').locator('button', { hasText: /^Adicionar$/ }).click()
     await pagina.waitForTimeout(1500)
     const texto = await copiarDiagnostico(r)
     assert.match(texto, /lista da direção: adicionando 1 documento\(s\) do processo 23236\.023830\/2025-11/, texto)

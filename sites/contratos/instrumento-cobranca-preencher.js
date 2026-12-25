@@ -205,6 +205,11 @@
     log(`preenchimento do Instrumento de Cobrança levou ${Math.round((Date.now() - inicio) / 1000)} s`)
   }
   // v0.54.6 (revisão): relê a lista (outra nota pode ter sido guardada durante o preenchimento) e tira só este pacote.
+  // v0.64.0 (D11): o saldo que o preenchimento leu fica guardado para as próximas conferências.
+  if (resposta && resposta.saldosUsados) {
+    const { saldosDosEmpenhos } = await navegador.storage.local.get('saldosDosEmpenhos')
+    await navegador.storage.local.set({ saldosDosEmpenhos: globalThis.ExtensaoIFTO.saldoEmpenho.saldosParaGuardar(saldosDosEmpenhos, resposta.saldosUsados) })
+  }
   if (resposta && resposta.ok) await navegador.storage.local.set({ icPreencher: regras.semPacote((await navegador.storage.local.get('icPreencher')).icPreencher, pacote) })
   if (!resposta || !resposta.ok) {
     mostrar('Não consegui preencher', [criar('p', { className: 'falta', textContent: 'Algo deu errado ao preencher o cadastro: ' + ((resposta && resposta.erro) || 'sem resposta') + '. Preencha à mão; nada foi salvo.' }), criar('p', { textContent: 'O processo, a nota e o valor estão no SEI.' })])

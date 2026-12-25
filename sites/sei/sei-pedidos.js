@@ -22,17 +22,20 @@
     const destino = new URL(endereco, location.href)
     if (destino.origin !== location.origin) throw new Error('Endereço fora do SEI.') // v0.55.1
     const resposta = await buscar(destino.href, opcoes)
+    // v0.61.0: com redirect 'manual', o SEI que quer abrir outra tela não é seguido.
+    if (resposta.type === 'opaqueredirect') throw new Error('o SEI quis abrir outra tela, e a extensão não seguiu')
     if (!resposta.ok) throw new Error('O SEI não respondeu (erro ' + resposta.status + '). Tente de novo.')
     return resposta
   }
 
   // O SEI responde em ISO-8859-1: lê os bytes e decodifica (o .text() leria como UTF-8).
-  async function pedirAoSei (endereco, corpo, cache = 'default') {
+  async function pedirAoSei (endereco, corpo, cache = 'default', extras = {}) {
     const resposta = await responder(endereco, {
       method: corpo ? 'POST' : 'GET',
       cache,
       headers: corpo ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
-      body: corpo || undefined
+      body: corpo || undefined,
+      ...extras
     })
     const html = await ExtensaoIFTO.sei.htmlDaResposta(resposta)
     return { endereco: resposta.url || endereco, html }
@@ -42,13 +45,29 @@
   // v0.41.0 (correção, 02/12/2026): no Firefox os bytes baixados ficam presos à página do SEI e qualquer .slice()
   // neles dá "Permission denied to access property constructor" (a nota não era lida; o SICAF não mostrava o erro
   // porque usa o nome do documento). Devolve uma cópia que é da extensão.
-  async function baixar (endereco) {
+  async function baixarResposta (endereco) {
     const resposta = await responder(endereco, { method: 'GET' })
     const bruto = await resposta.arrayBuffer()
     const copia = new Uint8Array(bruto.byteLength)
     const origem = new Uint8Array(bruto)
     try { copia.set(origem) } catch (erro) { for (let i = 0; i < copia.length; i++) copia[i] = origem[i] }
-    return copia.buffer
+    return { buffer: copia.buffer, disposicao: resposta.headers.get('content-disposition') || '', tipo: resposta.headers.get('content-type') || '', endereco: resposta.url }
+  }
+  const baixar = async endereco => (await baixarResposta(endereco)).buffer
+  // Página do documento externo com o link do arquivo dentro: o endereço dele, ou ''.
+  const linkDoAnexo = (html, endereco) => {
+    const dentro = (/["'](controlador\.php\?acao=documento_download_anexo[^"']*)["']/.exec(html) || [])[1]
+    return dentro ? new URL(dentro.replace(/&amp;/g, '&'), new URL(endereco, location.href)).href : ''
+  }
+  // v0.61.0: o arquivo de um documento externo, com o nome e o tipo que o SEI mandou.
+  async function baixarArquivo (endereco) {
+    let resposta = await baixarResposta(endereco)
+    let bytes = new Uint8Array(resposta.buffer)
+    if (!resposta.disposicao && /html/i.test(resposta.tipo)) {
+      const dentro = linkDoAnexo(new TextDecoder('windows-1252').decode(bytes), endereco)
+      if (dentro) { resposta = await baixarResposta(dentro); bytes = new Uint8Array(resposta.buffer) }
+    }
+    return { ...resposta, bytes }
   }
 
   // v0.17.3: PDF de um documento da árvore. Se o SEI devolve uma página (e não o PDF), procura nela o link
@@ -62,9 +81,9 @@
     const bytes = await baixar(endereco)
     if (ehPdf(bytes)) return bytes
     const html = new TextDecoder('windows-1252').decode(bytes)
-    const dentro = (/["'](controlador\.php\?acao=documento_download_anexo[^"']*)["']/.exec(html) || [])[1]
+    const dentro = linkDoAnexo(html, endereco)
     if (dentro) {
-      const outro = await baixar(new URL(dentro.replace(/&amp;/g, '&'), new URL(endereco, location.href)).href)
+      const outro = await baixar(dentro)
       if (ehPdf(outro)) return outro
     }
     const pagina = lerHtml(html)
@@ -101,9 +120,9 @@
     }
     return campos
   }
-  async function enviar (formulario, enderecoDaPagina, novos) {
+  async function enviar (formulario, enderecoDaPagina, novos, extras) {
     const destino = new URL(formulario.getAttribute('action'), enderecoDaPagina).href
-    return pedirAoSei(destino, montarCorpo(trocarCampos(camposDoFormulario(formulario), novos)))
+    return pedirAoSei(destino, montarCorpo(trocarCampos(camposDoFormulario(formulario), novos)), 'default', extras)
   }
 
   // Inclui documentos externos um a um, enviando os formulários do SEI direto (v0.9.0, decisão D8 da spec
@@ -300,9 +319,7 @@
   // sem procurar na árvore. O link do SEI já abre a pasta e escolhe o documento; se a página dele não abrir à
   // direita, clica no nome na árvore (espera o SEI terminar a escolha que ele mesmo faz, 300 ms depois).
   const { esperar } = globalThis.ExtensaoIFTO.ajudas
-  // v0.46.0 (spec conferir-incluidos): com 2 ou mais documentos e a opção ligada, abre também a janela de conferência
-  // (comum a todo caminho que inclui vários). naoConferir(): o fluxo que chamou desistiu (ex.: Folha de Encaminhamento).
-  async function abrirIncluido (lida, salvos, { naoConferir } = {}) {
+  async function abrirIncluido (lida, salvos) {
     const quadro = document.getElementById('ifrArvore')
     let velha = null
     try { velha = quadro.contentDocument } catch (erro) { /* só compara */ }
@@ -317,30 +334,12 @@
     console.log('Extensão IFTO: abrir o documento incluído:', JSON.stringify({ primeiro: primeiro && primeiro.id, peloLink }))
     if (peloLink) quadro.contentWindow.location.href = new URL(primeiro.link, location.href).href
     else recarregarArvore()
-    let ids = []
     await abrirNaArvoreNova(quadro, velha, lida.idProcesso, nova => {
       // v0.60.13 (usuário, 23/12/2026): abre sempre o primeiro da rodada, na ordem da árvore, tanto o criado agora como o
-      // documento vazio que já existia e recebeu o arquivo. A mesma lista vai para a janela de conferência.
-      ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, nova.documentos.map(doc => doc.id))
+      // documento vazio que já existia e recebeu o arquivo.
+      const ids = ExtensaoIFTO.sei.documentosIncluidos(salvos, antes, nova.documentos.map(doc => doc.id))
       return ids.length ? { id: ids[0], sempreClicar: ids[0] !== primeiro?.id } : null
     }, !peloLink, rolagem)
-    await conferirIncluidos(lida, ids, naoConferir)
-  }
-
-  // v0.46.0: janela "Conferir os documentos incluídos" (sites/sei/conferir-incluidos.js).
-  async function conferirIncluidos (lida, ids, naoConferir) {
-    if (ids.length < 2 || !ExtensaoIFTO.conferirIncluidos) return
-    const opcoes = await ExtensaoIFTO.configuracoes.lerConfiguracoes()
-    if (!opcoes.conferirIncluidos) { console.log('Extensão IFTO: conferir incluídos: desligado nas configurações.'); return }
-    if (naoConferir && naoConferir()) { console.log('Extensão IFTO: conferir incluídos: não abri a janela (o fluxo já seguiu para outro passo).'); return }
-    const quadro = document.getElementById('ifrArvore')
-    const nomeDe = id => { const doc = arvoreAberta()?.documentos.find(item => String(item.id) === String(id)); return doc ? doc.rotulo : '' }
-    ExtensaoIFTO.conferirIncluidos.abrir({
-      ids,
-      nomeDe,
-      jaAberto: ids[0],
-      abrirDocumento: id => abrirNaArvoreNova(quadro, null, lida.idProcesso, () => ({ id: String(id) }), true)
-    })
   }
 
   // Espera a árvore nova (até 20 s) e abre à direita o documento que acharAlvo(árvore nova) indicar.
@@ -372,11 +371,13 @@
   }
   // v0.57.2: clica no documento na árvore (abre à direita, sem recarregar a árvore); sem efeito se ele não está na árvore aberta.
   // v0.59.0: documento de pasta fechada: abre a pasta dele e clica.
-  function abrirNaArvore (id) {
+  // v0.60.21: devolve (numa promessa) se conseguiu clicar.
+  async function abrirNaArvore (id) {
     const quadro = document.getElementById('ifrArvore')
-    const link = quadro?.contentDocument?.getElementById('anchor' + id)
-    if (link) return link.click()
-    if (quadro) abrirPastaDoDocumento(quadro, id).then(achado => achado?.click()).catch(erro => console.warn('Extensão IFTO: não consegui abrir o documento', id, erro && erro.message))
+    let link = quadro?.contentDocument?.getElementById('anchor' + id)
+    if (!link && quadro) link = await abrirPastaDoDocumento(quadro, id).catch(erro => console.warn('Extensão IFTO: não consegui abrir o documento', id, erro && erro.message))
+    if (link) link.click()
+    return Boolean(link)
   }
 
   // Abre a pasta fechada que tem o documento (Pastas[n]['protocolos'] do script da árvore) e espera o link dele (até 15 s).
@@ -436,7 +437,7 @@
   async function abrirPastaDoDocumento (quadro, idDocumento) {
     const arvore = quadro.contentDocument
     if (!arvore) return null
-    const pastas = ExtensaoIFTO.sei.lerPastas([...arvore.scripts].map(script => script.textContent).join('\n'))
+    const pastas = ExtensaoIFTO.sei.lerPastasDoDocumento(arvore)
     const conhecida = pastasConhecidas.get(String(idDocumento))
     const numero = Object.keys(pastas).find(chave => pastas[chave].protocolos.split(',').includes(String(idDocumento))) ||
       (conhecida === 'ultima' ? Math.max(0, ...Object.keys(pastas).map(Number)) : conhecida)
@@ -478,6 +479,12 @@
   // hoje desde a v0.41.1, número, formato, remetente, interessados, classificação, observações, nível de acesso), sem o arquivo.
   // Depois abre o novo na árvore.
   async function duplicarExterno (lida, documento) {
+    const salvo = await criarCopiaDoExterno(lida, documento)
+    await abrirIncluido(lida, [salvo])
+    return salvo
+  }
+  // v0.61.0 (etapa 7): só cria a cópia (sem o arquivo), sem abrir nada; devolve o link dela na árvore.
+  async function criarCopiaDoExterno (lida, documento) {
     const regras = ExtensaoIFTO.duplicarDocumento
     const original = await pedirAoSei(documento.linkAlterar)
     const doOriginal = formularioDoExterno(original)
@@ -499,9 +506,7 @@
     const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
     if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, copiar, 'a cópia do documento externo') || 'O SEI não salvou a cópia.')
     console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
-    const salvo = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
-    await abrirIncluido(lida, [salvo])
-    return salvo
+    return ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
   }
 
   // v0.41.2 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
@@ -548,7 +553,7 @@
     const { criar } = ExtensaoIFTO.janela
     const lida = arvoreAberta()
     if (!lida) { aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.' })]); return }
-    const andamento = { parar: false, semConferir: false }
+    const andamento = { parar: false }
     const incluidos = []
     const salvos = []
     const progresso = criar('p', { textContent: 'Incluindo…' })
@@ -565,24 +570,34 @@
     } catch (falha) {
       erro = falha
     }
-    if (incluidos.length) abrirIncluido(lida, salvos, { naoConferir: () => andamento.semConferir }).catch(() => {})
+    if (incluidos.length) abrirIncluido(lida, salvos).catch(() => {})
     if (aberta.cancelada) { console.info('Extensão IFTO: inclusão parada ao fechar a janela.', JSON.stringify({ incluidos: incluidos.length, pedidos: itens.length })); return }
     const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.ajudas.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
     // Encaminhamento (a pessoa clica; nada é criado sozinho).
     const passoFolha = ExtensaoIFTO.folhaEncaminhamentoPasso
-    const irParaFolha = j => { andamento.semConferir = true; ExtensaoIFTO.conferirIncluidos?.fechar(); j.fechar(); passoFolha.abrir() }
+    const irParaFolha = j => { j.fechar(); passoFolha.abrir() }
+    // v0.60.20: "Inclusão parada" só quando faltou algum (o clique em "Parar" no último documento não para nada).
+    const tudoIncluido = !erro && incluidos.length === itens.length
+    const resumo = extras => {
+      const situacao = tudoIncluido ? ['verde', 'Pronto.'] : ['vermelho', erro ? erro.message : 'Inclusão parada.']
+      return [
+        criar('p', { className: 'aviso ' + situacao[0], textContent: situacao[1] }),
+        criar('p', { textContent: feitos }),
+        ...[...avisos, ...extras].map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso }))
+      ]
+    }
+    if (vencidas.length) {
+      progresso.textContent = 'Conferindo o Sicaf incluído…'
+      aberta.trocarBotoes([])
+    }
     const certidao = vencidas.length ? await ExtensaoIFTO.avisarEmpresa.depoisDaInclusao({ lida, itens, feitos: incluidos.length, salvos, empresas: vencidas }) : null
     if (aberta.cancelada) return
+    const ofereceFolha = tudoIncluido && passoFolha && passoFolha.quer(itens, lida)
     if (certidao) {
-      const comFolha = !erro && incluidos.length === itens.length && passoFolha && (abrirFolha || passoFolha.quer(itens, lida))
-      aberta.trocarConteudo([
-        erro || andamento.parar ? criar('p', { className: 'aviso vermelho', textContent: erro ? erro.message : 'Inclusão parada.' }) : criar('p', { className: 'aviso verde', textContent: 'Pronto.' }),
-        criar('p', { textContent: feitos }),
-        ...avisos.map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso })),
-        ...certidao.linhas.map(texto => criar('p', { className: 'aviso amarelo', textContent: texto }))
-      ])
+      const comFolha = tudoIncluido && passoFolha && (abrirFolha || ofereceFolha)
+      aberta.trocarConteudo(resumo(certidao.linhas))
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
         ...(comFolha ? [{ texto: 'Criar Folha de Encaminhamento', aoClicar: irParaFolha }] : []),
@@ -590,25 +605,21 @@
       ])
       return
     }
-    if (!erro && abrirFolha && incluidos.length === itens.length && passoFolha) { irParaFolha(aberta); return }
-    if (!erro && incluidos.length === itens.length && passoFolha && passoFolha.quer(itens, lida)) {
-      aberta.trocarConteudo([criar('p', { className: 'aviso verde', textContent: 'Pronto.' }), criar('p', { textContent: feitos }), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
+    if (tudoIncluido && abrirFolha && passoFolha) { irParaFolha(aberta); return }
+    if (ofereceFolha) {
+      aberta.trocarConteudo([...resumo([]), criar('p', { className: 'apoio', textContent: 'Falta só a Folha de Encaminhamento: a extensão copia a última e escreve os valores no editor, sem salvar.' })])
       aberta.trocarBotoes([
         { texto: 'Fechar', aoClicar: j => j.fechar() },
         { texto: 'Criar Folha de Encaminhamento', tipo: 'principal', aoClicar: irParaFolha }
       ])
       return
     }
-    if (!erro && incluidos.length === itens.length && !avisos.length) {
+    if (tudoIncluido && !avisos.length) {
       aberta.fechar()
       ExtensaoIFTO.janela.mensagemRapida(feitos)
       return
     }
-    aberta.trocarConteudo([
-      erro || andamento.parar ? criar('p', { className: 'aviso vermelho', textContent: erro ? erro.message : 'Inclusão parada.' }) : criar('p', { className: 'aviso verde', textContent: 'Pronto.' }),
-      criar('p', { textContent: feitos }),
-      ...avisos.map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso }))
-    ])
+    aberta.trocarConteudo(resumo([]))
     aberta.trocarBotoes([{ texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
   }
 
@@ -694,7 +705,8 @@
     return doc
   }
   // v0.54.0 (spec nota-imagem): PDF de um documento da árvore lido { texto, itens }; sem texto (só imagem) guarda também os bytes.
-  const leituraDoDocumento = doc => comEndereco(doc).then(comLink => baixarPdf(comLink.link)).then(bytes => ExtensaoIFTO.pdfTexto.lerPdf(bytes).then(leitura => leitura.texto.trim() ? leitura : { ...leitura, bytes }))
+  // paginas: ver pdfTexto.lerPdf (v0.62.0).
+  const leituraDoDocumento = (doc, paginas) => comEndereco(doc).then(comLink => baixarPdf(comLink.link)).then(bytes => ExtensaoIFTO.pdfTexto.lerPdf(bytes, paginas).then(leitura => leitura.texto.trim() ? leitura : { ...leitura, bytes }))
 
   function linkReabrirNaBarra (idProcesso) {
     const visualizacao = document.getElementById('ifrConteudoVisualizacao')?.contentDocument
@@ -708,5 +720,48 @@
     return ''
   }
 
-  ExtensaoIFTO.seiPedidos = { lerAtesteDoSei, leituraDoDocumento, comEndereco, alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, baixar, baixarPdf, lerHtml, valorDoCampo, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, abrirAlterarExterno, documentoADireita, abrirNaArvore }
+  // v0.63.0: saíram de duplicar-documento.js para servir também a "Enviar Processo".
+  // Quadro do documento: dentro de "ifrConteudoVisualizacao", o mesmo em que o SEI abre "Incluir Documento".
+  function quadroDoDocumento () {
+    const fora = document.getElementById('ifrConteudoVisualizacao')
+    try { return (fora && fora.contentDocument && fora.contentDocument.getElementById('ifrVisualizacao')) || fora } catch (erro) { return fora }
+  }
+  // Abre o endereço no quadro e espera carregar, com limite de tempo. Devolve { carregou, cancelar }: carregou traz o
+  // que conferir(documento do quadro, ou null) devolver, ou null se cancelado antes.
+  function abrirNoQuadro (quadro, endereco, { limite, oQue, conferir }) {
+    let cancelar = () => {}
+    const carregou = new Promise((resolve, reject) => {
+      const limpar = () => {
+        clearTimeout(relogio)
+        quadro.removeEventListener('load', aoAbrir)
+      }
+      const aoAbrir = () => {
+        let dentro = null
+        try { dentro = quadro.contentDocument } catch (erro) { /* quadro em outra página: confere quando ela abrir */ }
+        limpar()
+        try { resolve(conferir(dentro)) } catch (erro) { reject(erro) }
+      }
+      const relogio = setTimeout(() => { limpar(); reject(new Error(`O SEI demorou demais para abrir ${oQue}: ele pode estar lento ou fora do ar. Tente de novo daqui a pouco.`)) }, limite)
+      cancelar = () => { limpar(); resolve(null) }
+      quadro.addEventListener('load', aoAbrir)
+      quadro.contentWindow.location.href = endereco
+    })
+    return { carregou, cancelar }
+  }
+  // A lista dada no lugar da que está no campo de vários itens do SEI (Interessados, Unidades…). O SEI envia o campo
+  // escondido, que precisa ser igual à lista da tela.
+  function porLista (pagina, nome, itens) {
+    const lista = pagina.getElementById('sel' + nome)
+    const escondido = pagina.getElementById('hdn' + nome)
+    if (!lista || !escondido) return
+    lista.replaceChildren(...itens.map(item => {
+      const opcao = pagina.createElement('option')
+      opcao.value = item.id
+      opcao.textContent = item.nome
+      return opcao
+    }))
+    escondido.value = ExtensaoIFTO.duplicarDocumento.listaDoCampo(itens)
+  }
+
+  ExtensaoIFTO.seiPedidos = { quadroDoDocumento, abrirNoQuadro, porLista, lerAtesteDoSei, leituraDoDocumento, comEndereco, alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, baixar, baixarArquivo, baixarPdf, lerHtml, valorDoCampo, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, criarCopiaDoExterno, abrirAlterarExterno, documentoADireita, abrirNaArvore, guardarPastas }
 })()

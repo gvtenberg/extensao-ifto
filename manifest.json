@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Extensão IFTO Palmas",
   "short_name": "IFTO Palmas",
-  "version": "0.60.19",
+  "version": "0.66.1",
   "description": "Melhorias no SEI e apoio ao Sistema de Gestão Orçamentária do IFTO Campus Palmas.",
   "icons": { "48": "icones/icone.svg", "96": "icones/icone.svg" },
   "permissions": ["storage", "contextMenus", "scripting"],
@@ -11,7 +11,7 @@
   "optional_host_permissions": ["*://www3.comprasnet.gov.br/*", "*://comprasnet.gov.br/*", "*://www.comprasnet.gov.br/*", "*://cnetmobile.estaleiro.serpro.gov.br/*", "*://consopt.www8.receita.fazenda.gov.br/*", "https://compras-ifto-teste-v1-mbro.onrender.com/*", "https://sso.acesso.gov.br/*", "*://*/*", "https://www.nfe.fazenda.gov.br/*", "https://www.nfse.gov.br/*", "https://meudanfe.com.br/*", "https://www.meudanfe.com.br/*", "https://ws.meudanfe.com.br/*"],
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
   "background": {
-    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/saldo-empenho.js", "comum/instrumento-cobranca.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/habilitacao.js", "bibliotecas/pdf-lib/pdf-lib.min.js", "comum/pdf-relatorio.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/busca-habilitacao.js", "fundo/busca-email.js", "comum/xml-nfe.js", "fundo/ocr-chrome.js", "fundo/busca-nota.js", "bibliotecas/tesseract/tesseract.min.js", "fundo/ocr-nota.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/saldo-empenho.js", "fundo/titulo-vertical.js", "fundo/fundo.js"]
+    "scripts": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/enviar-email.js", "comum/minuta-edital.js", "comum/conferir-documento.js", "comum/dados-processo.js", "comum/data-documento.js", "comum/configuracoes.js", "comum/todos-os-estilos.js", "comum/espacamento-documento.js", "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/simples-nacional.js", "comum/compras-ifto.js", "comum/impressao.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/saldo-empenho.js", "comum/instrumento-cobranca.js", "comum/leituras.js", "comum/folha-regras.js", "comum/folha-encaminhamento.js", "comum/tcu.js", "comum/cnj.js", "comum/habilitacao.js", "bibliotecas/pdf-lib/pdf-lib.min.js", "comum/pdf-relatorio.js", "comum/titulo-vertical.js", "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/editor-preencher.js", "sites/sei/editor-minuta.js", "fundo/base.js", "fundo/busca-sicaf.js", "fundo/busca-simples.js", "fundo/busca-ic.js", "fundo/busca-tcu.js", "fundo/busca-cnj.js", "fundo/busca-habilitacao.js", "fundo/busca-email.js", "comum/xml-nfe.js", "fundo/ocr-chrome.js", "fundo/busca-nota.js", "bibliotecas/tesseract/tesseract.min.js", "fundo/ocr-nota.js", "fundo/copia-downloads.js", "fundo/compras-ifto.js", "fundo/editor.js", "fundo/folha.js", "fundo/impressao.js", "fundo/preencher-ic.js", "fundo/saldo-empenho.js", "fundo/titulo-vertical.js", "fundo/login-govbr.js", "fundo/fundo.js"]
   },
   "action": {
     "default_icon": "icones/icone.svg",
@@ -41,7 +41,7 @@
     {
       "matches": ["*://contratos.sistema.gov.br/meus-contratos/*/instrumento-cobranca/create*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/impressao.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/ic-empenhos-janela.js", "sites/contratos/instrumento-cobranca-preencher.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/configuracoes.js", "comum/impressao.js", "comum/conferir-documento.js", "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/ic-preencher.js", "comum/saldo-empenho.js", "comum/instrumento-cobranca.js", "comum/janela-movel.js", "comum/quadro.js", "sites/contratos/unidade-descentralizada.js", "sites/contratos/instrumento-cobranca.js", "sites/contratos/ic-empenhos-janela.js", "sites/contratos/instrumento-cobranca-preencher.js"]
     },
     {
       "matches": ["*://contratos.comprasnet.gov.br/gescon/contrato", "*://contratos.comprasnet.gov.br/gescon/contrato?*", "*://contratos.sistema.gov.br/gescon/contrato", "*://contratos.sistema.gov.br/gescon/contrato?*"],
@@ -69,6 +69,11 @@
       "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/botao-blocos-internos.js"]
     },
     {
+      "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=bloco_interno_listar*", "https://sei.ifto.edu.br/*controlador.php?acao=rel_bloco_protocolo_listar*"],
+      "run_at": "document_idle",
+      "js": ["comum/registro.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "sites/sei/links-blocos-internos.js"]
+    },
+    {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],
       "run_at": "document_idle",
       "js": [
@@ -84,33 +89,51 @@
         "comum/documento-externo.js",
         "comum/duplicar-documento.js",
         "comum/documentos-pagamento.js",
-        "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/sicaf-certidoes.js", "comum/enviar-email.js",
+        "comum/documento-comentarios.js",
+        "comum/documento-html.js",
+        "comum/pesquisa-protocolo.js",
+        "comum/arquivo-baixado.js",
+        "comum/sicaf-cnpj.js", "comum/sicaf-ateste.js", "comum/sicaf-arvore.js", "comum/sicaf-inclusao.js", "comum/sicaf-selecao.js", "comum/sicaf.js", "comum/enviar-email.js", "comum/sicaf-certidoes.js", "comum/envio-empenho.js",
         "comum/simples-nacional.js",
         "comum/habilitacao.js",
         "comum/habilitacao-janela.js",
+        "comum/enviar-processo.js",
         "comum/compras-ifto.js",
         "comum/conferir-documento.js",
         "comum/ic-contratos.js", "comum/chave-nota.js", "comum/ic-nota.js", "comum/portal-nfe.js", "comum/ic-preencher.js", "comum/instrumento-cobranca.js",
-        "comum/folha-encaminhamento.js",
+        "comum/folha-regras.js", "comum/folha-encaminhamento.js",
         "comum/nota-empenho.js",
+        "comum/comprovante-suap.js",
+        "comum/nota-documentos.js",
+        "comum/conferencia-nota.js",
+        "comum/atraso-empenho.js",
+        "comum/leituras.js",
         "comum/ordem-bancaria.js",
         "comum/ordens-pendentes.js",
         "sites/sei/todas-as-paginas.js",
         "comum/barra-extensao.js",
         "sites/sei/barra-extensao.js",
         "sites/sei/sei-pedidos.js",
+        "sites/sei/leituras.js",
+        "sites/sei/conferencias-da-nota.js",
+        "sites/sei/criar-documento.js",
         "sites/sei/pdf-texto.js", "bibliotecas/zxing/zxing.min.js", "comum/codigo-barras.js", "sites/sei/chave-imagem.js", "sites/sei/nota-imagem.js",
         "sites/sei/sicaf-janela.js",
+        "sites/sei/site-da-nota.js",
         "sites/sei/nota-empenho-arvore.js",
         "sites/sei/sicaf-notas.js",
         "sites/sei/sicaf-ic.js",
+        "sites/sei/email-empresa.js",
         "sites/sei/avisar-empresa.js",
         "sites/sei/sicaf-inclusao.js",
         "sites/sei/sicaf-busca.js",
         "sites/sei/sicaf-cnpj.js",
-        "sites/sei/conferir-incluidos.js",
         "sites/sei/menu-documento.js",
+        "sites/sei/escolher-na-arvore.js",
         "sites/sei/duplicar-documento.js",
+        "sites/sei/pesquisa-protocolo.js",
+        "sites/sei/enviar-processo.js",
+        "sites/sei/baixar-html.js",
         "sites/sei/lista-assinaturas.js",
         "sites/sei/lista-direcao-atribuir.js",
         "sites/sei/lista-direcao.js",
@@ -119,10 +142,16 @@
         "sites/sei/arrastar-arquivos.js",
         "sites/sei/compras-ifto.js",
         "sites/sei/instrumento-cobranca.js",
+        "sites/sei/folha-pendencias.js",
         "sites/sei/folha-encaminhamento.js",
         "sites/sei/ordens-pendentes.js",
+        "sites/sei/ordem-bancaria-resumo.js",
         "sites/sei/ordem-bancaria.js",
-        "sites/sei/habilitacao.js"
+        "sites/sei/habilitacao.js",
+        "sites/sei/enviar-empenhos-entrega.js",
+        "sites/sei/enviar-empenhos-leitura.js",
+        "sites/sei/enviar-empenhos-envio.js",
+        "sites/sei/enviar-empenhos.js"
       ]
     },
     {
@@ -140,7 +169,7 @@
     {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=editor_montar*"],
       "run_at": "document_idle",
-      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/minuta-edital.js", "comum/data-documento.js", "sites/sei/caixa-editor.js", "sites/sei/minuta-edital.js", "sites/sei/data-documento.js", "sites/sei/tabelas.js", "sites/sei/numeracao-edital.js", "sites/sei/painel-revisao.js", "sites/sei/numeracao-caixas.js", "comum/formatacao-agu.js", "sites/sei/formatacao-agu.js", "comum/conferir-documento.js", "comum/espacamento-documento.js", "sites/sei/janela-assinar.js", "sites/sei/conferir-documento.js", "sites/sei/espacamento-documento.js", "sites/sei/todos-os-estilos.js", "sites/sei/digitacao.js", "comum/todos-os-estilos.js", "comum/salvamento-automatico.js", "sites/sei/salvamento-automatico.js", "comum/folha-encaminhamento.js", "sites/sei/folha-editor.js"]
+      "js": ["comum/registro.js", "comum/recado-fundo.js", "comum/ajudas.js", "comum/sei.js", "comum/configuracoes.js", "comum/quadro.js", "comum/janela-movel.js", "comum/minuta-edital.js", "comum/data-documento.js", "sites/sei/caixa-editor.js", "sites/sei/minuta-edital.js", "sites/sei/data-documento.js", "sites/sei/tabelas.js", "sites/sei/numeracao-edital.js", "sites/sei/painel-revisao.js", "sites/sei/numeracao-caixas.js", "comum/formatacao-agu.js", "sites/sei/formatacao-agu.js", "comum/conferir-documento.js", "comum/espacamento-documento.js", "sites/sei/janela-assinar.js", "sites/sei/conferir-documento.js", "sites/sei/espacamento-documento.js", "sites/sei/todos-os-estilos.js", "sites/sei/digitacao.js", "comum/todos-os-estilos.js", "comum/salvamento-automatico.js", "sites/sei/salvamento-automatico.js", "comum/folha-regras.js", "comum/folha-encaminhamento.js", "sites/sei/folha-editor.js"]
     },
     {
       "matches": ["https://sei.ifto.edu.br/*controlador.php?acao=*"],

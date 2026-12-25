@@ -20,6 +20,29 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.66.0: "dd/mm/aaaa" como número, para comparar datas.
+  { padrao: /split\('\/'\)\.map\(Number\)/, onde: [], use: 'ajudas.diaDoCalendario (comum/ajudas.js)' },
+  // v0.65.0 (spec folha-encaminhamento-material): o que vai na coluna do comprovante do SUAP.
+  { padrao: /Boolean\(consumoImediato && !permanente\)/, onde: ['comum/folha-regras.js'], use: 'folhaRegras.comprovanteDaNota (comum/folha-regras.js)' },
+  // v0.63.0: lista escrita num campo de vários itens do SEI; abrir endereço num quadro e esperar; cache das pastas.
+  { padrao: /listaDoCampo\(itens\)/, onde: ['sites/sei/sei-pedidos.js'], use: 'seiPedidos.porLista' },
+  { padrao: /\.contentWindow\.location\.href = endereco/, onde: ['sites/sei/sei-pedidos.js'], use: 'seiPedidos.abrirNoQuadro' },
+  { padrao: /let ultimaCompleta/, onde: ['sites/sei/menu-documento.js'], use: 'menuDocumento.arvoreComFolhaUmaVez' },
+  // v0.65.2: as pastas sem documento na árvore lida.
+  { padrao: /numerosDasPastas\(\)\.filter/, onde: ['sites/sei/menu-documento.js'], use: 'menuDocumento.pastasFechadas (sites/sei/menu-documento.js)' },
+  // v0.62.0: "é endereço do IFTO" e "outro processo aberto".
+  { padrao: /ifto\\\.edu\\\.br\$\/i/, onde: ['comum/sicaf-certidoes.js'], use: 'sicafCertidoes.doIfto' },
+  { padrao: /Abra novamente o processo \$\{/, onde: ['sites/sei/email-empresa.js'], use: 'emailEmpresa.outroProcesso e avisoDeOutroProcesso' },
+  // v0.64.0 (spec dados-da-nota, D13): a conferência no site oficial é pedida num lugar só (onde abrir é escolha da pessoa).
+  { padrao: /tipo: 'portalConferir'/, onde: ['sites/sei/site-da-nota.js'], use: 'siteDaNota.conferir (sites/sei/site-da-nota.js)' },
+  // v0.62.0: "a sessão do SEI terminou".
+  { padrao: /pwdSenha\|login/, onde: ['sites/sei/sei-pedidos.js'], use: 'documentoHtml.sessaoTerminou (comum/documento-html.js)' },
+  // v0.61.0: salvar arquivo por link "download" criado na hora.
+  { padrao: /\.download = |download: nome\b/, onde: ['comum/ajudas.js'], use: 'ajudas.salvarNoNavegador (comum/ajudas.js)' },
+  // v0.64.1: o botão SerproID do login do Gov.br (espera da verificação e clique).
+  { padrao: /login-external-authentication-neoid|data-hcaptcha-widget-id/, onde: ['sites/govbr/login.js'], use: 'ExtensaoIFTO.serproId (sites/govbr/login.js)' },
+  // v0.60.21: posição dentro de uma lista.
+  { padrao: /Math\.min\(Math\.max\([^\n]*posicao/i, onde: ['comum/ajudas.js'], use: 'ajudas.limitarPosicao (comum/ajudas.js)' },
   // v0.60.16: espera longa solta no fundo se perde quando o Firefox o desliga (30 s). Os da lista correm dentro de um pedido da página ou da consulta de habilitação, que já o mantêm ligado.
   { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
   { padrao: /manterAcordado|getPlatformInfo/, onde: ['comum/recado-fundo.js', 'fundo/base.js', 'fundo/fundo.js'], use: 'recadoFundo.pedir (páginas) ou comFundoLigado (fundo)' },
@@ -32,6 +55,10 @@ const SO_AQUI = [
   { padrao: /documento_email\//, onde: ['comum/sei.js'], use: 'doc.email da árvore (sei.lerArvore, comum/sei.js)' },
   // v0.60.0 (spec certidoes-sicaf): as certidões do PDF do SICAF são lidas num lugar só.
   { padrao: /Receita Federal e PGFN|Qualificação Econômico-Financeira/, onde: ['comum/sicaf-certidoes.js'], use: 'sicafCertidoes.lerCertidoes (comum/sicaf-certidoes.js)' },
+  // v0.62.0 (spec enviar-empenhos-fornecedores): o modelo de e-mail, as assinaturas e os nomes da árvore têm um lugar só.
+  { padrao: /replace\(\/\\\{\(\\w\+\)\\\}\/g/, onde: ['comum/enviar-email.js'], use: 'enviarEmail.preencherModelo (comum/enviar-email.js)' },
+  { padrao: /eletronicamente\[\\s\\S\]\{0,\d+\}/, onde: ['comum/sicaf-ateste.js'], use: 'sicaf.datasDasAssinaturas (comum/sicaf-ateste.js)' },
+  { padrao: /ata \(de \)\?registro|ata de registro de precos\|/, onde: ['comum/sicaf-certidoes.js'], use: 'sicafCertidoes.NOMES_NA_ARVORE (comum/sicaf-certidoes.js)' },
   // v0.59.1 (spec empenho-mais-antigo-com-saldo): qual empenho vai no cadastro e a divisão da nota.
   { padrao: /Nota dividida:|é mais antigo e tem saldo/, onde: ['comum/saldo-empenho.js'], use: 'saldoEmpenho.escolherEmpenhos (comum/saldo-empenho.js)' },
   // v0.59.0: número da pasta do processo longo ('PASTA49' → 49).
@@ -73,6 +100,7 @@ const SO_AQUI = [
   { padrao: /\.scrollLeft\s*=[^=]/, onde: ['sites/sei/sei-pedidos.js'], use: 'seiPedidos.manterRolagemLateral (sites/sei/sei-pedidos.js)' },
   { padrao: /anexoSemPdf: null/, onde: ['comum/sicaf-inclusao.js'], use: 'sicafInclusao.notasSemVazio (comum/sicaf-inclusao.js)' },
   { padrao: /frmProtocoloPesquisaRapida|txtPesquisaRapida/, onde: ['comum/sei.js'], use: 'sei.pesquisaRapida ou sei.temPesquisaRapida (comum/sei.js)' },
+  { padrao: /frmPesquisaProtocolo|txtProtocoloPesquisa/, onde: ['comum/pesquisa-protocolo.js', 'sites/sei/pesquisa-protocolo.js'], use: 'pesquisaProtocolo.processosDosLinks (sites/sei/pesquisa-protocolo.js)' },
   { padrao: /ordemBancaria\.(linhaArrastada|avisoDoVazio)\(|regras\.linhaArrastada\(/, onde: ['sites/sei/arrastar-ordem-bancaria.js'], use: 'arrastarOrdemBancaria.ler ou avisoDoVazio (sites/sei/arrastar-ordem-bancaria.js)' },
   // v0.54.0 (spec nota-imagem): a chave de acesso (dígito verificador, campos) e o ZXing têm um lugar só.
   { padrao: /digitoVerificador\(/, onde: ['comum/chave-nota.js'], use: 'chaveNota.chaveValida, chaveNoTexto ou camposDaChave (comum/chave-nota.js)' },
@@ -111,6 +139,7 @@ const SO_AQUI = [
   { padrao: /= Promise\.resolve\(\)\s*$/m, onde: ['comum/ajudas.js', 'comum/registro.js', 'sites/sei/espacamento-documento.js' /* guarda a promessa do espaçamento, não é fila */], use: 'ajudas.emFila (comum/ajudas.js)' },
   // sei-pedidos.js: quadros já visitados numa busca, não uma lista filtrada.
   { padrao: /vistos\.has\(/, onde: ['comum/ajudas.js', 'sites/sei/sei-pedidos.js'], use: 'ajudas.semRepetir (comum/ajudas.js)' },
+  { padrao: /semRepetir\(.*email => email\.toLowerCase\(\)/, onde: ['comum/ajudas.js'], use: 'ajudas.semRepetirEmails (comum/ajudas.js)' },
   // Exceções: ouvintes que também olham outras chaves (listas, peças), o "debug" do registro e a página de configurações.
   { padrao: /(mudou|mudancas)\.configuracoes/, onde: ['comum/configuracoes.js', 'comum/registro.js', 'sites/sei/sicaf-ic.js', 'sites/sei/salvamento-automatico.js', 'sites/sei/lista-direcao.js', 'sites/sei/compras-ifto.js', 'sites/sei/lista-assinaturas.js', 'configuracoes/index.js'], use: 'configuracoes.quandoMudarem (comum/configuracoes.js)' },
   { padrao: /querySelector\('p:not\(\.estado\)'\)/, onde: ['sites/sei/caixa-editor.js'], use: 'caixa.trocarExplicacao (criarCaixa, sites/sei/caixa-editor.js)' },

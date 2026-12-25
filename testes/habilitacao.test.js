@@ -8,7 +8,7 @@ const CPF_A = '111.444.777-35'
 const CPF_B = '529.982.247-25'
 
 test('lista de verificações: tudo marcado, menos o Simples (D4)', () => {
-  assert.deepEqual(h.idsMarcadosAoAbrir(), ['sicaf-situacao', 'sicaf-ativas', 'sicaf-impeditivas', 'sicaf-indiretos', 'tcu', 'cgu-cnpj', 'cgu-cpf', 'receita'])
+  assert.deepEqual(h.idsMarcadosAoAbrir(), ['sicaf-situacao', 'sicaf-ativas', 'sicaf-impeditivas', 'sicaf-indiretos', 'tcu', 'cgu-cnpj', 'cgu-cpf', 'cnj-cpf', 'receita'])
   assert.equal(h.porId('simples').marcada, false)
   assert.deepEqual(h.emOrdem(['receita', 'tcu', 'nao-existe']), ['tcu', 'receita'])
 })
@@ -16,6 +16,7 @@ test('lista de verificações: tudo marcado, menos o Simples (D4)', () => {
 test('só as linhas por CPF pedem o CPF do responsável legal (D9)', () => {
   assert.equal(h.precisaDeCpf(['tcu', 'cgu-cpf']), true)
   assert.equal(h.precisaDeCpf(['tcu', 'cgu-cnpj']), false)
+  assert.equal(h.precisaDeCpf(['cnj-cpf']), true)
 })
 
 test('CPF: dígitos, máscara e console sem o número inteiro (D9a, D15)', () => {
@@ -60,6 +61,8 @@ test('nomes dos arquivos (D7)', () => {
   assert.equal(h.nomeDoArquivoDaConsulta('tcu'), 'TCU - CNPJ.pdf')
   assert.equal(h.nomeDoArquivoDaConsulta('cgu-cpf', '11144477735'), `CGU - CPF ${CPF_A}.pdf`)
   assert.equal(h.nomeDoArquivoDaConsulta('nivel1'), 'SICAF - Nível I.pdf')
+  assert.equal(h.nomeDoArquivoDaConsulta('cnjCnpj'), 'CNJ - CNPJ.pdf')
+  assert.equal(h.nomeDoArquivoDaConsulta('cnj-cpf', '11144477735'), `CNJ - CPF ${CPF_A}.pdf`)
   assert.equal(h.nomeDoPortal('39252780000100'), 'Portal - Sanções CNPJ.pdf')
   assert.equal(h.nomeDoPortal('11144477735'), `Portal - Sanções CPF ${CPF_A}.pdf`)
   assert.equal(h.nomeDoArquivoDaConsulta('nao-existe'), '')

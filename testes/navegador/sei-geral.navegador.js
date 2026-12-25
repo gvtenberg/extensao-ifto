@@ -101,7 +101,8 @@ test('T78 – Na CGOC, só o botão das notas sem SICAF; sem notas pendentes, ne
   assert.equal(com.lista.length, 1, 'botões na barra: ' + com.lista.join(', ') + detalhes(com.r))
   assert.match(com.lista[0], /sem SICAF ou Simples – Buscar$/, 'botão das notas: ' + com.lista[0])
   const sem = await barraNaCgoc(SEM_NOTAS_CGOC)
-  assert.deepEqual(semFolha(sem.lista), [], 'processo sem notas pendentes com botões' + detalhes(sem.r))
+  // v0.63.0 (spec enviar-financeiro): processo de pagamento com Folha mostra também o botão do envio; nenhum outro.
+  assert.deepEqual(semFolha(sem.lista), ['Enviar para o financeiro'], 'botões do processo sem notas pendentes: ' + sem.lista.join(', ') + detalhes(sem.r))
 })
 
 test('T74 – Botões juntos numa caixa "IFTO", um embaixo do outro, abaixo dos links do SEI', { skip: faltam(NOTAS_CGOC) }, async () => {

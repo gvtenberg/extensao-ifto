@@ -56,17 +56,11 @@
   async function paginasDaLista (origem, dados) {
     const url = origem && origem.getAttribute('data-data-source')
     if (!url) throw new Error('o campo não tem o endereço da lista')
-    const achados = []
-    for (let pagina = 1; pagina <= 20; pagina++) {
-      const resposta = await pedirAoSite({ url, method: origem.getAttribute('data-method') || 'POST', dataType: 'json', data: { ...dados, page: pagina } })
-      const lote = Array.isArray(resposta) ? resposta : resposta && resposta.data
-      if (!Array.isArray(lote)) throw new Error('a lista veio num formato inesperado')
-      achados.push(...lote.filter(item => item && item.id != null))
-      if (Array.isArray(resposta) || !(resposta.last_page > pagina)) break
-      conferirParado()
-    }
+    const achados = await saldos().todasAsPaginas(pagina => pedirAoSite({ url, method: origem.getAttribute('data-method') || 'POST', dataType: 'json', data: { ...dados, page: pagina } }), conferirParado)
+    if (!achados) throw new Error('a lista veio num formato inesperado')
     return achados
   }
+  const anotarItens = (anotar, itens) => { for (const item of itens) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel) }
   const campoModelo = nome => campo(nomeDe(0, nome)) || campo(nomeDe(-1, nome))
   async function empenhosDoCampus (anos) {
     const todos = []
@@ -76,8 +70,7 @@
   // Subelementos do empenho pela lista do site: [{ id, texto }], ou null quando não li (ou veio vazia).
   async function subelementosDoEmpenho (id) {
     try {
-      const itens = await paginasDaLista(campoModelo('subelemento'), { empenho_id: id })
-      return itens.length ? itens.map(item => ({ id: String(item.id), texto: String(item.descricao_subelemento || '').trim() })) : null
+      return saldos().subelementosDaLista(await paginasDaLista(campoModelo('subelemento'), { empenho_id: id }))
     } catch (erro) {
       if (foiParado()) throw erro
       console.log(`Extensão IFTO: subelementos do empenho (id ${id}): não li (${erro.message})`)
@@ -313,9 +306,8 @@
     const info = conferido.info || await confirmarSaldo({ id: conferido.id, numero })
     const feito = await preencherUm({ linha: 0, id: conferido.id, numero, valor: alvo, info, semNovasLinhas: linhasDeEmpenho(document).length > 1 })
     const saldo = feito.saldo != null ? feito.saldo : conferido.saldo
-    for (const item of feito.itens({ numero, anoAtual: anos[0], saldo, alvo, semSaldo: conferido.semSaldo, trocado: conferido.trocado })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
-    for (const item of feito.avisos) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
-    if (semSiafi(info) && !feito.avisos.length) anotar('Saldo do empenho', nome, true, 'o SIAFI não respondeu: não li o saldo', 'amarelo')
+    anotarItens(anotar, [...feito.itens({ numero, anoAtual: anos[0], saldo, alvo, semSaldo: conferido.semSaldo, trocado: conferido.trocado }), ...feito.avisos])
+    if (semSiafi(info) && !feito.avisos.length) anotar('Saldo do empenho', nome, true, 'Não consegui ler o saldo: o SIAFI pode estar fechado.', 'amarelo')
     return saldo != null ? { [numero]: saldo } : {}
   }
 
@@ -349,7 +341,7 @@
     doPdf = plano.subelementosDosPdfs || {}
     if (plano.tipoEmpenho) return jeitoDeAntes({ ...plano, excecao: false }, anotar, plano.empenho)
     const decisao = await escolherPelosSaldos(plano)
-    const mostrarAvisos = (lista, semEmpenho) => { for (const aviso of lista) { const item = avisoDeEscolha(aviso, semEmpenho); anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel) } }
+    const mostrarAvisos = (lista, semEmpenho) => anotarItens(anotar, lista.map(aviso => avisoDeEscolha(aviso, semEmpenho)))
     if (decisao.hoje) {
       mostrarAvisos(decisao.avisos, false)
       return jeitoDeAntes(plano, anotar, decisao.linhas.length ? decisao.linhas[0].numero : plano.empenho)
@@ -405,8 +397,7 @@
       const saldo = feito.saldo != null ? feito.saldo : semSaldoLido ? null : info.saldo
       // "Sem saldo" do citado já foi dito pela regra; com nota dividida, o "menor que" não serve.
       const semCobrir = linhas.length === 1 && !(saldo === 0 && numero === decisao.citado.numero) ? saldo : null
-      for (const item of feito.itens({ numero, anoAtual, saldo: semCobrir, alvo: total })) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
-      for (const item of feito.avisos) anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel)
+      anotarItens(anotar, [...feito.itens({ numero, anoAtual, saldo: semCobrir, alvo: total }), ...feito.avisos])
       if (feito.diferente) anotar('Saldo do empenho', nomeDe(linha, 'empenho'), true, `O saldo do ${numero} veio diferente (R$ ${valorDe(feito.diferente[0])} e R$ ${valorDe(feito.diferente[1])}): confira.`, 'amarelo')
       if (saldo != null) usados[numero] = saldo
       feitas.push({ numero, valor: entrou })
@@ -424,7 +415,7 @@
     }
     const excesso = feitas.length > 1 && ultimoSaldo != null ? feitas[feitas.length - 1].valor - ultimoSaldo : 0
     const avisos = [...decisao.avisos.filter(aviso => !aviso.divisao), ...saldos().avisosDaDivisao(feitas, excesso)]
-    for (const aviso of avisos) { const item = avisoDeEscolha(aviso, false); anotar(item.campo, item.nome, item.ok, item.motivo, item.nivel) }
+    anotarItens(anotar, avisos.map(aviso => avisoDeEscolha(aviso, false)))
     return usados
   }
 

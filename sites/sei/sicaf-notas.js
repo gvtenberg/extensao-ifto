@@ -3,7 +3,7 @@
 // do cadastro do Instrumento de Cobrança (pacoteDoCadastro, avisarAbertura).
 // sicaf.js chama criar() com os nomes que esta parte usa; opcoes muda, por isso vem como função.
 globalThis.ExtensaoIFTO.sicafNotas = {
-  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, escreverNoBotao, funcaoLigada, leituraDoDocumento, leituraDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores }) {
+  criar ({ ExtensaoIFTO, regras, configuracoes, seiPedidos, pdfTexto, janela, regrasIc, quadroArvore, navegador, criar, BUSCAR, partes: irmas, notaEmpenho, opcoes, comIc, escreverNoBotao, funcaoLigada, leituraDaNota, leituraComNomes, textoDaNota, textoDoDocumento, cnpjsDoDocumento, comPastasAnteriores, arvoreDoTrecho, analisar, atualizarDepois, buscarFornecedores }) {
     // ---------- Clique: ler as notas e conferir com o ateste (v0.12.0, decisões D8 e D9) ----------
     let ocupado = false
     const log = ExtensaoIFTO.registro.criar('valores do ateste/nota')
@@ -26,6 +26,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
           }
           conferidas.push(conferida)
         }
+        await conferirJuntas(conferidas, resultado.lida)
         janelaDasNotas(conferidas, resultado)
       } catch (erro) {
         // v0.54.0: a pessoa fechou a aba do Portal da NF-e: o fluxo para sem mensagem de erro (regra: fechar para o fluxo).
@@ -37,10 +38,31 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       }
     }
 
+    // v0.64.0 (spec dados-da-nota, etapa 10): empenho, ateste, SUAP e as notas entre si. Com "Conferir a nota com o
+    // ateste" desligada, nada muda nestas janelas. Uma falha aqui não esconde os avisos de hoje.
+    // Devolve false quando falhou.
+    async function conferirJuntas (notas, lida) {
+      if (!lida || !funcaoLigada('conferirNotaAteste')) return true
+      try {
+        const documentos = ((await arvoreDoTrecho()) || lida).documentos
+        const porNota = await ExtensaoIFTO.conferenciasDaNota.conferir(notas, documentos)
+        for (const nota of notas) {
+          nota.avisosJuntos = porNota[nota.id]
+          nota.avisos = ExtensaoIFTO.conferenciaNota.umPorProblema(nota.avisos || [], nota.avisosJuntos, { blocoDoEmpenho: Boolean(nota.empenhoDados && nota.empenhoDados.aviso) })
+          if (nota.avisosJuntos.length) log('nota', nota.numeroIc || nota.numero || '?', '-', nota.avisosJuntos.map(aviso => aviso.texto).join(' | '))
+        }
+        return true
+      } catch (erro) {
+        log.erro('não fiz as conferências de empenho, ateste e SUAP -', erro && erro.message)
+        return false
+      }
+    }
+
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (só NF-e com chave de acesso válida, D9).
     // Devolve { resultado, avisos } ou null (opção desligada ou sem chave). A pessoa fechar a aba do site para todo o fluxo.
-    async function conferirNoSite (nota, leitura) {
-      if (!funcaoLigada('conferirNotaSite') || !leitura) return null
+    // v0.64.0 (D6): antes do Instrumento de Cobrança (antesDoIc), o site é consultado mesmo com a opção desligada.
+    async function conferirNoSite (nota, leitura, { antesDoIc = false, novo = false } = {}) {
+      if (!(antesDoIc || funcaoLigada('conferirNotaSite')) || !leitura) return null
       const dados = regrasIc.lerNotaParaIc(leitura.texto, leitura.itens, leitura.chaveDaImagem)
       // v0.54.4 (etapa 7, usuário 07/12/2026): toda NFS-e Nacional (com chave de 50 números), de texto ou imagem, é conferida no site da NFS-e.
       const nfse = dados.modelo === 'nfse'
@@ -48,15 +70,16 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       if (!chave || !ExtensaoIFTO.chaveNota.chaveValida(chave)) return null
       const site = nfse ? 'site da NFS-e' : 'Portal da NF-e'
       escreverNoBotao(`Conferindo a nota no ${site}…`)
-      const resultado = await ExtensaoIFTO.notaImagem.conferirNotaNoPortal(nota, chave)
+      const resultado = await ExtensaoIFTO.notaImagem.conferirNotaNoPortal(nota, chave, { novo })
       if (resultado.cancelado) throw Object.assign(new Error('Conferência no Portal da NF-e cancelada pela pessoa.'), { cancelado: true })
-      const sei = { numero: dados.numero, serie: dados.serie, emissao: dados.emissao, valor: dados.daChave ? '' : dados.valor, cnpjs: leitura.texto ? regras.acharCnpjs(leitura.texto, { semPontos: true }) : [] }
-      return { resultado, avisos: ExtensaoIFTO.portalNfe.avisosDoPortal(resultado, sei, site) }
+      const sei = { numero: dados.numero, serie: dados.serie, emissao: dados.emissao, valor: dados.daChave ? '' : dados.valor, cnpjs: leitura.texto ? regras.todosOsCnpjs(leitura.texto) : [] }
+      const falhou = Boolean(resultado.falhou || resultado.semPermissao || (resultado.portal && resultado.portal.origem === 'meudanfe'))
+      return { resultado, falhou, avisos: ExtensaoIFTO.portalNfe.avisosDoPortal(resultado, sei, site, antesDoIc) }
     }
 
     // Texto do PDF da nota (vazio se for imagem) conferido com o ateste.
     // v0.17.3: nota que não abriu tem aviso próprio (antes aparecia como "imagem"); o motivo vai para o console.
-    async function conferir (nota) {
+    async function conferir (nota, noFluxo = {}) {
       let texto = ''
       let naoLeu = false
       let chaveDaImagem = null
@@ -71,24 +94,34 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         console.warn('Extensão IFTO: não consegui ler a nota', nota.sei || nota.id, '-', erro && erro.message)
       }
       // v0.54.0 (spec nota-imagem, etapa 3, D3–D5a): NF-e (texto ou imagem) conferida no Portal da NF-e; fechar a aba para tudo.
-      const noSite = naoLeu ? null : await conferirNoSite(nota, leitura)
+      const noSite = naoLeu || noFluxo.semSite ? null : await conferirNoSite(nota, leitura, noFluxo)
       // v0.49.0 (spec ateste-nao-confiavel, etapas 2 e 3): a nota de empenho no processo; a conferência usa os dados dela.
       let empenhoDados = null
       if (!naoLeu) {
-        try { empenhoDados = await irmas.empenho.procurar(nota, texto) } catch (erro) { log.erro('não procurei a nota de empenho', nota.numeroIc || nota.numero || '?', erro) }
+        try { empenhoDados = await (noFluxo.empenho || irmas.empenho).procurar(nota, texto) } catch (erro) { log.erro('não procurei a nota de empenho', nota.numeroIc || nota.numero || '?', erro) }
+      }
+      // v0.64.0: os nomes de empresa que a conferência procura na nota (a guardada pode não ter a resposta).
+      if (leitura && !naoLeu) {
+        const nomes = [nota.ateste && nota.ateste.empresa, ...((empenhoDados && empenhoDados.achados) || []).map(item => item.empenho.empresa), empenhoDados && empenhoDados.escolhido && empenhoDados.escolhido.empresa]
+        try { texto = (await leituraComNomes(nota, leitura, nomes)).texto } catch (erro) { log.erro('não li a nota de novo para conferir o nome da empresa', erro) }
       }
       // v0.49.0 (spec ateste-valores, V2–V4): conta de cada item da nota e soma contra o valor; vermelho, nunca bloqueia.
       const avisosDasContas = []
+      let lida = null
+      let produtos = []
       if (!naoLeu && texto) {
         try {
-          const { avisos: dasContas, resumo } = await contasDaNota(nota, texto)
+          const { avisos: dasContas, resumo, lida: daNota, produtos: daTabela } = await contasDaNota(nota, texto)
+          produtos = daTabela
+          lida = daNota
           avisosDasContas.push(...dasContas)
           if (resumo.length) log('nota', nota.numeroIc || nota.numero || '?', resumo.join(' | '))
         } catch (erro) { log.erro('não conferi as contas da nota', nota.numeroIc || nota.numero || '?', erro) }
       }
-      const conferida = { ...nota, texto, naoLeu, chaveDaImagem, portal: (noSite && noSite.resultado.portal) || null, avisosPortal: noSite ? noSite.avisos : [], empenhoDados, avisosDasContas, avisos: [] }
+      const conferida = { ...nota, texto, naoLeu, chaveDaImagem, portal: (noSite && noSite.resultado.portal) || null, avisosPortal: noSite ? noSite.avisos : [], siteConsultado: Boolean(noFluxo.antesDoIc || funcaoLigada('conferirNotaSite')), siteFalhou: Boolean(noSite && noSite.falhou), empenhoDados, avisosDasContas, lida, produtos, avisos: [], conferirSempre: Boolean(noFluxo.sempre) }
       aplicarConferencia(conferida)
       conferida.cnpjEscolhido = conferida.cnpj
+      if (noFluxo.sempre) atualizarDepois() // o botão das notas volta ao texto dele
       return conferida
     }
 
@@ -96,27 +129,43 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // escolhida (a mais recente do número; a pessoa escolhe entre dois, D3b); refeita quando a pessoa muda o empenho.
     function aplicarConferencia (nota) {
       const empenho = nota.empenhoDados && nota.empenhoDados.escolhido
-      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '', chave: nota.chaveDaImagem, portal: nota.portal })
+      const resultado = notaEmpenho.conferirNotaComEmpenho(nota.texto, nota.ateste, empenho, { naoLeu: nota.naoLeu, numeroNota: nota.numero || '', nota, lida: nota.lida, chave: nota.chaveDaImagem, portal: nota.portal })
       // v0.54.0 (spec nota-imagem, D11): "Conferir a nota com o ateste" desligada: nenhum aviso desta conferência (o CNPJ continua a escolher).
-      if (!funcaoLigada('conferirNotaAteste')) resultado.avisos = []
+      // v0.65.0: a janela da Folha confere mesmo com a opção desligada (conferirSempre).
+      if (!nota.conferirSempre && !funcaoLigada('conferirNotaAteste')) resultado.avisos = []
       const numero = nota.numeroIc || nota.numero || '?'
       log('nota', numero, 'conferida com', empenho ? 'a nota de empenho ' + empenho.numero : 'o ateste (sem nota de empenho)', '-', resultado.avisos.map(aviso => aviso.texto).join(' | ') || 'tudo igual', resultado.cnpjConferido ? '(CNPJ conferido com o empenho)' : '')
-      Object.assign(nota, { avisos: [...resultado.avisos, ...(nota.avisosPortal || []), ...nota.avisosDasContas.map(texto => ({ nivel: 'vermelho', texto }))], cnpj: resultado.cnpj, opcoes: resultado.opcoes, escolher: resultado.escolher, cnpjDoEmpenho: resultado.cnpjDoEmpenho, cnpjConferido: resultado.cnpjConferido })
+      // v0.64.0 (D12): as conferências novas entram sem repetir os avisos de hoje.
+      const deHoje = [...resultado.avisos, ...(nota.avisosPortal || []), ...nota.avisosDasContas]
+      const avisos = ExtensaoIFTO.conferenciaNota.umPorProblema(deHoje, nota.avisosJuntos, { blocoDoEmpenho: Boolean(nota.empenhoDados && nota.empenhoDados.aviso) })
+      Object.assign(nota, { avisos, cnpj: resultado.cnpj, opcoes: resultado.opcoes, escolher: resultado.escolher, cnpjDoEmpenho: resultado.cnpjDoEmpenho, cnpjConferido: resultado.cnpjConferido })
       if (nota.semAvisoValorSo) nota.avisos = nota.avisos.filter(aviso => !aviso.texto.includes('um valor só'))
     }
     // O mesmo texto, outro empenho (a pessoa escolheu ou digitou o número SEI): refaz os avisos e o CNPJ.
-    function reconferir (nota) {
-      aplicarConferencia(nota)
+    // v0.65.1: com notas (as da janela) e lida, refaz também as conferências entre elas: a soma do empenho muda para todas.
+    async function reconferir (nota, notas = [nota], lida = null) {
+      const empresa = nota.empenhoDados && nota.empenhoDados.escolhido && nota.empenhoDados.escolhido.empresa
+      if (empresa && !nota.naoLeu) {
+        try { nota.texto = (await leituraComNomes(nota, { texto: nota.texto }, [empresa])).texto } catch (erro) { log.erro('não li a nota de novo para conferir o nome da empresa', erro) }
+      }
+      const comAvisos = avisosDe => { for (const outra of notas) { outra.avisosJuntos = avisosDe(outra); aplicarConferencia(outra) } }
+      const antes = new Map(notas.map(outra => [outra, outra.avisosJuntos]))
+      comAvisos(() => [])
       nota.cnpjEscolhido = nota.cnpj
+      // v0.66.1: sem conseguir conferir, ficam os avisos de antes (um vermelho não some calado).
+      if (!await conferirJuntas(notas, lida)) comAvisos(outra => antes.get(outra))
     }
 
     // v0.49.0 (spec ateste-valores): produtos da tabela da nota (mesma leitura do PDF já guardada) e as contas deles.
     async function contasDaNota (nota, texto) {
-      const { itens } = await leituraDoDocumento(nota)
-      const produtos = regrasIc.produtosDaNota(itens)
-      if (!produtos.length) return { avisos: [], resumo: ['sem tabela de produtos lida: nada a conferir'] }
-      const conferido = regrasIc.conferirContasDaNota(produtos, regrasIc.lerNotaParaIc(texto, itens).valor)
-      return { avisos: conferido.avisos, resumo: [`${produtos.length} item(ns)`, ...conferido.resumo] }
+      const leitura = await leituraDaNota(nota)
+      const produtos = ExtensaoIFTO.leituras.produtosDa(leitura)
+      const lida = regrasIc.lerNotaParaIc(texto, leitura.itens)
+      if (!produtos.length) return { avisos: [], resumo: ['sem tabela de produtos lida: nada a conferir'], lida }
+      const conferido = regrasIc.conferirContasDaNota(produtos, lida.valor, lida.encargos)
+      // v0.64.0 (S4): a soma explicada por frete, imposto ou desconto é amarela.
+      const avisos = [...conferido.avisos.map(texto => ({ nivel: 'vermelho', texto })), ...(conferido.explicada ? [{ nivel: 'amarelo', texto: conferido.explicada }] : [])]
+      return { avisos, resumo: [`${produtos.length} item(ns)`, ...conferido.resumo], lida, produtos }
     }
 
     // v0.41.0 (etapa 4a, spec instrumento-cobranca-preencher): dados da nota para o cadastro do Instrumento de Cobrança
@@ -155,7 +204,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     async function lerNotaEmImagem (nota) {
       const leitura = await leituraDaNota(nota)
       if (!leitura.somenteImagem) return null
-      try { await conferirNoSite(nota, leitura) } finally { atualizarDepois() }
+      try { await conferirNoSite(nota, leitura, { antesDoIc: true }) } finally { atualizarDepois() }
       return (await lerNota(nota)).dados
     }
     async function lerDadosDaNota (nota, lida) {
@@ -220,8 +269,8 @@ globalThis.ExtensaoIFTO.sicafNotas = {
     // tipo Empenho): com a chave lida, os dados vêm do site oficial antes, uma vez por nota. Nota em imagem: todos os avisos
     // (ateste e empenho); nota com texto: só os do site, porque a janela do CNPJ já mostrou os outros.
     async function conferirAntesDoCadastro (nota) {
-      if (!nota.avisosPortal) {
-        const { texto, portal, avisosPortal, avisos, empenhoDados } = await conferir(nota)
+      if (!nota.avisosPortal || !nota.siteConsultado) {
+        const { texto, portal, avisosPortal, avisos, empenhoDados } = await conferir(nota, { antesDoIc: true })
         atualizarDepois()
         Object.assign(nota, { portal, avisosPortal, subelementosDosPdfs: notaEmpenho.subelementosDosPdfs(empenhoDados), avisosDoCadastro: String(texto || '').trim() ? avisosPortal : avisos })
       }
@@ -246,11 +295,11 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       if (lido && lido.motivoConsulta) avisos.push(`usar a Consulta do Simples Nacional (${lido.motivoConsulta})`)
       if (!lido || !lido.nota.modelo) {
         // v0.43.0 (usuário, 04/12/2026): PDF só com imagem tem aviso próprio; o optante lido na Consulta não se perde.
-        const semTexto = lido && !String(await textoDoDocumento(nota).catch(() => '') || '').trim()
+        const semTexto = lido && !String(await textoDaNota(nota).catch(() => '') || '').trim()
         if (lido) avisos.push(semTexto ? 'ler o texto da nota: o PDF da nota é só imagem (sem texto); data de emissão, mês e produtos vão à mão' : 'ler o texto da nota: não reconheci o modelo (NFS-e, NF-e/DANFE ou Fatura)')
         lido = regrasIc.resumoDaNota(regrasIc.notaPeloSei(nota), lido && lido.optante ? lido.optante : { valor: 'Não', origem: 'nenhuma' }, { numeroDaArvore: nota.numeroIc || '', valoresDoAteste: valoresDoAteste(nota) })
       }
-      const texto = await passo('procurar o empenho na nota', () => textoDoDocumento(nota)) || ''
+      const texto = await passo('procurar o empenho na nota', () => textoDaNota(nota)) || ''
       // v0.49.0 (spec ateste-nao-confiavel, D2): o número do PDF da nota de empenho vale mais que o do ateste e o da nota fiscal.
       const empenhoDoPdf = nota.empenhoDados && nota.empenhoDados.escolhido ? (nota.empenhoDados.escolhido.numeros || [nota.empenhoDados.escolhido.numero])[0] : ''
       const empenho = empenhoDoPdf || regras.empenhoDaNota(nota.ateste, nota) || regras.empenhosDoTexto(texto)[0] || ''
@@ -262,11 +311,11 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       const tipoEmpenho = material && regrasIc.contratoTipoEmpenho(contrato)
       let produtos = null
       if (material) {
-        const leitura = await passo('ler os produtos da nota', () => leituraDoDocumento(nota))
-        produtos = leitura ? regrasIc.produtosDaNota(leitura.itens) : []
+        const leitura = await passo('ler os produtos da nota', () => leituraDaNota(nota))
+        produtos = leitura ? ExtensaoIFTO.leituras.produtosDa(leitura) : []
         // v0.49.0 (spec ateste-valores, V5): contas erradas da nota aparecem em vermelho na janela do cadastro; nada bloqueia.
         if (produtos.length) {
-          const conferido = regrasIc.conferirContasDaNota(produtos, lido.nota.valor)
+          const conferido = regrasIc.conferirContasDaNota(produtos, lido.nota.valor, lido.nota.encargos)
           avisosVermelhos.push(...conferido.avisos)
           log('Instrumento de Cobrança, nota', nota.numeroIc || nota.numero || '?', conferido.resumo.join(' | '))
         }
@@ -364,7 +413,16 @@ globalThis.ExtensaoIFTO.sicafNotas = {
         })
         return criar('label', { className: 'escolha' }, [caixa, ' ' + nome])
       })])
-      const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar))
+      // Outro empenho numa nota: os avisos das outras também podem mudar.
+      const aoTrocarEmpenho = async nota => {
+        // Enquanto confere, o botão de buscar espera: os avisos ainda vão mudar.
+        const principais = aberta.botoes.filter(botao => botao.classList.contains('principal'))
+        for (const botao of principais) botao.disabled = true
+        try { await reconferir(nota, notas, resultado.lida) } finally { for (const botao of principais) botao.disabled = false }
+        cartoes.forEach((cartao, i) => { cartoes[i] = cartaoDaNota(notas[i], resultado, aoMarcar, aoTrocarEmpenho); cartao.replaceWith(cartoes[i]) })
+        aoMarcar()
+      }
+      const cartoes = notas.map(nota => cartaoDaNota(nota, resultado, aoMarcar, aoTrocarEmpenho))
       aberta = janela.abrir({
         titulo: regras.textoDoAviso(notas, { comIc: comIc() }),
         conteudo: [
@@ -372,6 +430,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
           guardado,
           criar('p', { className: 'apoio', textContent: 'Notas depois da última Folha de Encaminhamento, conferidas com o ateste. Desmarque a nota que não deve entrar na busca (por exemplo, uma nota cancelada).' }),
           ...cartoes,
+          resultado.lida ? ExtensaoIFTO.leituras.botaoLerNovamente(resultado.lida.documentos, () => { aberta.fechar(); clicou() }) : null,
           alerta
         ],
         botoes: [
@@ -409,7 +468,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       aoMarcar()
     }
 
-    function cartaoDaNota (nota, resultado, aoMarcar) {
+    function cartaoDaNota (nota, resultado, aoMarcar, aoTrocarEmpenho) {
       const { cnpjsComSicaf, raizesComConsulta } = resultado
       // v0.29.3 (T160): título sem o número SEI (fica na dica do "Ver a nota") e o CNPJ numa linha só.
       const titulo = `Nota ${nota.numero || '?'} – ${nota.fornecedor || 'fornecedor'}`
@@ -459,7 +518,7 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       // v0.49.0 (spec ateste-nao-confiavel, D3b, D4): nota de empenho não achada (campo do número SEI) ou dois empenhos (escolha).
       if (nota.empenhoDados) {
         // A pessoa escolheu outro empenho ou digitou o número SEI: confere de novo e redesenha a nota (desmarcar fica como estava).
-        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => { reconferir(nota); cartao.replaceWith(cartaoDaNota(nota, resultado, aoMarcar)); if (aoMarcar) aoMarcar() }, { compacto: true }))
+        partes.push(irmas.empenho.bloco(nota.empenhoDados, () => aoTrocarEmpenho(nota), { compacto: true }))
       }
       const cnpjDaNota = nota.cnpjEscolhido || nota.cnpj // v0.55.1: o que a pessoa escolheu
       if (cnpjDaNota && cnpjsComSicaf.has(cnpjDaNota)) partes.push(criar('p', { className: 'aviso verde', textContent: 'Este fornecedor já tem Sicaf neste trecho do processo.' }))
@@ -480,6 +539,6 @@ globalThis.ExtensaoIFTO.sicafNotas = {
       return botao
     }
 
-    return { clicou, conferir, reconferir, lerNotaEmImagem, lerDadosDaNota, pacoteDoCadastro, avisarAbertura }
+    return { conferirJuntas, clicou, conferir, reconferir, lerNotaEmImagem, lerDadosDaNota, pacoteDoCadastro, avisarAbertura }
   }
 }

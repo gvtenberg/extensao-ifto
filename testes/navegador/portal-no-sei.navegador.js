@@ -9,15 +9,11 @@ require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, faltam, fingirPermissao, comConsola } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, abrirProcesso } = require('./pecas-grupo-c.js')
 
+const { NORMAL, CHAVE_9852, P17252, ARQ_9852, SEM_9852 } = require('./pecas-nota-9852.js')
+
 const PASTA = path.join(__dirname, '..', '..', 'ferramentas-de-teste')
-const NORMAL = 'paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html'
 const CANCELADA = 'paginas-sei/Portal da Nota Fiscal Eletronica-nota-cancelada-somente-html.html'
-const CHAVE_9852 = '43260919444651000107550010000098521356314140'
 const CHAVE_3510 = '17260945778439000188550010000035101243789800'
-const P17252 = 'paginas-sei/SEI - 23236.017252_2025-76.html'
-const ARQ = { 'Nota fiscal nº 9.852': 'notas-fiscais/009852.pdf', 'Ateste Fatura Materiais 3398441': 'paginas-sei/3398441.html' }
-const sem = ids => ids.map(([nome, id]) => [`${nome} (${id})`, `Outro ${id}`])
-const SEM = sem([['Sicaf K.S. ARTIGOS ESPORTIVOS LTDA', '3400139'], ['Consulta Simples Nacional K.S. ARTIGOS ESPORTIVOS LTDA', '3400140'], ['Anexo Instrumento de Cobrança NF nº 9852 K.S. Artigos', '3400141'], ['Anexo Instrumento de Cobrança NF nº 9853 K.S. Artigos', '3400142'], ['Sicaf G A DA COSTA - ESPORTES LTDA', '3400143'], ['Consulta Simples Nacional G A DA COSTA - ESPORTES LTDA', '3400144'], ['Anexo Instrumento de Cobrança NF nº 4492 G A DA COSTA', '3400145'], ['Folha de Encaminhamento 289', '3400146']])
 
 // Abre o processo, liga a conferência no Portal e serve o resultado salvo na aba que a extensão abrir.
 async function conferir (arquivoPortal, trocarChave) {
@@ -32,7 +28,7 @@ if (rota.request().resourceType() !== 'document') return rota.abort()
     if (trocarChave) html = html.split(trocarChave[0]).join(trocarChave[1])
     await rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
   })
-  const pagina = await abrirProcesso(r, P17252, { arquivos: ARQ, trocas: SEM })
+  const pagina = await abrirProcesso(r, P17252, { arquivos: ARQ_9852, trocas: SEM_9852 })
   await esperarBotao(pagina, /– Buscar$/, 30000)
   await clicarNaBarra(pagina, /– Buscar$/)
   const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/, 40000)
@@ -40,7 +36,7 @@ if (rota.request().resourceType() !== 'document') return rota.abort()
 }
 
 // Só a nota 9852 tem PDF: as outras do processo não são lidas e não abrem o Portal (cada abertura esperaria o tempo do Portal).
-const falta = [P17252, ...Object.values(ARQ), NORMAL, CANCELADA]
+const falta = [P17252, ...Object.values(ARQ_9852), NORMAL, CANCELADA]
 
 test('T559 – NF-e conferida no Portal: a aba do Portal abre e a janela das notas não mostra aviso de diferença (emissão, número e valor no Instrumento de Cobrança não são testados aqui)', { skip: faltam(...falta), timeout: 120000 }, async () => {
   const { r, janela, janelas } = await conferir(NORMAL)

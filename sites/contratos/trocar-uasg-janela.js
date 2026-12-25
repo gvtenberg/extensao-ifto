@@ -1,9 +1,9 @@
 // v0.42.0 (spec trocar-uasg-contratos): botão "Trocar UG/UASG" das janelas da extensão no Contratos.gov.br.
 // v0.58.0 (spec minutas-empenho-antes-de-trocar-ug, R3): saiu de lista-contratos.js para a página "Minutas de empenho"
 // usar o mesmo. depoisDaTroca: o que a página faz depois da troca em segundo plano (a lista recarrega; as minutas
-// voltam para a lista). Nos dois casos, quem procura de novo é a lista, pela nota "trocaUasgPendente".
+// voltam para a lista). antesDaTroca (v0.60.20): o que guardar com a UASG já escolhida. Nos dois casos, quem procura de novo é a lista, pela nota "trocaUasgPendente".
 (function (raiz) {
-  raiz.ExtensaoIFTO.trocarUasgJanela = function ({ q, botaoDeNovo, uasgAtual, depoisDaTroca, depois = 'Depois da troca, a procura recomeça na lista de contratos.', qualUasg = 'do contrato' }) {
+  raiz.ExtensaoIFTO.trocarUasgJanela = function ({ q, botaoDeNovo, uasgAtual, antesDaTroca = async () => {}, depoisDaTroca, depois = 'Depois da troca, a procura recomeça na lista de contratos.', qualUasg = 'do contrato' }) {
     const log = raiz.ExtensaoIFTO.registro.criar('contratos, trocar UASG') // v0.44.0 (spec mensagens-console)
     const { trocarUasg: uasgs, configuracoes, ajudas: { criarElemento: criar } } = raiz.ExtensaoIFTO
     const navegador = raiz.browser || raiz.chrome
@@ -57,6 +57,7 @@
 
     // R6: troca em segundo plano (o mesmo formulário do site); o site recarrega a lista e a janela volta sozinha.
     async function trocar (pagina, opcao, atual) {
+      await antesDaTroca()
       mostrar(criar('h2', { textContent: `Trocando para a UASG ${opcao.uasg}…` }), criar('p', { textContent: depois }))
       log('UASG escolhida:', opcao.uasg, '(valor do site', opcao.valor + ') · antes:', atual || '(não lida)')
       await acrescentarNasConfiguracoes(opcao.uasg)

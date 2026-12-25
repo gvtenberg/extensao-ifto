@@ -123,16 +123,16 @@ test('montarFolha: empenho de outro processo: com o link vira link; só o númer
   assert.doesNotMatch(soNumero.avisos.join(' '), /empenho/i)
 })
 
-test('montarFolha: outra empresa usa o mês anterior à emissão; coluna Comprovante SUAP fica vazia com aviso', { skip: semAmostra }, () => {
+test('montarFolha: outra empresa usa o mês anterior à emissão; coluna Comprovante SUAP fica vazia, sem aviso na montagem (v0.65.0)', { skip: semAmostra }, () => {
   const comSuap = amostra.replace('<strong>N° Empenho</strong></p></td>', '<strong>N° Empenho</strong></p></td><td><p><strong>Comprovante SUAP</strong></p></td>')
     .replace(/(<strong>2026NE18<\/strong>[\s\S]*?<\/td>)/, '$1<td><p>x</p></td>')
   const outra = nota({ empresa: 'OUTRA EMPRESA LTDA', emissao: '10/12/2026', empenho: '2026NE18' })
   const { html, avisos } = f.montarFolha(comSuap, { notas: [outra, outra], hoje: new Date(2026, 11, 10) })
   assert.equal(f.lerFolha(html).linhas[0].competencia, 'Novembro/2026')
-  assert.equal(avisos.filter(aviso => /Comprovante SUAP/.test(aviso)).length, 1, 'um aviso só, mesmo com duas notas')
+  assert.equal(avisos.filter(aviso => /Comprovante SUAP/.test(aviso)).length, 0, 'a falta do comprovante é avisada na janela, por nota')
 })
 
-test('montarFolha: consumo imediato em "Comprovante SUAP"; aviso só da nota sem ele; Assunto que não cita contrato nem empenho não avisa', () => {
+test('montarFolha: consumo imediato em "Comprovante SUAP"; sem aviso na montagem; Assunto que não cita contrato nem empenho não avisa', () => {
   const linha = textos => `<tr>${textos.map(texto => `<td><p>${texto}</p></td>`).join('')}</tr>`
   const folha = assunto => `<p>Assunto: ${assunto}</p><table><tbody>${linha(['Empresa', 'Número da Fatura', 'Competência da Fatura', 'Ateste', 'Comprovante SUAP', 'SICAF', 'N° do Empenho'])}${linha(['X', '1', 'Outubro/2026', '1', '', '2', '2026NE1'])}</tbody></table>`
   const montar = (assunto, ...consumo) => f.montarFolha(folha(assunto), { notas: consumo.map((consumoImediato, i) => nota({ numero: String(9750 + i), empenhoSei: { id: '1', numero: '3333075' }, consumoImediato })) })
@@ -140,7 +140,7 @@ test('montarFolha: consumo imediato em "Comprovante SUAP"; aviso só da nota sem
   assert.equal(html.split('<span style="background-color:rgb(255,255,0);"><strong>Consumo Imediato</strong></span>').length, 3)
   assert.deepEqual(avisos, [])
   const misto = montar('serviços do contrato 3/2025', true, false).avisos
-  assert.match(misto.join(' '), /"Comprovante SUAP" \(nota 9\.751\)/)
+  assert.doesNotMatch(misto.join(' '), /Comprovante SUAP/)
   assert.match(misto.join(' '), /Assunto/)
   // No editor o Assunto fica em outra seção.
   const noEditor = f.montarFolha(folha(''), { notas: [nota()], htmlDoAssunto: '<p>Assunto: nos termos do Contrato 46/2026</p>' })

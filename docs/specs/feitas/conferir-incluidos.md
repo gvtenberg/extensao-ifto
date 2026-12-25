@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** coded in v0.46.0 (stages 1–3 done); waiting for the manual tests T500–T505
+- **Status:** done (v0.46.0, all stages), then **replaced** by stage 9 of `../melhorias-pequenas-sei.md` (24/12/2026): no window for one process, buttons in the summary of the Ordens Bancárias. Manual tests T500 to T505 still in `TESTES-PENDENTES.md`
 - **Requested on:** 04/12/2026 · **Planned on:** 05/12/2026 (reviewed by an Opus agent the same day) · **Deadline or priority:** none given
 - **Planned version:** next middle number at stage 1 (`git show origin/master:manifest.json`; the old local numbers 0.44–0.47 were never published; round v0.44.0 is taken by the cleanups)
 

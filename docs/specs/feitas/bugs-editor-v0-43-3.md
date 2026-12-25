@@ -8,7 +8,7 @@
 
 ## 1. Goal (what for)
 
-Fix the 4 bugs the browser tests marked as `todo` (`specs/testes-no-navegador.md`). Done when each `todo` test passes and its `todo:` mark is removed.
+Fix the 4 bugs the browser tests marked as `todo` (`specs/feitas/testes-no-navegador.md`). Done when each `todo` test passes and its `todo:` mark is removed.
 
 ## 2. Out of scope
 

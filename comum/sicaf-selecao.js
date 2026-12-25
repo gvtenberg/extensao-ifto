@@ -2,9 +2,10 @@
 (function (raiz) {
   const ajudas = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { soDigitos } = ajudas
+  const { numeroDaPasta } = typeof module !== 'undefined' && module.exports ? require('./sei.js') : raiz.ExtensaoIFTO.sei
   const { cnpjMatriz, mesmoNumero, semZerosIc } = typeof module !== 'undefined' && module.exports ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
   const { nomesParecidos } = typeof module !== 'undefined' && module.exports ? require('./sicaf-ateste.js') : raiz.ExtensaoIFTO.regrasSicafAteste
-  const { atesteDeMaterial, tipoNaArvore, ehFolha, ultimaFolha, numeroSei, lerRotuloDaNota, numeroDoIc, raizDoCnpj, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
+  const { atesteDeMaterial, tipoNaArvore, ehFolha, ultimaFolha, numeroSei, lerRotuloDaNota, empresaNoNome, numeroDoIc, raizDoCnpj, rotuloDoAnexo, numeroDoAnexo, vazioComNome, anexoSemNumero } = typeof module !== 'undefined' && module.exports ? require('./sicaf-arvore.js') : raiz.ExtensaoIFTO.regrasSicafArvore
   const { nomeDoDocumento } = typeof module !== 'undefined' && module.exports ? require('./sicaf-inclusao.js') : raiz.ExtensaoIFTO.regrasSicafInclusao
 
   // ---------- Documentos do CNPJ selecionado (v0.40.0, spec documentos-do-cnpj) ----------
@@ -31,7 +32,7 @@
       const tipo = tipoNaArvore(doc.rotulo)
       if (tipo === 'sicaf') return semSei(doc.rotulo).replace(/^sicaf\s*/i, '')
       if (tipo === 'consulta' || tipo === 'tcu') return semSei(doc.rotulo).replace(/^consulta\s+(consolidada\s+(tcu\s+)?|simples\s+nacional\s+)?/i, '')
-      if (tipo === 'nota') { const nome = lerRotuloDaNota(doc.rotulo).fornecedor; return /\d/.test(nome) ? '' : nome }
+      if (tipo === 'nota') return empresaNoNome(doc.rotulo)
       return ''
     }).filter(nome => nome && !(fornecedor && nomesParecidos(nome, fornecedor)))
     // v0.43.2 (usuário, 05/12/2026, processo 23236.021490/2026-67): o Anexo pode trazer o nome que está na própria nota
@@ -83,17 +84,55 @@
     }
     return doTrecho.length === 1 ? doTrecho[0] : null
   }
+  // ---------- Nota já levada por uma Folha ----------
+  // v0.65.0 (S1): a nota foi enviada quando uma Folha tem o link dela ou, na linha sem link (ou com link para o que não é
+  // nota), o mesmo número e a mesma empresa. lidas: { idDaFolha: linhas de lerFolha }.
+  const dadosNoNome = doc => ({ id: doc.id, numero: numeroDoIc(doc.rotulo) || lerRotuloDaNota(doc.rotulo).numero, empresa: empresaNoNome(doc.rotulo) })
+  function naLinha (documentos, linha, nota) {
+    if (linha.idNota === nota.id) return true
+    if (linha.idNota && documentos.some(doc => doc.id === linha.idNota && tipoNaArvore(doc.rotulo) === 'nota')) return false
+    return mesmoNumero(numeroDoIc(linha.nota), nota.numero) && (!linha.empresa || !nota.empresa || nomesParecidos(linha.empresa, nota.empresa))
+  }
+  const folhaComANota = (documentos, nota, lidas) => documentos.find(doc => ehFolha(doc) && (lidas[doc.id] || []).some(linha => naLinha(documentos, linha, nota))) || null
+  // S1: só vale o que já está aberto: todas as pastas, da pasta da nota até o fim.
+  function abertaAteOFim (documentos, posicao) {
+    const inicio = numeroDaPasta(documentos[posicao].pasta)
+    if (!inicio) return true
+    const abertas = new Set(documentos.filter(doc => doc.link).map(doc => numeroDaPasta(doc.pasta)))
+    for (let pasta = inicio; pasta <= Math.max(inicio, ...abertas); pasta++) if (!abertas.has(pasta)) return false
+    return true
+  }
+  // "Folha de Encaminhamento 41 (3080355)" → "Folha 41"; sem número no nome, o número SEI.
+  const nomeCurtoDaFolha = folha => 'Folha ' + (ajudas.semNumeroNoFim(folha.rotulo).replace(/^\s*folha de encaminhamento\s*(n\.?\s*[º°o]\.?\s*)?/i, '').trim() || numeroSei(folha.rotulo) || '')
+  // As notas com PDF antes da última Folha que nenhuma Folha levou: [{ doc, folha: 'Folha 41' (a primeira depois dela) }].
+  // Folha depois da nota que não foi lida, ou pasta fechada no meio: vale a posição (enviada). Boleto não conta.
+  function notasForaDaFolha (documentos, lidas) {
+    const lista = documentos || []
+    const ultima = lista.map(ehFolha).lastIndexOf(true)
+    return lista.slice(0, ultima + 1).flatMap((doc, posicao) => {
+      if (tipoNaArvore(doc.rotulo) !== 'nota' || !doc.temArquivo || /^\s*boleto/i.test(doc.rotulo)) return []
+      const depois = lista.slice(posicao + 1).filter(ehFolha)
+      if (!abertaAteOFim(lista, posicao) || depois.some(folha => !lidas[folha.id])) return []
+      return folhaComANota(lista, dadosNoNome(doc), lidas) ? [] : [{ doc, folha: nomeCurtoDaFolha(depois[0]) }]
+    })
+  }
   // v0.55.6 (usuário, 16/12/2026, processo 23236.000808/2025-95): o ateste pode repetir uma nota já paga. Nota com uma
   // Folha de Encaminhamento entre ela e o documento selecionado (ou o fim) = já enviada: devolve o nome da Folha.
-  function folhaQueLevouANota (documentos, idDaNota, doc) {
+  // v0.65.0 (S1): com as Folhas lidas (lidas), só a que tem a nota; sem ela em nenhuma, '' (ficou fora).
+  function folhaQueLevouANota (documentos, idDaNota, doc, lidas = null) {
     const lista = documentos || []
     const posicao = lista.findIndex(outro => outro.id === idDaNota)
     if (posicao < 0) return ''
     const fim = lista.indexOf(doc)
-    const folha = lista.slice(posicao + 1, fim < 0 ? lista.length : fim).find(ehFolha)
-    return folha ? ajudas.semNumeroNoFim(folha.rotulo) : ''
+    const depois = lista.slice(posicao + 1, fim < 0 ? lista.length : fim).filter(ehFolha)
+    if (!depois.length) return ''
+    const pelaPosicao = ajudas.semNumeroNoFim(depois[0].rotulo)
+    if (!lidas) return pelaPosicao
+    const comEla = folhaComANota(lista, dadosNoNome(lista[posicao]), lidas)
+    if (comEla) return ajudas.semNumeroNoFim(comEla.rotulo)
+    return !abertaAteOFim(lista, posicao) || depois.some(folha => !lidas[folha.id]) ? pelaPosicao : ''
   }
-  function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = []) {
+  function notasDaSelecao (documentos, doc, cnpj, itensDoAteste = [], folhasLidas = null) {
     // v0.41.1: sem o documento na árvore lida (ateste numa pasta fechada), vale o texto do ateste selecionado.
     const tipo = doc ? tipoNaArvore(doc.rotulo) : (itensDoAteste || []).length ? 'ateste' : null
     if (tipo === 'nota') {
@@ -148,15 +187,16 @@
       const antes = notaLogoAntes(documentos, posicaoDoAteste)
       if (antes) notas.push(notaDaArvore(documentos, antes, daEmpresa[0]))
     }
-    return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas: notas.map(nota => ({ ...nota, enviadaNaFolha: folhaQueLevouANota(documentos, nota.id, doc) })) }
+    return { tipo, doc, nome: (daEmpresa[0] && daEmpresa[0].empresa) || '', notas: notas.map(nota => ({ ...nota, enviadaNaFolha: folhaQueLevouANota(documentos, nota.id, doc, folhasLidas) })) }
   }
   // v0.40.0 (etapa 3, D13): "já tem". O Sicaf e as Consultas vêm depois do ateste: Sicaf, Consulta do Simples ou
   // Consulta Consolidada TCU com o nome parecido com o da empresa, do ateste (ou da nota) selecionado até a próxima
   // Folha de Encaminhamento (ou o fim); sem ateste nem nota, depois da última Folha. Sem nome = nada. Nenhum PDF
   // é aberto. Devolve { sicaf, simples, tcu } com o documento achado (ou null).
+  // v0.65.0 (S11): com { maisNovo: true } (Folha), o Sicaf é o mais novo da empresa.
   // v0.53.0 (spec documentos-vazios-ic, R1): com { soComPdf: true } (janela do CNPJ) só conta o documento com o PDF
   // (ícone da árvore) ou feito no SEI; o vazio com o nome da empresa não é "já tem". Sem a opção: como antes (Folha).
-  function jaTemNoTrecho (documentos, selecao, { soComPdf = false } = {}) {
+  function jaTemNoTrecho (documentos, selecao, { soComPdf = false, maisNovo = false } = {}) {
     const nada = { sicaf: null, simples: null, tcu: null }
     if (!selecao || !selecao.nome) return nada
     const lista = documentos || []
@@ -170,8 +210,8 @@
       inicio = ultimaFolha(lista)
     }
     const trecho = lista.slice(inicio + 1, fim).filter(doc => !soComPdf || doc.temArquivo || doc.feitoNoSei)
-    const achar = tipo => trecho.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null
-    return { sicaf: achar('sicaf'), simples: achar('consulta'), tcu: achar('tcu') }
+    const achar = (tipo, lista = trecho) => lista.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null
+    return { sicaf: achar('sicaf', maisNovo ? [...trecho].reverse() : trecho), simples: achar('consulta'), tcu: achar('tcu') }
   }
   // v0.40.0 (etapa 3, D15): filial (fim diferente de 0001-xx) sem SICAF: o CNPJ da matriz; matriz ou CNPJ inválido = null.
   function matrizDaFilial (cnpj) {
@@ -188,7 +228,7 @@
     return notaDaArvore(documentos, doc)
   }
 
-  const api = { documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial }
+  const api = { documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial, folhaQueLevouANota, notasForaDaFolha }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafSelecao: api })
 })(globalThis)

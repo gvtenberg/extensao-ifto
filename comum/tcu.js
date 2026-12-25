@@ -21,6 +21,10 @@
     ALFANUMERICO_NAO_SUPORTADO: 'CNPJ com letras ainda não aceito',
     CNPJ_NAO_ENCONTRADO_NO_TCU: 'CNPJ não encontrado no TCU'
   }
+  // v0.65.1 (spec consulta-habilitacao-licitacao, C6): o cadastro do CNJ fora do ar é marcado no aviso ("cnj"), para a
+  // consulta de habilitação tirar a certidão no site do CNJ. O órgão é "CNJ" e o cadastro "CNIA".
+  const SITUACOES_SEM_CONSULTA = ['ERRO', 'SISTEMA_INDISPONIVEL']
+  const doCnj = certidao => /^(CNJ|CNIA)$/i.test(certidao.tipo || '') || /^https:\/\/(www\.)?cnj\.jus\.br\//i.test(certidao.linkConsultaManual || '')
   // { cnpj, razaoSocial, certidoes: [{ tipo, situacao, observacao, linkConsultaManual }] } → razão social e avisos.
   // Decidido em 01/12/2026: cadastro fora do ar não impede o PDF; vira aviso amarelo com o link para consultar à mão.
   function lerCertidaoTcu (json) {
@@ -29,7 +33,7 @@
     for (const certidao of json.certidoes) {
       const motivo = TEXTOS[certidao && certidao.situacao]
       if (!motivo) continue
-      avisos.push({ nivel: 'amarelo', texto: `Consulta do TCU: ${certidao.tipo || 'um dos cadastros'} com ${motivo}. Confira no PDF${certidao.linkConsultaManual ? ' ou consulte à mão' : ''}.`, link: /^https:\/\//i.test(certidao.linkConsultaManual || '') ? certidao.linkConsultaManual : '' })
+      avisos.push({ ...(SITUACOES_SEM_CONSULTA.includes(certidao.situacao) && doCnj(certidao) ? { cnj: true } : {}), nivel: 'amarelo', texto: `Consulta do TCU: ${certidao.tipo || 'um dos cadastros'} com ${motivo}. Confira no PDF${certidao.linkConsultaManual ? ' ou consulte à mão' : ''}.`, link: /^https:\/\//i.test(certidao.linkConsultaManual || '') ? certidao.linkConsultaManual : '' })
     }
     return { valido: true, cnpj: soDigitos(json.cnpj), razaoSocial: String(json.razaoSocial || '').trim(), avisos }
   }

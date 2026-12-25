@@ -149,30 +149,17 @@ async function arrastarEIncluir (r, nomes, novos, opcoes) {
   await esperar(pagina, () => r.consola.some(l => /abrir o documento incluído: \d+ (aberto|não encontrei)/.test(l)), 150)
   return pagina
 }
-const TITULO_CONFERIR = 'Conferir os documentos incluídos'
-const botaoDaConferencia = (pagina, texto) => pagina.evaluate(({ titulo, texto }) => {
-  const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].find(j => j.dataset.titulo === titulo)
-  const b = h && [...h.shadowRoot.querySelectorAll('button')].find(x => x.textContent.trim().includes(texto))
-  return b ? { apagado: b.disabled } : null
-}, { titulo: TITULO_CONFERIR, texto })
-const textoDaConferencia = pagina => pagina.evaluate(titulo => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].find(j => j.dataset.titulo === titulo); return h ? h.shadowRoot.textContent : null }, TITULO_CONFERIR)
+// v0.60.21 (spec melhorias-pequenas-sei, D13): a janela "Conferir os documentos incluídos" saiu.
+const temJanelaDeConferencia = pagina => pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].some(j => j.dataset.titulo === 'Conferir os documentos incluídos'))
 
-test('T500 – Dois arquivos arrastados: janela "Conferir os documentos incluídos" com Anterior, Próximo e Fechar', { skip: faltam(...PAGINAS) }, async () => {
+test('T500, T738 – Dois arquivos arrastados: abre o primeiro, sem a janela "Conferir os documentos incluídos"', { skip: faltam(...PAGINAS) }, async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await arrastarEIncluir(r, ['Nota Fiscal 11.pdf', 'Nota Fiscal 12.pdf'], ['900001', '900002'])
-    await esperar(pagina, async () => (await textoDaConferencia(pagina)) !== null, 60)
-    assert.match(await textoDaConferencia(pagina), /1 de 2/, 'Console: ' + r.consola.join(' | '))
-    assert.equal(documentoAberto(pagina), '900001')
-    await esperar(pagina, async () => (await botaoDaConferencia(pagina, 'Próximo'))?.apagado === false, 60)
-    assert.equal((await botaoDaConferencia(pagina, 'Anterior')).apagado, true, 'Anterior deveria estar apagado no 1º')
-    await pagina.evaluate(titulo => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].find(j => j.dataset.titulo === titulo).shadowRoot.querySelectorAll('button')].find(b => b.textContent.includes('Próximo')).click(), TITULO_CONFERIR)
-    await esperar(pagina, async () => /2 de 2/.test(await textoDaConferencia(pagina)) && documentoAberto(pagina) === '900002', 150)
-    await esperar(pagina, async () => (await botaoDaConferencia(pagina, 'Fechar'))?.apagado === false, 60)
-    assert.ok(await botaoDaConferencia(pagina, 'Fechar'), 'no último, "Próximo" devia virar "Fechar"')
-    assert.equal(await botaoDaConferencia(pagina, 'Próximo'), null)
-    await pagina.evaluate(titulo => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].find(j => j.dataset.titulo === titulo).shadowRoot.querySelectorAll('button')].find(b => b.textContent.includes('Fechar')).click(), TITULO_CONFERIR)
-    assert.equal(await textoDaConferencia(pagina), null, 'a janela não fechou')
+    await esperar(pagina, () => documentoAberto(pagina) === '900001')
+    await pagina.waitForTimeout(2000)
+    assert.equal(documentoAberto(pagina), '900001', comConsola(r, null))
+    assert.equal(await temJanelaDeConferencia(pagina), false, comConsola(r, 'a janela apareceu'))
   } finally { await r.fechar() }
 })
 
@@ -185,9 +172,7 @@ for (const [nomes, novos] of [[['Nota Fiscal 11.pdf'], ['900001']], [['Nota Fisc
       await esperar(pagina, () => documentoAberto(pagina) === '900001')
       await pagina.waitForTimeout(2000)
       assert.equal(documentoAberto(pagina), '900001', comConsola(r, null))
-      const texto = await textoDaConferencia(pagina)
-      if (novos.length === 1) assert.equal(texto, null, comConsola(r, texto))
-      else assert.match(texto, /1 de 3/, comConsola(r, texto))
+      assert.equal(await temJanelaDeConferencia(pagina), false, comConsola(r, 'a janela apareceu'))
     } finally { await r.fechar() }
   })
 }
@@ -198,18 +183,7 @@ test('T503 – Um arquivo só: abre o documento e não mostra a janela de confer
     const pagina = await arrastarEIncluir(r, ['Nota Fiscal 11.pdf'], ['900001'])
     await esperar(pagina, () => documentoAberto(pagina) === '900001')
     await pagina.waitForTimeout(1500)
-    assert.equal(await textoDaConferencia(pagina), null, 'a janela de conferência apareceu com um documento só')
-  } finally { await r.fechar() }
-})
-
-test('T504 – Opção "Conferir os documentos incluídos" desligada: abre só o primeiro, sem janela', { skip: faltam(...PAGINAS) }, async () => {
-  const r = await abrirNavegador()
-  try {
-    const pagina = await arrastarEIncluir(r, ['Nota Fiscal 11.pdf', 'Nota Fiscal 12.pdf'], ['900001', '900002'], { conferirIncluidos: false })
-    await esperar(pagina, () => documentoAberto(pagina) === '900001')
-    await pagina.waitForTimeout(1500)
-    assert.equal(await textoDaConferencia(pagina), null, 'a janela apareceu com a opção desligada')
-    assert.ok(r.consola.some(l => l.includes('conferir incluídos: desligado nas configurações')), 'Console: ' + r.consola.join(' | '))
+    assert.equal(await temJanelaDeConferencia(pagina), false, 'a janela de conferência apareceu com um documento só')
   } finally { await r.fechar() }
 })
 

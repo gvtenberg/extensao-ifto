@@ -44,6 +44,9 @@ test('T580 – Botão "Consultar habilitação" e a janela: caixas, CNPJ errado,
     assert.ok(janela, comConsola(r, janelas))
     const caixas = janela.caixas.map(c => [c.texto, c.marcada])
     assert.ok(caixas.length >= 8, 'uma caixa por consulta: ' + JSON.stringify(caixas))
+    // v0.65.1: a linha do CNJ pelo CPF vem depois da CGU pelo CPF, marcada.
+    const nomes = caixas.map(c => c[0])
+    assert.equal(nomes.indexOf('CNJ (CPF do responsável legal)'), nomes.indexOf('CGU (CPF do responsável legal)') + 1, JSON.stringify(nomes))
     assert.ok(caixas.filter(c => /Simples/.test(c[0])).every(c => !c[1]), 'Simples desmarcado: ' + JSON.stringify(caixas))
     assert.ok(caixas.filter(c => !/Simples|Incluir no processo/.test(c[0])).every(c => c[1]), 'as demais marcadas: ' + JSON.stringify(caixas))
     assert.deepEqual(caixas.filter(c => /Salvar no computador|Incluir no processo/.test(c[0])), [['Salvar no computador', true], ['Incluir no processo', false]])
@@ -64,5 +67,47 @@ test('T580 – Botão "Consultar habilitação" e a janela: caixas, CNPJ errado,
     const outra = await abrirSei(r, ABERTO)
     await outra.waitForTimeout(2500)
     assert.ok(!(await botoesDaBarra(outra)).includes('Consultar habilitação'), 'botão com a opção Desligada')
+  } finally { await r.fechar() }
+})
+
+// v0.65.1 (C10): o site do CNJ cai várias vezes ao dia. O SICAF (os CPFs inventados) e o site do CNJ são de mentira.
+test('T900 – CNJ fora do ar: a linha fica "Não feito" com o link, e "Tentar de novo" consulta só o CNJ', { skip: faltam(ABERTO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { consultarHabilitacao: 'sempre' })
+    await r.fundo.evaluate(() => {
+      /* eslint-disable no-undef, no-global-assign */
+      pedidoDePermissao = () => ({ origins: [] })
+      passoSicaf = async t => { t.cpfs = ['111.444.777-35', '529.982.247-25'] }
+      globalThis.pedidosAoCnj = 0
+      globalThis.cnjNoAr = false
+      fetch = async (endereco, opcoes) => {
+        if (!String(endereco).startsWith('https://www.cnj.jus.br/')) throw new Error('sem rede no teste')
+        globalThis.pedidosAoCnj++
+        if (!globalThis.cnjNoAr) return new Response('fora', { status: 503 })
+        return new Response(opcoes.method === 'POST' ? "+:var res = ''; res;" : '%PDF-1.4 certidao')
+      }
+    })
+    const pedidos = () => r.fundo.evaluate(() => globalThis.pedidosAoCnj)
+    const pagina = await abrirSei(r, ABERTO)
+    await esperarBotao(pagina, /^Consultar habilitação$/)
+    await clicarNaBarra(pagina, /^Consultar habilitação$/)
+    await esperarJanela(pagina, /CNPJ da empresa/)
+    await escreverCnpj(pagina, '05929934000126')
+    await pagina.evaluate(() => {
+      const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
+      for (const caixa of raiz.querySelectorAll('label.escolha input')) caixa.checked = caixa.dataset.id === 'cnj-cpf'
+    })
+    await clicarNaJanela(pagina, 'Consultar')
+    const fora = await esperarJanela(pagina, /Não feito[\s\S]*O site do CNJ respondeu com erro \(503\)[\s\S]*Abrir o site[\s\S]*Tentar de novo/)
+    assert.ok(fora.janela, comConsola(r, fora.janelas))
+    assert.equal(await pedidos(), 1, 'o segundo CPF não é pedido com o site fora do ar')
+    await r.fundo.evaluate(() => { globalThis.cnjNoAr = true })
+    await clicarNaJanela(pagina, 'Tentar de novo')
+    const voltou = await esperarJanela(pagina, /CNJ \(CPF do responsável legal\)\s*Pronto/)
+    assert.ok(voltou.janela, comConsola(r, voltou.janelas))
+    assert.equal(await pedidos(), 5)
+    assert.doesNotMatch(voltou.janela.texto, /Abrir o site/)
+    assert.doesNotMatch(voltou.janela.texto, /\bnull\b/)
   } finally { await r.fechar() }
 })

@@ -65,21 +65,21 @@
   }
 
   // v0.55.1: erro em qualquer passo (também pelos botões de nota) aparece na janela.
-  async function conferirNotaNoContratos (nota, salvos, resultado, aberta) {
+  async function conferirNotaNoContratos (nota, salvos, resultado, aberta, novo = false) {
     try {
-      await conferirNotaEContrato(nota, salvos, resultado, aberta)
+      await conferirNotaEContrato(nota, salvos, resultado, aberta, novo)
     } catch (erro) {
       log.erro('não consegui conferir a nota -', erro && erro.message)
       aberta.mostrarAviso('Não consegui conferir a nota. Atualize a página (F5) e tente de novo.')
     }
   }
-  async function conferirNotaEContrato (nota, salvos, resultado, aberta) {
+  async function conferirNotaEContrato (nota, salvos, resultado, aberta, novo) {
     const notas = ExtensaoIFTO.notasDoProcesso
     aberta.trocarConteudo([criar('p', { textContent: `Conferindo a nota ${nota.numeroIc || nota.numero || '?'} com o ateste…` })])
     aberta.trocarBotoes([{ texto: 'Fechar', aoClicar: j => j.fechar() }])
     let conferida
     try {
-      conferida = await notas.conferir(nota)
+      conferida = await notas.conferir(nota, { antesDoIc: true, novo })
     } catch (erro) {
       // v0.54.0 (spec nota-imagem, etapa 3): a pessoa fechou a aba do Portal da NF-e: o fluxo para e a janela fecha.
       if (erro && erro.cancelado) { log('conferência no Portal da NF-e cancelada pela pessoa; a janela fecha.'); aberta.fechar(); return }
@@ -87,14 +87,14 @@
     }
     const cnpj = conferida.cnpj || nota.cnpj
     const doCnpj = regras.contratosDaNota(opcoes.contratosIc, resultado.lida.numero, cnpj)
-    const seguir = contrato => mostrarConferencia(conferida, cnpj, contrato, resultado, aberta).catch(erro => { log.erro('não consegui mostrar a conferência -', erro && erro.message); aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui conferir a nota. Atualize a página (F5) e tente de novo.' })]) })
+    const seguir = contrato => mostrarConferencia(conferida, cnpj, contrato, resultado, aberta, salvos).catch(erro => { log.erro('não consegui mostrar a conferência -', erro && erro.message); aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: 'Não consegui conferir a nota. Atualize a página (F5) e tente de novo.' })]) })
     if (doCnpj.length === 1) { await seguir(doCnpj[0]); return }
     // D6: mais de um contrato possível: a pessoa escolhe.
     aberta.trocarConteudo([criar('p', { textContent: 'Este processo tem mais de um contrato salvo. Escolha o contrato da nota:' })])
     aberta.trocarBotoes([...doCnpj.map(item => ({ texto: nomeDoContrato(item), aoClicar: () => seguir(item) })), { texto: 'Cancelar', aoClicar: j => j.fechar() }])
   }
 
-  async function mostrarConferencia (nota, cnpj, contrato, resultado, aberta) {
+  async function mostrarConferencia (nota, cnpj, contrato, resultado, aberta, salvosDaJanela) {
     const notas = ExtensaoIFTO.notasDoProcesso
     const fornecedor = { cnpj, nome: nota.fornecedor || '', notas: [nota], jaTemSicaf: true, jaTemConsulta: true }
     // D12: procura no site (só a lista deste contrato) se a nota já tem Instrumento de Cobrança.
@@ -103,6 +103,8 @@
     // v0.41.0 (etapa 4a): o que a extensão leu da nota para o cadastro (nada é preenchido ainda).
     let lido = null
     try { lido = await notas.lerDadosDaNota(nota, resultado.lida) } catch (erro) { log.erro('não consegui ler os dados da nota para o cadastro -', erro && erro.message) }
+    // v0.64.0: depois da busca no site, para comparar também com o Instrumento já cadastrado.
+    await notas.conferirJuntas([nota], resultado.lida)
     // v0.49.0 (spec ateste-nao-confiavel, etapa 3): os avisos incluem a nota de empenho (D2); sem o PDF dela, o aviso amarelo e o
     // campo do número SEI. Ao mudar o empenho, os avisos são refeitos (a janela e a busca no site continuam).
     let avisos = []
@@ -112,9 +114,18 @@
       zonaDosAvisos.replaceChildren(...avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })), ...(!avisos.length && !nota.ic ? [criar('p', { className: 'aviso verde', textContent: 'Nota, ateste e contrato conferem.' })] : []))
     }
     desenharAvisos()
-    const blocoDoEmpenho = nota.empenhoDados ? notas.blocoDoEmpenho(nota.empenhoDados, () => { notas.reconferir(nota); desenharAvisos() }) : null
+    const blocoDoEmpenho = nota.empenhoDados ? notas.blocoDoEmpenho(nota.empenhoDados, async () => { await notas.reconferir(nota, [nota], resultado.lida); desenharAvisos() }) : null
     const titulo = `Nota ${nota.numeroIc || nota.numero || '?'} – ${nomeDoContrato(contrato)}`
-    const linhas = [zonaDosAvisos, ...(blocoDoEmpenho ? [blocoDoEmpenho] : [])]
+    const lerNovamente = ExtensaoIFTO.leituras.botaoLerNovamente(resultado.lida.documentos, async () => {
+      aberta.trocarConteudo([criar('p', { textContent: 'Lendo os documentos do processo…' })])
+      const novo = await notas.analisar()
+      const mesma = novo && novo.situacao.notas.find(outra => outra.id === nota.id)
+      if (mesma) await conferirNotaNoContratos(mesma, salvosDaJanela, novo, aberta)
+      else aberta.fechar()
+    })
+    // v0.64.0 (D16): o site que não respondeu pode ser consultado de novo; a pessoa também pode seguir sem ele.
+    const conferirNovamente = nota.siteFalhou ? [criar('button', { type: 'button', textContent: 'Conferir novamente', onclick: () => conferirNotaNoContratos(nota, salvosDaJanela, resultado, aberta, true) })] : []
+    const linhas = [zonaDosAvisos, ...conferirNovamente, ...(blocoDoEmpenho ? [blocoDoEmpenho] : []), lerNovamente]
     if (nota.ic) {
       linhas.push(criar('p', { className: 'aviso vermelho', textContent: `Esta nota já tem Instrumento de Cobrança no Contratos.gov.br (nº ${nota.ic.numero}${nota.ic.situacao ? ', ' + nota.ic.situacao : ''}${nota.ic.valor ? ', ' + nota.ic.valor : ''}). Não cadastre de novo.` }), criar('p', {}, ['PDF da página "Visualizar": ', notas.linkDoPdf(nota.ic.bytes)]))
       const itens = itensDoAnexo(fornecedor, resultado.lida)

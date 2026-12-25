@@ -3,7 +3,7 @@
 // selecionado, janela do CNPJ e início da busca. sicaf.js chama criar() com os nomes que esta parte usa; opcoes
 // muda, por isso vem como função; partes.busca e partes.inclusao são lidas só na hora da chamada.
 globalThis.ExtensaoIFTO.sicafCnpj = {
-  criar ({ regras, janela, unidade, criar, opcoes, partes, oQueDos, lerAteste, textoDoDocumento, comPastasAnteriores, arvoreDoTrecho, jaNoProcesso }) {
+  criar ({ regras, janela, unidade, criar, opcoes, partes, oQueDos, lerAteste, lerTextoDaNota, lerTextoComNomes, comPastasAnteriores, arvoreDoTrecho, jaNoProcesso }) {
     const log = globalThis.ExtensaoIFTO.registro.criar('CNPJ selecionado') // v0.49.0 (spec mensagens-console)
     // v0.40.0 (spec documentos-do-cnpj, D8, D12): o documento onde o CNPJ foi selecionado (ateste ou nota), as notas
     // dele e o nome da empresa. Sem processo aberto ou outro documento: { tipo: 'outro', notas: [] }.
@@ -19,12 +19,19 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         let itens = []
         if (tipo === 'ateste' || !doc) itens = regras.lerAteste(contexto.textoDoDocumento).filter(item => item.notas.length)
         if (tipo === 'ateste' && !itens.length) itens = await lerAteste(doc)
-        let selecao = regras.notasDaSelecao(lida.documentos, doc, cnpj, itens)
+        // v0.65.0 (S1): "já enviada" pede as Folhas: a que ficou fora não está enviada.
+        const selecionar = async (documentos, doc) => {
+          const pelaPosicao = regras.notasDaSelecao(documentos, doc, cnpj, itens)
+          const enviadas = pelaPosicao.notas.filter(nota => nota.enviadaNaFolha).map(nota => nota.id)
+          if (!enviadas.length) return pelaPosicao
+          return regras.notasDaSelecao(documentos, doc, cnpj, itens, await globalThis.ExtensaoIFTO.leituras.folhasDepoisDe(documentos, enviadas))
+        }
+        let selecao = await selecionar(lida.documentos, doc)
         if (selecao.notas.some(nota => !nota.link)) {
           const completa = await comPastasAnteriores(lida)
           if (completa.documentos.length > lida.documentos.length) {
             const docCompleto = doc ? completa.documentos.find(outro => outro.id === doc.id) || doc : regras.documentoDoEndereco(completa.documentos, contexto.endereco)
-            selecao = regras.notasDaSelecao(completa.documentos, docCompleto, cnpj, itens)
+            selecao = await selecionar(completa.documentos, docCompleto)
             return comJaTem(selecao, completa.documentos, 'com as pastas anteriores')
           }
         }
@@ -95,7 +102,7 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         avisosDaNota.replaceChildren()
         if (!notasComPdf.length) return
         const minhaVez = ++vezDaNota
-        const textos = await Promise.all(notasComPdf.map(nota => textoDoDocumento(nota).catch(() => '')))
+        const textos = await Promise.all(notasComPdf.map(nota => lerTextoDaNota(nota).catch(() => '')))
         if (minhaVez !== vezDaNota) return
         const daNota = [...new Set(textos.flatMap(texto => regras.notaSemTexto(texto) ? [] : regras.cnpjsDaNota(texto)))]
         log('janela do CNPJ: CNPJ', regras.formatarCnpj(cnpj), '· CNPJs nas notas fiscais:', daNota.map(regras.formatarCnpj).join(', ') || 'nenhum lido')
@@ -103,9 +110,15 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         // v0.49.0 (spec ateste-nao-confiavel, D2): a nota de empenho (PDF) vale mais que a nota fiscal e o ateste.
         const empenhosDasNotas = await empenhosDaJanela(textos)
         if (minhaVez !== vezDaNota) return
+        // v0.64.0: os nomes de empresa que a conferência procura em cada nota (a guardada pode não ter a resposta).
+        const comNomes = await Promise.all(notasComPdf.map((nota, posicao) => {
+          const escolhido = empenhosDasNotas[posicao] && empenhosDasNotas[posicao].escolhido
+          return lerTextoComNomes(nota, [nota.ateste && nota.ateste.empresa, escolhido && escolhido.empresa]).catch(() => textos[posicao])
+        }))
+        if (minhaVez !== vezDaNota) return
         const avisos = notasComPdf.flatMap((nota, posicao) => {
           if (!nota.ateste || regras.notaSemTexto(textos[posicao])) return []
-          const { avisos: daConferencia } = partes.empenhoRegras.conferirNotaComEmpenho(textos[posicao], nota.ateste, empenhosDasNotas[posicao] && empenhosDasNotas[posicao].escolhido, { numeroNota: nota.numero || '' })
+          const { avisos: daConferencia } = partes.empenhoRegras.conferirNotaComEmpenho(comNomes[posicao], nota.ateste, empenhosDasNotas[posicao] && empenhosDasNotas[posicao].escolhido, { numeroNota: nota.numero || '', nota, lida: globalThis.ExtensaoIFTO.instrumentoCobranca.lerNotaParaIc(comNomes[posicao]) })
           log('janela do CNPJ: nota', nota.numeroIc || nota.numero, '× ateste:', daConferencia.map(item => item.texto).join(' | ') || 'tudo igual')
           const prefixo = notasComPdf.length > 1 ? `Nota ${nota.numeroIc || nota.numero}: ` : ''
           return daConferencia.filter(item => !item.texto.includes('um valor só') || !atestesAvisados.has(nota.ateste)).map(item => {
@@ -113,7 +126,13 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
             return criar('p', { className: 'aviso ' + item.nivel, textContent: prefixo + item.texto })
           })
         })
-        avisosDaNota.replaceChildren(...avisos)
+        // v0.64.0 (etapa 10): empenho, ateste, SUAP e as notas entre si; o que a janela já diz não se repete.
+        const conferidas = notasComPdf.map((nota, posicao) => ({ ...nota, cnpj, empenhoDados: empenhosDasNotas[posicao], lida: globalThis.ExtensaoIFTO.instrumentoCobranca.lerNotaParaIc(comNomes[posicao]), avisos: [] })).filter(nota => !regras.notaSemTexto(textos[notasComPdf.findIndex(outra => outra.id === nota.id)]))
+        await globalThis.ExtensaoIFTO.notasDoProcesso.conferirJuntas(conferidas, await arvoreDoTrecho())
+        if (minhaVez !== vezDaNota) return
+        const jaDitos = avisos.map(item => ({ texto: item.textContent }))
+        const novos = conferidas.flatMap(nota => nota.avisos).filter(aviso => !jaDitos.some(dito => dito.texto.endsWith(aviso.texto)))
+        avisosDaNota.replaceChildren(...avisos, ...novos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })))
         const doEmpenho = empenhosDasNotas.filter(Boolean)
         const cnpjsDoEmpenho = [...new Set(doEmpenho.map(dados => dados.escolhido && dados.escolhido.cnpj).filter(Boolean))]
         if (cnpjsDoEmpenho.length) {
@@ -233,6 +252,14 @@ globalThis.ExtensaoIFTO.sicafCnpj = {
         if (!nota) return erro('Não encontrei neste processo um documento com o número SEI ' + campoSei.value.trim() + '.')
         if (nota.naoENota) return erro('O documento ' + campoSei.value.trim() + ' não é uma nota fiscal nem uma fatura.')
         return [nota]
+      }
+      // v0.64.0: a janela usa o que ficou guardado das notas.
+      if (selecao.notas.length && selecao.documentosLidos) {
+        conteudo.push(globalThis.ExtensaoIFTO.leituras.botaoLerNovamente(selecao.documentosLidos, async () => {
+          const digitado = campo.value
+          aberta.fechar()
+          janelaDoCnpj(digitado, documentos, { ...contexto, selecao: await lerSelecao(contexto, regras.soDigitos(digitado)) })
+        }))
       }
       const aberta = janela.abrir({
         titulo: caixas.length ? 'Incluir documentos do CNPJ' : regras.textoDoBotaoCnpj(documentos),

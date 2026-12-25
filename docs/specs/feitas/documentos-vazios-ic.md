@@ -22,7 +22,7 @@ It works when tests T… (stage by stage) pass on the user's processes.
 
 - The ateste of note 965 says R$ 334,12 and the invoice R$ 344,12: a typing error in the ateste (the ateste-valores warning should already show it; not changed here).
 - The Folha de Encaminhamento's own use of `jaTemNoTrecho` (`sites/sei/folha-encaminhamento.js:144`): stays as today.
-- Reading the IC values of other invoice models (`specs/ic-valor-bruto.md`, `specs/ic-total-danfe-sem-ponto.md`).
+- Reading the IC values of other invoice models (`specs/feitas/ic-valor-bruto.md`, `specs/ic-total-danfe-sem-ponto.md`).
 
 ## 3. Decisions to confirm
 

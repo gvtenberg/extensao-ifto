@@ -46,12 +46,17 @@
   const apagarTarefa = () => navegador.storage.local.remove(regras.CHAVE_TAREFA)
   let janelaAberta = null
 
-  async function abrir () {
+  // v0.65.0 (S1): tudo = as notas mais antigas também (abre todas as pastas do processo).
+  async function abrir ({ tudo = false } = {}) {
     if (janelaAberta && janelaAberta.corpo && janelaAberta.corpo.isConnected) janelaAberta.fechar()
-    const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })], botoes: [{ texto: 'Cancelar', aoClicar: j => j.cancelar() }], aoCancelar: () => console.log(LOG, 'janela fechada pela pessoa; nada foi feito.') })
+    const aberta = janela.abrir({ titulo: TITULO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })], botoes: [{ texto: 'Cancelar', aoClicar: j => j.cancelar() }], aoCancelar: () => {
+      // v0.65.0 (F13): fechar a janela para também a consulta aberta no site oficial.
+      ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalCancelar' })
+      console.log(LOG, 'janela fechada pela pessoa; nada foi feito.')
+    } })
     janelaAberta = aberta
     try {
-      const preparo = await preparar(aberta)
+      const preparo = await preparar(aberta, { tudo })
       if (aberta.cancelada) return
       mostrar(aberta, preparo)
     } catch (erro) {
@@ -66,15 +71,38 @@
   const refSei = doc => doc ? { id: doc.id, numero: sicaf.numeroSei(doc.rotulo) } : null
   const emTexto = ref => ref ? ref.numero : 'não encontrei'
 
-  async function preparar (aberta) {
+  // S1: abre todas as pastas, com o andamento e "Parar"; parado, volta a janela de antes.
+  async function procurarAntigas (aberta, anterior) {
+    let parar = false
+    const passo = criar('p', { textContent: 'Abrindo as pastas do processo…', role: 'status' })
+    aberta.trocarConteudo([passo])
+    aberta.trocarBotoes([{ texto: 'Parar', aoClicar: () => { parar = true; passo.textContent = 'Parando…' } }])
+    try {
+      const preparo = await preparar(aberta, { tudo: true, continua: () => !parar, aoAbrir: (vez, total) => { passo.textContent = `Abrindo as pastas do processo (${vez} de ${total})…` } })
+      if (aberta.cancelada) return
+      mostrar(aberta, preparo && !parar ? preparo : anterior)
+    } catch (erro) {
+      if (aberta.cancelada) return
+      console.warn(LOG, 'não consegui procurar as notas mais antigas:', erro && erro.message)
+      mostrar(aberta, { ...anterior, falha: erro.message })
+    }
+  }
+
+  async function preparar (aberta, { tudo = false, continua = () => true, aoAbrir } = {}) {
+    ExtensaoIFTO.notaImagem.novoFluxo()
     let lida = await seiPedidos.esperarArvore(null, { continua: () => !aberta.cancelada })
     if (aberta.cancelada) return null
     if (!lida) throw new Error('Não consegui ler a árvore do processo. Abra um processo e espere a árvore aparecer.')
     // v0.44.0 (etapa 4): logo depois de incluir Sicaf e Consulta a árvore da tela pode ser a de antes; lê de novo no SEI.
     const endereco = document.getElementById('ifrArvore').getAttribute('src')
     if (endereco) {
-      const nova = await seiPedidos.pedirAoSei(endereco).then(pagina => ExtensaoIFTO.sei.lerArvore(pagina.html)).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
+      const pagina = await seiPedidos.pedirAoSei(endereco).catch(erro => { console.warn(LOG, 'não li a árvore de novo; uso a da tela:', erro && erro.message); return null })
+      const nova = pagina && ExtensaoIFTO.sei.lerArvore(pagina.html)
       if (nova && nova.idProcesso === lida.idProcesso) lida = { ...lida, documentos: nova.documentos }
+      if (tudo && menuDocumento) {
+        lida = await menuDocumento.arvoreCompleta(lida, null, { desde: 1, html: pagina ? pagina.html : '', aoAbrir, continua: () => continua() && !aberta.cancelada })
+        if (!lida) return null
+      }
     }
     let documentos = lida.documentos
     const { ehFolha } = sicaf
@@ -88,31 +116,60 @@
     const ultima = folhas[folhas.length - 1] || null
     const atestes = {}
     for (const doc of sicaf.trechoPendente(documentos).filter(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')) {
-      atestes[doc.id] = await seiPedidos.lerAtesteDoSei(doc).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
+      atestes[doc.id] = await ExtensaoIFTO.leituras.ateste(doc).catch(erro => { console.warn(LOG, 'não li o ateste', doc.rotulo, erro && erro.message); return [] })
     }
     if (aberta.cancelada) return null
     const situacao = sicaf.situacaoDoProcesso(documentos, { atestes })
-    if (!situacao.notas.length) throw new Error('Não encontrei nota fiscal com PDF depois da última Folha de Encaminhamento.')
+    const { folhaPendencias } = ExtensaoIFTO
+    const antigas = await folhaPendencias.notasForaDaFolha(documentos)
+    if (aberta.cancelada) return null
+    const semNota = 'Não encontrei nota fiscal com PDF depois da última Folha de Encaminhamento.'
+    const podeProcurar = !tudo && Boolean(menuDocumento && lida.linkAbrirPastas && ultima)
+    const paraLer = [...antigas, ...situacao.notas]
+    if (!paraLer.length) {
+      if (!podeProcurar) throw new Error(semNota)
+      return { lida, ultima, notas: [], semNota, podeProcurar }
+    }
     const notas = []
     // v0.49.0 (spec ateste-nao-confiavel, etapa 4): a nota de empenho (PDF) no processo, achada pelo nome na árvore.
     let completaDoProcesso = null // as pastas abrem uma vez para todas as notas
-    const procurador = ExtensaoIFTO.notaEmpenhoArvore.criar({
+    const criarProcurador = comPastasAnteriores => ExtensaoIFTO.notaEmpenhoArvore.criar({
       notaEmpenho: ExtensaoIFTO.notaEmpenho,
       textoDoDocumento: async doc => (await seiPedidos.leituraDoDocumento(doc)).texto,
       arvoreDoTrecho: async () => lida,
-      comPastasAnteriores: lidaAtual => (completaDoProcesso = completaDoProcesso || menuDocumento.arvoreCompletaOuMesma(lidaAtual)), // v0.55.2: o mesmo que o Sicaf (o empenho pode estar numa pasta fechada)
+      comPastasAnteriores,
       criar
     })
-    for (const nota of situacao.notas) {
-      if (aberta.cancelada) return null
-      const daNota = await dadosDaNota(nota, documentos, procurador)
-      // v0.55.2 (teste no processo 23236.021488/2026-98): toda nota depois da última Folha vem marcada na janela; a que
-      // tem "Cancelamento" na árvore vem desmarcada, com o motivo. A pessoa decide quais entram.
+    const procurador = criarProcurador(lidaAtual => (completaDoProcesso = completaDoProcesso || menuDocumento.arvoreCompletaOuMesma(lidaAtual))) // v0.55.2: o mesmo que o Sicaf (o empenho pode estar numa pasta fechada)
+    const soOAberto = criarProcurador(async lidaAtual => lidaAtual) // v0.65.0 (S1): a nota que ficou fora não abre pasta
+    // v0.65.0: as mesmas leituras e conferências das janelas das notas (site oficial, empenho, ateste e SUAP).
+    const conferidor = ExtensaoIFTO.notasDoProcesso
+    // F13: o site oficial é consultado antes da janela, mesmo com "conferirNotaSite" desligada (nota sem chave não consulta).
+    // S1: a nota que ficou fora não abre pasta nem o site sozinha; só quando a pessoa a marca.
+    const lerUma = async (nota, { novo = false, comSite = !nota.ficouFora } = {}) => {
+      // S2: o ateste mais novo que cita a nota, antes ou depois dela.
+      const doAteste = ExtensaoIFTO.notaDocumentos.atesteDaNota(documentos, { ...nota, numero: nota.numeroIc || nota.numero }, atestes)
+      if (doAteste) Object.assign(nota, { cnpj: doAteste.item.cnpj, ateste: { ...doAteste.item, idAteste: doAteste.doc.id, material: sicaf.atesteDeMaterial(doAteste.doc.rotulo) } })
+      const conferida = await conferidor.conferir(nota, { sempre: true, antesDoIc: true, novo, semSite: !comSite, empenho: nota.ficouFora ? soOAberto : procurador })
+      const daNota = await dadosDaNota(conferida, documentos)
+      // v0.55.2 (teste no processo 23236.021488/2026-98): a nota com "Cancelamento" na árvore vem desmarcada, com o motivo.
       daNota.cancelamento = refSei(sicaf.cancelamentoDaNota(documentos, nota))
-      daNota.marcada = !daNota.cancelamento
+      daNota.original = nota
+      daNota.semSite = !comSite
       conferirComPdf(daNota)
-      notas.push(daNota)
+      return daNota
     }
+    for (const nota of paraLer) {
+      if (aberta.cancelada || !continua()) return null
+      notas.push(await lerUma(nota))
+    }
+    // S11: SICAF vencido na data dele e sem e-mail à empresa: as notas dele começam desmarcadas.
+    const sicafs = await folhaPendencias.sicafsVencidos(notas, documentos)
+    for (const item of sicafs.filter(item => item.vencido)) for (const nota of item.notas) nota.sicafVencido = true
+    const opcoes = await ExtensaoIFTO.configuracoes.lerConfiguracoes()
+    const preparo = { lida, documentos, ultima: null, notas, opcoes, sicafs, podeProcurar, tudo, lerUma }
+    if (aberta.cancelada) return null
+    await conferirTudo(preparo)
     let modeloHtml = ''
     let folhaLida = null
     if (ultima) {
@@ -124,8 +181,34 @@
     const marcadas = notas.filter(nota => nota.marcada)
     const previa = marcadas.length ? prever({ modeloHtml, notas: marcadas, tipoConsulta: tipoDasNotas(marcadas) }) : { avisos: [] }
     if (previa.erro) throw new Error(previa.erro)
-    console.log(LOG, 'dados lidos (sem senhas):', { notas: notas.map(n => ({ numero: n.numero, marcada: n.marcada, cancelada: emTexto(n.cancelamento), nota: emTexto(n.seiNota), empresa: n.empresa, emissao: n.emissao, empenho: n.empenho, ateste: emTexto(n.ateste), sicaf: emTexto(n.sicaf), consulta: emTexto(n.consulta) })), modelo: ultima ? ultima.rotulo : 'nenhuma Folha no processo', avisos: notas.flatMap(n => n.avisos) })
-    return { lida, ultima, folhaLida, notas, modeloHtml, procurador }
+    console.log(LOG, 'dados lidos (sem senhas):', { notas: notas.map(n => ({ numero: n.numero, marcada: n.marcada, cancelada: emTexto(n.cancelamento), nota: emTexto(n.seiNota), empresa: n.empresa, emissao: n.emissao, empenho: n.empenho, ateste: emTexto(n.ateste), sicaf: emTexto(n.sicaf), consulta: emTexto(n.consulta), material: n.material, suap: emTexto(n.suap), entrada: n.entrada })), modelo: ultima ? ultima.rotulo : 'nenhuma Folha no processo', avisos: notas.flatMap(n => n.avisos) })
+    return Object.assign(preparo, { ultima, folhaLida, modeloHtml })
+  }
+
+  // ---------- Conferir as notas juntas (F5, F9, F11) ----------
+  const rotuloDa = nota => `${nota.conferida.numeroIc || nota.conferida.numero || '?'}`
+  // O aviso sem o número da nota ganha "Nota N:"; o do ateste inteiro aparece uma vez só.
+  const comNota = (nota, aviso) => /^(Notas? |Ateste |O ateste|Empenho \d)/.test(aviso.texto) ? aviso : { ...aviso, texto: `Nota ${rotuloDa(nota)}: ${aviso.texto}` }
+
+  // Empenho, ateste, SUAP e as notas entre si; a data de envio; o que vem marcado. A caixa que a pessoa mudou fica.
+  async function conferirTudo (preparo) {
+    const { notas, documentos, opcoes } = preparo
+    const saida = {}
+    const porNota = await ExtensaoIFTO.conferenciasDaNota.conferir(notas.map(nota => ({ ...nota.conferida, suapEscolhido: nota.suapEscolhido })), documentos, saida)
+    preparo.somaDas = saida.somaDas
+    preparo.somaDeTodas = saida.somaDas(new Set(notas.map(nota => nota.id)))
+    for (const nota of notas) {
+      const { material, permanente, consumoImediato, relatorio } = saida.porNota[nota.id]
+      Object.assign(nota, { material, permanente, consumoImediato, relatorio, suap: material ? refSei(relatorio.coluna) : null, entrada: (relatorio.leitura && relatorio.leitura.entrada) || '' })
+      const envio = ExtensaoIFTO.folhaRegras.avisoDeEnvio({ ...nota, numero: rotuloDa(nota) }, new Date(), { datasConsumo: opcoes.conferirDatasConsumo, datasPermanente: opcoes.conferirDatasPermanente })
+      // Na Folha o aviso vermelho de ateste que falta vem das conferências novas (e desmarca).
+      const deHoje = nota.conferida.avisos.filter(aviso => !/Não encontrei o ateste desta nota/.test(aviso.texto) && !(nota.diferencas.empresa && /Empresa do ateste diferente/.test(aviso.texto)))
+      const juntos = ExtensaoIFTO.conferenciaNota.umPorProblema(deHoje, porNota[nota.id])
+      nota.avisos = [...nota.proprios, ...juntos.map(aviso => comNota(nota, aviso)), ...(envio ? [envio] : [])]
+      nota.desmarca = [...nota.conferida.avisos, ...porNota[nota.id], envio].some(aviso => aviso && aviso.desmarca)
+      // S1: a nota que ficou fora nunca se marca sozinha.
+      if (!nota.tocada) nota.marcada = !nota.cancelamento && !nota.desmarca && !nota.ficouFora && !nota.sicafVencido
+    }
   }
 
   // D7: a coluna segue a Consulta feita; notas com Consultas diferentes: vale a primeira.
@@ -145,8 +228,8 @@
     } catch (erro) { log.erro('não li o Instrumento de Cobrança', anexoComPdf.rotulo, erro && erro.message); return null }
   }
   // Tudo o que a linha da Folha precisa de uma nota. O que não for achado fica vazio e vira aviso amarelo.
-  async function dadosDaNota (nota, documentos, procurador) {
-    const avisos = [] // desta nota: só entram na janela se ela estiver marcada
+  async function dadosDaNota (nota, documentos) {
+    const avisos = [] // desta nota (amarelos); os das conferências vêm em conferirTudo
     const rotulo = `${nota.numeroIc || nota.numero || '?'}`
     const docNota = documentos.find(doc => doc.id === nota.id)
     let texto = ''
@@ -154,13 +237,15 @@
     let doIc = null
     try {
       if (!docNota || !docNota.link) throw new Error('o documento da nota está sem o endereço do arquivo na árvore')
-      const leitura = await seiPedidos.leituraDoDocumento(docNota)
+      const leitura = await ExtensaoIFTO.leituras.nota(docNota, () => seiPedidos.leituraDoDocumento(docNota))
       texto = leitura.texto
       lido = regrasIc.lerNotaParaIc(texto, leitura.itens)
-      // v0.60.19: nota em imagem: a data está no PDF do Instrumento de Cobrança do processo.
-      if (!String(texto || '').trim()) doIc = await lerIcDoProcesso(nota, documentos, docNota)
+      // v0.60.19: nota em imagem: a data está no PDF do Instrumento de Cobrança do processo (v0.65.0: também conferido).
+      const semTexto = !String(texto || '').trim()
+      if (semTexto) doIc = await lerIcDoProcesso(nota, documentos, docNota)
       // v0.60.18: sem ele, a mesma leitura do Instrumento de Cobrança (guardada, site oficial ou OCR).
-      if (!String(texto || '').trim() && !doIc) lido = await ExtensaoIFTO.notasDoProcesso.lerNotaEmImagem(nota) || lido
+      // S1: a nota que ficou fora não abre o site oficial sozinha.
+      if (semTexto && !doIc && !nota.ficouFora) lido = await ExtensaoIFTO.notasDoProcesso.lerNotaEmImagem(nota) || lido
       if (lido && lido.doOcr && lido.emissao) avisos.push(`Nota ${rotulo}: data lida da imagem. Confira.`)
     } catch (erro) {
       if (erro && erro.cancelado) throw erro
@@ -168,20 +253,22 @@
       avisos.push(`Nota ${rotulo}: não li o PDF; confira a data de emissão e o número na Folha.`)
     }
     const nota2 = lido && lido.modelo ? lido : null
-    const emissao = doIc ? doIc.emissao : nota2 ? nota2.emissao : ''
+    // v0.65.0: o site oficial vale mais que o PDF (número e data).
+    const portal = nota.portal || {}
+    // Nota em imagem: o PDF do IC vem antes do site; nota com texto: o site vem antes do PDF.
+    const emissao = (doIc && doIc.emissao) || portal.emissao || (nota2 ? nota2.emissao : '')
     if (!emissao && !avisos.length) avisos.push(`Nota ${rotulo}: não li a data de emissão.`)
     const empresa = String((nota.ateste && nota.ateste.empresa) || nota.fornecedor || '').toUpperCase()
     // D9: o PDF da nota de empenho vale mais que o ateste; o que diferir é escolhido pela pessoa na janela (valor do PDF marcado).
-    let empenhoPdf = null
-    try { empenhoPdf = await procurador.procurar(nota, texto) } catch (erro) { log.erro('não procurei a nota de empenho', rotulo, erro) }
+    const empenhoPdf = nota.empenhoDados
     // v0.55.4: o nome pode estar só no ateste, só na nota ou só no empenho; o Sicaf e a Consulta são procurados por todos.
     const doEmpenho = (empenhoPdf && empenhoPdf.escolhido && empenhoPdf.escolhido.empresa) || ''
     const nomes = [...new Set([empresa, nota.fornecedor, doEmpenho].filter(Boolean))]
     if (!nomes.length) avisos.push(`Nota ${rotulo}: não encontrei o nome da empresa.`)
     const atesteDoc = nota.ateste ? documentos.find(doc => doc.id === nota.ateste.idAteste) : null
-    if (!atesteDoc) avisos.push(`Nota ${rotulo}: não encontrei o ateste.`)
     // O documento com PDF vale antes do vazio (Consulta do Simples vazia e TCU com PDF: vai o TCU).
-    const buscas = [true, false].flatMap(soComPdf => nomes.map(nome => sicaf.jaTemNoTrecho(documentos, { nome, doc: docNota, tipo: 'nota' }, { soComPdf })))
+    // S1: o Sicaf e a Consulta da nota que ficou fora são os de depois da última Folha, como os das outras.
+    const buscas = [true, false].flatMap(soComPdf => nomes.map(nome => sicaf.jaTemNoTrecho(documentos, { nome, doc: nota.ficouFora ? null : docNota, tipo: 'nota' }, { soComPdf, maisNovo: true })))
     const sicafDoc = buscas.map(busca => busca.sicaf).find(Boolean) || null
     if (!sicafDoc) avisos.push(`Nota ${rotulo}: não encontrei o Sicaf de ${nomes[0] || 'a empresa'}.`)
     const comConsulta = buscas.find(busca => busca.simples || busca.tcu)
@@ -192,15 +279,20 @@
     const empenhoDoc = documentoDoEmpenho(empenhoPdf, empenho)
     const deAteste = { empresa, empenho, empenhoSei: refSei(empenhoDoc) }
     return {
-      avisos,
+      id: nota.id,
+      conferida: nota,
+      assinatura: (nota.ateste && nota.ateste.data) || '',
+      ficouFora: nota.ficouFora || '',
+      cnpj: nota.cnpj || '',
+      proprios: avisos.map(texto => ({ nivel: 'amarelo', texto })),
+      avisos: [],
       deAteste,
       empenhoPdf,
       empresa,
       emissao,
-      numero: regras.numeroParaFolha({ chaveNfse: nota2 ? nota2.chaveNfse : '', rotulo: nota.rotulo, numero: (nota2 && nota2.numero) || nota.numeroIc || nota.numero || '' }),
+      numero: regras.numeroParaFolha({ chaveNfse: nota2 ? nota2.chaveNfse : '', rotulo: nota.rotulo, numero: portal.numero || (nota2 && nota2.numero) || nota.numeroIc || nota.numero || '' }),
       seiNota: refSei(docNota),
       ateste: refSei(atesteDoc),
-      consumoImediato: Boolean(nota.ateste && nota.ateste.consumoImediato),
       sicaf: refSei(sicafDoc),
       consulta: refSei(consultaDoc),
       tipoConsulta: comConsulta ? (comConsulta.simples ? 'simples' : 'tcu') : '',
@@ -241,37 +333,111 @@
     if (!pdf) log('nota', rotulo, '- sem PDF da nota de empenho: valem o ateste e a nota')
     else log('nota', rotulo, '- nota de empenho', pdf.numero, 'empresa', nota.diferencas.empresa ? 'diferente do ateste' : 'igual', ', número', nota.diferencas.numero ? 'diferente do ateste (' + nota.deAteste.empenho + ')' : 'igual', '- escolhido o do PDF')
   }
-  // Bloco da janela de uma nota: aviso e campo do número SEI (se não achou), escolha entre dois empenhos e, em cada campo
-  // diferente, "nota de empenho" ou "ateste".
-  function blocoDaNota (nota, procurador, aoMudar) {
+  // Bloco da janela de uma nota: aviso e campo do número SEI do empenho (se não achou), escolha entre dois empenhos, em cada
+  // campo diferente "nota de empenho" ou "ateste", e o comprovante do SUAP que falta (F7) ou está em dobro (S5).
+  function blocoDaNota (nota, preparo, aoMudar) {
     const raiz = criar('div', {})
+    const doEmpenho = criar('div', {})
+    let empenhoNaTela = null
     const escolhas = criar('div', {})
+    const doSuap = criar('div', {})
+    const doSite = criar('div', {})
     const prefixo = `Nota ${regras.numeroNaFolha(nota.numero) || '?'}: `
+    const escolha = (grupo, marcada, texto, aoMarcar) => {
+      const marca = criar('input', { type: 'radio', name: `${grupo}-${nota.id}`, checked: marcada })
+      marca.addEventListener('change', () => { if (marca.checked) aoMarcar() })
+      return criar('label', { className: 'escolha' }, [marca, ` ${texto}`])
+    }
     function desenhar () {
+      // A nota consultada novamente traz outra leitura do empenho: o bloco tem de mexer nela.
+      if (nota.empenhoPdf && nota.empenhoPdf !== empenhoNaTela) {
+        empenhoNaTela = nota.empenhoPdf
+        doEmpenho.replaceChildren(ExtensaoIFTO.notasDoProcesso.blocoDoEmpenho(empenhoNaTela, () => depoisDoEmpenho().catch(erro => log.erro('não conferi de novo:', erro && erro.message))))
+      }
       const pdf = nota.empenhoPdf && nota.empenhoPdf.escolhido
       const linhas = []
       for (const [campo, nome, doPdf, doAteste] of [['empresa', 'Empresa', pdf && pdf.empresa, nota.deAteste.empresa], ['numero', 'Empenho', pdf && pdf.numero, nota.deAteste.empenho]]) {
         if (!nota.diferencas[campo]) continue
         linhas.push(criar('p', { className: 'aviso amarelo', textContent: `${prefixo}${nome.toLowerCase()} diferente entre a nota de empenho e o ateste. Escolha:` }))
         for (const [origem, valor, texto] of [['pdf', doPdf, 'nota de empenho'], ['ateste', doAteste, 'ateste']]) {
-          const marca = criar('input', { type: 'radio', name: `${campo}-${nota.id}`, checked: nota.escolha[campo] === origem })
-          marca.addEventListener('change', () => { if (!marca.checked) return; nota.escolha[campo] = origem; aplicarEscolha(nota); log('nota', nota.numero || '?', '- a pessoa escolheu', nome.toLowerCase(), 'do', texto); aoMudar() })
-          linhas.push(criar('label', { className: 'escolha' }, [marca, ` ${valor} (${texto})`]))
+          linhas.push(escolha(campo, nota.escolha[campo] === origem, `${valor} (${texto})`, () => { nota.escolha[campo] = origem; aplicarEscolha(nota); log('nota', nota.numero || '?', '- a pessoa escolheu', nome.toLowerCase(), 'do', texto); aoMudar() }))
         }
       }
       escolhas.replaceChildren(...linhas)
+      desenharSuap()
+      // D16: site fora do ar, sem permissão ou só o meudanfe: perguntar novamente.
+      doSite.replaceChildren(...(nota.conferida.siteFalhou ? [criar('p', {}, [ExtensaoIFTO.folhaPendencias.botao(`Conferir novamente a NF ${rotuloDa(nota)}`, botao => { botao.disabled = true; preparo.consultar(nota, true) })])] : []))
+    }
+    function desenharSuap () {
+      const relatorio = nota.relatorio || {}
+      const partes = []
+      if (nota.material && relatorio.doisDoMesmoTipo) {
+        partes.push(criar('p', { className: 'aviso amarelo', textContent: `${prefixo}qual comprovante do SUAP vai na Folha?` }))
+        for (const doc of relatorio.documentos) partes.push(escolha('suap', relatorio.coluna.id === doc.id, sicaf.numeroSei(doc.rotulo) || doc.rotulo, () => { log('nota', nota.numero || '?', '- a pessoa escolheu o comprovante', doc.rotulo); trocarComprovante(doc) }))
+      } else if (nota.material && !relatorio.coluna && !nota.consumoImediato) {
+        const resposta = criar('p', { className: 'aviso amarelo', hidden: true })
+        const { campo, usar } = janela.campoNumeroSei({
+          placeholder: 'Número SEI do comprovante',
+          aoUsar: async digitado => {
+            const recusa = await usarComprovante(digitado).catch(erro => { log.erro('não li o comprovante digitado -', erro && erro.message); return 'Não consegui ler o documento. Tente de novo.' })
+            resposta.textContent = recusa; resposta.hidden = !recusa
+          }
+        })
+        partes.push(criar('div', { className: 'linha' }, [criar('label', {}, [`Nº SEI do comprovante do SUAP da NF ${rotuloDa(nota)} `, campo]), usar]), resposta)
+      }
+      doSuap.replaceChildren(...partes)
+    }
+    async function trocarComprovante (doc) {
+      nota.suapEscolhido = doc
+      await conferirTudo(preparo)
+      aoMudar()
+    }
+    // F7: o documento digitado é lido e conferido como os outros. Devolve o motivo da recusa ou ''.
+    async function usarComprovante (digitado) {
+      const { notaEmpenho, conferenciasDaNota } = ExtensaoIFTO
+      const numero = notaEmpenho.refDoSeiDigitado(digitado).numero
+      let doc = notaEmpenho.documentoPeloNumeroSei(preparo.documentos, numero)
+      if (!doc && menuDocumento) doc = notaEmpenho.documentoPeloNumeroSei((await menuDocumento.arvoreCompletaOuMesma(preparo.lida)).documentos, numero)
+      if (!doc) return 'Não encontrei este documento no processo.'
+      if (!doc.temArquivo) return 'Este documento não tem arquivo.'
+      // Erro = não deu para ler (só imagem): vale o que a pessoa digitou, com o aviso amarelo.
+      if (await conferenciasDaNota.lerSuap(doc).catch(() => undefined) === null) return 'Este documento não é um comprovante do SUAP.'
+      await trocarComprovante(doc)
+      return ''
+    }
+    const depoisDoEmpenho = async () => {
+      await ExtensaoIFTO.notasDoProcesso.reconferir(nota.conferida)
+      conferirComPdf(nota)
+      await conferirTudo(preparo)
+      desenhar()
+      aoMudar()
     }
     desenhar()
-    const depoisDoBloco = () => { conferirComPdf(nota); desenhar(); aoMudar() }
-    if (nota.empenhoPdf) raiz.append(procurador.bloco(nota.empenhoPdf, depoisDoBloco))
-    raiz.append(escolhas)
-    return raiz
+    raiz.append(doEmpenho, escolhas, doSuap, doSite)
+    return { raiz, desenhar }
   }
 
   // ---------- Janela ----------
+  // O que aparece da coluna "Comprovante SUAP" na linha da nota.
+  function comprovanteEmTexto (nota) {
+    if (!nota.material) return ''
+    const { ref, consumoImediato } = ExtensaoIFTO.folhaRegras.comprovanteDaNota(nota)
+    return ` · comprovante do SUAP ${ref ? ref.numero : consumoImediato ? 'não vai (consumo imediato)' : 'não encontrei'}`
+  }
+  // v0.65.0: só os dados da linha vão para a tarefa guardada (nunca o texto da nota).
+  const DA_TAREFA = ['empresa', 'emissao', 'numero', 'seiNota', 'ateste', 'sicaf', 'consulta', 'tipoConsulta', 'empenho', 'empenhoSei', 'empenhoDigitado', 'empenhosVarios', 'material', 'permanente', 'consumoImediato', 'suap', 'entrada', 'assinatura', 'ficouFora', 'cnpj']
+  const paraATarefa = nota => Object.fromEntries(DA_TAREFA.map(campo => [campo, nota[campo]]))
+
   function mostrar (aberta, preparo) {
-    const { lida, ultima, folhaLida, notas, modeloHtml, procurador } = preparo
-    const conteudo = [criar('p', { textContent: ultima ? `A extensão copia a última Folha (${sicaf.numeroSei(ultima.rotulo) || ultima.rotulo}) e escreve estes dados no editor, sem salvar:` : 'Não há Folha de Encaminhamento neste processo. Digite o número SEI de uma Folha de outro processo, para servir de modelo:' })]
+    const { lida, ultima, folhaLida, notas, modeloHtml, sicafs, podeProcurar, semNota, tudo, falha } = preparo
+    const daFalha = falha ? [criar('p', { className: 'aviso vermelho', textContent: falha })] : []
+    const botaoAntigas = podeProcurar ? [criar('p', {}, [ExtensaoIFTO.folhaPendencias.botao('Procurar notas mais antigas', () => procurarAntigas(aberta, preparo))])] : []
+    if (semNota) {
+      aberta.trocarConteudo([...daFalha, criar('p', { textContent: semNota }), ...botaoAntigas])
+      aberta.trocarBotoes([{ texto: 'Cancelar', aoClicar: j => j.cancelar() }])
+      return
+    }
+    const conteudo = [...daFalha, criar('p', { textContent: ultima ? `A extensão copia a última Folha (${sicaf.numeroSei(ultima.rotulo) || ultima.rotulo}) e escreve estes dados no editor, sem salvar:` : 'Não há Folha de Encaminhamento neste processo. Digite o número SEI de uma Folha de outro processo, para servir de modelo:' })]
     let campoModelo = null
     if (!ultima) {
       campoModelo = criar('input', { type: 'text', placeholder: 'Número SEI da Folha modelo (ex.: 3376780)', size: 30 })
@@ -279,27 +445,51 @@
     }
     const lista = criar('ul')
     const zonaDosAvisos = criar('div', {})
-    // Lista das notas e avisos: refeitos quando a pessoa marca uma nota ou escolhe entre a nota de empenho e o ateste (D9).
-    const blocos = new Map()
+    // Lista das notas e avisos: refeitos quando a pessoa marca uma nota, escolhe ou informa um documento.
+    const blocos = []
     const desenhar = () => {
       const marcadas = notas.filter(nota => nota.marcada)
       const tipoConsulta = tipoDasNotas(marcadas)
       lista.replaceChildren(...notas.map(nota => {
         const caixa = criar('input', { type: 'checkbox', checked: nota.marcada })
-        caixa.addEventListener('change', () => { nota.marcada = caixa.checked; log('nota', nota.numero || '?', nota.marcada ? '- marcada pela pessoa' : '- desmarcada pela pessoa'); desenhar() })
+        caixa.addEventListener('change', () => { nota.marcada = caixa.checked; nota.tocada = true; log('nota', nota.numero || '?', nota.marcada ? '- marcada pela pessoa' : '- desmarcada pela pessoa'); desenhar(); if (nota.marcada && nota.semSite) preparo.consultar(nota) })
         const motivo = nota.cancelamento ? ` · cancelada (documento ${emTexto(nota.cancelamento)})` : ''
-        return criar('li', {}, [criar('label', { className: 'escolha' }, [caixa, ` Nota ${regras.numeroNaFolha(nota.numero) || '?'} (SEI ${emTexto(nota.seiNota)}) – ${nota.empresa || 'empresa não lida'} – emitida em ${nota.emissao || '?'} · ateste ${emTexto(nota.ateste)} · Sicaf ${emTexto(nota.sicaf)} · ${regras.cabecalhoDaConsulta(nota.tipoConsulta || tipoConsulta).toLowerCase()} ${emTexto(nota.consulta)} · empenho ${nota.empenhoDigitado ? nota.empenhoDigitado.numero + ' (outro processo)' : nota.empenho ? regras.empenhoCurto(nota.empenho) : 'não encontrei'}${motivo}`])])
+        return criar('li', {}, [criar('label', { className: 'escolha' }, [caixa, ` Nota ${regras.numeroNaFolha(nota.numero) || '?'} (SEI ${emTexto(nota.seiNota)}) – ${nota.empresa || 'empresa não lida'} – emitida em ${nota.emissao || '?'} · ateste ${emTexto(nota.ateste)} · Sicaf ${emTexto(nota.sicaf)} · ${regras.cabecalhoDaConsulta(nota.tipoConsulta || tipoConsulta).toLowerCase()} ${emTexto(nota.consulta)} · empenho ${nota.empenhoDigitado ? nota.empenhoDigitado.numero + ' (outro processo)' : nota.empenho ? regras.empenhoCurto(nota.empenho) : 'não encontrei'}${comprovanteEmTexto(nota)}${motivo}`])])
       }))
-      for (const [nota, bloco] of blocos) bloco.hidden = !nota.marcada
-      const avisos = marcadas.flatMap(nota => nota.avisos)
-      if (tiposDasNotas(marcadas).length > 1) avisos.push('As notas têm Consultas diferentes (Simples Nacional e TCU): o cabeçalho da coluna segue a da primeira nota.')
+      // F9: o motivo aparece também na nota desmarcada. D11: com caixa mudada, nota que ficou fora ou Sicaf vencido, a soma é só das marcadas.
+      // S1: da nota que ficou fora e não está marcada aparece só o motivo (o bloco das pendências).
+      let avisos = notas.filter(nota => nota.marcada || !nota.ficouFora).flatMap(nota => nota.avisos)
+      if (notas.some(nota => nota.tocada || nota.ficouFora || nota.sicafVencido)) {
+        const soma = preparo.somaDas(new Set(marcadas.map(nota => nota.id)))
+        const deTodas = new Set(Object.values(preparo.somaDeTodas).flat().map(aviso => aviso.texto))
+        avisos = [...avisos.filter(aviso => !deTodas.has(aviso.texto)), ...Object.values(soma).flat()]
+      }
+      if (tiposDasNotas(marcadas).length > 1) avisos.push({ nivel: 'amarelo', texto: 'As notas têm Consultas diferentes (Simples Nacional e TCU): o cabeçalho da coluna segue a da primeira nota.' })
       const previa = marcadas.length ? prever({ modeloHtml, notas: marcadas, tipoConsulta }) : { avisos: ['Marque ao menos uma nota.'] }
-      zonaDosAvisos.replaceChildren(...[...avisos, ...(previa.avisos || [])].map(texto => criar('p', { className: 'aviso amarelo', textContent: texto })))
+      avisos.push(...(previa.avisos || []).map(texto => ({ nivel: 'amarelo', texto })))
+      zonaDosAvisos.replaceChildren(...ajudas.semRepetir(avisos, aviso => aviso.texto).map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })))
     }
-    for (const nota of notas.filter(nota => nota.empenhoPdf)) blocos.set(nota, blocoDaNota(nota, procurador, desenhar))
+    const redesenhar = () => { for (const bloco of blocos) bloco.desenhar(); desenhar() }
+    // F13: consulta (ou consulta novamente) uma nota com a janela aberta. Fechar a consulta para tudo.
+    preparo.consultar = async (nota, novo = false) => {
+      try {
+        Object.assign(nota, await preparo.lerUma(nota.original, { novo, comSite: true }))
+        await conferirTudo(preparo)
+        // Cancelada, diferente do site ou sem resposta: desmarca, e a pessoa decide se marca de novo.
+        if (nota.conferida.avisosPortal.some(aviso => aviso.desmarca)) nota.marcada = false
+        redesenhar()
+      } catch (erro) {
+        if (aberta.cancelada) return
+        if (erro && erro.cancelado) { log('a pessoa fechou a consulta da nota: a Folha não segue'); aberta.cancelar(); return }
+        log.erro('não consultei a nota no site oficial:', erro && erro.message)
+      }
+    }
+    for (const nota of notas) blocos.push(blocoDaNota(nota, preparo, redesenhar))
     desenhar()
     conteudo.push(lista)
-    conteudo.push(...blocos.values())
+    conteudo.push(ExtensaoIFTO.leituras.botaoLerNovamente(lida.documentos, () => { aberta.fechar(); abrir() }))
+    conteudo.push(...blocos.map(bloco => bloco.raiz))
+    conteudo.push(ExtensaoIFTO.folhaPendencias.bloco({ notas, sicafs, lida, aoConferir: () => { aberta.fechar(); abrir({ tudo }) } }), ...botaoAntigas)
     conteudo.push(criar('p', { className: 'apoio', textContent: 'Até você clicar em Salvar no editor, a nova Folha continua com os valores da antiga. A extensão nunca salva nem assina.' }), zonaDosAvisos)
     aberta.trocarConteudo(conteudo)
     aberta.trocarBotoes([
@@ -317,7 +507,7 @@
           }
           const escolhidas = notas.filter(nota => nota.marcada)
           if (!escolhidas.length) return
-          criarFolha(j, lida, modelo, ultima ? folhaLida : null, escolhidas, tipoDasNotas(escolhidas))
+          criarFolha(j, lida, modelo, ultima ? folhaLida : null, escolhidas.map(paraATarefa), tipoDasNotas(escolhidas))
         }
       }
     ])

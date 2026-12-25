@@ -11,7 +11,7 @@ test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]
     const contrato = { ...CONTRATO, processo: '23236.021489/2026-32', fornecedor: 'AGROINDUSTRIAIS' }
-    const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota fiscal 000.001.301': 'notas-fiscais/DANFE_16_10_A_15_11.pdf', 'Ateste Fatura Materiais 3417412': ateste }, nota: '1301' })
+    const aba = await abrirCadastro(r, { rel: copia.rel, contrato, arquivos: { 'Nota fiscal 000.001.301': 'notas-fiscais/DANFE_16_10_A_15_11.pdf', 'Ateste Fatura Materiais 3417412': ateste }, nota: '1301', vermelhos: true }) // v0.64.0: sem empenho e sem comprovante do SUAP no processo
     const q = await esperarFim(aba)
     assert.ok(q, comConsola(r, 'o quadro final não apareceu'))
     const v = await valores(aba)

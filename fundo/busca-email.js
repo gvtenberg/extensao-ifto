@@ -4,6 +4,16 @@
 const logEmail = globalThis.ExtensaoIFTO.registro.criar('e-mail no SICAF')
 // O que a janela "Avisar a empresa" deixa para a janela de e-mail não sobra para outro dia.
 apagarAoIniciar('emailCertidao')
+// v0.60.20: a tela de e-mail que não abriu (sessão terminada, aba fechada) deixava os dados guardados até o navegador fechar.
+navegador.storage.onChanged.addListener((mudou, area) => {
+  const nova = area === 'local' && mudou.emailCertidao && mudou.emailCertidao.newValue
+  if (nova) prazoNoFundo(() => apagarEntregaDoEmail(nova.hora), globalThis.ExtensaoIFTO.enviarEmail.LIMITE_DA_ENTREGA_MS)
+})
+// A hora impede que o relógio de um aviso antigo apague um mais novo.
+async function apagarEntregaDoEmail (hora) {
+  const { emailCertidao } = await navegador.storage.local.get('emailCertidao')
+  if (emailCertidao && emailCertidao.hora === hora) await navegador.storage.local.remove('emailCertidao')
+}
 const PAGINAS_SEM_SESSAO = ['login', 'loginGovBr', 'acessoNegado', 'sicafPublico']
 
 async function buscarEmailNoSicaf ({ cnpj, id }, aba) {

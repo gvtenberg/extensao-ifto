@@ -221,7 +221,8 @@ test('T390 – Janela da Folha de Encaminhamento: nota (número, empresa em mai�
     const folha = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
     assert.ok(folha, comConsola(r, 'janela da Folha'))
     assert.match(folha.itens[0], /^Nota 7\.600 \(SEI 3400675\) – QUALIVIDROS – emitida em 26\/11\/2026 · .*Sicaf 3412490 · simples nacional 3412491/, folha.itens[0])
-    assert.ok(folha.amarelos.some(a => /não encontrei o ateste/.test(a)), 'aviso amarelo do que falta: ' + folha.amarelos.join(' | '))
+    // v0.65.0: sem o ateste, a nota vem desmarcada, com o motivo em vermelho.
+    assert.ok(folha.vermelhos.some(a => /não encontrei o ateste/.test(a)), 'aviso vermelho do que falta: ' + folha.vermelhos.join(' | '))
     assert.ok(r.consola.some(l => /Folha de Encaminhamento: dados lidos/.test(l)), comConsola(r, 'linha do console'))
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'criou algo no SEI')
     for (const como of ['×', 'Esc', 'Cancelar']) {
@@ -266,7 +267,7 @@ test('T393 – Fechar a janela da duplicação (× ou Cancelar) para o fluxo: a 
       const folha = (await esperarJanela(pag, /Nota \d+/, 40000)).janela
       assert.ok(folha, comConsola(r, 'janela da Folha'))
       // Este processo não tem Folha: a pessoa digita o número SEI de uma Folha de outro processo, que serve de modelo.
-      await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const c = h.shadowRoot.querySelector('input[placeholder^="Número SEI da Folha"]'); c.value = '3376780'; c.dispatchEvent(new Event('input', { bubbles: true })) })
+      await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); const c = h.shadowRoot.querySelector('input[placeholder^="Número SEI da Folha"]'); h.shadowRoot.querySelector('li input[type="checkbox"]').click(); c.value = '3376780'; c.dispatchEvent(new Event('input', { bubbles: true })) })
       await clicarNaJanela(pag, 'Criar Folha de Encaminhamento')
       // A tarefa vale 10 minutos e a janela "Duplicar documento" abre no lugar da Folha.
       const duplicar = (await esperarJanela(pag, /Duplicar documento|Duplicando|duplicação/i, 20000)).janela
@@ -342,7 +343,7 @@ test('Folha de Encaminhamento: empenho do ateste sem documento no processo: a li
     assert.ok(folha, comConsola(r, 'janela da Folha'))
     assert.ok(r.consola.some(l => /empenhos a procurar: 2026NE20/.test(l)), comConsola(r, 'o ateste não foi lido (o teste não prova nada)'))
     assert.ok(folha.texto.includes('Nº SEI do Empenho'), 'o campo do empenho não apareceu: ' + folha.texto)
-    assert.match(folha.itens[0], / · empenho 2026NE20$/, folha.itens[0])
+    assert.match(folha.itens[0], / · empenho 2026NE20 · comprovante do SUAP não encontrei$/, folha.itens[0])
     // Documentos da árvore com "empenho" no nome (nenhum é o 2026NE20): a busca do empenho não abre nenhum deles.
     const deEmpenho = /id_documento=(3647319|3647466|3647470|3647475|3647480|3678942|3681689|3681691)\b/
     assert.deepEqual(r.pedidos.filter(p => deEmpenho.test(p.url)).map(p => p.url), [], 'a Folha abriu documentos de empenho numa segunda busca')

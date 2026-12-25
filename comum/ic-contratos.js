@@ -306,7 +306,11 @@
   function lerPdfDoIc (texto) {
     const campo = padrao => (padrao.exec(String(texto || '')) || [])[1] || ''
     const emissao = campo(/Dt\.?\s*Emiss[ãa]o:?\s*(\d{2}\/\d{2}\/\d{4})/i)
-    return emissao && /Instrumentos? de cobran[çc]a/i.test(texto) ? { numero: semZeros(campo(/N[úu]mero:?\s*(\d[\d.]*)/i)), emissao } : null
+    if (!emissao || !/Instrumentos? de cobran[çc]a/i.test(texto)) return null
+    // v0.64.0: valor faturado e empenhos, para comparar com a nota.
+    const valor = campo(/Valor Faturado:?\s*R\$\s*([\d.]+,\d{2})/i)
+    const empenhos = [...new Set([...String(texto).matchAll(/\b(20\d{2}NE)0*(\d+)\b/g)].map(achado => achado[1] + achado[2]))]
+    return { numero: semZeros(campo(/N[úu]mero:?\s*(\d[\d.]*)/i)), emissao, ...(valor ? { valor } : {}), ...(empenhos.length ? { empenhos } : {}) }
   }
   const nomeDoArquivoIc = (numero, agora = new Date()) => `InstrumentoCobranca_${semZeros(numero) || 'nota'}_${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}.pdf`
 

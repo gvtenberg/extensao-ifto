@@ -32,11 +32,12 @@
   async function textoDoPdf (bytes) {
     return (await lerPdf(bytes)).texto
   }
-  async function lerPdf (bytes) {
+  // paginas (v0.62.0): quantas ler no máximo. 10 basta para nota e certidão; a ata tem o preço e a assinatura no fim.
+  async function lerPdf (bytes, paginas = 10) {
     if (paginaDoFirefox) {
       // v0.37.0: vai como texto (base64): os bytes chegavam à parte de fundo presos à página e o pdf.js parava
       // em "Permission denied to access property constructor" (nenhum PDF do processo abria).
-      const resposta = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes) }) // v0.44.0: comum/recado-fundo.js
+      const resposta = await ExtensaoIFTO.recadoFundo.pedir({ tipo: 'lerPdf', base64: ExtensaoIFTO.sicaf.paraBase64(bytes), paginas }) // v0.44.0: comum/recado-fundo.js
       if (!resposta || typeof resposta.texto !== 'string') log.erro('o fundo não devolveu o texto do PDF:', (resposta && resposta.erro) || 'sem resposta')
       if (!resposta || typeof resposta.texto !== 'string') throw new Error((resposta && resposta.erro) || 'Sem resposta da extensão.')
       return { texto: resposta.texto, itens: resposta.itens || [] }
@@ -45,7 +46,7 @@
     const itens = []
     try {
       await comPdf(bytes, async documento => {
-        for (let numero = 1; numero <= Math.min(documento.numPages, 10); numero++) {
+        for (let numero = 1; numero <= Math.min(documento.numPages, paginas); numero++) {
           const pagina = await documento.getPage(numero)
           const conteudo = await pagina.getTextContent()
           texto += conteudo.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('') + '\n'

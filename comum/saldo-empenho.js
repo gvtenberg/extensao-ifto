@@ -5,7 +5,7 @@
   const comoModulo = typeof module !== 'undefined' && module.exports
   const { centavos, empenhoLongo, UG_CAMPUS } = comoModulo ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
   const { empenhosDoAno } = comoModulo ? require('./ic-preencher.js') : raiz.ExtensaoIFTO.icPreencher
-  const { semRepetir, listaEmTexto, saldoEmTexto, criarAvisos } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { semRepetir, listaEmTexto, saldoEmTexto, criarAvisos, empenhoCurto } = comoModulo ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
 
   // Só com o id que veio da lista do próprio site: id digitado ou inventado também responde "0,00".
   // v0.60.1: com o subelemento, o saldo dele na hora; sem ele (0), só o último total gravado no site: nunca é o saldo.
@@ -229,7 +229,31 @@
     return linhas.every(Boolean) ? linhas : null
   }
 
-  const api = { semRespostaDoSiafi, codigoDoSubelemento, linhasPeloPdf, enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, comecoDoEmpenho, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
+  // v0.60.20: a lista de um campo do site, página por página (até 20). pedirPagina(n) devolve o que o site respondeu: a lista
+  // ou { data, last_page }. null = formato inesperado. entrePaginas pode parar a leitura (lançando um erro).
+  async function todasAsPaginas (pedirPagina, entrePaginas = () => {}) {
+    const achados = []
+    for (let pagina = 1; pagina <= 20; pagina++) {
+      const resposta = await pedirPagina(pagina)
+      const lote = Array.isArray(resposta) ? resposta : resposta && resposta.data
+      if (!Array.isArray(lote)) return null
+      achados.push(...lote.filter(item => item && item.id != null))
+      if (Array.isArray(resposta) || !(resposta.last_page > pagina)) break
+      entrePaginas()
+    }
+    return achados
+  }
+  // [{ id, texto }] da lista de subelementos do site; null se veio vazia.
+  const subelementosDaLista = itens => itens && itens.length ? itens.map(item => ({ id: String(item.id), texto: String(item.descricao_subelemento || '').trim() })) : null
+
+  // v0.64.0 (spec dados-da-nota, D11): o saldo lido no cadastro, guardado por empenho com a data e a hora.
+  // usados: { '2026NE000032': centavos } (null = não lido, não apaga o anterior).
+  function saldosParaGuardar (guardados, usados, quando = new Date()) {
+    const novos = Object.entries(usados || {}).filter(([numero, centavos]) => centavos != null && empenhoCurto(numero))
+    return { ...guardados, ...Object.fromEntries(novos.map(([numero, centavos]) => [empenhoCurto(numero), { centavos, quando: quando.toISOString() }])) }
+  }
+
+  const api = { saldosParaGuardar, todasAsPaginas, subelementosDaLista, semRespostaDoSiafi, codigoDoSubelemento, linhasPeloPdf, enderecoDoSaldo, lerSaldo, doCampusDosAnos, ordenarEmpenhos, escolherEmpenhos, avisosDaDivisao, conferirCandidatos, somaDosSubelementos, lerSubelementos, numeroDigitado, comecoDoEmpenho, empenhosDasMinutas, idDoAutocomplete, linhasPorSubelemento }
   if (comoModulo) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { saldoEmpenho: api })
 })(globalThis)

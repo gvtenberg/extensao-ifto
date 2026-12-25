@@ -59,16 +59,7 @@
     return { tipo: 'nfse', chave: c, municipio: c.slice(0, 7), cnpj: cpf ? '' : c.slice(9, 23), cpf: cpf ? c.slice(12, 23) : '', ano: 2000 + Number(c.slice(36, 38)), mes: Number(c.slice(38, 40)), numero: numeroDaChaveNfse(c) }
   }
 
-  // v0.60.18: o que foi lido das notas em imagem (sites/sei/nota-imagem.js), pelo número do documento no SEI, por até 24 h.
-  const CHAVE_LIDAS = 'notasLidas'
-  const daNota = numero => [String(numero), 'portal:' + numero]
-  // Tira as notas que já foram para a Folha de Encaminhamento.
-  function semAsNotas (lidas, numeros) {
-    const fora = numeros.flatMap(daNota)
-    return Object.fromEntries(Object.entries(lidas || {}).filter(([id]) => !fora.includes(id)))
-  }
-
-  const api = { CHAVE_LIDAS, semAsNotas, digitoVerificador, chaveValida, chaveNoTexto, chaveDaNota, numeroDaChaveNfse, camposDaChave }
+  const api = { digitoVerificador, chaveValida, chaveNoTexto, chaveDaNota, numeroDaChaveNfse, camposDaChave }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { chaveNota: api })
 })(globalThis)

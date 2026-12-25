@@ -45,3 +45,11 @@ test('HTML guardado no PNG: animate e set do SVG saem', () => {
   tituloVertical.limparNo({ children: ['animate', 'set', 'animateTransform'].map(tagName => ({ tagName, attributes: [], children: [], remove: () => { saiu++ } })) })
   assert.equal(saiu, 3)
 })
+
+// v0.65.1 (spec consulta-habilitacao-licitacao, C6): o aviso do cadastro do CNJ fora do ar vem marcado.
+test('TCU: só o cadastro do CNJ com erro ou indisponível é marcado; o texto do aviso não muda', () => {
+  const lido = certidoes => require('../comum/tcu.js').lerCertidaoTcu({ certidoes }).avisos
+  for (const certidao of [{ tipo: 'CNJ', situacao: 'ERRO' }, { tipo: 'CNIA', situacao: 'SISTEMA_INDISPONIVEL' }, { situacao: 'ERRO', linkConsultaManual: 'https://www.cnj.jus.br/improbidade_adm/x' }]) assert.equal(lido([certidao])[0].cnj, true, JSON.stringify(certidao))
+  for (const certidao of [{ tipo: 'CEIS', situacao: 'ERRO' }, { tipo: 'CNJ', situacao: 'CNPJ_NAO_ENCONTRADO_NO_TCU' }, { tipo: 'TCU', situacao: 'SISTEMA_INDISPONIVEL', linkConsultaManual: 'https://cnj.jus.br.exemplo.com/' }]) assert.equal(lido([certidao])[0].cnj, undefined, JSON.stringify(certidao))
+  assert.equal(lido([{ tipo: 'CNJ', situacao: 'ERRO' }])[0].texto, 'Consulta do TCU: CNJ com erro de processamento. Confira no PDF.')
+})

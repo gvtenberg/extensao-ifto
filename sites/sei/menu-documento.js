@@ -1,6 +1,7 @@
 // v0.36.0: opções da extensão no menu do ícone do documento na árvore (saiu de lista-direcao.js, para servir
 // também a "Duplicar documento"). Cada função registra { nome, primeira, ligada(), opcoes(lida, documento) },
-// e opcoes devolve [{ texto, aoClicar }]. Só na página principal do SEI.
+// e opcoes devolve [{ texto, aoClicar }]. v0.61.0: doProcesso() devolve as opções do menu do ícone do PROCESSO,
+// na ordem do campo "ordem". Só na página principal do SEI.
 (function () {
   const log = globalThis.ExtensaoIFTO.registro.criar('Menu do documento') // v0.49.0 (spec mensagens-console)
   if (window.top !== window) return
@@ -16,9 +17,14 @@
     let documentoDaArvore
     try { documentoDaArvore = html ? ExtensaoIFTO.seiPedidos.lerHtml(html) : document.getElementById('ifrArvore').contentDocument } catch (erro) { return null }
     if (!documentoDaArvore) return null
-    return { documentoDaArvore, pastas: ExtensaoIFTO.sei.lerPastas([...documentoDaArvore.scripts].map(script => script.textContent).join('\n')) }
+    return { documentoDaArvore, pastas: ExtensaoIFTO.sei.lerPastasDoDocumento(documentoDaArvore) }
   }
   const numerosDasPastas = () => Object.keys((lerPastasDaArvore() || {}).pastas || {}).map(Number).sort((a, b) => a - b)
+  // Pastas do processo sem nenhum documento na árvore lida.
+  const pastasFechadas = documentos => {
+    const abertas = new Set(documentos.map(doc => ExtensaoIFTO.sei.numeroDaPasta(doc.pasta)))
+    return numerosDasPastas().filter(numero => !abertas.has(numero))
+  }
   // Documento sem pasta vai para o fim.
   const posicaoDaPasta = doc => ExtensaoIFTO.sei.numeroDaPasta(doc.pasta) || Infinity
 
@@ -64,6 +70,14 @@
     if (desde) documentos = [...documentos].sort((a, b) => posicaoDaPasta(a) - posicaoDaPasta(b) || 0)
     return { ...lida, documentos }
   }
+  // v0.62.0 (spec enviar-empenhos-fornecedores): abre uma pasta e devolve a árvore com os documentos dela, na ordem das
+  // pastas; null se ela não abriu (arvoreCompleta pula em silêncio a pasta sem endereço e a árvore que não dá para ler).
+  async function abrirPasta (lida, numero) {
+    const nova = await arvoreCompleta(lida, numero)
+    if (!nova.documentos.some(doc => posicaoDaPasta(doc) === numero && doc.link)) return null
+    return { ...nova, documentos: [...nova.documentos].sort((a, b) => posicaoDaPasta(a) - posicaoDaPasta(b) || 0) }
+  }
+
   async function acharDocumento (id) {
     let lida = ExtensaoIFTO.seiPedidos.arvoreAberta()
     if (!lida) return null
@@ -104,13 +118,26 @@
     })
     return opcao
   }
+  function porNoProcesso (menu, grupo, documentoDaArvore) {
+    for (const funcao of funcoes.filter(funcao => funcao.doProcesso && funcao.ligada())) {
+      if (grupo.querySelector(`[data-extensao-ifto="${funcao.nome}"]`)) continue
+      for (const opcao of funcao.doProcesso()) {
+        const nova = opcaoDoMenu(opcao, funcao.nome, documentoDaArvore, menu)
+        nova.dataset.ordem = funcao.ordem
+        const depois = [...grupo.querySelectorAll('a[data-ordem]')].find(outra => Number(outra.dataset.ordem) > funcao.ordem)
+        grupo.insertBefore(nova, depois || grupo.querySelector('.li-fechar'))
+      }
+    }
+  }
   async function porOpcoes (menu, documentoDaArvore) {
+    const doProcesso = menu.querySelector('.list-group[tipo="PROCESSO"]')
+    if (doProcesso) return porNoProcesso(menu, doProcesso, documentoDaArvore)
     const grupo = menu.querySelector('.list-group[tipo="DOCUMENTO"]')
     const achado = /anchorImg(\d+)$/.exec(menu.getAttribute('data-serialtip-target') || '')
     if (!grupo || !achado) return
     // Cada função entra uma vez em cada menu (uma ligada depois entra na próxima vez que o menu abrir).
     const postas = new Set((menu.dataset.extensaoIftoMenu || '').split(' ').filter(Boolean))
-    const novas = funcoes.filter(funcao => funcao.ligada() && !postas.has(funcao.nome))
+    const novas = funcoes.filter(funcao => funcao.opcoes && funcao.ligada() && !postas.has(funcao.nome))
     if (!novas.length) return
     const marcar = () => { menu.dataset.extensaoIftoMenu = [...postas].join(' ') }
     for (const funcao of novas) postas.add(funcao.nome)
@@ -180,5 +207,24 @@
     return atual
   }
 
-  ExtensaoIFTO.menuDocumento = { registrar, arvoreAteDocumento, arvoreCompleta, numerosDasPastas, arvoreCompletaOuMesma, arvoreComFolha }
+  // v0.63.0: o mesmo, com as pastas abertas uma vez por árvore (Sicaf e "Enviar Processo"); se o SEI não abrir, a árvore.
+  let ultimaCompleta = null
+  async function arvoreComFolhaUmaVez (lida, ehFolha, registro = log) {
+    const abrirUmaVez = async daArvore => {
+      const chave = daArvore.idProcesso + ':' + daArvore.documentos.map(doc => doc.id).join(',')
+      if (!ultimaCompleta || ultimaCompleta.chave !== chave) {
+        ultimaCompleta = { chave, leitura: arvoreCompleta(daArvore).then(completa => completa.documentos) }
+        ultimaCompleta.leitura.catch(() => { ultimaCompleta = null })
+      }
+      try {
+        return { documentos: await ultimaCompleta.leitura }
+      } catch (erro) {
+        registro.erro('Não consegui abrir as pastas da árvore:', erro && erro.message)
+        throw erro
+      }
+    }
+    try { return await arvoreComFolha(lida, ehFolha, abrirUmaVez) } catch (erro) { return lida }
+  }
+
+  ExtensaoIFTO.menuDocumento = { registrar, posicaoDaPasta, arvoreComFolhaUmaVez, abrirPasta, arvoreAteDocumento, arvoreCompleta, numerosDasPastas, pastasFechadas, arvoreCompletaOuMesma, arvoreComFolha }
 })()

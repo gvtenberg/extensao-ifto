@@ -108,6 +108,7 @@ test('ordem pela data do ateste; 12 meses com o limite incluído', async () => {
   const atestes = new Map([[a1, [item('X', ['1'], '22/12/2025')]], [a2, [item('X', ['2'], '23/12/2025')]], [a3, [item('X', ['3'], '17/12/2026')]]])
   const r = await achar([n1, a1, n2, a2, n3, a3], atestes)
   assert.deepEqual(r.itens.map(i => [i.numero, i.marcada]), [['3', true], ['2', true], ['1', false]])
+  assert.equal(r.itens[2].motivo, 'ateste há mais de 12 meses')
 })
 
 test('mesmo número em duas notas: a OB vai para o nome parecido; sem o nome decidir, confira', async () => {
@@ -124,6 +125,38 @@ test('mesmo número em duas notas: a OB vai para o nome parecido; sem o nome dec
   assert.deepEqual(duas.itens, [])
 })
 
+// v0.60.20 (revisão): o ateste e a OB de uma empresa não servem à nota de outra com o mesmo número.
+test('mesmo número em duas empresas: o ateste de uma não atesta a outra', async () => {
+  const alfa = doc('Nota fiscal nº 5 ALFA COMERCIO')
+  const beta = doc('Nota fiscal nº 5 BETA SERVICOS')
+  const a = ateste()
+  const daAlfa = doc('Ordem Bancária ALFA COMERCIO - NF 5')
+  const so = await achar([alfa, beta, a, daAlfa], new Map([[a, [item('ALFA COMERCIO', ['5'])]]]))
+  assert.deepEqual(so.itens, [])
+  const seiDaAlfa = /\((\d+)\)/.exec(alfa.rotulo)[1]
+  assert.deepEqual((await achar([alfa, beta, a, daAlfa], new Map([[a, [item('RAZAO DIFERENTE', ['5'], '10/12/2026', [seiDaAlfa])]]]))).itens, [])
+  // O ateste dela vem depois: vale o dela.
+  const a2 = ateste()
+  const depois = await achar([alfa, beta, a, a2, daAlfa], new Map([[a, [item('ALFA COMERCIO', ['5'])]], [a2, [item('BETA SERVICOS', ['5'], '12/12/2026')]]]))
+  assert.deepEqual(depois.itens.map(i => [i.id, i.empresa, i.data, i.marcada]), [[beta.id, 'BETA SERVICOS', '12/12/2026', true]])
+})
+
+test('OB de outra empresa com o mesmo número: a nota aparece desmarcada para conferir', async () => {
+  const beta = doc('Nota fiscal nº 10 BETA SERVICOS')
+  const a = ateste()
+  const daAlfa = doc('Ordem Bancária ALFA COMERCIO - NF 10')
+  const atestes = new Map([[a, [item('BETA SERVICOS', ['10']), item('ALFA COMERCIO', ['10'])]]])
+  const r = await achar([beta, a, daAlfa], atestes)
+  assert.deepEqual(r.itens.map(i => [i.id, i.marcada, i.motivo]), [[beta.id, false, `confira a Ordem Bancária ${ob.numeroSeiDoDoc(daAlfa)}`]])
+  // Duas OBs da ALFA (parciais): a que sobra é da ALFA, não paga a BETA nem põe dúvida nela.
+  const alfa = doc('Nota fiscal nº 10 ALFA COMERCIO')
+  const parciais = await achar([alfa, beta, a, daAlfa, doc('Ordem Bancária ALFA COMERCIO - NF 10')], atestes)
+  assert.deepEqual(parciais.itens.map(i => [i.id, i.marcada, i.motivo]), [[beta.id, true, '']])
+  // Nome fantasia na árvore, razão social na OB: o ateste dá a razão social e a nota está paga.
+  const fantasia = doc('Nota fiscal nº 11 LOJA AZUL')
+  assert.deepEqual((await achar([fantasia, a, doc('Ordem Bancária BETA SERVICOS - NF 11')], new Map([[a, [item('BETA SERVICOS', ['11'])]]]))).itens, [])
+})
+
 test('nota sem número: o número vem do ateste; boleto só quando o ateste cita o número dele', async () => {
   const nota = doc('Nota Fiscal - CIEE - Novembro 2024')
   const boleto = doc('Boleto CIEE')
@@ -133,7 +166,7 @@ test('nota sem número: o número vem do ateste; boleto só quando o ateste cita
   assert.deepEqual(r.itens.map(i => [i.id, i.numero, i.marcada]), [[nota.id, '3383', true]])
   assert.deepEqual((await achar([nota, boleto, a, doc('Ordem Bancária CIEE - NF 3383')], atestes)).itens, [])
   const semNumero = await achar([nota, a], new Map([[a, [item('CIEE', [])]]]))
-  assert.deepEqual(semNumero.itens.map(i => [i.semNumero, i.marcada, i.motivo, i.nome]), [[true, false, 'sem número', 'CIEE - NF ']])
+  assert.deepEqual(semNumero.itens.map(i => [i.semNumero, i.marcada, i.motivo, i.nome]), [[true, false, 'sem número: escreva no nome para marcar', 'CIEE - NF ']])
   assert.equal(regras.temNumeroNoNome('CIEE - NF '), false)
   assert.equal(regras.temNumeroNoNome('CIEE - NF 3383'), true)
 })

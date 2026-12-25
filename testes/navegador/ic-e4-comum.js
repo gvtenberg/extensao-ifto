@@ -106,7 +106,7 @@ async function servirCadastro (r, { temUg = true } = {}) {
 }
 
 // Do botão do SEI até a aba do cadastro; devolve a aba.
-async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {} } = {}) {
+async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {}, vermelhos = false } = {}) {
   await configurar(r, { instrumentoCobranca: true, contratosIc: [contrato], ...configuracao })
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
@@ -120,6 +120,12 @@ async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos
   if (process.env.DEBUGIC) console.log('BOTOES', JSON.stringify(j.botoes))
   if (process.env.DEBUGIC) console.log('JANELA SEI', await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ')))
   await naJanela(pagina, { clicar: 'Abrir o cadastro' })
+  // v0.64.2: vermelhos = a nota do teste tem avisos vermelhos (um que não seja de CNPJ ou valor pede um clique a mais).
+  if (vermelhos) {
+    const pedido = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Continuar mesmo assim'), 15)
+    assert.ok(pedido && pedido.botoes.some(b => b.texto === 'Continuar mesmo assim'), comConsola(r, 'os avisos vermelhos não pediram a confirmação'))
+    await naJanela(pagina, { clicar: 'Continuar mesmo assim' })
+  }
   // Notas que não batem com o ateste pedem um segundo clique.
   const segunda = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo'), 15)
   if (segunda && segunda.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo')) await naJanela(pagina, { clicar: 'Abrir o cadastro assim mesmo' })

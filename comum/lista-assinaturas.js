@@ -140,11 +140,6 @@
     return `${estado.posicao + 1}/${total} · ${feitos} ${feitos === 1 ? 'feito' : 'feitos'}`
   }
 
-  function limitarPosicao (posicao, total) {
-    if (!total) return 0
-    return Math.min(Math.max(Number(posicao) || 0, 0), total - 1)
-  }
-
   // Próximo item ainda não feito depois da posição atual; se não houver, o primeiro pendente antes dela.
   // Todos feitos: -1.
   function proximoPendente (itens, posicao) {
@@ -163,7 +158,6 @@
     textoDaPesquisa,
     UNIDADE_DIRECAO_GERAL: sei.UNIDADE_DIRECAO_GERAL,
     textoDoContador,
-    limitarPosicao,
     proximoPendente
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api

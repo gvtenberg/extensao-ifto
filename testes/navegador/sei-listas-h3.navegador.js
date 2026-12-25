@@ -67,7 +67,10 @@ test('parte do T63 – Sicaf, Consulta e Anexo em branco: a janela diz "no Sicaf
     await clicarNaBarra(pagina, /– Buscar$/)
     const aberta = await esperarJanela(pagina, /Buscar SICAF e Simples/)
     assert.ok(aberta.janela, comConsola(r, aberta.janelas.map(j => j.texto)))
-    const tarefa = await comecarBusca(r, pagina, aberta.janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b.texto)).texto)
+    // v0.64.0: a nota 3626 já tem Ordem Bancária neste processo (vermelho): a busca pede o segundo clique.
+    await clicarNaJanela(pagina, aberta.janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b.texto)).texto)
+    await clicarNaJanela(pagina, 'Continuar mesmo assim')
+    const tarefa = await comecarBusca(r, pagina)
     await entregar(r, [{ cnpj: '14159957000602', sicaf: 'ok', simples: 'ok', nome: 'HM COMERCIO IMPORTACAO E EXPORTACAO LTDA' }], tarefa.idAbaSei)
     const { janela, janelas } = await esperarJanela(pagina, /Será incluído/)
     assert.ok(janela, comConsola(r, janelas.map(j => j.texto)))

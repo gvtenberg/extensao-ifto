@@ -58,9 +58,9 @@ test('T369 – Aviso de valor diferente mostra os dois valores e a diferença', 
       const c = j && [...j.shadowRoot.querySelectorAll('.cartao')].find(c => /Nota 965\b/.test(c.querySelector('h2').textContent))
       return c ? c.textContent.replace(/\s+/g, ' ') : null
     })
-    await ate(async () => { cartao = await lerCartao(); return Boolean(cartao && /Valor diferente/.test(cartao)) }, 15000)
+    await ate(async () => { cartao = await lerCartao(); return Boolean(cartao && /Confira com quem atestou/.test(cartao)) }, 15000)
     assert.ok(cartao, 'cartão da nota 965 não apareceu' + comConsola(r, ''))
-    assert.ok(cartao.includes('Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00).'), comConsola(r, cartao))
+    assert.ok(cartao.includes('Ateste R$ 334,12, nota R$ 344,12. Confira com quem atestou.'), comConsola(r, cartao))
   } finally { await r.fechar() }
 })
 
@@ -70,7 +70,9 @@ let indiceDeScripts = null
 function scriptSalvo (nome) {
   if (!indiceDeScripts) {
     indiceDeScripts = new Map()
-    const andar = d => { for (const f of fs.readdirSync(d)) { const c = path.join(d, f); if (fs.statSync(c).isDirectory()) andar(c); else if (/\.js$/.test(f)) { const base = f.replace(/_.{4}\.js$/, '.js'); if (!indiceDeScripts.has(base)) indiceDeScripts.set(base, c) } } }
+    // Outro teste ao mesmo tempo pode apagar as cópias dele durante a leitura.
+    const itens = d => { try { return fs.readdirSync(d, { withFileTypes: true }) } catch (erro) { if (erro.code === 'ENOENT') return []; throw erro } }
+    const andar = d => { for (const item of itens(d)) { const f = item.name; const c = path.join(d, f); if (item.isDirectory()) andar(c); else if (/\.js$/.test(f)) { const base = f.replace(/_.{4}\.js$/, '.js'); if (!indiceDeScripts.has(base)) indiceDeScripts.set(base, c) } } }
     andar(path.join(SALVOS, 'paginas-sei'))
   }
   return indiceDeScripts.get(nome)

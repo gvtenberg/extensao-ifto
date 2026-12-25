@@ -20,8 +20,9 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // Para cada nota sem o PDF do Instrumento no Anexo: procura no Contratos.gov.br, nos contratos salvos para o
     // processo (D24), pelo número da nota (D12, D26). Achou: nota.ic (PDF da página "Visualizar"); não: nota.icErro.
     // soEstes: só estes contratos (botão "Instrumento de Cobrança", contrato já escolhido).
+    // manterFila (v0.60.20): as notas que já esperam a vez do cadastro continuam na fila.
     // aba (v0.60.5): aba do Contratos.gov.br já aberta, usada na busca em vez de abrir outra.
-    async function buscarIcs (fornecedores, processo, soEstes = null, { cadastrar = true, aba = null } = {}) {
+    async function buscarIcs (fornecedores, processo, soEstes = null, { cadastrar = true, aba = null, manterFila = false } = {}) {
       // v0.41.0 (usuário, 02/12/2026): empresa com 2 ou mais contratos no processo: a pessoa diz antes de qual contrato é
       // cada nota (ou "Não sei", que procura em todos, como antes). Não fica guardado: cada nota tem um número diferente.
       const escolhidos = soEstes ? new Map() : await escolherContratos(fornecedores, processo)
@@ -113,8 +114,8 @@ globalThis.ExtensaoIFTO.sicafIc = {
         if (achado.nenhum) nota.icErro = 'Esta nota ainda não tem Instrumento de Cobrança no Contratos.gov.br' + (achado.filtrada ? ' (a lista do site estava com filtros: tire os filtros no site e tente de novo)' : '') + '.'
         else nota.icErro = achado.erro || 'O Contratos.gov.br não respondeu.'
       }
-      if (cadastrar) await cadastrarFaltantes(todas)
-      else if (abaLivreIc != null) { pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null }
+      if (cadastrar) await cadastrarFaltantes(todas, manterFila)
+      else fecharAbaLivre()
     }
     // Janela "De qual contrato é cada nota?": só as notas com 2 ou mais contratos possíveis. Devolve Map nota → [contrato]
     // (só as escolhidas; "Não sei" fica de fora e procura em todos) ou null se a pessoa cancelar.
@@ -216,17 +217,27 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // as outras esperam na fila e abrem uma a uma, quando o anterior foi salvo no site e o PDF dele chegou ao SEI
     // (abrirProximoIc, chamado por sites/sei/instrumento-cobranca.js).
     const fila = []
+    // Lê a nota e guarda os dados dela para a tela do site. Devolve { pacote, motivo }; a pessoa que cancela a leitura lança o erro.
+    async function prepararCadastro (nota, lida, contrato, motivo = '') {
+      let pacote = null
+      if (nota && lida) {
+        try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) {
+          if (erro && erro.cancelado) throw erro
+          motivo = (erro && erro.message) || 'erro desconhecido'
+          log.erro('não consegui preparar os dados da nota para o cadastro -', motivo)
+        }
+      }
+      if (pacote) await guardarPacote(pacote)
+      await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
+      return { pacote, motivo }
+    }
     // Abre o cadastro de uma nota: dados guardados (só os dela), aviso para a tela do site e a aba. true = a aba abriu.
     async function abrirCadastroDaNota (nota, lida, ativa, aba) {
       try {
         const contrato = nota.icContratos[0]
-        let pacote = null
-        let motivo = lida ? '' : 'não consegui ler a árvore do processo'
-        if (lida) { try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { if (erro && erro.cancelado) throw erro; motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) } }
+        const { pacote, motivo } = await prepararCadastro(nota, lida, contrato, lida ? '' : 'não consegui ler a árvore do processo')
         // v0.54.6: o que foi preparado para a tela de cadastro (sem dados pessoais).
         log('dados da nota', nota.numeroIc || '?', pacote ? `preparados (nota ${pacote.nota.numero || '?'}, valor ${pacote.nota.valor || 'vazio'}, emissão ${pacote.nota.emissao || 'vazia'}, PDF ${pacote.arquivo ? 'sim' : 'não'}, ${pacote.avisos.length} aviso(s), ${pacote.avisosVermelhos.length} vermelho(s))` : 'NÃO preparados: ' + (motivo || 'sem motivo'))
-        if (pacote) await guardarPacote(pacote)
-        await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
         log('abri o cadastro do Instrumento de Cobrança da nota', nota.numeroIc, '(contrato', contrato.id + ', valor ' + (pacote ? pacote.nota.valor || '?' : 'sem dados') + ')')
         const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id, ativa, aba })
         if (resposta && resposta.ok) { nota.icCadastroAberto = true; nota.icCadastroSemDados = !pacote; nota.icNaFila = false; return true }
@@ -237,14 +248,18 @@ globalThis.ExtensaoIFTO.sicafIc = {
       }
       return false
     }
-    async function cadastrarFaltantes (notas) {
+    function fecharAbaLivre () {
+      if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc })
+      abaLivreIc = null
+    }
+    async function cadastrarFaltantes (notas, manterFila) {
       const faltam = notas.filter(nota => nota.icNenhum && (nota.icContratos || []).length === 1)
-      fila.length = 0
-      if (!faltam.length) { if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null; return }
+      if (!manterFila) fila.length = 0
+      if (!faltam.length) { fecharAbaLivre(); return }
       const lida = await arvoreDoTrecho()
       const [primeira, ...resto] = faltam
       const abriu = await abrirCadastroDaNota(primeira, lida, true, abaLivreIc)
-      if (abriu === 'cancelado') { if (abaLivreIc != null) pedirAoFundo({ tipo: 'icFecharAba', aba: abaLivreIc }); abaLivreIc = null; return }
+      if (abriu === 'cancelado') { fecharAbaLivre(); return }
       if (abriu) abaLivreIc = null
       for (const nota of resto) { nota.icNaFila = true; nota.icDepoisDe = primeira.numeroIc; fila.push(nota) }
       if (resto.length) log('na fila para o cadastro, um de cada vez:', resto.map(nota => nota.numeroIc).join(', '), '(abre depois de salvar a nota', primeira.numeroIc + ')')
@@ -280,13 +295,11 @@ globalThis.ExtensaoIFTO.sicafIc = {
     // 2 horas para a tela do site se preencher (F1); sem nota, apaga o que sobrou para nada ser preenchido por engano.
     async function abrirCadastroIc (contrato, nota = null, lida = null) {
       const aba = window.open('about:blank', '_blank')
-      let pacote = null
-      let motivo = nota ? '' : 'sem nota escolhida'
-      if (nota && lida) {
-        try { pacote = await partes.notas.pacoteDoCadastro(nota, lida, contrato) } catch (erro) { if (erro && erro.cancelado) { if (aba) aba.close(); return } motivo = (erro && erro.message) || 'erro desconhecido'; log.erro('não consegui preparar os dados da nota para o cadastro -', motivo) }
+      try { await prepararCadastro(nota, lida, contrato, nota ? '' : 'sem nota escolhida') } catch (erro) {
+        if (!erro || !erro.cancelado) throw erro
+        if (aba) aba.close()
+        return
       }
-      if (pacote) await guardarPacote(pacote)
-      await partes.notas.avisarAbertura(contrato.id, pacote ? '' : motivo)
       const endereco = regrasIc.enderecoCadastro(contrato.id)
       if (aba) aba.location.href = endereco
       else window.open(endereco, '_blank')
@@ -310,7 +323,7 @@ globalThis.ExtensaoIFTO.sicafIc = {
         await abrirCadastroDaNota(nota, await arvoreDoTrecho(), true, aba)
         return
       }
-      const fim = await buscarIcs([{ ...fornecedor, notas: [nota] }], processo, contratos, { aba })
+      const fim = await buscarIcs([{ ...fornecedor, notas: [nota] }], processo, contratos, { aba, manterFila: true })
       if (fim === 'cancelado') { nota.icSemContrato = semContrato; return }
       log('nota', nota.numeroIc, nota.ic ? `já tem Instrumento de Cobrança (nº ${nota.ic.numero}): não abro o cadastro` : nota.icNenhum ? 'sem Instrumento de Cobrança' : 'sem conferir: ' + nota.icErro)
       if (!nota.ic && !nota.icNenhum) {

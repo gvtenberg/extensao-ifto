@@ -142,7 +142,7 @@ E: o cartão da nota mostra o CNPJ lido da nota (sem "não consegui ler"); depoi
 
 ### T78 – Botão único na CGOC (v0.18.0)
 F: abra um processo de pagamento com nota fiscal depois da última Folha de Encaminhamento, sem Sicaf nem Consulta.
-E: a barra mostra só "1 empresa sem SICAF ou Simples – Buscar"; o botão "Incluir Sicaf, Consulta e Anexo" não existe mais. Num processo sem notas pendentes, nenhum botão.
+E: a barra mostra só "1 empresa sem SICAF ou Simples – Buscar"; o botão "Incluir Sicaf, Consulta e Anexo" não existe mais. Num processo sem notas pendentes, o botão das notas não aparece (podem aparecer "Folha de Encaminhamento" e "Enviar para o financeiro").
 
 ### T80 – Incluir os três no processo (v0.18.0) (Crítico)
 F: na janela do T79, clique em "Incluir no processo".
@@ -469,8 +469,8 @@ E: O painel "Lista para a direção" abre com os documentos, e o botão no alto 
 F: Clique no ícone de um documento que a sua unidade não pode assinar (por exemplo, um PDF).
 E: O menu mostra "Adicionar só para ciência" e, na lista, o comentário já vem com "ciência".
 ### T234 – Adicionar vários (v0.35.0)
-F: No menu do ícone ou no painel, clique em "Adicionar vários", marque alguns documentos e clique em "Adicionar".
-E: Aparecem só os documentos que podem ser assinados, na ordem da árvore, também os das pastas fechadas; os marcados entram na lista.
+F: No menu do ícone do processo (topo da árvore), clique em "Adicionar vários à lista da direção" (ou "Adicionar vários" no painel), marque alguns documentos na árvore e clique em "Adicionar".
+E: As caixas aparecem só nas pastas abertas; só os documentos que podem ser assinados podem ser marcados; os marcados entram na lista na ordem da árvore e as caixas somem. (Mudou na v0.61.0.)
 ### T235 – Documento repetido ou já assinado (v0.35.0)
 F: Adicione um documento que já está na lista, um de uma lista já enviada e um já assinado por quem está assinando.
 E: O primeiro não entra de novo; os outros dois perguntam antes de entrar.
@@ -810,7 +810,7 @@ E: No alto da página aparece o aviso das notas (por exemplo "1 empresa sem SICA
 
 ### T369 – Aviso de valor diferente mostra os dois valores (v0.41.1)
 F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar") e veja o cartão da nota 965.
-E: O aviso diz "Valor diferente – no ateste: R$ 334,12; na nota: R$ 344,12 (diferença de R$ 10,00)."
+E: (Mudou na v0.64.0.) O aviso diz "Ateste R$ 334,12, nota R$ 344,12. Confira com quem atestou."
 
 ### T370 – Janela das notas igual à janela do CNPJ (v0.41.1)
 F: No processo 23236.010366/2024-12 (na CGOC), clique no aviso das notas sem SICAF ("– Buscar"). Depois, feche, selecione um CNPJ num ateste e abra a janela do CNPJ.
@@ -874,8 +874,8 @@ F: Com o Console aberto (F12 › Console), selecione um CNPJ no SEI e peça o SI
 E: A janela fecha, a aba do SICAF/Simples fecha e a janela de resultado não aparece depois. Com o TCU, nenhuma janela "Incluir no processo" aparece e no Console há "Extensão IFTO: TCU: consulta cancelada pela pessoa". Pedir de novo funciona normalmente.
 
 ### T386 – × cancela o Compras IFTO, Duplicar documento e as janelas de leitura da lista da direção (v0.42.1)
-F: (a) No Compras IFTO, inclua uma peça no processo e clique no × da janela "Incluindo: …" enquanto o editor abre. (b) Duplique um documento externo e clique no × logo em seguida. (c) Abra "Adicionar vários" na lista para a direção e clique no × enquanto lê.
-E: (a) A janela do editor fecha e o texto não é salvo por cima de nada (o documento criado fica no processo, vazio). (b) Nenhuma página de alterar a cópia abre sozinha. (c) Nenhuma lista aparece depois do ×.
+F: (a) No Compras IFTO, inclua uma peça no processo e clique no × da janela "Incluindo: …" enquanto o editor abre. (b) Duplique um documento externo e clique no × logo em seguida. (c) Abra "Adicionar vários" na lista para a direção, marque documentos e clique no × da janela. (Mudou na v0.61.0.)
+E: (a) A janela do editor fecha e o texto não é salvo por cima de nada (o documento criado fica no processo, vazio). (b) Nenhuma página de alterar a cópia abre sozinha. (c) As caixas somem da árvore e nada entra na lista.
 
 ### T387 – Nota de material: contrato do tipo Empenho achado pelo empenho (v0.45.0) (Crítico)
 F: Com o Console aberto (F12 › Console), num processo com "Ateste Fatura Materiais" cujo empenho já virou contrato do tipo Empenho, sem contrato salvo, peça o Instrumento de Cobrança e clique em "Abrir Contratos.gov.br" na nota. Na lista que abrir, confira e clique no contrato. Não salve o cadastro.
@@ -893,7 +893,7 @@ E: O quadro da lista diz "Abrindo Minutas de empenho…". A página "Minutas de 
 
 ### T390 – Botão e janela da Folha de Encaminhamento (v0.44.0)
 F: Na CGOC, abra um processo de serviço que tenha, depois da última Folha, a nota, o ateste, o Sicaf e a Consulta. Clique em "Folha de Encaminhamento" na barra da extensão (Console aberto, F12).
-E: A janela lista a nota (número, empresa em maiúsculas, data de emissão), o ateste, o Sicaf, a Consulta e o empenho, com os números SEI certos; avisos amarelos só para o que faltar. Nada é criado. A janela se move; ×, Esc e Cancelar fecham sem deixar nada. No Console há "Extensão IFTO: Folha de Encaminhamento: dados lidos".
+E: A janela lista a nota (número, empresa em maiúsculas, data de emissão), o ateste, o Sicaf, a Consulta e o empenho, com os números SEI certos; avisos só para o que faltar (sem o ateste, vermelho e a nota desmarcada). Nada é criado. A janela se move; ×, Esc e Cancelar fecham sem deixar nada. No Console há "Extensão IFTO: Folha de Encaminhamento: dados lidos".
 
 ### T391 – Criar a Folha: cópia da última com a tabela nova, sem salvar (v0.44.0) (Crítico)
 F: No mesmo processo, clique em "Criar Folha de Encaminhamento". Quando o editor abrir, confira a tabela. Depois feche o editor SEM salvar (ou salve, se estiver tudo certo).
@@ -1231,28 +1231,28 @@ E: O botão "Título vertical" não aparece na barra do editor; marcando de novo
 ## Conferir os documentos incluídos (v0.46.0)
 
 ### T500 – Arrastar 3 arquivos e conferir um a um (v0.46.0)
-F: Num processo aberto na sua unidade, arraste 3 PDFs para a árvore e clique em "Incluir no processo".
-E: O 1º documento abre à direita e aparece a janela "Conferir os documentos incluídos" com "1 de 3" e "Anterior" apagado; "Próximo" mostra o 2º e o 3º; no último vira "Fechar" e fecha a janela.
+F: (Mudou na v0.60.21.) Num processo aberto na sua unidade, arraste 3 PDFs para a árvore e clique em "Incluir no processo".
+E: O 1º documento abre à direita e não aparece nenhuma janela de conferência.
 
 ### T501 – Sicaf, Consulta e Anexo e a Folha de Encaminhamento (v0.46.0)
-F: Na CGOC, numa nota sem Sicaf, inclua Sicaf, Consulta e Anexo; confira com "Próximo" e depois clique em "Criar Folha de Encaminhamento".
-E: A janela de conferência fecha antes de a Folha abrir no editor, e a Folha escrita não se perde.
+F: (Mudou na v0.60.21.) Na CGOC, numa nota sem Sicaf, inclua Sicaf, Consulta e Anexo e depois clique em "Criar Folha de Encaminhamento".
+E: Não aparece janela de conferência, a Folha abre no editor e o que foi escrito não se perde.
 
 ### T502 – Parar depois de 2 documentos (v0.46.0)
-F: Arraste 4 PDFs, clique em "Incluir no processo" e em "Parar" depois do 2º.
-E: A janela de conferência mostra só os 2 documentos incluídos ("1 de 2").
+F: (Mudou na v0.60.21.) Arraste 4 PDFs, clique em "Incluir no processo" e em "Parar" depois do 2º.
+E: Abre à direita o 1º documento incluído, sem janela de conferência.
 
 ### T503 – Um arquivo só: sem janela de conferência (v0.46.0)
 F: Arraste 1 PDF para a árvore e inclua.
 E: O documento abre à direita e não aparece a janela de conferência.
 
 ### T504 – Opção desligada (v0.46.0)
-F: Em Configurações, desmarque "Conferir os documentos incluídos"; arraste 2 PDFs e inclua.
-E: Só o 1º documento abre à direita, sem a janela de conferência.
+F: (Mudou na v0.60.21.) Em Configurações › Ordens Bancárias, desmarque "Anterior e Próximo no resumo" e veja o resumo de Ordens Bancárias de dois processos.
+E: O resumo não tem os botões "Anterior" e "Próximo".
 
 ### T505 – Fechar a janela e sair do processo (v0.46.0)
-F: Com a janela de conferência aberta, clique em "×" (e, em outra vez, aperte Esc ou abra outro processo).
-E: A janela fecha e nada é gravado no SEI; ao abrir outro processo ela não volta.
+F: (Mudou na v0.60.21.) Inclua 2 PDFs arrastados e abra outro processo.
+E: Nenhuma janela de conferência aparece, nem no outro processo.
 
 ## Correções da revisão (v0.55.1)
 
@@ -1330,6 +1330,55 @@ E: A caixa "Instrumento de Cobrança" aparece na lista (desmarcada, se não esti
 ### T614 – Empenho sem saldo no cadastro do Instrumento de Cobrança (v0.55.7)
 F: Abra o cadastro do Instrumento de Cobrança de uma nota da Pontual pela extensão. Não precisa salvar.
 E: O empenho escolhido tem saldo (2026NE116, não o 2026NE11). Se o citado estiver com saldo 0,00, o quadro avisa em amarelo "está sem saldo: usei o …".
+
+## Correções da revisão (v0.60.20)
+### T728 – Notas com o mesmo número em duas empresas (v0.60.20) (Crítico)
+F: Num processo com notas de mesmo número de duas empresas, clique em "Ordens Bancárias" e em "Ver notas sem Ordem Bancária". Não crie nada antes de conferir.
+E: A nota já paga não aparece. A nota que tem uma Ordem Bancária com o nome de outra empresa aparece desmarcada, com "confira a Ordem Bancária" e o número dela.
+### T729 – E-mails marcados em "Avisar a empresa" (v0.60.20) (Crítico)
+F: Inclua um Sicaf com certidão vencida e clique em "Avisar a empresa". Confira a lista antes de abrir a tela do SEI.
+E: Vêm marcados o e-mail do SICAF, os escritos junto do CNPJ da empresa e os de e-mail enviado só para ela. Os outros aparecem desmarcados, com o motivo. "Pular o SICAF" segue sem esperar o site.
+### T730 – Fila de cadastros com nota de material (v0.60.20)
+F: Peça o Instrumento de Cobrança de duas notas ainda sem cadastro e de uma nota de material. Com o cadastro da primeira aberto, escolha o contrato do tipo Empenho da nota de material. Depois salve a primeira.
+E: O cadastro da nota de material abre logo. Depois de salvar a primeira nota, o cadastro da segunda abre sozinho.
+### T731 – Esc fecha a janela em qualquer passo (v0.60.20)
+F: Em "Ver notas sem Ordem Bancária", escreva 2 em "Últimas pastas", clique em "Procurar" e, com a lista na tela, tecle Esc.
+E: A extensão lê só as últimas pastas, e o Esc fecha a janela.
+### T732 – Acesso ao Contratos.gov.br revogado (v0.60.20)
+F: Nas configurações, clique em "Revogar acesso" do Contratos.gov.br e veja "Instrumento de Cobrança" e "Consultar Saldo Empenho". Depois clique em "Permitir no Contratos.gov.br" num dos avisos.
+E: As opções marcadas avisam que falta o acesso. Depois de permitir, os avisos somem.
+
+## Onde abrir o site oficial da nota (v0.64.0)
+> antes de testar: faça no Firefox e no Chrome. Use um processo com nota fiscal em PDF e ateste, na CGOC (como o 23236.017252/2025-76). Em Configurações, ligue "Ativar o debug", libere em "Notas fiscais" o acesso aos sites das notas e deixe "Conferir a nota no site oficial" ligada.
+### T840 – Site oficial em janela pequena (v0.64.0) (Crítico)
+F: Em Configurações > Notas fiscais, marque "Em uma janela pequena (em teste)". Abra o processo novamente, clique em "Buscar", resolva o desafio na janela e clique em "Continuar". Repita e, desta vez, feche a janela sem resolver.
+E: Abre uma janela pequena por cima do SEI, com a chave preenchida e o aviso "Nota …: a Receita pede este desafio…". Depois de "Continuar", ela fecha sozinha e a janela das notas aparece. Ao fechar sem resolver, a busca para. Se falhar: no SEI, F12 > Console, copie as linhas "Extensão IFTO: nota em imagem".
+### T841 – Site oficial dentro da página do SEI (v0.64.0) (Crítico)
+F: Em Configurações > Notas fiscais, marque "Dentro da página do SEI (em teste)". Abra o processo novamente e clique em "Buscar". Veja se o site aparece na janela, resolva o desafio e clique em "Continuar".
+E: O site aparece dentro de uma janela da extensão, com a chave preenchida; depois de "Continuar", a janela fecha e a janela das notas aparece. Se o site não aparecer, o desafio não funcionar ou voltar sempre ao começo: feche a janela e anote o que viu (com uma imagem, se quiser). Copie do Console (F12) as linhas "Extensão IFTO: site da nota" e "Extensão IFTO: nota em imagem".
+### T842 – Escolher onde o site da nota abre (v0.64.0)
+F: Depois de T840 e T841, escreva no cartão qual prefere: aba, janela pequena ou dentro da página. Marque "Em uma aba" e clique em "Buscar" num processo com nota.
+E: Com "Em uma aba", tudo funciona como antes: o site abre numa aba, com o aviso "Resolva o desafio do site…".
+
+## Enviar empenhos: compra por dispensa (v0.65.2)
+
+> Na unidade do almoxarifado (SAL/CMM/GISE/DAP/PAL/REI/IFTO). O processo 23236.025670/2025-37 é do tipo "Ensino: Atividade(s) Pedagógica(s)". Ligue "debug" nas configurações.
+
+### T910 – Botão "Enviar empenhos" em processo que não é de execução financeira (v0.65.2)
+F: Abra o processo 23236.025670/2025-37. Depois abra um processo de ensino sem empenho e com todas as pastas abertas.
+E: No primeiro o botão "Enviar empenhos" aparece. No segundo não aparece. (Com pasta fechada ele aparece, porque o empenho pode estar nela.)
+
+### T911 – Leitura do processo de dispensa (v0.65.2) (Crítico)
+F: No processo 23236.025670/2025-37, clique em "Enviar empenhos" e espere a leitura terminar.
+E: No alto, "Dispensa Eletrônica" 108/2026 e prazo de 15 dias. O "Termo de Referência Digital" vem marcado; o outro Termo e o Aviso de Dispensa vêm desmarcados. A empresa vem com o empenho 2026NE181, a proposta e o e-mail dela, sem aviso de ata, de Edital ou de preço. Se falhar: copie do console as linhas "Extensão IFTO: enviar empenhos".
+
+### T912 – E-mail de teste da dispensa num processo de teste (v0.65.2) (Crítico)
+F: Num processo de teste com um empenho de dispensa (nunca no processo de verdade, porque um endereço de fora do IFTO conta como enviado), clique em "Enviar empenhos", desmarque o endereço da empresa, digite o seu próprio e-mail, desmarque as cópias, clique em "Abrir e-mail", confira a tela do SEI e clique em Enviar.
+E: O assunto e o texto falam da "Dispensa Eletrônica", sem "pregão", ata ou Edital. Os anexos são o empenho, o Termo de Referência e a proposta, e todos abrem no e-mail recebido. Se falhar: copie do console as linhas "Extensão IFTO: enviar empenhos" e "Extensão IFTO: enviar e-mail".
+
+### T913 – Processo de dispensa já enviado (v0.65.2)
+F: No processo 23236.025670/2025-37, que já tem o e-mail 3359596 enviado à empresa, clique em "Enviar empenhos".
+E: A empresa aparece como "Enviado", com o empenho desmarcado e "Enviado em 19/10/2026".
 
 ## Testes que passaram
 
@@ -1555,7 +1604,7 @@ E: A aba fecha, a janela das notas não abre e não aparece mensagem de erro; a 
 
 ### T563 – Portal fora do ar ou sem resposta (v0.54.0)
 F: Faça o T559 sem resolver o desafio e espere 2 minutos (ou com o Portal fora do ar).
-E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (a pessoa decide se segue).
+E: A aba do Portal fecha sozinha e a janela das notas abre com o aviso vermelho "Não consegui consultar a Receita Federal." (texto da v0.64.0) (a pessoa decide se segue).
 
 ### T564 – Sem permissão para o Portal (v0.54.0)
 F: Sem clicar em "Permitir acesso ao Portal da NF-e" nas Configurações (ou tirando o acesso da extensão no navegador), abra a janela das notas de um processo com NF-e.
@@ -1579,7 +1628,7 @@ E: A janela demora alguns segundos; o cadastro vem com emissão, número, valor 
 
 ### T569 – Portal da NF-e sem resposta: a nota é conferida pelo meudanfe (v0.54.4)
 F: Abra a janela das notas de um processo com NF-e. Na aba do Portal da NF-e não resolva o desafio e espere 2 minutos (ou o Portal estar fora do ar). Abre a aba do meudanfe: resolva o desafio e clique em BUSCAR.
-E: A aba fecha sozinha e volta ao SEI. A janela das notas mostra o aviso vermelho "Não consegui conferir no Portal da NF-e se a nota foi cancelada." (pede confirmação) e compara a nota com o XML: nota diferente ganha o aviso vermelho com os valores. Fechar a aba do meudanfe para o fluxo.
+E: A aba fecha sozinha e volta ao SEI. A janela das notas mostra o aviso vermelho "Não consegui consultar a Receita Federal." (texto da v0.64.0) (pede confirmação) e compara a nota com o XML: nota diferente ganha o aviso vermelho com os valores. Fechar a aba do meudanfe para o fluxo.
 
 ### T570 – NFS-e com texto no PDF conferida no site da NFS-e (v0.54.4)
 F: Abra a janela das notas de um processo com NFS-e Nacional (chave de 50 números) com texto no PDF. Na aba da NFS-e, resolva o desafio e clique em "Consultar".
@@ -2053,17 +2102,17 @@ E: O cadastro vem com chave, número, série, data de emissão e valor do Portal
 F: No processo 23236.023830/2025-11 (ou outro com várias pastas na árvore), inclua o Sicaf com certidão vencida e outro documento e clique em "Avisar a empresa". Depois clique em "Abrir tela de e-mail do SEI", confira e feche sem enviar.
 E: A janela mostra só a lista de e-mails, com o do setor marcado ("Cópia para o setor"), e se fecha ao abrir a tela do SEI. A tela do SEI abre com os destinatários, o assunto, o texto ("Favor responder para" o e-mail do setor) e o Sicaf em anexo.
 ### T718 – Uma janela da extensão por vez (v0.60.11)
-F: No mesmo processo, veja a tela depois de incluir, com "Avisar a empresa" aberta e depois de fechar cada janela.
-E: Só uma janela aparece por vez. Ao fechar "Avisar a empresa", volta a do resultado; ao fechar essa, aparece "Conferir os documentos incluídos".
+F: (Mudou na v0.60.21.) No mesmo processo, veja a tela depois de incluir, com "Avisar a empresa" aberta e depois de fechar cada janela.
+E: Só uma janela aparece por vez. Ao fechar "Avisar a empresa", volta a do resultado.
 ### T719 – Aviso à empresa sem o e-mail do setor (v0.60.11)
 F: Apague o e-mail da unidade em "Minhas unidades" e o "E-mail para resposta e cópia", e abra "Avisar a empresa". Clique em "Cadastrar", preencha o e-mail da unidade e volte ao SEI.
 E: A janela avisa "Falta o e-mail do setor para a resposta.". Depois do cadastro, a mesma janela já mostra a cópia para o setor, e o texto na tela do SEI pede a resposta para ele.
 ### T720 – Sicaf no lugar certo depois de incluir (v0.60.13) (Crítico)
-F: No processo 23236.023830/2025-11, deixe aberta só a última pasta e inclua um Sicaf com certidão vencida num documento em branco de uma pasta anterior. Depois clique em "Avisar a empresa".
-E: À direita abre o Sicaf incluído, nunca um documento antigo, e a janela "Conferir os documentos incluídos" não aparece com um documento só. A tela de e-mail do SEI abre preenchida.
+F: (Mudou na v0.60.21.) No processo 23236.023830/2025-11, deixe aberta só a última pasta e inclua um Sicaf com certidão vencida num documento em branco de uma pasta anterior. Depois clique em "Avisar a empresa".
+E: À direita abre o Sicaf incluído, nunca um documento antigo, sem janela de conferência. A tela de e-mail do SEI abre preenchida.
 ### T721 – Abre sempre o primeiro documento incluído (v0.60.13) (Crítico)
-F: Inclua de uma vez o Sicaf, a Consulta e o Anexo: uma vez em documentos vazios que já estão na árvore e outra vez sem vazios (documentos novos). Depois inclua só um documento de cada jeito.
-E: Nas duas formas abre à direita o primeiro dos três, e "Conferir os documentos incluídos" começa nele (1 de 3). Com um só, abre esse documento, sem a janela.
+F: (Mudou na v0.60.21.) Inclua de uma vez o Sicaf, a Consulta e o Anexo: uma vez em documentos vazios que já estão na árvore e outra vez sem vazios (documentos novos). Depois inclua só um documento de cada jeito.
+E: Nas duas formas abre à direita o primeiro dos três, sem janela de conferência. Com um só, abre esse documento.
 ### T722 – Peça do Compras IFTO no documento novo (v0.60.14) (Crítico)
 F: Num processo de teste com várias pastas, deixe aberta só a última e inclua uma peça por "Peças do Compras IFTO".
 E: O texto entra no documento criado agora, que abre à direita. Nenhum documento antigo é alterado.
@@ -2085,4 +2134,355 @@ F: Num processo com nota em imagem e ainda sem o PDF do Instrumento de Cobrança
 E: As notas aparecem com a data de emissão, sem os avisos de data e de competência. Na segunda vez o Portal não abre.
 ### T727 – Folha de Encaminhamento só com os dados do processo (v0.60.19) (Crítico)
 F: No processo 23236.023830/2025-11, com as pastas antigas fechadas, exclua a Folha de teste 3437315 e clique em "Folha de Encaminhamento". Confira a janela e crie a Folha.
-E: O Portal da NF-e não abre e a janela não pede o nº SEI do empenho da NF 9750. A Folha traz as duas notas com emissão 16/11/2026, os empenhos 2026NE166 (3333075) e 2026NE172 (3339679) e "Consumo Imediato" com fundo amarelo em "Comprovante SUAP". Não aparece o aviso do Assunto.
+E: O Portal da NF-e pode abrir sozinho, para ver se as notas foram canceladas. A janela não pede o nº SEI do empenho da NF 9750. A Folha traz as duas notas com emissão 16/11/2026, os empenhos 2026NE166 (3333075) e 2026NE172 (3339679) e "Consumo Imediato" com fundo amarelo em "Comprovante SUAP". Não aparece o aviso do Assunto.
+
+## Blocos Internos com links (v0.60.21)
+### T733 – Descrição e anotações dos Blocos Internos abrem o bloco e o processo (v0.60.21)
+F: Abra Blocos > Internos e clique na descrição de um bloco. Dentro dele, clique nas anotações de um processo. Depois abra um Bloco de Assinatura.
+E: A descrição abre o bloco e as anotações abrem o processo em outra aba. No Bloco de Assinatura nada muda.
+### T734 – Links dos Blocos Internos desligados nas configurações (v0.60.21)
+F: Em Configurações, desmarque "Links nos Blocos Internos" e atualize (F5) a lista de Blocos Internos.
+E: A descrição e as anotações voltam a ser texto simples.
+
+## Assunto na Capa de Processo (v0.60.21)
+> Antes de abrir o editor, clique no número do processo na árvore (a extensão lê o cadastro).
+### T735 – Assunto errado na Capa de Processo (v0.60.21)
+F: Num processo de teste, escreva na Capa um assunto que não é o do cadastro (ex.: 023.03), salve e abra o editor novamente. Clique em "Corrigir a capa".
+E: Aparece o aviso da "Classificação por Assunto(s)" com os dois códigos. Depois do botão, a linha fica com os assuntos do cadastro. Nada é salvo sozinho.
+### T736 – Assunto certo ou conferência desligada (v0.60.21)
+F: Abra o editor de uma Capa com o assunto certo (mesmo com a descrição encurtada). Depois desmarque "Assunto na Capa de Processo" e abra uma Capa com o assunto errado.
+E: Nas duas vezes não aparece aviso sobre o assunto.
+
+## Conferir as Ordens Bancárias pelo resumo (v0.60.21)
+### T737 – Anterior e Próximo no resumo das Ordens Bancárias (v0.60.21)
+F: Inclua Ordens Bancárias de 2 processos, deixando uma sem incluir ("Próximo"), e clique em "Ver o resumo". No resumo, use "Próximo ▶", "◀ Anterior" e o clique numa linha incluída.
+E: Cada clique abre o processo e o documento da OB incluída, sem sair do resumo, com "1 de 2" e a linha marcada. Nada abre sozinho ao aparecer o resumo.
+### T738 – Arrastar 2 arquivos sem janela de conferência (v0.60.21)
+F: Num processo de teste, arraste 2 PDFs para a árvore e clique em "Incluir no processo".
+E: Abre à direita o primeiro documento incluído e nenhuma janela de conferência aparece.
+
+## Baixar em HTML (v0.61.0)
+### T739 – Anexar em outro processo o documento baixado em HTML (v0.61.0) (Crítico)
+F: Num documento feito no SEI, clique no ícone dele na árvore e em "Baixar em HTML". Num processo de teste, inclua um documento externo com esse arquivo.
+E: O arquivo sai na pasta de downloads com o nome da árvore. O SEI aceita, o documento abre à direita com o texto e as assinaturas, e o link para documento do mesmo processo abre o documento certo.
+### T740 – Baixar em HTML com a sessão do SEI terminada (v0.61.0)
+F: Abra o processo, saia do SEI em outra aba e, sem atualizar a primeira, peça "Baixar em HTML".
+E: A janela avisa que a sessão terminou e nenhum arquivo é baixado.
+### T741 – Baixar em HTML desligado nas configurações (v0.61.0)
+F: Em Configurações, desmarque "Baixar em HTML" e abra o menu do ícone de um documento.
+E: A opção não aparece.
+### T742 – Baixar em HTML um documento com comentários (v0.61.0)
+F: Num documento com comentários, "Baixar em HTML" e "Levar". Repita com "Não levar". Anexe o primeiro arquivo num processo de teste.
+E: Com "Levar", cada comentário aparece num quadro à direita, o trecho fica amarelo e o "[1]" vai e volta entre os dois. Com "Não levar", nenhum comentário nem marca.
+### T743 – Desistir do download na pergunta dos comentários (v0.61.0)
+F: Peça "Baixar em HTML" num documento com comentários e feche a janela no ×.
+E: Nenhum arquivo é baixado.
+### T744 – Escolher vários documentos abrindo pastas durante a escolha (v0.61.0)
+F: Num processo com pastas, clique no ícone do processo e em "Adicionar vários à lista da direção". Abra outra pasta, clique na caixa da pasta, desmarque um documento e feche a pasta.
+E: A pasta aberta depois ganha caixas. A caixa da pasta marca todos os que podem e fica "em parte" ao desmarcar um. Com a pasta fechada, os marcados continuam contados. Cancelar tira as caixas.
+### T745 – Escolha na árvore depois de a árvore recarregar (v0.61.0)
+F: Durante a escolha, marque documentos e recarregue só a árvore (clique no número do processo).
+E: As caixas voltam com os mesmos documentos marcados.
+### T746 – "Adicionar vários" com a lista desligada (v0.61.0)
+F: Desligue a lista para a direção e abra o menu do ícone do processo e o de um documento.
+E: Nenhum dos dois tem "Adicionar vários".
+### T747 – Baixar vários documentos, do SEI e externos (v0.61.0)
+F: No ícone do processo, "Baixar vários documentos". Marque um documento feito no SEI, um PDF e um externo que não seja PDF (planilha, imagem) e clique em "Baixar". Com o Firefox em "Sempre perguntar onde salvar arquivos", repita.
+E: Os arquivos ficam numa pasta com o número do processo dentro da pasta de downloads, com os nomes da árvore: o do SEI em HTML, os outros no formato original. O navegador não pergunta uma vez por arquivo.
+### T748 – Falha no meio de "Baixar vários" (v0.61.0)
+F: Baixe vários documentos e clique em "Parar" no meio; depois repita com um documento que você não consegue abrir.
+E: Os já baixados continuam na pasta; a janela diz quantos foram e o motivo de cada falha.
+### T749 – "Baixar vários" sem a permissão de downloads (v0.61.0)
+F: Sem ter permitido os downloads, peça "Baixar vários documentos".
+E: A janela diz "Falta permitir os downloads." e o botão abre as Configurações, onde há "Permitir os downloads".
+### T750 – "Baixar vários" desligado nas configurações (v0.61.0)
+F: Desmarque "Baixar vários documentos" nas Configurações e abra o menu do ícone do processo.
+E: A opção não aparece.
+### T751 – Duplicar 3 documentos, feitos no SEI e externos (v0.61.0) (Crítico)
+F: Com o Console aberto (F12 › Console), num processo de teste, clique no ícone do processo e em "Duplicar vários documentos". Marque 3 documentos (ao menos um feito no SEI e um externo) e clique em "Duplicar 3 documentos".
+E: São criadas 3 cópias, na ordem da árvore, com o nível de acesso, a descrição e os interessados dos originais; nenhuma repetida. Só a primeira abre (feita no SEI: o editor numa janela). Se falhar, copie as linhas "Extensão IFTO:" do Console.
+### T752 – Duplicar vários com um documento que não pode ser copiado (v0.61.0)
+F: Marque também um documento de um tipo que pede "Número" no SEI e clique em duplicar.
+E: Ele não é criado e aparece no fim com o motivo; os outros são criados.
+### T753 – Parar no meio de "Duplicar vários" (v0.61.0)
+F: Duplique vários documentos e clique em "Parar" depois da primeira cópia.
+E: A janela diz quantas cópias foram criadas; elas ficam no processo e nenhuma outra é criada.
+### T754 – "Duplicar vários" desligado nas configurações (v0.61.0)
+F: Desmarque "Duplicar vários documentos" nas Configurações e abra o menu do ícone do processo.
+E: A opção não aparece.
+
+## Links para outros processos no Baixar em HTML (v0.61.0)
+> Use um documento de teste que cite, pelo "Link SEI" do editor, um documento de outro processo que ainda não está recebido na sua unidade e o número de outro processo.
+### T765 – Links para documento de outro processo e para número de processo no arquivo em HTML (v0.61.0) (Crítico)
+F: Baixe o documento em HTML, inclua o arquivo num processo de teste e clique nos dois links. Antes e depois, olhe o outro processo no Controle de Processos.
+E: Cada link abre o documento ou o processo certo. Baixar o arquivo não faz o outro processo aparecer como recebido na unidade.
+### T766 – Documento citado que o SEI não encontra ou quer abrir fica como texto (v0.61.0)
+F: Baixe em HTML um documento que cite um documento que você não pode ver (sigiloso ou excluído).
+E: O arquivo é baixado, o número fica como texto e a mensagem diz quantos links ficaram só como texto.
+### T767 – Fechar a janela enquanto procura os documentos citados não baixa nada (v0.61.0)
+F: Num documento que cita vários documentos de outros processos, peça "Baixar em HTML" e, com "Procurando os documentos citados" na tela, aperte Esc.
+E: A janela fecha e nenhum arquivo é baixado.
+### T768 – Baixar vários: link para documento de outro processo, com uma pesquisa só por documento citado (v0.61.0)
+F: Em "Baixar vários documentos", marque dois documentos feitos no SEI que citem o mesmo documento de outro processo. Abra os arquivos baixados e clique no link.
+E: Os dois arquivos abrem o documento certo.
+
+## Enviar empenhos aos fornecedores (v0.62.0)
+> antes de testar: entre no SEI na unidade do almoxarifado (SAL/CMM/GISE/DAP/PAL/REI/IFTO) e abra um processo de "Finanças: Execução Financeira" com empenhos de material.
+### T770 – Botão "Enviar empenhos" só no almoxarifado (v0.62.0)
+F: Abra o processo na unidade do almoxarifado. Depois troque de unidade e abra o mesmo processo. Depois, em Configurações > Almoxarifado, escolha "Sempre ligada".
+E: O botão "Enviar empenhos" aparece no almoxarifado, não aparece na outra unidade e passa a aparecer nela com "Sempre ligada".
+### T771 – Leitura do processo com quatro empresas (v0.62.0) (Crítico)
+F: No processo 23236.025580/2026-27, clique em "Enviar empenhos" e espere a leitura terminar.
+E: Aparecem quatro empresas com os empenhos e os valores; a empresa dos empenhos 2026NE234 e 2026NE235 mostra as atas 12/2026 e 19/2026. Pregão 124/2026, prazo de 30 dias e a linha "Pesquisei as pastas … de …".
+### T772 – Ata vencida com prorrogação no processo (v0.62.0)
+F: Num processo com ata vencida e a ata prorrogada numa pasta mais nova, clique em "Enviar empenhos".
+E: A janela usa a ata mais nova, sem dizer "vencida".
+### T773 – Pesquisar em todo o processo (v0.62.0)
+F: Num processo com muitas pastas, clique em "Enviar empenhos" e depois em "Pesquisar em todo o processo".
+E: Primeiro a janela diz quais pastas pesquisou. Depois do botão, pesquisa todas, e o botão some.
+### T774 – Parar a leitura (v0.62.0)
+F: Num processo com muitas pastas, clique em "Enviar empenhos" e, durante a leitura, em "Parar".
+E: A janela mostra o que já foi lido e o que não encontrou.
+### T775 – Marcas, endereços e área requisitante (v0.62.0) (Crítico)
+F: No processo 23236.025580/2026-27, clique em "Enviar empenhos". Confira cada empresa. Desmarque os endereços de uma empresa. Digite um e-mail no campo "E-mail de quem pediu", feche e abra a janela novamente.
+E: Cada empresa mostra os empenhos, as atas, o e-mail do fornecedor com o documento de origem e as cópias. Sem endereço marcado aparece o campo para digitar. O e-mail de quem pediu volta preenchido.
+### T776 – Empenho já enviado (v0.62.0)
+F: (Mudou na v0.65.2.) Abra um processo em que um empenho já foi enviado ao fornecedor pelo SEI e clique em "Enviar empenhos".
+E: A empresa aparece como "Enviado", com o empenho desmarcado e "Enviado em" com a data. E-mail enviado só para o IFTO não conta.
+### T777 – E-mail de teste para o próprio endereço, com os anexos (v0.62.0) (Crítico)
+F: No processo 23236.025580/2026-27, clique em "Enviar empenhos". Numa empresa, desmarque o endereço dela, digite o seu próprio e-mail e desmarque as cópias. Deixe marcada só essa empresa. Clique em "Abrir e-mail", confira a tela do SEI e clique em Enviar. Depois feche a tela.
+E: A tela abre com destinatário, assunto, texto e os anexos. O e-mail recebido traz todos os anexos e eles abrem, o texto não tem linhas quebradas e o link do mapa funciona. Depois de fechar, a empresa aparece como "Enviado". Se falhar: copie do console as linhas "Extensão IFTO: enviar empenhos" e "Extensão IFTO: enviar e-mail".
+### T778 – Fechar a tela do SEI sem enviar (v0.62.0) (Crítico)
+F: Abra o e-mail de uma empresa e feche a tela do SEI sem enviar.
+E: A empresa aparece como "Não enviado" e o botão volta para ela. Enquanto a tela está aberta, nenhum outro e-mail abre.
+### T779 – Conferência dos preços com a ata (v0.62.0)
+F: No processo 23236.025580/2026-27, clique em "Enviar empenhos" e olhe a empresa do empenho 2026NE232.
+E: Um aviso vermelho diz que o valor do item 26 (R$ 1.469,69) não está na ata 14/2026 e mostra o do Pedido de Aquisição (R$ 1.461,61). Os outros empenhos não têm aviso, e o e-mail pode ser aberto mesmo assim.
+
+## Enviar processo ao financeiro (v0.63.0)
+
+### T780 – Grupo "Enviar processo" nas configurações (v0.63.0)
+F: Abra as configurações da extensão, grupo "Enviar processo". Clique em "Adicionar envio", escreva um nome, o seu setor e uma unidade de destino. Depois clique em "Remover envio". Recarregue a página.
+E: O envio "Enviar para o financeiro" já vem pronto, com o setor, o destino e os dois tipos marcados. O envio novo diz o que falta até ter nome, setor, tipo e destino. O removido não volta.
+
+### T781 – Buscar os tipos de processo no SEI (v0.63.0)
+F: Com o SEI aberto e conectado em outra aba, clique em "Buscar os tipos no SEI" e procure "execução financeira". Depois feche as abas do SEI e clique novamente.
+E: Aparece "Lista de N tipos, lida em" com a data, os marcados primeiro, e a procura filtra a lista. Sem aba do SEI aparece "Abra o SEI em outra aba e tente novamente.". Se falhar: copie do console da aba do SEI as linhas "Extensão IFTO: Enviar processo".
+
+
+### T782 – Botão "Enviar para o financeiro" preenche a tela do SEI (v0.63.0) (Crítico)
+F: Na CGOC, abra um processo de pagamento real com Folha de Encaminhamento. Clique em "Enviar para o financeiro" na barra IFTO. Confira a tela e clique em "Enviar" do SEI só se o processo for mesmo para a CEF.
+E: Abre "Enviar Processo" com a CEF já escolhida em "Unidades" e os outros campos como o SEI abre. A extensão não clica em "Enviar". Depois do envio, o processo aparece na CEF. Se falhar: copie do console as linhas "Extensão IFTO: Enviar processo".
+
+### T783 – Unidade já escolhida ou clique repetido (v0.63.0)
+F: No processo de T782, sem enviar, clique duas vezes seguidas em "Enviar para o financeiro".
+E: A CEF aparece uma única vez em "Unidades", sem mensagem de erro.
+
+### T784 – Quando o botão não aparece (v0.63.0)
+F: Abra um processo de outro tipo, um de pagamento sem Folha de Encaminhamento e um concluído na sua unidade.
+E: Nenhum deles mostra o botão "Enviar para o financeiro".
+
+### T785 – Mudar o envio com o SEI aberto (v0.63.0)
+F: Com o processo de T782 aberto, mude nas configurações o nome do envio e ponha um destino que não existe. Volte ao SEI e clique no botão. Depois desfaça.
+E: O botão muda de nome sem recarregar. No clique aparece "Não encontrei a unidade X. Escolha no SEI." e "Unidades" fica como o SEI abriu.
+
+### T786 – Trocar de processo enquanto a tela abre (v0.63.0)
+F: Clique no botão e, antes de a tela aparecer, abra outro processo.
+E: Nada é preenchido no outro processo.
+
+### T787 – Aviso do que parece faltar no pagamento (v0.63.0) (Crítico)
+F: Na CGOC, em um processo de pagamento em que há nota depois da última Folha ou uma Folha sem assinatura, clique em "Enviar para o financeiro". Clique em "Cancelar". Clique novamente e em "Enviar mesmo assim" (sem clicar em "Enviar" do SEI).
+E: Aparece "Lendo os documentos…" e depois cada aviso com os documentos (nome e número SEI), conferindo com o processo. "Cancelar" fecha tudo sem abrir a tela. "Enviar mesmo assim" abre a tela com a CEF. Se um aviso estiver errado, diga qual documento e copie do console as linhas "Extensão IFTO: Enviar processo".
+
+### T788 – Envio sem a opção da Folha não avisa (v0.63.0)
+F: Nas configurações, desmarque "Só em processo com Folha de Encaminhamento, avisando o que parece faltar" e clique no botão. Depois marque novamente.
+E: A tela do SEI abre direto, sem janela de leitura nem avisos.
+
+### T789 – Processo longo, com pastas (v0.63.0)
+F: Em um processo de pagamento com várias pastas, em que a Folha anterior está em uma pasta fechada, clique no botão.
+E: Os avisos consideram os documentos das pastas fechadas desde a Folha anterior. Nenhum Sicaf ou Consulta que existe aparece como faltando.
+
+### T790 – Pasta que não abre (v0.63.0)
+F: Em um processo com pastas, abra o processo, desligue a internet e clique no botão.
+E: Aparece uma mensagem (não consegui ler o processo, ou todas as pastas) e nada é enviado. Ligue a internet novamente.
+
+### T791 – Cancelar a leitura e clicar novamente (v0.63.0)
+F: Em um processo longo, clique no botão e, em "Lendo os documentos…", clique em "Cancelar" (ou × ou Esc). Depois clique duas vezes seguidas no botão.
+E: Depois de cancelar, nenhuma tela abre. Com os dois cliques fica uma única janela.
+
+## Dados da nota lidos uma vez (v0.64.0)
+> antes de testar: ligue "debug" em Configurações e abra o console (F12) num processo com nota fiscal, ateste assinado e nota de empenho.
+### T800 – Cada documento é lido uma vez, e "Ler novamente" lê outra vez (v0.64.0) (Crítico)
+F: Clique em "Buscar" (janela das notas) e feche. Recarregue a página (F5) e clique em "Buscar" novamente. Depois clique em "Ler novamente".
+E: Na primeira vez o console diz "lido agora" uma vez por documento. Depois do F5 diz "uso o que ficou guardado" e a janela mostra os mesmos avisos. "Ler novamente" lê outra vez. Se falhar: copie do console as linhas "Extensão IFTO: leituras guardadas".
+### T801 – Ateste com o valor líquido avisa em amarelo (v0.64.0)
+F: Abra um processo com uma nota de serviço atestada pelo valor líquido (depois das retenções) e clique em "Buscar".
+E: Aviso amarelo "Atestada pelo valor líquido (R$ …). Avise o setor: o ateste deve ter o valor bruto (R$ …)." Com o valor bruto no ateste, nenhum aviso de valor.
+### T802 – Frete ou desconto explicam a soma dos itens (v0.64.0)
+F: Numa nota com frete, seguro, imposto ou desconto impresso em que os itens não somam o total, clique em "Buscar".
+E: Aviso amarelo com a conta, como "Itens R$ 950,00 + frete R$ 50,00 = R$ 1.000,00.", no lugar do vermelho.
+### T803 – Empenho anulado e nota acima do empenho (v0.64.0)
+F: Num processo com o empenho anulado (valor 0,00), clique em "Buscar". Depois num processo com nota de material acima de um empenho Estimativo.
+E: Vermelho "Empenho … anulado." No Estimativo, amarelo com "precisa de reforço".
+### T804 – Instrumento de Cobrança com o site oficial fora do ar (Crítico) (v0.64.0)
+F: Em "Configurações", "Notas fiscais", desligue a conferência no site oficial. Depois peça o Instrumento de Cobrança de uma NF-e ou NFS-e. Na janela da Receita, não resolva o desafio e espere 2 minutos (ou tire o acesso da extensão ao site).
+E: O site é consultado mesmo desligado. Sem resposta, aparece em vermelho "Não consegui consultar a Receita Federal." (ou o aviso para liberar o site), com "Conferir novamente", e o cadastro pode ser aberto. Se falhar, copie do console as linhas "Extensão IFTO: Portal da NF-e".
+### T805 – Saldo do empenho com o SIAFI fechado (v0.64.0)
+F: Fora do horário do SIAFI, abra o cadastro de um Instrumento de Cobrança.
+E: No quadro do cadastro, "Saldo do empenho: Não consegui ler o saldo: o SIAFI pode estar fechado." O cadastro continua.
+### T806 – Conferências novas na janela das notas (Crítico) (v0.64.0)
+F: Num processo com notas de material ainda sem SICAF, clique em "Buscar". Compare cada aviso com os documentos do processo.
+E: Avisos como "falta o comprovante do SUAP", "não encontrei o PDF do empenho no processo" ou "já tem Ordem Bancária" só quando for verdade, cada um uma vez. Se um aviso estiver errado, copie do console as linhas "Extensão IFTO: conferências da nota" e "Extensão IFTO: valores do ateste/nota".
+### T807 – Conferências novas na janela do CNPJ e do Instrumento de Cobrança (v0.64.0)
+F: Selecione o CNPJ no ateste de uma nota de material. Depois clique em "Instrumento de Cobrança" para a mesma nota.
+E: As duas janelas mostram os mesmos avisos da janela das notas, sem repetir. Com o material certo (empenho, ateste e SUAP no processo), nenhum aviso novo.
+
+## Login do Gov.br com o SerproID (v0.64.1)
+
+### T850 – Login do Gov.br aberto por você chega ao QR code sem clique (v0.64.1)
+F: Em Configurações › SICAF, marque as duas caixas do SerproID (permita o acesso). Saia do Gov.br e abra você mesmo um sistema que pede o login (ex.: entre no Contratos.gov.br e clique em "Entrar com gov.br"). Não clique nem digite na página do Gov.br.
+E: A página do QR code abre sozinha. Se não abrir: aperte F12, clique em "Console" e copie as linhas "Extensão IFTO: …" (ligue antes "debug" nas configurações).
+
+### T851 – Entrar com CPF e senha continua sem nada no caminho (v0.64.1)
+F: Com as duas caixas marcadas, saia do Gov.br, abra um login e, assim que a página aparecer, clique no campo do CPF e digite. Entre com CPF e senha.
+E: A extensão não clica em nada; o login segue normalmente até o fim.
+
+### T852 – Buscas da extensão continuam com um clique só no Gov.br (v0.64.1) (Crítico)
+F: Saia do Gov.br. No SEI, busque o SICAF de uma nota sem estar logado. Repita com "Procurar contrato" no Contratos.gov.br e com a busca do Instrumento de Cobrança. Faça com a segunda caixa marcada e depois desmarcada.
+E: Em cada busca, o SerproID é escolhido uma única vez e a página do QR code abre como antes; depois do login a busca continua. Se falhar, copie as linhas "Extensão IFTO: …" do console da aba do Gov.br.
+
+### T853 – A segunda caixa depende da primeira (v0.64.1)
+F: Em Configurações › SICAF, desmarque "Selecionar automaticamente o certificado SerproID". Depois marque-a e marque "Também quando eu mesmo abrir o login do Gov.br". Desmarque a primeira.
+E: Com a primeira desmarcada, a segunda fica apagada. Ao desmarcar a primeira, as duas ficam desmarcadas. Desmarcar só a segunda não desmarca a primeira.
+
+### T854 – De volta ao login do Gov.br aparece o aviso, sem clique (v0.64.1)
+F: Com as duas caixas do SerproID marcadas, abra um login do Gov.br, espere a página do QR code e volte (seta "voltar" do navegador). Repita abrindo novamente o sistema na mesma aba.
+E: Nada é clicado. Aparece o aviso "Login do Gov.br" com o botão "Usar SerproID", e o cursor continua no campo do CPF: digite e entre normalmente.
+
+### T855 – Botão "Usar SerproID" e o × do aviso (v0.64.1)
+F: No aviso do teste anterior, clique em "Usar SerproID". Volte novamente e, com uma busca de SICAF aberta em outra aba, feche o aviso no ×.
+E: O botão leva à página do QR code. O × só fecha o aviso; a busca da outra aba continua.
+
+### T856 – Entrando pelo QR code o aviso não aparece (v0.64.1)
+F: Com as duas caixas marcadas, abra um login, leia o QR code, digite o código e entre. Observe o caminho até o sistema abrir.
+E: O aviso "Login do Gov.br" não aparece em nenhum momento. Se aparecer, anote em qual tela e copie as linhas "Extensão IFTO: …" do console.
+
+## Inserir várias linhas na tabela (v0.64.2)
+> Atualize a extensão e feche e abra o editor. Use um documento de teste com tabela e não clique em "Salvar" (a não ser onde o teste pedir).
+
+### T860 – Inserir várias linhas e desfazer (v0.64.2)
+F: Clique em uma linha da tabela, abra o menu "Linha", escreva 5 ao lado de "Inserir linha abaixo" e clique na opção. Aperte Ctrl+Z. Faça o mesmo com 3 em "Inserir linha acima". Depois insira sem mexer no número.
+E: Entram 5 linhas abaixo (ou 3 acima) e um único Ctrl+Z tira todas. Sem mexer no número, entra 1 linha.
+
+### T861 – Linhas novas abaixo com a formatação da linha (v0.64.2)
+F: Em uma linha com cor de fundo, borda ou estilo próprio, insira 3 linhas abaixo e escreva em uma delas.
+E: As linhas novas têm a mesma cor, borda e estilo da linha em que você clicou.
+
+### T862 – Campo de quantidade no Firefox (v0.64.2)
+F: No Firefox, abra o menu "Linha" e clique no número ao lado de "Inserir linha abaixo". Use as setas, escreva 4 e aperte Enter.
+E: O clique seleciona o número e o menu continua aberto, sem inserir nada. O Enter insere 4 linhas, fecha o menu e o cursor volta ao texto. Se falhar, diga o que fechou ou mudou e copie do console as linhas "Extensão IFTO: editor, tabelas" (ligue "debug" nas configurações).
+
+### T863 – Quantidade inválida (v0.64.2)
+F: No menu "Linha", escreva 60 e clique na opção. Depois tente escrever letras no campo.
+E: Nada é inserido, o menu continua aberto e aparece "Use de 1 a 50." abaixo da opção. As letras não entram.
+
+### T864 – Parte do documento que não pode ser editada (v0.64.2)
+F: Em uma tabela de uma parte que o SEI não deixa editar, se houver, abra o menu "Linha".
+E: Onde a opção está apagada, o número ao lado dela também está.
+
+### T865 – Desligar a quantidade de linhas (v0.64.2)
+F: Nas configurações, grupo "Editor do SEI", desmarque "Quantidade de linhas a inserir", feche e abra o editor e abra o menu "Linha". Depois marque novamente.
+E: O menu fica como o do SEI, sem os campos.
+
+### T866 – Linhas acima com a formatação da linha (v0.64.2)
+F: Em uma linha com cor de fundo, borda ou estilo próprio, insira 3 linhas acima e escreva em uma delas. Depois selecione duas linhas e insira 2 acima e 2 abaixo.
+E: As linhas novas têm a mesma cor, borda e estilo da linha. Com duas linhas selecionadas, as de cima copiam a primeira e as de baixo copiam a última.
+
+### T867 – Linhas com células mescladas e documento salvo (v0.64.2) (Crítico)
+F: Em um documento de teste, pinte as células de uma linha com cores diferentes e mescle algumas (na linha e entre duas linhas). Insira 3 linhas acima e 3 abaixo, clique em "Salvar" e abra o documento salvo.
+E: Cada célula nova tem a cor, a borda e o estilo da coluna dela, inclusive à direita da célula mesclada. O documento salvo fica igual ao editor. Se falhar: diga a linha e a coluna e copie do console as linhas "Extensão IFTO: editor, tabelas".
+
+### T868 – Desligada, "acima" fica como no SEI (v0.64.2)
+F: Desmarque "Quantidade de linhas a inserir", feche e abra o editor e insira uma linha acima de uma linha colorida. Depois marque novamente.
+E: A linha nova vem sem a cor, como o SEI faz sem a extensão.
+
+## Folha de Encaminhamento de material (v0.65.0)
+### T870 – Janela da Folha com nota de material sem o comprovante do SUAP (v0.65.0) (Crítico)
+F: Em um processo com nota de material depois da última Folha e sem o relatório do SUAP (por exemplo, o 23236.023830/2025-11 sem o relatório da nota), clique em "Folha de Encaminhamento". Depois digite o número SEI do relatório no campo "Número SEI do comprovante" e aperte Enter. Não precisa criar a Folha.
+E: A janela mostra "Nota N: falta o comprovante do SUAP." uma vez só. A nota com aviso grave vem desmarcada, o motivo continua na tela e dá para marcar. Depois do número SEI, o aviso e o campo somem e a linha da nota mostra o número do comprovante. Se falhar, copie do console as linhas "Extensão IFTO: Folha de Encaminhamento" (ligue "debug" nas configurações).
+
+### T890 – Nota que ficou fora de uma Folha (v0.65.0)
+F: Abra um processo que tenha uma nota antes da última Folha e que não esteja em nenhuma Folha, e clique em "Folha de Encaminhamento". Depois, se aparecer, clique em "Procurar notas mais antigas".
+E: A nota aparece desmarcada, com "Nota N: ficou fora da Folha X.". Nota que já está numa Folha ou que tem Ordem Bancária não aparece. O botão abre as pastas do processo, mostra o andamento e tem "Parar". Se falhar, diga a nota e a Folha e copie do console as linhas "Extensão IFTO: Folha de Encaminhamento".
+
+### T891 – SICAF vencido na Folha (v0.65.0)
+F: Em um processo cujo SICAF tem certidão vencida e sem e-mail à empresa, clique em "Folha de Encaminhamento". Clique em "Avisar a empresa", envie o e-mail pelo SEI e clique em "Conferir novamente".
+E: A nota vem desmarcada, com o aviso vermelho do SICAF. A janela "Avisar a empresa" abre e, ao fechar, a Folha volta. Depois do e-mail enviado, o aviso some e a nota vem marcada, se não houver outro motivo. Se falhar, copie do console as linhas "Extensão IFTO: Folha de Encaminhamento: pendências".
+
+### T892 – Nota já enviada na janela do CNPJ (v0.65.0)
+F: Em um processo com uma nota que ficou fora de uma Folha, selecione o CNPJ no ateste dela e clique com o botão direito em "Incluir SICAF".
+E: A nota que ficou fora vem marcada, sem "já enviada". Uma nota que está numa Folha continua desmarcada, com "já enviada na ...".
+
+### T893 – Folha com o comprovante do SUAP (Crítico) (v0.65.0)
+F: Em um processo com uma nota de material com relatório de entrada do SUAP, clique em "Folha de Encaminhamento" e em "Criar Folha de Encaminhamento". Confira a Folha no editor antes de salvar. Se puder, repita em um processo só com nota de serviço.
+E: A coluna "Comprovante SUAP" tem o número do relatório como link. Se a Folha copiada não tinha a coluna, ela aparece entre "Ateste / Liquidação" e "SICAF", com a assinatura embaixo na largura toda. Só com serviço, a Folha sai como antes. Nada é salvo sozinho. Se falhar, não salve e copie do console as linhas "Extensão IFTO: Folha de Encaminhamento".
+
+### T871 – Folha consulta o site oficial antes de abrir (v0.65.0) (Crítico)
+F: Nas configurações, desligue a conferência da nota no site. Em um processo com uma NF-e depois da última Folha, ainda não conferida hoje, clique em "Folha de Encaminhamento" e resolva o desafio do site. Não precisa criar a Folha.
+E: O site oficial abre sozinho com a chave preenchida, uma nota de cada vez, e depois a janela da Folha abre. Nota cancelada ou site sem resposta: aviso vermelho e nota desmarcada; sem resposta, há o botão "Conferir novamente a NF N". Fatura e boleto não são consultados. Se falhar, copie do console as linhas "Extensão IFTO: site da nota" e "Extensão IFTO: nota em imagem" (ligue "debug" nas configurações).
+
+### T872 – Fechar a consulta do site para a Folha (v0.65.0)
+F: Clique em "Folha de Encaminhamento" em um processo com NF-e ainda não conferida e, na consulta do site, clique em "Cancelar" (ou feche a aba).
+E: A janela da Folha fecha e nada é criado no SEI.
+
+## CNJ na consulta de habilitação (v0.65.1)
+
+> No computador de desenvolvimento, com o acesso da consulta de habilitação já permitido. Ligue "debug" nas configurações.
+
+### T900 – CNJ fora do ar: a linha fica "Não feito" com o link, e "Tentar de novo" consulta só o CNJ (v0.65.1)
+F: Quando o site do CNJ estiver fora do ar ou lento, consulte uma empresa com todas as linhas marcadas. Depois que o site voltar, clique em "Tentar de novo".
+E: A consulta termina e salva os outros arquivos. A linha "CNJ (CPF do responsável legal)" fica "Não feito", com o motivo e "Abrir o site", em cerca de 1 minuto no máximo. "Tentar de novo" consulta só o CNJ, sem abrir o SICAF nem os outros sites. Se falhar: copie do console do fundo as linhas "Extensão IFTO: CNJ" e "Extensão IFTO: consulta de habilitação".
+
+### T901 – CNJ pelo CPF do responsável legal no site de verdade (Crítico) (v0.65.1)
+F: Consulte uma empresa com as linhas do CNJ marcadas e espere a lista final. Abra o PDF "CNJ - CPF <número>.pdf" e compare com a certidão que o site do CNJ dá para o mesmo CPF.
+E: A lista final aparece com os botões "Fechar" e, se algo falhou, "Tentar de novo". A linha do CNJ fica "Salvo", sem abrir aba. Há um PDF "Certidão Negativa" por CPF, com o CPF certo. Se a linha ficar "Não feito" com o site no ar: copie do console do fundo as linhas "Extensão IFTO: CNJ".
+
+### T902 – CNJ de quem tem registro de condenação: certidão positiva (Crítico) (v0.65.1)
+F: Quando aparecer uma empresa ou um sócio com registro no CNJ, faça a consulta e abra o PDF do CNJ.
+E: O PDF é a "Certidão Positiva" (nunca a negativa) e a janela mostra o aviso amarelo "CNJ: há registro de condenação…" com o link. Se vier a negativa, não use o arquivo e copie do console do fundo as linhas "Extensão IFTO: CNJ".
+
+### T903 – CNJ pelo CNPJ quando o TCU não consegue consultar o CNJ (v0.65.1)
+F: Quando o aviso do TCU disser que o CNJ está indisponível, veja a lista final e a pasta da empresa.
+E: Com o site do CNJ no ar: há "CNJ - CNPJ.pdf" na pasta, e o aviso amarelo passa a ser "O TCU não conseguiu consultar o CNJ. A certidão foi tirada no site do CNJ." Com o CNJ fora do ar: a linha do TCU continua "Salvo" (ou "Pronto") com o aviso e o link de antes. Se falhar: copie do console do fundo as linhas "Extensão IFTO: CNJ".
+
+## Enviar empenhos: entregas atrasadas (v0.66.0)
+
+> No SEI, na unidade do almoxarifado. Ligue "debug" nas configurações. Nada é enviado nestes testes.
+
+### T920 – Entrega atrasada: prazo, dias de atraso e "Cobrar atraso" (v0.66.0)
+F: Abra um processo com um empenho de material enviado pelo SEI há mais de 30 dias e sem a nota fiscal. Clique em "Enviar empenhos" e, se aparecer, em "Pesquisar em todo o processo".
+E: Embaixo do empenho: "Enviado em <data do primeiro envio>. Prazo até <data>. Atrasado há N dias." e a caixa "Cobrar atraso" marcada. A data é 30 dias depois do envio (sábado e domingo passam para segunda). Se falhar: copie do console as linhas "Extensão IFTO: enviar empenhos".
+
+### T921 – Entrega feita ou parcial (v0.66.0)
+F: Abra um processo em que a nota fiscal do empenho já chegou e clique em "Enviar empenhos". Se houver um com entrega parcial, teste também.
+E: Com o material todo entregue: só "Enviado em… Prazo até…", sem atraso e sem "Cobrar atraso". Entrega parcial: a caixa vem desmarcada, com "Entrega parcial: notas de R$ X de R$ Y. Confira.". Se falhar: copie as linhas "Extensão IFTO: enviar empenhos".
+
+### T922 – Resposta da empresa, cobrança e notificação desmarcam (v0.66.0)
+F: Abra um processo atrasado que tenha a resposta da empresa (documento externo como "E-mail resposta"), uma cobrança enviada há menos de 15 dias ou uma notificação, e clique em "Enviar empenhos".
+E: "Cobrar atraso" vem desmarcada, com o motivo: "Há resposta da empresa. Confira." (o nome do documento abre ao clicar), "Cobrada em <data>." ou "Já notificada (número).". Resposta que não é de nenhuma empresa aparece no alto, em "E-mails sem empresa identificada". Se falhar: copie as linhas "Extensão IFTO: enviar empenhos".
+
+### T923 – Novo prazo digitado e pastas não pesquisadas (v0.66.0)
+F: Em um empenho atrasado, digite uma data futura em "Novo prazo de entrega", feche a janela e abra novamente. Depois, em um processo longo, abra sem "Pesquisar em todo o processo".
+E: A data volta preenchida, com "Novo prazo: <data>." e a caixa desmarcada. Com pastas fechadas: "Há pastas não pesquisadas: pode haver empenho mais antigo em atraso." e, se o atraso não puder ser conferido, "Pesquise em todo o processo para conferir a entrega.". Se falhar: copie as linhas "Extensão IFTO: enviar empenhos".
+
+### T924 – Cobrança do atraso enviada ao fornecedor (Crítico) (v0.66.0)
+F: Parte 1, já: em um processo com entrega atrasada de verdade, clique em "Enviar empenhos" e em "Abrir cobrança", confira a tela e feche **sem enviar**. Parte 2, 31 dias depois de preparar: em um processo de teste, envie um empenho por "Enviar empenhos" para um e-mail seu, de fora do ifto.edu.br; depois do prazo, abra a cobrança, confira que só há e-mails seus e cópias internas, clique em "Enviar" no SEI e feche a tela.
+E: A tela vem com o assunto "Atraso na entrega - Nota de Empenho nº … - <empresa>", o texto com as datas certas, os destinatários e só o PDF do empenho anexado. Fechando sem enviar: "Cobrança: Não enviado". Enviando: "Cobrança: Enviado" e "Cobrar atraso" desmarcada. Se falhar: não envie e copie do console as linhas "Extensão IFTO: enviar empenhos".
+
+### T925 – Primeiro o empenho novo, depois a cobrança (v0.66.0)
+F: Em um processo em que a mesma empresa tem um empenho ainda não enviado e outro atrasado, clique em "Enviar empenhos". Não precisa enviar.
+E: O botão é "Abrir e-mail: <empresa>" para o empenho novo. Depois de enviado, passa a ser "Abrir cobrança: <empresa>". Se falhar: copie as linhas "Extensão IFTO: enviar empenhos".
+
+### T926 – Modelo do e-mail de atraso nas configurações (v0.66.0)
+F: Abra as configurações, parte do almoxarifado, mude o modelo do e-mail de atraso, escreva um campo que não existe, como {resposta}, e depois clique em "Voltar ao modelo original".
+E: Aparece "Campo desconhecido no modelo: {resposta}." e, ao voltar, o texto original. A cobrança aberta depois de uma mudança usa o texto novo.

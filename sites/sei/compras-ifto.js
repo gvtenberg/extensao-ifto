@@ -213,7 +213,7 @@
     const rotuloDe = campo => { const rotulo = campo.id && formulario.querySelector(`label[for="${campo.id}"]`); return (rotulo ? rotulo.textContent : '') + ' ' + campo.id }
     const nenhum = opcoesDoTexto.find(campo => /nenhum/i.test(rotuloDe(campo))) || opcoesDoTexto.find(campo => campo.getAttribute('value') === 'N')
     if (!nenhum) throw new Error('Não encontrei a opção "Texto inicial: Nenhum" no formulário do SEI.')
-    const novos = { hdnIdSerie: tipo.id, rdoTextoInicial: nenhum.getAttribute('value'), rdoNivelAcesso: restrito ? '1' : '0', hdnFlagDocumentoCadastro: '2' }
+    const novos = { hdnIdSerie: tipo.id, rdoTextoInicial: nenhum.getAttribute('value'), rdoNivelAcesso: restrito ? '1' : '0' }
     const grau = formulario.querySelector('select[name="selGrauSigilo"]')
     if (temOpcaoNula(grau)) novos.selGrauSigilo = 'null'
     const hipoteses = formulario.querySelector('select[name="selHipoteseLegal"]')
@@ -223,12 +223,7 @@
     } else if (temOpcaoNula(hipoteses)) {
       novos.selHipoteseLegal = 'null'
     }
-    const resposta = await seiPedidos.enviar(formulario, pagina.endereco, novos)
-    // Se o SEI devolve o formulário de novo, não criou (a mensagem do SEI explica).
-    if (seiPedidos.lerHtml(resposta.html).getElementById('frmDocumentoCadastro')) {
-      throw new Error(ExtensaoIFTO.documentosPagamento.mensagemDoSei(resposta.html) || `O SEI não criou o documento "${tipo.nome}".`)
-    }
-    let links = regras.linksDoDocumento(resposta.html, resposta.endereco)
+    let { links } = await ExtensaoIFTO.documentoNovo.salvar(formulario, pagina.endereco, novos, tipo.nome)
     // Sem o link do editor na resposta: procura o documento novo na árvore e abre a página dele.
     const novo = await documentoNovo(lida, links.idDocumento)
     if ((!links.urlEditor || !links.linkVer) && novo && novo.linkArvore) {

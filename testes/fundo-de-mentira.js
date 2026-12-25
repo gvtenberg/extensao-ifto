@@ -34,7 +34,7 @@ function carregar () {
     downloads: com({ download: async dados => { feito.downloads.push(dados); return 1 } })
   })
   const anotar = (...partes) => feito.linhas.push(partes.map(String).join(' '))
-  const contexto = { console: { log: anotar, info: anotar, warn: anotar, error: anotar }, URL, Blob: globalThis.Blob, TextDecoder, TextEncoder, setTimeout: () => 0, clearTimeout () {}, setInterval: () => 0, clearInterval () {}, atob, btoa, structuredClone, fetch: () => Promise.reject(new Error('sem rede')) }
+  const contexto = { console: { log: anotar, info: anotar, warn: anotar, error: anotar }, AbortController, AbortSignal, URLSearchParams, Response, URL, Blob: globalThis.Blob, TextDecoder, TextEncoder, setTimeout: () => 0, clearTimeout () {}, setInterval: () => 0, clearInterval () {}, atob, btoa, structuredClone, fetch: () => Promise.reject(new Error('sem rede')) }
   contexto.globalThis = contexto
   contexto.browser = navegador
   vm.createContext(contexto)

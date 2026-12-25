@@ -117,7 +117,7 @@ test('T257 – "Duplicar documento" antes das opções da lista da direção, qu
     await r.contexto.addInitScript(NA_DIRECAO)
     let { pagina, arvore } = await abrirNaDirecao(r)
     const feito = await opcoesDoMenu(pagina, arvore, FOLHA)
-    assert.deepEqual(feito.slice(0, 2), ['Duplicar documento', 'Adicionar à lista da direção'], 'menu do documento feito no SEI: ' + comConsola(r, feito))
+    assert.deepEqual(feito.slice(0, 3), ['Duplicar documento', 'Baixar em HTML', 'Adicionar à lista da direção'], 'menu do documento feito no SEI: ' + comConsola(r, feito))
     await pagina.keyboard.press('Escape')
     const externo = await opcoesDoMenu(pagina, arvore, CONSULTA)
     assert.deepEqual(externo.slice(0, 2), ['Duplicar documento', 'Adicionar só para ciência'], 'menu do documento externo: ' + JSON.stringify(externo))

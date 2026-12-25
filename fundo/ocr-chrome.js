@@ -5,11 +5,25 @@ const logOcrChrome = globalThis.ExtensaoIFTO.registro.criar('OCR da nota (Chrome
 // v0.55.1: uma leitura de cada vez (só há uma página escondida; uma não fecha a página da outra).
 const filaDoOcr = globalThis.ExtensaoIFTO.ajudas.emFila()
 const ocrNoOffscreen = recado => filaDoOcr(() => lerNoOffscreen(recado))
-async function lerNoOffscreen (recado) {
+// A extensão só pode ter uma página escondida: abre, usa e fecha (chamar sempre dentro de filaDoOcr).
+async function naPaginaEscondida (motivos, justificativa, usar) {
   const api = globalThis.chrome && globalThis.chrome.offscreen
-  if (!api) throw new Error('o OCR no Chrome precisa da página escondida do navegador (offscreen)')
+  if (!api) throw new Error('o navegador não tem a página escondida (offscreen)')
   const abertas = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })
-  if (!abertas.length) await api.createDocument({ url: 'fundo/ocr-offscreen.html', reasons: ['WORKERS'], justification: 'Ler o texto da imagem da nota fiscal (OCR) sem enviar a imagem para fora.' })
+  if (!abertas.length) await api.createDocument({ url: 'fundo/ocr-offscreen.html', reasons: motivos, justification: justificativa })
+  try {
+    return await usar()
+  } finally {
+    api.closeDocument().catch(() => {})
+  }
+}
+// v0.61.0: endereço "blob" de um arquivo grande, para o download; vale enquanto a página escondida está aberta.
+const comEnderecoNaPaginaEscondida = (base64, tipo, usar) => filaDoOcr(() => naPaginaEscondida(['BLOBS'], 'Gravar na pasta de downloads um arquivo grande do SEI.', async () => {
+  const resposta = await chrome.runtime.sendMessage({ tipo: 'blobOffscreen', base64, tipoDoArquivo: tipo })
+  if (!resposta || !resposta.url) throw new Error('a página escondida não preparou o arquivo')
+  return usar(resposta.url)
+}))
+const lerNoOffscreen = recado => naPaginaEscondida(['WORKERS'], 'Ler o texto da imagem da nota fiscal (OCR) sem enviar a imagem para fora.', async () => {
   try {
     const resposta = await chrome.runtime.sendMessage({ tipo: 'ocrOffscreen', base64: recado.base64 })
     if (!resposta || resposta.erro) throw new Error((resposta && resposta.erro) || 'a página do OCR não respondeu')
@@ -17,7 +31,5 @@ async function lerNoOffscreen (recado) {
   } catch (erro) {
     logOcrChrome.erro('OCR falhou:', erro && erro.message)
     throw erro
-  } finally {
-    api.closeDocument().catch(() => {})
   }
-}
+})

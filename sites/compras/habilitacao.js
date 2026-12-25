@@ -31,7 +31,7 @@
     esconder()
     hospedeiro = quadro.botaoNaSelecao({
       texto: 'Consultar habilitação',
-      titulo: 'Consultar o SICAF, o TCU, a CGU e a Receita do CNPJ ' + cnpjs.formatarCnpj(cnpj),
+      titulo: 'Consultar o SICAF, o TCU, a CGU, o CNJ e a Receita do CNPJ ' + cnpjs.formatarCnpj(cnpj),
       retangulo,
       reserva: 220,
       aoClicar: () => abrirJanela(cnpj, nome)

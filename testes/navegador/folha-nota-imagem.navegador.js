@@ -41,7 +41,7 @@ test('T726 – Nota em imagem: a Folha traz a data e a competência das duas not
     const pag = await pedirFolha(r)
     const texto = await esperarFolha(r, pag)
     assert.equal(datas(texto), 2, comConsola(r, texto))
-    assert.doesNotMatch(texto, /não li a data de emissão|não consegui calcular a competência/i)
+    assert.doesNotMatch(texto, /não li a data de emissão|preencha a competência/i)
     assert.equal(r.portalAbriu, 2)
     await pag.close()
     assert.equal(datas(await esperarFolha(r, await pedirFolha(r))), 2)
@@ -66,10 +66,11 @@ test('T726 – A pessoa fecha a aba do Portal: a janela da Folha se fecha', { sk
 test('T727 – Com o Instrumento de Cobrança no processo, a data vem dele, sem abrir o Portal', { skip: SEM, timeout: 240000 }, async () => {
   const r = await abrirNavegador()
   try {
-    await servirPortal(r, () => portalCom(CHAVE_9750))
+    await servirPortal(r, () => portalCom(r.portalAbriu === 1 ? CHAVE_9750 : CHAVE_9751))
     const texto = await esperarFolha(r, await pedirFolha(r, COM_IC, { ...ICS, 'Ateste Fatura Materiais 3435831': ATESTE, 'Folha de Encaminhamento 281': FOLHA_281 }))
     assert.equal((texto.match(/emitida em 16\/11\/2026/g) || []).length, 2, comConsola(r, texto))
-    assert.equal(r.portalAbriu, 0, 'abriu o Portal sem precisar')
+    // v0.65.0 (F13): o site é consultado para ver se a nota foi cancelada; a data continua a do IC.
+    assert.equal(r.portalAbriu, 2, comConsola(r, texto))
     assert.doesNotMatch(texto, /Comprovante SUAP|Assunto|ponha o número do SEI/, texto)
   } finally { await r.fechar() }
 })

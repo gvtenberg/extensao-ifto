@@ -51,10 +51,19 @@ test('documento: cada endereço é do último CNPJ escrito antes dele; o do IFTO
   const achados = regras.enderecosDoDocumento(documento, EMPRESA)
   assert.deepEqual(achados.map(item => [item.email, item.marcado, item.motivo]), [['vendas@exemplo.com.br', true, ''], ['outra@terceira.com', false, 'e-mail de outra empresa']])
 })
-test('documento sem CNPJ: o nome inteiro decide; um sobrenome só não', () => {
-  assert.deepEqual(marcados(regras.enderecosDoDocumento('Fornecedor: EMPRESA EXEMPLO COMERCIO LTDA\nE-mail: a@b.com', EMPRESA)), ['a@b.com'])
+test('documento sem CNPJ: só o nome não marca (v0.60.20)', () => {
+  assert.deepEqual(regras.enderecosDoDocumento('Fornecedor: EMPRESA EXEMPLO COMERCIO LTDA\nE-mail: a@b.com', EMPRESA), [{ email: 'a@b.com', marcado: false, motivo: 'só o nome da empresa aparece' }])
   assert.equal(regras.enderecosDoDocumento('Assinado por Fulano Exemplo\nE-mail: a@b.com', EMPRESA)[0].motivo, 'o documento não cita esta empresa')
   assert.equal(regras.nomeCitado('Comércio Ltda', 'comercio'), false)
+})
+// v0.60.20 (revisão): só vem marcado o endereço escrito junto do CNPJ da empresa.
+test('documento: endereço longe do CNPJ ou de um servidor não vem marcado', () => {
+  const cnpj = 'Empresa: X - CNPJ: 11.222.333/0001-81\n'
+  const motivo = texto => regras.enderecosDoDocumento(texto, EMPRESA).map(item => [item.marcado, item.motivo])
+  assert.deepEqual(motivo(cnpj + 'Contatos : E-mail: a@b.com'), [[true, '']])
+  assert.deepEqual(motivo('E-mail: a@b.com\n' + cnpj), [[true, '']])
+  assert.deepEqual(motivo(cnpj + 'Fiscal do contrato: Fulano\nE-mail: a@b.com'), [[false, 'longe do CNPJ da empresa']])
+  assert.deepEqual(motivo(cnpj + 'texto do termo '.repeat(40) + 'E-mail: a@b.com'), [[false, 'longe do CNPJ da empresa']])
 })
 test('CNPJ do anexo do empenho e data e hora que passam no dígito verificador', () => {
   assert.deepEqual(regras.cnpjsDoAnexo('Empenho_3339676_NE_158336_2026NE000171_v002_11222333000181_20260928105828.pdf'), ['11222333000181'])
@@ -68,7 +77,10 @@ test('e-mail enviado: CNPJ no anexo ou no texto, depois o nome; só o "Para", se
   const de = texto => regras.enderecosDoEmail(regras.lerEmailEnviado(texto), EMPRESA).enderecos
   assert.deepEqual(marcados(de(EMAIL({ anexo: 'Empenho_1_NE_158336_2026NE000171_v002_11222333000181_20260928105828.pdf' }))), ['vendas@exemplo.com.br'])
   assert.equal(de(EMAIL({ cnpj: ' 45.723.174/0001-10' }))[0].motivo, 'e-mail de outra empresa')
-  assert.deepEqual(marcados(de(EMAIL({ corpo: 'para a EMPRESA EXEMPLO COMERCIO LTDA' }))), ['vendas@exemplo.com.br'])
+  assert.equal(de(EMAIL({ corpo: 'para a EMPRESA EXEMPLO COMERCIO LTDA' }))[0].motivo, 'só o nome da empresa aparece')
+  // v0.60.20: e-mail para várias empresas: não se sabe de quem é cada endereço.
+  assert.equal(de(EMAIL({ cnpj: ' 45.723.174/0001-10 11.222.333/0001-81' }))[0].motivo, 'o e-mail cita mais de uma empresa')
+  assert.deepEqual(marcados(de(EMAIL({ cnpj: ' 11.222.333/0002-62 11.222.333/0001-81' }))), ['vendas@exemplo.com.br'])
   assert.equal(de(EMAIL({}))[0].motivo, 'o e-mail não cita esta empresa')
 })
 test('junta os endereços de vários lugares: marcado se um disser que é desta empresa', () => {
@@ -77,6 +89,12 @@ test('junta os endereços de vários lugares: marcado se um disser que é desta 
     { origem: 'Solicitação 2', enderecos: [{ email: 'A@b.com', marcado: true, motivo: '' }] }
   ])
   assert.deepEqual(juntos, [{ email: 'a@b.com', marcado: true, motivo: '', origens: ['E-mail 1', 'Solicitação 2'] }])
+})
+test('um lugar diz que é de outra empresa: não vem marcado, com o motivo; o do SICAF vale sempre (v0.60.20)', () => {
+  const outra = { origem: 'E-mail 1', enderecos: [{ email: 'a@b.com', marcado: false, motivo: 'e-mail de outra empresa' }] }
+  const desta = { origem: 'Solicitação 2', enderecos: [{ email: 'a@b.com', marcado: true, motivo: '' }] }
+  for (const origens of [[outra, desta], [desta, outra]]) assert.deepEqual(regras.juntarEnderecos(origens).map(item => [item.marcado, item.motivo]), [[false, 'e-mail de outra empresa']])
+  assert.deepEqual(regras.juntarEnderecos([outra, { origem: 'SICAF', enderecos: regras.enderecosDoSicaf(['a@b.com']) }]).map(item => [item.marcado, item.motivo]), [[true, '']])
 })
 test('documentos onde procurar e-mail, conforme as configurações', () => {
   const opcoes = { emailDocsSolicitacao: true, emailDocsEnviados: true, emailDocsPedido: false, emailDocsAta: true }
@@ -129,6 +147,8 @@ test('empenho decide quando o e-mail não traz CNPJ: desta empresa, de outra ou 
   const com = deQuem => regras.enderecosDoEmail(email, EMPRESA, [{ numero: '2026NE171', deQuem }])
   assert.deepEqual([marcados(com('desta').enderecos), com('desta').empenho], [['vendas@exemplo.com.br'], '2026NE171'])
   assert.equal(com('outra').enderecos[0].motivo, 'empenho de outra empresa')
+  const dois = regras.enderecosDoEmail(email, EMPRESA, [{ numero: '2026NE171', deQuem: 'desta' }, { numero: '2026NE172', deQuem: 'outra' }])
+  assert.equal(dois.enderecos[0].motivo, 'o e-mail cita mais de uma empresa')
   assert.equal(com('').enderecos[0].motivo, 'o e-mail não cita esta empresa')
 })
 test('dono do empenho: um CNPJ só decide; o mesmo número em duas empresas não diz nada', () => {

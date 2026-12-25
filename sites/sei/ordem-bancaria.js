@@ -26,6 +26,9 @@
     .resumo-itens li + li { border-top: 1px solid var(--linha); }
     .resumo-itens .incluida { color: var(--ok); }
     .resumo-itens .erro { color: var(--erro); }
+    .resumo-itens button.linha { display: block; width: 100%; min-height: 0; text-align: left; border: 0; background: none; padding: 2px; font: inherit; color: inherit; cursor: pointer; }
+    .resumo-itens li.atual { background: var(--ok-fundo); font-weight: 600; }
+    .navegar { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
   `
   const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
   if (!unidade || !barra || !regras) return
@@ -278,7 +281,9 @@
       desenharParada()
       if (estado.automatico && !semPasso) return passoAutomatico()
       // D11: depois do "Incluir todas", Anterior e Próximo mostram cada documento incluído.
-      if (item.idDocumento && await arvoreDoProcesso(item.dados.processo, () => estado === lista && itemDaVez() === item)) abrirNaArvore(item.idDocumento)
+      const continuaNesta = () => estado === lista && itemDaVez() === item && estado.fase === 'conferir'
+      const motivo = item.idDocumento ? await ExtensaoIFTO.resumoDasOrdens.mostrarDocumento(item, continuaNesta) : ''
+      if (motivo && continuaNesta()) mostrarErro(motivo)
       return
     }
     const leituraAtual = conferencia = { carregando: true }
@@ -682,50 +687,18 @@
     await gravar()
     if (estado && aberta) desenharResumo()
   }
+  // v0.60.21: o desenho do resumo e o "Anterior"/"Próximo" dele estão em ordem-bancaria-resumo.js.
   function desenharResumo () {
-    const porProcesso = new Map()
-    for (const item of estado.itens) {
-      const processo = (item.dados && item.dados.processo) || ''
-      if (!porProcesso.has(processo)) porProcesso.set(processo, [])
-      porProcesso.get(processo).push(item)
-    }
-    const incluidas = estado.itens.filter(item => item.estado === 'incluida').length
-    const total = estado.itens.length
-    const conteudo = [criar('p', { className: 'apoio', textContent: `${incluidas} de ${total} incluídas · ${total - incluidas} sem inclusão` })]
-    for (const [processo, itens] of porProcesso) {
-      const titulo = processo
-        ? criar('a', { href: '#', textContent: processo, onclick: evento => { evento.preventDefault(); sei.pesquisaRapida(processo) } })
-        : criar('span', { textContent: 'Sem processo' })
-      const linhas = itens.map(item => {
-        const { quem, situacao, nota } = regras.detalheDoResumo(item)
-        const classe = item.estado === 'incluida' ? 'incluida' : 'erro'
-        // D12: OB já no processo: abrir o processo para conferir ou incluir com um clique.
-        const acoes = item.estado === 'jaNoProcesso'
-          ? criar('p', {}, [
-            criar('button', { type: 'button', className: 'pequeno', textContent: 'Abrir o processo', onclick: () => sei.pesquisaRapida(processo) }), ' ',
-            criar('button', { type: 'button', className: 'pequeno', textContent: 'Incluir', onclick: seguro(() => incluirDoResumo(estado.itens.indexOf(item))) })
-          ])
-          : null
-        return criar('li', {}, [
-          criar('strong', { textContent: quem }), ' · ',
-          criar('span', { className: classe, textContent: situacao }),
-          nota ? criar('p', { className: 'apoio', textContent: nota }) : null,
-          acoes
-        ])
-      })
-      const concluido = estado.concluidos?.includes(processo)
-      const falha = itens.find(item => item.erroConclusao)
-      const textoDoProcesso = concluido ? 'Processo concluído nesta unidade.' : estado.reabertos?.includes(processo) ? 'Processo reaberto; continua aberto nesta unidade.' : ''
-      const status = textoDoProcesso ? criar('p', { className: 'apoio', textContent: textoDoProcesso }) : null
-      const aviso = !concluido && falha ? criar('p', { className: 'aviso vermelho', textContent: `Não concluído: ${falha.erroConclusao}` }) : null
-      conteudo.push(criar('section', { className: 'cartao compacto' }, [criar('h2', {}, [titulo]), status, aviso, criar('ul', { className: 'resumo-itens' }, linhas)]))
-    }
-    log('resumo:', { total, incluidas, processosConcluidos: estado.concluidos?.length || 0, reabertos: estado.reabertos?.length || 0 })
-    aberta.trocarConteudo(conteudo)
-    aberta.trocarBotoes([
-      { texto: 'Voltar', aoClicar: seguro(async () => { estado.fase = 'conferir'; await irPara(estado.posicao) }) },
-      { texto: 'Fechar', tipo: 'principal', aoClicar: () => aberta.cancelar() }
-    ])
+    ExtensaoIFTO.resumoDasOrdens.desenhar({
+      estado: () => estado,
+      aberta: () => aberta,
+      criar,
+      seguro,
+      gravar,
+      navegar: opcoes.conferirIncluidos,
+      incluir: incluirDoResumo,
+      voltar: async () => { estado.fase = 'conferir'; await irPara(estado.posicao) }
+    })
   }
 
   // ---------- Início ----------

@@ -5,7 +5,7 @@ const path = require('node:path')
 const test = require('node:test')
 const assert = require('node:assert')
 const DANFES = require('../dados/danfe-produtos.json')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, copiarProcesso, SALVOS, lerSalvo, respostaHtml } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, copiarProcesso, SALVOS, lerSalvo, respostaHtml, esquecerLeituras } = require('./ajudantes.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -84,6 +84,7 @@ test('T534 – Nota de valor maior que o empenho de material: aviso vermelho "ac
     const a = await janelaDasNotas(r, maior)
     assert.ok(a.janela.vermelhos.some(v => /^Nota 2094 \(R\$ 15\.704,29\) acima do empenho 2026NE196 \(R\$ 3\.182,65\)\.$/.test(v)), comConsola(r, [a.janela.vermelhos, a.janela.amarelos]))
     await a.pag.close()
+    await esquecerLeituras(r) // o mesmo número SEI com outro PDF
     const b = await janelaDasNotas(r, menor)
     assert.ok(![...b.janela.vermelhos, ...b.janela.amarelos].some(v => /acima do empenho|reforço/.test(v)), 'aviso com valor menor: ' + JSON.stringify([b.janela.vermelhos, b.janela.amarelos]))
     assert.ok(r.consola.some(l => /lida Empenho 2026NE103.*valor: 24\.868,02/.test(l)), 'o empenho maior não foi lido')
@@ -130,9 +131,11 @@ test('T529 – Nota com a conta dos itens errada: aviso vermelho com o item e co
     assert.ok(um.janela.vermelhos.includes('Item 1: 7 × R$ 285,00 = R$ 1.995,00, mas a nota diz R$ 2.095,00. Peça à empresa outra nota fiscal.'), comConsola(r, um.janela.vermelhos))
     assert.ok(/Buscar SICAF e Simples/.test(um.janela.texto), 'não dá para continuar')
     await um.pag.close()
+    await esquecerLeituras(r) // o mesmo número SEI com outro PDF
     const dois = await janelaDasNotas(r, procs[1])
     assert.ok(dois.janela.vermelhos.includes('Os itens somam R$ 1.995,00, mas a nota é R$ 2.195,00. Peça à empresa outra nota fiscal.'), comConsola(r, dois.janela.vermelhos))
     await dois.pag.close()
+    await esquecerLeituras(r)
     const tres = await janelaDasNotas(r, procs[2])
     assert.ok(![...tres.janela.vermelhos, ...tres.janela.amarelos].some(v => contas.test(v) || /itens somam|Item \d+:/.test(v)), 'aviso de conta numa nota certa: ' + JSON.stringify(tres.janela.vermelhos))
   } finally { await r.fechar(); procs.forEach(p => p.apagar()); [errada, soma, certa].forEach(n => n.apagar()) }
@@ -248,4 +251,26 @@ test('Tipo Lista da caixa "Salvar este contrato?": FORNECIMENTO DE BENS para not
     assert.ok(r.consola.some(l => /Tipo Lista sugerido \(nota de material\): FORNECIMENTO DE BENS/.test(l)), comConsola(r, 'linha do console'))
     assert.equal((await tipoListaNoCadastro(r, false)).valor, '', 'nota que não é de material')
   } finally { await r.fechar() }
+})
+
+test('T800 – Nota lida uma vez: ao reabrir o processo vale o que ficou guardado; "Ler novamente" lê outra vez', { skip: SEM_EMPENHO }, async () => {
+  const copia = processoComEmpenho('leituras')
+  const r = await abrirNavegador()
+  const lidas = () => r.consola.filter(l => /leituras guardadas: .*lido agora/.test(l)).length
+  const guardadas = () => r.consola.filter(l => /leituras guardadas: .*usando|leituras guardadas: .*uso o que ficou guardado/.test(l)).length
+  try {
+    const a = await janelaDasNotas(r, copia)
+    assert.ok(lidas() > 0, comConsola(r, 'nada lido'))
+    assert.equal(guardadas(), 0, comConsola(r, 'usou leitura guardada na primeira vez'))
+    await a.pag.close()
+    r.consola.length = 0
+    const b = await janelaDasNotas(r, copia)
+    assert.equal(lidas(), 0, comConsola(r, 'leu de novo'))
+    assert.ok(guardadas() > 0, comConsola(r, 'não usou o guardado'))
+    assert.deepEqual(b.janela.vermelhos, a.janela.vermelhos, 'os avisos vermelhos mudaram com o guardado')
+    assert.deepEqual(b.janela.amarelos, a.janela.amarelos, 'os avisos amarelos mudaram com o guardado')
+    await b.pag.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('button.ler-novamente').click())
+    for (let i = 0; i < 60 && !lidas(); i++) await b.pag.waitForTimeout(250)
+    assert.ok(lidas() > 0, comConsola(r, '"Ler novamente" não leu'))
+  } finally { await r.fechar(); copia.apagar() }
 })

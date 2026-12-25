@@ -210,6 +210,16 @@ test('T531 – Nota de empenho no processo: achada pelo nome na árvore; a que f
     const outra = await esperarJanela(pagina, /Não encontrei este documento no processo\./)
     assert.ok(outra.janela, 'sem o aviso do número que não está no processo: ' + JSON.stringify(outra.janelas.map(j => j.texto)))
     assert.ok(outra.janela.botoes.some(b => /Buscar SICAF e Simples/.test(b)), 'o aviso não bloqueia: ' + outra.janela.botoes.join(', '))
+    // v0.65.1 (revisão): com o número de um empenho do processo, as conferências das notas são refeitas, sem os avisos de antes.
+    await pagina.evaluate(() => {
+      const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
+      raiz.querySelector('input[placeholder="Nº SEI da nota de empenho"]').value = '3365992'
+      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Usar' && b.checkVisibility()).click()
+    })
+    const refeita = await esperarJanela(pagina, /Nota 2126: o ateste é de serviço, mas o empenho é de material\./)
+    assert.ok(refeita.janela, 'as conferências não foram refeitas: ' + JSON.stringify(refeita.janelas.map(j => j.texto)))
+    assert.doesNotMatch(refeita.janela.texto, /Não encontrei a nota de empenho|Informar nº SEI/)
+    assert.equal(refeita.janela.texto.match(/Nota 2094: emitida antes do empenho\./g).length, 1, 'aviso repetido na outra nota: ' + refeita.janela.texto)
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI')
   } finally { await r.fechar(); copia.apagar() }
 })
