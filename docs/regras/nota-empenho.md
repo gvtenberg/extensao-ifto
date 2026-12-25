@@ -1,6 +1,6 @@
 # Empenho PDF as the truth (v0.49.0)
 
-**Sections**: Goal · Decided rules · Where the code is · Limits · Oldest empenho with balance
+**Sections**: Goal · Decided rules · Where the code is · Limits · Balance and ties · Oldest empenho with balance
 
 Spec: `specs/feitas/ateste-nao-confiavel.md` (decisions D1 to D11). The ateste, the invoice and the SEI tree names are typed by people; the SIAFI "Nota de Empenho – Impressão Completa" PDF is the truth for CNPJ, company, empenho number and value limit. Every difference is a short warning; the person always decides (nothing is hidden or chosen silently).
 

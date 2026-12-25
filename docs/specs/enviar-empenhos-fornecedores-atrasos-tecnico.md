@@ -1,6 +1,6 @@
 # Send material empenhos to the suppliers: overdue deliveries, technical part
 
-**Sections**: What changes · Reuse · Tests
+**Sections**: What changes · Reuse: what exists and what is new · Reuse · Tests
 
 Continuation of `enviar-empenhos-fornecedores-atrasos.md` (stage 9). Checked against the code of v0.65.1: much was added after stages 1 to 6 (v0.62.0), such as the kept readings, the checks of the invoices and the SUAP report.
 

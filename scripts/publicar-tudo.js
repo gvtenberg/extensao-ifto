@@ -53,7 +53,7 @@ if (!revisada()) parar('falta a revisão de reaproveitamento do código desta ro
 
 // Testes antes de enviar: se falhar, nada vai para o GitHub.
 if (!comSaida('npm', 'test')) parar('os testes falharam. Nada foi enviado.')
-if (!comSaida('npm', 'run', 'conferir-md')) parar('os arquivos .md não estão organizados. Nada foi enviado.')
+if (!comSaida('npm', 'run', 'conferir-md', '--', '--mudados=origin/master')) parar('há .md mudado com problema novo de tamanho ou índice. Nada foi enviado.')
 
 if (semEnviar) {
   console.log('\nPronto para enviar (--sem-enviar: nada foi enviado). Branch: ' + atual)
