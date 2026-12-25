@@ -206,7 +206,7 @@
         avisoIncluir
       ])
       const botoes = [{ texto: 'Fechar', aoClicar: j => j.fechar() }]
-      if (falhas) botoes.push({ texto: 'Tentar de novo', aoClicar: () => repetir(regras.idsComFalha(estado.linhas)) })
+      if (falhas) botoes.push({ texto: 'Tentar novamente', aoClicar: () => repetir(regras.idsComFalha(estado.linhas)) })
       if (incluir) botoes.push({ texto: 'Incluir no processo', tipo: 'principal', aoClicar: () => incluirNoProcesso([...marcados], estado.empresa, avisoIncluir) })
       janela.trocarBotoes(botoes)
     }

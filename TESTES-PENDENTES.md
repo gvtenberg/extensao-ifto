@@ -487,7 +487,7 @@ E: O painel mostra "Assinando agora:" com o substituto e a data; as configuraç�
 F: Com a chefia registrada como você, ligue "Atribuir o processo a quem está assinando" em Configurações > Direção-geral. Num processo de teste aberto na unidade, adicione um documento e depois abra o processo no SEI.
 E: O painel mostra "Atribuído a" e o nome, e o SEI mostra o processo atribuído para a mesma pessoa.
 ### T240 – Processo que está com outra pessoa (v0.35.0)
-F: Atribua um processo de teste a outra pessoa pelo SEI e adicione um documento dele; responda Cancelar e depois clique em "Tentar de novo".
+F: (Mudou na v0.66.3.) Atribua um processo de teste a outra pessoa pelo SEI e adicione um documento dele; responda Cancelar e depois clique em "Tentar novamente".
 E: A extensão pergunta antes; com Cancelar, o documento entra, aparece "Não atribuído" e o SEI não muda.
 ### T241 – Devolver a atribuição (v0.35.0) (Crítico)
 F: Tire da lista o único documento de um processo que a extensão atribuiu e clique em "Voltar a atribuição para…" (ou "Retirar a atribuição").
@@ -1698,8 +1698,8 @@ F: Consulte a mesma empresa duas vezes seguidas, com "Salvar no computador" marc
 E: Todos os arquivos ficam na mesma pasta "Habilitação/<8 primeiros números> <nome>". Na segunda vez a janela lista os arquivos que já existem e pergunta "Substituir" ou "Manter os dois"; "Substituir" deixa um arquivo só, "Manter os dois" cria "(1)". Sem "Salvar no computador" nada vai para Downloads.
 
 ### T587 – Falhas, "Tentar de novo" e fechar no meio (v0.55.0)
-F: Consulte uma empresa e feche a aba da CGU sem resolver o desafio. Quando a lista terminar, clique em "Tentar de novo". Numa outra consulta, feche a janela da extensão (×) no meio.
-E: A linha da CGU mostra o motivo e as outras seguem. "Tentar de novo" refaz só a linha que falhou. Fechar a janela no meio para a consulta, fecha as abas que a extensão abriu e não salva nada.
+F: (Mudou na v0.66.3.) Consulte uma empresa e feche a aba da CGU sem resolver o desafio. Quando a lista terminar, clique em "Tentar novamente". Numa outra consulta, feche a janela da extensão (×) no meio.
+E: A linha da CGU mostra o motivo e as outras seguem. "Tentar novamente" refaz só a linha que falhou. Fechar a janela no meio para a consulta, fecha as abas que a extensão abriu e não salva nada.
 
 ### T588 – Incluir no processo (Crítico) (v0.55.0)
 F: Abra um processo da sua unidade, abra a janela, marque "Incluir no processo" e consulte uma empresa. Na lista final, desmarque um arquivo e clique em "Incluir no processo".
@@ -2440,12 +2440,12 @@ E: A janela da Folha fecha e nada é criado no SEI.
 > No computador de desenvolvimento, com o acesso da consulta de habilitação já permitido. Ligue "debug" nas configurações.
 
 ### T900 – CNJ fora do ar: a linha fica "Não feito" com o link, e "Tentar de novo" consulta só o CNJ (v0.65.1)
-F: Quando o site do CNJ estiver fora do ar ou lento, consulte uma empresa com todas as linhas marcadas. Depois que o site voltar, clique em "Tentar de novo".
-E: A consulta termina e salva os outros arquivos. A linha "CNJ (CPF do responsável legal)" fica "Não feito", com o motivo e "Abrir o site", em cerca de 1 minuto no máximo. "Tentar de novo" consulta só o CNJ, sem abrir o SICAF nem os outros sites. Se falhar: copie do console do fundo as linhas "Extensão IFTO: CNJ" e "Extensão IFTO: consulta de habilitação".
+F: (Mudou na v0.66.3.) Quando o site do CNJ estiver fora do ar ou lento, consulte uma empresa com todas as linhas marcadas. Depois que o site voltar, clique em "Tentar novamente".
+E: A consulta termina e salva os outros arquivos. A linha "CNJ (CPF do responsável legal)" fica "Não feito", com o motivo e "Abrir o site", em cerca de 1 minuto no máximo. "Tentar novamente" consulta só o CNJ, sem abrir o SICAF nem os outros sites. Se falhar: copie do console do fundo as linhas "Extensão IFTO: CNJ" e "Extensão IFTO: consulta de habilitação".
 
 ### T901 – CNJ pelo CPF do responsável legal no site de verdade (Crítico) (v0.65.1)
 F: Consulte uma empresa com as linhas do CNJ marcadas e espere a lista final. Abra o PDF "CNJ - CPF <número>.pdf" e compare com a certidão que o site do CNJ dá para o mesmo CPF.
-E: A lista final aparece com os botões "Fechar" e, se algo falhou, "Tentar de novo". A linha do CNJ fica "Salvo", sem abrir aba. Há um PDF "Certidão Negativa" por CPF, com o CPF certo. Se a linha ficar "Não feito" com o site no ar: copie do console do fundo as linhas "Extensão IFTO: CNJ".
+E: A lista final aparece com os botões "Fechar" e, se algo falhou, "Tentar novamente". A linha do CNJ fica "Salvo", sem abrir aba. Há um PDF "Certidão Negativa" por CPF, com o CPF certo. Se a linha ficar "Não feito" com o site no ar: copie do console do fundo as linhas "Extensão IFTO: CNJ".
 
 ### T902 – CNJ de quem tem registro de condenação: certidão positiva (Crítico) (v0.65.1)
 F: Quando aparecer uma empresa ou um sócio com registro no CNJ, faça a consulta e abra o PDF do CNJ.

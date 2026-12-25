@@ -192,7 +192,7 @@
       }
       if (erro) {
         j.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
-        j.trocarBotoes([{ texto: 'Tentar de novo', tipo: 'principal', aoClicar: () => confirmarAnexo([arquivo]) }, fechar])
+        j.trocarBotoes([{ texto: 'Tentar novamente', tipo: 'principal', aoClicar: () => confirmarAnexo([arquivo]) }, fechar])
         return
       }
       alvoGuardado = undefined
@@ -229,7 +229,7 @@
     } catch (erro) {
       if (cancelado) return
       esta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
-      esta.trocarBotoes([{ texto: 'Tentar de novo', tipo: 'principal', aoClicar: () => abrirLista(arquivos) }, fechar])
+      esta.trocarBotoes([{ texto: 'Tentar novamente', tipo: 'principal', aoClicar: () => abrirLista(arquivos) }, fechar])
       return
     }
     if (cancelado) return

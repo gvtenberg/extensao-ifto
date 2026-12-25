@@ -116,7 +116,7 @@
   async function atribuirProcesso (lida, pedidoPelaPessoa) {
     const processo = lida.numero
     if (!podeAtribuir() || atribuindo.has(processo) || atribuido(processo)) return
-    // Já perguntou e a pessoa não quis: só de novo com "Tentar de novo".
+    // Já perguntou e a pessoa não quis: só de novo com "Tentar novamente".
     if (!pedidoPelaPessoa && (lista.atribuicoes[processo] || {}).situacao === 'recusado') return
     const pessoa = assinante()
     const base = { matricula: pessoa.matricula, nome: pessoa.nome }
@@ -367,7 +367,7 @@
     const registro = lista.atribuicoes[processo]
     return criar('div', { className: 'aviso vermelho' }, [
       criar('span', { textContent: `Não atribuído${registro && registro.motivo ? ': ' + registro.motivo : ''} ` }),
-      botaoPequeno('Tentar de novo', 'Atribuir o processo a quem assina', () => tentarDeNovo(processo))
+      botaoPequeno('Tentar novamente', 'Atribuir o processo a quem assina', () => tentarDeNovo(processo))
     ])
   }
   function conteudoDoPainel () {

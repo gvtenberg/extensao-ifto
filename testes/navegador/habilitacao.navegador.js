@@ -105,11 +105,11 @@ test('T900 – CNJ fora do ar: a linha fica "Não feito" com o link, e "Tentar d
       for (const caixa of raiz.querySelectorAll('label.escolha input')) caixa.checked = caixa.dataset.id === 'cnj-cpf'
     })
     await clicarNaJanela(pagina, 'Consultar')
-    const fora = await esperarJanela(pagina, /Não feito[\s\S]*O site do CNJ respondeu com erro \(503\)[\s\S]*Abrir o site[\s\S]*Tentar de novo/)
+    const fora = await esperarJanela(pagina, /Não feito[\s\S]*O site do CNJ respondeu com erro \(503\)[\s\S]*Abrir o site[\s\S]*Tentar novamente/)
     assert.ok(fora.janela, comConsola(r, fora.janelas))
     assert.equal(await pedidos(), 1, 'o segundo CPF não é pedido com o site fora do ar')
     await r.fundo.evaluate(() => { globalThis.cnjNoAr = true })
-    await clicarNaJanela(pagina, 'Tentar de novo')
+    await clicarNaJanela(pagina, 'Tentar novamente')
     const voltou = await esperarJanela(pagina, /CNJ \(CPF do responsável legal\)\s*Pronto/)
     assert.ok(voltou.janela, comConsola(r, voltou.janelas))
     assert.equal(await pedidos(), 5)

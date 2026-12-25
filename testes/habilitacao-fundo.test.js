@@ -45,7 +45,7 @@ test('sem o CPF no SICAF, a linha da CGU por CPF fica com o motivo, sem arquivo'
   assert.equal(rodar('trabalho.arquivos.size'), 0)
 })
 
-test('"Tentar de novo" com falha só no Portal refaz o Portal e não mexe na CGU', async () => {
+test('"Tentar novamente" com falha só no Portal refaz o Portal e não mexe na CGU', async () => {
   const { rodar, feito, contexto } = carregar()
   contexto.cnpj = CNPJ; contexto.aba = ABA
   rodar("trabalho = novoTrabalho({ cnpj, ids: ['cgu-cnpj'] }, aba)")
@@ -216,7 +216,7 @@ test('CNJ: site que não responde deixa a linha "Não feito" com o motivo', asyn
   semCpfNoConsole(r.feito.linhas)
 })
 
-test('CNJ: "Tentar de novo" não repete o aviso da linha (C7)', async () => {
+test('CNJ: "Tentar novamente" não repete o aviso da linha (C7)', async () => {
   let falhar = true
   const r = await consultarCnj((documento, tipo) => tipo === 'certidao' ? PDF : documento === soDigitos(CPF_B) && falhar ? '' : COM_REGISTRO, [CPF_A, CPF_B])
   assert.equal(r.linha.estado, 'erro')
@@ -338,7 +338,7 @@ test('CNJ: erro de um documento só não para os outros (C5)', async () => {
   assert.deepEqual([...r.rodar('trabalho.arquivos.keys()')], [`CNJ - CPF ${CPF_B}.pdf`])
 })
 
-test('CNJ: "Tentar de novo" com o site de volta consulta os CPFs e tira o link (C10)', async () => {
+test('CNJ: "Tentar novamente" com o site de volta consulta os CPFs e tira o link (C10)', async () => {
   let fora = true
   const r = await consultaPresa((documento, tipo) => fora ? { status: 503, texto: '' } : tipo === 'contagem' ? VAZIA : PDF)
   fora = false

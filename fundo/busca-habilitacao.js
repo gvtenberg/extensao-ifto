@@ -344,7 +344,7 @@ function passoCgu (t, ids) {
 // CNJ (etapa 9): pedido direto, sem aba (D17). Com registro, a certidão positiva é guardada e a janela avisa (C4).
 function passoCnj (t, ids) {
   return umDocumentoPorVez(t, ids, async (id, documento, nome) => {
-    if (t.arquivos.has(nome)) return '' // "Tentar de novo": só o que faltou
+    if (t.arquivos.has(nome)) return '' // "Tentar novamente": só o que faltou
     const r = await pedirAoCnj(t, documento)
     if (t.cancelado) return ''
     if (r.erro) { linhaDe(t, id).link = cnj.PAGINA_CNJ; return r.erro }
@@ -371,7 +371,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao) {
   if (!sancao || t.cancelado) return
   const id = 'portal-' + sancao.documento
   if (!linhaDe(t, id)) t.linhas.push(hab.linhaNova(id, 'Portal da Transparência – sanções'))
-  // origem e sancao: o "Tentar de novo" refaz só o Portal.
+  // origem e sancao: o "Tentar novamente" refaz só o Portal.
   Object.assign(linhaDe(t, id), { estado: 'andando', motivo: '', origem: idDaLinhaCgu, sancao })
   const r = await emAba(t, 'portal', { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, limiteMs: LIMITE_PORTAL_MS })
   if (r.erro) return marcarLinha(t, id, 'erro', r.erro)
@@ -434,7 +434,7 @@ function arquivosDaHabilitacao (nomes, numero) {
   if (!t || !numero || deOutraConsulta(numero)) return { arquivos: [], substituida: true }
   return { arquivos: (nomes || []).filter(nome => t.arquivos.has(nome)).map(nome => ({ nome, base64: t.arquivos.get(nome).base64 })) }
 }
-// "Tentar de novo" (D18): só as linhas com falha; o que já deu certo fica.
+// "Tentar novamente" (D18): só as linhas com falha; o que já deu certo fica.
 function repetirHabilitacao (ids, numero) {
   const t = trabalho
   if (!t || !t.fim || deOutraConsulta(numero)) return { ok: false }
