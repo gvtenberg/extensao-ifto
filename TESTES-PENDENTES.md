@@ -2540,3 +2540,7 @@ E: As duas vezes a extensão marca "Ente Privado" e digita o CNPJ. O PDF fica s�
 ### T941 – O captcha da CGU aparece em português (v0.66.3)
 F: Com o navegador em inglês, faça a consulta da CGU em "Consultar habilitação".
 E: O captcha aparece em português sem você mexer. Se falhar: salve a página com o captcha e copie as linhas "Extensão IFTO:" do console da aba da CGU.
+
+### T942 – A mesma empresa fica numa pasta só (v0.66.3)
+F: Em "Consultar habilitação", consulte uma empresa que tem acento no nome marcando só o TCU. Depois consulte a mesma marcando só a Receita.
+E: Os dois PDFs ficam na mesma pasta, com o nome em maiúsculas e sem acentos.

@@ -78,7 +78,8 @@
   // "Habilitação/10.742.006 EMPRESA LTDA"; sem nome da empresa, só o CNPJ (14 números, sem barra: ela separaria pastas) (D6).
   function pastaDaEmpresa (base, cnpj, nome) {
     const pasta = limparNome(base) || PASTA_PADRAO
-    const empresa = limparNome(nome)
+    // v0.66.3: sem acento e em maiúsculas; cada site escreve o nome de um jeito, e a empresa ficava com duas pastas.
+    const empresa = limparNome(semAcento(nome).toUpperCase())
     const final = empresa ? `${raizFormatada(cnpj)} ${empresa}` : soDigitos(cnpj)
     return `${pasta}/${final}`
   }

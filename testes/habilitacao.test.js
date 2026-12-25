@@ -42,6 +42,8 @@ test('pasta da empresa: 8 primeiros números e nome sem caracteres proibidos (D6
   assert.equal(h.pastaDaEmpresa('Habilitação', '10.742.006/0003-50', 'EMPRESA LTDA.'), 'Habilitação/10.742.006 EMPRESA LTDA')
   assert.equal(h.pastaDaEmpresa('Habilitação', '10742006000350', 'A/B: "C" <D> | E? * F\\G'), 'Habilitação/10.742.006 AB C D E FG')
   assert.equal(h.pastaDaEmpresa('', '10742006000350', 'X'), 'Habilitação/10.742.006 X')
+  // v0.66.3: cada site escreve o nome de um jeito (o TCU com acento, a Receita sem); a pasta é a mesma.
+  assert.equal(h.pastaDaEmpresa('Habilitação', '10742006000350', 'Gestão e Serviços Ltda'), h.pastaDaEmpresa('Habilitação', '10742006000350', 'GESTAO E SERVICOS LTDA'))
   assert.equal(h.pastaDaEmpresa('Minha/pasta', '10742006000350', 'X'), 'Minhapasta/10.742.006 X')
 })
 
