@@ -418,3 +418,17 @@ test('CNJ pelo CNPJ: resposta estranha não pede certidão e o aviso do TCU fica
   assert.equal(r.pedidos.length, 1)
   assert.deepEqual(r.textos, [AVISO_CNJ.texto])
 })
+
+// v0.66.3: no Firefox a aba recém-criada já vem "complete", ainda em branco (sem endereço), e não aceita o script.
+test('CGU e Receita: a aba em branco do Firefox não é dada como falta de permissão', async () => {
+  for (const id of ['cgu-cnpj', 'receita']) {
+    const { rodar, contexto } = carregar()
+    Object.assign(contexto, { cnpj: CNPJ, aba: ABA, id })
+    contexto.browser.tabs.create = async () => ({ id: 101, status: 'complete' })
+    contexto.browser.scripting = { executeScript: async () => { throw new Error('Missing host permission for the tab') } }
+    await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
+    await esperar()
+    assert.equal(rodar('trabalho.linhas[0].estado'), 'andando', id + ': ' + rodar('trabalho.linhas[0].motivo'))
+    await rodar('cancelarHabilitacao()')
+  }
+})

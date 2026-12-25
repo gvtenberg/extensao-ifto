@@ -255,7 +255,9 @@ function emAba (t, site, { url, dados, limiteMs }) {
       if (t.passo !== passo) { fecharAba(aba.id); return }
       passo.idAba = aba.id
       t.abas.add(aba.id)
-      if (aba.status === 'complete') injetarDoPasso(passo)
+      // v0.66.3: no Firefox a aba nova já vem "complete", ainda em branco (sem endereço): entrar nela falha, e o
+      // site de verdade avisa depois (onUpdated).
+      if (aba.status === 'complete' && /^https?:/.test(aba.url || '')) injetarDoPasso(passo)
     }, erro => encerrar({ erro: 'Não consegui abrir o site: ' + (erro && erro.message) }))
   })
 }

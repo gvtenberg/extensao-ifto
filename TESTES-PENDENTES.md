@@ -2524,3 +2524,7 @@ E: As abas continuam abertas e os dois PDFs ficam prontos. Se falhar: copie as l
 ### T937 – "Consultar habilitação" traz os quatro relatórios do SICAF (v0.66.3) (Crítico)
 F: Em "Consultar habilitação", deixe marcadas as quatro linhas do SICAF e a CGU (CPF do responsável legal). Entre no SICAF, espere aparecer a linha da empresa e vá para outra aba e fique lá.
 E: As quatro linhas do SICAF ficam "Pronto" e o CPF é lido. Se falhar: copie as linhas "Extensão IFTO:" do console da aba do SICAF.
+
+### T938 – "Consultar habilitação" abre a CGU e a Receita no Firefox (v0.66.3) (Crítico)
+F: Em "Consultar habilitação", marque todas as linhas. Resolva os captchas da CGU e da Receita.
+E: As abas da CGU e da Receita abrem e as linhas ficam "Pronto". Se falhar: copie as linhas "Extensão IFTO:" do console da extensão.
