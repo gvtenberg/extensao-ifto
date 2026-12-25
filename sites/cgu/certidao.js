@@ -25,6 +25,7 @@
   const fim = Date.now() + pedido.esperaMs
   let digitou = false
   let clicouRelatorio = false
+  let passouPelaEntrada = false
   dizer(`Extensão IFTO: consultando ${ehCpf ? 'o CPF' : 'o CNPJ'} ${ehCpf ? habilitacao.cpfParaConsole(documento) : mostrado} na CGU. Quando aparecer o desafio (captcha), resolva-o. Não feche esta aba.`)
   while (Date.now() < fim) {
     // v0.66.3: o site vai para a tela de login quando recusa o pedido dele; ali não há o que esperar.
@@ -47,6 +48,9 @@
       if (!pdf) { log.erro('o PDF do relatório não chegou em 60 segundos'); return entregarPagina({ erro: 'A CGU não entregou o PDF do relatório.' }) }
       return entregarPagina({ arquivo: pdf, nome, links })
     }
+    // v0.66.3: aberto direto, o formulário manda para o login; o site só o aceita vindo da página inicial (usuário).
+    const entrada = document.querySelector('a[href="/consulta-certidao"] button')
+    if (entrada && !passouPelaEntrada) { passouPelaEntrada = true; await esperar(1000); log('página inicial; abrindo a consulta de entes privados'); entrada.click() }
     const campo = document.getElementById('cpfCnpj')
     if (campo && !digitou && !botaoRelatorio) { digitou = true; await preencher(campo) } // uma vez só
     await esperar(500)
@@ -69,6 +73,8 @@
   }
   // "Ente Privado (Ex.: uso em licitações)", o documento no campo, "+" e Consultar.
   async function preencher (campo) {
+    // v0.66.3: o site só consulta depois que a lista de certidões (já marcadas) chega; antes, dá "Nenhuma certidão".
+    for (let vez = 0; vez < 20 && !document.querySelector('input[type="checkbox"]:checked'); vez++) await esperar(500)
     const enteDoRotulo = [...document.querySelectorAll('input[type="radio"]')].find(radio => /Ente Privado/i.test((radio.labels && radio.labels[0] && radio.labels[0].textContent) || ''))
     if (enteDoRotulo && !enteDoRotulo.checked) { enteDoRotulo.click(); await esperar(500) }
     ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado)

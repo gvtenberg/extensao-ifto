@@ -14,7 +14,7 @@ const ARQUIVOS_HABILITACAO = ['comum/registro.js', 'comum/recado-fundo.js', 'com
 // Arquivos injetados nas páginas dos sites (CGU, Receita, Portal): as ajudas, o aviso de andamento e a regra.
 const ARQUIVOS_DA_PAGINA = [...ARQUIVOS_HABILITACAO, 'comum/aviso-do-site.js', 'sites/habilitacao/comecar.js']
 const SITES_DE_ABA = {
-  cgu: { url: 'https://certidoes.cgu.gov.br/consulta-certidao', script: 'sites/cgu/certidao.js', principal: true },
+  cgu: { url: 'https://certidoes.cgu.gov.br/', script: 'sites/cgu/certidao.js', principal: true },
   receita: { url: 'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/index.html', script: 'sites/receita/comprovante.js' },
   portal: { script: 'sites/portal/sancoes.js' }
 }

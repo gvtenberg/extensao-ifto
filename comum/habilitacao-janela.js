@@ -146,7 +146,7 @@
       janela.trocarConteudo([
         estado.empresa ? criar('p', { className: 'nome-da-empresa', textContent: estado.empresa }) : null,
         ...listaDeLinhas(estado),
-        esperaCaptcha ? criar('p', { className: 'aviso amarelo', textContent: 'Na aba que abriu, resolva o desafio (captcha). Na Receita, depois clique em "Consultar".' }) : null
+        esperaCaptcha ? criar('p', { className: 'aviso amarelo', textContent: 'Na aba que abriu, se aparecer um desafio (captcha), resolva-o. Na Receita, clique em "Consultar".' }) : null
       ])
     }
 
