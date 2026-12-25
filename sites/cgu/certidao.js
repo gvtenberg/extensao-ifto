@@ -27,6 +27,11 @@
   let clicouRelatorio = false
   dizer(`Extensão IFTO: consultando ${ehCpf ? 'o CPF' : 'o CNPJ'} ${ehCpf ? habilitacao.cpfParaConsole(documento) : mostrado} na CGU. Quando aparecer o desafio (captcha), resolva-o. Não feche esta aba.`)
   while (Date.now() < fim) {
+    // v0.66.3: o site vai para a tela de login quando recusa o pedido dele; ali não há o que esperar.
+    if (location.pathname === '/signin') {
+      log.erro('o site foi para a tela de login; a consulta não foi feita')
+      return entregarPagina({ erro: 'A CGU pediu login e não fez a consulta.' })
+    }
     const botaoRelatorio = document.querySelector('button[id^="btnEmitirCertidao_"]')
     if (botaoRelatorio && !clicouRelatorio) {
       clicouRelatorio = true
