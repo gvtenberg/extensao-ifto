@@ -105,6 +105,18 @@ test('consulta de habilitação: o fundo fica ligado até a janela fechar (os PD
   await esperar()
   assert.equal(ligados.size, 0)
 })
+// v0.66.2: a pessoa pode estar resolvendo o captcha; o fundo só fecha a aba depois do prazo da própria página.
+test('CGU, Receita e Simples Nacional esperam 15 minutos pelo captcha', async () => {
+  const quinze = 15 * 60 * 1000
+  for (const [id, ms] of [['cgu-cnpj', quinze + 60000], ['receita', quinze + 60000], ['simples', quinze]]) {
+    const { rodar, contexto, prazos } = comRelogios()
+    contexto.id = id
+    await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
+    await esperar()
+    assert.ok(prazos.some(prazo => prazo.ms === ms), `${id}: ${prazos.map(prazo => prazo.ms)}`)
+    if (id !== 'simples') assert.equal(rodar('habilitacaoQualPagina({ id: trabalho.passo.idAba }).esperaMs'), quinze)
+  }
+})
 test('prazos do e-mail no SICAF e do editor do Compras: o fundo fica ligado até o prazo tocar', async () => {
   const { rodar, ligados, prazos, feito } = comRelogios()
   await rodar("buscarEmailNoSicaf({ cnpj, id: 'a' }, aba)")

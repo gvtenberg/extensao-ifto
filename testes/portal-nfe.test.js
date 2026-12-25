@@ -88,3 +88,9 @@ test('Portal: sem leitura (site falhou) o aviso vermelho diz que não deu para v
   assert.deepEqual(portalNfe.avisosDoPortal({ falhou: 'tempo' }, {}), [{ nivel: 'vermelho', texto: 'Não consegui consultar a Receita Federal.', desmarca: true }])
   assert.equal(portalNfe.avisosDoPortal({ semPermissao: true }, {})[0].nivel, 'amarelo')
 })
+
+test('Portal: "Seguir sem conferir" deixa a nota desmarcada, com aviso vermelho próprio (v0.66.2)', () => {
+  const pulado = { falhou: 'a pessoa seguiu sem conferir', pulado: true }
+  assert.deepEqual(portalNfe.avisosDoPortal(pulado, {}), [{ nivel: 'vermelho', texto: 'Nota não conferida na Receita Federal.', desmarca: true }])
+  assert.equal(portalNfe.avisosDoPortal(pulado, {}, 'site da NFS-e')[0].texto, 'Nota não conferida no site da NFS-e.')
+})

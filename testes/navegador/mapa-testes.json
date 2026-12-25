@@ -2681,6 +2681,21 @@
 "T900": {
 "etapa": 9,
 "arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html"]
+},
+"T930": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-pesquisa-empenho.html","paginas-contratos-ic-2026-12/contratos-pesquisa-empenhos-modulo-gestao-orcamentaria.html","paginas-contratos-ic-2026-12/Contratos-mudar-ug.gov.br.html"]
+},
+"T931": {
+"arquivos": ["paginas-contratos-ic-2026-12/contratos-coluna-unidade-gestora-origem.html","paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html","paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html"]
+},
+"T933": {
+"arquivos": ["paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","paginas-sei/3398441.html","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html","notas-fiscais/Portal da Nota Fiscal Eletrônica-somente-html.html"]
+},
+"T932": {
+"arquivos": ["paginas-sei/processo-duas-faturas-extensao-2-sicafs.html","paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html","notas-fiscais/Fatura_2094.pdf","notas-fiscais/Fatura_2126.pdf","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html","pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores3.html","simples-nacional/Simples Nacional_files/consultaoptantes_p1CI.html","simples-nacional/Simples Nacional2_files/ConsultarCnpj_ZwC_.html"]
+},
+"T934": {
+"arquivos": ["paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","paginas-sei/3398441.html","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html","notas-fiscais/Portal da Nota Fiscal Eletrônica-somente-html.html"]
 }
 }
 }

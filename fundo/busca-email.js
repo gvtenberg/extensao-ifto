@@ -19,7 +19,8 @@ const PAGINAS_SEM_SESSAO = ['login', 'loginGovBr', 'acessoNegado', 'sicafPublico
 async function buscarEmailNoSicaf ({ cnpj, id }, aba) {
   const resposta = await iniciarBusca([cnpj], aba, [], null, { emailEmpresa: { id } })
   // O id impede que o relógio de um pedido antigo encerre um mais novo.
-  if (resposta.ok) prazoNoFundo(() => encerrarEmailNoSicaf(id, 'O SICAF não respondeu a tempo.'), LIMITE_PORTAL_MS)
+  // v0.66.2: o mesmo limite da busca com login (eram 2 minutos, com a pessoa ainda digitando a senha); para não esperar, "Pular o SICAF".
+  if (resposta.ok) prazoNoFundo(() => encerrarEmailNoSicaf(id, 'O SICAF não respondeu a tempo.'), LIMITE_SICAF_MS)
   return resposta
 }
 // A tarefa deste pedido, ou null (já terminou, ou há outra busca no lugar).

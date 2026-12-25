@@ -205,12 +205,14 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       if (!fornecedores.length) return
       log('consultando o TCU:', fornecedores.length, 'CNPJ(s)')
       // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
-      const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [] })
+      let pulou = false // v0.66.2: "Pular o TCU": segue com o que já veio
+      const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [{ texto: 'Pular o TCU', aoClicar: j => { pulou = true; j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'tcuPular' }) } }] })
       const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
       if (aberta.cancelada) return 'cancelado'
       aberta.fechar()
       for (const fornecedor of fornecedores) {
         fornecedor.pediuTcu = true
+        fornecedor.tcuErro = ''
         const achado = resposta && resposta.resultados ? resposta.resultados[fornecedor.cnpj] : null
         if (achado && achado.arquivo) {
           Object.assign(fornecedor, { temTcu: true, jaTemTcu: false, tcuBytes: regras.deBase64(achado.arquivo), tcuArquivo: achado.nomeDoArquivo, nomeNoTcu: achado.razaoSocial || '', tcuAvisos: achado.avisos || [] })
@@ -218,7 +220,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
           if (achado && achado.detalhe) log.erro('TCU: resposta do site:', achado.detalhe)
           fornecedor.tcuErro = resposta && resposta.semPermissao
             ? 'A extensão não tem permissão para o site do TCU. Nas configurações, em "SICAF e Simples Nacional", clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU".'
-            : (achado && achado.erro) || 'O site do TCU não respondeu.'
+            : (achado && achado.erro) || (pulou ? 'Você pulou esta consulta.' : 'O site do TCU não respondeu.')
         }
       }
     }

@@ -134,11 +134,12 @@ function tratarRecado (recado, remetente) {
     case 'nivel1Resultado': return nivel1Resultado(recado, aba)
     case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
     case 'tcuCancelar': return cancelarTcu()
+    case 'tcuPular': return cancelarTcu(true)
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba, janela ou quadro aberto pela extensão).
     case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba, recado.onde)
     case 'portalPermissao': return navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL }).then(permitido => ({ permitido }))
     case 'portalQuadro': return porLeitorNoQuadro(aba)
-    case 'portalLido': case 'portalFalhou': case 'portalCancelar': return Promise.resolve(receberDoPortal(recado, aba))
+    case 'portalLido': case 'portalFalhou': case 'portalCancelar': case 'portalPular': case 'portalEsperando': return Promise.resolve(receberDoPortal(recado, aba))
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
     case 'comprasPreencher': return abrirEditor(recado, aba)

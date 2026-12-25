@@ -16,14 +16,16 @@ const falta = [P17252, ...Object.values(ARQ_9852), NORMAL, FORMULARIO]
 const TEXTO = /Nota 9852: a Receita pede este desafio para mostrar se a nota foi cancelada\. Resolva e clique em Continuar\./
 
 // Abre o processo com a opção escolhida; o Portal responde com a página salva.
-async function buscar (onde, arquivoPortal) {
+async function buscar (onde, arquivoPortal, limite) {
   const r = await abrirNavegador()
   await fingirPermissao(r)
   await configurar(r, { conferirNotaSite: 'sempre', siteDaNota: onde })
   r.portal = []
+  if (limite) await r.fundo.evaluate(ms => { globalThis.ExtensaoIFTO.portalNfe.LIMITE_PORTAL_MS = ms }, limite)
   await r.contexto.route(u => new URL(u).hostname === 'www.nfe.fazenda.gov.br', async rota => {
     if (rota.request().resourceType() !== 'document') return rota.abort()
     r.portal.push(rota.request().frame().parentFrame() ? 'quadro' : 'pagina')
+    if (!arquivoPortal) return // o site não responde nunca
     await rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(PASTA, arquivoPortal)) })
   })
   const pagina = await abrirProcesso(r, P17252, { arquivos: ARQ_9852, trocas: SEM_9852 })
@@ -99,3 +101,56 @@ test('T841 – dentro da página: a nota é lida no quadro, a janela do site fec
     assert.strictEqual(await pagina.locator('[data-extensao-ifto="janela"][data-titulo="Consulta da nota na Receita Federal"]').count(), 0)
   } finally { await r.fechar() }
 })
+
+const JANELA_DO_SITE = '[data-extensao-ifto="janela"][data-titulo="Consulta da nota na Receita Federal"]'
+async function conferirSeguiu (r, pagina) {
+  const { janela, janelas } = await esperarJanela(pagina, /Buscar SICAF e Simples/, 20000)
+  assert.ok(janela, comConsola(r, janelas.map(j => j.texto)))
+  assert.match(janela.texto, /Nota não conferida na Receita Federal\./, comConsola(r, janela.texto))
+  assert.strictEqual(await pagina.locator(JANELA_DO_SITE).count(), 0)
+  assert.strictEqual(r.contexto.pages().filter(p => /nfe\.fazenda|meudanfe/.test(p.url())).length, 0, 'sobrou aba do site')
+}
+
+test('T933 – "Seguir sem conferir" na janela do SEI, com o site que nem abre', { skip: faltam(...falta), timeout: 120000 }, async () => {
+  const { r, pagina } = await buscar('aba', null)
+  try {
+    const caixa = pagina.locator(JANELA_DO_SITE)
+    await caixa.locator('.corpo').waitFor({ timeout: 30000 })
+    assert.match(await caixa.locator('.corpo').textContent(), /Confira a nota 9852 no site que abriu em outra aba\./)
+    // A aba do site está na frente: o clique vai direto no botão.
+    await caixa.locator('button', { hasText: 'Seguir sem conferir' }).evaluate(botao => botao.click())
+    await conferirSeguiu(r, pagina)
+  } finally { await r.fechar() }
+})
+
+test('T933 – "Seguir sem conferir" no aviso da página do site', { skip: faltam(...falta), timeout: 120000 }, async () => {
+  const { r, pagina } = await buscar('aba', FORMULARIO)
+  try {
+    const site = await esperar(() => r.contexto.pages().find(p => /nfe\.fazenda\.gov\.br/.test(p.url())))
+    await site.locator('[data-extensao-ifto="portal-nfe"] button', { hasText: 'Seguir sem conferir' }).click({ timeout: 30000 })
+    await conferirSeguiu(r, pagina)
+  } finally { await r.fechar() }
+})
+
+test('T933 – "Seguir sem conferir" com o site dentro da página', { skip: faltam(...falta), timeout: 120000 }, async () => {
+  const { r, pagina } = await buscar('embutida', FORMULARIO)
+  try {
+    await pagina.locator(JANELA_DO_SITE).locator('button', { hasText: 'Seguir sem conferir' }).click({ timeout: 30000 })
+    await conferirSeguiu(r, pagina)
+  } finally { await r.fechar() }
+})
+
+for (const onde of ['aba', 'embutida']) {
+  test(`T934 – O desafio na tela não tem limite de tempo (${onde}): o site fica aberto até a pessoa terminar`, { skip: faltam(...falta), timeout: 120000 }, async () => {
+    const { r, pagina } = await buscar(onde, FORMULARIO, 15000)
+    try {
+      assert.ok(await esperar(() => r.portal.length > 0), comConsola(r, 'o Portal não abriu'))
+      await pagina.waitForTimeout(17000) // passa do limite encurtado (15 s)
+      assert.strictEqual(await pagina.locator(JANELA_DO_SITE).count(), 1, comConsola(r, 'a conferência terminou sozinha'))
+      const aberto = onde === 'aba' ? r.contexto.pages().some(p => /nfe\.fazenda/.test(p.url())) : Boolean(quadroDoPortal(pagina))
+      assert.ok(aberto, 'o site fechou com a pessoa no desafio')
+      // Vencido o limite, a extensão troca o Portal pelo meudanfe (no modo embutido, a janela do SEI continua na tela).
+      assert.strictEqual(await r.fundo.evaluate(() => conferenciaDoPortal && conferenciaDoPortal.via), 'portal', 'desistiu do Portal com a pessoa no desafio')
+    } finally { await r.fechar() }
+  })
+}

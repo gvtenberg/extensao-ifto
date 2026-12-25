@@ -1683,7 +1683,7 @@ E: "TCU (CNPJ)" e "Consulta do Simples Nacional" ficam "Pronto" ou "Salvo", com 
 
 ### T583 – CGU por CNPJ e por CPF, com o desafio (captcha) (v0.55.0)
 F: Consulte uma empresa. Quando a aba da CGU abrir, resolva o desafio (captcha). Repita para o CPF quando a próxima aba abrir.
-E: A extensão marca "Ente Privado", digita o número e clica em "Consultar" sozinha. Depois do desafio, o PDF é pego sem abrir download extra. Ficam "CGU - CNPJ.pdf" e "CGU - CPF <número>.pdf". Se o desafio não for resolvido em 5 minutos, a linha mostra o motivo e a consulta segue para a próxima.
+E: A extensão marca "Ente Privado", digita o número e clica em "Consultar" sozinha. Depois do desafio, o PDF é pego sem abrir download extra. Ficam "CGU - CNPJ.pdf" e "CGU - CPF <número>.pdf". Se o desafio não for resolvido em 15 minutos, a linha mostra o motivo e a consulta segue para a próxima.
 
 ### T584 – Portal da Transparência quando a CGU mostra sanção (v0.55.0)
 F: Consulte uma empresa que tenha sanção no CEIS ou no CNEP (a CGU mostra "Link para a sanção").
@@ -2486,3 +2486,35 @@ E: O botão é "Abrir e-mail: <empresa>" para o empenho novo. Depois de enviado,
 ### T926 – Modelo do e-mail de atraso nas configurações (v0.66.0)
 F: Abra as configurações, parte do almoxarifado, mude o modelo do e-mail de atraso, escreva um campo que não existe, como {resposta}, e depois clique em "Voltar ao modelo original".
 E: Aparece "Campo desconhecido no modelo: {resposta}." e, ao voltar, o texto original. A cobrança aberta depois de uma mudança usa o texto novo.
+
+## Sites que não respondem (v0.66.2)
+
+> Os botões aparecem mesmo com o site funcionando. As mensagens de "não respondeu" só dão para ver com o site fora do ar.
+
+### T930 – "Trocar UG/UASG" continua trocando e, com o site parado, deixa tentar novamente (v0.66.2)
+F: No Contratos.gov.br, na janela da extensão da lista de contratos ou das minutas, clique em "Trocar UG/UASG" e escolha a UASG.
+E: A UASG troca como antes. Se o site não responder em 2 minutos: "O Contratos.gov.br não respondeu." com o botão "Tentar novamente". Se falhar: copie do console as linhas "Extensão IFTO: contratos, trocar UASG".
+
+### T931 – "Adicionar a UG 158336" não envia duas vezes (Crítico) (v0.66.2)
+F: Em um contrato que ainda não tem a UG 158336, clique em "Adicionar a UG 158336 a este contrato". Se aparecer "Tentar novamente", clique. Depois abra "Ver as unidades descentralizadas do contrato".
+E: A UG aparece uma vez só na lista do contrato e a extensão segue para o cadastro. Se falhar: não clique outra vez e copie as linhas "Extensão IFTO: unidade descentralizada".
+
+### T932 – "Pular o TCU" e "Consultar o TCU novamente" (v0.66.2)
+F: Em um processo com nota, marque "Consulta TCU", clique em "Buscar" e, na janela "Consultando o TCU", clique em "Pular o TCU". Depois clique em "Consultar o TCU novamente". Não precisa incluir.
+E: Ao pular, a janela seguinte abre em poucos segundos com "TCU: Você pulou esta consulta.". Ao consultar novamente, aparece "PDF do TCU obtido agora". Se falhar: copie as linhas "Extensão IFTO: … TCU".
+
+### T933 – "Seguir sem conferir" a nota no site oficial (v0.66.2)
+F: Em um processo com nota ainda não conferida, comece a busca ou o Instrumento de Cobrança. Quando o site da nota abrir, clique em "Seguir sem conferir" (no aviso do site ou na janela que fica no SEI).
+E: A aba do site fecha, o SEI volta para a frente e a nota fica desmarcada, com o aviso vermelho "Nota não conferida na Receita Federal." (ou "no site da NFS-e."). A próxima nota pergunta ao site normalmente. Se falhar: copie as linhas "Extensão IFTO: Portal da NF-e".
+
+### T934 – O site da nota não fecha enquanto você resolve o desafio (v0.66.2)
+F: Em um processo com nota ainda não conferida, comece a busca. Com o desafio do site da nota na tela, espere mais de 3 minutos e só então resolva e clique em "Continuar" (ou "Consultar").
+E: O site continua aberto durante a espera e, depois do desafio resolvido, a nota é lida como antes. Se falhar: copie as linhas "Extensão IFTO: Portal da NF-e".
+
+### T935 – "Avisar a empresa" espera o login do SICAF (v0.66.2)
+F: Sem ter entrado no Compras.gov.br, clique em "Avisar a empresa" e demore mais de 2 minutos para fazer o login. Não precisa enviar o e-mail.
+E: A aba continua aberta durante o login e o e-mail da empresa é lido no fim. O botão "Pular o SICAF" segue sem ele. Se falhar: copie as linhas "Extensão IFTO: e-mail no SICAF".
+
+### T936 – "Consultar habilitação" espera 15 minutos pelo captcha (v0.66.2)
+F: Em "Consultar habilitação", marque a Receita e o Simples Nacional. Em cada site, espere mais de 6 minutos antes de resolver o captcha.
+E: As abas continuam abertas e os dois PDFs ficam prontos. Se falhar: copie as linhas "Extensão IFTO: consulta de habilitação".

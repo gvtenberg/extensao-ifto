@@ -23,6 +23,12 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       return criar('p', { className: 'apoio' }, ['A filial pode não ter SICAF próprio. ', botao])
     }
 
+    // v0.66.2: TCU que falhou ou foi pulado: consulta de novo só essas empresas e volta para a mesma janela.
+    function botaoDoTcu (fornecedores, pedido) {
+      const conferir = () => { if (janelaDoResultado) janelaDoResultado.fechar(); mostrarResultadoDoSicaf(fornecedores, { ...(pedido || {}), jaBuscado: true, repetirTcu: true }) }
+      return criar('p', {}, [criar('button', { type: 'button', className: 'acao', textContent: 'Consultar o TCU novamente', onclick: conferir })])
+    }
+
     // v0.60.0 (spec certidoes-sicaf): certidões vencidas do PDF recém-baixado. Fica fora de fornecedor.avisos para
     // não pedir o segundo clique nem desmarcar nada.
     function conferirCertidoes (fornecedor) {
@@ -103,7 +109,9 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       }
       // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (v0.55.3: numa aba do TCU).
       // v0.55.3: a consulta do TCU que não sai agora diz o motivo no console (marcada, já buscada, já no processo, outra unidade).
-      const paraTcu = pedido && pedido.oQue && pedido.oQue.tcu && !jaBuscado ? fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)) : []
+      const repetirTcu = Boolean(pedido && pedido.repetirTcu)
+      if (repetirTcu) pedido = { ...pedido, repetirTcu: false } // a busca da matriz reaproveita o pedido
+      const paraTcu = repetirTcu ? fornecedores.filter(fornecedor => fornecedor.tcuErro) : pedido && pedido.oQue && pedido.oQue.tcu && !jaBuscado ? fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)) : []
       log('TCU:', pedido && pedido.oQue && pedido.oQue.tcu ? 'marcado' : 'não marcado', '· já buscado:', jaBuscado, '· a consultar:', paraTcu.length, '· já no processo:', fornecedores.filter(fornecedor => fornecedor.jaTemTcu).length, '· outra unidade:', fornecedores.filter(fornecedor => fornecedor.outraUnidade).length)
       if (paraTcu.length && await buscarTcu(paraTcu) === 'cancelado') return
       const naoLidos = existentes ? existentes.naoLidos : []
@@ -166,6 +174,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
           doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => { const li = criar('li', { textContent: textoDoItem(item) }); linhasDosItens.set(item, li); return li })) : null
         ])
       })
+      if (fornecedores.some(fornecedor => fornecedor.tcuErro)) cartoes.push(botaoDoTcu(fornecedores, pedido))
       // Sicaf ou Consulta do processo que não abriu: não dá para saber de quem é; a pessoa confere.
       // v0.37.0: o que foi contado pelo nome ganha um aviso próprio.
       const contados = naoLidos.filter(doc => existentes.peloNome.has(doc.id))

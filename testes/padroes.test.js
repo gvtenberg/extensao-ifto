@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.66.2: limite de tempo de um pedido. Os da lista são anteriores e já dizem o próprio motivo.
+  { padrao: /AbortSignal\.timeout\(/, onde: ['comum/ajudas.js', 'fundo/busca-cnj.js', 'fundo/saldo-empenho.js', 'sites/contratos/saldo-empenho-menu.js', 'sites/sei/esconder-email.js', 'sites/sei/sei-pedidos.js'], use: 'ajudas.noLimite(quem, pedido, ms) (comum/ajudas.js)' },
   // v0.66.0: "dd/mm/aaaa" como número, para comparar datas.
   { padrao: /split\('\/'\)\.map\(Number\)/, onde: [], use: 'ajudas.diaDoCalendario (comum/ajudas.js)' },
   // v0.65.0 (spec folha-encaminhamento-material): o que vai na coluna do comprovante do SUAP.

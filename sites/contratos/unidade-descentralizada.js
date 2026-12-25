@@ -14,12 +14,15 @@
     // com a sessão do comprasnet; na própria página do comprasnet, o pedido sai dela.
     if (new URL(endereco).origin !== location.origin) {
       const resposta = await raiz.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'contratosLer', endereco, opcoes }) // v0.44.0: comum/recado-fundo.js
-      if (!resposta || resposta.erro) throw new Error(resposta ? resposta.erro : 'o fundo da extensão não respondeu')
+      if (!resposta || resposta.erro) throw Object.assign(new Error(resposta ? resposta.erro : 'o fundo da extensão não respondeu'), { demorou: Boolean(resposta && resposta.demorou) })
       return resposta
     }
-    const resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', ...opcoes })
-    return { status: resposta.status, url: resposta.url, texto: await resposta.text() }
+    return raiz.ExtensaoIFTO.ajudas.noLimite('O Contratos.gov.br', async signal => {
+      const resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', signal, ...opcoes })
+      return { status: resposta.status, url: resposta.url, texto: await resposta.text() }
+    })
   }
+  const semResposta = erro => erro.demorou ? 'o Contratos.gov.br não respondeu' : 'o site não respondeu (' + erro.message + ')'
   const ORIGEM = regras.ORIGEM_UNIDADES
 
   // D5 e D7: lê a tela de cadastro em segundo plano. tem: true/false; null = não consegui ver (motivo diz por quê).
@@ -32,8 +35,15 @@
       return { tem, motivo }
     } catch (erro) {
       avisar(`contrato ${contratoId}: não consegui ler a tela de cadastro:`, erro.message)
-      return { tem: null, motivo: 'o site não respondeu (' + erro.message + ')' }
+      return { tem: null, motivo: semResposta(erro) }
     }
+  }
+
+  // v0.66.2: outra tentativa: o envio anterior pode ter entrado sem o site responder. Só envia se a UG ainda não está lá.
+  async function tentarNovamente (contratoId, origem) {
+    const { tem, motivo } = await verificar(contratoId, origem)
+    if (tem) return { ok: true }
+    return tem === false ? adicionar(contratoId, origem) : { ok: false, erro: motivo }
   }
 
   // D3, D4 e D5: busca o código da UASG no site, envia o formulário "Adicionar unidades" e confere de novo.
@@ -60,7 +70,7 @@
       return { ok: false, erro }
     } catch (erro) {
       avisar(`contrato ${contratoId}: o envio parou:`, erro.message)
-      return { ok: false, erro: 'o site não respondeu (' + erro.message + ')' }
+      return { ok: false, erro: semResposta(erro) }
     }
   }
 
@@ -71,11 +81,13 @@
     const situacao = criar('p', { className: classeAviso, textContent: '' })
     situacao.hidden = true
     const botao = criar('button', { type: 'button', className: 'principal', textContent: `Adicionar a UG ${UG} a este contrato` })
+    let tentou = false
     botao.addEventListener('click', async () => {
       botao.disabled = true
       botao.textContent = 'Adicionando…'
       situacao.hidden = true
-      const resposta = await adicionar(contratoId, origem)
+      const resposta = await (tentou ? tentarNovamente : adicionar)(contratoId, origem)
+      tentou = true
       if (resposta.ok) {
         botao.textContent = `UG ${UG} adicionada e conferida`
         return aoAdicionar()
@@ -83,7 +95,7 @@
       situacao.textContent = `Não consegui adicionar: ${resposta.erro}. Confira no link acima.`
       situacao.hidden = false
       botao.disabled = false
-      botao.textContent = `Adicionar a UG ${UG} a este contrato`
+      botao.textContent = 'Tentar novamente'
     })
     return [
       criar('p', { className: classeAviso, textContent: texto || `A UASG ${UG} não é unidade descentralizada deste contrato, por isso não aparece na lista "Unidade" do cadastro.` }),

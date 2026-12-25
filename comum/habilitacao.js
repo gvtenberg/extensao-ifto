@@ -15,8 +15,9 @@
     'https://solucoes.receita.fazenda.gov.br/*',
     'https://www.cnj.jus.br/*'
   ])
-  // D18: espera máxima pelo captcha (CGU, Receita) antes de passar para a próxima verificação.
-  const ESPERA_CAPTCHA_MS = 5 * 60 * 1000
+  // D18: espera máxima pelo captcha (CGU, Receita, Simples) antes de passar para a próxima verificação.
+  // v0.66.2: 15 minutos (eram 5): a aba não pode fechar enquanto a pessoa resolve o captcha.
+  const ESPERA_CAPTCHA_MS = 15 * 60 * 1000
 
   // D4: uma linha por documento. "marcada": já vem marcada; "site": quem faz; "porCpf": uma consulta por CPF.
   const VERIFICACOES = Object.freeze([

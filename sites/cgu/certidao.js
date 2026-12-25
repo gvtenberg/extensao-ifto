@@ -22,7 +22,7 @@
     if (recebido.startsWith('JVBERi')) pdf = recebido // só o que começa como PDF
   })
 
-  const fim = Date.now() + (pedido.esperaMs || 300000)
+  const fim = Date.now() + pedido.esperaMs
   let digitou = false
   let clicouRelatorio = false
   dizer(`Extensão IFTO: consultando ${ehCpf ? 'o CPF' : 'o CNPJ'} ${ehCpf ? habilitacao.cpfParaConsole(documento) : mostrado} na CGU. Quando aparecer o desafio (captcha), resolva-o. Não feche esta aba.`)

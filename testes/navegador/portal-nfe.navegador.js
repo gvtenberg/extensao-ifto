@@ -49,7 +49,7 @@ test('Portal: no formulário a chave é escrita no campo, o aviso aparece e nada
   const r = await rodar(FORMULARIO, CHAVE_NORMAL)
   assert.strictEqual(r.campo, CHAVE_NORMAL)
   assert.strictEqual(r.aviso, true)
-  assert.deepStrictEqual(r.recados, [])
+  assert.deepStrictEqual(r.recados.map(recado => recado.tipo), ['portalEsperando'])
 })
 
 test('Portal: no resultado a nota lida é entregue (NF-e 9852)', { skip: pular(NORMAL) }, async () => {

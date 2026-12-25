@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.66.2 (25/12/2026): sites that do not answer never block the extension: time limits, "Tentar novamente", "Seguir sem conferir" and "Pular o TCU"; see `historico/v0.66.md`.
 - v0.66.1 (25/12/2026): fixes of the reviews of "Enviar empenhos" (charge, copies, invoices with "Empenho" in the name); see `historico/v0.66.md`.
 - v0.66.0 (25/12/2026): overdue deliveries in "Enviar empenhos" (spec `enviar-empenhos-fornecedores`, stage 9); see `historico/v0.66.md`.
 - v0.65.2 (25/12/2026): "Enviar empenhos" also sends the empenho of a dispensa, without an ata, with the proposta of the company and its own text; see `historico/v0.65.md`.

@@ -12,7 +12,7 @@
   ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-receita', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = `Extensão IFTO: o CNPJ ${mostrado} já está no campo. Resolva o desafio (captcha) e clique em "Consultar". Não feche esta aba.`
   const { entregarPagina } = ExtensaoIFTO.recadoFundo
 
-  const fim = Date.now() + (pedido.esperaMs || 300000)
+  const fim = Date.now() + pedido.esperaMs
   let digitou = false
   while (Date.now() < fim) {
     const comprovante = document.querySelector('app-cnpj-comprovante table.main-table')

@@ -21,13 +21,13 @@ let navegador
 test.before(async () => { navegador = await chromium.launch() })
 test.after(async () => { await navegador.close() })
 
-async function rodar (arquivo, chave) {
+async function rodar (arquivo, chave, { danfseMudo = false, espera = 300 } = {}) {
   const pagina = await navegador.newPage()
   pagina.on('dialog', dialogo => dialogo.dismiss().catch(() => {}))
   await pagina.route('**/*', rota => {
     const url = new URL(rota.request().url())
     if (url.hostname === 'nfse.teste' && url.pathname === '/') return rota.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(arquivo) })
-    if (url.hostname === 'nfse.teste' && url.pathname.startsWith('/ConsultaPublica/Download/DANFSe')) return rota.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4 teste' })
+    if (url.hostname === 'nfse.teste' && url.pathname.startsWith('/ConsultaPublica/Download/DANFSe')) return danfseMudo ? null : rota.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4 teste' })
     return rota.abort()
   })
   await pagina.goto('http://nfse.teste/', { waitUntil: 'domcontentloaded' })
@@ -36,7 +36,7 @@ async function rodar (arquivo, chave) {
     globalThis.extensaoIftoAviso = { chave: chaveDaBusca }
   }, chave)
   for (const script of [...SCRIPTS, 'sites/portal-nfe/pagina.js', 'sites/portal-nfse/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
-  await pagina.waitForTimeout(300)
+  await pagina.waitForTimeout(espera)
   const resultado = await pagina.evaluate(() => ({
     recados: (globalThis.__recados || []).filter(recado => recado.tipo !== 'registroLinha'),
     campo: (document.querySelector('#ChaveAcesso') || {}).value,
@@ -51,7 +51,7 @@ test('NFS-e: no formulário a chave é escrita no campo, o aviso aparece e nada 
   const r = await rodar(FORMULARIO, CHAVE)
   assert.strictEqual(r.campo, CHAVE)
   assert.strictEqual(r.aviso, true)
-  assert.deepStrictEqual(r.recados, [])
+  assert.deepStrictEqual(r.recados.map(recado => recado.tipo), ['portalEsperando'])
 })
 
 test('NFS-e: no resultado a nota lida é entregue (nota 9583)', { skip: pular(RESULTADO) }, async () => {
@@ -62,6 +62,11 @@ test('NFS-e: no resultado a nota lida é entregue (nota 9583)', { skip: pular(RE
   assert.strictEqual(r.recados[0].portal.valor, '141.615,37')
   // D4: o DANFSe do site vai junto (PDF de verdade tem %PDF no começo)
   assert.strictEqual(Buffer.from(r.recados[0].portal.pdfBase64, 'base64').toString().slice(0, 4), '%PDF')
+})
+
+test('NFS-e: DANFSe que não chega não segura a nota lida (20 segundos, v0.66.2)', { skip: pular(RESULTADO), timeout: 60000 }, async () => {
+  const r = await rodar(RESULTADO, CHAVE, { danfseMudo: true, espera: 21500 })
+  assert.deepStrictEqual(r.recados.map(recado => [recado.tipo, recado.portal && recado.portal.numero, Boolean(recado.portal && recado.portal.pdfBase64)]), [['portalLido', '9583', false]])
 })
 
 test('meudanfe: o leitor escreve a chave em #searchTxt e mostra o aviso, sem clicar em BUSCAR', { skip: pular(MEUDANFE) }, async () => {
@@ -79,7 +84,7 @@ test('meudanfe: o leitor escreve a chave em #searchTxt e mostra o aviso, sem cli
   await pagina.close()
   assert.strictEqual(r.campo, CHAVE_NFE)
   assert.strictEqual(r.aviso, true)
-  assert.deepStrictEqual(r.recados, [])
+  assert.deepStrictEqual(r.recados.map(recado => recado.tipo), ['portalEsperando'])
 })
 
 test('NFS-e: resultado de outra chave é ignorado', { skip: pular(RESULTADO) }, async () => {

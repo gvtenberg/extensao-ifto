@@ -5,10 +5,11 @@ const tcu = globalThis.ExtensaoIFTO.tcu
 // v0.42.1 (usuário, 03/12/2026): × na janela "Consultando o TCU" fecha a aba e para a fila.
 let abaTcu = null
 let tcuCancelado = false
-function cancelarTcu () {
+// v0.66.2: também o "Pular o TCU": buscarTcu devolve o que já veio.
+function cancelarTcu (pulou = false) {
   tcuCancelado = true
   fecharAba(abaTcu)
-  logFundo('TCU: consulta cancelada pela pessoa.')
+  logFundo('TCU: consulta', pulou ? 'pulada' : 'cancelada', 'pela pessoa.')
   return { ok: true }
 }
 
@@ -38,12 +39,14 @@ async function consultaDentroDaPagina (endereco, cabecalhosPdf) {
 // Espera a aba terminar de abrir (ou o limite).
 function esperarAbaCarregar (idAba, limiteMs) {
   return new Promise(resolver => {
-    const fim = () => { navegador.tabs.onUpdated.removeListener(ouvir); clearTimeout(relogio); resolver() }
+    const fim = () => { navegador.tabs.onUpdated.removeListener(ouvir); navegador.tabs.onRemoved.removeListener(aoFechar); clearTimeout(relogio); resolver() }
+    const aoFechar = id => { if (id === idAba) fim() } // v0.66.2: "Pular o TCU" com o site que nem abriu
     const ouvir = (id, mudanca) => { if (id === idAba && mudanca.status === 'complete') conferir() }
     // A aba nova passa antes por about:blank, também "complete": só vale o endereço do TCU.
     const conferir = () => navegador.tabs.get(idAba).then(aba => { if (aba.status === 'complete' && String(aba.url).startsWith(tcu.SITE_TCU)) fim() }, fim)
     const relogio = setTimeout(fim, limiteMs)
     navegador.tabs.onUpdated.addListener(ouvir)
+    navegador.tabs.onRemoved.addListener(aoFechar)
     conferir()
   })
 }
@@ -53,8 +56,11 @@ function executarNaAba (cnpj, limiteMs) {
   return new Promise((resolve, reject) => {
     const ouvir = (id, mudanca) => { if (id === abaTcu && mudanca.status === 'loading') fim(reject, new Error('a página do TCU recarregou')) }
     const relogio = setTimeout(() => fim(reject, new Error('passou de 60 segundos')), limiteMs)
-    const fim = (terminar, valor) => { navegador.tabs.onUpdated.removeListener(ouvir); clearTimeout(relogio); terminar(valor) }
+    // Aba fechada ("Pular o TCU" ou à mão): o executeScript pode não voltar.
+    const aoFechar = id => { if (id === abaTcu) fim(reject, new Error('a aba do TCU foi fechada')) }
+    const fim = (terminar, valor) => { navegador.tabs.onUpdated.removeListener(ouvir); navegador.tabs.onRemoved.removeListener(aoFechar); clearTimeout(relogio); terminar(valor) }
     navegador.tabs.onUpdated.addListener(ouvir)
+    navegador.tabs.onRemoved.addListener(aoFechar)
     navegador.scripting.executeScript({ target: { tabId: abaTcu }, func: consultaDentroDaPagina, args: [tcu.enderecoCertidao(cnpj), tcu.CABECALHOS_PDF] })
       .then(valor => fim(resolve, valor), erro => fim(reject, erro))
   })
@@ -77,7 +83,7 @@ async function consultarNaAba (cnpj) {
       logFundo('TCU: a tentativa na aba falhou:', erro && erro.message)
       motivo = erro && erro.message
     }
-    await globalThis.ExtensaoIFTO.ajudas.esperar(2000)
+    if (!tcuCancelado) await globalThis.ExtensaoIFTO.ajudas.esperar(2000)
   }
   if (ultimo) return ultimo
   // Nenhuma tentativa devolveu nada: guarda o motivo e o endereço em que a aba parou, para o console da página.
@@ -93,22 +99,26 @@ async function buscarTcu (cnpjs) {
   if (!lista.length) return { resultados }
   try {
     await abrirAbaAnotada({ active: false }, tcu.SITE_TCU + '/', idAba => { abaTcu = idAba })
+    let foraDoAr = false // v0.66.2: o site falhou numa empresa: não espera de novo em cada uma das outras
     for (const cnpj of lista) {
       if (tcuCancelado) break
+      if (foraDoAr) { resultados[cnpj] = { erro: 'Não consultado: o site do TCU falhou na empresa anterior.' }; continue }
       try {
         const lido = await consultarNaAba(cnpj)
-        if (lido.semResposta) throw Object.assign(new Error('O site do TCU não respondeu.'), { detalhe: `a aba do TCU não executou o pedido: ${lido.motivo} · aba em ${lido.endereco} (${lido.estado})` })
+        if (tcuCancelado && (lido.semResposta || lido.naoJson)) break
+        if (lido.semResposta) throw Object.assign(new Error('O site do TCU não respondeu.'), { foraDoAr: true, detalhe: `a aba do TCU não executou o pedido: ${lido.motivo} · aba em ${lido.endereco} (${lido.estado})` })
         if (lido.naoJson) {
           logFundo('TCU: a resposta não é JSON (' + lido.tipo + ', status ' + lido.status + '). Começo:', lido.comeco)
-          throw Object.assign(new Error(tcu.bloqueadoPeloFirewall(lido.comeco) ? 'O site do TCU bloqueou o pedido automático.' : 'O site do TCU devolveu uma resposta que não consegui ler.'), { detalhe: 'tipo ' + lido.tipo + ' · começo: ' + lido.comeco })
+          throw Object.assign(new Error(tcu.bloqueadoPeloFirewall(lido.comeco) ? 'O site do TCU bloqueou o pedido automático.' : 'O site do TCU devolveu uma resposta que não consegui ler.'), { foraDoAr: true, detalhe: 'tipo ' + lido.tipo + ' · começo: ' + lido.comeco })
         }
-        if (lido.status !== 200) throw new Error(`O site do TCU respondeu com erro (${lido.status}).`)
+        if (lido.status !== 200) throw Object.assign(new Error(`O site do TCU respondeu com erro (${lido.status}).`), { foraDoAr: lido.status >= 500 })
         const resultado = tcu.lerCertidaoTcu(lido.json)
         if (!resultado.valido) throw new Error('Não consegui ler a resposta do site do TCU.')
         if (resultado.cnpj && resultado.cnpj !== cnpj) throw new Error('O site do TCU respondeu com outro CNPJ.')
         if (lido.pdfStatus !== 200 || !atob(lido.pdf.slice(0, 8)).startsWith('%PDF')) throw new Error('O site do TCU não devolveu o PDF.')
         resultados[cnpj] = { razaoSocial: resultado.razaoSocial, avisos: resultado.avisos, arquivo: lido.pdf, nomeDoArquivo: tcu.nomeDoArquivo(cnpj) }
       } catch (erro) {
+        foraDoAr = Boolean(erro.foraDoAr)
         resultados[cnpj] = { detalhe: erro.detalhe || '', erro: erro.message || 'O site do TCU não respondeu.' }
       }
     }

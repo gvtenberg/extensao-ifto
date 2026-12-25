@@ -425,6 +425,18 @@ function liberarPermissoesOpcionais (hosts) {
   }
 }
 
+// v0.66.2: limite dos pedidos aos sites (ajudas.noLimite, 2 minutos) mais curto na cópia da extensão deste processo.
+function encurtarLimiteDosSites (ms) {
+  const montarOriginal = empacotar.montarPasta
+  empacotar.montarPasta = destino => {
+    montarOriginal(destino)
+    const arq = path.join(destino, 'comum', 'ajudas.js')
+    const codigo = fs.readFileSync(arq, 'utf8')
+    if (!codigo.includes('LIMITE_DO_SITE_MS = 120000')) throw new Error('o limite mudou de nome ou de valor em comum/ajudas.js')
+    fs.writeFileSync(arq, codigo.replace('LIMITE_DO_SITE_MS = 120000', 'LIMITE_DO_SITE_MS = ' + ms))
+  }
+}
+
 // Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (textoDoDocumento: texto do quadro).
 async function menuDoCnpj (r, texto, textoDoDocumento = '') {
   await r.fundo.evaluate(async ([texto, textoDoDocumento]) => {
@@ -556,6 +568,7 @@ module.exports = { esquecerLeituras, reescrever,
   naJanela,
   fingirPermissao,
   liberarPermissoesOpcionais,
+  encurtarLimiteDosSites,
   menuDoCnpj,
   copiado
 }

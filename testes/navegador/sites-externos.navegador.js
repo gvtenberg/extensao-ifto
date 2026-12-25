@@ -251,6 +251,27 @@ test('T385 – × na janela "Consultando o TCU": a consulta para e nenhuma janel
   } finally { await r.fechar() }
 })
 
+test('T932 – "Pular o TCU": segue na hora sem o PDF; "Consultar o TCU novamente" traz o que faltou', { skip: FALTAM }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: false })
+    const s = await sitesFalsos(r, { demoraTcu: 40000 })
+    const pag = await comecarBusca(r, { SICAF: false, 'Simples Nacional': false, 'Consulta TCU': true, 'Instrumento de Cobrança': false }, /^(Buscar|Incluir)/)
+    const consultando = await esperarJanela(pag, /Consultando a Consulta Consolidada do TCU/, 10000)
+    assert.ok(consultando.janela, comConsola(r, consultando.janelas))
+    for (const fim = Date.now() + 15000; Date.now() < fim && !s.pedidos.some(p => p.site === 'tcu' && /certidoes/.test(p.caminho));) await pag.waitForTimeout(200)
+    await clicarNaJanela(pag, 'Pular o TCU')
+    const { janela, janelas } = await esperarJanela(pag, /TCU: Você pulou esta consulta\./, 8000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(!r.contexto.pages().some(p => /tcu\.gov\.br/.test(p.url())), 'a aba do TCU ficou aberta')
+    s.demoraTcu = 0
+    await clicarNaJanela(pag, 'Consultar o TCU novamente')
+    const depois = await esperarJanela(pag, /PDF do TCU obtido agora/, 30000)
+    assert.ok(depois.janela, comConsola(r, depois.janelas))
+    assert.doesNotMatch(depois.janela.texto, /Você pulou|Consultar o TCU novamente/)
+  } finally { await r.fechar() }
+})
+
 test('T385, T447 – × no aviso da aba do SICAF, que arrasta pelo título: a busca para, a aba fecha e nada volta', { skip: FALTAM }, async () => {
   const r = await abrirNavegador()
   try {

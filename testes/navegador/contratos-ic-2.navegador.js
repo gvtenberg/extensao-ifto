@@ -297,6 +297,37 @@ test('T663 – Minutas de empenho sem o empenho da UG 158336: "Trocar UG/UASG" t
   } finally { await r.fechar() }
 })
 
+test('T930 – "Trocar UG/UASG" com o site mudo: "não respondeu" e "Tentar novamente", na leitura e na troca', { skip: faltam(LISTA_105, MINUTAS, MUDAR_UG) }, async () => {
+  require('./ajudantes.js').encurtarLimiteDosSites(3000)
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    let trocou = false
+    const mudo = () => new Promise(resolve => setTimeout(() => resolve({ status: 200, contentType: 'text/html', body: '' }), 20000))
+    r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_105).replace('<b>158131</b>', trocou ? '<b>158336</b>' : '<b>158131</b>'))
+    r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('')
+    r.paginasContratos['/mudar-ug'] = mudo
+    r.paginasContratos['/mudaug'] = mudo
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE999' })
+    const pagina = await abrirContratos(r, PAGINA_MINUTAS)
+    await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'Empenho não encontrado', 120)
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Trocar UG/UASG')
+    const semResposta = x => /O Contratos\.gov\.br não respondeu\./.test(x.texto)
+    let q = await esperarQuadro(pagina, 'minutas-empenho', semResposta, 60)
+    assert.ok(q && q.botoes.includes('Tentar novamente') && q.botoes.includes('Procurar novamente'), comConsola(r, q))
+    // A leitura volta a funcionar; agora é a troca que não responde.
+    r.paginasContratos['/mudar-ug'] = MUDAR_UG
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Tentar novamente')
+    await esperarQuadro(pagina, 'minutas-empenho', x => /Trocando para a UASG 158336/.test(x.texto), 60)
+    q = await esperarQuadro(pagina, 'minutas-empenho', semResposta, 60)
+    assert.ok(q && q.botoes.includes('Tentar novamente'), comConsola(r, q))
+    r.paginasContratos['/mudaug'] = () => { trocou = true; return { status: 200, contentType: 'text/html', body: 'ok' } }
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Tentar novamente')
+    await pagina.waitForURL(/\/gescon\/contrato$/, { timeout: 30000 })
+  } finally { await r.fechar() }
+})
+
 // T664: o site de mentira troca a opção da linha a cada link "Remover/Definir"; "muda" diz quais opções ele troca.
 async function prepararConserto (r, muda = ['Remover', 'Definir']) {
   await configurar(r, { instrumentoCobranca: true })

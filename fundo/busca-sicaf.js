@@ -37,7 +37,7 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
   // v0.55.1: há uma memória só. A consulta de habilitação e a busca do SEI não passam uma por cima da outra.
   const emAndamento = await lerTarefa()
   // v0.60.0: a do e-mail também não é passada por cima (parada há mais que o prazo dela, não vale mais).
-  const doEmail = emAndamento && emAndamento.emailEmpresa && Date.now() - emAndamento.ultimoPasso < LIMITE_PORTAL_MS
+  const doEmail = emAndamento && emAndamento.emailEmpresa && Date.now() - emAndamento.ultimoPasso < LIMITE_SICAF_MS
   if (emAndamento && (emAndamento.habilitacao || doEmail || extra)) { logSicaf.erro('já há outra busca em andamento; não iniciei'); return { ocupado: true } }
   if (pular && pular.length) {
     logSicaf('sites pulados a pedido da pessoa:', pular)

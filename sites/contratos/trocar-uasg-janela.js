@@ -5,7 +5,7 @@
 (function (raiz) {
   raiz.ExtensaoIFTO.trocarUasgJanela = function ({ q, botaoDeNovo, uasgAtual, antesDaTroca = async () => {}, depoisDaTroca, depois = 'Depois da troca, a procura recomeça na lista de contratos.', qualUasg = 'do contrato' }) {
     const log = raiz.ExtensaoIFTO.registro.criar('contratos, trocar UASG') // v0.44.0 (spec mensagens-console)
-    const { trocarUasg: uasgs, configuracoes, ajudas: { criarElemento: criar } } = raiz.ExtensaoIFTO
+    const { trocarUasg: uasgs, configuracoes, ajudas: { criarElemento: criar, noLimite } } = raiz.ExtensaoIFTO
     const navegador = raiz.browser || raiz.chrome
     const { mostrar, aviso } = q
 
@@ -18,11 +18,19 @@
 
     // R6: lê a página "Mudar UG" do mesmo site (a lista está nele), com a sessão da pessoa.
     async function lerMudarUg () {
-      const resposta = await fetch(uasgs.enderecoMudarUg(location.origin), { credentials: 'include' })
-      log('Mudar UG: resposta', resposta.status)
-      if (!resposta.ok) throw new Error('Mudar UG respondeu ' + resposta.status)
-      const html = await resposta.text()
+      const html = await noLimite('O Contratos.gov.br', async signal => {
+        const resposta = await fetch(uasgs.enderecoMudarUg(location.origin), { credentials: 'include', signal })
+        log('Mudar UG: resposta', resposta.status)
+        if (!resposta.ok) throw new Error('Mudar UG respondeu ' + resposta.status)
+        return resposta.text()
+      })
       return { token: uasgs.lerTokenMudarUg(html), opcoes: uasgs.lerOpcoesMudarUg(html), atual: uasgs.uasgDoCabecalho(html) || uasgAtual() }
+    }
+
+    // v0.66.2: o site não respondeu no limite: a pessoa tenta outra vez ou volta.
+    function mostrarSemResposta (tentar) {
+      if (q.parado) return
+      mostrar(criar('h2', { textContent: 'Trocar UG/UASG' }), aviso('O Contratos.gov.br não respondeu.'), criar('div', { className: 'botoes' }, [q.botao('Tentar novamente', tentar, true), botaoDeNovo()]))
     }
 
     // R4: uma só outra UASG: troca direto; várias: lista dentro da janela (as salvas primeiro).
@@ -31,6 +39,7 @@
       let pagina
       try { pagina = await lerMudarUg() } catch (erro) {
         log('não consegui ler a página Mudar UG:', erro.message)
+        if (erro.demorou) return mostrarSemResposta(escolherUasg)
         return trocarPelaPagina(null, 'a leitura da página Mudar UG falhou')
       }
       const atual = pagina.atual
@@ -64,10 +73,14 @@
       if (!pagina.token) return trocarPelaPagina(opcao.uasg, 'o formulário do site não trouxe o código de segurança')
       await guardarNota(uasgs.notaDaTroca(opcao.uasg))
       try {
-        const resposta = await fetch(uasgs.enderecoTrocaUg(location.origin), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: uasgs.corpoDaTroca(pagina.token, opcao.valor) })
+        const resposta = await noLimite('O Contratos.gov.br', signal => fetch(uasgs.enderecoTrocaUg(location.origin), { method: 'POST', credentials: 'include', signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: uasgs.corpoDaTroca(pagina.token, opcao.valor) }))
         log('troca em segundo plano: resposta', resposta.status)
         if (!resposta.ok) return trocarPelaPagina(opcao.uasg, 'o site recusou a troca (' + resposta.status + ')')
-      } catch (erro) { return trocarPelaPagina(opcao.uasg, 'a troca falhou: ' + erro.message) }
+      } catch (erro) {
+        if (!erro.demorou) return trocarPelaPagina(opcao.uasg, 'a troca falhou: ' + erro.message)
+        log.erro('troca em segundo plano: o site não respondeu no limite')
+        return mostrarSemResposta(() => trocar(pagina, opcao, atual))
+      }
       if (q.parado) return
       await depoisDaTroca()
     }

@@ -7,7 +7,6 @@ const hab = globalThis.ExtensaoIFTO.habilitacao
 const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação')
 
 const LIMITE_SICAF_MS = 15 * 60 * 1000 // pode pedir o login da pessoa no Compras.gov.br
-const LIMITE_SIMPLES_MS = 5 * 60 * 1000
 const LIMITE_PORTAL_MS = 2 * 60 * 1000
 const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
 // Regras e janela, também na página do pregão (sem o aviso de andamento).
@@ -226,7 +225,7 @@ async function passoSimples (t) {
   if (resposta && resposta.semPermissao) return marcarLinha(t, 'simples', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
   if (resposta && resposta.ocupado) return marcarLinha(t, 'simples', 'erro', SICAF_OCUPADO)
   const limite = new Promise(resolver => { t.esperaSicaf = resolver })
-  const relogio = setTimeout(encerrarBuscaNoPrazo, LIMITE_SIMPLES_MS)
+  const relogio = setTimeout(encerrarBuscaNoPrazo, hab.ESPERA_CAPTCHA_MS)
   const { tarefa, demorou } = await limite
   clearTimeout(relogio)
   t.esperaSicaf = null

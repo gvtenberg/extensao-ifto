@@ -5,7 +5,7 @@
   if (window.top !== window || globalThis.extensaoIftoBuscaIc) return
   globalThis.extensaoIftoBuscaIc = true
   const { instrumentoCobranca: regras, pdfTexto, sicaf } = globalThis.ExtensaoIFTO
-  const { esperar, semZeros } = globalThis.ExtensaoIFTO.ajudas
+  const { esperar, semZeros, noLimite } = globalThis.ExtensaoIFTO.ajudas
   // Firefox: content.fetch usa a sessão da página (o fetch do script da extensão pode ir sem ela).
   const buscar = globalThis.content && typeof globalThis.content.fetch === 'function' ? globalThis.content.fetch.bind(globalThis.content) : fetch
 
@@ -162,7 +162,7 @@
   async function sessaoVencida () {
     try {
       // Sessão vencida: o site manda para a página de entrada (/login).
-      return /\/login\b/.test((await buscar(location.href, { credentials: 'include' })).url)
+      return /\/login\b/.test((await noLimite('O Contratos.gov.br', () => buscar(location.href, { credentials: 'include' }), 30000)).url)
     } catch (erro) { return false }
   }
 
@@ -171,9 +171,13 @@
   async function pdfDoIc (ic, nota) {
     if (ic.ver && new URL(ic.ver, location.href).origin !== location.origin) ic.ver = '' // v0.55.1: só o próprio site
     if (!ic.ver) throw new Error(`Encontrei o Instrumento de Cobrança ${ic.numero}, mas sem o botão "Visualizar".`)
-    const pagina = await buscar(ic.ver, { credentials: 'include' })
-    if (!pagina.ok) throw new Error(`O Contratos.gov.br não abriu o Instrumento de Cobrança ${ic.numero} (erro ${pagina.status}).`)
-    const html = new DOMParser().parseFromString(await pagina.text(), 'text/html')
+    // v0.66.2: com limite. O sinal não vai no pedido: o content.fetch do Firefox não aceita o da extensão.
+    const texto = await noLimite('O Contratos.gov.br', async () => {
+      const pagina = await buscar(ic.ver, { credentials: 'include' })
+      if (!pagina.ok) throw new Error(`O Contratos.gov.br não abriu o Instrumento de Cobrança ${ic.numero} (erro ${pagina.status}).`)
+      return pagina.text()
+    })
+    const html = new DOMParser().parseFromString(texto, 'text/html')
     const tabela = html.querySelector('main table.table')
     if (!tabela || !tabela.tBodies[0]) throw new Error(`Não consegui ler a página do Instrumento de Cobrança ${ic.numero}.`)
     const limpo = no => (no ? no.textContent : '').replace(/\s+/g, ' ').trim()
