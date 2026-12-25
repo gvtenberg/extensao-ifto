@@ -2,13 +2,13 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code from stage 1, after `rodada/v0.66.2` is finished (it changes the same test files): bring it in and count again first. Reviewed on 25/12/2026; the findings are in this text
+- **Status:** ready to code. Reviewed twice on 25/12/2026; the findings are in this text. Start when the user says that `rodada/v0.66.2` is over (it changes the same test files): bring it into the work branch and count tests, time and `waitForTimeout` again
 - **Requested on:** 25/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none (only `testes/`, `scripts/` and docs; the installed extension does not change)
 
 ## 1. Goal (what for)
 
-A complete `npm run testar-navegador` takes 522 s (619 tests, 25/12/2026). Goal: about 300 s, with no check lost and no test less stable. 300 s needs 42% less work, and fixed waits are at most 17%: it is not certain. Stage 2 writes the expected gain of each stage; if the sum does not reach 42%, tell the user the realistic number before stage 3.
+A complete `npm run testar-navegador` takes 522 s (619 tests, 25/12/2026). Goal: about 300 s, with no check lost and no test less stable. 300 s needs 42% less work, and fixed waits are at most 17%: it is not certain. Stage 3 writes the expected gain of each stage; if the sum does not reach 42%, tell the user the realistic number before stage 4.
 
 Measurements of 25/12/2026: `testes-navegador-rapidos-medidas.md`. In short: loops that wait for the extension 37%, opening saved pages 22% to 25%, fixed waits 17%, opening the browser 6%.
 
@@ -17,7 +17,7 @@ Measurements of 25/12/2026: `testes-navegador-rapidos-medidas.md`. In short: loo
 - Any change to the extension code or to its real pauses.
 - More than 12 tests at once (14 made tests fail, 23/12/2026).
 - Removing or joining tests without the user's yes.
-- `npm test`.
+- Making `npm test` faster.
 - The rule against leftovers in the other projects (it is in the general rules).
 
 ## 3. Decisions to confirm
@@ -33,21 +33,16 @@ All answered by the user on 25/12/2026.
 ## 4. Decided rules
 
 - R1 – A fixed wait is there for a reason until proven otherwise. Before changing one, read `git log -S` or `git blame` of the line and the test's comments, and write down what it was waiting for.
-- R2 – Batches of at most 5 tests, from one file. Run only those tests, then go to the next batch. One commit per file.
-- R3 – A changed test must pass 5 times in a row alone and 3 times with 12 running at once, the free places filled with other tests (`--repetir=N`, stage 1). One failure: put the old wait back, note the test in the table of its stage and go on. Never raise a time limit to make it pass.
+- R2 – Batches of at most 5 tests, from one file. Run only those tests, then go to the next batch. One commit per file. In a file that runs whole the batch is the file, chosen by its name: the test number does not select inside it.
+- R3 – Before changing: 5 runs alone (`TESTES_PARALELOS=1`) and 10 under load (`--repetir=10`, stage 2) of the unchanged test. Already fails: it goes to the list of stage 4 and is not changed now. After changing: the same runs, with no failure. One failure: put the old wait back, note it in the table and go on. Never raise a time limit to make it pass.
 - R4 – Replace a wait with the condition the next line needs (window open, button there, request noted, console line), and assert that it was met: `esperar`, `esperarEmQuadro` and `esperarJanela` do not fail when the time runs out.
 - R5 – A wait before checking that something did **not** happen (window did not open, nothing was sent) keeps its time, unless the extension gives a sure sign that it has finished deciding. Without that sign, a shorter wait would pass without checking anything.
-- R6 – After changing a test of type R5, break the extension on purpose, only in the test copy and never in the extension files, and see the test fail.
+- R6 – After changing a test of type R5, break the extension on purpose with `QUEBRAR` (technical file) and see the test fail. Never edit the extension files for this.
 - R7 – The number of checks (`assert`) and of tests that passed does not go down, except in a join approved in D3. **A skipped test does not count as passed**: the numbers of passed and skipped are the same before and after each batch.
-- R8 – The complete run is done once at the end of each stage, with no other agent running tests.
-- R9 – Own branch, in the open folder when no other agent uses it. In a worktree, link `node_modules` and `ferramentas-de-teste` first: without the saved pages the tests skip and the run looks green. Commit with explicit paths.
-- R10 – A run leaves nothing useless behind, and nothing useful for finding a failure is erased:
-  - One folder per run, `/tmp/extensao-ifto-testes-<process of the command>`, set as `TMPDIR` for the tests: profiles, OCR folders, Playwright and Chromium files go there. Short on purpose: Chromium's socket path has a limit of about 107 characters. Stage 1 checks that Playwright and Chromium follow it.
-  - Passed: erased at once. Failed: the message, the whole console and the page (HTML) of **every** failed test are kept in a folder ignored by git, and the output says where. Erased when the same test passes later or the cause is fixed; after 7 days without a solution, ask the user.
-  - Ctrl+C or kill: empty the queue, stop the children, wait for them, then erase. Old folders at the start: only when the process ended **and** no running process uses the folder. Never by a general name in `/tmp`.
-  - `abrirNavegador` erases its folders also when opening fails, `fechar` also when closing fails. A test started without the command puts the process number in the profile name.
-  - Tests also write edited copies in `ferramentas-de-teste/` (`copiarProcesso`, `ic-e4-comum`, `sei-enviar-email`, others). Every such name gets the process number and is noted in a list inside the run folder; the cleaning erases only what is in the list, because real saved files also have numbers in the name. Leftovers already there are shown to the user first. Until then, never run the same test twice at the same time.
-- R11 – Pauses (D2): an explicit list (file, exact text, new value), applied to the test copy after `montarPasta`. Never change `ajudas.esperar` itself nor a pause inside a counted loop: they are also time limits (SICAF 60 × 500 ms, Instrumento de Cobrança 360 × 250 ms). A text of the list no longer in the code stops the run with an error. A test asks for the real pauses before `abrirNavegador`; `PAUSAS_REAIS=1` runs everything with them.
+- R8 – The complete run is done once at the end of each stage, with no one else running tests (`pgrep -af testar-navegador` shows nothing).
+- R9 – Own branch, in the open folder when no other agent uses it. In a worktree, link `node_modules` and `ferramentas-de-teste` first: without the saved pages the tests skip and the run looks green. Commit with explicit paths, never `git add -A` (the links appear in `git status`).
+- R10 – A run leaves nothing useless behind, and what still helps to find the cause of a failure is never erased: technical file, "Cleaning and failures".
+- R11 – Pauses of the extension (D2) are shortened only by an explicit list: technical file, "Pauses".
 
 ## 5. What changes
 
@@ -57,15 +52,17 @@ All answered by the user on 25/12/2026.
 
 ## 6. Stages
 
-- [ ] Stage 1 – Clean (R10). Test: unit tests of what is erased (ended process yes, running no, failure kept, file not in the list kept); a run stopped with Ctrl+C leaves nothing; one test failing on purpose leaves its files.
-- [ ] Stage 2 – Measure. Time of each task saved in a file outside git, longest first in the queue; list of the 20 slowest tests with fixed waits (`setTimeout` too), loops and page opening; `--repetir=N` with passed, failed and skipped per test; the same group with 8, 10 and 12 at once, keeping the best. Write the expected gain of each stage in the measurements file. Test: unit tests of the order and one complete run.
-- [ ] Stage 3 – Unstable tests: T664 "F5 com a criação em andamento" and the others found in stage 2. Find the cause and fix it, so that a later failure is not blamed on the wrong change. Test: R3.
-- [ ] Stage 4 – Shared helpers and `abrirNavegador`: the fixed 300 ms becomes a sure sign that the settings were saved. Every test uses them. Test: R3 on a group of each site, then the complete run.
-- [ ] Stage 5 – Pauses of the extension (R11). Keep the real ones in the tests that click × during a pause or check a time limit (T661, T664 "três leituras", T711, T89, T91, T93). Test: R3 and one complete run with `PAUSAS_REAIS=1`.
-- [ ] Stage 6 – Opening saved pages: measure in the browser the requests per page, the scripts of the saved page, the frames, and `load` against `domcontentloaded`. Test: a group of each site by R3, then the complete run.
-- [ ] Stage 7 – Fixed waits of 1 s or more that stage 2 shows as expensive (R1 to R7); shorter ones stay. At most 5 batches per conversation, as many conversations as needed; a table says file, changed, kept with the reason, and where to continue. Order: SEI lists and documents; SEI editor and sending; Contratos.gov.br and other sites; the rest (`sei-sicaf`, `sei-arvore`, `sei-certidoes`, `sei-varios`, `sei-geral`, `sei-baixar-*`, `govbr-*`, `ic-sites-folha`, `habilitacao`).
-- [ ] Stage 8 – List of tests that check the same thing, shown to the user (D3); join the approved ones. Final numbers in `docs/testes.md`, with the rule "wait for a condition, not for a time" for new tests.
-- Optional: only if a whole file still runs when the queue is empty, write in full the test names of the 6 files with names built at run time. The 17 files with `before` stay whole: separate tests would open more browsers.
+Each stage reads this file and only the section it names of `testes-navegador-rapidos-tecnico.md` ("technical file").
+
+- [ ] Stage 1 – Run folder and old copies ("Cleaning and failures": Run folder, Interrupted). Test: unit tests of what is erased (ended process yes, running no); a run stopped with Ctrl+C leaves no process and no folder.
+- [ ] Stage 2 – Failures kept and tools ("Cleaning and failures": Failures; "Tools": `--repetir`, `QUEBRAR`). Test: a test failing on purpose leaves its folder; a passing one leaves nothing; `--repetir` prints passed, failed and skipped per test.
+- [ ] Stage 3 – Copies in `ferramentas-de-teste/` ("Cleaning and failures": Edited copies), then measure ("Tools": times). Longest task first in the queue. In the measurements file: the 20 slowest tests, the unstable ones and the expected gain of each stage. Test: unit tests of the list and of the order; one complete run leaves no new file.
+- [ ] Stage 4 – Unstable tests: T664 "F5 com a criação em andamento" and the list of stage 3. Find the cause and fix it. Test: 20 runs under load without failure.
+- [ ] Stage 5 – Only `abrirNavegador` (the fixed 300 ms becomes a sure sign: the settings written on install, `documentosCnpj` in `fundo/fundo.js`; check that it is the last write) and the interval between two checks of `esperar`, `ate`, `esperarEmQuadro`, `esperarJanela` and `esperarBotao`, keeping the same total time. Test: three complete runs.
+- [ ] Stage 6 – Pauses of the extension ("Pauses"). The part expected to reduce the loops (37%). Test: three complete runs and one with `PAUSAS_REAIS=1`.
+- [ ] Stage 7 – Opening saved pages: measure in the browser the requests per page, the scripts of the saved page, the frames, and `load` against `domcontentloaded`. Write the numbers and propose; change nothing that gains less than 20 s of the run. Test: three complete runs.
+- [ ] Stage 8 – Fixed waits of 1 s or more that stage 3 shows as expensive (R1 to R7); shorter ones stay. At most 5 batches per conversation, as many conversations as needed. Table in the measurements file: file, changed, kept with the reason, where to continue. Order: SEI lists and documents; SEI editor and sending; Contratos.gov.br and other sites; the rest.
+- [ ] Stage 9 – List of tests that check the same thing, shown to the user (D3); join the approved ones. Final numbers in `docs/testes.md`, with the rule "wait for a condition, not for a time" for new tests.
 
 Stop after any stage that reaches about 300 s; ask the user whether to do the rest.
 

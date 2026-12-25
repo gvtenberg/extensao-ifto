@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-Part of `testes-navegador-rapidos.md`. Stage 2 adds the complete measurement and the expected gain of each stage here.
+Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
 ## What was measured (25/12/2026)
 
