@@ -11,6 +11,9 @@
   // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): captura do PDF em sites/sicaf/relatorio.js (a mesma dos outros relatórios e do Nível I).
   const { sicafRelatorio } = globalThis.ExtensaoIFTO
   const { textoDosErros } = sicafRelatorio
+  // v0.55.0: depois de "Situação do Fornecedor", a mesma linha mostra os outros relatórios (links com estes finais de id).
+  // v0.66.3: aqui no começo; declarada depois do trecho que a usa, todo pedido com relatórios a mais falhava.
+  const LINK_DO_RELATORIO = { 'sicaf-ativas': 'relatorioOcorrenciasLink', 'sicaf-impeditivas': 'relatorioOcorrenciasImpeditivasLicitarVigenteLink', 'sicaf-indiretos': 'impedimentosIndiretosLink' }
 
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
@@ -71,9 +74,7 @@
   if (proximo && !proximo.fim) location.href = regras.URL_CONSULTA_SICAF
 
   // ---------- Partes ----------
-  // v0.55.0: depois de "Situação do Fornecedor", a mesma linha mostra os outros relatórios (links com estes finais de id).
-  // Cada um tem o seu resultado ou erro: um que falha não derruba os outros.
-  const LINK_DO_RELATORIO = { 'sicaf-ativas': 'relatorioOcorrenciasLink', 'sicaf-impeditivas': 'relatorioOcorrenciasImpeditivasLicitarVigenteLink', 'sicaf-indiretos': 'impedimentosIndiretosLink' }
+  // Cada relatório tem o seu resultado ou erro: um que falha não derruba os outros.
   async function relatoriosExtras (ids) {
     const resultados = {}
     for (const id of ids) {
