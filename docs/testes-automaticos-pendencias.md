@@ -1,6 +1,6 @@
 # Browser tests: what is left to fix (round of 06/12/2026)
 
-**Sections**: Status · Possible extension bugs · Tests that need a fix in the test · Files still missing · Manual only
+**Sections**: Status · Possible extension bugs · Saved pages re-saved on 06/12/2026 · Tests that need a fix in the test · Files still missing · Manual only
 
 State after the round that wrote about 120 new browser tests (7 + 4 agents, branch `testes/navegador-final`). Totals and test files: `docs/testes-automaticos.md`. Rule: a test is "automated" only when its `test('…')` name cites `Txxx –`; "parte do Txxx" does not count.
 

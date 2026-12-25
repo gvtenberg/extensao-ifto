@@ -1,6 +1,6 @@
 # Send material empenhos to the suppliers: empenho of a dispensa, without an ata (stage 10)
 
-**Sections**: Decisions · Sample process · Rules · E-mail · What changes · Reuse · Stages · Tests
+**Sections**: Decisions · Sample process · Rules · E-mail · What changes · Reuse: what exists and what is new · Reuse · Stages · Tests
 
 Continuation of `enviar-empenhos-fornecedores.md` (D16). Planned on 25/12/2026, no open decision. Reviewed twice on 25/12/2026; the findings were checked and are answered here. Code it **before** stage 9.
 

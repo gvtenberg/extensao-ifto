@@ -1,6 +1,6 @@
 # Image-only invoices and the Portal da NF-e check (nota-imagem)
 
-**Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules (moved) · 5. What changes · 6. Stages · 7. Manual tests
+**Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules (moved) · 5. What changes · 6. Stages · 7. Manual tests · Stage 4 blockers
 
 - **Status (07/12/2026):** stages 1–5 and 7 coded (v0.54.0 to v0.54.5, branch `rodada/v0.54.1`, local, no pull request yet); stage 6 (DANFE products by OCR) left for later; waits for the user's manual tests T559–T573 (real Portal and meudanfe runs not tested yet)
 - **Requested on:** 04/12/2026 (ideas `nota-imagem` and `conferir-nota-na-receita`, joined on 06/12/2026; reviewed 06/12/2026) · **Deadline or priority:** next after the code cleanup

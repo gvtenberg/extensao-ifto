@@ -1,6 +1,6 @@
 # Send material empenhos to the suppliers: overdue deliveries (stage 9)
 
-**Sections**: Decisions · When an empenho is overdue · What comes unticked · Window · E-mail · Technical part · Stages
+**Sections**: Decisions · When an empenho is overdue · What comes unticked, with the reason · What comes unticked · Window · E-mail · Technical part · Stages
 
 Continuation of `enviar-empenhos-fornecedores.md` (D12). Planned on 25/12/2026, no open decision. Reviewed twice on 25/12/2026; the findings were checked and are answered here. Code it **after** stage 10: the browser test uses the process of the dispensa.
 

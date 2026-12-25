@@ -1,6 +1,6 @@
 # Image-only invoices: technical detail (nota-imagem)
 
-**Sections**: Files and reuse · Where each part runs · Portal da NF-e result page · Cancelled NF-e · meudanfe · Pages still to save
+**Sections**: Files and reuse · Where each part runs · Portal da NF-e result page · Cancelled NF-e · meudanfe · Pages still to save · OCR test on the samples
 
 Detail of `nota-imagem.md` (the spec: goal, decisions, stages).
 
