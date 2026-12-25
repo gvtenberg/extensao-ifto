@@ -17,19 +17,14 @@ async function pedirAoSistema (caminho, opcoes = {}) {
 
 // Subelementos do empenho: [{ id, texto }], página por página (até 20), ou null.
 async function subelementosNoSistema (id, token) {
-  const achados = []
+  const { todasAsPaginas, subelementosDaLista } = globalThis.ExtensaoIFTO.saldoEmpenho
   const cabecalhos = { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }
-  for (let pagina = 1; pagina <= 20; pagina++) {
+  const itens = await todasAsPaginas(async pagina => {
     const corpo = new URLSearchParams({ empenho_id: id, page: String(pagina) }).toString()
     const { status, texto } = await pedirAoSistema('/listasubelementoparainstrumentocobranca', { method: 'POST', headers: cabecalhos, body: corpo })
-    let resposta = null
-    try { resposta = JSON.parse(texto) } catch (erro) { logSaldo.erro('lista de subelementos: resposta', status, 'não é uma lista') }
-    const lote = Array.isArray(resposta) ? resposta : resposta && resposta.data
-    if (!Array.isArray(lote)) return null
-    achados.push(...lote.filter(item => item && /^\d+$/.test(String(item.id))).map(item => ({ id: String(item.id), texto: String(item.descricao_subelemento || '').trim() })))
-    if (Array.isArray(resposta) || !(resposta.last_page > pagina)) break
-  }
-  return achados.length ? achados : null
+    try { return JSON.parse(texto) } catch (erro) { logSaldo.erro('lista de subelementos: resposta', status, 'não é uma lista'); return null }
+  })
+  return subelementosDaLista(itens && itens.filter(item => /^\d+$/.test(String(item.id))))
 }
 
 // recado: { id, numero }. Devolve { ok, saldo, subs: [{ texto, saldo }] } (centavos; null = não li) ou { ok: false, motivo }.

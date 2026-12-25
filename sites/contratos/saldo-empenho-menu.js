@@ -23,16 +23,11 @@
     if (!resposta.ok) throw Object.assign(new Error(`${caminho.split('?')[0]} respondeu ${resposta.status}`), { semAcesso: resposta.status === 403 })
     return resposta.json()
   }
-  // Cada célula vem em HTML: só o texto (DOMParser não roda os scripts que o site põe na primeira).
-  const textoDaCelula = html => {
-    const doc = new DOMParser().parseFromString(String(html == null ? '' : html), 'text/html')
-    doc.querySelectorAll('script, style').forEach(el => el.remove())
-    return doc.body.textContent.replace(/\s+/g, ' ').trim()
-  }
   async function procurarNasMinutas (numero) {
     const resposta = await pedirAoSite(`/empenho/minuta/search?ano_criacao=${numero.slice(0, 4)}`, { draw: '1', start: '0', length: '100', 'search[value]': numero })
     if (!Array.isArray(resposta && resposta.data)) throw new Error('a busca de minutas veio num formato inesperado')
-    const linhas = resposta.data.map(celulas => Object.values(celulas).map(textoDaCelula))
+    // Cada célula vem em HTML (a primeira com scripts do site): só o texto.
+    const linhas = resposta.data.map(celulas => Object.values(celulas).map(html => ajudas.textoDoHtml(html)))
     const achados = regras.empenhosDasMinutas(linhas, numero)
     log('minutas com', numero, ':', linhas.length, '· empenhos:', achados.map(item => item.ug).join(', ') || 'nenhum', linhas.length && !achados.length ? `· colunas: ${linhas[0].length}` : '')
     return achados
@@ -86,11 +81,11 @@
     resultado.hidden = false
     const numero = regras.numeroDigitado(campo.value)
     if (!numero) { resultado.replaceChildren(q.aviso(`Digite o número como ${regras.comecoDoEmpenho()}123.`)); return }
-    resultado.replaceChildren(criar('p', { textContent: 'Procurando…' }))
+    resultado.replaceChildren(criar('p', { textContent: 'Procurando…', role: 'status' }))
     let achados
     try { achados = await procurarNasMinutas(numero) } catch (erro) {
       log.erro('não consegui procurar nas minutas:', erro.message)
-      if (meu === pedido) resultado.replaceChildren(q.aviso(erro.semAcesso ? 'Seu usuário não tem acesso às Minutas de Empenho do site.' : 'Não consegui procurar no site. Entre novamente e clique em "Procurar".'))
+      if (meu === pedido) resultado.replaceChildren(q.aviso(erro.semAcesso ? 'Seu usuário não tem acesso às Minutas de Empenho do site.' : 'O site não respondeu. Tente novamente; se continuar, entre no site outra vez.'))
       return
     }
     if (meu !== pedido || q.parado) return
@@ -109,7 +104,7 @@
     const meu = ++pedido
     const titulo = criar('p', {}, [criar('strong', { textContent: `${ajudas.empenhoCurto(item.numero)} · UG ${item.ug} - ${item.nomeUg}` }), criar('br'), item.fornecedor])
     const mostrar = (...filhos) => { if (meu === pedido && !q.parado) saldoNaTela.replaceChildren(titulo, ...filhos.filter(Boolean)) }
-    mostrar(criar('p', { textContent: 'Lendo o saldo…' }))
+    mostrar(criar('p', { textContent: 'Lendo o saldo…', role: 'status' }))
     let id = ''
     try {
       // unidade_id é o código da UG emitente; o site devolve só os empenhos desse credor nela.
@@ -127,16 +122,18 @@
       criar('p', {}, [criar('strong', { textContent: lido.saldo == null ? 'Saldo não lido' : `Saldo: ${ajudas.saldoEmTexto(lido.saldo)}` })]),
       linhas,
       lido.semSiafi ? q.aviso('O SIAFI pode estar fora do ar. Tente mais tarde.') : null,
-      lido.saldo == null ? q.botoes([q.botao('Ler novamente', () => mostrarSaldo(item))]) : null)
+      lido.saldo == null ? lerNovamente(item) : null)
   }
 
+  // v0.60.20: o botão some com a leitura nova: o foco volta ao campo, senão o Esc não fecharia a janela.
+  const lerNovamente = item => q.botoes([q.botao('Ler novamente', () => { campo.focus(); mostrarSaldo(item) })])
   function falhaDoSaldo (lido, item) {
     const motivo = lido && lido.motivo
-    const deNovo = q.botoes([q.botao('Ler novamente', () => mostrarSaldo(item))])
+    const deNovo = lerNovamente(item)
     if (motivo === 'permissao') return [q.aviso('Falta a permissão: nas configurações, clique em "Permitir no Contratos.gov.br".'), q.botoes([q.botao('Abrir configurações', () => recadoFundo.avisar({ tipo: 'abrirConfiguracoes' }))]), deNovo]
     const entrar = criar('p', {}, [criar('a', { href: 'https://contratos.sistema.gov.br/inicio', target: '_blank', textContent: 'Abrir o contratos.sistema.gov.br' })])
     if (motivo === 'entrada') return [q.aviso('Entre no contratos.sistema.gov.br e clique em "Ler novamente".'), entrar, deNovo]
-    return [criar('p', {}, [criar('strong', { textContent: 'Saldo não lido' })]), entrar, deNovo]
+    return [criar('p', {}, [criar('strong', { textContent: 'Saldo não lido' })]), q.aviso('O site não respondeu. Tente mais tarde.'), entrar, deNovo]
   }
 
   function abrir (numero = '') {
@@ -149,12 +146,10 @@
       uasgAtual: ugDaPagina,
       depois: 'Depois da troca, a procura recomeça.',
       qualUasg: 'do empenho',
+      antesDaTroca: () => anotarNumero(), // se a troca cair na página "Mudar UG", o número já está anotado quando o site volta
       // A nota da troca é da lista de contratos; aqui fica só o número, e a página recarrega.
       depoisDaTroca: async () => { await navegador.storage.local.remove('trocaUasgPendente'); await anotarNumero(); location.reload() }
     })
-    // Se a troca cair na página "Mudar UG", o número já está anotado quando o site volta.
-    const botaoTrocar = trocar.botaoTrocar
-    trocar.botaoTrocar = () => { const botao = botaoTrocar(); botao.addEventListener('click', anotarNumero); return botao }
     limparTela()
     if (numero) campo.value = numero
     telaInicial()

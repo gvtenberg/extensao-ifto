@@ -7,7 +7,7 @@
   const log = globalThis.ExtensaoIFTO.registro.criar('Duplicar documento') // v0.49.0 (spec mensagens-console)
   if (!(await globalThis.ExtensaoIFTO.sei.ligadaNoSei())) return
   if (window.top !== window) return
-  const { duplicarDocumento: regras, documentoExterno, menuDocumento, configuracoes, janela, seiPedidos, ajudas } = globalThis.ExtensaoIFTO
+  const { duplicarDocumento: regras, documentoExterno, documentosPagamento, documentoNovo, menuDocumento, escolherNaArvore, umPorVez, recadoFundo, configuracoes, janela, seiPedidos, ajudas, sei } = globalThis.ExtensaoIFTO
   if (!menuDocumento || !document.getElementById('ifrArvore')) return
   const { criar } = janela
   const TITULO = 'Duplicar documento'
@@ -26,6 +26,17 @@
       return regras.podeDuplicarExterno(lida, documento) ? [{ texto: TITULO, aoClicar: () => duplicarExterno(lida, documento) }] : []
     }
   })
+
+  // O tipo do original em "Incluir Documento". v0.56.3: tipo ainda não usado na unidade: o SEI só mostra a lista
+  // completa em "Exibir todos os tipos". Devolve { incluir, tipo } (tipo null: não há).
+  async function tipoNoIncluir (incluir, cadastro, documento) {
+    const achar = onde => regras.acharTipo(onde.tipos, cadastro && cadastro.idSerie, documento.rotulo)
+    let tipo = achar(incluir)
+    if (tipo) return { incluir, tipo }
+    log('duplicar: o tipo não está nos já usados na unidade; pedindo a lista com todos os tipos.')
+    const todos = await seiPedidos.todosOsTiposDoIncluir(incluir)
+    return { incluir: todos, tipo: achar(todos) }
+  }
 
   // v0.44.0 (spec folha-encaminhamento): "Criar Folha de Encaminhamento" duplica a última Folha pelo mesmo caminho.
   globalThis.ExtensaoIFTO.duplicarDocumentoFluxo = { duplicar }
@@ -75,13 +86,110 @@
     } catch (erro) { return null }
   }
 
-  // ---------- Abrir o formulário ----------
-  // Quadro do documento: dentro de "ifrConteudoVisualizacao", o mesmo em que o SEI abre "Incluir Documento".
-  function quadroDoDocumento () {
-    const fora = document.getElementById('ifrConteudoVisualizacao')
-    try { return (fora && fora.contentDocument && fora.contentDocument.getElementById('ifrVisualizacao')) || fora } catch (erro) { return fora }
+  // ---------- Vários de uma vez (v0.61.0, spec melhorias-pequenas-sei, etapa 7; V1, V5) ----------
+  menuDocumento.registrar({
+    nome: 'duplicar-varios',
+    ordem: 10,
+    ligada: () => opcoes.duplicarVarios,
+    doProcesso: () => sei.processoAbertoNaPagina(document) ? [{ texto: 'Duplicar vários documentos', aoClicar: () => duplicarVarios().catch(erro => log.erro('duplicar vários:', erro && erro.message)) }] : []
+  })
+
+  async function duplicarVarios () {
+    const arvore = seiPedidos.arvoreAberta() // lida uma vez: a janela pergunta por cada documento a cada clique
+    if (!arvore) return janela.mensagemRapida('Abra um processo e espere a árvore aparecer.')
+    const escolha = await escolherNaArvore({
+      titulo: 'Duplicar vários documentos',
+      textoDoBotao: n => n === 1 ? 'Duplicar 1 documento' : `Duplicar ${n} documentos`,
+      estado: documento => ({ motivo: regras.podeDuplicar(arvore, documento) || regras.podeDuplicarExterno(arvore, documento) ? '' : 'Este documento não pode ser duplicado.' })
+    })
+    if (!escolha) return
+    const { lida, documentos, janela: aberta } = escolha
+    let parou = false
+    aberta.aoCancelar = () => { parou = true }
+    const criados = [] // na ordem em que foram criados: { id, link, urlEditor, externo }
+    let duvida = ''
+    const resultado = await umPorVez(aberta, documentos, 'Duplicando', async documento => {
+      if (!documento.feitoNoSei) {
+        const salvo = await seiPedidos.criarCopiaDoExterno(lida, documento)
+        criados.push({ ...salvo, externo: true })
+        return
+      }
+      if (duvida) throw new Error(`Não foi criado: antes, confira no processo a cópia de ${duvida}.`)
+      try { criados.push(await copiarDoSei(lida, documento)) } catch (erro) {
+        if (erro.duvida) duvida = documento.rotulo
+        throw erro
+      }
+    }, () => parou)
+    const total = documentos.length
+    log('duplicados', resultado.feitos, 'de', total, '- falhas:', resultado.falhas.length)
+    const quantos = resultado.feitos === 1 ? '1 cópia criada' : `${resultado.feitos} cópias criadas`
+    aberta.mostrarAviso(`${quantos}, de ${total}${resultado.parou ? ' (parado)' : ''}.`, resultado.feitos === total ? 'verde' : 'amarelo',
+      resultado.falhas.map(falha => criar('p', { className: 'apoio', textContent: falha })))
+    // × durante as cópias: as criadas ficam; nada é aberto sozinho.
+    if (aberta.cancelada) return
+    if (criados.length) await abrirPrimeiro(lida, criados)
+    else if (duvida) seiPedidos.recarregarArvore()
   }
 
+  // Cópia de um documento feito no SEI, sem abrir telas. Envia UMA vez; confirma na árvore. erro.duvida: não se
+  // sabe se o SEI criou.
+  async function copiarDoSei (lida, documento) {
+    const cadastro = await lerCadastro(documento)
+    const nivel = regras.nivelACopiar(cadastro)
+    if (!cadastro) throw new Error('Não consegui ler o cadastro. Duplique este documento sozinho.')
+    if (!nivel || (nivel === 'restrito' && !cadastro.hipotese)) throw new Error('O nível de acesso não pode ser copiado. Duplique este documento sozinho.')
+    const { incluir, tipo } = await tipoNoIncluir(await seiPedidos.abrirIncluir(lida), cadastro, documento)
+    if (!tipo) throw new Error('O tipo não aparece em "Incluir Documento" nesta unidade.')
+    const { pagina, formulario } = await seiPedidos.formularioDoTipo(incluir, tipo.id)
+    if (!formulario.querySelector('#optProtocoloDocumentoTextoBase')) throw new Error(`O SEI não deixa usar um documento como modelo no tipo "${tipo.nome}".`)
+    if (documentosPagamento.numeroObrigatorio(pagina.html)) throw new Error(`O tipo "${tipo.nome}" pede o campo "Número". Duplique este documento sozinho.`)
+    const temNulo = nome => Boolean(formulario.querySelector(`select[name="${nome}"] option[value="null"]`))
+    const codigo = nivel === 'restrito' ? '1' : '0'
+    const novos = {
+      hdnIdSerie: tipo.id,
+      rdoTextoInicial: 'D',
+      txtProtocoloDocumentoTextoBase: regras.numeroDoDocumento(documento.rotulo),
+      txtDescricao: cadastro.descricao,
+      // Vão mesmo vazios: senão ficam as sugestões do formulário.
+      hdnInteressados: regras.listaDoCampo(cadastro.listas.Interessados),
+      hdnDestinatarios: regras.listaDoCampo(cadastro.listas.Destinatarios),
+      hdnAssuntos: regras.listaDoCampo(cadastro.listas.Assuntos),
+      rdoNivelAcesso: codigo,
+      hdnStaNivelAcessoLocal: codigo,
+      selHipoteseLegal: nivel === 'restrito' ? cadastro.hipotese : (temNulo('selHipoteseLegal') ? 'null' : undefined),
+      selGrauSigilo: temNulo('selGrauSigilo') ? 'null' : undefined
+    }
+    const arvoreAntes = await seiPedidos.lerArvoreAtual(lida)
+    if (!arvoreAntes) throw Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true })
+    const antes = arvoreAntes.documentos.map(doc => doc.id)
+    let links = null
+    try { links = (await documentoNovo.salvar(formulario, pagina.endereco, novos, tipo.nome)).links } catch (erro) {
+      if (erro.recusado) throw erro
+      log.erro('cópia enviada sem resposta:', erro && erro.message)
+    }
+    // Confere na árvore, sem enviar de novo.
+    let depois = []
+    try { depois = (await seiPedidos.lerArvoreAtual(lida)).documentos.map(doc => doc.id) } catch (erro) { log.erro('não consegui reler a árvore:', erro && erro.message) }
+    const novosNaArvore = sei.novosNaArvore(antes, depois)
+    const id = links && links.idDocumento && depois.includes(links.idDocumento) ? links.idDocumento : (novosNaArvore.length === 1 ? novosNaArvore[0] : '')
+    log('cópia de documento feito no SEI:', JSON.stringify({ documento: documento.rotulo, id, novosNaArvore: novosNaArvore.length, editor: Boolean(links && links.urlEditor) }))
+    if (!id) throw Object.assign(new Error('Não sei se o SEI criou a cópia. Confira no processo antes de tentar de novo.'), { duvida: true })
+    return { id, urlEditor: links && links.urlEditor }
+  }
+
+  // Abre só a primeira cópia (V5): feita no SEI, o editor dela; externa, na árvore (e o "Alterar", se ligado).
+  async function abrirPrimeiro (lida, criados) {
+    const [primeiro] = criados
+    await seiPedidos.abrirIncluido(lida, criados)
+    if (primeiro.externo) {
+      if (opcoes.duplicarExternoAlterar && primeiro.id) await seiPedidos.abrirAlterarExterno(primeiro.id)
+    } else if (primeiro.urlEditor) {
+      const resposta = await recadoFundo.pedir({ tipo: 'abrirEditorDoSei', url: new URL(primeiro.urlEditor, location.href).href })
+      if (!resposta || !resposta.ok) log.erro('não abri o editor da primeira cópia:', resposta && resposta.erro)
+    }
+  }
+
+  // ---------- Abrir o formulário ----------
   // Um novo clique cancela o anterior.
   let cancelarAnterior = () => {}
   // v0.44.0 (spec folha-encaminhamento): aoInterromper (opcional) roda quando a duplicação para sem criar a cópia
@@ -108,50 +216,32 @@
     try {
       const [primeiro, cadastro] = await Promise.all([seiPedidos.abrirIncluir(lida), lerCadastro(documento)])
       if (cancelado) return
-      let incluir = primeiro
-      let tipo = regras.acharTipo(incluir.tipos, cadastro && cadastro.idSerie, documento.rotulo)
-      // v0.56.3: tipo ainda não usado na unidade: o SEI só mostra a lista completa em "Exibir todos os tipos".
-      if (!tipo) {
-        log('duplicar: o tipo não está nos já usados na unidade; pedindo a lista com todos os tipos.')
-        incluir = await seiPedidos.todosOsTiposDoIncluir(incluir)
-        if (cancelado) return
-        tipo = regras.acharTipo(incluir.tipos, cadastro && cadastro.idSerie, documento.rotulo)
-      }
+      const { incluir, tipo } = await tipoNoIncluir(primeiro, cadastro, documento)
+      if (cancelado) return
       if (!tipo) { mostrarAviso(`O tipo de "${documento.rotulo}" não aparece em "Incluir Documento" nesta unidade. Nada foi aberto.`); return }
       const { pagina, formulario } = await seiPedidos.formularioDoTipo(incluir, tipo.id)
       if (cancelado) return
       if (!formulario.querySelector('#optProtocoloDocumentoTextoBase')) { mostrarAviso(`O SEI não deixa usar um documento como modelo no tipo "${tipo.nome}". Nada foi aberto.`); return }
       // O processo pode ter sido trocado enquanto o SEI respondia.
       const agora = seiPedidos.arvoreAberta()
-      const quadro = quadroDoDocumento()
+      const quadro = seiPedidos.quadroDoDocumento()
       if (!agora || agora.idProcesso !== lida.idProcesso || !quadro) { mostrarAviso('O processo aberto mudou. Abra-o de novo e tente outra vez.'); return }
 
       const destino = new URL(documentoExterno.ehDocumentoInternoNovo(pagina.endereco) ? pagina.endereco : formulario.getAttribute('action'), pagina.endereco).href
 
-      const documentoDoQuadro = await new Promise((resolve, reject) => {
-        const relogio = setTimeout(() => { limpar(); reject(new Error('O SEI demorou demais para abrir o formulário: ele pode estar lento ou fora do ar. Tente de novo daqui a pouco.')) }, ESPERA_FORMULARIO)
-        const limpar = () => {
-          clearTimeout(relogio)
-          quadro.removeEventListener('load', aoAbrir)
-          delete marca.extensaoIftoDuplicar
-        }
-        const aoAbrir = () => {
-          let dentro = null
-          try { dentro = quadro.contentDocument } catch (erro) { /* quadro em outra página: confere quando ela abrir */ }
-          const campo = dentro && dentro.getElementById('hdnIdProcedimento')
-          const serie = dentro && dentro.getElementById('hdnIdSerie')
-          const certo = campo && campo.value === lida.idProcesso && serie && serie.value === tipo.id && dentro.getElementById('optProtocoloDocumentoTextoBase')
-          // D3, D8: documento-externo.js não marca Público neste formulário (antes e depois de ele carregar).
-          if (certo) dentro.documentElement.dataset.extensaoIftoDuplicado = '1'
-          limpar()
-          if (certo) resolve(dentro)
-          else reject(new Error('O SEI não abriu o formulário do documento. Confira se a sessão do SEI ainda está aberta.'))
-        }
-        terminar = () => { limpar(); resolve(null) }
-        marca.extensaoIftoDuplicar = destino
-        quadro.addEventListener('load', aoAbrir)
-        quadro.contentWindow.location.href = destino
-      })
+      marca.extensaoIftoDuplicar = destino
+      const abertura = seiPedidos.abrirNoQuadro(quadro, destino, { limite: ESPERA_FORMULARIO, oQue: 'o formulário', conferir: dentro => {
+        const campo = dentro && dentro.getElementById('hdnIdProcedimento')
+        const serie = dentro && dentro.getElementById('hdnIdSerie')
+        const certo = campo && campo.value === lida.idProcesso && serie && serie.value === tipo.id && dentro.getElementById('optProtocoloDocumentoTextoBase')
+        if (!certo) throw new Error('O SEI não abriu o formulário do documento. Confira se a sessão do SEI ainda está aberta.')
+        // D3, D8: documento-externo.js não marca Público neste formulário (antes e depois de ele carregar).
+        dentro.documentElement.dataset.extensaoIftoDuplicado = '1'
+        return dentro
+      } })
+      terminar = abertura.cancelar
+      let documentoDoQuadro
+      try { documentoDoQuadro = await abertura.carregou } finally { delete marca.extensaoIftoDuplicar }
       terminar = () => {}
       if (!documentoDoQuadro || cancelado) return
       aberta.fechar()
@@ -181,7 +271,7 @@
       avisos.push('Não consegui ler o cadastro do documento original: confira a descrição, os interessados e os assuntos e escolha o nível de acesso.')
     } else {
       if (campo('txtDescricao')) campo('txtDescricao').value = cadastro.descricao
-      for (const [nome, itens] of Object.entries(cadastro.listas)) porLista(pagina, nome, itens)
+      for (const [nome, itens] of Object.entries(cadastro.listas)) seiPedidos.porLista(pagina, nome, itens)
       const nivel = regras.nivelACopiar(cadastro)
       const opcao = nivel && campo(nivel === 'publico' ? 'optPublico' : 'optRestrito')
       if (!opcao || opcao.disabled) {
@@ -211,21 +301,6 @@
   // D8: o SEI pode ter sugerido um nível: a escolha fica com a pessoa.
   function desmarcarNivel (campo) {
     for (const id of ['optSigiloso', 'optRestrito', 'optPublico']) if (campo(id)) campo(id).checked = false
-  }
-
-  // D7: a lista do original no lugar da sugerida pelo SEI (vazia, se a do original é vazia). O SEI envia o
-  // campo escondido, que precisa ser igual à lista da tela.
-  function porLista (pagina, nome, itens) {
-    const lista = pagina.getElementById('sel' + nome)
-    const escondido = pagina.getElementById('hdn' + nome)
-    if (!lista || !escondido) return
-    lista.replaceChildren(...itens.map(item => {
-      const opcao = pagina.createElement('option')
-      opcao.value = item.id
-      opcao.textContent = item.nome
-      return opcao
-    }))
-    escondido.value = regras.listaDoCampo(itens)
   }
 
   // A sugestão do SEI pode vir marcada: se a do original não estiver na lista, fica sem escolha.

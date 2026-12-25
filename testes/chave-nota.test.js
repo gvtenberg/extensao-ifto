@@ -140,7 +140,7 @@ test('nota em imagem lida no site oficial: valor conferido com o ateste e o empe
   const igual = conferir('440,96', empenho)
   assert.deepEqual([igual.avisos, igual.cnpjConferido], [[], true])
   const [doAteste, doEmpenho] = conferir('500,96', empenho).avisos
-  assert.deepEqual(doAteste, { nivel: 'vermelho', texto: 'Valor diferente – no ateste: R$ 440,96; na nota: R$ 500,96 (diferença de R$ 60,00).', duplo: true })
+  assert.deepEqual(doAteste, { nivel: 'vermelho', texto: 'Valor diferente – no ateste: R$ 440,96; na nota: R$ 500,96 (diferença de R$ 60,00).', duplo: true, desmarca: true })
   assert.match(doEmpenho.texto, /Nota 2195 \(R\$ 500,96\) acima do empenho 2026NE000103/)
   const outraEmpresa = conferir('440,96', { ...empenho, cnpj: '11222333000181' })
   assert.ok(outraEmpresa.avisos.some(a => /CNPJ diferente da nota de empenho: nota 29\.524\.989/.test(a.texto)))

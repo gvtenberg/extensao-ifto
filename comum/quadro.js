@@ -81,14 +81,14 @@
     topo.append(elemento('span', 'marca', 'IFTO'), tituloEl)
     if (recolher) {
       const botao = elemento('button', 'icone recolher', '–')
-      Object.assign(botao, { type: 'button', title: 'Recolher ou abrir a janela' })
+      Object.assign(botao, { type: 'button', title: 'Recolher ou abrir a janela', ariaLabel: 'Recolher ou abrir a janela' })
       botao.addEventListener('click', () => janela.classList.toggle('recolhida'))
       topo.append(botao)
     }
     let botaoFechar = null
     if (fechar) {
       botaoFechar = elemento('button', 'icone fechar', '×')
-      Object.assign(botaoFechar, { type: 'button', title: 'Fechar' })
+      Object.assign(botaoFechar, { type: 'button', title: 'Fechar', ariaLabel: 'Fechar' })
       topo.append(botaoFechar)
     }
     const corpo = elemento('div', 'corpo')
@@ -111,14 +111,22 @@
       fechar () {
         if (!aberto) return
         aberto = false
+        const tinhaFoco = document.activeElement === hospedeiro
         hospedeiro.remove()
         janelaFechada(hospedeiro)
+        if (tinhaFoco) focarADaFrente()
         document.removeEventListener('keydown', teclas, true)
         if (aoFechar) aoFechar()
       },
       // O foco vai para a janela ao abrir; sem isso o Esc quase nunca chegava a ela.
       // v0.60.11: a janela de apoio escondida não tira o foco da que está na tela.
-      focar () { if (soSozinha) arrumar(); janela.tabIndex = -1; janela.focus({ preventScroll: true }) }
+      focar () { if (soSozinha) arrumar(); janela.tabIndex = -1; janela.focus({ preventScroll: true }) },
+      // v0.60.20: troca o conteúdo ou os botões. O que tinha o foco sai da janela, e sem o foco nela o Esc não chega.
+      trocar (fazer) {
+        const tinhaFoco = document.activeElement === hospedeiro
+        fazer()
+        if (tinhaFoco && !raiz.activeElement) api.focar()
+      }
     }
     // Esc só fecha quando o foco está na janela (a página continua usável por trás).
     const teclas = evento => { if (evento.key === 'Escape' && evento.composedPath().includes(hospedeiro)) { evento.stopPropagation(); api.cancelar() } }
@@ -232,6 +240,14 @@
   function janelaDaFrente (registros) {
     const ganha = (a, b) => a.soSozinha !== b.soSozinha ? !a.soSozinha : a.ordem > b.ordem
     return registros.filter(registro => registro.umaPorVez).reduce((frente, registro) => !frente || ganha(registro, frente) ? registro : frente, null)
+  }
+
+  // v0.60.20: a janela que estava esperando volta com o foco (só quando a que fechou o tinha).
+  function focarADaFrente () {
+    arrumar()
+    const frente = janelaDaFrente(janelasDaExtensao().filter(el => el.offsetWidth && el.offsetHeight).map(el => registrados.get(el)).filter(Boolean))
+    const janela = frente && janelasDaExtensao().find(el => registrados.get(el) === frente)
+    if (janela && janela.tabIndex === -1 && janela.hasAttribute('tabindex')) janela.focus({ preventScroll: true })
   }
 
   function aplicarLugar (el, caixa, lugar) {

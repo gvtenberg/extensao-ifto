@@ -6,6 +6,7 @@
 // 2. Janela "Propriedades da tabela": quatro campos de margem em pixels e, em Alinhamento, o quarto botão
 //    "Alinhar com o texto" (v0.25.1).
 // 3. Trocar o estilo do texto de uma célula não apaga mais a cor de fundo nem as bordas da célula (v0.25.3).
+// 4. Menu "Linha" da tabela: campo com a quantidade de linhas a inserir (v0.64.2).
 (function (raiz) {
   const TIPO = 'application/x-extensao-ifto-trecho'
   // v0.43.3 (spec juntar-ajudas): acharEditor em comum/ajudas.js (injetado antes, no mesmo mundo).
@@ -290,10 +291,122 @@
     }, { priority: 'lowest' })
   }
 
+  // v0.64.2 (spec linhas-da-tabela): campo de quantidade ao lado de "Inserir linha acima" e "abaixo" no menu
+  // "Linha" (o SEI tem um menu só, criado quando o editor fica pronto; a lista só existe depois de abrir).
+  const LADOS_DA_LINHA = { insertTableRowAbove: 'acima', insertTableRowBelow: 'abaixo' }
+  const AVISO_LINHAS = 'Use de 1 a 50.'
+  const falhaNasLinhas = motivo => console.warn('Extensão IFTO: editor, tabelas: campo de linhas:', motivo)
+
+  // O campo vai ao lado do botão, nunca dentro (no Firefox um campo dentro de botão não funciona).
+  function porCampo (item, botao) {
+    const { criarElemento, soDigitos } = raiz.ExtensaoIFTO.ajudas
+    const campo = criarElemento('input', { type: 'text', className: 'ck ck-input ck-input-text', title: 'Quantidade de linhas (1 a 50)', autocomplete: 'off' })
+    campo.dataset.extensaoIfto = 'linhas'
+    campo.setAttribute('inputmode', 'numeric')
+    campo.setAttribute('aria-label', campo.title)
+    campo.style.cssText = 'flex:none;width:3em;min-width:0;margin-right:6px;padding:0 4px;text-align:center'
+    const aviso = criarElemento('div', { hidden: true, textContent: AVISO_LINHAS })
+    aviso.dataset.extensaoIfto = 'aviso-linhas'
+    aviso.style.cssText = 'flex-basis:100%;padding:2px 8px 4px;color:#9B1C1C;font-size:.9em'
+    item.element.style.cssText += ';display:flex;flex-wrap:wrap;align-items:center'
+    botao.element.style.cssText += ';flex:1;min-width:0;width:auto'
+    item.element.append(campo, aviso)
+    campo.addEventListener('input', () => { campo.value = soDigitos(campo.value); aviso.hidden = true })
+    campo.addEventListener('click', () => campo.select())
+    // O menu usa setas, Home, End, espaço e Enter: no campo, só Esc e Tab continuam com ele.
+    campo.addEventListener('keydown', evento => {
+      if (evento.key === 'Escape' || evento.key === 'Tab') return
+      evento.stopPropagation()
+      if (evento.key !== 'Enter') return
+      evento.preventDefault()
+      botao.fire('execute')
+    })
+    botao.on('change:isEnabled', () => { campo.disabled = !botao.isEnabled })
+    return { campo, aviso }
+  }
+
+  // As linhas novas ficam com a formatação da linha de origem: os atributos de célula (tableCell…) e o estilo do
+  // primeiro parágrafo, o mesmo que o SEI copia só em "abaixo" e pela posição da célula (erra com célula mesclada).
+  // Aqui a célula certa é a que cobre a coluna, mesmo que comece numa linha de cima.
+  function copiarFormatacao (editor, escritor, tabela, origem, primeira, quantidade) {
+    const utils = editor.plugins.get('TableUtils')
+    const daOrigem = new Map()
+    for (const { column, cell } of utils.createTableWalker(tabela, { row: origem, includeAllSlots: true })) daOrigem.set(column, cell)
+    const igualar = (de, para, chave) => {
+      const valor = de.getAttribute(chave)
+      if (valor === undefined) escritor.removeAttribute(chave, para)
+      else escritor.setAttribute(chave, valor, para)
+    }
+    for (const { column, cell } of utils.createTableWalker(tabela, { startRow: primeira, endRow: primeira + quantidade - 1 })) {
+      const fonte = daOrigem.get(column)
+      if (!fonte) continue
+      const chaves = [...fonte.getAttributeKeys(), ...cell.getAttributeKeys()].filter(chave => chave.startsWith('tableCell'))
+      for (const chave of new Set(chaves)) igualar(fonte, cell, chave)
+      igualar(fonte.getChild(0), cell.getChild(0), 'estilo')
+    }
+  }
+
+  // Cada execução do comando do SEI insere uma linha; dentro de uma alteração só, um Ctrl+Z desfaz todas.
+  function inserirLinhas (editor, comando, quantidade) {
+    const utils = editor.plugins.get('TableUtils')
+    const celulas = utils.getSelectionAffectedTableCells(editor.model.document.selection)
+    if (!celulas.length) throw new Error('não há célula escolhida.')
+    const tabela = celulas[0].findAncestor('table')
+    const { first, last } = utils.getRowIndexes(celulas)
+    const acima = LADOS_DA_LINHA[comando] === 'acima'
+    editor.model.change(escritor => {
+      for (let i = 0; i < quantidade; i++) editor.execute(comando)
+      // Em "acima" a linha de origem desceu; as novas ficam onde ela estava.
+      copiarFormatacao(editor, escritor, tabela, acima ? first + quantidade : last, acima ? first : last + 1, quantidade)
+    })
+  }
+
+  function prepararLinhas (editor) {
+    if (editor.state !== 'ready') { editor.once('ready', () => prepararLinhas(editor), { priority: 'lowest' }); return }
+    if (!editor.ui.componentFactory.has('tableRow')) { falhaNasLinhas('não encontrei o menu "Linha".'); return }
+    const menu = editor.ui.componentFactory.create('tableRow')
+    const campos = new Map() // botão da opção → { campo, aviso }
+    menu.on('change:isOpen', (evento, nome, aberto) => {
+      if (!aberto) return
+      for (const item of menu.listView ? menu.listView.items : []) {
+        const botao = item.children && item.children.first
+        if (!botao || !LADOS_DA_LINHA[botao.commandName]) continue
+        if (!campos.has(botao)) {
+          campos.set(botao, porCampo(item, botao))
+          console.log('Extensão IFTO: editor, tabelas: campo de linhas posto:', LADOS_DA_LINHA[botao.commandName])
+        }
+        const { campo, aviso } = campos.get(botao)
+        campo.value = '1'
+        campo.disabled = !botao.isEnabled
+        aviso.hidden = true
+      }
+      if (!campos.size) falhaNasLinhas('não encontrei as opções de inserir linha no menu.')
+    }, { priority: 'low' })
+    // No lugar do editor (que rodaria o comando uma vez). Parar o evento também impede o fechamento do menu.
+    menu.on('execute', evento => {
+      const opcao = campos.get(evento.source)
+      if (!opcao) return
+      evento.stop()
+      const lado = LADOS_DA_LINHA[evento.source.commandName]
+      const quantidade = regras().lerQuantidadeDeLinhas(opcao.campo.value)
+      console.log('Extensão IFTO: editor, tabelas: linhas pedidas:', opcao.campo.value, lado)
+      if (quantidade === null) { opcao.aviso.hidden = false; return }
+      try {
+        inserirLinhas(editor, evento.source.commandName, quantidade)
+        console.log(`Extensão IFTO: editor, tabelas: ${quantidade} linha(s) inserida(s) ${lado}.`)
+      } catch (erro) {
+        falhaNasLinhas('não consegui inserir: ' + erro.message)
+      }
+      menu.isOpen = false
+      editor.editing.view.focus()
+    }, { priority: 'high' })
+  }
+
   function preparar (opcoes) {
     return noEditor(ASSUNTO, acharEditor, async editor => {
       const feito = editor.__extensaoIftoTabelas || (editor.__extensaoIftoTabelas = {})
       if (opcoes.mover && !feito.mover && editor.plugins.has('ClipboardPipeline')) { prepararMover(editor); feito.mover = true }
+      if (opcoes.linhas && !feito.linhas) { prepararLinhas(editor); feito.linhas = true }
       if (opcoes.margens && !feito.margens) { prepararMargens(editor); prepararEstilo(editor); feito.margens = true }
       return { ok: true, erro: '' }
     }, 'O editor do SEI não abriu a tempo.')

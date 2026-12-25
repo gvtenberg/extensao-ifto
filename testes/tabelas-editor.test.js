@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { lerMargens, lerPixels, mostrarPixels, ALINHADA_AO_TEXTO } = require('../comum/tabelas-editor.js')
+const { lerMargens, lerPixels, mostrarPixels, ALINHADA_AO_TEXTO, lerQuantidadeDeLinhas } = require('../comum/tabelas-editor.js')
 
 test('margens no formato antigo do SEI (a largura é ignorada)', () => {
   assert.deepEqual(lerMargens('margin:10px auto 10px 28px;widith:604px;max-widith:608px'), { acima: '10px', direita: 'auto', abaixo: '10px', esquerda: '28px' })
@@ -38,4 +38,11 @@ test('campos de margem em pixels (v0.25.1)', () => {
   assert.equal(mostrarPixels('0'), '0')
   assert.equal(mostrarPixels(undefined), '0')
   assert.deepEqual(ALINHADA_AO_TEXTO, { acima: '10px', direita: '0', abaixo: '10px', esquerda: '28px' })
+})
+
+test('quantidade de linhas a inserir: 1 a 50, vazio vale 1 (v0.64.2)', () => {
+  for (const [texto, esperado] of [['', 1], [' ', 1], [undefined, 1], ['1', 1], ['05', 5], ['50', 50], ['0', null], ['51', null], ['999', null], ['2a', null], ['-1', null], ['1.5', null]]) {
+    assert.equal(lerQuantidadeDeLinhas(texto), esperado, JSON.stringify(texto))
+  }
+  assert.equal(require('../comum/configuracoes.js').PADROES.quantidadeDeLinhas, true)
 })

@@ -287,6 +287,34 @@ test('T220 T223 – Capa com dados de outro processo: avisos do número e de cad
   } finally { await p.close() }
 })
 
+// v0.60.21 (spec melhorias-pequenas-sei, etapa 2): o cadastro tem outro assunto; a Capa salva tem o 004.
+const assuntoNoCadastro = assuntos => r.fundo.evaluate(a => chrome.storage.local.set({ dadosDosProcessos: { '23236.023326/2026-94': { interessados: [], assuntos: a, em: new Date().toISOString() } } }), assuntos)
+
+test('T735 – Assunto errado na Capa de Processo: aviso com os códigos e "Corrigir a capa" põe o do cadastro', { skip: faltam(CAPA) }, async () => {
+  await assuntoNoCadastro(['023.03 - REESTRUTURAÇÕES (Ascensão; Promoções)'])
+  const p = await abrirEditorB(r, CAPA, { unidade: CGOC })
+  try {
+    const capa = await esperarAvisoB(p, 'conferir-capa')
+    assert.ok(capa && /023\.03/.test(capa.texto) && /004/.test(capa.texto), comConsola(r, capa))
+    await clicarAviso(p, 'conferir-capa', 'Corrigir')
+    await esperar(p, async () => (await textoSecoes(p)).includes('023.03 - REESTRUTURAÇÕES'), 40)
+    const texto = await textoSecoes(p)
+    assert.ok(/Assunto\(s\):\s*023\.03 - REESTRUTURAÇÕES \(Ascensão; Promoções\)/.test(texto), comConsola(r, texto.slice(0, 900)))
+  } finally { await p.close() }
+})
+
+test('T736 – Assunto certo, ou conferência do assunto desligada: sem aviso', { skip: faltam(CAPA) }, async () => {
+  for (const [assuntos, ligada] of [[['004 - ACORDOS'], true], [['023.03 - X'], false]]) {
+    await assuntoNoCadastro(assuntos)
+    await configurar(r, { conferirAssunto: ligada })
+    const p = await abrirEditorB(r, CAPA, { unidade: CGOC })
+    try {
+      assert.ok(await esperarAvisoB(p, 'conferir-processo'), comConsola(r, await avisos(p))) // a conferência já rodou
+      assert.equal(await avisoDe(p, 'conferir-capa'), undefined, comConsola(r, await avisos(p)))
+    } finally { await p.close(); await configurar(r, { conferirAssunto: true }) }
+  }
+})
+
 test('T221 – timbre com letra minúscula: o aviso aponta; "Corrigir timbre" deixa "Gestão Orçamentária"', { skip: faltam(CAPA) }, async () => {
   const p = await abrirEditorB(r, CAPA, { unidade: CGOC, trocar: t => t.replace(/Gest(?:ã|&atilde;)o Or(?:ç|&ccedil;)amentária|Gest&atilde;o Or&ccedil;ament&aacute;ria/g, m => m.replace('Or', 'or')) })
   try {

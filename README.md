@@ -5,7 +5,7 @@ Extensão de navegador que facilita o trabalho no SEI do IFTO para os servidores
 A extensão funciona sempre no SEI do IFTO (`sei.ifto.edu.br`). Nos sites abaixo ela só entra **se você der a permissão** nas configurações (cada permissão é pedida à parte e pode ser retirada):
 
 - **Compras.gov.br (SICAF) e Simples Nacional (Receita Federal):** para buscar e salvar os PDFs do fornecedor da nota fiscal.
-- **Gov.br (página de entrada):** apenas para selecionar automaticamente o certificado SerproID no login (opcional).
+- **Gov.br (página de entrada):** apenas para selecionar sozinho o certificado SerproID, em qualquer login (opcional).
 - **Compras IFTO** (`compras-ifto-teste-v1-mbro.onrender.com`): para receber as peças da licitação enviadas ao SEI.
 
 Nos demais sites ela não faz nada.
@@ -33,13 +33,17 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Documento externo já preenchido
 - Dados do processo
 - Arrastar arquivos para o processo
-- Conferir os documentos incluídos (Anterior/Próximo)
+- Anterior e Próximo no resumo das Ordens Bancárias
 - Senha reconhecida pelo navegador
 - Conferir o documento antes de assinar
 - Nome inteiro na árvore
 - Digitação no editor do SEI (todas as unidades)
 - Copiar com mais facilidade
+- Links na descrição e nas anotações dos Blocos Internos
 - Duplicar documento
+- Baixar em HTML, para anexar o documento em outro processo
+- Baixar vários documentos de um processo
+- Duplicar vários documentos de uma vez
 - Aviso de versão nova do SEI
 - Imprimir em paisagem (fora do SEI)
 
@@ -52,6 +56,8 @@ Os botões da extensão ficam no alto, à direita, nas páginas do SEI. Toda jan
 - Instrumento de Cobrança (CGOC, opcional)
 - CNPJ selecionado (qualquer unidade)
 - Folha de Encaminhamento (CGOC)
+- Enviar os empenhos de material aos fornecedores pelo e-mail do SEI (Almoxarifado): [detalhes](docs/manual/enviar-empenhos.md)
+- Enviar o processo ao financeiro com a unidade já escolhida, avisando o que parece faltar: [detalhes](docs/manual/enviar-processo.md)
 - Nota de empenho como referência no pagamento (CGOC): [detalhes](docs/manual/nota-de-empenho.md)
 - Ordens Bancárias (Execução Financeira, CEF)
 - Peças do Compras IFTO (CCL)

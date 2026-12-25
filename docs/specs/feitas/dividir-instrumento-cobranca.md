@@ -22,7 +22,7 @@ None open.
 
 - [x] D1 – Pieces. Answer (05/12/2026): 3 files: `comum/ic-contratos.js` (process ↔ contract, pending CNPJ/empenho, list search, IC already on the site and its PDF, checks before the form; ~330 lines), `comum/ic-nota.js` (invoice reading, ~235), `comum/ic-preencher.js` (package, form plan, items, decentralized unit; ~300).
 - [x] D2 – Facade. Answer: `comum/instrumento-cobranca.js` stays small and joins the 3 into the same `ExtensaoIFTO.instrumentoCobranca`; no page, background or test call changes.
-- [x] D3 – Order. Answer: after `specs/ic-valor-bruto.md` (the split carries the new reading along).
+- [x] D3 – Order. Answer: after `specs/feitas/ic-valor-bruto.md` (the split carries the new reading along).
 - [x] D4 – Manual test. Answer: none; automated only (`npm test`, `npm run conferir`, `npm run testar-navegador`).
 
 ## 4. Decided rules

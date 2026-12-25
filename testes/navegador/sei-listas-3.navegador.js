@@ -493,3 +493,84 @@ test('T450 – Só uma janela da extensão na tela, à direita: a segunda escond
     assert.deepEqual([notas.visivel, ordens], [true, undefined])
   } finally { await r.fechar() }
 })
+
+// v0.60.21 (spec melhorias-pequenas-sei, D13): "Anterior" e "Próximo" no resumo, pelas OBs incluídas.
+const obDoResumo = (ob, processo, estado, idDocumento = '') => ({ arquivo: ob + '.pdf', base64: '', nome: 'EMPRESA ' + ob, nota: '', erro: '', estado, resultado: estado === 'incluida' ? 'criada' : 'já estava', idDocumento, dados: { ob: '2026OB000' + ob, processo, favorecido: 'EMPRESA LTDA', nf: ob, valor: 'R$ 1,00' } })
+const RESUMO = () => ({ fase: 'resumo', posicao: 0, abrindo: '', itens: [obDoResumo('627', '23236.019425/2022-48', 'incluida', '3643012'), obDoResumo('670', '23236.019425/2022-48', 'jaNoProcesso'), obDoResumo('672', '23236.012601/2024-82', 'incluida', '3680202')] })
+const guardarResumo = (r, estado) => r.fundo.evaluate(e => chrome.storage.local.set({ ordensBancarias: e }), estado)
+const resumoNaTela = pagina => pagina.evaluate(() => {
+  const raiz = document.querySelector('[data-extensao-ifto="janela"]')?.shadowRoot
+  if (!raiz) return null
+  const botoes = [...raiz.querySelectorAll('.navegar button')]
+  return { contador: raiz.querySelector('.navegar span')?.textContent || '', botoes: botoes.map(b => ({ texto: b.textContent, apagado: b.disabled })), atual: raiz.querySelector('li.atual')?.textContent || '', aviso: raiz.querySelector('.aviso.vermelho')?.textContent || '' }
+}).catch(() => null) // a pesquisa rápida recarrega a página
+const navegar = (pagina, texto) => pagina.evaluate(t => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('.navegar button')].find(b => b.textContent.includes(t)).click(), texto)
+const aDireita = pagina => { const quadro = pagina.frame('ifrConteudoVisualizacao'); return quadro ? new URL(quadro.url()).searchParams.get('id_documento') : null }
+const SEM_RESUMO = SEM_OBS || faltam(...Object.values(PROCESSOS))
+
+test('T737 – Resumo das Ordens Bancárias: "Próximo" e "Anterior" abrem o processo e o documento das incluídas, sem sair do resumo, mesmo recarregando a página', { skip: SEM_RESUMO }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ordensBancarias: 'sempre' })
+    await pesquisaFalsa(r)
+    await guardarResumo(r, RESUMO())
+    const pagina = await abrirSei(r, CONTROLE, { acao: 'procedimento_controlar' })
+    await esperar(pagina, async () => (await resumoNaTela(pagina))?.contador === '2 incluídas', 60)
+    let tela = await resumoNaTela(pagina)
+    assert.deepEqual(tela.botoes.map(b => b.apagado), [true, false], comConsola(r, tela))
+    assert.deepEqual(r.pesquisas, [], 'nada abre sozinho')
+    await navegar(pagina, 'Próximo')
+    await esperar(pagina, async () => aDireita(pagina) === '3643012' && (await resumoNaTela(pagina))?.botoes[1].apagado === false, 150)
+    tela = await resumoNaTela(pagina)
+    assert.equal(aDireita(pagina), '3643012', comConsola(r, tela))
+    assert.equal(tela.contador, '1 de 2')
+    assert.match(tela.atual, /OB 627/)
+    assert.equal((await listaOb(r)).abrirNoResumo, undefined, 'a marca ficou')
+    await navegar(pagina, 'Próximo') // outro processo: a página recarrega
+    await esperar(pagina, async () => aDireita(pagina) === '3680202' && (await resumoNaTela(pagina))?.botoes[0].apagado === false, 150)
+    tela = await resumoNaTela(pagina)
+    assert.equal(aDireita(pagina), '3680202', comConsola(r, tela))
+    assert.equal(tela.contador, '2 de 2')
+    assert.match(tela.atual, /OB 672/)
+    assert.equal(tela.botoes[1].apagado, true, '"Próximo" na última')
+    assert.deepEqual(r.pesquisas, ['23236.019425/2022-48', '23236.012601/2024-82'])
+    assert.equal((await listaOb(r)).posicao, 0, '"Voltar" continua onde estava')
+    // Recarregar depois: não abre de novo.
+    await pagina.reload()
+    await esperar(pagina, async () => (await resumoNaTela(pagina))?.contador === '2 de 2', 60)
+    await pagina.waitForTimeout(2000)
+    assert.equal(r.pesquisas.length, 2, 'abriu sozinho ao recarregar')
+  } finally { await r.fechar() }
+})
+
+test('T737 – Resumo: documento que não está no processo dá aviso e dá para seguir; sem a opção, ou com uma incluída só, não há botões', { skip: SEM_RESUMO }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { ordensBancarias: 'sempre' })
+    await pesquisaFalsa(r)
+    const estado = RESUMO()
+    estado.itens[0].idDocumento = '99999999'
+    await guardarResumo(r, estado)
+    const pagina = await abrirSei(r, CONTROLE, { acao: 'procedimento_controlar' })
+    await esperar(pagina, async () => (await resumoNaTela(pagina))?.botoes.length === 2, 60)
+    await navegar(pagina, 'Próximo')
+    await esperar(pagina, async () => Boolean((await resumoNaTela(pagina))?.aviso), 200)
+    const tela = await resumoNaTela(pagina)
+    assert.match(tela.aviso, /23236\.019425\/2022-48/, comConsola(r, tela))
+    assert.equal(tela.botoes[1].apagado, false, comConsola(r, tela))
+
+    await configurar(r, { conferirIncluidos: false })
+    await guardarResumo(r, RESUMO())
+    await pagina.reload()
+    await esperar(pagina, async () => (await resumoNaTela(pagina)) !== null, 60)
+    assert.equal((await resumoNaTela(pagina)).botoes.length, 0, 'botões com a opção desligada')
+
+    await configurar(r, { conferirIncluidos: true })
+    const uma = RESUMO()
+    uma.itens.pop()
+    await guardarResumo(r, uma)
+    await pagina.reload()
+    await esperar(pagina, async () => (await resumoNaTela(pagina)) !== null, 60)
+    assert.equal((await resumoNaTela(pagina)).botoes.length, 0, 'botões com uma incluída só')
+  } finally { await r.fechar() }
+})

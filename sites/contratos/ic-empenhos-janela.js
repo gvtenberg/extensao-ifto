@@ -41,7 +41,7 @@
         const podeTrocar = estado.linhas.length === 1
         filhos.push(estado.empenhos.length
           ? criarEl('ul', { className: 'lista-empenhos' }, estado.empenhos.map(empenho => linhaDaLista(empenho, podeTrocar && !estado.emUso.includes(empenho.id))))
-          : criarEl('p', { className: 'apoio', textContent: 'Não achei empenho do campus neste contrato.' }))
+          : criarEl('p', { className: 'apoio', textContent: 'Não encontrei empenho do campus neste contrato.' }))
       }
       if (estado.trocando) filhos.push(criarEl('p', { className: 'apoio', textContent: 'Trocando o empenho…' }))
       for (const texto of [estado.aviso, ...estado.mudaram, ...estado.avisosDosSubs.values()].filter(Boolean)) filhos.push(criarEl('p', { className: 'confira', textContent: texto }))

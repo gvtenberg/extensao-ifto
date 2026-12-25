@@ -2,7 +2,7 @@
 // Roda cada verificação marcada (SICAF, TCU, CGU, Receita, Simples), guarda os PDFs na memória e, no fim, a janela
 // manda salvar tudo na pasta da empresa em Downloads (D6). Nada fica guardado no navegador: fechar a janela para
 // a fila e joga fora o que estava na memória (D19). O SICAF e o Simples usam a busca que já existe (busca-sicaf.js,
-// com tarefa.habilitacao); o TCU usa buscarTcu; CGU, Receita e Portal da Transparência abrem uma aba cada.
+// com tarefa.habilitacao); o TCU usa buscarTcu; CGU, Receita e Portal da Transparência abrem uma aba cada; o CNJ é pedido direto (busca-cnj.js).
 const hab = globalThis.ExtensaoIFTO.habilitacao
 const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação')
 
@@ -44,12 +44,14 @@ function novoTrabalho (recado, aba) {
     nomes: {}, // nome da empresa lido por cada site: sicaf, receita, cgu, tcu
     cpfs: [], avisos: [],
     abas: new Set(), passo: null, esperaSicaf: null,
+    controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
+    cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
     cancelado: false, fim: false, rodando: false, pasta: ''
   }
 }
 
 async function iniciarHabilitacao (recado, aba) {
-  if (!recado || !aba) return { erro: 'Não achei a aba.' }
+  if (!recado || !aba) return { erro: 'Não encontrei a aba.' }
   if (!regras.cnpjValido(recado.cnpj)) return { erro: 'CNPJ inválido.' }
   if (!hab.emOrdem(recado.ids).length) return { erro: 'Marque ao menos uma consulta.' }
   if (!await navegador.permissions.contains(pedidoDePermissao())) { logHab.erro('sem a permissão dos sites da consulta de habilitação; não iniciei'); return { semPermissao: true } }
@@ -79,12 +81,13 @@ function guardarArquivo (t, idDaLinha, nome, base64) {
   const linha = linhaDe(t, idDaLinha)
   if (linha && !linha.arquivos.includes(nome)) linha.arquivos.push(nome)
 }
-const comecar = (t, ids) => { for (const id of ids) { const linha = linhaDe(t, id); if (linha) Object.assign(linha, { estado: 'andando', motivo: '' }) } }
+const comecar = (t, ids) => { for (const id of ids) { const linha = linhaDe(t, id); if (linha) Object.assign(linha, { estado: 'andando', motivo: '', link: '' }) } }
 const falharTodas = (t, ids, motivo) => { for (const id of ids) marcarLinha(t, id, 'erro', motivo) }
 
 async function rodarFila (t, ids, portais = []) {
   t.rodando = true
   t.fim = false
+  t.cnjForaDoAr = ''
   try {
     const sicaf = ids.filter(id => (hab.porId(id) || {}).site === 'sicaf')
     const precisaCpf = hab.precisaDeCpf(ids) && !t.cpfs.length
@@ -92,6 +95,7 @@ async function rodarFila (t, ids, portais = []) {
     if (ids.includes('tcu') && !t.cancelado) await passoTcu(t)
     if (ids.some(id => id.startsWith('cgu')) && !t.cancelado) await passoCgu(t, ids.filter(id => id.startsWith('cgu')))
     for (const linha of portais) if (!t.cancelado) await passoPortal(t, linha.origem, linha.sancao)
+    if (ids.includes('cnj-cpf') && !t.cancelado) await passoCnj(t, ['cnj-cpf'])
     if (ids.includes('receita') && !t.cancelado) await passoReceita(t)
     if (ids.includes('simples') && !t.cancelado) await passoSimples(t)
   } catch (erro) {
@@ -198,9 +202,20 @@ async function passoTcu (t) {
   const achado = resultados && resultados[t.cnpj]
   if (!achado || achado.erro) return marcarLinha(t, 'tcu', 'erro', (achado && achado.erro) || 'O site do TCU não respondeu.')
   if (achado.razaoSocial) t.nomes.tcu = achado.razaoSocial
-  t.avisos.push(...(achado.avisos || []))
+  t.avisos.push(...(achado.avisos || []).map(aviso => ({ ...aviso, idDaLinha: 'tcu' })))
   guardarArquivo(t, 'tcu', hab.nomeDoArquivoDaConsulta('tcu'), achado.arquivo)
+  if ((achado.avisos || []).some(aviso => aviso.cnj)) await cnjPeloCnpj(t)
   marcarLinha(t, 'tcu', 'salvo')
+}
+// D11, C6: o TCU não conseguiu consultar o CNJ: a certidão por CNPJ vem do site do CNJ e entra na linha do TCU. Sem
+// ela, a linha segue "Pronto", com o aviso e o link do TCU.
+async function cnjPeloCnpj (t) {
+  const r = await pedirAoCnj(t, t.cnpj)
+  if (t.cancelado) return
+  if (r.erro) return logHab.erro('a certidão do CNJ pelo CNPJ não veio:', r.erro)
+  guardarArquivo(t, 'tcu', hab.nomeDoArquivoDaConsulta('cnjCnpj'), r.arquivo)
+  t.avisos = [...t.avisos.filter(aviso => !aviso.cnj), { idDaLinha: 'tcu', texto: 'O TCU não conseguiu consultar o CNJ. A certidão foi tirada no site do CNJ.' }]
+  if (r.registro) avisarRegistroNoCnj(t, 'tcu', t.cnpj)
 }
 
 // ---------- Simples Nacional (D20) ----------
@@ -288,29 +303,66 @@ async function pdfDoResultado (resultado, titulo) {
   return regras.paraBase64(bytes)
 }
 
-// CGU (D12): uma consulta por documento (CNPJ e cada CPF). O link da sanção leva ao Portal (D13).
-async function passoCgu (t, ids) {
+// CGU e CNJ: um documento por vez (o CNPJ ou cada CPF do responsável legal). "consultar" guarda o arquivo e devolve
+// '' ou o motivo da falha; um documento que falha não para os outros, e a linha diz qual foi.
+async function umDocumentoPorVez (t, ids, consultar) {
   // v0.55.1: linha que já falhou (CPF não lido no SICAF) continua com o motivo dela.
-  comecar(t, ids.filter(id => linhaDe(t, id).estado !== 'erro'))
-  const trabalhos = []
-  if (ids.includes('cgu-cnpj')) trabalhos.push({ id: 'cgu-cnpj', documento: t.cnpj, arquivo: hab.nomeDoArquivoDaConsulta('cgu-cnpj') })
-  if (ids.includes('cgu-cpf') && linhaDe(t, 'cgu-cpf').estado !== 'erro') {
-    for (const cpf of t.cpfs) trabalhos.push({ id: 'cgu-cpf', documento: cpf, arquivo: hab.nomeDoArquivoDaConsulta('cgu-cpf', cpf) })
-  }
+  const validas = ids.filter(id => linhaDe(t, id).estado !== 'erro')
+  comecar(t, validas)
   const falhas = {}
-  for (const item of trabalhos) {
-    if (t.cancelado) return
-    const r = await emAba(t, 'cgu', { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento: item.documento }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000 })
-    const cpf = item.id === 'cgu-cpf' ? hab.cpfParaConsole(item.documento) : ''
-    if (r.erro || !r.arquivo) { falhas[item.id] = (falhas[item.id] ? falhas[item.id] + ' ' : '') + (cpf ? cpf + ': ' : '') + (r.erro || 'A CGU não devolveu o PDF.'); continue }
-    if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
-    guardarArquivo(t, item.id, item.arquivo, r.arquivo)
-    if (r.links && r.links.length) await passoPortal(t, item.id, hab.portalDaSancao(r.links))
+  for (const id of validas) {
+    const porCpf = hab.porId(id).porCpf
+    for (const documento of porCpf ? t.cpfs : [t.cnpj]) {
+      if (t.cancelado) return
+      const motivo = await consultar(id, documento, hab.nomeDoArquivoDaConsulta(id, documento))
+      if (!motivo) continue
+      // Documentos com o mesmo motivo ficam numa frase só ("A e B: motivo").
+      const doMotivo = falhas[id] || (falhas[id] = new Map())
+      doMotivo.set(motivo, [...(doMotivo.get(motivo) || []), ...(porCpf ? [hab.cpfParaConsole(documento)] : [])])
+    }
   }
-  for (const id of ids) {
-    if (falhas[id]) marcarLinha(t, id, 'erro', falhas[id])
+  const frase = ([motivo, quem]) => (quem.length ? globalThis.ExtensaoIFTO.ajudas.listaEmTexto(quem) + ': ' : '') + motivo
+  for (const id of validas) {
+    if (falhas[id]) marcarLinha(t, id, 'erro', [...falhas[id]].map(frase).join(' '))
     else if (linhaDe(t, id).estado === 'andando') marcarLinha(t, id, linhaDe(t, id).arquivos.length ? 'salvo' : 'erro', linhaDe(t, id).arquivos.length ? '' : 'Nada foi consultado.')
   }
+}
+
+// CGU (D12): o link da sanção leva ao Portal (D13).
+function passoCgu (t, ids) {
+  return umDocumentoPorVez(t, ids, async (id, documento, nome) => {
+    const r = await emAba(t, 'cgu', { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000 })
+    if (r.erro || !r.arquivo) return r.erro || 'A CGU não devolveu o PDF.'
+    if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
+    guardarArquivo(t, id, nome, r.arquivo)
+    if (r.links && r.links.length) await passoPortal(t, id, hab.portalDaSancao(r.links))
+    return ''
+  })
+}
+
+// CNJ (etapa 9): pedido direto, sem aba (D17). Com registro, a certidão positiva é guardada e a janela avisa (C4).
+function passoCnj (t, ids) {
+  return umDocumentoPorVez(t, ids, async (id, documento, nome) => {
+    if (t.arquivos.has(nome)) return '' // "Tentar de novo": só o que faltou
+    const r = await pedirAoCnj(t, documento)
+    if (t.cancelado) return ''
+    if (r.erro) { linhaDe(t, id).link = cnj.PAGINA_CNJ; return r.erro }
+    guardarArquivo(t, id, nome, r.arquivo)
+    if (r.registro) avisarRegistroNoCnj(t, id, documento)
+    return ''
+  })
+}
+// C10: com o site fora do ar, os documentos seguintes ficam com o mesmo motivo, sem pedido.
+async function pedirAoCnj (t, documento) {
+  if (t.cnjForaDoAr) return { erro: t.cnjForaDoAr }
+  const resposta = await buscarCnj(documento, t.controle.signal)
+  if (resposta.foraDoAr) t.cnjForaDoAr = resposta.erro
+  return resposta
+}
+function avisarRegistroNoCnj (t, idDaLinha, documento) {
+  const quem = hab.porId(idDaLinha) && hab.porId(idDaLinha).porCpf ? 'o CPF ' + hab.formatarCpf(documento) : 'o CNPJ'
+  t.avisos.push({ idDaLinha, texto: `CNJ: há registro de condenação para ${quem}. Confira a certidão.`, link: cnj.PAGINA_CNJ })
+  logHab('o CNJ tem registro de condenação; guardei a certidão positiva')
 }
 
 // Portal da Transparência (D13, D17): só quando a CGU mostra o link da sanção. Abre a aba e lê a tabela já preenchida.
@@ -324,7 +376,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao) {
   if (r.erro) return marcarLinha(t, id, 'erro', r.erro)
   if (r.tabela && hab.sancoesIncompletas(r.info, r.tabela.linhas.length)) {
     r.info += ' - ATENÇÃO: este arquivo tem só as sanções da primeira página.'
-    t.avisos.push({ texto: 'Portal da Transparência: o PDF tem só parte das sanções. Confira no site.', link: sancao.endereco })
+    t.avisos.push({ idDaLinha: id, texto: 'Portal da Transparência: o PDF tem só parte das sanções. Confira no site.', link: sancao.endereco })
   }
   guardarArquivo(t, id, hab.nomeDoPortal(sancao.documento), await pdfDoResultado(r, 'Portal da Transparência - Consulta de Sanções'))
   marcarLinha(t, id, 'salvo')
@@ -390,11 +442,18 @@ function repetirHabilitacao (ids, numero) {
   const portais = (ids || []).map(id => linhaDe(t, id)).filter(linha => falhou(linha) && linha.sancao && !refazer.includes(linha.origem))
   if (!refazer.length && !portais.length) return { ok: false }
   const saem = t.linhas.filter(linha => refazer.includes(linha.origem))
-  for (const linha of [...saem, ...refazer.map(id => linhaDe(t, id))]) {
+  // CNJ (C10): o site cai várias vezes ao dia; as certidões que já vieram (e os avisos delas) ficam.
+  const doCnj = id => (hab.porId(id) || {}).site === 'cnj'
+  const inteiras = [...saem, ...refazer.filter(id => !doCnj(id)).map(id => linhaDe(t, id))]
+  for (const linha of inteiras) {
     for (const nome of linha.arquivos) t.arquivos.delete(nome)
     Object.assign(linha, { estado: 'espera', motivo: '', arquivos: [] })
   }
+  for (const id of refazer.filter(doCnj)) Object.assign(linhaDe(t, id), { estado: 'espera', motivo: '', link: '' })
   t.linhas = t.linhas.filter(linha => !saem.includes(linha))
+  // C7: o aviso de uma linha refeita sai; a consulta nova o traz de volta, se for o caso.
+  const refeitas = new Set([...inteiras, ...portais].map(linha => linha.id))
+  t.avisos = t.avisos.filter(aviso => !refeitas.has(aviso.idDaLinha))
   for (const linha of portais) Object.assign(linha, { estado: 'espera', motivo: '' })
   rodarFila(t, refazer, portais)
   return { ok: true }
@@ -404,6 +463,7 @@ async function descartar () {
   trabalho = null
   if (!t) return
   t.cancelado = true
+  t.controle.abort()
   if (t.aoDescartar) t.aoDescartar()
   if (t.passo) t.passo.encerrar({ erro: 'Cancelado.' })
   for (const idDaAba of [...t.abas]) fecharAba(idDaAba)

@@ -155,6 +155,7 @@ test('T349 – Filial sem SICAF pela janela das notas: o cartão da nota mostra 
     let { janela, janelas } = await esperarJanela(pag, /Buscar SICAF e Simples/)
     assert.ok(janela, comConsola(r, janelas))
     await clicarNaJanela(pag, janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b.texto)).texto)
+    await clicarNaJanela(pag, 'Continuar mesmo assim') // v0.64.0: a nota 3626 já tem Ordem Bancária (vermelho)
     ;({ janela, janelas } = await esperarJanela(pag, /Buscar a matriz/, 90000))
     assert.ok(janela, comConsola(r, janelas))
     assert.match(janela.texto, /14\.159\.957\/0006-02 SICAF: Nenhum fornecedor encontrado/, janela.texto)
@@ -179,7 +180,7 @@ const SEM_TELECOM = faltam(TELECOM, NOTA_5971)
 // Ateste de serviços da nota 5971 (página mínima, escrita na pasta de teste e apagada no fim).
 function atesteDaNota5971 () {
   const copia = 'paginas-sei/ateste-g1-nota-5971.html'
-  const html = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"></head><body><p>ateste de fatura de serviços</p><p>Atesto, para os devidos fins, que os serviços constantes na nota fiscal em anexo foram executados.</p><p>Contrato: 03/2025</p><p>Empresa: TELECOMUNICACOES BRASILIA LTDA</p><p>CNPJ: 18.843.645/0001-51</p><p>Número da nota fiscal: 5971 (3406270)</p><p>Valor da nota fiscal: R$ 1.708,00 (mil setecentos e oito reais)</p><p>Palmas, 30 de novembro de 2026.</p></body></html>'
+  const html = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"></head><body><p>ateste de fatura de serviços</p><p>Atesto, para os devidos fins, que os serviços constantes na nota fiscal em anexo foram executados.</p><p>Contrato: 03/2025</p><p>Empresa: TELECOMUNICACOES BRASILIA LTDA</p><p>CNPJ: 18.843.645/0001-51</p><p>Número da nota fiscal: 5971 (3406270)</p><p>Valor da nota fiscal: R$ 1.708,00 (mil setecentos e oito reais)</p><p>Palmas, 30 de novembro de 2026.</p><p>Documento assinado eletronicamente por Servidor Exemplo, em 01/12/2026, às 10:00.</p></body></html>'
   fs.writeFileSync(path.join(SALVOS, copia), html, 'latin1')
   return { copia, apagar: () => fs.rmSync(path.join(SALVOS, copia), { force: true }) }
 }

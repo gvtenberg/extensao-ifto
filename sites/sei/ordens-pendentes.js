@@ -18,55 +18,63 @@
   function abrir ({ aberta, voltar }) {
     rodada++
     const lida = seiPedidos.arvoreAberta()
-    if (!lida) return aberta.mostrarAviso('Não consegui ler a árvore do processo. Espere o processo abrir e tente de novo.')
+    if (!lida) return aberta.mostrarAviso('Não consegui ler a árvore do processo. Espere o processo abrir e tente novamente.')
     const tela = { aberta, voltar, lida, modo: 'todo', ultimas: 3, folhas: new Set() }
     desenharEscolha(tela)
   }
   const voltarParaLista = tela => { rodada++; tela.voltar() }
 
-  const opcao = (tela, modo, texto, extra) => {
-    const botao = criar('input', { type: 'radio', name: 'extensao-ifto-ler', checked: tela.modo === modo })
-    botao.addEventListener('change', () => { tela.modo = modo; desenharEscolha(tela) })
-    return criar('label', { className: 'escolha' }, [botao, texto, extra])
-  }
-
   function desenharEscolha (tela) {
-    const pastas = menuDocumento.numerosDasPastas()
-    const quantas = criar('input', { type: 'number', min: '1', value: String(tela.ultimas), style: 'width: 8ch' })
-    quantas.addEventListener('input', () => { tela.ultimas = Math.max(1, Number(quantas.value) || 1) })
-    const conteudo = [
-      textoDeApoio('Quanto do processo ler?'),
-      opcao(tela, 'todo', 'Processo todo'),
-      pastas.length > 1 ? opcao(tela, 'ultimas', 'Últimas pastas', quantas) : null,
-      opcao(tela, 'folhas', 'Folhas de Encaminhamento')
-    ]
-    const folhas = tela.lida.documentos.filter(sicaf.ehFolha).reverse()
-    if (tela.modo === 'folhas') {
-      for (const folha of folhas) {
-        const caixa = criar('input', { type: 'checkbox', checked: tela.folhas.has(folha.id) })
-        caixa.addEventListener('change', () => { if (caixa.checked) tela.folhas.add(folha.id); else tela.folhas.delete(folha.id); desenharEscolha(tela) })
-        conteudo.push(criar('label', { className: 'escolha' }, [caixa, nomeDaFolha(folha)]))
-      }
-      if (!folhas.length) conteudo.push(textoDeApoio('Nenhuma Folha de Encaminhamento nas pastas lidas.'))
-      if (pastasFechadas(tela).length) conteudo.push(criar('p', {}, [criar('button', { type: 'button', className: 'pequeno', textContent: 'Mostrar mais antigas', onclick: () => mostrarMaisAntigas(tela) })]))
+    // v0.60.20: a escolha só refaz a lista das Folhas; as opções ficam (antes, o foco se perdia e o Esc parava).
+    const lista = criar('div')
+    const escolher = modo => {
+      tela.modo = modo
+      lista.replaceChildren(...(modo === 'folhas' ? listaDeFolhas(tela) : []))
+      ajustarProcurar(tela)
     }
-    tela.aberta.trocarConteudo(conteudo.filter(Boolean))
+    const opcao = (modo, texto, extra) => {
+      const radio = criar('input', { type: 'radio', name: 'extensao-ifto-ler', checked: tela.modo === modo })
+      radio.addEventListener('change', () => escolher(modo))
+      return { radio, elemento: criar('label', { className: 'escolha' }, [radio, texto, extra]) }
+    }
+    const quantas = criar('input', { type: 'number', min: '1', value: String(tela.ultimas), style: 'width: 8ch', ariaLabel: 'Quantas pastas' })
+    const porPastas = opcao('ultimas', 'Últimas pastas', quantas)
+    quantas.addEventListener('input', () => {
+      tela.ultimas = Math.max(1, Number(quantas.value) || 1)
+      // v0.60.20: quem escreve o número quer esta opção (antes ele era ignorado e a extensão lia o processo todo).
+      porPastas.radio.checked = true
+      escolher('ultimas')
+    })
+    tela.aberta.trocarConteudo([
+      textoDeApoio('Quanto do processo ler?'),
+      opcao('todo', 'Processo todo').elemento,
+      ...(menuDocumento.numerosDasPastas().length > 1 ? [porPastas.elemento] : []),
+      opcao('folhas', 'Folhas de Encaminhamento').elemento,
+      lista
+    ])
     tela.aberta.trocarBotoes([
       { texto: 'Voltar', aoClicar: () => voltarParaLista(tela) },
       { texto: 'Procurar', tipo: 'principal', aoClicar: () => procurar(tela) }
     ])
-    tela.aberta.botoes[1].disabled = tela.modo === 'folhas' && !tela.folhas.size
+    escolher(tela.modo)
   }
-  const pastasFechadas = tela => {
-    const abertas = new Set(tela.lida.documentos.map(doc => sei.numeroDaPasta(doc.pasta)))
-    return menuDocumento.numerosDasPastas().filter(numero => !abertas.has(numero))
+  const ajustarProcurar = tela => { tela.aberta.botoes[1].disabled = tela.modo === 'folhas' && !tela.folhas.size }
+  function listaDeFolhas (tela) {
+    const linhas = tela.lida.documentos.filter(sicaf.ehFolha).reverse().map(folha => {
+      const caixa = criar('input', { type: 'checkbox', checked: tela.folhas.has(folha.id) })
+      caixa.addEventListener('change', () => { if (caixa.checked) tela.folhas.add(folha.id); else tela.folhas.delete(folha.id); ajustarProcurar(tela) })
+      return criar('label', { className: 'escolha' }, [caixa, nomeDaFolha(folha)])
+    })
+    if (!linhas.length) linhas.push(textoDeApoio('Nenhuma Folha de Encaminhamento nas pastas lidas.'))
+    if (menuDocumento.pastasFechadas(tela.lida.documentos).length) linhas.push(criar('p', {}, [criar('button', { type: 'button', className: 'pequeno', textContent: 'Mostrar mais antigas', onclick: () => mostrarMaisAntigas(tela) })]))
+    return linhas
   }
-
   // ---------- Leitura, com andamento e "Parar" ----------
-  // fazer({ continua, andamento }) devolve a tela seguinte (função) ou null (parado).
-  async function ler (tela, fazer) {
+  // fazer({ continua, andamento }) devolve a tela seguinte (função) ou null (parado). v0.60.20: textos e volta da vez.
+  const AO_LER = { parada: 'Leitura parada. Nada foi listado.', falhou: motivo => `Não consegui ler o processo: ${motivo}.`, voltar: desenharEscolha }
+  async function ler (tela, fazer, { parada, falhou, voltar } = AO_LER) {
     const minha = ++rodada
-    const texto = criar('p', { textContent: 'Lendo…' })
+    const texto = criar('p', { textContent: 'Lendo…', role: 'status' })
     let parado = false
     tela.aberta.trocarConteudo([texto])
     tela.aberta.trocarBotoes([{ texto: 'Parar', aoClicar: () => { parado = true; texto.textContent = 'Parando…' } }])
@@ -79,8 +87,8 @@
     if (!erro && seguir) return seguir()
     if (erro) log.erro('notas sem Ordem Bancária: leitura parada:', erro.message)
     else log('notas sem Ordem Bancária: leitura parada pela pessoa.')
-    tela.aberta.trocarConteudo([aviso(erro ? `Não consegui ler o processo: ${erro.message}.` : 'Leitura parada. Nada foi listado.', 'vermelho')])
-    tela.aberta.trocarBotoes([{ texto: 'Voltar', aoClicar: () => desenharEscolha(tela) }])
+    tela.aberta.trocarConteudo([erro ? aviso(falhou(erro.message), 'vermelho') : aviso(parada)])
+    tela.aberta.trocarBotoes([{ texto: 'Voltar', aoClicar: () => voltar(tela) }])
   }
 
   // Abre as pastas que faltam da pasta "desde" até o fim. null = parado.
@@ -95,7 +103,7 @@
     return ler(tela, async passo => {
       const quantas = () => tela.lida.documentos.filter(sicaf.ehFolha).length
       const antes = quantas()
-      for (const pasta of pastasFechadas(tela).reverse()) {
+      for (const pasta of menuDocumento.pastasFechadas(tela.lida.documentos).reverse()) {
         if (!await abrirDesde(tela, pasta, passo)) return null
         if (quantas() > antes) break
       }
@@ -201,7 +209,7 @@
   const tituloDaNota = item => [item.numero ? `NF ${item.numero}` : 'Nota sem número', item.empresa].filter(Boolean).join(' - ')
 
   // Antes de criar, lê a árvore de novo (da pasta da nota marcada mais antiga até o fim): a que ganhou uma OB é pulada.
-  function criarVazios (tela, marcadas) {
+  function criarVazios (tela, marcadas, voltar) {
     return ler(tela, async passo => {
       passo.andamento('Conferindo a árvore do processo…')
       const atual = await seiPedidos.lerArvoreAtual(tela.lida)
@@ -214,7 +222,7 @@
       const documentos = ajudas.semRepetir([...agora.documentos, ...tela.lida.documentos.filter(doc => !ordemBancaria.ehOrdem(doc))], doc => doc.id)
       const comOrdem = regras.comOrdemNaArvore(documentos, marcadas)
       return () => incluir(tela, marcadas.filter(item => !comOrdem.includes(item)), comOrdem)
-    })
+    }, { parada: 'Parado. Nenhum documento foi criado.', falhou: motivo => `Nenhum documento foi criado: ${motivo}.`, voltar })
   }
 
   async function incluir (tela, itens, pulados) {
@@ -229,12 +237,14 @@
   function desenharNotas (tela, achado) {
     const { itens, naoLidos, avisos } = achado
     const conteudo = [...avisos, ...naoLidos.map(doc => `Não consegui ler o ateste ${sicaf.numeroSei(doc.rotulo) || doc.rotulo}.`)].map(texto => aviso(texto))
-    if (!itens.length) conteudo.push(conteudo.length ? textoDeApoio('Nas que li, não há nota sem Ordem Bancária.') : aviso('Todas as notas atestadas têm Ordem Bancária.', 'verde'))
+    // v0.60.20: "Todas" só quando leu o processo todo.
+    const nenhuma = tela.modo === 'todo' ? 'Todas as notas atestadas têm Ordem Bancária.' : 'Nenhuma nota sem Ordem Bancária no que foi lido.'
+    if (!itens.length) conteudo.push(conteudo.length ? textoDeApoio('Nas que li, não há nota sem Ordem Bancária.') : aviso(nenhuma, 'verde'))
     const botoes = () => {
       const marcadas = itens.filter(item => item.marcada).length
       tela.aberta.trocarBotoes([
         { texto: 'Voltar', aoClicar: () => desenharEscolha(tela) },
-        ...(itens.length ? [{ texto: marcadas === 1 ? 'Criar 1 documento vazio' : `Criar ${marcadas} documentos vazios`, tipo: 'principal', aoClicar: () => criarVazios(tela, itens.filter(item => item.marcada)) }] : [])
+        ...(itens.length ? [{ texto: marcadas === 1 ? 'Criar 1 documento vazio' : `Criar ${marcadas} documentos vazios`, tipo: 'principal', aoClicar: () => criarVazios(tela, itens.filter(item => item.marcada), () => desenharNotas(tela, achado)) }] : [])
       ])
       if (itens.length) tela.aberta.botoes[1].disabled = !marcadas
     }
@@ -252,24 +262,29 @@
   }
 
   function linhaDaNota (item, aoMudar) {
-    const caixa = criar('input', { type: 'checkbox', className: 'marcar', checked: item.marcada })
+    const titulo = tituloDaNota(item)
+    const caixa = criar('input', { type: 'checkbox', className: 'marcar', checked: item.marcada, ariaLabel: 'Marcar ' + titulo })
+    const motivo = item.motivo ? aviso(item.motivo) : null
     const podeMarcar = () => !item.semNumero || regras.temNumeroNoNome(item.nome)
     const marcar = ligada => { item.marcada = ligada && podeMarcar(); caixa.checked = item.marcada }
-    caixa.disabled = !podeMarcar()
+    const conferirNumero = () => {
+      caixa.disabled = !podeMarcar()
+      if (item.semNumero) motivo.hidden = podeMarcar() // o número foi escrito no nome
+    }
+    conferirNumero()
     caixa.addEventListener('change', () => { marcar(caixa.checked); aoMudar() })
     const nome = criar('input', { type: 'text', value: item.nome, maxLength: 50 })
     nome.addEventListener('input', () => {
       item.nome = nome.value
-      caixa.disabled = !podeMarcar()
+      conferirNumero()
       if (caixa.disabled) marcar(false)
       aoMudar()
     })
-    const titulo = tituloDaNota(item)
     const abrirNota = criar('a', { href: '#', textContent: titulo, title: 'Abrir a nota', onclick: evento => { evento.preventDefault(); seiPedidos.abrirNaArvore(item.id) } })
     const elemento = criar('div', { className: 'cartao compacto lista' }, [
       criar('div', { className: 'linha' }, [caixa, criar('h2', {}, [abrirNota])]),
       criar('p', { className: 'detalhe', textContent: `ateste em ${item.data}` }),
-      item.motivo ? aviso(item.motivo) : null,
+      motivo,
       criar('label', {}, ['Nome na árvore', nome])
     ].filter(Boolean))
     return { elemento, marcar }

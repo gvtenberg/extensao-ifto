@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · 8. Saved pages
 
-- **Status:** ready to code (stages 1a, 1b, 2 and 3); the others wait for the files in section 8
+- **Status:** stages 1 to 8 coded in v0.55.0 (manual tests T579 to T589 pending); stages 9a and 9b (CNJ) coded in v0.65.1 (manual tests T900 to T903 pending): `consulta-habilitacao-licitacao-cnj.md`
 - **Reviewed:** 10/12/2026 by a new subagent; all findings answered here
 - **Requested on:** 10/12/2026 · **Deadline or priority:** after the open rounds
 - **Planned version:** 0.55.0 (stage 1; check master before the first commit)
@@ -20,7 +20,7 @@ The bid team (CCL) checks a supplier's qualification with one button: SICAF repo
 
 ## 3. Decisions to confirm
 
-None open. The CNJ part (stage 9) waits for the site to work again. Stage 5 starts by testing the direct request (D17).
+None open.
 
 ## 4. Decided rules
 
@@ -47,7 +47,8 @@ Every stage: browser test first in `testes/navegador/` with the card's saved fil
 - [x] Stage 6 – Receita proof (D16).
 - [x] Stage 7 – "Incluir no processo" (D5): list, confirm, `incluirExternos`.
 - [x] Stage 8 – Compras page (D14), without "Incluir no processo".
-- [ ] Stage 9 – CNJ by each CPF, and by CNPJ when the TCU says the CNJ is unavailable (pending: the site was down on 10/12/2026). Its form (`consultar_requerido.php`) is a plain POST without captcha; plan it when the site works and the result is saved.
+- [x] Stage 9a – CNJ by the CPF of each legal representative: rules, request and new line in the window. Detail: `consulta-habilitacao-licitacao-cnj.md`.
+- [x] Stage 9b – CNJ by CNPJ when the TCU says the CNJ is unavailable (D11). Same file. At the end: rules, manual, spec to `feitas/`.
 
 ## 7. Manual tests
 
@@ -61,4 +62,6 @@ Still missing:
 1. CGU: the result page (`.html`) of a CNPJ or CPF with "Nada consta" in every line, to see the button that gives the clean certificate.
 2. SICAF Nível I result page (`.html`) of a company with 2 or more legal representatives.
 3. Receita proof of a "DEMAIS" company.
-4. CNJ: result page and PDF, by CNPJ and by CPF, when the site works.
+4. CNJ: a real case **with** a record (count answer and "Certidão Positiva" PDF). Does not stop stage 9 (rule C4).
+
+CNJ pages saved on 25/12/2026 in `ferramentas-de-teste/pagina-gov.br/`: the page before the search (`Cadastro Nacional de Condenações Cíveis…html`) and the result without records (`portal-cnj-consulta-feita.html`).

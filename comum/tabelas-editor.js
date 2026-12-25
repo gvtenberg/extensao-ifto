@@ -1,4 +1,4 @@
-// v0.24.0 (spec tabelas-editor): margens das tabelas no editor do SEI 5. A janela "Propriedades da tabela"
+// v0.24.0 (spec tabelas-editor): margens das tabelas no editor do SEI 5 (e, v0.64.2, a quantidade de linhas a inserir). A janela "Propriedades da tabela"
 // do SEI 5 não tem campo de margem; a extensão põe quatro campos em pixels (v0.25.1) e ainda entende o formato
 // antigo colado num deles ("margin:10px auto 10px 28px"). Regras puras: rodam no navegador e no Node (testes).
 (function (raiz) {
@@ -62,7 +62,15 @@
     return /^-?\d+(\.\d+)?(px)?$/.test(texto) ? String(Math.round(parseFloat(texto) * 10) / 10) : texto
   }
 
-  const api = { lerMargens, lerPixels, mostrarPixels, ALINHADA_AO_TEXTO, LADOS }
+  // v0.64.2 (spec linhas-da-tabela): campo "quantidade de linhas" do menu "Linha". Vazio vale 1; fora de 1 a 50, null.
+  function lerQuantidadeDeLinhas (texto) {
+    const limpo = String(texto == null ? '' : texto).trim()
+    if (!limpo) return 1
+    const n = /^\d+$/.test(limpo) ? Number(limpo) : 0
+    return n >= 1 && n <= 50 ? n : null
+  }
+
+  const api = { lerQuantidadeDeLinhas, lerMargens, lerPixels, mostrarPixels, ALINHADA_AO_TEXTO, LADOS }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { tabelasEditor: api })
 })(globalThis)

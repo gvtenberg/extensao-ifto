@@ -1,5 +1,5 @@
 // v0.60.0 (spec certidoes-sicaf): aviso de certidão vencida na janela de confirmação.
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, chrome */
 const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperarJanela, naJanela, responderAcao, lerSalvo, reescrever } = require('./ajudantes.js')
@@ -178,5 +178,41 @@ test('Configurações: modelo do e-mail, campo desconhecido dito e volta ao orig
     await pagina.click('#modeloOriginal')
     assert.match(await modelo.inputValue(), /Prezado fornecedor/)
     assert.equal(await pagina.locator('#camposDoEmail').isHidden(), true)
+  } finally { await r.fechar() }
+})
+
+test('Configurações: e-mail inválido não é guardado; sem acesso ao Contratos.gov.br, as opções que dependem dele avisam', async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { emailCertidaoResposta: 'setor@exemplo.com', instrumentoCobranca: true, consultarSaldoEmpenho: true })
+    const pagina = await r.contexto.newPage()
+    await pagina.goto(`chrome-extension://${r.extensaoId}/configuracoes/index.html`, { waitUntil: 'load' })
+    await pagina.waitForTimeout(800)
+    const guardado = () => pagina.evaluate(async () => (await chrome.storage.local.get('configuracoes')).configuracoes.emailCertidaoResposta)
+    const escrever = valor => pagina.evaluate(valor => {
+      const campo = document.querySelector('[data-config="emailCertidaoResposta"]')
+      campo.value = valor
+      campo.dispatchEvent(new Event('change'))
+      return !document.getElementById('emailInvalido').hidden
+    }, valor)
+    assert.equal(await escrever('setor@'), true)
+    assert.equal(await guardado(), 'setor@exemplo.com')
+    assert.equal(await escrever('outro@exemplo.com'), false)
+    await pagina.waitForTimeout(300)
+    assert.equal(await guardado(), 'outro@exemplo.com')
+    const faltas = () => pagina.evaluate(() => [...document.querySelectorAll('[data-falta-contratos]')].map(aviso => !aviso.hidden))
+    await pagina.evaluate(() => chrome.storage.local.set({ permissoesProprias: { contratos: false } }))
+    await pagina.reload({ waitUntil: 'load' })
+    await pagina.waitForTimeout(800)
+    assert.deepEqual(await faltas(), [true, true])
+    // v0.66.1: permissão negada ao marcar: a caixa volta desmarcada e o "Falta permitir" dela sai.
+    const negada = await pagina.evaluate(async () => {
+      chrome.permissions.request = async () => false
+      const caixa = document.getElementById('consultarSaldoEmpenho')
+      const falta = [...document.querySelectorAll('[data-falta-contratos]')].find(aviso => aviso.parentElement.contains(caixa))
+      for (const vez of [1, 2]) { caixa.click(); await new Promise(resolve => setTimeout(resolve, 400 * vez)) }
+      return { marcada: caixa.checked, falta: !falta.hidden }
+    })
+    assert.deepEqual(negada, { marcada: false, falta: false })
   } finally { await r.fechar() }
 })

@@ -82,14 +82,16 @@
     const navegador = globalThis.browser || globalThis.chrome
     const entrega = (await navegador.storage.local.get('emailCertidao')).emailCertidao
     const id = ajudas.idDoDocumentoNoEndereco(document.getElementById('frmEmail').getAttribute('action'))
-    if (!entrega || entrega.documento !== id) return
-    await navegador.storage.local.remove('emailCertidao')
-    if (!regras.entregaVale(entrega, Date.now())) return log('dados do aviso à empresa vencidos: nada preenchido.')
+    if (!entrega) return
+    const vale = regras.entregaVale(entrega, Date.now())
+    if (vale && entrega.documento !== id) return
+    await navegador.storage.local.remove('emailCertidao') // v0.60.20: os vencidos saem mesmo na tela de outro documento
+    if (!vale) return log('dados do aviso à empresa vencidos: nada preenchido.')
     // O SEI monta o campo dos destinatários quando a página termina de abrir.
     if (document.readyState !== 'complete') await new Promise(pronto => window.addEventListener('load', pronto, { once: true }))
     // O campo vivo é o último (a página salva do teste traz uma cópia parada antes dele).
     const campoDoDestinatario = () => [...document.querySelectorAll(CAIXA + ' .select2-input')].pop()
-    for (let vez = 0; vez < 20 && !campoDoDestinatario(); vez++) await ajudas.esperar(250)
+    await ajudas.esperarAte(campoDoDestinatario, { limite: 5000, passo: 250 })
 
     for (const [nome, valor] of [['txtAssunto', entrega.assunto], ['txaMensagem', entrega.texto]]) {
       const campo = document.getElementById(nome)
@@ -99,12 +101,13 @@
       log('preenchido:', nome)
     }
     const faltando = () => {
-      const escolhidos = emailsEscolhidos().join(' ').toLowerCase()
+      // v0.60.20: endereço inteiro ("x@a.com" não está em "x@a.com.br").
+      const escolhidos = ajudas.extrairEmails(emailsEscolhidos().join(' ')).map(email => email.toLowerCase())
       return entrega.destinatarios.filter(email => !escolhidos.includes(email.toLowerCase()))
     }
     const destinatario = campoDoDestinatario()
     if (destinatario && entrega.destinatarios.length) acrescentarEmails(destinatario, entrega.destinatarios)
-    for (let vez = 0; vez < 12 && faltando().length; vez++) await ajudas.esperar(250)
+    await ajudas.esperarAte(() => !faltando().length, { limite: 3000, passo: 250 })
     log('destinatários preenchidos:', entrega.destinatarios.length - faltando().length, 'de', entrega.destinatarios.length)
     const avisoNaTela = (texto, nome, lugar) => {
       const alvo = document.getElementById(lugar) || document.getElementById('frmEmail')
@@ -113,11 +116,32 @@
     if (entrega.semEmpresa) avisoNaTela('Digite o e-mail da empresa em "Destinatários".', 'enviar-email-sem-empresa', 'divAssuntoMensagem')
     if (faltando().length) avisoNaTela(`Digite em "Destinatários": ${faltando().join('; ')}`, 'enviar-email-sem-destinatario', 'divAssuntoMensagem')
 
+    // v0.62.0 (spec enviar-empenhos-fornecedores): os outros anexos, escritos como a lupa do SEI escreve.
+    if (entrega.anexos) return anexar(entrega.anexos, avisoNaTela)
     // O SEI já traz o Sicaf anexado; aqui só se confere.
     const lista = document.getElementById('selDocumentos')
     const anexado = lista && [...lista.options].some(opcao => opcao.value === id) &&
       new RegExp(`(^|\\D)${id}\\D`).test(document.getElementById('hdnDocumentos')?.value || '')
     log(anexado ? 'o Sicaf está anexado.' : 'o Sicaf não está anexado.')
     if (!anexado) avisoNaTela('O Sicaf não foi anexado: anexe pela lupa antes de enviar.', 'enviar-email-sem-sicaf', 'lblDocumentos')
+  }
+
+  // anexos: [{ id (documento), texto ("número SEI - nome"), nome (como o aviso o diz) }]. Formato dos campos: o
+  // infraLupaSelect.atualizar do próprio SEI (InfraLupas.js): selDocumentos e hdnDocumentos "id±texto¥id±texto".
+  function anexar (anexos, avisoNaTela) {
+    const lista = document.getElementById('selDocumentos')
+    const guardados = document.getElementById('hdnDocumentos')
+    const itens = () => (guardados?.value || '').split('¥').filter(Boolean)
+    const temGuardado = id => itens().some(item => item.split('±')[0] === id)
+    if (lista && guardados) {
+      for (const { id, texto } of anexos) {
+        const limpo = texto.replace(/[±¥]/g, ' ')
+        if (![...lista.options].some(opcao => opcao.value === id)) lista.add(new Option(limpo, id))
+        if (!temGuardado(id)) guardados.value = [...itens(), `${id}±${limpo}`].join('¥')
+      }
+    }
+    const faltam = anexos.filter(({ id }) => !(lista && [...lista.options].some(opcao => opcao.value === id) && temGuardado(id)))
+    log('anexos:', anexos.length - faltam.length, 'de', anexos.length)
+    if (faltam.length) avisoNaTela(`Anexe pela lupa antes de enviar: ${faltam.map(anexo => anexo.nome).join(', ')}.`, 'enviar-email-sem-anexo', 'lblDocumentos')
   }
 })()

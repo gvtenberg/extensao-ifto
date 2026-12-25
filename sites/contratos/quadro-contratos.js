@@ -33,7 +33,7 @@
         quadro.fechar()
         if (aoParar) await aoParar()
       },
-      mostrar (...filhos) { quadro.corpo.replaceChildren(...filhos.filter(Boolean)) },
+      mostrar (...filhos) { quadro.trocar(() => quadro.corpo.replaceChildren(...filhos.filter(Boolean))) },
       aviso: texto => criar('p', { className: 'aviso amarelo', textContent: texto }),
       botoes: lista => criar('div', { className: 'opcoes' }, lista),
       ladoALado: lista => criar('div', { className: 'lado-a-lado' }, lista), // v0.60.3: poucos botões curtos, na mesma linha

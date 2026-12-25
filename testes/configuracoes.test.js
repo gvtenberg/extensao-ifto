@@ -75,12 +75,16 @@ test('peças do Compras IFTO começam automáticas (só na CCL) (v0.19.0)', () =
   assert.equal(PADROES.conferirNotaSite, 'sempre')
   assert.equal(PADROES.lerNotaImagem, 'automatica')
   assert.equal(PADROES.conferirNotaAteste, 'automatica')
+  assert.deepEqual([PADROES.conferirDatasConsumo, PADROES.conferirDatasPermanente], [true, false])
   assert.equal(comPadroes({ comprasIfto: 'desligada' }).comprasIfto, 'desligada')
 })
 
 test('entrada com SerproID no Gov.br começa desligada (v0.21.3)', () => {
   assert.equal(PADROES.entrarComSerproId, false)
   assert.equal(comPadroes({ entrarComSerproId: true }).entrarComSerproId, true)
+  // v0.64.1 (spec serproid-sempre): desligada de início e vai na cópia das configurações.
+  assert.equal(PADROES.entrarComSerproIdSempre, false)
+  assert.equal(comPadroes({ entrarComSerproIdSempre: true }).entrarComSerproIdSempre, true)
 })
 
 test('v0.26.0: conferências do documento ligadas e lista de unidades vazia, sem mexer no padrão', () => {

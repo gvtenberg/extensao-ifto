@@ -2,9 +2,9 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code (planned and reviewed on 21/12/2026)
+- **Status:** done on 21/12/2026 (v0.57.1), published in v0.57.2; manual tests T638 to T658 still in `TESTES-PENDENTES.md`
 - **Requested on:** 21/12/2026 · **Deadline or priority:** normal
-- **Planned version:** the next free one when stage 1 starts (`docs/versao-e-git.md`)
+- **Version:** 0.57.1, both stages
 
 ## 1. Goal (what for)
 

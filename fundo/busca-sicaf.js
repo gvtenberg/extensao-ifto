@@ -3,8 +3,9 @@
 // ---------- Busca no SICAF (v0.13.0) ----------
 const CHAVE_TAREFA = 'sicafTarefa'
 const logSicaf = globalThis.ExtensaoIFTO.registro.criar('busca no SICAF') // v0.49.0 (spec mensagens-console, etapa 2)
-// v0.18.2: memória antiga dos PDFs do dia (até v0.18.1): apagada sempre que a extensão começa.
-navegador.storage.local.remove(['sicafPdfs', 'simplesPdfs'])
+// v0.18.2: memória antiga dos PDFs do dia (até v0.18.1) e das notas lidas (até v0.63.0, hoje em 'leituras'): apagada
+// sempre que a extensão começa.
+navegador.storage.local.remove(['sicafPdfs', 'simplesPdfs', 'notasLidas'])
 // Busca que ficou pela metade (navegador fechado): os PDFs dela também saem.
 apagarAoIniciar('sicafTarefa')
 const temPermissao = () => navegador.permissions.contains({ origins: [...regras.ORIGENS_COMPRAS, ...simples.ORIGENS_SIMPLES], permissions: ['downloads'] })

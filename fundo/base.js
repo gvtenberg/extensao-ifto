@@ -70,7 +70,7 @@ async function trazerAbaParaFrente (idDaAba) {
 // Aviso de andamento sozinho num site (a ordem importa).
 const ARQUIVOS_DO_AVISO = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/janela-movel.js', 'comum/quadro.js', 'comum/aviso-do-site.js']
 // Aviso das páginas do Compras (login, área de trabalho, "não abriu").
-const ARQUIVOS_AVISO_COMPRAS = [...ARQUIVOS_DO_AVISO, 'sites/compras/aviso.js']
+const ARQUIVOS_AVISO_COMPRAS = [...ARQUIVOS_DO_AVISO, 'comum/ajudas.js', 'sites/govbr/login.js', 'sites/compras/aviso.js']
 // As regras do SICAF (ordem importa: cada arquivo usa os de antes).
 const ARQUIVOS_REGRAS_SICAF = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/sicaf-ateste.js', 'comum/sicaf-arvore.js', 'comum/sicaf-inclusao.js', 'comum/sicaf-selecao.js', 'comum/sicaf.js']
 // A consulta do SICAF (relatório e níveis).
@@ -112,10 +112,12 @@ const apagarAoIniciar = chave => { CHAVES_APAGAR_AO_INICIAR.push(chave) }
 navegador.runtime.onStartup.addListener(() => navegador.storage.local.remove(CHAVES_APAGAR_AO_INICIAR))
 
 // Avisos e scripts nas páginas do Compras/SICAF (só com a permissão opcional dada).
-async function injetar (idDaAba, arquivos, dados) {
+// `quadro` (v0.64.0): número do quadro da aba; sem ele, a página de cima.
+async function injetar (idDaAba, arquivos, dados, quadro) {
+  const target = quadro ? { tabId: idDaAba, frameIds: [quadro] } : { tabId: idDaAba }
   try {
-    if (dados) await navegador.scripting.executeScript({ target: { tabId: idDaAba }, func: valor => { globalThis.extensaoIftoAviso = valor }, args: [dados] })
-    await navegador.scripting.executeScript({ target: { tabId: idDaAba }, files: arquivos })
+    if (dados) await navegador.scripting.executeScript({ target, func: valor => { globalThis.extensaoIftoAviso = valor }, args: [dados] })
+    await navegador.scripting.executeScript({ target, files: arquivos })
     return true
   } catch (erro) {
     // Página fechada ou sem permissão: a busca continua quando a aba voltar ao SICAF.

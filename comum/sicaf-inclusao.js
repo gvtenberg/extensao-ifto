@@ -177,7 +177,7 @@
     return achados
   }
   // Nome da empresa no rótulo da árvore: "Sicaf RG SEGURANCA LTDA (3400098)" → "RG SEGURANCA LTDA".
-  const nomeDoDocumento = rotulo => ajudas.semNumeroSei(rotulo).replace(/^(Sicaf|Consulta)\s+(Simples Nacional\s+|Consolidada TCU\s+)?/i, '').trim()
+  const nomeDoDocumento = rotulo => ajudas.semNumeroSei(rotulo).replace(/^(Comprovante\s+Simples\s+Nacional[\s\-–]*|(Sicaf|Consulta)\s+(Simples Nacional\s+|Consolidada TCU\s+)?)/i, '').trim()
   // v0.37.0 (decidido em 26/11/2026): Sicaf ou Consulta com PDF que não abriu conta pelo nome na árvore.
   // Vale a nota do trecho cujo rótulo, ateste ou texto do PDF tem esse nome (o rótulo da nota muitas vezes
   // não traz a empresa: "Nota fiscal nº 2026-1238 Outubro/2026"). Devolve os CNPJs dessas notas (ateste e

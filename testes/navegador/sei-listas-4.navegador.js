@@ -108,7 +108,12 @@ test('T47, T52 – Aviso das notas na barra (dica com a nota e a empresa) e jane
     assert.deepEqual(janela.notas.map(n => n.texto.includes('CNPJ: 05.929.934/0001-26')), [true, true], 'CNPJ da nota no cartão')
     assert.deepEqual(janela.avisos.filter(a => /^vermelho/.test(a)), [], 'aviso vermelho com nota e ateste iguais')
     // v0.49.0 (ateste-nao-confiavel): sem a nota de empenho na árvore, cada nota traz o aviso amarelo do empenho (D4).
-    assert.deepEqual(janela.notas.map(n => n.avisos), [['amarelo: Não encontrei a nota de empenho no processo.'], ['amarelo: Não encontrei a nota de empenho no processo.']], 'avisos nos cartões')
+    // v0.64.0: o ateste destas faturas tem no texto uma data 40 dias antes da assinatura (amarelo, antes do quadro do empenho).
+    const data = 'data 08/10/2026 no texto, assinado em 17/11/2026.'
+    assert.deepEqual(janela.notas.map(n => n.avisos), [
+      ['amarelo: Ateste 3388648: ' + data, 'amarelo: Não encontrei a nota de empenho no processo.'],
+      ['amarelo: Ateste 3388648: ' + data, 'amarelo: Não encontrei a nota de empenho no processo.']
+    ], 'avisos nos cartões')
   } finally { await r.fechar() }
 })
 
@@ -155,7 +160,7 @@ test('T54 – Nota escaneada (só imagem): aviso (vermelho sem nota de empenho) 
     const { janela } = await abrirJanelaDasNotas(r, DUAS_FATURAS, { ...ARQUIVOS_FATURAS, 'Fatura nº 2094': 'notas-fiscais/nfifto29_09.pdf' })
     // v0.54.0 (nota-imagem, D2): a nota em imagem tem código de barras: o CNPJ e o número vêm da chave de acesso e são conferidos
     // com o ateste (esta nota é de outra empresa e de outro número: vermelho); não há mais o aviso "Nota em imagem".
-    assert.deepEqual(janela.notas[0].avisos, ['vermelho: CNPJ diferente: nota 29.524.989/0001-14, ateste 05.929.934/0001-26.', 'vermelho: Nenhum número de nota do ateste (2094, 2126) é o da nota (2190).', 'amarelo: Não encontrei a nota de empenho no processo.'], comConsola(r, janela.notas[0]))
+    assert.deepEqual(janela.notas[0].avisos, ['vermelho: CNPJ diferente: nota 29.524.989/0001-14, ateste 05.929.934/0001-26.', 'vermelho: Nenhum número de nota do ateste (2094, 2126) é o da nota (2190).', 'amarelo: Nota 2094: ateste com data 08/10/2026 no texto, assinado em 17/11/2026.', 'amarelo: Não encontrei a nota de empenho no processo.'], comConsola(r, janela.notas[0]))
     assert.equal(janela.campos[0], '', 'campo "outro CNPJ" para digitar') // os outros campos são o do número SEI da nota de empenho (v0.49.0)
     assert.match(janela.notas[0].texto, /05\.929\.934\/0001-26 \(do ateste\)/, 'CNPJ do ateste como opção')
   } finally { await r.fechar() }

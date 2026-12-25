@@ -15,7 +15,7 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
     // Lê um documento da árvore como nota de empenho; null = não abriu, sem texto ou não é nota de empenho.
     async function lerDocumento (doc) {
       try {
-        const lido = notaEmpenho.lerNotaEmpenho(await textoDoDocumento(doc))
+        const lido = await globalThis.ExtensaoIFTO.leituras.empenho(doc, async () => notaEmpenho.lerNotaEmpenho(await textoDoDocumento(doc)))
         if (lido) lido.doc = doc // a janela da Folha de Encaminhamento liga o empenho ao documento (número SEI)
         log(lido ? 'lida' : 'o documento não é nota de empenho (ou o PDF não tem texto)', doc.rotulo, lido ? { numero: lido.numero, versao: lido.versao, dataHora: lido.dataHora, valor: lido.valor, natureza: lido.natureza, tipo: lido.tipo, valorConfere: lido.valorConfere } : '')
         return lido
@@ -144,33 +144,28 @@ globalThis.ExtensaoIFTO.notaEmpenhoArvore = {
       const fora = dados.foraDoProcesso
       if (fora) partes.push(criar('p', { className: 'aviso amarelo', textContent: `Empenho ${fora.numero}${daNf}: ${fora.doAteste ? 'nº SEI do ateste' : 'de outro processo'}, não conferido.` }))
       if (dados.aviso || fora) {
-        const campo = criar('input', { type: 'text', placeholder: 'Ex.: 3384844' })
         const resposta = criar('p', { className: 'aviso amarelo', textContent: dados.aviso })
         const mesmoAssim = criar('button', { type: 'button', className: 'pequeno', textContent: 'Usar mesmo assim', hidden: true })
         let refDeFora = null
         mesmoAssim.addEventListener('click', () => usarDeFora(refDeFora))
-        const usar = criar('button', { type: 'button', className: 'pequeno', textContent: 'Usar' })
-        const clicou = async () => {
-          if (!campo.value.trim()) return
-          usar.disabled = true
-          let achado
-          try {
-            achado = await doNumeroSei(campo.value)
-          } catch (erro) {
-            log('não consegui ler o documento digitado -', erro && erro.message)
-            achado = { aviso: 'Não consegui ler o documento. Tente de novo.' }
-          } finally {
-            usar.disabled = false
+        const { campo, usar } = globalThis.ExtensaoIFTO.janela.campoNumeroSei({
+          placeholder: 'Ex.: 3384844',
+          aoUsar: async digitado => {
+            let achado
+            try {
+              achado = await doNumeroSei(digitado)
+            } catch (erro) {
+              log('não consegui ler o documento digitado -', erro && erro.message)
+              achado = { aviso: 'Não consegui ler o documento. Tente de novo.' }
+            }
+            if (achado.empenho) aoMudar(achado.empenho)
+            else {
+              refDeFora = achado.fora || null
+              mesmoAssim.hidden = !refDeFora
+              resposta.textContent = achado.aviso; resposta.hidden = false
+            }
           }
-          if (achado.empenho) aoMudar(achado.empenho)
-          else {
-            refDeFora = achado.fora || null
-            mesmoAssim.hidden = !refDeFora
-            resposta.textContent = achado.aviso; resposta.hidden = false
-          }
-        }
-        usar.addEventListener('click', clicou)
-        campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') { evento.preventDefault(); clicou() } })
+        })
         if (compacto) {
           campo.placeholder = 'Nº SEI da nota de empenho'
           campo.title = 'Número SEI da nota de empenho (se souber)'

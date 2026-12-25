@@ -39,11 +39,25 @@
   // v0.55.6: a página do SEI é lida como windows-1252; estas letras são os bytes 80 a 9F dela (o espaço marca os
   // bytes sem letra). Sem isto, o nome de arquivo com travessão voltava diferente e o SEI não salvava.
   const BYTES_80_A_9F = '€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ'
+  // O código da letra em windows-1252 (acima de 255: não cabe).
+  function byteDe (letra) {
+    const byte = letra === ' ' ? -1 : BYTES_80_A_9F.indexOf(letra)
+    return byte < 0 ? letra.codePointAt(0) : 0x80 + byte
+  }
+  // v0.61.0: texto em bytes windows-1252 (arquivo baixado); o que não cabe vira "&#número;".
+  function bytesWindows1252 (texto) {
+    const bytes = []
+    for (const letra of String(texto == null ? '' : texto)) {
+      const codigo = byteDe(letra)
+      if (codigo < 256) bytes.push(codigo)
+      else for (const sinal of `&#${codigo};`) bytes.push(sinal.charCodeAt(0))
+    }
+    return Uint8Array.from(bytes)
+  }
   function codificarLatin1 (texto) {
     let saida = ''
     for (const letra of String(texto == null ? '' : texto)) {
-      const byte = letra === ' ' ? -1 : BYTES_80_A_9F.indexOf(letra)
-      const codigo = byte < 0 ? letra.codePointAt(0) : 0x80 + byte
+      const codigo = byteDe(letra)
       if (/[A-Za-z0-9*\-._]/.test(letra)) saida += letra
       else if (letra === ' ') saida += '+'
       else if (codigo < 256) saida += '%' + codigo.toString(16).toUpperCase().padStart(2, '0')
@@ -82,7 +96,7 @@
   const numeroObrigatorio = html => /<label[^>]*id="lblNumero"[^>]*class="[^"]*infraLabelObrigatorio/i.test(html || '') ||
     /<label[^>]*class="[^"]*infraLabelObrigatorio[^"]*"[^>]*id="lblNumero"/i.test(html || '')
 
-  const api = { TIPOS, lerArvore, documentosEmBranco, opcaoPeloNome, textoDaConfirmacao, codificarLatin1, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
+  const api = { TIPOS, lerArvore, documentosEmBranco, opcaoPeloNome, textoDaConfirmacao, codificarLatin1, bytesWindows1252, montarCorpo, trocarCampos, mensagemDoSei, alertaNovo, numeroObrigatorio }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { documentosPagamento: api })
 })(globalThis)

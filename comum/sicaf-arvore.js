@@ -24,7 +24,8 @@
     if (/^SICAF\b/.test(r)) return 'sicaf'
     // v0.38.0 (usuário, 27/11/2026): "Consulta Consolidada TCU <empresa>" não é a Consulta do Simples Nacional.
     if (/^CONSULTA\s+CONSOLIDADA\b/.test(r)) return 'tcu'
-    if (/^CONSULTA\b/.test(r)) return 'consulta'
+    // v0.65.0 (E4): "Comprovante Simples Nacional - <empresa>" é a Consulta.
+    if (/^(CONSULTA\b|COMPROVANTE\s+SIMPLES\s+NACIONAL\b)/.test(r)) return 'consulta'
     if (/^ANEXO\b/.test(r)) return 'anexo'
     return null
   }
@@ -43,6 +44,12 @@
     if (!achado) return { numero: null, fornecedor: '' }
     const numero = ajudas.semZeros(achado[1]) || null
     return { numero, fornecedor: achado[2].replace(/^[-–\s]+/, '').trim() }
+  }
+
+  // O nome da empresa no rótulo da nota; com número não é empresa ("Outubro/2026").
+  function empresaNoNome (rotulo) {
+    const { fornecedor } = lerRotuloDaNota(rotulo)
+    return /\d/.test(fornecedor) ? '' : fornecedor
   }
 
   // v0.40.0 (spec instrumento-cobranca, etapa 2).
@@ -74,6 +81,18 @@
     let ultima = -1
     ;(documentos || []).forEach((doc, posicao) => { if (ehFolha(doc)) ultima = posicao })
     return ultima
+  }
+  // v0.63.0 (spec enviar-financeiro): o "último bloco" termina na última Folha e começa depois da Folha de antes dela
+  // que não está encostada na última (duas seguidas contam como uma), ou no primeiro documento. null sem Folha.
+  // inicio 0 = não há outra Folha nos documentos dados.
+  function ultimoBloco (documentos) {
+    const lista = documentos || []
+    const fim = ultimaFolha(lista)
+    if (fim < 0) return null
+    let inicio = fim
+    while (inicio > 0 && ehFolha(lista[inicio - 1])) inicio--
+    while (inicio > 0 && !ehFolha(lista[inicio - 1])) inicio--
+    return { inicio, fim }
   }
   // v0.41.0 (correção, usuário 02/12/2026: processo 23236.001586/2022-85 com a Consulta depois da nota e do ateste
   // não achava): Consultas do Simples com PDF para conferir a nota, na ordem de tentar. Primeiro as de depois da
@@ -202,7 +221,7 @@
   // o nome é só o reserva (ver doFornecedor). Devolve { tipo, doc, vizinho, nome, antesDaFolha, outraUnidade }.
   const SEM_NOME = /^(Sicaf|Consulta|Anexo)\s*\(?\d+\)?$/i
 
-  const api = { raizDoCnpj, tipoNaArvore, ehFolha, processoDeContrato, numeroSei, ultimaFolha, lerRotuloDaNota, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, itemDoAteste, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
+  const api = { raizDoCnpj, tipoNaArvore, ehFolha, processoDeContrato, numeroSei, ultimaFolha, ultimoBloco, lerRotuloDaNota, empresaNoNome, numeroDoIc, trechoPendente, consultasDaNota, situacaoDoProcesso, itemDoAteste, SEM_NOME, atesteDeMaterial, rotuloDoAnexo, numeroDoAnexo, cancelamentoDaNota, vazioComNome, anexoSemNumero }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafArvore: api })
 })(globalThis)

@@ -196,7 +196,7 @@
       const botaoCriar = q.botao('Criar contrato do tipo Empenho', () => criarContrato(id, token, botaoCriar), true)
       mostrar(
         criar('h2', { textContent: 'Falta criar o contrato do tipo Empenho' }),
-        criar('p', { textContent: `O empenho ${empenho} já é substitutivo de contrato (linha destacada). Confira e clique no botão: o site cria o contrato do tipo Empenho e a extensão volta à lista de contratos para seguir com o Instrumento de Cobrança.` }),
+        criar('p', { textContent: `O empenho ${empenho} já é substitutivo de contrato. Confira a linha destacada e clique no botão. Depois a extensão volta à lista de contratos.` }),
         q.botoes([botaoCriar, botaoDeNovo()])
       )
     },

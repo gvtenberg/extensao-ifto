@@ -194,6 +194,8 @@
       linkIncluir,
       linkReabrir: acaoDoProcesso('procedimento_reabrir'),
       linkConcluir: acaoDoProcesso('procedimento_concluir'),
+      // v0.63.0 (spec enviar-financeiro): "Enviar Processo" (só com o processo aberto na unidade).
+      linkEnviar: acaoDoProcesso('procedimento_enviar'),
       linkAtribuir: ((/href="(controlador\.php\?acao=procedimento_atribuicao_cadastrar[^"]*)"/.exec(acoesDoProcesso) || [])[1] || '').replace(/&amp;/g, '&'),
       linkAbrirPastas: link(/infraArvoreAcao\("ABRIR_PASTAS",\s*"[^"]*",\s*"[^"]*",\s*"([^"]*)"/)
     }
@@ -213,6 +215,7 @@
     }
     return pastas
   }
+  const lerPastasDoDocumento = documento => lerPastas([...documento.scripts].map(script => script.textContent).join('\n'))
   // Abrir todas as pastas demorava nos processos grandes: abre só as fechadas logo antes da primeira pasta que já veio
   // com documentos (até `quantas`), da mais nova para a mais antiga. numeros: pastas do processo; comDocumentos:
   // a pasta de cada documento já lido ("PASTA50"). Sem pastas, nada a abrir.
@@ -330,6 +333,8 @@
   const UNIDADE_CCL = 'CCL/GAC/DAP/PAL/REI/IFTO'
   // v0.43.3 (spec juntar-funcao-ligada): CGOC (SICAF, documentos do pagamento, Folha, IC) em um lugar só.
   const UNIDADE_CGOC = 'CGOC/GAC/DAP/PAL/REI/IFTO'
+  // v0.62.0 (spec enviar-empenhos-fornecedores, D6): almoxarifado.
+  const UNIDADE_ALMOXARIFADO = 'SAL/CMM/GISE/DAP/PAL/REI/IFTO'
   // Unidade de cada função com "Automática" (nome = opção em comum/configuracoes.js).
   const UNIDADE_DA_FUNCAO = Object.freeze({
     listaAssinaturas: UNIDADE_DIRECAO_GERAL,
@@ -340,7 +345,8 @@
     ordensBancarias: UNIDADE_CEF,
     conferirNotaSite: UNIDADE_CGOC,
     lerNotaImagem: UNIDADE_CGOC,
-    conferirNotaAteste: UNIDADE_CGOC
+    conferirNotaAteste: UNIDADE_CGOC,
+    enviarEmpenhos: UNIDADE_ALMOXARIFADO
   })
   // "sempre", "desligada" ou "automatica" (só na unidade da função).
   const funcaoLigada = (opcoes, nome, unidade) => ligadaNaUnidade((opcoes || {})[nome], unidade, UNIDADE_DA_FUNCAO[nome])
@@ -352,7 +358,7 @@
     return (partes.find(parte => !/^\d+$/.test(parte.trim())) || '').trim()
   }
 
-  const api = { linkDaArvoreComDocumento, novosNaArvore, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, numeroDaPasta, lerPastas, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
+  const api = { linkDaArvoreComDocumento, novosNaArvore, primeiroIncluido, documentosIncluidos, tipoDoDocumento, versaoDoSei, VERSAO_SEI_TESTADA, seiTestado, estadoNoSei, estadoAtualNoSei, ligadaNoSei, gravarEscolhaNoSei, trocarEscolhaNoSei, atributosDoCampoDeSenha, lerArvore, numeroDaPasta, lerPastas, lerPastasDoDocumento, pastasParaAbrir, ligadaNaUnidade, funcaoLigada, processoAbertoNaPagina, lerDocumentoDaArvore, ehControleDeProcessos, nomeNaArvore, numeroDaUnidade, numeroSeiDoRotulo, htmlDaResposta, unidadeDaPagina, UNIDADE_DIRECAO_GERAL, UNIDADE_CGOC, unidadeAberta, pesquisaRapida, temPesquisaRapida }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { sei: api })
 })(globalThis)

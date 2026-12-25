@@ -59,7 +59,7 @@
   const ligada = () => regras.listaLigada(opcoes, unidade)
   const assinante = () => regras.quemAssina(opcoes, new Date())
   const podeAtribuir = () => regras.podeAtribuir(opcoes, matricula, new Date())
-  const diaEHora = em => new Date(em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const { diaEHora } = globalThis.ExtensaoIFTO.ajudas
   const quantos = n => n === 1 ? '1 documento' : `${n} documentos`
 
   // ---------- Adicionar ----------
@@ -198,53 +198,34 @@
         : [
             documento.podeAssinar
               ? { texto: 'Adicionar à lista da direção', aoClicar: seguro(() => adicionarDocumentos(lida, [documento], false)) }
-              : { texto: 'Adicionar só para ciência', aoClicar: seguro(() => adicionarDocumentos(lida, [documento], true)) },
-            { texto: 'Adicionar vários deste processo', aoClicar: seguro(adicionarVarios) }
+              : { texto: 'Adicionar só para ciência', aoClicar: seguro(() => adicionarDocumentos(lida, [documento], true)) }
           ]
+    })
+    menuDocumento.registrar({
+      nome: 'lista-direcao-varios',
+      ordem: 30,
+      ligada,
+      doProcesso: () => [{ texto: 'Adicionar vários à lista da direção', aoClicar: seguro(adicionarVarios) }]
     })
   }
 
   // ---------- Adicionar vários ----------
+  // v0.61.0 (spec melhorias-pequenas-sei, etapa 5): a escolha é feita na árvore (sites/sei/escolher-na-arvore.js).
   async function adicionarVarios () {
-    let lida = seiPedidos.arvoreAberta()
-    if (!lida) { mostrarAviso('Abra um processo e espere a árvore aparecer.'); return }
-    const aberta = janela.abrir({ titulo: 'Adicionar vários', conteudo: [criar('p', { textContent: 'Lendo os documentos do processo…' })] })
-    try {
-      let falhou = false
-      try { lida = await menuDocumento.arvoreCompleta(lida) } catch (erro) { falhou = true }
-      await ler()
-      if (aberta.cancelada) return // v0.42.1: × durante a leitura = não segue
-      const documentos = lida.documentos.filter(doc => doc.podeAssinar && regras.numeroDoDocumento(doc.rotulo))
-      const pessoa = assinante()
-      const caixas = documentos.map(documento => {
-        const numero = regras.numeroDoDocumento(documento.rotulo)
-        const caixa = criar('input', { type: 'checkbox', disabled: regras.naLista(lista.itens, numero) })
-        const enviada = regras.enviadaCom(enviadas, numero)
-        const notas = [caixa.disabled && 'já está na lista', pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && `já assinado por ${pessoa.nome}`, enviada && `enviado em ${diaEHora(enviada.em)}`].filter(Boolean)
-        return { caixa, documento, linha: criar('label', { className: 'escolha' }, [caixa, criar('span', {}, [documento.rotulo, notas.length ? criar('span', { className: 'apoio', textContent: ` (${notas.join('; ')})` }) : null])]) }
-      })
-      aberta.trocarConteudo([
-        falhou ? criar('p', { className: 'aviso amarelo', textContent: 'O SEI não respondeu: os documentos das pastas fechadas podem estar faltando.' }) : null,
-        criar('p', { className: 'apoio', textContent: documentos.length ? `Documentos do processo ${lida.numero} que podem ser assinados nesta unidade:` : 'Nenhum documento deste processo pode ser assinado nesta unidade.' }),
-        ...caixas.map(c => c.linha)
-      ].filter(Boolean))
-      if (!documentos.length) return
-      aberta.trocarBotoes([
-        { texto: 'Marcar todos', aoClicar: () => { for (const { caixa } of caixas) if (!caixa.disabled) caixa.checked = true } },
-        {
-          texto: 'Adicionar',
-          tipo: 'principal',
-          aoClicar: j => {
-            const escolhidos = caixas.filter(c => c.caixa.checked).map(c => c.documento)
-            if (!escolhidos.length) return
-            j.fechar()
-            seguro(() => adicionarDocumentos(lida, escolhidos, false))()
-          }
-        }
-      ])
-    } catch (erro) {
-      aberta.trocarConteudo([criar('p', { className: 'aviso vermelho', textContent: erro.message })])
+    if (!seiPedidos.arvoreAberta()) { mostrarAviso('Abra um processo e espere a árvore aparecer.'); return }
+    await ler()
+    const pessoa = assinante()
+    const estado = documento => {
+      const numero = regras.numeroDoDocumento(documento.rotulo)
+      if (!documento.podeAssinar || !numero) return { motivo: 'Não pode ser assinado nesta unidade.' }
+      if (regras.naLista(lista.itens, numero)) return { motivo: 'Já está na lista.' }
+      const enviada = regras.enviadaCom(enviadas, numero)
+      return { motivo: '', dica: [pessoa && regras.assinadoPor(documento.assinaturas, pessoa.nome) && `Já assinado por ${pessoa.nome}`, enviada && `Enviado em ${diaEHora(enviada.em)}`].filter(Boolean).join('; ') }
     }
+    const escolha = await globalThis.ExtensaoIFTO.escolherNaArvore({ titulo: 'Adicionar vários', textoDoBotao: () => 'Adicionar', estado })
+    if (!escolha) return
+    escolha.janela.fechar()
+    await adicionarDocumentos(escolha.lida, escolha.documentos, false)
   }
 
   // ---------- Escolher quem assina (D13) ----------

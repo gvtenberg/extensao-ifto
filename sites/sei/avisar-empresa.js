@@ -3,7 +3,7 @@
 (function () {
   if (window.top !== window) return
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { sicafCertidoes: regras, enviarEmail, conferirDocumento, configuracoes, seiPedidos, janela, ajudas } = ExtensaoIFTO
+  const { sicafCertidoes: regras, conferirDocumento, configuracoes, seiPedidos, janela, ajudas } = ExtensaoIFTO
   const log = ExtensaoIFTO.registro.criar('avisar a empresa')
 
   const ESTILO = `
@@ -11,22 +11,7 @@
     .enderecos .apoio { margin-left: 24px; font-size: 12px; }
   `
 
-  // Página do documento na árvore (com o endereço da janela de e-mail dele); '' se o SEI não tem.
-  async function linkDoEmailDoDocumento (documento) {
-    if (!documento || !documento.linkArvore) return ''
-    const pagina = await seiPedidos.pedirAoSei(documento.linkArvore)
-    return enviarEmail.linkDoEmail(pagina.html, 'documento_enviar_email')
-  }
-  async function faltaEmailDaUnidade (documento) {
-    try {
-      const link = await linkDoEmailDoDocumento(documento)
-      if (!link) return false
-      return (await enviarEmail.perguntarSemEmail(link, endereco => seiPedidos.pedirAoSei(endereco).then(pagina => pagina.html))) === true
-    } catch (erro) {
-      log.erro('não consegui conferir o e-mail da unidade:', erro.message)
-      return false
-    }
-  }
+  const { linkDoEmailDoDocumento, faltaEmailDaUnidade, textoDoDocumento, outroProcesso, avisoDeOutroProcesso } = ExtensaoIFTO.emailEmpresa // v0.62.0: sites/sei/email-empresa.js
 
   // v0.60.11 (processo 23236.023830/2025-11): a árvore relida só traz a última pasta aberta. Se a inclusão criou uma
   // pasta nova, o Sicaf fica na anterior: abre as pastas a partir da que tinha os documentos antes de incluir.
@@ -80,19 +65,13 @@
       linhas.push('Esta unidade não tem e-mail cadastrado no SEI.')
       return { linhas, botoes: [] }
     }
-    const botoes = prontas.map((empresa, i) => ({
-      texto: prontas.length === 1 ? 'Avisar a empresa' : 'Avisar ' + empresa.nome,
-      tipo: i ? '' : 'principal',
-      aoClicar: () => abrir(empresa, lida)
-    }))
+    if (prontas.length) linhas.unshift('Certidão vencida no SICAF.')
+    const botoes = prontas.map((empresa, i) => {
+      const texto = prontas.length === 1 ? 'Avisar a empresa' : 'Avisar ' + empresa.nome
+      return { texto, tipo: i ? '' : 'principal', aoClicar: j => abrir(empresa, lida, j.botoes.find(botao => botao.textContent === texto)) }
+    })
     return { linhas: ajudas.semRepetir(linhas), botoes }
   }
-
-  const outroProcesso = lida => seiPedidos.arvoreAberta()?.idProcesso !== lida.idProcesso
-  const avisoDeOutroProcesso = lida => `Abra novamente o processo ${lida.numero}.`
-
-  // As leituras (ateste, nota e empenho) são as guardadas por sicaf.js, uma vez por documento. null = não abriu.
-  const textoDoDocumento = async doc => doc.feitoNoSei ? ajudas.textoDoHtml((await seiPedidos.pedirAoSei(doc.link)).html, { linhas: true }) : ExtensaoIFTO.notasDoProcesso.textoDoDocumento(doc)
 
   // CNPJ das notas fiscais e atestes do processo que citam o empenho.
   async function cnpjsNasNotas (numero, documentos) {
@@ -113,25 +92,8 @@
   // De quem é cada empenho do e-mail: o PDF do empenho (anexo, depois árvore); sem ele, a nota ou o ateste.
   async function empenhosDoEmail (email, anexos, empresa, documentos) {
     const { sicaf, notaEmpenho, notasDoProcesso, ajudas: { semRepetir } } = ExtensaoIFTO
-    const numeros = regras.empenhosDoEmail(email)
-    const dosPdfs = [] // { numero, cnpj }
-    let abertos = 0
-    for (const anexo of anexos) {
-      const nome = anexo.nome
-      if (!/\.pdf$/i.test(nome) || /^ata[_ ]/i.test(nome) || regras.cnpjsDoAnexo(nome).length) continue
-      const doNome = sicaf.empenhosDoTexto(nome.replace(/[_-]/g, ' '))
-      const daArvore = regras.numerosSeiDoAnexo(nome).map(numero => documentos.find(doc => sicaf.numeroSei(doc.rotulo) === numero)).filter(Boolean)
-      numeros.push(...notaEmpenho.empenhosDaArvore(daArvore))
-      // Abre o PDF quando o nome não diz nada ou só traz o número do empenho (no máximo 3 por e-mail).
-      if (daArvore.length && !doNome.length) continue
-      if (abertos >= 3) continue
-      abertos++
-      let nota = null
-      try {
-        nota = await notasDoProcesso.lerEmpenhoDoArquivo(await seiPedidos.baixarPdf(new URL(anexo.link, location.href).href))
-      } catch (erro) { log.erro('não consegui ler o anexo', nome, '-', erro.message) }
-      if (nota) { dosPdfs.push(nota); numeros.push(nota.numero) }
-    }
+    const { numeros: dosAnexos, dosPdfs } = await ExtensaoIFTO.emailEmpresa.empenhosDosAnexos(anexos, documentos)
+    const numeros = [...regras.empenhosDoEmail(email), ...dosAnexos]
     const lista = []
     for (const numero of semRepetir(numeros)) {
       let cnpjs = dosPdfs.filter(nota => nota.numero === numero).map(nota => nota.cnpj)
@@ -151,9 +113,7 @@
     let origem = doc.rotulo
     let enderecos
     if (doc.feitoNoSei || doc.email) {
-      const { html } = await seiPedidos.pedirAoSei(doc.link)
-      if (/pwdSenha|login\.php/i.test(html)) throw new Error('a sessão do SEI terminou')
-      const texto = ajudas.textoDoHtml(html, { linhas: true })
+      const { html, texto } = await ExtensaoIFTO.emailEmpresa.paginaDoDocumento(doc)
       if (doc.email) {
         const email = regras.lerEmailEnviado(texto)
         const empenhos = regras.cnpjsDoEmail(email).length ? [] : await empenhosDoEmail(email, regras.anexosDoHtml(html), empresa, documentos)
@@ -169,14 +129,15 @@
   }
 
   // Procura nos documentos do processo escolhidos nas configurações; devolve { origens, falhas }.
-  async function procurarNoProcesso (empresa, lida, opcoes, continua) {
+  async function procurarNoProcesso (empresa, lida, opcoes, continua, aoLer) {
     const completa = await ExtensaoIFTO.menuDocumento.arvoreCompletaOuMesma(lida) // carregado depois deste arquivo
     const escolhidos = completa.documentos.filter(doc => regras.ehDocumentoComEmail(doc, opcoes) && (doc.link || doc.temArquivo))
     log('documentos a abrir:', escolhidos.length, completa.documentos.length === lida.documentos.length && lida.linkAbrirPastas ? '(pastas fechadas não abertas não são procuradas)' : '')
     const origens = []
     const falhas = []
-    for (const doc of escolhidos) {
+    for (const [i, doc] of escolhidos.entries()) {
       if (!continua()) break
+      aoLer(i + 1, escolhidos.length)
       try {
         origens.push(await enderecosDe(doc, empresa, completa.documentos))
       } catch (erro) {
@@ -197,7 +158,7 @@
     responder({ recebido: true })
     if (esperandoSicaf && esperandoSicaf.id === recado.id) esperandoSicaf.resolver(recado)
   })
-  // Devolve { resposta: Promise<{ origens, falhas }>, cancelar() }.
+  // Devolve { resposta: Promise<{ origens, falhas }>, cancelar(), pular() }. pular: segue sem o SICAF.
   function pedirEmailAoSicaf (cnpj) {
     const id = `${Date.now()}-${cnpj}`
     let terminou = false
@@ -212,34 +173,49 @@
       const { emails, erro } = await chegada
       if (erro) return semEmail(erro)
       log('SICAF ·', emails.length, 'endereço(s)')
-      return { origens: [{ origem: 'SICAF', enderecos: regras.enderecosDoSicaf(emails) }], falhas: [] }
+      return { origens: [{ origem: regras.DO_SICAF, enderecos: regras.enderecosDoSicaf(emails) }], falhas: [] }
     }
+    let seguir = null
+    const resposta = new Promise((resolver, rejeitar) => {
+      seguir = () => resolver({ origens: [], falhas: [] })
+      perguntar().then(resolver, rejeitar)
+    })
+    const cancelar = () => { if (!terminou) ExtensaoIFTO.recadoFundo.avisar({ tipo: 'emailSicafCancelar', id }) }
     return {
-      resposta: perguntar().finally(() => { terminou = true }),
-      cancelar: () => { if (!terminou) ExtensaoIFTO.recadoFundo.avisar({ tipo: 'emailSicafCancelar', id }) }
+      resposta: resposta.finally(() => { terminou = true }),
+      cancelar,
+      pular: () => { cancelar(); seguir() }
     }
   }
 
-  async function abrir (empresa, lida) {
+  async function abrir (empresa, lida, botao) {
     // Logo depois da inclusão a árvore pode estar recarregando: espera um pouco antes de julgar o processo aberto.
+    if (botao) botao.disabled = true
     await seiPedidos.esperarArvore(null, { esperar: 5000 })
+    if (botao) botao.disabled = false
     if (outroProcesso(lida)) { log('outro processo aberto: não abro a janela'); janela.mensagemRapida(avisoDeOutroProcesso(lida)); return }
     // O endereço da tela de e-mail é pedido já: no clique ela precisa abrir logo, senão o navegador a bloqueia.
     const linkDoEmail = linkDoEmailDoDocumento(empresa.documento).catch(erro => { log.erro('não achei a janela de e-mail do Sicaf:', erro.message); return '' })
     let sicaf = null
-    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [criar('p', { textContent: 'Lendo os documentos do processo e o SICAF…' })], botoes: [], aoCancelar: () => { if (sicaf) sicaf.cancelar() } })
+    const passo = criar('p', { textContent: 'Lendo os documentos do processo…', role: 'status' })
+    const aberta = janela.abrir({ titulo: 'Avisar a empresa', estilo: ESTILO, conteudo: [passo], botoes: [], aoCancelar: () => { if (sicaf) sicaf.cancelar() } })
     const opcoes = await configuracoes.lerConfiguracoes()
     if (aberta.cancelada) return
     sicaf = pedirEmailAoSicaf(empresa.cnpj)
-    const [doSicaf, doProcesso] = await Promise.all([sicaf.resposta, procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada)])
+    aberta.trocarBotoes([{ texto: 'Pular o SICAF', aoClicar: j => { j.botoes[0].disabled = true; sicaf.pular() } }])
+    const [doSicaf, doProcesso] = await Promise.all([sicaf.resposta, procurarNoProcesso(empresa, lida, opcoes, () => !aberta.cancelada, (n, total) => { passo.textContent = `Lendo os documentos do processo (${n} de ${total})…` }).then(achado => {
+      passo.textContent = 'Consultando o SICAF…'
+      return achado
+    })])
     if (aberta.cancelada) return
     mostrar(aberta, empresa, lida, opcoes, linkDoEmail, regras.juntarEnderecos([...doSicaf.origens, ...doProcesso.origens]), [...doSicaf.falhas, ...doProcesso.falhas])
   }
 
-  function mostrar (aberta, empresa, lida, opcoes, linkDoEmail, doProcesso, falhas) {
+  // escolhas (v0.60.20): endereço → marcado, o que a pessoa já tinha marcado quando a janela é montada de novo.
+  function mostrar (aberta, empresa, lida, opcoes, linkDoEmail, doProcesso, falhas, escolhas = new Map()) {
     // v0.60.11: o SEI envia por um endereço que não recebe resposta: o texto diz o e-mail do setor, que também vai em cópia.
     const unidade = ExtensaoIFTO.sei.unidadeDaPagina()
-    const emailDoSetor = escolhas => regras.emailDoSetor(escolhas.emailCertidaoResposta, conferirDocumento.acharUnidade(escolhas.unidades, unidade))
+    const emailDoSetor = config => regras.emailDoSetor(config.emailCertidaoResposta, conferirDocumento.acharUnidade(config.unidades, unidade))
     const doSetor = emailDoSetor(opcoes)
     const enderecos = regras.comCopiaParaOSetor(doProcesso, doSetor)
     if (!doSetor) {
@@ -249,7 +225,7 @@
       configuracoes.quandoMudarem(novas => {
         if (feito || !aberta.corpo.isConnected || !emailDoSetor(novas)) return
         feito = true
-        mostrar(aberta, empresa, lida, novas, linkDoEmail, doProcesso, falhas)
+        mostrar(aberta, empresa, lida, novas, linkDoEmail, doProcesso, falhas, new Map(enderecos.map((item, i) => [item.email, caixas[i].checked])))
       })
     }
     const { assunto, texto } = regras.montarEmail(opcoes.emailCertidaoModelo, {
@@ -257,41 +233,31 @@
       hora: new Date().getHours(), unidade,
       resposta: doSetor, assinatura: opcoes.emailCertidaoAssinatura
     })
-    const caixas = enderecos.map(endereco => criar('input', { type: 'checkbox', checked: endereco.marcado }))
+    const caixas = enderecos.map(endereco => criar('input', { type: 'checkbox', checked: escolhas.get(endereco.email) ?? endereco.marcado }))
     const lista = enderecos.map((endereco, i) => criar('li', {}, [
       criar('label', { className: 'escolha' }, [caixas[i], endereco.email]),
       criar('p', { className: 'apoio', textContent: endereco.origens.join(', ') + (endereco.motivo ? ' – ' + endereco.motivo : '') })
     ]))
-    const situacao = criar('p', { className: 'apoio', role: 'status' })
+    const situacao = criar('p', { className: 'aviso vermelho', role: 'status', hidden: true })
+    const dizer = texto => { situacao.textContent = texto; situacao.hidden = !texto }
     aberta.trocarConteudo([
       criar('p', { textContent: `${empresa.nome} (${ajudas.formatarCnpj(empresa.cnpj)})` }),
       ...falhas.map(falha => criar('p', { className: 'aviso amarelo', textContent: falha })),
       ...(doProcesso.length ? [] : [criar('p', { className: 'aviso amarelo', textContent: 'Não encontrei o e-mail da empresa. Digite na tela do SEI.' })]),
       ...(enderecos.length ? [criar('ul', { className: 'enderecos' }, lista)] : []),
-      ...(doSetor ? [] : [criar('p', { className: 'aviso amarelo' }, ['Falta o e-mail do setor para a resposta. ', criar('button', { type: 'button', className: 'pequeno', textContent: 'Cadastrar', onclick: () => ExtensaoIFTO.recadoFundo.avisar({ tipo: 'abrirConfiguracoes', grupo: 'unidades' }) })])]),
+      ...(doSetor ? [] : [ExtensaoIFTO.emailEmpresa.faltaOEmailDoSetor('Falta o e-mail do setor para a resposta. ')]),
       situacao
     ])
     let endereco = ''
     // v0.60.12: assunto, texto e outros e-mails são conferidos e mudados só na tela do SEI.
     const abrirNoSei = async () => {
-      if (outroProcesso(lida)) { situacao.textContent = avisoDeOutroProcesso(lida); return }
+      if (outroProcesso(lida)) { dizer(avisoDeOutroProcesso(lida)); return }
       const destinatarios = enderecos.filter((item, i) => caixas[i].checked).map(item => item.email)
       const semEmpresa = !destinatarios.some(email => email.toLowerCase() !== doSetor.toLowerCase())
       aberta.botoes[1].disabled = true
-      // v0.60.12: guarda ANTES de abrir. No Firefox, window.open logo depois de um set sem await perde os dados
-      // ("An unexpected error occurred") e a tela do SEI abria vazia.
-      try {
-        await navegador.storage.local.set({ emailCertidao: { documento: empresa.id, hora: Date.now(), destinatarios, semEmpresa, assunto, texto } })
-      } catch (erro) {
-        log.erro('não consegui guardar os dados do e-mail:', erro.message)
-        situacao.textContent = 'Não consegui preencher o e-mail. Tente novamente.'
-        aberta.botoes[1].disabled = false
-        return
-      }
-      if (!window.open(endereco, '_blank', 'width=900,height=700')) {
-        log.erro('o navegador bloqueou a tela de e-mail do SEI.')
-        navegador.storage.local.remove('emailCertidao')
-        situacao.textContent = 'O navegador bloqueou a tela do SEI. Permita pop-ups e tente novamente.'
+      const aberto = await ExtensaoIFTO.emailEmpresa.abrirTelaDoEmail(endereco, { documento: empresa.id, destinatarios, semEmpresa, assunto, texto })
+      if (!aberto.janela) {
+        dizer(aberto.falha)
         aberta.botoes[1].disabled = false
         return
       }
@@ -306,7 +272,7 @@
     linkDoEmail.then(link => {
       endereco = link
       aberta.botoes[1].disabled = !link
-      if (!link) situacao.textContent = 'Não encontrei a tela de e-mail do Sicaf no SEI.'
+      if (!link) dizer('Não encontrei a tela de e-mail do Sicaf no SEI.')
     })
   }
 

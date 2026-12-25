@@ -10,7 +10,7 @@ const assert = require('node:assert')
 // dele). Sem elas a extensão não põe scripts nas abas do SICAF e do Simples: a cópia da extensão deste processo já vem
 // com os sites e "downloads" liberados.
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, copiarProcesso, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, copiarProcesso, SALVOS, esquecerLeituras } = require('./ajudantes.js')
 const { menuDoCnpj, diagnosticoComLinha, semDadosPessoais } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
@@ -259,6 +259,7 @@ test('T434 – Sicaf e Consulta TCU achados no processo mesmo com o nome da empr
     assert.match(janela.texto, /Simples Nacional \(novo documento externo\)/, 'o Simples não está no processo: ' + janela.texto)
     // Empresas diferentes continuam diferentes (a primeira aba fecha: o menu fala com a aba do SEI aberta).
     await pag.close()
+    await esquecerLeituras(r) // o mesmo número SEI com outro ateste
     const pag2 = await abrirSei(r, outra.rel, { arquivos: outra.arquivos })
     await pag2.waitForTimeout(2500)
     const janela2 = await janelaDoCnpjNoAteste(r, pag2)

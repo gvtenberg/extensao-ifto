@@ -50,3 +50,21 @@ test('T716 – A pessoa fecha a aba do Portal: o cadastro não abre e o SEI deix
     assert.ok(botoes.includes('Cadastrar no Contratos.gov.br'), JSON.stringify(botoes))
   })
 })
+
+// v0.64.0 (spec dados-da-nota, D16): site sem resposta, com erro ou sem permissão: aviso vermelho e o cadastro abre assim mesmo.
+for (const [caso, preparar, pagina, aviso] of [
+  ['não responde', limite => { globalThis.ExtensaoIFTO.portalNfe.LIMITE_PORTAL_MS = limite }, '<!DOCTYPE html><html><body>Consulta</body></html>', /Não consegui consultar a Receita Federal\./],
+  ['responde com erro', limite => { globalThis.ExtensaoIFTO.portalNfe.LIMITE_PORTAL_MS = limite }, '<!DOCTYPE html><html><body>Sistema temporariamente indisponível</body></html>', /Não consegui consultar a Receita Federal\./],
+  ['está sem permissão', () => { const antes = chrome.permissions.contains; chrome.permissions.contains = async pedido => !JSON.stringify(pedido).includes('fazenda') && antes(pedido) }, '', /libere o site em Configurações/]
+]) {
+  test(`T804 – O site oficial ${caso}: aviso vermelho e o cadastro abre assim mesmo`, { skip: SEM, timeout: 240000 }, async () => {
+    await comNotaEmImagem(() => pagina, async ({ r, aba, sei }) => {
+      await r.contexto.route(u => /meudanfe/.test(u.hostname), rota => rota.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html>' }))
+      await r.fundo.evaluate(preparar, 5000)
+      await esperar(sei, async () => /\/create/.test(aba.url()), 600)
+      assert.match(aba.url(), /\/create/, comConsola(r, urls(r)))
+      const q = await esperarFim(aba, 300)
+      assert.match(q && q.texto, aviso, comConsola(r, q))
+    })
+  })
+}

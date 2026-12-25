@@ -2,7 +2,7 @@
 
 **Sections**: How it works · Commands · Totals (pages to save and cards not yet checked: `testes-automaticos-paginas.md`)
 
-Spec `docs/specs/testes-no-navegador.md`. Which manual tests (GitHub cards open and closed + `TESTES-PENDENTES.md`) have an automated browser test, which stay manual and why. Cards are never closed because of an automated test (user, 05/12/2026).
+Spec `docs/specs/feitas/testes-no-navegador.md`. Which manual tests (GitHub cards open and closed + `TESTES-PENDENTES.md`) have an automated browser test, which stay manual and why. Cards are never closed because of an automated test (user, 05/12/2026).
 
 ## How it works
 

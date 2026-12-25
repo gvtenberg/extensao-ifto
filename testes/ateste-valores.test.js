@@ -46,7 +46,7 @@ test('V4: desconto entra na conta', () => {
 })
 
 test('sem produtos ou com número ilegível: sem aviso', () => {
-  assert.deepEqual(ic.conferirContasDaNota([], '10,00'), { avisos: [], resumo: [] })
+  assert.deepEqual(ic.conferirContasDaNota([], '10,00'), { avisos: [], resumo: [], explicada: '' })
   assert.deepEqual(ic.conferirContasDaNota(null, '10,00').avisos, [])
   assert.deepEqual(ic.conferirContasDaNota([linha('x', '1,00', '1,00')], '1,00').avisos, [])
 })

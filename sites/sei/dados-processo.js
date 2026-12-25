@@ -7,7 +7,7 @@
   const { sei, configuracoes, dadosProcesso: regras } = globalThis.ExtensaoIFTO
   if (!(await sei.ligadaNoSei())) return
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!opcoes.dadosDoProcesso && !opcoes.conferirProcesso) return
+  if (!opcoes.dadosDoProcesso && !opcoes.conferirProcesso && !opcoes.conferirAssunto) return
   const navegador = globalThis.browser || globalThis.chrome
   const ID = 'extensao-ifto-dados-processo'
   const LIMITE = 20000

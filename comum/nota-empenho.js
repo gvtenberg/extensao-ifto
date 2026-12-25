@@ -40,7 +40,7 @@
     const numero = `${numeroNoPdf[1]}NE${Number(numeroNoPdf[2])}`
 
     // "Data de Emissão / Tipo / Processo / Taxa de Câmbio / Valor": a primeira linha com o tipo do empenho.
-    const cabecalho = new RegExp(`(\\d{2}/\\d{2}/\\d{4}) (?:Ordin[áa]rio|Estimativo|Global) (?:(\\S+) )?\\d+,\\d{4} (${VALOR})(?!\\d)`).exec(t)
+    const cabecalho = new RegExp(`(\\d{2}/\\d{2}/\\d{4}) (Ordin[áa]rio|Estimativo|Global) (?:(\\S+) )?\\d+,\\d{4} (${VALOR})(?!\\d)`).exec(t)
     let cnpj = ''
     let empresa = ''
     for (const achado of t.matchAll(/(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}) ([A-ZÀ-Ú0-9][^\n]*)/g)) {
@@ -58,7 +58,7 @@
     for (const achado of t.matchAll(new RegExp(`\\b(\\d{6}) - [^\\d\\n]*?(${VALOR})(?!\\d)`, 'g'))) if (!totais.has(achado[1])) totais.set(achado[1], emCentavos(achado[2]))
     const totalDaLista = [...totais.values()].reduce((soma, valor) => soma + valor, 0)
 
-    const valor = cabecalho ? cabecalho[3] : ''
+    const valor = cabecalho ? cabecalho[4] : ''
     return {
       numero,
       cnpj,
@@ -73,7 +73,11 @@
       // Para ordenar: ano, mês, dia, hora, minuto, segundo.
       quando: quando ? Number(quando[3] + quando[2] + quando[1] + quando[4] + quando[5] + quando[6]) : 0,
       emissao: cabecalho ? cabecalho[1] : '',
-      processo: cabecalho && cabecalho[2] && /^\d{5}\./.test(cabecalho[2]) ? cabecalho[2] : '',
+      // v0.64.0 (D14): Ordinário, Estimativo ou Global ("tipo" já diz material ou serviço).
+      modalidade: cabecalho ? cabecalho[2].replace('Ordinario', 'Ordinário') : '',
+      processo: cabecalho && cabecalho[3] && /^\d{5}\./.test(cabecalho[3]) ? cabecalho[3] : '',
+      // v0.64.0: os itens (quantidade, unitário e total, em centavos), para comparar o valor unitário.
+      itens: [...t.matchAll(new RegExp(`Inclus[ãa]o (\\d+,\\d+) (\\d[\\d.]*,\\d{2,4}) (${VALOR})(?!\\d)`, 'g'))].map(achado => ({ quantidade: ajudas.numeroBr(achado[1]), unitario: Math.round(ajudas.numeroBr(achado[2]) * 100), total: emCentavos(achado[3]) })),
       // D5: o "Valor" do cabeçalho deve ser o atual; confere com o "Total da Lista" (null = não deu para conferir).
       valorConfere: totalDaLista && valor ? totalDaLista === emCentavos(valor) : null
     }
@@ -166,7 +170,7 @@
     // D6: CNPJ (igual) e empresa (parecida: o PDF pode cortar o nome, "…ESPORTIVOS LTD").
     const daNota = comTexto ? cnpjsDaNota(texto)[0] || '' : (chave && chave.cnpj) || ''
     if (daNota && empenho.cnpj) {
-      if (daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
+      if (daNota !== empenho.cnpj) vermelho(`CNPJ diferente da nota de empenho: nota ${formatarCnpj(daNota)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true, true)
       else cnpjConferido = true
     }
     if (comTexto) {
@@ -176,7 +180,7 @@
     }
     if (ateste) {
       if (ateste.cnpj && empenho.cnpj && ateste.cnpj !== empenho.cnpj) {
-        vermelho(`CNPJ diferente da nota de empenho: ateste ${formatarCnpj(ateste.cnpj)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true)
+        vermelho(`CNPJ diferente da nota de empenho: ateste ${formatarCnpj(ateste.cnpj)}, empenho ${formatarCnpj(empenho.cnpj)}.`, true, true)
         cnpjConferido = false
       } else if (ateste.empresa && empenho.empresa && !nomesParecidos(ateste.empresa, empenho.empresa)) amarelo('Empresa do ateste diferente da nota de empenho.')
       const doAteste = ateste.empenhos || []
@@ -187,11 +191,19 @@
     // Sem o total da nota (imagem, rótulo desconhecido), vale o valor do ateste.
     const totalDaNota = comTexto ? valorTotalDoTexto(texto) : (portal && portal.valor) || ''
     const valores = totalDaNota ? [totalDaNota] : ((ateste && ateste.valores) || [])
-    const acima = empenho.valorCentavos ? valores.find(valor => emCentavos(valor) > empenho.valorCentavos) : ''
-    if (acima) {
-      const dela = numeroNota ? `Nota ${numeroNota}` : 'Nota'
-      if (empenho.tipo === 'material') vermelho(`${dela} (R$ ${acima}) acima do empenho ${empenho.numero} (R$ ${empenho.valor}).`)
-      else amarelo(`${dela} (R$ ${acima}) acima do empenho ${empenho.numero} (R$ ${empenho.valor}): precisa de reforço.`)
+    const dela = numeroNota ? `Nota ${numeroNota}` : 'Nota'
+    // v0.64.0 (E2): valor 0,00 é empenho anulado; sem o valor ("") é que não foi lido.
+    if (empenho.valor && !empenho.valorCentavos) {
+      vermelho(`Empenho ${empenho.numero} anulado.`, false, true)
+    } else {
+      const acima = empenho.valorCentavos ? valores.find(valor => emCentavos(valor) > empenho.valorCentavos) : ''
+      if (acima) {
+        const texto = `${dela} (R$ ${acima}) acima do empenho ${empenho.numero} (R$ ${empenho.valor})`
+        // v0.64.0 (D14): material em empenho Ordinário ou Global não tem reforço.
+        if (empenho.tipo === 'material' && empenho.modalidade !== 'Estimativo') {
+          vermelho(texto + '.', false, true)
+        } else amarelo(texto + ': precisa de reforço.')
+      }
     }
     return { avisos, cnpjConferido }
   }
@@ -200,8 +212,8 @@
   // vale mais). empenho = lerNotaEmpenho ou null. Devolve o mesmo que conferirNota, mais cnpjDoEmpenho e cnpjConferido.
   // CNPJ: o do empenho vem escolhido; se a nota ou o ateste trazem outro, a pessoa escolhe (escolher).
   // D10: nota sem texto (imagem) usa os dados do empenho; sem empenho, o do ateste, com aviso vermelho.
-  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '', chave = null, portal = null } = {}) {
-    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu, chave, portal })
+  function conferirNotaComEmpenho (texto, ateste, empenho, { naoLeu = false, numeroNota = '', chave = null, portal = null, nota = null, lida = null } = {}) {
+    const resultado = sicaf.conferirNota(texto, ateste, { naoLeu, chave, portal, nota, lida })
     const semTexto = notaSemTexto(texto)
     resultado.cnpjDoEmpenho = empenho && empenho.cnpj ? empenho.cnpj : ''
     resultado.cnpjConferido = false
@@ -215,7 +227,9 @@
       resultado.avisos.unshift({ nivel: 'amarelo', texto: semTexto ? 'Nota em imagem: usei o CNPJ da nota de empenho.' : 'Não consegui ler a nota: usei o CNPJ da nota de empenho.' })
     }
     const { avisos, cnpjConferido } = conferirComEmpenho(empenho, { texto: naoLeu ? '' : texto, ateste, numeroNota, chave, portal })
-    resultado.avisos.push(...avisos)
+    // v0.64.0 (D12): o CNPJ do ateste diferente sai uma vez (nota e empenho iguais dizem a mesma coisa).
+    const jaAvisado = resultado.avisos.some(aviso => /^CNPJ diferente: nota /.test(aviso.texto)) && resultado.cnpj === empenho.cnpj
+    resultado.avisos.push(...(jaAvisado ? avisos.filter(aviso => !/^CNPJ diferente da nota de empenho: ateste /.test(aviso.texto)) : avisos))
     resultado.cnpjConferido = cnpjConferido
     if (empenho.cnpj) {
       resultado.opcoes = [...new Set([empenho.cnpj, ...resultado.opcoes])]
@@ -237,6 +251,7 @@
 
   // v0.55.2 (pedido do usuário, contrato 48/2026 com 3 empenhos): a pessoa marca mais de um empenho da empresa. Vira um
   // empenho só para a conferência: valor = soma, número = "A e B"; CNPJ, empresa e documento são do primeiro.
+  // v0.64.0 (D14): com um Estimativo entre eles, o conjunto é tratado como Estimativo.
   // numeros = cada número; partes = os empenhos lidos (para marcar de novo na janela). Um só: devolve ele mesmo.
   function juntarEmpenhos (lista) {
     const partes = (lista || []).filter(Boolean)
@@ -245,7 +260,7 @@
     const centavos = partes.reduce((soma, parte) => soma + (parte.valorCentavos || 0), 0)
     const reais = ajudas.numeroComMilhar(Math.floor(centavos / 100))
     const numero = ajudas.listaEmTexto(numeros)
-    return { ...partes[0], numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
+    return { ...partes[0], ...(partes.some(parte => parte.modalidade === 'Estimativo') ? { modalidade: 'Estimativo' } : {}), numero, numeros, partes, valorCentavos: centavos, valor: `${reais},${String(centavos % 100).padStart(2, '0')}` }
   }
 
   // v0.60.15: { '2026NE172': [{ codigo, valor }] } dos PDFs lidos para a nota (dados = o que notaEmpenhoArvore.procurar

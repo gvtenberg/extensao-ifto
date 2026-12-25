@@ -18,6 +18,7 @@
 | `testes-automaticos.md` | Browser tests: totals, files, how it works |
 | `testes-automaticos-paginas.md` | Browser tests: pages to save, cards not yet checked |
 | `testes-automaticos-pendencias.md` | Browser tests: bugs, weak tests, old cards, missing files |
+| `consultas-a-outros-sites.md` | Every query to another site or system: time limit, warning, way on, what can get stuck |
 | `comandos.md` | Commands in detail, temporary install |
 | `publicacao.md` | Mozilla signing, installation, Chrome package, saved passwords |
 | `referencias/` | Other extensions; `menu-sei.md`: what the SEI already does (read before suggesting SEI improvements); `contratos-gov-br.md`: source code and routes of Contratos.gov.br (read before any work on that site) |

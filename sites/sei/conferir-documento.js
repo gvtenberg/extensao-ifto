@@ -10,7 +10,7 @@
   if (window.top !== window) return
   const { configuracoes, caixaEditor, conferirDocumento: regras, janelaAssinar, dataDocumento, ajudas } = globalThis.ExtensaoIFTO
   const opcoes = await configuracoes.lerConfiguracoes()
-  if (!opcoes.conferirProcesso && !opcoes.conferirCabecalho && !opcoes.conferirRodape && !opcoes.conferirData && !opcoes.conferirCargo && !opcoes.conferirItalico) return
+  if (!opcoes.conferirProcesso && !opcoes.conferirAssunto && !opcoes.conferirCabecalho && !opcoes.conferirRodape && !opcoes.conferirData && !opcoes.conferirCargo && !opcoes.conferirItalico) return
   const sigla = regras.siglaDaUnidade(await globalThis.ExtensaoIFTO.sei.unidadeAberta())
   const verificar = () => caixaEditor.pedirAoFundo('conferirVerificar', { sigla })
   const corrigir = qual => caixaEditor.pedirAoFundo('conferirCorrigir', { sigla, qual })

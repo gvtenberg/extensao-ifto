@@ -12,9 +12,10 @@
   const ESTILO_TOPO = `
     .janela { top: 8px; left: max(16px, calc(50vw - 190px)); width: min(380px, calc(100vw - 32px)); }
   `
-  // nome: data-extensao-ifto; tipoParar: recado ao fundo que cancela a busca ('sicafCancelar' ou 'icCancelar').
-  // v0.57.2: estilo (opcional) troca o lugar e o tamanho; aoParar (opcional) roda quando a pessoa fecha o aviso.
-  function criarAviso ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false, estilo, aoParar }) {
+  // nome: data-extensao-ifto; tipoParar: recado ao fundo que cancela a busca ('sicafCancelar' ou 'icCancelar'); sem
+  // ele, fechar só fecha. v0.57.2: estilo (opcional) troca o lugar e o tamanho; aoParar (opcional) roda quando a pessoa
+  // fecha o aviso. v0.64.1: botao (um botão pronto, de classe "acao"), recolher (o "–") e focar (false: o cursor fica na página).
+  function criarAviso ({ nome, tipoParar, destaque = false, titulo = 'Busca da extensão', topo = false, estilo, aoParar, botao, recolher = false, focar = true }) {
     const existente = document.querySelector(`[data-extensao-ifto="${nome}"]`)
     if (existente) {
       const texto = existente.shadowRoot.querySelector('.texto')
@@ -23,15 +24,16 @@
     }
     const parar = () => {
       if (aoParar) aoParar()
-      ExtensaoIFTO.recadoFundo.avisar({ tipo: tipoParar }) // v0.44.0: comum/recado-fundo.js
-      console.log('Extensão IFTO: aviso', nome, 'fechado pela pessoa; busca parada.')
+      if (tipoParar) ExtensaoIFTO.recadoFundo.avisar({ tipo: tipoParar }) // v0.44.0: comum/recado-fundo.js
+      console.log('Extensão IFTO: aviso', nome, 'fechado pela pessoa' + (tipoParar ? '; busca parada.' : '.'))
     }
-    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, aoCancelar: parar, estilo: estilo || (topo ? ESTILO_TOPO : ESTILO), pai: null })
+    const quadro = ExtensaoIFTO.quadro.criarQuadro({ titulo, recolher, aoCancelar: parar, estilo: estilo || (topo ? ESTILO_TOPO : ESTILO), pai: null })
     quadro.hospedeiro.dataset.extensaoIfto = nome
     const texto = Object.assign(document.createElement('div'), { className: 'texto' + (destaque ? ' aviso amarelo' : '') })
     quadro.corpo.append(texto)
+    if (botao) quadro.barra.append(botao)
     document.documentElement.append(quadro.hospedeiro)
-    quadro.focar()
+    if (focar) quadro.focar()
     return texto
   }
   ExtensaoIFTO.avisoDoSite = { criarAviso }

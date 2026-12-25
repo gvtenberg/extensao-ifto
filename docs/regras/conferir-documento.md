@@ -36,6 +36,7 @@ More on this subject: `conferir-documento-espacamento.md` (Spacing between parts
 ## Capa de Processo
 
 - (v0.33.0) The Capa writes "Processo:" without "nº": the process number check also reads it. Data de Autuação, Tipo de Processo, Especificação and Interessado(s) are compared (case and spaces ignored) with the data the process screen read from "Consultar/Alterar Processo" (kept in the browser for the last 40 processes opened; process never opened: only the number is checked). Box "A capa não confere com os dados do processo" with "Corrigir a capa" (only the different fields; never saves). Part of the "Número do processo" setting.
+- (v0.60.21) **Classificação por Assunto(s)**, setting `conferirAssunto` (on, independent of the other one): only the codes are compared ("004", "052.22"; at the start or after ";", followed by a hyphen, dash, ";" or the end). Warning only when no code of the Capa is in the registration, or the line is empty. Not compared: registration without subjects, data saved before v0.60.21, Capa without the line. Fix: the line gets all the subjects of the registration as the SEI writes them, separated by "; "; extra lines that start with a code are removed.
 - v0.36.2 (user, 25/11/2026): the Interessados go on one line, separated by "; " (one per line, as before, is also accepted).
 
 ## Date

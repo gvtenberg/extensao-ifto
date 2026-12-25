@@ -85,3 +85,10 @@ test('semZeros, tirarZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml e temMa
   assert.equal(a.temMarca('<style>/* extensao-ifto: x */</style>', 'extensao-ifto: x'), true)
   assert.equal(a.temMarca(null, 'extensao-ifto: x'), false)
 })
+
+test('limitarPosicao fica dentro da lista', () => {
+  const a = require('../comum/ajudas.js')
+  assert.equal(a.limitarPosicao(-1, 5), 0)
+  assert.equal(a.limitarPosicao(9, 5), 4)
+  assert.equal(a.limitarPosicao(2, 0), 0)
+})

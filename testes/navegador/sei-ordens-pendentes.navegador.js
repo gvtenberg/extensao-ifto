@@ -83,7 +83,7 @@ test('Processo todo: lê as 14 pastas fechadas e lista as duas notas sem OB, a a
       { titulo: 'NF 1543 - CORP TRAVEL VIAGENS', detalhe: 'ateste em 05/02/2020', marcada: false, nome: 'CORP TRAVEL VIAGENS - NF 1543' }
     ], comConsola(r, janela))
     assert.ok(janela.botoes.includes('Criar 1 documento vazio'), janela.botoes.join(', '))
-    assert.deepEqual(janela.amarelos, [])
+    assert.deepEqual(janela.amarelos, ['ateste há mais de 12 meses'])
     assert.deepEqual(pedidasAsPastas(r), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
     await clicarNaJanelaComTexto(aberto.pagina, 'Voltar', janelasDosSites)
     assert.deepEqual(r.pedidos.filter(p => /documento_(escolher_tipo|receber)/.test(p.acao || '')), [], 'gravou no SEI')
@@ -96,10 +96,19 @@ test('Últimas 3 pastas: lê também a anterior e só lista a nota com o ateste 
   try {
     const aberto = await abrir(r, { ...DOIS(), 3324327: null })
     apagar = aberto.apagar
-    await aberto.pagina.evaluate(() => [...document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="radio"]')][1].click())
+    await aberto.pagina.evaluate(() => {
+      // v0.60.20: escrever o número já escolhe "Últimas pastas".
+      const campo = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelector('input[type="number"]')
+      campo.focus()
+      campo.value = '3'
+      campo.dispatchEvent(new Event('input'))
+    })
     const janela = await procurar(aberto.pagina, r)
     assert.deepEqual((await linhas(aberto.pagina)).map(l => l.titulo), ['NF 2022 - CORP TRAVEL VIAGENS'], comConsola(r, janela))
     assert.deepEqual(pedidasAsPastas(r), [12, 13, 14])
+    // O campo que tinha o foco saiu com a troca de tela: o Esc continua a fechar a janela.
+    await aberto.pagina.keyboard.press('Escape')
+    assert.equal(await aberto.pagina.locator('[data-extensao-ifto="janela"]').count(), 0, 'o Esc não fechou')
   } finally { apagar(); await r.fechar() }
 })
 
@@ -190,6 +199,29 @@ test('Criar: a nota que ganhou uma Ordem Bancária depois da lista é pulada', {
     const { janela, janelas } = await esperarJanelaComTexto(aberto.pagina, /foi pulada/, 20000, janelasDosSites)
     assert.ok(janela, comConsola(r, janelas))
     assert.match(janela.texto, /NF 2022 - CORP TRAVEL VIAGENS ganhou uma Ordem Bancária nesse meio tempo e foi pulada\./)
+    assert.deepEqual(r.salvos, [])
+  } finally { apagar(); await r.fechar() }
+})
+
+test('Criar com a árvore fora do ar: diz que nada foi criado e "Voltar" traz a lista como estava', { skip: SEM_PAGINA }, async () => {
+  const r = await abrirNavegador()
+  let apagar = () => {}
+  try {
+    await seiFalso(r)
+    const aberto = await abrir(r, DOIS())
+    apagar = aberto.apagar
+    await procurar(aberto.pagina, r)
+    await aberto.pagina.evaluate(() => {
+      const campo = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot.querySelectorAll('input[type="text"]')[0]
+      campo.value = 'CORP - NF 2022'
+      campo.dispatchEvent(new Event('input'))
+    })
+    await r.contexto.route(url => /acao=procedimento_(paginar|visualizar)/.test(url.href), rota => rota.fulfill({ status: 200, contentType: 'text/html', body: '' }))
+    await clicarNaJanelaComTexto(aberto.pagina, 'Criar 1 documento vazio', janelasDosSites)
+    const { janela, janelas } = await esperarJanelaComTexto(aberto.pagina, /Nenhum documento foi criado: /, 20000, janelasDosSites)
+    assert.ok(janela, comConsola(r, janelas))
+    await clicarNaJanelaComTexto(aberto.pagina, 'Voltar', janelasDosSites)
+    assert.deepEqual((await linhas(aberto.pagina)).map(l => [l.marcada, l.nome]), [[true, 'CORP - NF 2022'], [false, 'CORP TRAVEL VIAGENS - NF 1543']])
     assert.deepEqual(r.salvos, [])
   } finally { apagar(); await r.fechar() }
 })

@@ -116,7 +116,7 @@ test('T723 – SIAFI sem resposta: os subelementos vêm da nota de empenho, sem 
     // Sem o PDF: a pessoa escolhe, com o motivo, e sem a espera.
     comCadastro({ vezes: 900, empenhos: [um], plano: tipoEmpenho, preparar: fora }, async ({ r, q }) => {
       assert.match(q.texto, /há mais de um subelemento: escolha o certo/, q.texto)
-      assert.match(q.texto, /o SIAFI não respondeu: não li o saldo/, q.texto)
+      assert.match(q.texto, /Não consegui ler o saldo: o SIAFI pode estar fechado/, q.texto)
       semEspera(r)
     })
   ])

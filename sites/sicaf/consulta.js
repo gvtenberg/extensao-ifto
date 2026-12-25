@@ -81,7 +81,7 @@
       try {
         let link = null
         for (let vez = 0; vez < 30 && !link && !saindo; vez++) { link = document.querySelector(`a[id$=":${sufixo}"]`); if (!link) await esperar(500) }
-        if (!link) throw new Error('Não achei este relatório na página do SICAF.')
+        if (!link) throw new Error('Não encontrei este relatório na página do SICAF.')
         const bytes = await sicafRelatorio.pegarPdfComNovasTentativas(() => document.querySelector(`a[id$=":${sufixo}"]`) || link)
         resultados[id] = { arquivo: regras.paraBase64(bytes) }
         console.info('Extensão IFTO: habilitação SICAF:', id, 'recebido')

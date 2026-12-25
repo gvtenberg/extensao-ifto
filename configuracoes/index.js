@@ -45,6 +45,12 @@
     clearTimeout(some)
     some = setTimeout(() => { aviso.hidden = true }, 2500)
   }
+  // Modelos de e-mail: os {campos} que não existem.
+  function mostrarCamposErrados (id, campos) {
+    const lugar = document.getElementById(id)
+    lugar.hidden = !campos.length
+    lugar.textContent = campos.length ? `Campo desconhecido no modelo: ${campos.map(campo => `{${campo}}`).join(', ')}.` : ''
+  }
 
   // v0.26.0 (spec conferir-documento, D8): menu ao lado, um grupo por vez; o endereço (#sicaf, #compras…)
   // abre o grupo certo, também quando o SEI manda para cá.
@@ -76,26 +82,38 @@
     await gravar()
     mostrarAviso()
   }
-  function mostrarUnidade (unidade) {
-    const bloco = modeloUnidade.content.firstElementChild.cloneNode(true)
-    for (const campo of bloco.querySelectorAll('[data-campo]')) {
-      const valor = unidade[campo.dataset.campo]
-      campo.value = Array.isArray(valor) ? valor.join('\n') : (valor || '')
-      campo.addEventListener('change', gravarUnidades)
-    }
+  // v0.63.0: cartão de uma lista, feito do <template>, com "Remover" (unidades e envios de processo).
+  function blocoDaLista (lista, modelo, { preencher, pergunta, aoMudar }) {
+    const bloco = modelo.content.firstElementChild.cloneNode(true)
+    preencher(bloco)
+    for (const campo of bloco.querySelectorAll('[data-campo]')) campo.addEventListener('change', aoMudar)
     bloco.querySelector('[data-acao="remover"]').addEventListener('click', () => {
-      const sigla = bloco.querySelector('[data-campo="sigla"]').value.trim()
-      if (sigla && !confirm('Remover a unidade ' + sigla + '?')) return
+      const texto = pergunta(bloco)
+      if (texto && !confirm(texto)) return
       bloco.remove()
-      gravarUnidades()
+      aoMudar()
     })
-    listaUnidades.append(bloco)
+    lista.append(bloco)
     return bloco
   }
+  const mostrarUnidade = unidade => blocoDaLista(listaUnidades, modeloUnidade, {
+    preencher: bloco => {
+      for (const campo of bloco.querySelectorAll('[data-campo]')) {
+        const valor = unidade[campo.dataset.campo]
+        campo.value = Array.isArray(valor) ? valor.join('\n') : (valor || '')
+      }
+    },
+    pergunta: bloco => { const sigla = bloco.querySelector('[data-campo="sigla"]').value.trim(); return sigla && 'Remover a unidade ' + sigla + '?' },
+    aoMudar: gravarUnidades
+  })
   for (const unidade of configuracoes.unidades) mostrarUnidade(unidade)
   document.getElementById('novaUnidade').addEventListener('click', () => {
     mostrarUnidade({}).querySelector('[data-campo="sigla"]').focus()
   })
+
+  // v0.63.0 (spec enviar-financeiro): grupo "Enviar processo" (configuracoes/envios.js).
+  const navegador = globalThis.browser || globalThis.chrome
+  await globalThis.ExtensaoIFTO.paginaDeEnvios({ configuracoes, gravar, mostrarAviso, blocoDaLista, navegador })
 
   // v0.3.0: escolhas de uma opção só (ex.: lista de assinaturas: automática, sempre, desligada).
   for (const escolha of document.querySelectorAll('input[type="radio"]')) {
@@ -110,7 +128,6 @@
 
   // v0.13.0: permissão do SICAF (Compras.gov.br e Downloads). O pedido tem de sair direto do clique.
   // v0.17.2: mais o site da consulta do Simples Nacional. v0.40.0: e o da Consulta Consolidada do TCU.
-  const navegador = globalThis.browser || globalThis.chrome
   const pedidoSicaf = { origins: [...globalThis.ExtensaoIFTO.sicaf.ORIGENS_COMPRAS, ...globalThis.ExtensaoIFTO.simplesNacional.ORIGENS_SIMPLES, ...globalThis.ExtensaoIFTO.tcu.ORIGENS_TCU], permissions: ['downloads'] }
   // v0.57.2: cada botão de permissão faz o mesmo (mostra "permitido" ou o botão, pede no clique, anota o acesso);
   // antes, os passos escritos à mão seis vezes.
@@ -143,7 +160,7 @@
       await navegador.permissions.remove(pedido).catch(erro => console.warn('Extensão IFTO: configurações: não consegui revogar a permissão:', erro.message))
       await anotar(false)
       await atualizarPermissoes()
-      console.log('Extensão IFTO: configurações: acesso revogado:', pedido.origins.join(', '), liberado ? '- o navegador ainda permite' : '')
+      console.log('Extensão IFTO: configurações: acesso revogado:', (pedido.origins || pedido.permissions).join(', '), liberado ? '- o navegador ainda permite' : '')
       if (liberado) permitido.textContent = 'O navegador ainda permite este acesso. Se "Imprimir em paisagem" está liberado em todos os sites (grupo Geral), revogue lá também.'
     }
     botao.addEventListener('click', () => liberado ? revogar() : permitir())
@@ -152,6 +169,8 @@
     return permitir
   }
   ligarBotaoDePermissao({ pedido: pedidoSicaf, botao: document.getElementById('permitirSicaf'), permitido: document.getElementById('sicafPermitido') })
+  // v0.61.0: "Baixar vários documentos" só precisa dos downloads (nenhum site).
+  ligarBotaoDePermissao({ pedido: { permissions: ['downloads'] }, botao: document.getElementById('permitirDownloads'), permitido: document.getElementById('downloadsPermitidos') })
   // v0.55.0 (spec consulta-habilitacao-licitacao, D5a): permissão da consulta de habilitação (os sites do SICAF, Simples e
   // TCU, mais CGU, Portal da Transparência, Receita, CNJ e Downloads).
   ligarBotaoDePermissao({ pedido: { origins: [...pedidoSicaf.origins, ...globalThis.ExtensaoIFTO.habilitacao.ORIGENS_HABILITACAO], permissions: ['downloads'] }, botao: document.getElementById('permitirHabilitacao'), permitido: document.getElementById('habilitacaoPermitido') })
@@ -163,6 +182,16 @@
   // v0.56.0 (spec nomes-situacoes-apropriacao): permissão do Contratos.gov.br para os nomes das situações.
   const origensContratos = globalThis.ExtensaoIFTO.instrumentoCobranca.ORIGENS_CONTRATOS
   const permitirContratos = ligarBotaoDePermissao({ pedido: { origins: origensContratos }, botao: document.getElementById('permitirApropriacao'), permitido: document.getElementById('apropriacaoPermitida'), nome: 'contratos' })
+  // v0.60.20: as outras funções que usam este acesso dizem quando ele falta (antes ficavam marcadas sem funcionar).
+  const avisosDeContratos = [...document.querySelectorAll('[data-falta-contratos]')]
+  atualizacoes.push(async () => {
+    const tem = await temAcessoProprio(navegador, origensContratos, 'contratos')
+    for (const aviso of avisosDeContratos) aviso.hidden = tem || !aviso.parentElement.querySelector('input[type="checkbox"]').checked
+  })
+  for (const aviso of avisosDeContratos) {
+    aviso.querySelector('button').addEventListener('click', permitirContratos)
+    aviso.parentElement.querySelector('input[type="checkbox"]').addEventListener('change', atualizarPermissoes)
+  }
   // v0.39.0: impressão em paisagem em todos os sites (permissão opcional).
   ligarBotaoDePermissao({ pedido: { origins: globalThis.ExtensaoIFTO.impressao.ORIGENS_TODOS }, botao: document.getElementById('permitirImpressao'), permitido: document.getElementById('impressaoPermitida') })
 
@@ -171,6 +200,18 @@
   const pedidoGovBr = { origins: globalThis.ExtensaoIFTO.sicaf.ORIGENS_GOVBR }
   const caixaSerpro = document.getElementById('entrarComSerproId')
   caixaSerpro.checked = Boolean(configuracoes.entrarComSerproId) && await temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr')
+  // v0.64.1 (spec serproid-sempre): a segunda caixa só vale com a primeira ligada; desligar a primeira desliga as duas.
+  const caixaSempre = document.getElementById('entrarComSerproIdSempre')
+  const mostrarSempre = () => {
+    caixaSempre.disabled = !caixaSerpro.checked
+    caixaSempre.checked = caixaSerpro.checked && Boolean(configuracoes.entrarComSerproIdSempre)
+  }
+  mostrarSempre()
+  caixaSempre.addEventListener('change', async () => {
+    configuracoes.entrarComSerproIdSempre = caixaSempre.checked
+    await gravar()
+    mostrarAviso()
+  })
   caixaSerpro.addEventListener('change', async () => {
     let ligar = caixaSerpro.checked
     if (ligar) ligar = await pedirPermissao(pedidoGovBr)
@@ -178,6 +219,8 @@
     await anotarAcessoProprio(navegador, 'govBr', ligar)
     caixaSerpro.checked = ligar
     configuracoes.entrarComSerproId = ligar
+    if (!ligar) configuracoes.entrarComSerproIdSempre = false
+    mostrarSempre()
     await gravar()
     mostrarAviso()
   })
@@ -209,6 +252,7 @@
   async function ligarIc (ligar) {
     if (ligar) ligar = await permitirContratos()
     caixaIc.checked = ligar
+    await atualizarPermissoes() // permissão negada: a caixa volta desmarcada e o "Falta permitir" sai
     configuracoes.instrumentoCobranca = ligar
     // D5: a função desligada desmarca o Instrumento de Cobrança do CNPJ selecionado.
     const caixaIcCnpj = caixasCnpj.find(caixa => caixa.dataset.documentoCnpj === 'ic')
@@ -232,14 +276,16 @@
   // v0.60.3: sem a permissão do Contratos.gov.br a opção não liga; desligar não a retira (outras funções a usam).
   const caixaSaldo = document.getElementById('consultarSaldoEmpenho')
   caixaSaldo.checked = Boolean(configuracoes.consultarSaldoEmpenho)
+  await atualizarPermissoes() // com as duas opções já na tela
   caixaSaldo.addEventListener('change', async () => {
     if (caixaSaldo.checked) caixaSaldo.checked = await permitirContratos()
+    await atualizarPermissoes()
     configuracoes.consultarSaldoEmpenho = caixaSaldo.checked
     await gravar()
     mostrarAviso()
   })
 
-  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#instrumentoCobranca):not(#consultarSaldoEmpenho):not([data-documento-cnpj])')) {
+  for (const caixa of document.querySelectorAll('input[type="checkbox"]:not(#entrarComSerproId):not(#entrarComSerproIdSempre):not(#instrumentoCobranca):not(#consultarSaldoEmpenho):not([data-documento-cnpj]):not([data-campo]):not([data-tipo])')) {
     caixa.checked = Boolean(configuracoes[caixa.id])
     caixa.addEventListener('change', async () => {
       configuracoes[caixa.id] = caixa.checked
@@ -252,6 +298,8 @@
   // do campo. "externoRegras" fica guardada como lista ({ contem, tipo }) e aparece uma regra por linha.
   const { lerRegras, regrasEmTexto } = globalThis.ExtensaoIFTO.documentoExterno
   const certidoes = globalThis.ExtensaoIFTO.sicafCertidoes
+  const envio = globalThis.ExtensaoIFTO.envioEmpenho
+  const atraso = globalThis.ExtensaoIFTO.atrasoEmpenho
   for (const campo of document.querySelectorAll('[data-config]')) {
     const chave = campo.dataset.config
     // v0.38.0 (#355): "cargosPorUnidade" também é lista ({ unidade, nome, cargo }), uma pessoa por linha.
@@ -274,33 +322,78 @@
       uasgsContratos: [texto => texto || '', texto => globalThis.ExtensaoIFTO.trocarUasg.uasgsEmTexto(globalThis.ExtensaoIFTO.trocarUasg.lerUasgs(texto))],
       // v0.60.0 (spec certidoes-sicaf): o modelo igual ao original não é guardado; campo desconhecido é dito e o texto fica.
       emailCertidaoModelo: [texto => texto || certidoes.MODELO_DO_EMAIL, texto => {
-        const desconhecidos = certidoes.camposDesconhecidos(texto)
-        const aviso = document.getElementById('camposDoEmail')
-        aviso.hidden = !desconhecidos.length
-        aviso.textContent = desconhecidos.length ? `Campo desconhecido no modelo: ${desconhecidos.map(campo => `{${campo}}`).join(', ')}.` : ''
+        mostrarCamposErrados('camposDoEmail', certidoes.camposDesconhecidos(texto))
         return texto.trim() === certidoes.MODELO_DO_EMAIL ? '' : texto.trim()
+      }],
+      // v0.62.0 (spec enviar-empenhos-fornecedores): o mesmo para o modelo do envio de empenhos.
+      empenhoEmailModelo: [texto => texto || envio.MODELO_DO_EMPENHO, texto => {
+        mostrarCamposErrados('camposDoEmpenho', envio.camposErradosDoEmpenho(texto))
+        return texto.trim() === envio.MODELO_DO_EMPENHO ? '' : texto.trim()
+      }],
+      // v0.66.0 (etapa 9): e o da cobrança de entrega atrasada.
+      empenhoAtrasoModelo: [texto => texto || atraso.MODELO_DO_ATRASO, texto => {
+        mostrarCamposErrados('camposDoAtraso', atraso.camposErradosDoAtraso(texto))
+        return texto.trim() === atraso.MODELO_DO_ATRASO ? '' : texto.trim()
       }]
     }
     campo.value = listas[chave] ? listas[chave][0](configuracoes[chave]) : (configuracoes[chave] || '')
     campo.addEventListener('change', async () => {
+      if (campo.type === 'email') {
+        const valido = campo.checkValidity()
+        document.getElementById(campo.dataset.erro || 'emailInvalido').hidden = valido
+        if (!valido) return // v0.60.20: o que estava guardado fica
+      }
       configuracoes[chave] = listas[chave] ? listas[chave][1](campo.value) : campo.value.trim()
       await gravar()
       mostrarAviso()
     })
   }
 
-  document.getElementById('modeloOriginal').addEventListener('click', async () => {
-    configuracoes.emailCertidaoModelo = ''
-    document.querySelector('[data-config="emailCertidaoModelo"]').value = certidoes.MODELO_DO_EMAIL
-    document.getElementById('camposDoEmail').hidden = true
-    await gravar()
-    mostrarAviso()
-  })
+  for (const [botao, chave, original, avisoDosCampos] of [
+    ['modeloOriginal', 'emailCertidaoModelo', certidoes.MODELO_DO_EMAIL, 'camposDoEmail'],
+    ['modeloDoEmpenhoOriginal', 'empenhoEmailModelo', envio.MODELO_DO_EMPENHO, 'camposDoEmpenho'],
+    ['modeloDoAtrasoOriginal', 'empenhoAtrasoModelo', atraso.MODELO_DO_ATRASO, 'camposDoAtraso']
+  ]) {
+    document.getElementById(botao).addEventListener('click', async () => {
+      configuracoes[chave] = ''
+      document.querySelector(`[data-config="${chave}"]`).value = original
+      document.getElementById(avisoDosCampos).hidden = true
+      await gravar()
+      mostrarAviso()
+    })
+  }
+
+  // v0.62.0: e-mails guardados por área requisitante; cada uma pode ser apagada.
+  const listaAreas = document.getElementById('listaAreas')
+  function mostrarAreas () {
+    document.getElementById('semAreas').hidden = configuracoes.empenhoAreas.length > 0
+    listaAreas.replaceChildren(...configuracoes.empenhoAreas.map(({ area, emails }) => {
+      const campo = globalThis.ExtensaoIFTO.ajudas.criarElemento('input', { type: 'text', value: emails.join('; ') })
+      const apagar = globalThis.ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', className: 'botao pequeno', textContent: 'Apagar' })
+      const guardar = async lista => {
+        configuracoes.empenhoAreas = lista
+        await gravar()
+        mostrarAviso()
+      }
+      campo.addEventListener('change', () => guardar(configuracoes.empenhoAreas.map(item => item.area === area ? { area, emails: globalThis.ExtensaoIFTO.ajudas.extrairEmails(campo.value) } : item)))
+      apagar.addEventListener('click', async () => {
+        await guardar(configuracoes.empenhoAreas.filter(item => item.area !== area))
+        mostrarAreas()
+      })
+      return globalThis.ExtensaoIFTO.ajudas.criarElemento('label', { className: 'campo' }, [area, campo, apagar])
+    }))
+  }
+  mostrarAreas()
 
   // v0.35.0: "Escolher quem assina", no SEI, grava com esta página aberta: acompanha, para não gravar o antigo por cima.
   navegador.storage.onChanged.addListener((mudou, area) => {
     const novas = area === 'local' && mudou.configuracoes && mudou.configuracoes.newValue
     if (!novas) return
+    // v0.62.0: e-mail de área guardado pela janela "Enviar empenhos" com esta página aberta.
+    if (JSON.stringify(novas.empenhoAreas || []) !== JSON.stringify(configuracoes.empenhoAreas)) {
+      configuracoes.empenhoAreas = novas.empenhoAreas || []
+      mostrarAreas()
+    }
     // v0.35.3: unidade guardada pelo editor do SEI com esta página aberta (o mesmo cuidado).
     if (JSON.stringify(novas.unidades || []) !== JSON.stringify(configuracoes.unidades)) {
       configuracoes.unidades = novas.unidades || []
@@ -358,14 +451,7 @@
   const { paraArquivo, doArquivo, nomeDaCopia } = globalThis.ExtensaoIFTO.configuracoes
   document.getElementById('baixarCopia').addEventListener('click', async () => {
     const texto = paraArquivo(await lerConfiguracoes(), navegador.runtime.getManifest().version)
-    const endereco = URL.createObjectURL(new Blob([texto], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = endereco
-    link.download = nomeDaCopia()
-    document.body.append(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(endereco), 10000)
+    globalThis.ExtensaoIFTO.ajudas.salvarNoNavegador(texto, 'application/json', nomeDaCopia())
   })
   const arquivoCopia = document.getElementById('arquivoCopia')
   const copiaErro = document.getElementById('copiaErro')
@@ -388,8 +474,9 @@
     const quando = lido.data && !isNaN(new Date(lido.data)) ? ' (baixada em ' + new Date(lido.data).toLocaleDateString('pt-BR') + ')' : ''
     const aviso = lido.ignoradas.length ? ' Algumas escolhas do arquivo não servem nesta versão da extensão e voltam ao padrão.' : ''
     if (!confirm('Trocar as suas configurações pelas desta cópia' + quando + '? As escolhas atuais desta página serão substituídas.' + aviso)) return
-    // A entrada com SerproID só fica ligada se este navegador já deu o acesso ao Gov.br.
-    if (lido.configuracoes.entrarComSerproId && !(await globalThis.ExtensaoIFTO.impressao.temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr'))) lido.configuracoes.entrarComSerproId = false
+    // A entrada com SerproID só fica ligada se este navegador já deu o acesso ao Gov.br (a segunda caixa depende dela).
+    const temGovBr = lido.configuracoes.entrarComSerproId && await globalThis.ExtensaoIFTO.impressao.temAcessoProprio(navegador, pedidoGovBr.origins, 'govBr')
+    if (!temGovBr) Object.assign(lido.configuracoes, { entrarComSerproId: false, entrarComSerproIdSempre: false })
     await gravarConfiguracoes(lido.configuracoes)
     location.reload()
   })

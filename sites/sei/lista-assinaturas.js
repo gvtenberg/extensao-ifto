@@ -26,7 +26,7 @@
   async function lerEstado () {
     const { [CHAVE]: gravado } = await navegador.storage.local.get(CHAVE)
     if (!gravado || !Array.isArray(gravado.itens) || !gravado.itens.length) return null
-    gravado.posicao = regras.limitarPosicao(gravado.posicao, gravado.itens.length)
+    gravado.posicao = globalThis.ExtensaoIFTO.ajudas.limitarPosicao(gravado.posicao, gravado.itens.length)
     return gravado
   }
   async function gravarEstado () {
@@ -110,7 +110,7 @@
     desenhar()
   }
   async function irPara (posicao) {
-    estado.posicao = regras.limitarPosicao(posicao, estado.itens.length)
+    estado.posicao = globalThis.ExtensaoIFTO.ajudas.limitarPosicao(posicao, estado.itens.length)
     log('abrindo o item', estado.posicao + 1, 'de', estado.itens.length)
     aviso = ''
     await gravarEstado()

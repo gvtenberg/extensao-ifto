@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** coded in v0.48.0 (all 3 stages), waiting for the manual tests T520–T522
+- **Status:** done (v0.48.0, all 3 stages); manual tests T520 to T522 pending
 - **Requested on:** 04/12/2026 (D18 of `ordens-bancarias.md`), planned 05/12/2026 · **Deadline or priority:** after `ordens-bancarias-conclusao`
 - **Planned version:** own round, next free middle number after the v0.44.0/v0.45.0 rounds (check master's `manifest.json`)
 

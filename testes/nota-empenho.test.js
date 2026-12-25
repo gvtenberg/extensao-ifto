@@ -107,7 +107,7 @@ test('conferir (D6): empenhos trocados entre ateste e nota de empenho (ateste 33
 test('conferir (D7): valor da nota acima do empenho, material = vermelho; serviço = amarelo; abaixo ou igual = nada', () => {
   const pequeno = ne.lerNotaEmpenho(pdfNe({ valor: '4.000,00', total: '4.000,00' }))
   const material = ne.conferirComEmpenho(pequeno, { texto: notaFiscal(CNPJ, NOME, '5.000,00'), numeroNota: '2195' })
-  assert.deepEqual(material.avisos, [{ nivel: 'vermelho', texto: 'Nota 2195 (R$ 5.000,00) acima do empenho 2026NE103 (R$ 4.000,00).' }])
+  assert.deepEqual(material.avisos, [{ nivel: 'vermelho', texto: 'Nota 2195 (R$ 5.000,00) acima do empenho 2026NE103 (R$ 4.000,00).', desmarca: true }])
   const servico = ne.lerNotaEmpenho(pdfNe({ valor: '4.000,00', total: '4.000,00', natureza: '339039' }))
   const aviso = ne.conferirComEmpenho(servico, { texto: notaFiscal(CNPJ, NOME, '5.000,00') }).avisos
   assert.deepEqual(aviso.map(a => a.nivel), ['amarelo'])

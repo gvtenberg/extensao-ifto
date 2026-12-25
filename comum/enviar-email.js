@@ -33,7 +33,25 @@
   const LIMITE_DA_ENTREGA_MS = 2 * 60 * 1000
   const entregaVale = (entrega, agora) => Boolean(entrega) && agora - entrega.hora < LIMITE_DA_ENTREGA_MS
 
-  const api = { entregaVale, listaParaCopiar, unidadeSemEmail, linkDoEmail, semEmailNaPagina, perguntarSemEmail }
+  // v0.62.0: modelos de e-mail (aviso de certidão vencida e envio de empenhos). "{campo}" vira o valor; campo que não
+  // está em "valores" fica como está. A 1ª linha é o assunto.
+  const LIMITE_DO_ASSUNTO = 250
+  function preencherModelo (modelo, valores) {
+    const texto = String(modelo || '').replace(/\{(\w+)\}/g, (inteiro, campo) => campo in valores ? valores[campo] : inteiro)
+    const [assunto, ...resto] = texto.split('\n')
+    return { assunto: assunto.trim().slice(0, LIMITE_DO_ASSUNTO), assuntoInteiro: assunto.trim(), texto: resto.join('\n').trim() }
+  }
+  // Assunto longo demais: corta o valor de um campo (o nome da empresa), nunca um número. v0.66.0 (de envio-empenho.js).
+  function preencherCortando (modelo, valores, campo) {
+    const montado = preencherModelo(modelo, valores)
+    const sobra = montado.assuntoInteiro.length - LIMITE_DO_ASSUNTO
+    if (sobra <= 0) return montado
+    const valor = String(valores[campo])
+    return preencherModelo(modelo, { ...valores, [campo]: valor.slice(0, Math.max(0, valor.length - sobra)).trim() })
+  }
+  const camposForaDaLista = (modelo, conhecidos) => [...new Set([...String(modelo || '').matchAll(/\{([^{}\s]+)\}/g)].map(achado => achado[1]))].filter(campo => !conhecidos.includes(campo))
+
+  const api = { preencherModelo, preencherCortando, camposForaDaLista, LIMITE_DA_ENTREGA_MS, entregaVale, listaParaCopiar, unidadeSemEmail, linkDoEmail, semEmailNaPagina, perguntarSemEmail }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { enviarEmail: api })
 })(globalThis)

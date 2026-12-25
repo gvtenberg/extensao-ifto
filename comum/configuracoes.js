@@ -24,7 +24,7 @@
     // D6: data do documento = hoje; ligada, a data do arquivo (última modificação).
     arrastarArquivos: true,
     arrastarDataDoArquivo: false,
-    // v0.46.0 (spec conferir-incluidos): depois de incluir 2 ou mais documentos, janela para conferir um a um (Anterior/Próximo).
+    // v0.60.21 (spec melhorias-pequenas-sei, D13): "Anterior" e "Próximo" no resumo das Ordens Bancárias (antes, a janela de conferência).
     conferirIncluidos: true,
     senhaReconhecidaPeloNavegador: true,
     // v0.2.0: "automatica" (só na Direção-geral, PAL/REI/IFTO), "sempre" ou "desligada"
@@ -60,6 +60,27 @@
     emailCertidaoModelo: '',
     emailCertidaoResposta: '',
     emailCertidaoAssinatura: '',
+    // v0.62.0 (spec enviar-empenhos-fornecedores): botão "Enviar empenhos": "automatica" (só no almoxarifado e em
+    // processo de execução financeira), "sempre" ou "desligada". Modelo do e-mail ('' = o original), e-mail e contato
+    // do almoxarifado (os do setor, públicos), assinatura e e-mails de cada área requisitante ({ area, emails }).
+    enviarEmpenhos: 'automatica',
+    empenhoEmailModelo: '',
+    // v0.66.0 (etapa 9): modelo do e-mail que cobra a entrega atrasada ('' = o original).
+    empenhoAtrasoModelo: '',
+    empenhoEmailAlmoxarifado: 'almoxarifado.palmas@ifto.edu.br',
+    empenhoContato: '(63) 3236-4011, almoxarifado.palmas@ifto.edu.br',
+    empenhoAssinatura: '',
+    empenhoAreas: Object.freeze([]),
+    // v0.63.0 (spec enviar-financeiro): botões que abrem "Enviar Processo" com a unidade escolhida
+    // ({ id, nome, setor, tipos, destino, soComFolha }). O primeiro já vem pronto; removido, continua removido.
+    envios: Object.freeze([Object.freeze({
+      id: 'financeiro',
+      nome: 'Enviar para o financeiro',
+      setor: 'CGOC/GAC/DAP/PAL/REI/IFTO',
+      tipos: Object.freeze(['Gestão de Contrato: Processo de Pagamento', 'Finanças: Execução Financeira']),
+      destino: 'CEF/DAP/PAL/REI/IFTO',
+      soComFolha: true
+    })]),
     // v0.55.0 (spec consulta-habilitacao-licitacao, D1, D6): botão "Consultar habilitação" no SEI e no Compras:
     // "automatica" (só na CCL), "sempre" ou "desligada"; pasta dentro de Downloads onde ficam as pastas das empresas.
     consultarHabilitacao: 'automatica',
@@ -72,11 +93,19 @@
     // v0.54.0 (spec nota-imagem, D11): "automatica" (só na CGOC), "sempre" ou "desligada". Conferir a nota no site oficial: ligada
     // para todos; ler nota em imagem (OCR) e conferir a nota com o ateste: automáticas.
     conferirNotaSite: 'sempre',
+    // v0.64.0 (spec dados-da-nota, D13): onde o site oficial abre: "aba" (como sempre), "janela" (janela pequena) ou
+    // "embutida" (quadro dentro do SEI). As duas últimas em teste, à escolha da pessoa.
+    siteDaNota: 'aba',
     lerNotaImagem: 'automatica',
     conferirNotaAteste: 'automatica',
+    // v0.65.0 (spec folha-encaminhamento-material, F12): avisar na Folha a data de envio do material que entrou no SUAP.
+    conferirDatasConsumo: true,
+    conferirDatasPermanente: false,
     // v0.21.3: clicar sozinho em SerproID na entrada do Gov.br (SICAF sem login). Desligada: precisa do
     // acesso opcional à página de login do Gov.br, que a pessoa dá ao ligar a opção.
     entrarComSerproId: false,
+    // v0.64.1 (spec serproid-sempre): clicar em SerproID também no login que a própria pessoa abre. Só vale com a de cima.
+    entrarComSerproIdSempre: false,
     // v0.22.0: botão "Remover marca MINUTA" no editor dos editais: "automatica" (só na Direção-geral),
     // "sempre" ou "desligada".
     minutaEdital: 'automatica',
@@ -87,12 +116,16 @@
     // "Margens" na janela "Propriedades da tabela". Todas as unidades e todos os tipos de documento.
     moverTabelas: true,
     margensTabela: true,
+    // v0.64.2 (spec linhas-da-tabela): campo com a quantidade no menu "Linha" da tabela.
+    quantidadeDeLinhas: true,
     // v0.25.0: aviso "Corrigir a numeração" quando um item de edital tem o número longo demais ("10.10.").
     numeracaoEdital: true,
     // v0.26.0 (spec conferir-documento): conferir número do processo, cabeçalho e rodapé e dar espaço entre as
     // partes do documento (todas ligadas, D10). "unidades": "Minhas unidades" (sigla, telefone, e-mail e
     // linhas do setor no cabeçalho), só neste navegador.
     conferirProcesso: true,
+    // v0.60.21 (spec melhorias-pequenas-sei, D2): a "Classificação por Assunto(s)" da Capa contra o cadastro do processo.
+    conferirAssunto: true,
     conferirCabecalho: true,
     conferirRodape: true,
     // v0.26.9 (etapa 8): data do documento ainda não assinado (mês ou ano errado, dia que não chegou, padrão).
@@ -131,8 +164,14 @@
     duplicarDocumento: true,
     // v0.41.2 (usuário, 03/12/2026): depois de duplicar um documento externo, abre a página de alterar a cópia.
     duplicarExternoAlterar: true,
+    // v0.61.0 (spec melhorias-pequenas-sei, D6): "Baixar em HTML" no menu do documento feito no SEI.
+    baixarHtml: true,
+    baixarVarios: true,
+    duplicarVarios: true,
     // v0.34.0: botão "Blocos Internos" na barra do Controle de Processos, depois de "Controle de Prazos".
     botaoBlocosInternos: true,
+    // v0.60.21 (spec melhorias-pequenas-sei, D1): descrição e anotações dos Blocos Internos viram links.
+    linksBlocosInternos: true,
     // v0.40.0 (spec instrumento-cobranca, etapa 1): botão "Instrumento de Cobrança" no SEI (mesmas regras do SICAF
     // "Automática"), desligado até a pessoa ligar e permitir o Contratos.gov.br. Contratos salvos: { processo, id,
     // tipoLista, contrato, fornecedor, cnpj, uasg } (D40).
@@ -174,6 +213,8 @@
   // v0.31.1: opções que mudaram de nome; quem já tinha ligado com o nome antigo continua com ela ligada.
   // v0.43.0: "timbre" passou a se chamar "cabeçalho" (pedido do usuário, 03/12/2026).
   const NOMES_ANTIGOS = { copiaAutomatica: 'salvamentoAutomatico', conferirTimbre: 'conferirCabecalho' }
+  const copiarItem = item => !item || typeof item !== 'object' ? item
+    : Object.fromEntries(Object.entries(item).map(([nome, valor]) => [nome, Array.isArray(valor) ? [...valor] : valor]))
   function comPadroes (gravadas) {
     const resultado = { ...PADROES }
     for (const [antigo, novo] of Object.entries(NOMES_ANTIGOS)) {
@@ -188,7 +229,8 @@
     for (const chave of Object.keys(PADROES)) {
       if (gravadas && chave in gravadas) resultado[chave] = gravadas[chave]
       // v0.26.0: listas são copiadas, para não mexer no padrão.
-      if (Array.isArray(resultado[chave])) resultado[chave] = [...resultado[chave]]
+      // v0.63.0: os itens também, com as listas de dentro (os tipos de um envio).
+      if (Array.isArray(resultado[chave])) resultado[chave] = resultado[chave].map(copiarItem)
     }
     return resultado
   }
@@ -223,7 +265,7 @@
   }
   // v0.55.1: escolhas aceitas num arquivo importado ("sempre" do SICAF é antiga e comPadroes a troca).
   const TRES = ['automatica', 'sempre', 'desligada']
-  const ESCOLHAS = { externoNivel: ['publico', 'restrito'], externoFormato: ['nato', 'digitalizado'], incluirSicaf: TRES, listaAssinaturas: TRES, minutaEdital: TRES, conferirNotaSite: TRES, lerNotaImagem: TRES, conferirNotaAteste: TRES, ordensBancarias: TRES, consultarHabilitacao: TRES, comprasIfto: TRES }
+  const ESCOLHAS = { externoNivel: ['publico', 'restrito'], externoFormato: ['nato', 'digitalizado'], incluirSicaf: TRES, listaAssinaturas: TRES, minutaEdital: TRES, conferirNotaSite: TRES, siteDaNota: ['aba', 'janela', 'embutida'], lerNotaImagem: TRES, conferirNotaAteste: TRES, ordensBancarias: TRES, consultarHabilitacao: TRES, comprasIfto: TRES, enviarEmpenhos: TRES }
   const ehSimples = valor => ['string', 'number', 'boolean'].includes(typeof valor) || valor === null
   const itemValido = item => Boolean(item) && typeof item === 'object' && !Array.isArray(item) && Object.values(item).every(valor => Array.isArray(valor) ? valor.every(ehSimples) : ehSimples(valor))
   // Lê o arquivo: só aceita o arquivo da extensão; cada opção só entra se for do mesmo tipo do padrão (sim/não,

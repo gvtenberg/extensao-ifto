@@ -112,24 +112,24 @@ async function peloMenu (pagina, arvore, id, opcao, nome = 'lista-direcao') {
 async function gravar (r, valores) { await r.fundo.evaluate(v => chrome.storage.local.set(v), valores) }
 const lerLista = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('listaDirecao')).listaDirecao || { itens: [] })
 
-test('T234 – Adicionar vários: só os que podem ser assinados, na ordem da árvore, também das pastas fechadas', { skip: faltam(PASTAS) }, async () => {
+test('T234 – Adicionar vários: caixas na árvore, só nos que podem ser assinados; entram na ordem da árvore', { skip: faltam(PASTAS) }, async () => {
   const r = await abrirNavegador()
   try {
     await responderAcao(r, 'procedimento_paginar', respostaDaPasta)
-    const { pagina } = await abrirComRede(r, PASTAS, { unidade: DIRECAO })
+    const { pagina, arvore } = await abrirComRede(r, PASTAS, { unidade: DIRECAO })
     await pagina.locator('[data-extensao-ifto="barra"] button', { hasText: 'Lista para a direção' }).click()
     await botaoDaJanela(pagina, 'Lista para a direção', 'Adicionar vários').click()
-    const janela = janelaCom(pagina, 'que podem ser assinados')
-    assert.ok(await ate(async () => (await janela.count()) > 0, 8000), 'janela "Adicionar vários" sem a lista: ' + await janelas(pagina) + console_(r))
-    const nomes = await janela.locator('label.escolha').allTextContents()
-    // Pastas abertas pela extensão: as 2 fechadas logo antes da aberta (VIII e IX), na ordem da árvore.
-    assert.deepEqual(nomes.map(n => n.trim()), ['Despacho 8 (3499908)', 'Despacho 9 (3499909)', 'Folha de Encaminhamento 281 (3400095)'], 'documentos da janela' + console_(r))
-    await janela.locator('label.escolha', { hasText: 'Despacho 9' }).locator('input').check()
-    await janela.locator('label.escolha', { hasText: 'Folha de Encaminhamento 281' }).locator('input').check()
-    await janela.locator('button', { hasText: /^Adicionar$/ }).click()
+    const caixa = id => arvore.locator(`#anchorImg${id}`).first().locator('xpath=preceding-sibling::input[1]')
+    assert.ok(await ate(async () => (await caixa('3678881').count()) > 0, 8000), 'sem caixa na árvore: ' + await janelas(pagina) + console_(r))
+    // Pasta fechada não ganha caixa.
+    assert.equal(await arvore.locator('#anchorImgPASTA7').first().locator('xpath=preceding-sibling::input[1]').count(), 0, 'pasta fechada com caixa')
+    assert.equal(await caixa('3678806').isDisabled(), true, 'documento que não pode ser assinado com a caixa ligada')
+    await caixa('3678881').check()
+    await janelaCom(pagina, '1 marcado').locator('button', { hasText: /^Adicionar$/ }).click()
     await pagina.waitForTimeout(800)
     const lista = await lerLista(r)
-    assert.deepEqual(lista.itens.map(i => i.documento), ['3499909', '3400095'], 'itens da lista' + console_(r))
+    assert.deepEqual(lista.itens.map(i => i.documento), ['3400095'], 'itens da lista' + console_(r))
+    assert.equal(await arvore.locator('input[data-extensao-ifto-escolha]').count(), 0, 'as caixas ficaram na árvore')
     assert.deepEqual(r.bloqueados, [], 'pedidos para fora do SEI')
   } finally { await r.fechar() }
 })

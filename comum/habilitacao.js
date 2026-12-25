@@ -3,7 +3,7 @@
 // Nada aqui mexe em página ou em navegador; as telas e o fundo só usam estas regras.
 (function (raiz) {
   const ehNode = typeof module !== 'undefined' && module.exports
-  const { soDigitos, semAcento } = ehNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { soDigitos, semAcento, limparNome } = ehNode ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { cnpjValido } = ehNode ? require('./sicaf-cnpj.js') : raiz.ExtensaoIFTO.regrasSicafCnpj
 
   const PASTA_PADRAO = 'Habilitação'
@@ -19,7 +19,6 @@
   const ESPERA_CAPTCHA_MS = 5 * 60 * 1000
 
   // D4: uma linha por documento. "marcada": já vem marcada; "site": quem faz; "porCpf": uma consulta por CPF.
-  // O CNJ (etapa 9) ainda não entrou: o site estava fora do ar quando a spec foi feita.
   const VERIFICACOES = Object.freeze([
     { id: 'sicaf-situacao', rotulo: 'SICAF – Situação do Fornecedor', arquivo: 'SICAF - Situação do Fornecedor.pdf', site: 'sicaf', marcada: true },
     { id: 'sicaf-ativas', rotulo: 'SICAF – Ocorrências Ativas', arquivo: 'SICAF - Ocorrências Ativas.pdf', site: 'sicaf', marcada: true },
@@ -28,10 +27,11 @@
     { id: 'tcu', rotulo: 'TCU (CNPJ)', arquivo: 'TCU - CNPJ.pdf', site: 'tcu', marcada: true },
     { id: 'cgu-cnpj', rotulo: 'CGU (CNPJ)', arquivo: 'CGU - CNPJ.pdf', site: 'cgu', marcada: true },
     { id: 'cgu-cpf', rotulo: 'CGU (CPF do responsável legal)', arquivo: 'CGU - CPF {cpf}.pdf', site: 'cgu', marcada: true, porCpf: true },
+    { id: 'cnj-cpf', rotulo: 'CNJ (CPF do responsável legal)', arquivo: 'CNJ - CPF {cpf}.pdf', site: 'cnj', marcada: true, porCpf: true },
     { id: 'receita', rotulo: 'Comprovante de Inscrição e de Situação Cadastral (Receita)', arquivo: 'Receita - Comprovante de Inscrição.pdf', site: 'receita', marcada: true },
     { id: 'simples', rotulo: 'Consulta do Simples Nacional', arquivo: 'Simples Nacional.pdf', site: 'simples', marcada: false }
   ])
-  const NOMES_FIXOS = Object.freeze({ nivel1: 'SICAF - Nível I.pdf', portalCnpj: 'Portal - Sanções CNPJ.pdf', portalCpf: 'Portal - Sanções CPF {cpf}.pdf' })
+  const NOMES_FIXOS = Object.freeze({ nivel1: 'SICAF - Nível I.pdf', portalCnpj: 'Portal - Sanções CNPJ.pdf', portalCpf: 'Portal - Sanções CPF {cpf}.pdf', cnjCnpj: 'CNJ - CNPJ.pdf' })
   const porId = id => VERIFICACOES.find(item => item.id === id) || null
   const idsMarcadosAoAbrir = () => VERIFICACOES.filter(item => item.marcada).map(item => item.id)
   // Só os ids que existem, na ordem da lista (a ordem de execução).
@@ -73,10 +73,6 @@
 
   // ---------- Pasta e nomes (D6, D7) ----------
   // Tira o que o sistema de arquivos não aceita e os pontos e espaços do fim ("EMPRESA LTDA." → "EMPRESA LTDA").
-  function limparNome (texto) {
-    // eslint-disable-next-line no-control-regex
-    return String(texto || '').replace(/[/\\:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').replace(/^[.\s]+/, '').replace(/[.\s]+$/, '')
-  }
   const raizFormatada = cnpj => { const n = soDigitos(cnpj); return `${n.slice(0, 2)}.${n.slice(2, 5)}.${n.slice(5, 8)}` }
   // "Habilitação/10.742.006 EMPRESA LTDA"; sem nome da empresa, só o CNPJ (14 números, sem barra: ela separaria pastas) (D6).
   function pastaDaEmpresa (base, cnpj, nome) {

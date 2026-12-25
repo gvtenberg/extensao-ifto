@@ -18,6 +18,19 @@
   const CODIGO_CANCELAMENTO = '110111'
   const CODIGO_CARTA = '110110'
 
+  // v0.54.1 (etapa 4): chave de 50 números = NFS-e Nacional (site e leitor próprios); 44 = NF-e (Portal da NF-e).
+  const ehNfse = chave => String(chave).length === 50
+  // Página da consulta no site oficial da nota.
+  const enderecoDaConsulta = chave => ehNfse(chave) ? ENDERECO_NFSE + chave : ENDERECO_PORTAL
+  // v0.64.0 (spec dados-da-nota, D13): o que a pessoa lê quando o site abre numa janela da extensão.
+  function textosDaConsulta (chave, numero) {
+    const site = ehNfse(chave) ? 'site da NFS-e' : 'Receita Federal'
+    return {
+      titulo: ehNfse(chave) ? 'Consulta da nota no site da NFS-e' : 'Consulta da nota na Receita Federal',
+      texto: `Nota ${numero}: ${ehNfse(chave) ? 'o ' + site : 'a Receita'} pede este desafio para mostrar se a nota foi cancelada. Resolva e clique em ${ehNfse(chave) ? 'Consultar' : 'Continuar'}.`
+    }
+  }
+
   // O Portal mostra 3 casas ("24.868,020"): vale o valor com 2.
   function valorDoPortal (texto) {
     const achado = /(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\d?/.exec(String(texto || ''))
@@ -111,33 +124,36 @@
     for (const [campo, doPortal] of [['CNPJ do emitente', portal.cnpjEmitente], ['CNPJ do destinatário', portal.documentoDestinatario]]) {
       if (s.cnpjs && s.cnpjs.length && doPortal && !s.cnpjs.includes(doPortal)) lista.push({ campo, sei: 'não consta na nota', portal: doPortal, grave: true })
     }
-    if (s.numero && tirarZeros(s.numero) !== portal.numero) lista.push({ campo: 'número', sei: tirarZeros(s.numero), portal: portal.numero, grave: false })
-    if (s.serie && tirarZeros(s.serie) !== portal.serie) lista.push({ campo: 'série', sei: tirarZeros(s.serie), portal: portal.serie, grave: false })
-    if (s.emissao && s.emissao !== portal.emissao) lista.push({ campo: 'data de emissão', sei: formatarData(s.emissao), portal: formatarData(portal.emissao), grave: false })
+    if (s.numero && portal.numero && tirarZeros(s.numero) !== portal.numero) lista.push({ campo: 'número', sei: tirarZeros(s.numero), portal: portal.numero, grave: false })
+    if (s.serie && portal.serie && tirarZeros(s.serie) !== portal.serie) lista.push({ campo: 'série', sei: tirarZeros(s.serie), portal: portal.serie, grave: false })
+    if (s.emissao && portal.emissao && s.emissao !== portal.emissao) lista.push({ campo: 'data de emissão', sei: formatarData(s.emissao), portal: formatarData(portal.emissao), grave: false })
     return lista
   }
 
   // Avisos da conferência (D5, D5a, D5b) no formato da janela das notas: { nivel, texto, duplo? }.
   // resultado: { portal } (lido), { falhou: 'motivo' } ou { semPermissao: true }.
-  function avisosDoPortal (resultado, sei, site = 'Portal da NF-e') {
+  // antesDoIc (v0.64.0, D6): antes do Instrumento de Cobrança, a falta da permissão do site é vermelha.
+  function avisosDoPortal (resultado, sei, site = 'Portal da NF-e', antesDoIc = false) {
     const avisos = []
-    if (!resultado || resultado.semPermissao) return [{ nivel: 'amarelo', texto: `Não conferi a nota no ${site}: libere o site em Configurações, "Notas fiscais".` }]
-    if (!resultado.portal) return [{ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.` }]
+    const liberar = `Não conferi a nota no ${site}: libere o site em Configurações, "Notas fiscais".`
+    if (!resultado || resultado.semPermissao) return [antesDoIc ? { nivel: 'vermelho', texto: liberar, desmarca: true } : { nivel: 'amarelo', texto: liberar }]
+    const semResposta = `Não consegui consultar ${site === 'Portal da NF-e' ? 'a Receita Federal' : 'o ' + site}.`
+    if (!resultado.portal) return [{ nivel: 'vermelho', texto: semResposta, desmarca: true }]
     const portal = resultado.portal
     // D5a: o XML do meudanfe nunca diz que a nota foi cancelada depois; sem o Portal, a pessoa tem de confirmar.
-    if (portal.origem === 'meudanfe') avisos.push({ nivel: 'vermelho', texto: `Não consegui conferir no ${site} se a nota foi cancelada.`, duplo: true })
-    if (portal.cancelada) avisos.push({ nivel: 'vermelho', texto: `Nota fiscal cancelada pelo emitente${portal.canceladaEm ? ' em ' + portal.canceladaEm : ''}.`, duplo: true })
+    if (portal.origem === 'meudanfe') avisos.push({ nivel: 'vermelho', texto: semResposta, duplo: true, desmarca: true })
+    if (portal.cancelada) avisos.push({ nivel: 'vermelho', texto: `Nota fiscal cancelada pelo emitente${portal.canceladaEm ? ' em ' + portal.canceladaEm : ''}.`, duplo: true, desmarca: true })
     const diferentes = diferencasDaNota(portal, sei)
     if (diferentes.length) {
       const lado = site === 'Portal da NF-e' ? 'Portal' : 'site'
       const partes = diferentes.map(d => `${d.campo} (nota: ${d.sei}; ${lado}: ${d.portal})`)
-      avisos.push({ nivel: 'vermelho', texto: `A nota do processo é diferente da nota no ${site}: ${partes.join('; ')}. Devolva o processo ao fiscal para corrigir.`, duplo: diferentes.some(d => d.grave) })
+      avisos.push({ nivel: 'vermelho', texto: `A nota do processo é diferente da nota no ${site}: ${partes.join('; ')}. Devolva o processo ao fiscal para corrigir.`, duplo: diferentes.some(d => d.grave), ...(diferentes.some(d => d.grave) ? { desmarca: true } : {}) })
     }
     for (const carta of portal.cartas) avisos.push({ nivel: 'amarelo', texto: `Nota com carta de correção em ${carta.data}${carta.texto ? ': ' + carta.texto.replace(/\.$/, '') : ''}.` })
     return avisos
   }
 
-  const api = { ENDERECO_PORTAL, ENDERECO_NFSE, ENDERECO_MEUDANFE, ENDERECO_XML_MEUDANFE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencasDaNota, avisosDoPortal }
+  const api = { ENDERECO_MEUDANFE, ENDERECO_XML_MEUDANFE, ORIGENS_PORTAL, LIMITE_PORTAL_MS, ehNfse, enderecoDaConsulta, textosDaConsulta, lerPortal, lerNfse, falhaDaNfse, falhaDoPortal, diferencasDaNota, avisosDoPortal }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfe: api })
 })(globalThis)

@@ -38,8 +38,11 @@
   // A OB é desta nota? Algum número igual, ou o número do SEI da nota no nome da OB.
   const casa = (ob, nota) => ob.numeros.some(numero => numero.inteiro === nota.sei || nota.numeros.some(outro => ordem.mesmoNumeroDeNf(numero, outro)))
 
+  // v0.60.20: os dois nomes existem e são de empresas diferentes.
+  const outraEmpresa = (a, b) => Boolean(a && b) && !sicaf.nomesParecidos(a, b)
+
   // Cada OB vale para uma nota só. Notas com o mesmo número: primeiro a de nome parecido; sem o nome decidir, as duas
-  // ficam em dúvida. Devolve { pagas: Set de notas, usadas: Set de OBs, duvidas: Map nota → documento da OB }.
+  // ficam em dúvida. v0.60.20: OB com o nome de outra empresa não paga a nota: fica em dúvida. Devolve { pagas: Set de notas, usadas: Set de OBs, duvidas: Map nota → documento da OB }.
   function emparelhar (notas, obs) {
     const pagas = new Set()
     const usadas = new Set()
@@ -55,23 +58,28 @@
       const parecidas = candidatas(ob).filter(nota => sicaf.nomesParecidos(ob.empresa, nota.empresa))
       if (parecidas.length === 1) usar(ob, parecidas[0])
     }
+    // v0.60.20: OB que sobrou de uma nota já paga da mesma empresa (pagamento em partes) não diz nada das outras notas.
+    for (const ob of livres()) {
+      const daMesma = [...pagas].some(nota => casa(ob, nota) && sicaf.nomesParecidos(ob.empresa, nota.empresa))
+      if (daMesma && candidatas(ob).every(nota => outraEmpresa(ob.empresa, nota.empresa))) usadas.add(ob)
+    }
     for (const ob of livres()) {
       const daOb = candidatas(ob)
-      if (daOb.length === 1) usar(ob, daOb[0])
+      if (daOb.length === 1 && !outraEmpresa(ob.empresa, daOb[0].empresa)) usar(ob, daOb[0])
     }
     for (const ob of livres()) {
       const daOb = candidatas(ob)
       if (!daOb.length) continue
       const mesmas = livres().filter(outra => candidatas(outra).some(nota => daOb.includes(nota)))
-      if (mesmas.length >= daOb.length) daOb.forEach((nota, i) => usar(mesmas[i], nota))
+      const semDuvida = mesmas.every(outra => daOb.every(nota => !outraEmpresa(outra.empresa, nota.empresa)))
+      if (mesmas.length >= daOb.length && semDuvida) daOb.forEach((nota, i) => usar(mesmas[i], nota))
       else for (const nota of daOb) duvidas.set(nota, ob.doc)
     }
     return { pagas, usadas, duvidas }
   }
 
-  const dataEmNumero = data => { const [dia, mes, ano] = String(data).split('/').map(Number); return new Date(ano, mes - 1, dia).getTime() }
   // D4: atestada nos últimos 12 meses do calendário, o limite incluído.
-  const dosUltimos12Meses = (data, hoje) => dataEmNumero(data) >= new Date(hoje.getFullYear() - 1, hoje.getMonth(), hoje.getDate()).getTime()
+  const dosUltimos12Meses = (data, hoje) => ajudas.diaDoCalendario(data) >= Date.UTC(hoje.getFullYear() - 1, hoje.getMonth(), hoje.getDate()) / 86400000
 
   // Número que o ateste dá para a nota: o da mesma posição do número SEI dela; sem ele, quando traz um só.
   function numeroNoAteste (item, sei) {
@@ -98,6 +106,11 @@
     const primeiro = emparelhar(notas, obs)
     const restantes = notas.filter(nota => !primeiro.pagas.has(nota))
     const quer = nota => !alvos || alvos.has(nota.doc.id)
+    // v0.60.20: o item do ateste é de outra nota da árvore (pelo número SEI ou pela empresa)? Só o número igual não basta.
+    const cita = (item, nota) => Boolean(sicaf.itemDoAteste([item], { sei: nota.sei, numeros: nota.numeros.map(n => n.curto), fornecedor: nota.empresa }))
+    const citaOSei = (item, nota) => cita(item, { ...nota, numeros: [] })
+    const deOutraNota = (item, nota) => !citaOSei(item, nota) && outraEmpresa(item.empresa, nota.empresa) &&
+      notas.some(outra => outra !== nota && (citaOSei(item, outra) || (cita(item, outra) && sicaf.nomesParecidos(item.empresa, outra.empresa))))
     const posicao = new Map(documentos.map((doc, i) => [doc.id, i]))
     const depoisDe = nota => documentos.slice(posicao.get(nota.doc.id) + 1).filter(doc => sicaf.tipoNaArvore(doc.rotulo) === 'ateste')
 
@@ -124,7 +137,7 @@
       for (const doc of preferido ? [preferido, ...depois.filter(doc => doc.id !== preferido.id)] : depois) {
         const itens = await ler(doc)
         if (!continua()) return null
-        const item = sicaf.itemDoAteste(itens, { sei: nota.sei, numeros: nota.numeros.flatMap(n => [n.inteiro, n.curto]), fornecedor: nota.empresa })
+        const item = sicaf.itemDoAteste(itens.filter(item => !deOutraNota(item, nota)), { sei: nota.sei, numeros: nota.numeros.flatMap(n => [n.inteiro, n.curto]), fornecedor: nota.empresa })
         if (!item) continue
         citada = true
         if (!item.data) continue // ateste não assinado: vale um assinado mais adiante
@@ -141,7 +154,7 @@
         if (!continua()) return null
         const item = itens.length === 1 && itens[0].notas.length <= 1 && itens[0].seis.length <= 1 ? itens[0] : null
         if (!item || !item.data || [...atestes.values()].some(outro => outro.doc.id === doc.id)) continue
-        const deOutra = notas.some(outra => outra !== nota && sicaf.itemDoAteste([item], { sei: outra.sei, numeros: outra.numeros.map(n => n.curto), fornecedor: outra.empresa }))
+        const deOutra = notas.some(outra => outra !== nota && cita(item, outra))
         if (deOutra) continue
         atestes.set(nota, { item, doc })
         break
@@ -158,9 +171,12 @@
     const itens = [...atestes].filter(([nota, { doc }]) => !segundo.pagas.has(nota) && sei.numeroDaPasta(doc.pasta) >= desdePasta).map(([nota, { item, doc }]) => {
       const numero = nota.numeros.length ? nota.numeros[0].curto : ''
       const duvida = segundo.duvidas.get(nota)
-      const motivo = nota.cancelada ? 'nota cancelada'
-        : !numero ? 'sem número'
-          : duvida ? `confira a Ordem Bancária ${ordem.numeroSeiDoDoc(duvida)}` : ''
+      const motivo = [
+        nota.cancelada && 'nota cancelada',
+        !numero && 'sem número: escreva no nome para marcar',
+        duvida && `confira a Ordem Bancária ${ordem.numeroSeiDoDoc(duvida)}`,
+        !dosUltimos12Meses(item.data, hoje) && 'ateste há mais de 12 meses'
+      ].find(Boolean) || ''
       return {
         id: nota.doc.id,
         doc: nota.doc,
@@ -171,11 +187,11 @@
         ateste: doc,
         motivo,
         semNumero: !numero,
-        marcada: !motivo && dosUltimos12Meses(item.data, hoje),
+        marcada: !motivo,
         nome: nomeDoVazio(nota.empresa, numero)
       }
     })
-    itens.sort((a, b) => dataEmNumero(b.data) - dataEmNumero(a.data))
+    itens.sort((a, b) => ajudas.diaDoCalendario(b.data) - ajudas.diaDoCalendario(a.data))
     return { itens, naoLidos: [...naoLidos] }
   }
 

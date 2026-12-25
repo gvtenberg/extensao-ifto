@@ -35,7 +35,7 @@ test('NFS-e: avisos citam o site da NFS-e e comparam com a nota do SEI', () => {
   assert.deepStrictEqual(portalNfe.avisosDoPortal({ portal }, { numero: '9583', valor: '141.615,37' }, 'site da NFS-e'), [])
   const [aviso] = portalNfe.avisosDoPortal({ portal }, { valor: '100,00' }, 'site da NFS-e')
   assert.match(aviso.texto, /nota no site da NFS-e: valor total \(nota: R\$ 100,00; site: R\$ 141\.615,37\)/)
-  assert.match(portalNfe.avisosDoPortal({ falhou: 'x' }, {}, 'site da NFS-e')[0].texto, /conferir no site da NFS-e se a nota foi cancelada/)
+  assert.match(portalNfe.avisosDoPortal({ falhou: 'x' }, {}, 'site da NFS-e')[0].texto, /Não consegui consultar o site da NFS-e/)
   assert.strictEqual(portalNfe.falhaDaNfse('Serviço indisponível no momento'), 'O site da NFS-e está fora do ar.')
 })
 
@@ -58,7 +58,7 @@ test('meudanfe: aviso vermelho de cancelamento não conferido, com duas confirma
   assert.strictEqual(avisos.length, 1)
   assert.strictEqual(avisos[0].nivel, 'vermelho')
   assert.strictEqual(avisos[0].duplo, true)
-  assert.match(avisos[0].texto, /Não consegui conferir no Portal da NF-e se a nota foi cancelada/)
+  assert.match(avisos[0].texto, /Não consegui consultar a Receita Federal/)
   const diferente = portalNfe.avisosDoPortal({ portal }, { numero: '37203', valor: '100,00' })
   assert.strictEqual(diferente.length, 2)
 })

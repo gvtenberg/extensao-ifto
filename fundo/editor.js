@@ -53,7 +53,7 @@ async function gravarELer (rodar, mudancas, esperadas) {
 async function tabelasNoEditor (remetente, recado) {
   const alvo = abaQuePediu(remetente)
   await navegador.scripting.executeScript({ target: alvo, world: 'MAIN', files: ['comum/ajudas.js', 'comum/tabelas-editor.js', 'sites/sei/editor-tabelas.js'] })
-  return rodarNoEditor(remetente)(opcoes => globalThis.ExtensaoIFTO.editorTabelas.preparar(opcoes), [{ mover: Boolean(recado.mover), margens: Boolean(recado.margens) }])
+  return rodarNoEditor(remetente)(opcoes => globalThis.ExtensaoIFTO.editorTabelas.preparar(opcoes), [{ mover: Boolean(recado.mover), margens: Boolean(recado.margens), linhas: Boolean(recado.linhas) }])
 }
 
 // v0.25.0 (spec numeracao-edital): põe as regras e o código da numeração dentro da página do editor (world
@@ -154,18 +154,19 @@ async function conferirNoEditor (remetente, recado) {
   const rodar = rodarNoEditor(remetente)
   // v0.33.0: Capa de Processo contra os dados do processo guardados pela tela do processo (dados-processo.js).
   const dadosProcesso = globalThis.ExtensaoIFTO.dadosProcesso
-  const guardados = opcoes.conferirProcesso ? dadosProcesso.recentes((await navegador.storage.local.get(dadosProcesso.CHAVE))[dadosProcesso.CHAVE]) : {}
+  const conferirACapa = opcoes.conferirProcesso || opcoes.conferirAssunto
+  const guardados = conferirACapa ? dadosProcesso.recentes((await navegador.storage.local.get(dadosProcesso.CHAVE))[dadosProcesso.CHAVE]) : {}
   const capaDe = secoes => {
     const capa = dadosProcesso.lerCapa(secoes)
     const dados = capa && guardados[regras.processoDaReferencia(secoes)]
-    const conferido = dados ? dadosProcesso.conferirCapa(capa, dados) : null
+    const conferido = dados ? dadosProcesso.conferirCapa(capa, dados, { processo: opcoes.conferirProcesso, assunto: opcoes.conferirAssunto }) : null
     return conferido ? { ...conferido, secao: capa.secao, avisos: dadosProcesso.avisosDaCapa(conferido), dados } : null
   }
   const conferir = secoes => ({
     processo: opcoes.conferirProcesso ? regras.conferirProcesso(secoes) : null,
     cabecalho: palmas && opcoes.conferirCabecalho ? regras.conferirCabecalho(secoes, unidade, sigla) : null,
     rodape: palmas && opcoes.conferirRodape ? regras.conferirRodape(secoes, unidade) : null,
-    capa: opcoes.conferirProcesso ? capaDe(secoes) : null,
+    capa: conferirACapa ? capaDe(secoes) : null,
     // v0.35.3: o que dá para guardar em "Minhas unidades" (unidade sem cabeçalho ou sem rodapé guardado).
     sugestao: palmas ? regras.sugerirUnidade(secoes, unidade, { cabecalho: opcoes.conferirCabecalho, rodape: opcoes.conferirRodape }) : null,
     // v0.35.2: cargo da diretora-geral (só PAL/REI/IFTO) e "Campus"/"Campi" em itálico (toda unidade).

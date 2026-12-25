@@ -11,6 +11,7 @@
   // v0.60.19: links do SEI num documento feito nele: { número SEI: código interno }.
   const linksDoSei = html => Object.fromEntries([...String(html || '').matchAll(/id="lnkSei(\d+)"[^>]*>\s*(\d{6,})\s*</g)].map(achado => [achado[2], achado[1]]))
   // links: linksDoSei da página do ateste (para empenhosSei, v0.60.19).
+  const MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO']
   function lerAteste (texto, links = {}) {
     const linhas = String(texto || '').split('\n')
     const itens = []
@@ -64,8 +65,19 @@
     const data = dataDoAteste(texto)
     // v0.60.19: "destinado ao consumo imediato" (o resto da frase varia): a Folha diz "Consumo Imediato" em "Comprovante SUAP".
     const corrido = normalizar(texto).replace(/\s+/g, ' ')
+    // v0.64.0: a data escrita no fim do ateste ("Palmas, 19 de fevereiro de 2025."), para comparar com a assinatura.
+    const porExtenso = String(texto || '').split('\n').map(linha => /^\s*PALMAS\b[^,]{0,6},\s*(\d{1,2}) DE ([A-Z]+) DE (\d{4})/.exec(normalizar(linha))).find(Boolean)
+    const mes = porExtenso ? MESES.indexOf(porExtenso[2]) + 1 : 0
+    const dataEscrita = mes ? `${ajudas.doisDigitos(porExtenso[1])}/${ajudas.doisDigitos(mes)}/${porExtenso[3]}` : ''
     const consumoImediato = /CONSUMO IMEDIATO/.test(corrido) && !/\bNAO (?:\S+ ){0,4}CONSUMO IMEDIATO/.test(corrido)
-    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, empenhoDuvidoso, ...item }) => ({ ...item, ...(consumoImediato ? { consumoImediato } : {}), ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), ...(empenhoDuvidoso.length ? { empenhoDuvidoso } : {}), data }))
+    // v0.64.0 (S7): a frase do consumo imediato que cita só algumas das notas do ateste.
+    const frases = consumoImediato ? String(texto || '').split('\n').map(normalizar).filter(linha => linha.includes('CONSUMO IMEDIATO')).join(' ').replace(/\d{2}\/\d{2}\/\d{4}/g, ' ') : ''
+    const citados = new Set([...frases.matchAll(/\d[\d.]*/g)].map(achado => ajudas.semZeros(achado[0].replace(/\.+$/, ''))))
+    for (const item of itens) {
+      const so = item.notas.filter(numero => citados.has(numero))
+      if (so.length && so.length < item.notas.length) item.consumoImediatoSo = so
+    }
+    return itens.filter(item => item.empresa || item.cnpj).map(({ comAno, semEmpenho, empenhoDasNotas, empenhoDuvidoso, ...item }) => ({ ...item, ...(consumoImediato ? { consumoImediato } : {}), ...(comAno.length ? { comAno } : {}), ...(empenhoDasNotas.length ? { empenhoDasNotas } : {}), ...(empenhoDuvidoso.length ? { empenhoDuvidoso } : {}), ...(dataEscrita ? { dataEscrita } : {}), data }))
   }
   // Posição de uma nota nas listas do ateste (pelo número SEI ou pelo número da nota); -1 = o ateste não a cita.
   function posicaoNoAteste (ateste, nota = {}) {
@@ -99,10 +111,9 @@
     const posicao = posicaoNoAteste(ateste, nota)
     return posicao >= 0 ? valores[posicao] : ''
   }
-  function dataDoAteste (texto) {
-    const achado = /assinado eletronicamente[\s\S]{0,300}?\bem\s+(\d{2}\/\d{2}\/\d{4})/i.exec(String(texto || ''))
-    return achado ? achado[1] : ''
-  }
+  // v0.62.0: todas as datas "assinado eletronicamente … em dd/mm/aaaa" (o pdf.js põe vários espaços entre as palavras).
+  const datasDasAssinaturas = texto => [...String(texto || '').matchAll(/assinado\s+eletronicamente[\s\S]{0,300}?\bem\s+(\d{2}\/\d{2}\/\d{4})/gi)].map(achado => achado[1])
+  const dataDoAteste = texto => datasDasAssinaturas(texto)[0] || ''
 
   // Nomes parecidos: palavras principais na mesma ordem, abreviações aceitas ("SERV." = "SERVIÇOS").
   const { PALAVRAS_FRACAS, palavrasDoNome: palavras } = ajudas // v0.58.0: comum/ajudas.js
@@ -156,16 +167,21 @@
   }
 
   // ---------- Nota fiscal × ateste (etapa 3; decisões D8 e D9) ----------
+  // v0.64.0 (spec dados-da-nota, D1): o texto da nota não é guardado; o que fica é o resumo dele (comum/leituras.js).
+  // As funções abaixo aceitam o texto ou o resumo e dão o mesmo resultado.
+  const ehResumo = nota => Boolean(nota && nota.resumo === true)
+  const todosOsCnpjs = texto => ehResumo(texto) ? texto.cnpjs : acharCnpjs(texto, { semPontos: true })
   // v0.12.0: a nota é a referência (ateste e Folha são digitados à mão). Emitente: o primeiro CNPJ válido
   // que não é do IFTO (o emitente vem antes; transportadora pode vir depois).
   function cnpjsDaNota (texto) {
-    return acharCnpjs(texto, { semPontos: true }).filter(cnpj => !ehDoIfto(cnpj))
+    return todosOsCnpjs(texto).filter(cnpj => !ehDoIfto(cnpj))
   }
   // Nota escaneada (imagem): quase nenhuma letra no texto.
-  const notaSemTexto = texto => (String(texto || '').match(/[A-Za-zÀ-ÿ]/g) || []).length < 30
+  const notaSemTexto = texto => ehResumo(texto) ? texto.semTexto : (String(texto || '').match(/[A-Za-zÀ-ÿ]/g) || []).length < 30
 
   // Números da nota com e sem pontos/zeros à esquerda: "000.000.063" e "063" contam como 63.
   function numerosDoTexto (texto) {
+    if (ehResumo(texto)) return new Set(texto.numeros)
     const numeros = new Set()
     for (const achado of String(texto || '').matchAll(/\d[\d.]*/g)) numeros.add(ajudas.semZeros(achado[0]))
     return numeros
@@ -173,12 +189,14 @@
   // Valores "914,60" e "3.589,00" (sem os pontos de milhar).
   const valorLimpo = valor => String(valor || '').replace(/\./g, '').trim()
   function valoresDoTexto (texto) {
+    if (ehResumo(texto)) return new Set(texto.valores)
     return new Set([...String(texto || '').matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?!\d)/g)].map(achado => valorLimpo(achado[0])))
   }
   // v0.41.1 (usuário, 02/12/2026, nota 965 do 23236.010366/2024-12): valor total da nota, para o aviso mostrar os
   // dois valores lado a lado. O primeiro valor depois do rótulo do total, na ordem; sem rótulo conhecido: ''.
   const ROTULOS_DO_TOTAL = ['TOTAL A PAGAR', 'VALOR TOTAL D[AO] (?:NOTA|NFS-?E|NF|FATURA|DOCUMENTO)', 'VALOR TOTAL NF', 'VALOR L[IÍ]QUIDO(?: D[AO] (?:NOTA|NFS-?E|NF))?', 'VALOR D[OA]S? SERVI[ÇC]OS?', 'TOTAL DA FATURA', 'VALOR TOTAL']
   function valorTotalDoTexto (texto) {
+    if (ehResumo(texto)) return texto.valorTotal
     const t = String(texto || '').replace(/\s+/g, ' ')
     for (const rotulo of ROTULOS_DO_TOTAL) {
       const achado = new RegExp(rotulo + '[^0-9]{0,40}?((?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2})(?!\\d)', 'i').exec(t)
@@ -189,10 +207,13 @@
   // Empenhos "2026NE174", "2026 NE 000174" → "2026NE174".
   // v0.55.6: aceita a forma longa do SIAFI, com a UG (e a gestão) na frente: "1583362026NE000020".
   function empenhosDoTexto (texto) {
+    if (ehResumo(texto)) return texto.empenhos
     return [...normalizar(texto).matchAll(/\b(?:\d{6}(?:\d{5})?)?(\d{4})\s*NE\s*0*(\d+)\b/g)].map(achado => `${achado[1]}NE${achado[2]}`)
   }
   // Nome do ateste no texto da nota: as palavras principais (abreviações aceitas).
   function nomeNoTexto (nome, texto) {
+    // Do resumo só se sabe o que já foi conferido (quem usa lê a nota de novo quando falta um nome).
+    if (ehResumo(texto)) return texto.nomes[nome] !== false
     const procuradas = palavras(nome)
     if (!procuradas.length) return true
     const doTexto = new Set(normalizar(texto).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(Boolean))
@@ -209,28 +230,32 @@
   // fornecedor e o número vêm da chave e são conferidos com o ateste, sem o aviso de "imagem". Valor e tomador a chave não traz.
   // v0.60.10: com a nota lida no site oficial (portal), o valor dela também é conferido com o do ateste.
   function conferirPelaChave (chave, ateste, portal) {
-    const avisos = []
+    const { avisos, vermelho, amarelo } = criarAvisos()
     const doAteste = ateste && ateste.cnpj ? ateste.cnpj : ''
     const daChave = chave.cnpj || ''
     const opcoes = [...new Set([daChave, doAteste].filter(Boolean))]
     let escolher = opcoes.length !== 1
     if (!ateste) {
-      avisos.push({ nivel: 'amarelo', texto: 'Não encontrei o ateste desta nota (depois da última Folha de Encaminhamento).' })
+      amarelo('Não encontrei o ateste desta nota (depois da última Folha de Encaminhamento).')
       return { cnpj: daChave || null, escolher, opcoes, avisos }
     }
     if (daChave && doAteste && daChave !== doAteste) {
-      avisos.push({ nivel: 'vermelho', texto: `CNPJ diferente: nota ${formatarCnpj(daChave)}, ateste ${formatarCnpj(doAteste)}.`, duplo: true })
+      vermelho(`CNPJ diferente: nota ${formatarCnpj(daChave)}, ateste ${formatarCnpj(doAteste)}.`, true, true)
       escolher = true
     }
-    if (!doAteste) avisos.push({ nivel: 'amarelo', texto: 'O ateste não tem o CNPJ da empresa.' })
+    if (!doAteste) amarelo('O ateste não tem o CNPJ da empresa.')
     const bate = numero => ajudas.tirarZeros(numero) === chave.numero
     const naoBateu = ateste.notas.filter(numero => !bate(numero) && !(ateste.comAno || []).includes(numero))
-    if (naoBateu.length && ateste.notas.length === 1) avisos.push({ nivel: 'vermelho', texto: `Número da nota do ateste (${ateste.notas[0]}) não é o da nota (${chave.numero}).` })
-    if (ateste.notas.length > 1 && naoBateu.length === ateste.notas.length) avisos.push({ nivel: 'vermelho', texto: `Nenhum número de nota do ateste (${ateste.notas.join(', ')}) é o da nota (${chave.numero}).` })
-    if (ateste.notas.length > 1 && ateste.valores.length === 1) avisos.push({ nivel: 'vermelho', texto: `O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.` })
+    if (naoBateu.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não é o da nota (${chave.numero}).`)
+    if (ateste.notas.length > 1 && naoBateu.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) é o da nota (${chave.numero}).`)
+    avisarValorUnico(ateste, vermelho)
     const valor = portal && portal.valor
-    if (valor && ateste.valores.length && !ateste.valores.some(doAteste => ajudas.centavos(doAteste) === ajudas.centavos(valor))) avisos.push({ nivel: 'vermelho', texto: textoDoValorDiferente(ateste, valor), duplo: true })
+    if (valor && ateste.valores.length && !ateste.valores.some(doAteste => ajudas.centavos(doAteste) === ajudas.centavos(valor))) vermelho(textoDoValorDiferente(ateste, valor), true, true)
     return { cnpj: daChave || doAteste || null, escolher, opcoes, avisos }
+  }
+
+  function avisarValorUnico (ateste, vermelho) {
+    if (ateste.notas.length > 1 && ateste.valores.length === 1) vermelho(`O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.`, false, true)
   }
 
   // v0.41.1 (usuário, 02/12/2026): o aviso mostra o valor do ateste e o da nota lado a lado, com a diferença.
@@ -239,8 +264,18 @@
     return `Valor diferente – no ateste: R$ ${ateste.valores.join(', R$ ')}; na nota: ${daNota ? 'R$ ' + daNota : 'não encontrei o valor total'}${diferenca}.`
   }
 
-  // Lista de avisos de uma conferência. duplo: diferença que pede duas confirmações (CNPJ ou valor; v0.40.0, D14, D15).
-  function conferirNota (texto, ateste, { naoLeu = false, chave = null, portal = null } = {}) {
+  // nota: { sei, numero } da nota conferida: com o valor dela no ateste, é só ele que vale (notas trocadas, v0.64.0).
+  // v0.64.0 (S9): o valor do ateste contra o bruto; o líquido é amarelo, outro é vermelho.
+  function conferirValorBruto (doAteste, lida, { vermelho, amarelo }) {
+    const igual = (a, b) => ajudas.centavos(a) === ajudas.centavos(b)
+    if (doAteste.some(valor => igual(valor, lida.valor))) return
+    const liquido = doAteste.find(valor => (lida.valoresLiquidos || []).some(outro => igual(valor, outro)))
+    if (liquido) amarelo(ajudas.textoDoValorLiquido(liquido, lida.valor))
+    else vermelho(`Ateste R$ ${doAteste.join(', R$ ')}, nota R$ ${lida.valor}. Confira com quem atestou.`, true, true)
+  }
+
+  // lida: { valor, valoresLiquidos } da nota (lerNotaParaIc): com ela, o ateste tem de trazer o valor bruto (S9).
+  function conferirNota (texto, ateste, { naoLeu = false, chave = null, portal = null, nota = null, lida = null } = {}) {
     const { avisos, vermelho, amarelo } = criarAvisos()
     const semTexto = notaSemTexto(texto)
     const daNota = semTexto ? [] : cnpjsDaNota(texto)
@@ -256,10 +291,10 @@
       return { cnpj: ateste && ateste.cnpj ? ateste.cnpj : null, escolher: true, opcoes, avisos }
     }
     // Tomador: Campus Palmas.
-    const doIfto = acharCnpjs(texto, { semPontos: true }).filter(ehDoIfto)
+    const doIfto = todosOsCnpjs(texto).filter(ehDoIfto)
     if (!doIfto.includes(CNPJ_CAMPUS_PALMAS)) {
-      if (doIfto.length) vermelho(`A nota é para outra unidade do IFTO (CNPJ ${formatarCnpj(doIfto[0])}), não para o Campus Palmas.`)
-      else vermelho('A nota não tem o CNPJ do Campus Palmas (10.742.006/0003-50) como tomador.')
+      if (doIfto.length) vermelho(`A nota é para outra unidade do IFTO (CNPJ ${formatarCnpj(doIfto[0])}), não para o Campus Palmas.`, false, true)
+      else vermelho('A nota não tem o CNPJ do Campus Palmas (10.742.006/0003-50) como tomador.', false, true)
     }
     if (!cnpj) vermelho('Não encontrei o CNPJ do fornecedor na nota.')
     if (!ateste) {
@@ -268,7 +303,7 @@
     }
     let escolher = !cnpj
     if (ateste.cnpj && cnpj && ateste.cnpj !== cnpj) {
-      vermelho(`CNPJ diferente: nota ${formatarCnpj(cnpj)}, ateste ${formatarCnpj(ateste.cnpj)}.`, true)
+      vermelho(`CNPJ diferente: nota ${formatarCnpj(cnpj)}, ateste ${formatarCnpj(ateste.cnpj)}.`, true, true)
       escolher = true
     }
     if (!ateste.cnpj) amarelo('O ateste não tem o CNPJ da empresa.')
@@ -277,10 +312,14 @@
     if (faltaNumero.length && ateste.notas.length === 1) vermelho(`Número da nota do ateste (${ateste.notas[0]}) não aparece na nota.`)
     if (ateste.notas.length > 1 && faltaNumero.length === ateste.notas.length) vermelho(`Nenhum número de nota do ateste (${ateste.notas.join(', ')}) aparece na nota.`)
     // v0.49.0 (spec ateste-valores, V1): aviso do ateste, não da nota; nunca bloqueia.
-    if (ateste.notas.length > 1 && ateste.valores.length === 1) vermelho(`O ateste tem ${ateste.notas.length} notas e um valor só. Peça para refazer o ateste com o valor de cada nota.`)
+    avisarValorUnico(ateste, vermelho)
     const valores = valoresDoTexto(texto)
-    if (ateste.valores.length && !ateste.valores.some(valor => valores.has(valorLimpo(valor)))) {
-      vermelho(textoDoValorDiferente(ateste, valorTotalDoTexto(texto)), true)
+    const dela = nota ? valorDaNota(ateste, nota) : ''
+    const doAteste = dela ? [dela] : ateste.valores
+    const bruto = lida && lida.valor
+    if (bruto && doAteste.length) conferirValorBruto(doAteste, lida, { vermelho, amarelo })
+    else if (doAteste.length && !doAteste.some(valor => valores.has(valorLimpo(valor)))) {
+      vermelho(textoDoValorDiferente({ ...ateste, valores: doAteste }, valorTotalDoTexto(texto)), true, true)
     }
     const empenhosDaNota = empenhosDoTexto(texto)
     if (empenhosDaNota.length && ateste.empenhos.length && !ateste.empenhos.some(empenho => empenhosDaNota.includes(empenho))) {
@@ -305,7 +344,7 @@
     return { sicaf: Boolean(salvas.sicaf) && falta.sicaf, simples: Boolean(salvas.simples) && falta.simples, tcu: Boolean(salvas.tcu) && falta.tcu, anexo: Boolean(salvas.anexo) && falta.anexo }
   }
 
-  const api = { linksDoSei, nomesParecidos, nomeNoTexto, lerAteste, posicaoNoAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
+  const api = { datasDasAssinaturas, linksDoSei, nomesParecidos, nomeNoTexto, lerAteste, posicaoNoAteste, empenhoDaNota, conferirEmpenho, valorDaNota, cnpjsDaNota, todosOsCnpjs, numerosDoTexto, valoresDoTexto, notaSemTexto, empenhosDoTexto, valorTotalDoTexto, criarAvisos, conferirNota, caixasIniciais, palavras }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafAteste: api })
 })(globalThis)

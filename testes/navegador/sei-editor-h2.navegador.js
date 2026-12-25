@@ -197,3 +197,24 @@ test('T392 – Competência, empenho e cabeçalho da Consulta (mesma empresa, ou
     } finally { await c.p.close() }
   })
 })
+
+// v0.65.0 (spec folha-encaminhamento-material, etapa 6): o link do relatório do SUAP e a coluna "Comprovante SUAP".
+test('T893 – Folha de Encaminhamento: nota de material cria a coluna "Comprovante SUAP" com o link do relatório; só serviço sai sem a coluna; nada é salvo', { skip: faltam(FOLHA_3412700) }, async () => {
+  const suap = { id: '3338771', numero: '3079998' }
+  const salvosAntes = r.salvosEditor.length
+  const c = await rodarCaso(FOLHA_3412700, [nota({ material: true, permanente: false, consumoImediato: false, suap }), nota({ numero: '2026000001801', material: false, suap: null })], 'tcu')
+  try {
+    const folha = regrasFolha.lerFolha(c.tab)
+    const posicao = folha.colunas.findIndex(coluna => coluna.tipo === 'suap')
+    assert.strictEqual(folha.colunas[posicao - 1].tipo, 'ateste', 'coluna fora do lugar: ' + folha.colunas.map(coluna => coluna.titulo).join(' | '))
+    assert.strictEqual(folha.colunas[posicao + 1].tipo, 'sicaf')
+    assert.match(c.tab, /id="lnkSei3338771"/, 'sem o link do relatório')
+    assert.match(c.texto, /Comprovante SUAP.*3079998/)
+    assert.strictEqual(folha.linhas.length, 2)
+  } finally { await c.p.close() }
+  const d = await rodarCaso(FOLHA_3412700, [nota({ material: false, permanente: false, consumoImediato: false, suap: null })], 'tcu')
+  try {
+    assert.ok(!regrasFolha.lerFolha(d.tab).colunas.some(coluna => coluna.tipo === 'suap'), 'criou a coluna numa Folha só de serviço')
+  } finally { await d.p.close() }
+  assert.strictEqual(r.salvosEditor.length, salvosAntes, 'a extensão salvou o documento')
+})

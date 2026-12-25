@@ -8,7 +8,7 @@ To find a file: `grep -rn "file-name" docs/arquitetura/`.
 
 | Map | What is there |
 | --- | --- |
-| `arquitetura/ajudas.md`, `arquitetura/ajudas-telas.md` | Shared helpers (general; SEI and other sites): read both before planning or coding |
+| `arquitetura/ajudas.md`, `ajudas-telas.md`, `ajudas-notas.md` | Shared helpers (general; SEI; invoices and other sites): read the three before planning or coding |
 | `arquitetura/comum.md` | Pure rules (`comum/`): base, windows, settings, SEI |
 | `arquitetura/comum-notas.md` | Pure rules: invoices, SICAF, Instrumento de Cobrança, OCR |
 | `arquitetura/comum-editor.md` | Pure rules: SEI editor and document text |

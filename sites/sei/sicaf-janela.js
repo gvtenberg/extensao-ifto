@@ -120,21 +120,22 @@
       cancelar () { quadro.cancelar() },
       fechar () { quadro.fechar() },
       trocarBotoes (lista) {
-        barraDeBotoes.replaceChildren()
         // v0.43.0 (D5): um só botão verde cheio por janela; um segundo "principal" vira botão comum (contorno verde).
         let jaTemPrincipal = false
-        api.botoes = lista.map(({ texto, aoClicar, tipo }) => {
+        const botoes = lista.map(({ texto, aoClicar, tipo }) => {
           if (tipo === 'principal') {
             if (jaTemPrincipal) { log.erro('janela "' + titulo + '" com dois botões principais; "' + texto + '" fica como botão comum.'); tipo = '' }
             jaTemPrincipal = true
           }
           const botao = criar('button', { className: 'acao' + (tipo ? ' ' + tipo : ''), textContent: texto, type: 'button' })
           botao.addEventListener('click', () => aoClicar(api))
-          barraDeBotoes.append(botao)
           return botao
         })
+        quadro.trocar(() => barraDeBotoes.replaceChildren(...botoes))
+        api.botoes = botoes
       },
-      trocarConteudo (lista) { corpo.replaceChildren(...lista) },
+      // v0.65.1: como na abertura, o que não há (null) não entra; o replaceChildren escreveria "null" na janela.
+      trocarConteudo (lista) { quadro.trocar(() => corpo.replaceChildren(...lista.filter(filho => filho != null))) },
       // v0.57.2: o fim de um fluxo: só a mensagem (vermelha por padrão, ou 'verde'), mais o que vier em depois, e o botão Fechar.
       mostrarAviso (texto, cor = 'vermelho', depois = []) {
         api.trocarConteudo([criar('p', { className: 'aviso ' + cor, textContent: texto }), ...depois])
@@ -177,5 +178,19 @@
     setTimeout(() => hospedeiro.remove(), segundos * 1000)
   }
 
-  ExtensaoIFTO.janela = { abrir, criar, mensagemRapida, lugarDasJanelas }
+  // v0.65.0: campo de número SEI com o botão "Usar" (clique ou Enter); o botão espera a resposta.
+  function campoNumeroSei ({ placeholder, aoUsar }) {
+    const campo = criar('input', { type: 'text', placeholder })
+    const usar = criar('button', { type: 'button', className: 'pequeno', textContent: 'Usar' })
+    const clicou = async () => {
+      if (!campo.value.trim() || usar.disabled) return
+      usar.disabled = true
+      try { await aoUsar(campo.value) } finally { usar.disabled = false }
+    }
+    usar.addEventListener('click', clicou)
+    campo.addEventListener('keydown', evento => { if (evento.key === 'Enter') { evento.preventDefault(); clicou() } })
+    return { campo, usar }
+  }
+
+  ExtensaoIFTO.janela = { abrir, criar, mensagemRapida, lugarDasJanelas, campoNumeroSei }
 })()

@@ -1,7 +1,7 @@
 // v0.50.0 (spec dividir-instrumento-cobranca, etapa 1): leitura da nota para o Instrumento de Cobrança (modelo, número, emissão,
 // referência, valor, optante pelo Simples e o resumo para a janela do SEI), sem página. Só mudou de lugar.
 (function (raiz) {
-  const { doisDigitos, nossoNumeroDoBoleto, valorDeCentavos } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
+  const { doisDigitos, nossoNumeroDoBoleto, valorDeCentavos, semAcento, textoDoValorLiquido } = typeof module !== 'undefined' && module.exports ? require('./ajudas.js') : raiz.ExtensaoIFTO.ajudas
   const { chaveDaNota, numeroDaChaveNfse } = typeof module !== 'undefined' && module.exports ? require('./chave-nota.js') : raiz.ExtensaoIFTO.chaveNota // v0.54.0: mudou para comum/chave-nota.js
   const { simples, semZeros, centavos } = typeof module !== 'undefined' && module.exports ? require('./ic-contratos.js') : raiz.ExtensaoIFTO.icContratos
 
@@ -15,6 +15,7 @@
 
   // Modelo da nota (F5): DANFE/NF-e, NFS-e (nacional, de Palmas ou de outro município) ou Fatura; null = outro.
   function modeloDaNota (texto) {
+    if (texto && texto.resumo === true) return texto.nota.modelo || null
     const t = simples(texto).replace(/\s+/g, ' ')
     if (/\bDANFE\b/.test(t)) return 'nfe'
     if (/NFS-?E\b|NOTA FISCAL (?:DE|ELETRONICA DE) SERVICO/.test(t)) return 'nfse'
@@ -212,6 +213,8 @@
   // daImagem (opcional): campos da chave lida da imagem (chaveNota.camposDaChave), quando o PDF não tem texto. Com o texto do
   // OCR junto (v0.60.9), a chave vale mais: modelo, número, série e chave vêm dela, e a emissão tem de ser do mês dela.
   function lerNotaParaIc (texto, itens = null, daImagem = null) {
+    // v0.64.0 (spec dados-da-nota): da nota guardada, o que foi lido na primeira vez (o texto não fica).
+    if (texto && texto.resumo === true) return { ...texto.nota }
     if (daImagem && !String(texto || '').trim()) return notaDaChave(daImagem)
     const modelo = daImagem ? daImagem.tipo : modeloDaNota(texto)
     if (!modelo) return { modelo: null, faltando: ['modelo da nota'] }
@@ -247,10 +250,52 @@
     const bruto = valorBruto(texto, itens, modelo)
     const valor = bruto ? bruto.valor : legado
     const nota = { modelo, tipoInstrumento: TIPO_DO_INSTRUMENTO[modelo], emissao, numero, serie, chave: modelo === 'nfe' ? chave : '', chaveNfse: modelo === 'nfse' ? chave : '', referencia, valor, origemDoValor: bruto ? 'bruto' : 'total', rotuloDoValor: bruto ? bruto.rotulo : 'rótulo da nota', maiorValor: maiorValorDoTexto(texto), valoresLiquidos: valoresLiquidosDaNota(texto, itens, [legado]) }
+    const operacao = modelo === 'nfe' ? operacaoDaNota(itens) : ''
+    if (operacao) nota.operacao = operacao
+    const encargos = modelo === 'nfe' ? encargosDaNota(itens) : null
+    if (encargos) nota.encargos = encargos
     nota.faltando = [!emissao && 'data de emissão', !numero && 'número', !referencia && 'mês de referência', !valor && 'valor'].filter(Boolean)
     if (modelo === 'nfe' && !nota.chave) nota.faltando.push('chave de acesso')
     return nota
   }
+  // v0.64.0 (spec dados-da-nota, S4): o que o quadro "Cálculo do imposto" soma ou tira dos itens, em centavos, pela
+  // posição (o valor fica logo abaixo do rótulo). "DESCONTO" só vale na altura do frete: a tabela tem outro. null = nada.
+  const ENCARGOS = Object.freeze({
+    frete: /^VALOR DO FRETE$/,
+    seguro: /^VALOR DO SEGURO$/,
+    desconto: /^(?:VALOR )?DESCONTO$/,
+    outras: /^OUTRAS DESPESAS(?: ACESSORIAS)?$/,
+    ipi: /^VALOR (?:TOTAL )?(?:DO )?IPI$/,
+    icmsSt: /^VALOR DO ICMS (?:ST|SUBST\.?|SUBSTITUICAO)$/
+  })
+  function encargosDaNota (itens) {
+    const lista = (itens || []).filter(item => item && String(item.t || '').trim())
+    const rotuloDe = padrao => lista.filter(item => padrao.test(semAcento(item.t).toUpperCase().trim()))
+    const frete = rotuloDe(ENCARGOS.frete)[0]
+    const achados = {}
+    for (const [nome, padrao] of Object.entries(ENCARGOS)) {
+      const rotulo = rotuloDe(padrao).find(item => nome !== 'desconto' || (frete && item.p === frete.p && Math.abs(item.y - frete.y) <= 3))
+      if (!rotulo) continue
+      const valor = lista.find(item => item.p === rotulo.p && item.y < rotulo.y && rotulo.y - item.y < 14 && item.x >= rotulo.x - 5 && item.x < rotulo.x + (rotulo.w || 0) + 30 && /^[\d.]+,\d\d$/.test(String(item.t).trim()))
+      const emCentavos = valor ? centavos(String(valor.t).trim()) : 0
+      if (emCentavos) achados[nome] = emCentavos
+    }
+    return Object.keys(achados).length ? achados : null
+  }
+
+  // v0.64.0: nota de devolução, remessa ou entrada (DANFE tipo 0), pela "Natureza da operação" escrita e pelo tipo.
+  function operacaoDaNota (itens) {
+    const lista = (itens || []).filter(item => item && String(item.t || '').trim())
+    const escrito = item => semAcento(item.t).toUpperCase().trim()
+    const rotulo = lista.find(item => /^NATUREZA DA OPERACAO$/.test(escrito(item)))
+    const natureza = rotulo ? lista.filter(item => item.p === rotulo.p && item.y < rotulo.y && rotulo.y - item.y < 16 && item.x < rotulo.x + 200).map(escrito).join(' ') : ''
+    if (/DEVOLU/.test(natureza)) return 'devolução'
+    if (/REMESSA/.test(natureza)) return 'remessa'
+    const entrada = lista.find(item => /^0 - ENTRADA/.test(escrito(item)))
+    const tipo = entrada ? lista.find(item => item.p === entrada.p && /^[01]$/.test(escrito(item)) && item.x > entrada.x && item.x - entrada.x < 100 && Math.abs(item.y - entrada.y) < 12) : null
+    return tipo && escrito(tipo) === '0' ? 'entrada' : ''
+  }
+
   // v0.41.0 (correção): quando o texto da nota não pôde ser lido, o que se sabe pelo SEI: o nome dela na árvore
   // ("Fatura nº 28942859 …", "Nota fiscal nº 1238 …") e o número; o valor vem do ateste (resumoDaNota).
   function notaPeloSei (nota) {
@@ -272,6 +317,7 @@
     return achado[1] ? 'Não' : 'Sim'
   }
   function optanteDaNota (texto) {
+    if (texto && texto.resumo === true) return texto.optante
     const t = String(texto || '').replace(/\s+/g, ' ')
     if (/N[ÃA]O\s+optante\s+(?:do|pelo)\s+simples/i.test(t)) return 'Não'
     // v0.54.6 (revisão): campo "Optante pelo Simples Nacional: Não" (ou "( ) Sim (X) Não") não é "Sim".
@@ -306,7 +352,10 @@
     else if (nota.valor && doAteste.length && !doAteste.some(valor => centavos(valor) === centavos(nota.valor))) {
       // v0.47.0 (spec ic-valor-bruto): o ateste pode trazer o valor líquido (depois de desconto ou retenção): não é diferença.
       const liquidos = (nota.valoresLiquidos || []).map(centavos)
-      if (!doAteste.some(valor => liquidos.includes(centavos(valor)))) amarelo(`O valor lido da nota (R$ ${valorNoSite(nota.valor)}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
+      // v0.64.0 (S9): o líquido passa a avisar: o ateste deve ter o bruto.
+      const liquido = doAteste.find(valor => liquidos.includes(centavos(valor)))
+      if (liquido) amarelo(textoDoValorLiquido(liquido, valorNoSite(nota.valor)))
+      else amarelo(`O valor lido da nota (R$ ${valorNoSite(nota.valor)}) é diferente do ateste (R$ ${doAteste.join(', R$ ')}). Confira.`)
     }
     // v0.47.0 (usuário, 05/12/2026, "o aviso de valor maior é sério"): a nota tem um valor maior que o lido? Só avisa; a pessoa decide.
     if (nota.valor && nota.maiorValor && (centavos(nota.maiorValor) || 0) > (centavos(nota.valor) || 0)) amarelo(`Confira o valor: a nota tem R$ ${nota.maiorValor}.`)
@@ -328,7 +377,7 @@
   // "29430,00" → "29.430,00" (o formato do site); sem valor: ''.
   const valorNoSite = texto => valorDeCentavos(centavos(texto))
 
-  const api = { MESES, modeloDaNota, numeroDaChaveNfse, referenciaDaNota, lerPelaPosicao, lerNotaParaIc, notaPeloSei, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, resumoDaNota, valorNoSite, valorDeCentavos }
+  const api = { operacaoDaNota, encargosDaNota, MESES, modeloDaNota, numeroDaChaveNfse, referenciaDaNota, lerPelaPosicao, lerNotaParaIc, notaPeloSei, referenciaEmTexto, optanteDaConsulta, optanteDaNota, optanteDoPagamento, resumoDaNota, valorNoSite, valorDeCentavos }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { icNota: api })
 })(globalThis)

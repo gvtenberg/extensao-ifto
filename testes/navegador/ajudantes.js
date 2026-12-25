@@ -98,6 +98,14 @@ async function abrirNavegador () {
   await new Promise(resolve => setTimeout(resolve, 300))
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
   await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, debug: true, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
+  // v0.64.0 (D6): antes do Instrumento de Cobrança o site oficial é consultado mesmo com a opção desligada. Nos testes, com
+  // ela desligada o site "responde" sem nada de diferente; quem testa a conferência liga a opção e usa o caminho de verdade.
+  await fundo.evaluate(() => {
+    const deVerdade = globalThis.conferirNoPortalNaAba
+    globalThis.conferirNoPortalNaAba = async (...pedido) => (await chrome.storage.local.get('configuracoes')).configuracoes.conferirNotaSite !== 'desligada'
+      ? deVerdade(...pedido)
+      : { portal: { origem: 'portal', cartas: [] } }
+  })
   r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
@@ -266,6 +274,9 @@ async function configurar (r, valores) {
     await chrome.storage.local.set({ configuracoes: { ...configuracoes, ...v } })
   }, valores)
 }
+
+// v0.64.0: apaga as leituras guardadas. Para o teste que troca o conteúdo de um documento e mantém o número SEI.
+const esquecerLeituras = r => r.fundo.evaluate(() => chrome.storage.local.remove('leituras'))
 
 // ---------- Peças comuns dos arquivos de teste (etapa 3: estavam copiadas em vários arquivos) ----------
 
@@ -503,7 +514,7 @@ const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-con
 const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
 const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
-module.exports = { reescrever,
+module.exports = { esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

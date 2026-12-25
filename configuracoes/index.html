@@ -21,6 +21,8 @@
     .cartao { padding: 14px 16px; }
     .opcao { padding: 6px 0; min-height: 36px; }
     .opcao .dica { display: block; color: var(--texto-2); font-size: 14px; }
+    .opcao.dependente { margin-left: 28px; }
+    .opcao input:disabled + span { color: var(--texto-2); }
     .unidade { border: 1px solid var(--linha); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
     .unidade .linha { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .unidade label { display: grid; gap: 2px; font-size: 14px; color: var(--texto-2); }
@@ -28,6 +30,10 @@
     .unidade textarea { min-height: 60px; resize: vertical; }
     .unidade .acoes { display: flex; justify-content: flex-end; }
     .botao.pequeno { min-height: 32px; padding: 0 12px; }
+    .envio { display: grid; gap: 4px; }
+    .envio .acoes { display: flex; justify-content: flex-end; }
+    .envio .tipos { max-height: 260px; overflow-y: auto; border: 1px solid var(--linha); border-radius: 8px; padding: 0 8px; }
+    .envio .tipos .opcao { min-height: 0; padding: 4px 0; }
     .campo { display: grid; gap: 2px; font-size: 14px; color: var(--texto-2); margin: 4px 0 8px; }
     .campo input, .campo textarea, .campo select { font: inherit; color: var(--texto); padding: 6px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; width: 100%; background: var(--cartao); }
     .linha-direcao { display: grid; grid-template-columns: 1fr 2fr; gap: 0 8px; }
@@ -53,11 +59,13 @@
       <a href="#geral">Geral</a>
       <a href="#documentos">Documentos do SEI</a>
       <a href="#unidades">Minhas unidades</a>
+      <a href="#enviar-processo">Enviar processo</a>
       <a href="#direcao">Direção-geral</a>
       <a href="#sicaf">SICAF e Simples</a>
       <a href="#notas-fiscais">Notas fiscais</a>
       <a href="#financeiro">Execução Financeira</a>
       <a href="#compras">Licitação</a>
+      <a href="#almoxarifado">Almoxarifado</a>
       <a href="#dicas">Dicas</a>
       <a href="#ajuda">Ajuda</a>
       <a href="#avancado">Avançado</a>
@@ -134,6 +142,12 @@
             <span>Número do processo
               <span class="dica">Avisa quando a linha "Processo nº" do documento não é a do processo em que ele está, e avisa antes de assinar.</span></span>
           </label>
+          <!-- v0.60.21. -->
+          <label class="opcao">
+            <input type="checkbox" id="conferirAssunto">
+            <span>Assunto na Capa de Processo
+              <span class="dica">No editor, avisa quando a "Classificação por Assunto(s)" da Capa não tem nenhum assunto do cadastro do processo, com o botão "Corrigir a capa".</span></span>
+          </label>
           <label class="opcao">
             <input type="checkbox" id="conferirCabecalho">
             <span>Cabeçalho (unidades do Campus Palmas)
@@ -176,6 +190,12 @@
             <span>Botão Blocos Internos
               <span class="dica">Na barra de botões da tela inicial do SEI (Controle de Processos), depois de "Controle de Prazos": abre os Blocos Internos com um clique, sem passar pelo menu.</span></span>
           </label>
+          <!-- v0.60.21. -->
+          <label class="opcao">
+            <input type="checkbox" id="linksBlocosInternos">
+            <span>Links nos Blocos Internos
+              <span class="dica">Na lista de Blocos Internos, clicar na descrição abre o bloco. Dentro do bloco, clicar nas anotações abre o processo em outra aba.</span></span>
+          </label>
         </div>
         <div class="cartao">
           <h3>Página do documento</h3>
@@ -203,6 +223,24 @@
             <span>Abrir a cópia de documento externo para alteração
               <span class="dica">Depois de duplicar um documento externo, abre a página "Alterar Registro de Documento Externo" da cópia (a mesma em que se anexa o arquivo), para você mudar o nome na árvore e os outros dados.</span></span>
           </label>
+          <!-- v0.61.0. -->
+          <label class="opcao">
+            <input type="checkbox" id="baixarHtml">
+            <span>Baixar em HTML
+              <span class="dica">No menu do ícone de um documento feito no SEI, salva o documento na pasta de downloads num arquivo que o SEI aceita como documento externo em outro processo. O documento original não muda.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="checkbox" id="duplicarVarios">
+            <span>Duplicar vários documentos
+              <span class="dica">No menu do ícone do processo, você marca os documentos na árvore e a extensão cria uma cópia de cada um no mesmo processo.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="checkbox" id="baixarVarios">
+            <span>Baixar vários documentos
+              <span class="dica">No menu do ícone do processo, você marca os documentos na árvore e eles são salvos numa pasta com o número do processo.</span></span>
+          </label>
+          <p><button type="button" class="botao" id="permitirDownloads">Permitir os downloads</button></p>
+          <div class="aviso sucesso" id="downloadsPermitidos" hidden>Downloads permitidos. Revogar também para os downloads do SICAF e da consulta de habilitação.</div>
           <!-- v0.56.2. -->
           <label class="opcao">
             <input type="checkbox" id="impressaoPaginaInteira">
@@ -222,6 +260,12 @@
             <input type="checkbox" id="margensTabela">
             <span>Margens da tabela
               <span class="dica">Em "Propriedades da tabela": quatro campos de margem e o botão "Alinhar com o texto".</span></span>
+          </label>
+          <!-- v0.64.2 (spec linhas-da-tabela). -->
+          <label class="opcao">
+            <input type="checkbox" id="quantidadeDeLinhas">
+            <span>Quantidade de linhas a inserir
+              <span class="dica">No menu "Linha" da tabela: um número ao lado de "Inserir linha acima" e "abaixo", para inserir até 50 linhas de uma vez.</span></span>
           </label>
           <label class="opcao">
             <input type="checkbox" id="numeracaoEdital">
@@ -296,11 +340,6 @@
             <span>Usar a data do arquivo
               <span class="dica">Desligada, o documento fica com a data de hoje. Ligada, com a data em que o arquivo foi modificado pela última vez.</span></span>
           </label>
-          <label class="opcao">
-            <input type="checkbox" id="conferirIncluidos">
-            <span>Conferir os documentos incluídos
-              <span class="dica">Depois de incluir dois ou mais documentos de uma vez, abre uma janela com "Anterior" e "Próximo" para você ver cada um. Desligada, só o primeiro é aberto.</span></span>
-          </label>
         </div>
         <!-- v0.56.3: janela "Enviar Documento por Correio Eletrônico" do SEI. -->
         <div class="cartao" id="email-sei">
@@ -350,6 +389,30 @@
             </div>
             <label>Linhas do setor no cabeçalho (uma por linha, abaixo de "Campus Palmas")<textarea data-campo="linhas" placeholder="Diretoria de Administração e Planejamento&#10;Coordenação de Gestão Orçamentária e de Contratos"></textarea></label>
             <div class="acoes"><button type="button" class="botao pequeno" data-acao="remover">Remover unidade</button></div>
+          </div>
+        </template>
+      </section>
+
+      <!-- v0.63.0 (spec enviar-financeiro). -->
+      <section class="grupo" id="enviar-processo">
+        <h2>Enviar processo</h2>
+        <div class="cartao">
+          <p class="apoio">Cada envio cria um botão na barra IFTO do SEI. Ele abre a tela "Enviar Processo" com a unidade de destino já escolhida. Quem clica em Enviar é você.</p>
+          <p><button type="button" class="botao" id="buscarTipos">Buscar os tipos no SEI</button></p>
+          <p class="apoio" id="situacaoDosTipos" role="status"></p>
+        </div>
+        <div id="listaEnvios" class="grupo ativo"></div>
+        <div><button type="button" class="botao principal" id="novoEnvio">Adicionar envio</button></div>
+        <template id="modeloEnvio">
+          <div class="envio cartao">
+            <label class="campo">Nome do botão<input type="text" data-campo="nome" placeholder="Enviar para o financeiro"></label>
+            <label class="campo">Seu setor no SEI (sigla)<input type="text" data-campo="setor" placeholder="CGOC/GAC/DAP/PAL/REI/IFTO"></label>
+            <label class="campo">Unidade de destino (sigla)<input type="text" data-campo="destino" placeholder="CEF/DAP/PAL/REI/IFTO"></label>
+            <label class="opcao"><input type="checkbox" data-campo="soComFolha"><span>Só em processo com Folha de Encaminhamento, avisando o que parece faltar</span></label>
+            <label class="campo">Tipos de processo<input type="search" data-busca placeholder="Procurar tipo"></label>
+            <div class="tipos"></div>
+            <p class="aviso pendencia falta" hidden></p>
+            <div class="acoes"><button type="button" class="botao pequeno" data-acao="remover">Remover envio</button></div>
           </div>
         </template>
       </section>
@@ -423,9 +486,10 @@
           <label class="opcao"><input type="checkbox" id="emailDocsPedido"><span>Pedido de Aquisição</span></label>
           <label class="opcao"><input type="checkbox" id="emailDocsAta"><span>Ata de Registro de Preços</span></label>
           <label class="campo">Modelo do e-mail (a 1ª linha é o assunto). Campos: {empresa}, {cnpj}, {data}, {certidoes}, {saudacao}, {resposta}, {assinatura}<textarea data-config="emailCertidaoModelo" rows="14"></textarea></label>
-          <p class="aviso erro" id="camposDoEmail" hidden></p>
+          <p class="aviso erro" id="camposDoEmail" role="alert" hidden></p>
           <p><button type="button" class="botao pequeno" id="modeloOriginal">Voltar ao modelo original</button></p>
           <label class="campo">E-mail para resposta e cópia (vazio: o da unidade em "Minhas unidades")<input type="email" data-config="emailCertidaoResposta"></label>
+          <p class="aviso erro" id="emailInvalido" role="alert" hidden>E-mail inválido.</p>
           <label class="campo">Assinatura (vazia: o nome da unidade)<textarea data-config="emailCertidaoAssinatura" rows="3"></textarea></label>
         </div>
         <div class="cartao">
@@ -454,26 +518,28 @@
         <div class="cartao">
           <!-- v0.21.3: entrada no Gov.br com SerproID, desligada por padrão; acesso à página de login pedido só ao ligar. v0.37.0: textos revistos (pedido do usuário). -->
           <h3>Acesso ao Gov.br com o certificado SerproID</h3>
-          <p class="apoio">Opcional e desligado no início. Quando a consulta ao SICAF exige login, a extensão abre a página de acesso do Compras.gov.br e seleciona "Entrar com Gov.br". Com esta opção ligada, ela também seleciona o certificado SerproID na página do Gov.br, o que dispensa os cliques em "Seu certificado digital em nuvem" e em "SerproID".</p>
+          <p class="apoio">Opcional e desligado no início. Quando a consulta ao SICAF exige login, a extensão abre a página de acesso do Compras.gov.br e seleciona "Entrar com Gov.br". Com a primeira opção ligada, ela também seleciona o certificado SerproID na página do Gov.br, o que dispensa os cliques em "Seu certificado digital em nuvem" e em "SerproID".</p>
           <ul class="apoio">
-            <li><strong>Acesso:</strong> somente à página de login do Gov.br (sso.acesso.gov.br), e apenas quando a própria extensão abriu essa página durante a consulta ao SICAF.</li>
+            <li><strong>Acesso:</strong> somente à página de login do Gov.br (sso.acesso.gov.br). Com a primeira opção, só quando a própria extensão abriu essa página; com a segunda, também quando você a abre. Para entrar de outro jeito, clique ou digite na página antes.</li>
             <li><strong>Privacidade:</strong> a extensão não lê nem armazena CPF, senha, certificado, QR code ou código de verificação. A leitura do QR code, a digitação do código e eventuais verificações de imagem continuam sendo feitas por você.</li>
             <li><strong>Ao ligar:</strong> o navegador solicita a permissão de acesso à página do Gov.br. Sem essa permissão, a opção permanece desligada.</li>
             <li><strong>Desligada:</strong> a consulta ao SICAF funciona normalmente; na página do Gov.br, selecione "Seu certificado digital em nuvem" e depois "SerproID".</li>
           </ul>
           <label class="opcao"><input type="checkbox" id="entrarComSerproId"><span>Selecionar automaticamente o certificado SerproID no login do Gov.br</span></label>
+          <label class="opcao dependente"><input type="checkbox" id="entrarComSerproIdSempre"><span>Também quando eu mesmo abrir o login do Gov.br</span></label>
         </div>
         <div class="cartao">
           <!-- v0.40.0 (spec instrumento-cobranca, etapa 1): desligado por padrão; acesso ao Contratos.gov.br pedido só ao ligar. -->
           <h3>Instrumento de Cobrança (Contratos.gov.br)</h3>
           <p class="apoio">Opcional e desligado no início. Com a opção "Automática" acima, o botão "Instrumento de Cobrança" aparece nos processos com nota ou fatura e abre o cadastro do Instrumento de Cobrança do contrato no Contratos.gov.br. Com o contrato salvo, a janela das notas também busca no site o Instrumento já cadastrado e coloca o PDF dele no Anexo da nota.</p>
           <ul class="apoio">
-            <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.comprasnet.gov.br e contratos.sistema.gov.br), na tela de cadastro do Instrumento de Cobrança.</li>
+            <li><strong>Acesso:</strong> somente ao site Contratos.gov.br (contratos.comprasnet.gov.br e contratos.sistema.gov.br).</li>
             <li><strong>O que a extensão lê:</strong> o número do contrato, a empresa, o CNPJ e a unidade que aparecem no alto da tela. Ela não lê nem guarda sua senha e não salva nada no site. Só quando você clica em "Trocar UG/UASG" na lista de contratos, ela muda a UASG que o site está usando (o mesmo que o menu "Mudar UG/UASG" do site faz).</li>
             <li><strong>Ao ligar:</strong> o navegador pede a permissão de acesso ao Contratos.gov.br. Sem essa permissão, a opção continua desligada.</li>
             <li><strong>Desligada:</strong> o botão não aparece; o Instrumento de Cobrança é feito no site, sem ajuda da extensão.</li>
           </ul>
           <label class="opcao"><input type="checkbox" id="instrumentoCobranca"><span>Mostrar o botão "Instrumento de Cobrança" e perguntar se quero salvar cada contrato</span></label>
+          <p class="aviso pendencia" data-falta-contratos hidden>Falta permitir o acesso ao Contratos.gov.br. <button type="button" class="botao pequeno">Permitir no Contratos.gov.br</button></p>
           <label class="campo">Contratos salvos (um por linha: processo de pagamento = número do contrato no site = Tipo Lista). Para apagar um contrato, apague a linha.<textarea data-config="contratosIc" placeholder="23236.010039/2022-91 = 144270 = PRESTAÇÃO DE SERVIÇOS"></textarea></label>
           <label class="campo">UASGs do Contratos.gov.br (6 números cada, separadas por vírgula ou espaço). Quando o contrato não está na UASG que o site usa, o botão "Trocar UG/UASG" mostra estas primeiro. Vazio: a extensão usa as UASGs que o próprio site oferece.<input type="text" data-config="uasgsContratos" placeholder="158131, 158336"></label>
           <label class="campo">Contratos sem a regra do empenho mais antigo (um número por linha, como 63/2024). Neles vale o empenho do ateste; sem ele, você escolhe.<textarea data-config="contratosSemMaisAntigo"></textarea></label>
@@ -490,6 +556,11 @@
           <label class="opcao"><input type="radio" name="conferirNotaSite" value="automatica"><span>Automática (só na CGOC)</span></label>
           <label class="opcao"><input type="radio" name="conferirNotaSite" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
           <label class="opcao"><input type="radio" name="conferirNotaSite" value="desligada"><span>Desligada</span></label>
+          <!-- v0.64.0 (spec dados-da-nota, D13): teste de onde abrir o site. -->
+          <p class="apoio">Onde o site abre:</p>
+          <label class="opcao"><input type="radio" name="siteDaNota" value="aba"><span>Em uma aba</span></label>
+          <label class="opcao"><input type="radio" name="siteDaNota" value="janela"><span>Em uma janela pequena (em teste)</span></label>
+          <label class="opcao"><input type="radio" name="siteDaNota" value="embutida"><span>Dentro da página do SEI (em teste)</span></label>
           <p><button type="button" class="botao principal" id="permitirNotaSite">Permitir acesso aos sites das notas</button></p>
           <div class="aviso sucesso" id="notaSitePermitido" hidden>Acesso aos sites das notas permitido.</div>
         </div>
@@ -506,6 +577,13 @@
           <label class="opcao"><input type="radio" name="conferirNotaAteste" value="automatica"><span>Automática (só na CGOC)</span></label>
           <label class="opcao"><input type="radio" name="conferirNotaAteste" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
           <label class="opcao"><input type="radio" name="conferirNotaAteste" value="desligada"><span>Desligada</span></label>
+        </div>
+        <!-- v0.65.0 (spec folha-encaminhamento-material, F12). -->
+        <div class="cartao">
+          <h3>Datas de envio na Folha de Encaminhamento</h3>
+          <p class="apoio">Avisa quando a nota de material passa do mês da entrada no SUAP.</p>
+          <label class="opcao"><input type="checkbox" id="conferirDatasConsumo"><span>Conferir datas: material de consumo em estoque</span></label>
+          <label class="opcao"><input type="checkbox" id="conferirDatasPermanente"><span>Conferir datas: material permanente</span></label>
         </div>
       </section>
 
@@ -530,12 +608,19 @@
             <span>Incluir sem pedir confirmação
               <span class="dica">O botão "Incluir todas" abre cada processo e inclui as Ordens Bancárias uma por uma, sem esperar o seu clique. Desligada: a extensão espera o seu clique em "Incluir" em cada processo.</span></span>
           </label>
+          <!-- v0.60.21. -->
+          <label class="opcao">
+            <input type="checkbox" id="conferirIncluidos">
+            <span>Anterior e Próximo no resumo
+              <span class="dica">No resumo das Ordens Bancárias, os botões "Anterior" e "Próximo" abrem o processo e o documento de cada uma que foi incluída.</span></span>
+          </label>
         </div>
         <!-- v0.60.3. -->
         <div class="cartao" id="saldo-empenho">
           <h3>Consultar Saldo Empenho (Contratos.gov.br)</h3>
-          <p class="apoio">Mostra no Contratos.gov.br uma janelinha para consultar o saldo de um empenho pelo número. Nada é alterado no site. Se ela não aparecer, clique em "Permitir no Contratos.gov.br", logo abaixo, e recarregue a página do site (F5).</p>
-          <label class="opcao"><input type="checkbox" id="consultarSaldoEmpenho"><span>Mostrar a janelinha "Consultar Saldo Empenho"</span></label>
+          <p class="apoio">Mostra no Contratos.gov.br um botão para consultar o saldo de um empenho. Nada é alterado no site. Depois de permitir o acesso, recarregue a página do site (F5).</p>
+          <label class="opcao"><input type="checkbox" id="consultarSaldoEmpenho"><span>Mostrar o botão "Consultar Saldo Empenho"</span></label>
+          <p class="aviso pendencia" data-falta-contratos hidden>Falta permitir o acesso ao Contratos.gov.br. <button type="button" class="botao pequeno">Permitir no Contratos.gov.br</button></p>
         </div>
         <!-- v0.56.0 (spec nomes-situacoes-apropriacao, D4). -->
         <div class="cartao" id="situacoes-apropriacao">
@@ -543,6 +628,7 @@
           <p class="apoio">Para mostrar os nomes, a extensão precisa funcionar no Contratos.gov.br (contratos.comprasnet.gov.br e contratos.sistema.gov.br). O navegador pede essa permissão uma vez; depois, recarregue a apropriação (F5).</p>
           <p><button type="button" class="botao principal" id="permitirApropriacao">Permitir no Contratos.gov.br</button></p>
           <div class="aviso sucesso" id="apropriacaoPermitida" hidden>Acesso permitido: contratos.comprasnet.gov.br e contratos.sistema.gov.br.</div>
+          <p class="apoio">O Instrumento de Cobrança e o Consultar Saldo Empenho também usam este acesso.</p>
           <label class="opcao">
             <input type="checkbox" id="situacoesApropriacao">
             <span>Mostrar o nome de cada situação
@@ -568,13 +654,13 @@
         <!-- v0.55.0 (spec consulta-habilitacao-licitacao, D1, D5a, D6, D9a). -->
         <div class="cartao" id="consultar-habilitacao">
           <h3>Consultar habilitação</h3>
-          <p class="apoio">O botão "Consultar habilitação" aparece na barra do SEI e na página do pregão do Compras.gov.br (ao selecionar o CNPJ de um fornecedor). Ele consulta de uma vez, para uma empresa, o SICAF, o TCU, a CGU, a Receita e, se você marcar, o Simples Nacional, e guarda os PDFs numa pasta da empresa em Downloads. Você decide se a empresa está habilitada.</p>
+          <p class="apoio">O botão "Consultar habilitação" aparece na barra do SEI e na página do pregão do Compras.gov.br (ao selecionar o CNPJ de um fornecedor). Ele consulta de uma vez, para uma empresa, o SICAF, o TCU, a CGU, o CNJ, a Receita e, se você marcar, o Simples Nacional, e guarda os PDFs numa pasta da empresa em Downloads. Você decide se a empresa está habilitada.</p>
           <label class="opcao"><input type="radio" name="consultarHabilitacao" value="automatica"><span>Automática (só na CCL)</span></label>
           <label class="opcao"><input type="radio" name="consultarHabilitacao" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
           <label class="opcao"><input type="radio" name="consultarHabilitacao" value="desligada"><span>Desligada</span></label>
           <label class="campo">Pasta dentro de Downloads onde ficam as pastas das empresas<input type="text" data-config="habilitacaoPasta" placeholder="Habilitação"></label>
-          <p class="apoio">Para consultar pelo CPF do responsável legal, a extensão lê o CPF dos responsáveis legais da empresa no SICAF e usa esse CPF na CGU. O CPF aparece no nome do arquivo e não fica guardado na extensão.</p>
-          <p class="apoio">Para consultar, a extensão precisa acessar o Compras.gov.br (SICAF), o Simples Nacional, o TCU, a CGU, o Portal da Transparência e a Receita, e salvar na pasta Downloads. O navegador pede essa permissão uma vez. Sem ela, a consulta não funciona.</p>
+          <p class="apoio">Para consultar pelo CPF do responsável legal, a extensão lê o CPF dos responsáveis legais da empresa no SICAF e usa esse CPF na CGU e no CNJ. O CPF aparece no nome do arquivo e não fica guardado na extensão.</p>
+          <p class="apoio">Para consultar, a extensão precisa acessar o Compras.gov.br (SICAF), o Simples Nacional, o TCU, a CGU, o CNJ, o Portal da Transparência e a Receita, e salvar na pasta Downloads. O navegador pede essa permissão uma vez. Sem ela, a consulta não funciona.</p>
           <p><button type="button" class="botao principal" id="permitirHabilitacao">Permitir acesso para a consulta de habilitação</button></p>
           <div class="aviso sucesso" id="habilitacaoPermitido" hidden>Acesso para a consulta de habilitação permitido.</div>
         </div>
@@ -597,6 +683,31 @@
           <p class="apoio">Para o botão "Enviar ao SEI" aparecer no Compras IFTO, a extensão precisa funcionar no site dele. O navegador pede essa permissão uma vez; depois, recarregue a página do Compras IFTO (F5).</p>
           <p><button type="button" class="botao principal" id="permitirCompras">Permitir no Compras IFTO</button></p>
           <div class="aviso sucesso" id="comprasPermitido" hidden>Acesso ao Compras IFTO permitido.</div>
+        </div>
+      </section>
+
+      <!-- v0.62.0 (spec enviar-empenhos-fornecedores). -->
+      <section class="grupo" id="almoxarifado">
+        <h2>Almoxarifado</h2>
+        <div class="cartao">
+          <h3>Enviar empenhos aos fornecedores</h3>
+          <p class="apoio">O botão "Enviar empenhos" lê os empenhos de material, as atas (na dispensa, a proposta), o Edital e o Termo de Referência do processo e abre a tela de e-mail do SEI preenchida, uma empresa por vez. Quem envia é você.</p>
+          <label class="opcao"><input type="radio" name="enviarEmpenhos" value="automatica"><span>Automática (só no almoxarifado, em processo que tem ou pode ter empenho)</span></label>
+          <label class="opcao"><input type="radio" name="enviarEmpenhos" value="sempre"><span>Sempre ligada, em qualquer unidade</span></label>
+          <label class="opcao"><input type="radio" name="enviarEmpenhos" value="desligada"><span>Desligada</span></label>
+          <label class="campo">E-mail do almoxarifado (vai em cópia)<input type="email" data-config="empenhoEmailAlmoxarifado" data-erro="emailDoAlmoxarifadoInvalido"></label>
+          <p class="aviso erro" id="emailDoAlmoxarifadoInvalido" role="alert" hidden>E-mail inválido.</p>
+          <label class="campo">Contato do almoxarifado (vai no texto do e-mail)<input type="text" data-config="empenhoContato"></label>
+          <label class="campo">Assinatura (vazia: o nome da unidade)<textarea data-config="empenhoAssinatura" rows="3"></textarea></label>
+          <label class="campo">Modelo do e-mail (a 1ª linha é o assunto). Campos: {empenhos}, {osEmpenhos}, {naNota}, {empresa}, {processo}, {material}, {contratacao}, {descricaoValida}, {pregao}, {prazo}, {resposta}, {contato}, {areas}, {condicoes}, {anexos}, {assinatura}<textarea data-config="empenhoEmailModelo" rows="18"></textarea></label>
+          <p class="aviso erro" id="camposDoEmpenho" role="alert" hidden></p>
+          <p><button type="button" class="botao pequeno" id="modeloDoEmpenhoOriginal">Voltar ao modelo original</button></p>
+          <label class="campo">Modelo do e-mail de atraso na entrega (a 1ª linha é o assunto). Campos: {empenhos}, {empresa}, {atraso}, {paraResposta}, {processo}, {assinatura}<textarea data-config="empenhoAtrasoModelo" rows="14"></textarea></label>
+          <p class="aviso erro" id="camposDoAtraso" role="alert" hidden></p>
+          <p><button type="button" class="botao pequeno" id="modeloDoAtrasoOriginal">Voltar ao modelo original</button></p>
+          <h4>E-mails das áreas requisitantes</h4>
+          <p class="apoio" id="semAreas">Nenhum ainda. O e-mail digitado na janela "Enviar empenhos" fica guardado aqui.</p>
+          <div id="listaAreas"></div>
         </div>
       </section>
 
@@ -656,6 +767,8 @@
   <div class="aviso sucesso" id="gravado" hidden>Configuração gravada.</div>
   <footer class="rodape" id="rodape"></footer>
   <script src="../comum/ajudas.js"></script>
+  <script src="../comum/registro.js"></script>
+  <script src="../comum/recado-fundo.js"></script>
   <script src="../comum/configuracoes.js"></script>
   <script src="../comum/conferir-documento.js"></script>
   <script src="../comum/sei.js"></script>
@@ -663,10 +776,14 @@
   <script src="../comum/sicaf-cnpj.js"></script>
   <script src="../comum/sicaf-ateste.js"></script>
   <script src="../comum/sicaf-arvore.js"></script>
+  <script src="../comum/enviar-processo.js"></script>
   <script src="../comum/sicaf-inclusao.js"></script>
   <script src="../comum/sicaf-selecao.js"></script>
   <script src="../comum/sicaf.js"></script>
+  <script src="../comum/enviar-email.js"></script>
   <script src="../comum/sicaf-certidoes.js"></script>
+  <script src="../comum/envio-empenho.js"></script>
+  <script src="../comum/atraso-empenho.js"></script>
   <script src="../comum/simples-nacional.js"></script>
   <script src="../comum/tcu.js"></script>
   <script src="../comum/habilitacao.js"></script>
@@ -680,6 +797,7 @@
   <script src="../comum/instrumento-cobranca.js"></script>
   <script src="../comum/trocar-uasg.js"></script>
   <script src="../comum/nomes-apropriacao.js"></script>
+  <script src="envios.js"></script>
   <script src="index.js"></script>
 </body>
 </html>
