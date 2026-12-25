@@ -1,5 +1,7 @@
 # Faster browser tests: measurements
 
+**Sections**: What was measured · Counted again with v0.66.2
+
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
 ## What was measured (25/12/2026)
@@ -20,3 +22,13 @@ Two samples, 12 at once: 58 tasks (603 s added up) and 52 other tasks (767 s). A
 - Not measured: waits with `setTimeout` in the tests, among them a fixed 300 ms at every browser opening (about 13 s of a run).
 - Rewriting a saved page is not what makes opening slow (median 2 ms, measured by the review).
 - 507 old extension copies (5 GB) were in `web-ext-artifacts/teste-navegador/`; erased on 25/12/2026. Empty profile folders also stay in `/tmp`, cause not known yet.
+
+## Counted again with v0.66.2 (25/12/2026)
+
+| Item | Before | With v0.66.2 |
+| --- | --- | --- |
+| Files that run whole | 23 of 117 | 24 of 117 (`site-da-nota` joined, name built at run time) |
+| `waitForTimeout` in the tests | 505, 672 s | 507, 689 s |
+| Tasks in the queue | not counted | 467 |
+
+The two new waits of 17 s (T934) check a time limit and stay (R5).
