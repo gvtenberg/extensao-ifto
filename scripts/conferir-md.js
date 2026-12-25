@@ -4,7 +4,9 @@
 //   com seções "##": índice "**Sections**" (ou "**Seções**") na linha 3 com todas elas; cada seção até ~600 palavras
 //   longo (mais de ~800 palavras) e sem seções: criar seções e índice
 //   só pesquisado (--pesquisados: histórico, testes): sem limite
+//   citação de outro .md (`arquivo.md` ou `arquivo.md`, "Título"): o arquivo e o texto entre aspas precisam existir
 // Uso: node conferir-md.js <pasta-do-projeto> [--inteiros=a,b] [--pesquisados=a,b] [--limite=1500] [--limite-secao=600] [--so-avisar]
+//   --de-fora=a.md,b.md: citados que ficam fora do projeto; ~/, nomes com <> ou * e abreviações como `-tecnico.md` já ficam de fora
 //   as listas são começos de caminho; .github/ já fica de fora; --ignorar vale como --pesquisados
 //   --mudados[=branch]: só os .md mudados desde a branch principal; sai com 1 só com problema novo (fim de etapa e antes do pull request)
 // Só lê. Avisa acima de 20% a mais. Sai com 1 se houver arquivo para organizar (com --so-avisar, sai com 0).
@@ -16,7 +18,7 @@ const { execFileSync } = require('node:child_process')
 const argumentos = process.argv.slice(2)
 const opcao = nome => (argumentos.find(a => a.startsWith(`--${nome}=`)) || '').slice(nome.length + 3)
 const projeto = argumentos.find(a => !a.startsWith('--'))
-if (!projeto || !fs.existsSync(projeto)) { console.log('Uso: node conferir-md.js <pasta-do-projeto> [--inteiros=a,b] [--pesquisados=a,b] [--limite=1500] [--limite-secao=600] [--so-avisar]'); process.exit(1) }
+if (!projeto || !fs.existsSync(projeto)) { console.log('Uso: node conferir-md.js <pasta-do-projeto> [--inteiros=a,b] [--pesquisados=a,b] [--limite=1500] [--limite-secao=600] [--so-avisar] [--mudados] [--de-fora=a.md]'); process.exit(1) }
 const lista = nome => opcao(nome).split(',').filter(Boolean)
 const limite = Number(opcao('limite')) || 1500
 const limiteSecao = Number(opcao('limite-secao')) || 600
@@ -50,6 +52,34 @@ function listar () {
 }
 
 const arquivos = listar().filter(a => a.endsWith('.md') && (lidoInteiro(a) || !comeca(a, pesquisados)) && fs.existsSync(path.join(projeto, a)))
+// Citações que não levam a nada. "onde" lê uma versão do projeto: { nomes: [caminhos], ler: caminho → texto }.
+const deFora = lista('de-fora')
+const nomeSemSubir = citado => path.posix.normalize(citado).replace(/^(\.\.\/)+/, '')
+const plano = texto => texto.replace(/[`*]/g, '').replace(/\s+/g, ' ').toLowerCase()
+function citacoesQuebradas (arquivo, texto, onde) {
+  const quebradas = []
+  for (const [, citado, titulo] of texto.matchAll(/`([^`\s]+\.md)`(?:,? \(?"([^"\n]{3,80})")?/g)) {
+    if (/^[~@-]|[<>*{}…]|NNN|^https?:|^\.md$/.test(citado) || deFora.includes(path.posix.basename(citado))) continue
+    const perto = path.posix.join(path.posix.dirname(arquivo), citado)
+    // `../outro-projeto/…`: a primeira pasta depois dos ../ não existe aqui, é outro repositório.
+    const pastaCitada = nomeSemSubir(citado).split('/')[0]
+    if (citado.startsWith('../') && nomeSemSubir(citado).includes('/') && !onde.nomes.some(n => n.split('/').slice(0, -1).includes(pastaCitada))) continue
+    const nome = nomeSemSubir(citado)
+    // Vizinho primeiro; depois, qualquer arquivo cujo caminho termine como o citado (o nome curto pode servir a mais de um).
+    const alvos = onde.nomes.includes(perto) ? [perto] : onde.nomes.filter(n => n === nome || n.endsWith('/' + nome))
+    if (!alvos.length) {
+      const mudou = onde.nomes.find(n => path.posix.basename(n) === path.posix.basename(nome))
+      quebradas.push({ tipo: 'cita ' + citado, texto: `cita ${citado}, que não existe` + (mudou ? ` (está em ${mudou})` : '') })
+    } else if (titulo && !alvos.some(n => plano(onde.ler(n)).includes(plano(titulo)))) quebradas.push({ tipo: `cita ${citado} ${titulo}`, texto: `cita "${titulo}" de ${citado}, que não tem esse texto` })
+  }
+  return quebradas.filter((q, i) => quebradas.findIndex(o => o.tipo === q.tipo) === i)
+}
+const lidos = new Map()
+const agoraNoProjeto = {
+  nomes: listar().filter(a => a.endsWith('.md') && fs.existsSync(path.join(projeto, a))),
+  ler: a => { if (!lidos.has(a)) lidos.set(a, fs.readFileSync(path.join(projeto, a), 'utf8')); return lidos.get(a) }
+}
+
 // Avisos de um arquivo: [{ tipo, texto }]; o tipo não leva números, para comparar com a versão anterior.
 function avisosDe (arquivo, texto) {
   const palavras = contar(texto)
@@ -88,7 +118,19 @@ if (argumentos.some(a => /^--mudados(=|$)/.test(a))) {
     const avisos = avisosDe(arquivo, fs.readFileSync(path.join(projeto, arquivo), 'utf8'))
     const doAntes = avisos.filter(a => havia.has(a.tipo))
     const agora = avisos.filter(a => !havia.has(a.tipo))
+    // Título mudado num arquivo quebra a citação de outro que não mudou: por isso as citações são vistas em todos, abaixo.
     if (doAntes.length) mostrar('(já era assim) ' + arquivo, doAntes)
+    if (agora.length) { novos++; mostrar(arquivo, agora) }
+  }
+  const naBase = {
+    nomes: nomes(git('ls-tree', '-r', '-z', '--name-only', base)).filter(a => a.endsWith('.md')),
+    ler: a => git('show', `${base}:./${a}`) || ''
+  }
+  for (const arquivo of arquivos) {
+    const quebradas = citacoesQuebradas(arquivo, agoraNoProjeto.ler(arquivo), agoraNoProjeto)
+    if (!quebradas.length) continue
+    const havia = new Set(naBase.nomes.includes(arquivo) ? citacoesQuebradas(arquivo, naBase.ler(arquivo), naBase).map(q => q.tipo) : [])
+    const agora = quebradas.filter(q => !havia.has(q.tipo))
     if (agora.length) { novos++; mostrar(arquivo, agora) }
   }
   console.log(novos ? `\n${novos} arquivo(s) com problema novo: corrigir agora.` : `${conferidos.length} arquivo(s) .md mudados, sem problema novo.`)
@@ -97,7 +139,8 @@ if (argumentos.some(a => /^--mudados(=|$)/.test(a))) {
 
 let problemas = 0
 for (const arquivo of arquivos) {
-  const avisos = avisosDe(arquivo, fs.readFileSync(path.join(projeto, arquivo), 'utf8'))
+  const texto = agoraNoProjeto.ler(arquivo)
+  const avisos = [...avisosDe(arquivo, texto), ...citacoesQuebradas(arquivo, texto, agoraNoProjeto)]
   if (avisos.length) { problemas++; mostrar(arquivo, avisos) }
 }
 console.log(problemas ? `\n${problemas} arquivo(s) para organizar.` : `${arquivos.length} arquivo(s) .md organizados.`)

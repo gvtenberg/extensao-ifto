@@ -52,7 +52,7 @@ All answered by the user on 25/12/2026.
 
 ## 6. Stages
 
-Each stage reads this file and only the section it names of `testes-navegador-rapidos-tecnico.md` ("technical file").
+Each stage reads this file and only the section it names of the technical file, `testes-navegador-rapidos-tecnico.md`.
 
 - [ ] Stage 1 – Run folder and old copies ("Cleaning and failures": Run folder, Interrupted). Test: unit tests of what is erased (ended process yes, running no); a run stopped with Ctrl+C leaves no process and no folder.
 - [ ] Stage 2 – Failures kept and tools ("Cleaning and failures": Failures; "Tools": `--repetir`, `QUEBRAR`). Test: a test failing on purpose leaves its folder; a passing one leaves nothing; `--repetir` prints passed, failed and skipped per test.
