@@ -27,7 +27,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Language (12/11/2026)
 
-- **Chat replies and all `.md` docs in English** (plain words), choice-window questions too.
+- **Chat replies and questions in Portuguese** (25/12/2026), plain words; all `.md` docs in English.
 - **Portuguese:** everything the extension shows, `TESTES-PENDENTES.md` (source of the GitHub test cards), `README.md`, `docs/manual/`, code comments and identifiers.
 
 ## Economical reading
@@ -63,11 +63,11 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 ## Version and git
 
-- Not the owner: read `CONTRIBUTING.md` first. Version `0.MIDDLE.LAST` only in `manifest.json` plus a line in `docs/historico.md` (new feature: MIDDLE +1; change to what exists: LAST +1), greater than **master's** (`git fetch origin` + `git show origin/master:manifest.json` before the first commit); docs, `.github/`, `testes/`, `package*.json` get no version.
+- Not the owner: read `CONTRIBUTING.md` first. Version `0.MIDDLE.LAST` only in `manifest.json` plus a line in `docs/historico.md` (new feature: MIDDLE +1; change to what exists: LAST +1; one number per spec or request, the same in all its stages and fixes), greater than **master's** (`git fetch origin` + `git show origin/master:manifest.json` before the first commit); docs, `.github/`, `testes/`, `package*.json` get no version.
 - **Publishing = one command** (15/12/2026): on "publicar tudo", run `npm run publicar-tudo` (`docs/comandos.md`): joins the `docs/*` branches, tests, pushes and opens ONE pull request. Only that branch goes to GitHub; work branches stay local.
 - **Never commit on or push to `master`. No push and no pull request unless the user asks** (03/12/2026). Merge only when the user says so; say it makes Mozilla sign and update everybody's extension.
 - **Round branch in the folder open in the editor** (18/12/2026): `docs/versao-e-git.md`.
-- One round = one branch `rodada/vX.Y.Z` = one version = one signing. Few commits ("vX.Y.Z: type: summary", X.Y.Z = `manifest.json` at that commit, never the branch name; `npm run conferir-commits`); nothing from `ferramentas-de-teste/`, keys or `.xpi`. Detail: `docs/versao-e-git.md`.
+- One round = one branch `rodada/vX.Y.Z` = one pull request = one signing, with the number of its last request. Few commits ("vX.Y.Z: type: summary", X.Y.Z = `manifest.json` at that commit, never the branch name; `npm run conferir-commits`); nothing from `ferramentas-de-teste/`, keys or `.xpi`. Detail: `docs/versao-e-git.md`.
 
 ## Commands
 
