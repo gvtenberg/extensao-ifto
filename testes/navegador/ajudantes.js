@@ -12,6 +12,7 @@ const path = require('path')
 const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
 const empacotar = require('../../scripts/empacotar-chrome.js')
+const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
 
 const raiz = path.join(__dirname, '..', '..')
 const SALVOS = path.join(raiz, 'ferramentas-de-teste')
@@ -77,16 +78,27 @@ async function abrirNavegador () {
   // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
   process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
   // Uma cópia por processo: arquivos de teste rodando ao mesmo tempo não apagam a cópia um do outro.
-  const pastaExtensao = path.join(raiz, 'web-ext-artifacts', 'teste-navegador', 'extensao-' + process.pid)
+  const pastaExtensao = pastaDaExtensao(process.pid)
   empacotar.montarPasta(pastaExtensao)
-  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'extensao-ifto-perfil-'))
-  const contexto = await chromium.launchPersistentContext(perfil, {
-    channel: 'chromium',
-    headless: true,
-    viewport: { width: 1400, height: 900 },
-    args: [`--disable-extensions-except=${pastaExtensao}`, `--load-extension=${pastaExtensao}`, '--host-resolver-rules=MAP * ~NOTFOUND']
-  })
-  const r = { contexto, pedidos: [], bloqueados: [], consola: [], soltos: new Map(), arquivos: new Map() }
+  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), prefixoDoPerfil(process.pid)))
+  let contexto
+  // Apaga as pastas mesmo quando abrir ou fechar falha.
+  const fechar = async () => { try { if (contexto) await contexto.close() } finally { for (const p of [perfil, pastaExtensao]) apagar(p) } }
+  try {
+    contexto = await abrirContexto(perfil, pastaExtensao)
+    return await prepararNavegador(contexto, fechar)
+  } catch (erro) { await fechar().catch(() => {}); throw erro }
+}
+
+const abrirContexto = (perfil, pastaExtensao) => chromium.launchPersistentContext(perfil, {
+  channel: 'chromium',
+  headless: true,
+  viewport: { width: 1400, height: 900 },
+  args: [`--disable-extensions-except=${pastaExtensao}`, `--load-extension=${pastaExtensao}`, '--host-resolver-rules=MAP * ~NOTFOUND']
+})
+
+async function prepararNavegador (contexto, fechar) {
+  const r = { contexto, fechar, pedidos: [], bloqueados: [], consola: [], soltos: new Map(), arquivos: new Map() }
   await contexto.addInitScript(LIMPAR_SOBRAS)
   await contexto.route('**/*', rota => responder(rota, r))
   let [fundo] = contexto.serviceWorkers()
@@ -106,7 +118,6 @@ async function abrirNavegador () {
       ? deVerdade(...pedido)
       : { portal: { origem: 'portal', cartas: [] } }
   })
-  r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
 

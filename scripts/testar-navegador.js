@@ -5,10 +5,13 @@
 // Uso: npm run testar-navegador                        (todos)
 //      npm run testar-navegador -- contratos-ic T664   (só os arquivos ou testes com um desses textos no nome)
 // Para escolher quantos ao mesmo tempo: TESTES_PARALELOS=4 npm run testar-navegador
+// Tudo o que uma rodada grava fica em /tmp/extensao-ifto-testes-<processo> e é apagado no fim, também com Ctrl+C ou com o
+// terminal fechado; o que sobrou de uma rodada morta é apagado no começo da seguinte (scripts/limpeza-dos-testes.js).
 const os = require('os')
 const fs = require('fs')
 const path = require('path')
 const { spawn } = require('child_process')
+const limpeza = require('./limpeza-dos-testes.js')
 
 const PASTA = 'testes/navegador/'
 
@@ -34,15 +37,35 @@ function tarefas (arquivos, filtros = []) {
   return arquivos.flatMap(({ arquivo, codigo }) => (nomesDosTestes(codigo) || ['']).map(nome => ({ arquivo, nome }))).filter(t => serve(t.arquivo, t.nome)).sort((a, b) => Boolean(a.nome) - Boolean(b.nome))
 }
 
-function rodar ({ arquivo, nome }) {
+const abertos = new Map() // processo do teste → promessa do fim dele
+// pasta: a da tarefa, onde o teste grava o que é para o comando. detached: cada teste no seu grupo, para encerrar todos de uma vez.
+function rodar ({ arquivo, nome }, pasta, rodada) {
   const args = ['--test', '--test-reporter=./testes/navegador/relatorio.js']
   if (nome) args.push('--test-name-pattern=^' + nome.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$')
-  return new Promise(resolve => {
+  fs.mkdirSync(pasta, { recursive: true })
+  let processo
+  const fim = new Promise(resolve => {
     let saida = ''
-    const processo = spawn(process.execPath, [...args, arquivo])
+    processo = spawn(process.execPath, [...args, arquivo], { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: rodada, PASTA_DA_TAREFA: pasta } })
     for (const canal of [processo.stdout, processo.stderr]) canal.setEncoding('utf8').on('data', texto => { saida += texto })
-    processo.on('close', codigo => resolve({ codigo, saida }))
+    processo.on('close', codigo => { abertos.delete(processo.pid); resolve({ codigo, saida }) })
   })
+  abertos.set(processo.pid, fim)
+  return fim
+}
+
+const dormir = ms => new Promise(resolve => setTimeout(resolve, ms))
+// Encerra os testes abertos. SIGKILL no grupo: com SIGTERM o navegador fecha, mas o processo do teste continua.
+async function encerrarTestes () {
+  const fins = [...abertos.values()]
+  for (const pid of abertos.keys()) try { process.kill(-pid, 'SIGKILL') } catch (e) { /* já terminou */ }
+  await Promise.race([Promise.all(fins), dormir(5000)])
+}
+// O Chromium fica em outro grupo e fecha sozinho quando o teste morre: espera ele soltar a pasta antes de apagar.
+async function apagarRodada (rodada) {
+  for (let i = 0; i < 25 && limpeza.citada(rodada, limpeza.comandosAbertos()); i++) await dormir(200)
+  limpeza.apagar(rodada)
+  limpeza.apagarSobras()
 }
 // Soma a linha "Total" de cada processo; processo sem teste nenhum ou que caiu conta como falha.
 function somar (total, { arquivo, nome }, { codigo, saida }) {
@@ -62,16 +85,40 @@ async function principal () {
   const arquivos = fs.readdirSync(PASTA).filter(f => f.endsWith('.navegador.js')).map(f => ({ arquivo: PASTA + f, codigo: fs.readFileSync(PASTA + f, 'utf8') }))
   const fila = tarefas(arquivos, process.argv.slice(2))
   if (!fila.length) { console.error('Nenhum teste com esse nome.'); process.exit(1) }
+  limpeza.apagarSobras()
+  const rodada = limpeza.pastaDaRodada(process.pid)
+  fs.mkdirSync(rodada, { recursive: true })
+  let interrompido = false
+  // Com o terminal fechado não há onde escrever: sem isto, a primeira mensagem derrubaria o comando antes da limpeza.
+  for (const canal of [process.stdout, process.stderr]) canal.on('error', () => {})
+  for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(sinal, async () => {
+      if (interrompido) return
+      interrompido = true
+      fila.length = 0
+      console.log('Interrompido: encerrando os testes e apagando o que eles gravaram.')
+      await encerrarTestes()
+      await apagarRodada(rodada)
+      process.exit(130)
+    })
+  }
   console.log(`Extensão IFTO: testes no navegador, ${paralelos} ao mesmo tempo (CPU ${porCpu}, RAM ${porRam})`)
   const inicio = Date.now()
   const total = [0, 0, 0, 0]
+  let numero = 0
   await Promise.all(Array.from({ length: paralelos }, async () => {
     for (let tarefa = fila.shift(); tarefa; tarefa = fila.shift()) {
-      const texto = somar(total, tarefa, await rodar(tarefa))
+      const pasta = path.join(rodada, 't' + ++numero)
+      const resultado = await rodar(tarefa, pasta, rodada)
+      if (interrompido) return
+      const texto = somar(total, tarefa, resultado)
+      limpeza.apagar(pasta)
       if (texto) console.log(texto)
     }
   }))
+  if (interrompido) return // quem termina é a interrupção
   console.log(`Total: ${total[0]} passaram, ${total[1]} falharam, ${total[2]} todo, ${total[3]} pulados em ${Math.round((Date.now() - inicio) / 1000)} s`)
+  await apagarRodada(rodada)
   process.exit(total[1] ? 1 : 0)
 }
 
