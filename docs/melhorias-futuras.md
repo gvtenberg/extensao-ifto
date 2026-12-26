@@ -12,7 +12,7 @@ Ideas for later, one line each: `ideias.md`, `ideias-gerais.md` (lines marked **
 
 ## Status: planned, still to code
 
-- **Site checks in parallel (`specs/consultas-em-paralelo.md`, planned 25/12/2026):** stages 1 to 6 ready to code, reviewed twice, no open decision. Stage 7 (SICAF reports in parallel after the login) stays not done and not planned.
+- **Site checks in parallel (`specs/consultas-em-paralelo.md`, planned 25/12/2026):** stages 1 to 6 ready to code, reviewed three times, no open decision. Stage 7 (SICAF reports in parallel after the login) stays not done and not planned.
 - **Faster browser tests (`specs/testes-navegador-rapidos.md`):** 10 stages, none coded; from 522 s, goal about 300 s (stage 3 says if it is reachable). All decisions answered, spec reviewed three times. Starts after v0.66.2 is merged.
 - **Situation names in the Contratos.gov.br apropriação (`specs/nomes-situacoes-apropriacao.md`, v0.56.0, planned 18/12/2026, 4 stages):** stages 1–3 coded in v0.56.0 (waiting for the manual tests); stage 4 (Observação in Dados Básicos) waits for the text (D5); stage 5 (company names of the NP/DD codes in the "Como deseja apropriar?" window) coded in v0.56.1, waiting for the manual tests.
 - **Bugs of 07/12/2026, seen in v0.54.0 (`specs/bugs-compras-ic-descentralizar.md`, planned 07/12/2026, 3 stages):** contract list with no way out when no contract is clearly from UG 158336 (stages 1 and 2 coded in v0.54.6, T574–T576, wait for the user's tests; T576 asks for the copied diagnostic text, stage 3 is planned from it); IC not filled and unit window missing: console lines first, the user repeats with "Copiar diagnóstico", then the fix (stages 2–3).
