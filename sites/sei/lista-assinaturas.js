@@ -136,7 +136,7 @@
     }
     const certa = lida && doItem()
     if (!certa) {
-      if (pedidoPeloUsuario) { aviso = 'Abra o processo deste item ("Abrir de novo") e espere a árvore aparecer.'; desenhar() }
+      if (pedidoPeloUsuario) { aviso = 'Abra o processo deste item ("Abrir novamente") e espere a árvore aparecer.'; desenhar() }
       return
     }
     // v0.9.3: externos ficam de fora (ícone da árvore: só os feitos no SEI podem ser assinados).
@@ -315,7 +315,7 @@
       botaoPrincipal(item),
       el('div', { class: 'links' },
         ExtensaoIFTO.ajudas.botaoDaLista({ total, aberta: verLista, className: 'link', aoMudar: aberta => { verLista = aberta; desenhar() } }),
-        el('button', { type: 'button', class: 'link', onclick: () => irPara(estado.posicao) }, 'Abrir de novo'),
+        el('button', { type: 'button', class: 'link', onclick: () => irPara(estado.posicao) }, 'Abrir novamente'),
         linkDeFeito(item),
         estado.pendente ? el('button', { type: 'button', class: 'link', onclick: cancelarPendente }, 'Cancelar a espera') : null,
         el('button', { type: 'button', class: 'link', onclick: voltarAoLugarPadrao }, 'Lugar padrão'),
@@ -384,8 +384,10 @@
   // v0.66.7 (usuário, 26/12/2026): o ✓ só vem se a árvore mostra uma assinatura a mais no documento (outra pessoa pode já
   // ter assinado). Linhas de quem assinou; null: o documento não está na árvore.
   const assinaturasDo = (lida, idDocumento) => lida?.documentos.find(doc => doc.id === idDocumento)?.assinaturas.length ?? null
-  async function assinou ({ documento, assinaturas: antes }) {
-    if (antes === null || antes === undefined) return true // sem como comparar: vale o SEI ter recarregado, como antes
+  const temComparacao = ({ assinaturas }) => assinaturas !== null && assinaturas !== undefined
+  async function assinou (pendente) {
+    if (!temComparacao(pendente)) return true // vale o SEI ter recarregado, como antes
+    const { documento, assinaturas: antes } = pendente
     const lida = seiPedidos.arvoreAberta()
     let depois = assinaturasDo(lida, documento)
     // Só o documento pode ter recarregado: lê a árvore outra vez no SEI.
@@ -399,7 +401,7 @@
     const documento = seiPedidos.documentoADireita() // sem documento (null): vale só o tempo
     if (outroDocumentoAberto(estado.itens[estado.posicao], documento)) {
       log.erro('o documento aberto não é o do item; não clico no botão do SEI.')
-      aviso = 'O documento aberto não é o deste item. Espere ele abrir ou clique em "Abrir de novo".'
+      aviso = 'O documento aberto não é o deste item. Espere ele abrir ou clique em "Abrir novamente".'
       desenhar()
       return
     }
@@ -426,14 +428,29 @@
       return
     }
     if (!pendente.enviado) return
+    // v0.66.7 (revisão): sem a árvore não dá para comparar: ela confere ao terminar de carregar.
+    if (pendente.tipo === 'assinar' && temComparacao(pendente) && !seiPedidos.arvoreAberta()) { log('a árvore ainda está carregando: confiro a assinatura depois.'); return }
     delete estado.pendente
+    const item = estado.itens[pendente.posicao]
     // v0.66.7: depois de assinar, o SEI recarrega o mesmo documento. Outro à direita: foi a pessoa que saiu dele
     // (sessão terminada, conexão que caiu), e não dá para saber se assinou.
     const aberto = seiPedidos.documentoADireita()
     const outro = pendente.documento && aberto && aberto !== pendente.documento
-    if (pendente.tipo === 'assinar' && (outro || !await assinou(pendente))) {
+    const feito = pendente.tipo !== 'assinar' || (!outro && await assinou(pendente))
+    // v0.66.7 (revisão): enquanto a extensão lia a árvore, a pessoa pode ter ido a outro item ou apagado a lista.
+    const agora = estado?.itens[pendente.posicao]
+    if (!agora || agora.documento !== item.documento || agora.processo !== item.processo) return log('a lista mudou enquanto a assinatura era conferida.')
+    if (estado.pendente?.desde === pendente.desde) delete estado.pendente
+    if (estado.posicao !== pendente.posicao) {
+      if (feito) agora.feito = true
+      log('item', pendente.posicao + 1, feito ? 'feito' : 'sem assinatura confirmada', '- a pessoa já está em outro item')
+      await gravarEstado()
+      desenhar()
+      return
+    }
+    if (!feito) {
       log.erro(outro ? 'outro documento foi aberto antes de o SEI confirmar a assinatura.' : 'o SEI recarregou sem assinatura nova no documento.')
-      aviso = 'Não consegui conferir se este documento foi assinado. Clique em "Abrir de novo" e confira.'
+      aviso = 'Não consegui conferir se este documento foi assinado. Clique em "Abrir novamente" e confira.'
       await gravarEstado()
       desenhar()
       return

@@ -196,8 +196,14 @@ async function prepararAssinatura (numeros, primeiro = numeros[0], jaAssinados =
     r.assinados.push(id)
     const resposta = r.respostas.shift() || 'certo'
     if (resposta === 'senhaErrada') return rota.fulfill(janelaDeAssinar(id, 'Senha inválida.'))
-    if (resposta !== 'certo') return FALHAS[resposta](rota)
+    if (FALHAS[resposta]) return FALHAS[resposta](rota)
     assinaturas.push(id)
+    // soDocumento: a árvore não recarrega; semArvore: ela sai da tela e o teste a traz depois.
+    if (resposta !== 'certo') {
+      return rota.fulfill(html(`<script>const t = opener.top.document
+        ${resposta === 'semArvore' ? 't.getElementById("ifrArvore").contentWindow.location.replace("about:blank")' : ''}
+        t.getElementById("ifrConteudoVisualizacao").contentWindow.location.reload(); window.close()</script>`))
+    }
     return rota.fulfill(html('<script>opener.top.document.getElementById("ifrArvore").contentWindow.location.reload(); window.close()</script>'))
   })
   // A pesquisa rápida abre o item: aqui a página fica e o teste abre o documento à direita (abrirDocumento).
@@ -322,6 +328,40 @@ for (const [falha, nome] of [['semSessao', 'a sessão termina'], ['semConexao', 
     })
   }
 }
+
+test('T959 – Assinar e próximo: a pessoa clica em "Próximo" enquanto a extensão relê a árvore: o ✓ fica no item assinado, não no seguinte', pularAssinar, async () => {
+  const pagina = await prepararAssinatura(['3392797', '3391581', '3391594'])
+  let soltarArvore
+  const espera = new Promise(resolve => { soltarArvore = resolve })
+  let pedida = false
+  await r.contexto.route(url => acaoDe(url) === 'procedimento_visualizar' || url.search.includes('salvo='), async rota => {
+    if (rota.request().resourceType() !== 'fetch') return rota.fallback()
+    pedida = true
+    await espera
+    return rota.fallback()
+  })
+  r.respostas = ['soDocumento']
+  await assinar(pagina)
+  assert.ok(await ate(() => pedida, 8000), comConsola(r, 'a extensão não releu a árvore'))
+  await noPainel(pagina, /^Próximo/)
+  await painelCom(pagina, /^2\/3/)
+  soltarArvore()
+  await painelCom(pagina, /^2\/3 · 1 feito$/)
+  await pagina.waitForTimeout(500)
+  assert.deepEqual([await feitos(), (await lista()).posicao], [[true, false, false], 1])
+})
+
+test('T959 – Assinar e próximo: o SEI assina e a árvore ainda está carregando: espera a árvore e marca o item', pularAssinar, async () => {
+  const pagina = await prepararAssinatura(['3392797', '3391581'])
+  const arvore = pagina.frame('ifrArvore').url()
+  r.respostas = ['semArvore']
+  await assinar(pagina)
+  await pagina.waitForTimeout(1500)
+  await painelCom(pagina, /^1\/2/, /Aguardando a assinatura/)
+  await pagina.evaluate(url => { document.getElementById('ifrArvore').contentWindow.location.replace(url) }, arvore)
+  await painelCom(pagina, /^2\/2 · 1 feito$/)
+  assert.deepEqual(await feitos(), [true, false])
+})
 
 test('T959 – Assinar e próximo: a sessão já terminou: a tela de entrada não recebe clique e o item não fica feito', pularAssinar, async () => {
   const pagina = await prepararAssinatura(['3392797', '3391581'])

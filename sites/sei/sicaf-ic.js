@@ -303,7 +303,8 @@ globalThis.ExtensaoIFTO.sicafIc = {
       const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id }).catch(() => null)
       if (resposta && resposta.ok) return
       log.erro('o fundo não abriu o cadastro; abro daqui:', resposta && resposta.erro)
-      window.open(regrasIc.enderecoCadastro(contrato.id), '_blank')
+      // v0.66.7 (revisão): fora do clique, o navegador pode bloquear a aba.
+      if (!window.open(regrasIc.enderecoCadastro(contrato.id), '_blank')) janela.mensagemRapida('Não consegui abrir o cadastro. Recarregue a página (F5) e tente novamente.')
     }
     // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
     // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.

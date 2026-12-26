@@ -109,12 +109,10 @@
     const criados = [] // na ordem em que foram criados: { id, link, urlEditor, externo }
     let duvida = ''
     const resultado = await umPorVez(aberta, documentos, 'Duplicando', async documento => {
-      if (!documento.feitoNoSei) {
-        criados.push({ ...await seiPedidos.criarCopiaDoExterno(lida, documento), externo: true })
-        return
-      }
       if (duvida) throw new Error(`Não foi criado: antes, confira no processo a cópia de ${duvida}.`)
-      try { criados.push(await copiarDoSei(lida, documento)) } catch (erro) {
+      try {
+        criados.push(documento.feitoNoSei ? await copiarDoSei(lida, documento) : { ...await seiPedidos.criarCopiaDoExterno(lida, documento), externo: true })
+      } catch (erro) {
         if (erro.duvida) duvida = documento.rotulo
         throw erro
       }
@@ -166,7 +164,7 @@
       log.erro('cópia enviada sem resposta:', erro && erro.message)
     }
     // Confere na árvore, sem enviar de novo.
-    const id = await documentoNovo.novoNaArvore(lida, antes, { indicado: links && links.idDocumento })
+    const id = await documentoNovo.novoNaArvore(lida, antes, { indicado: links && links.idDocumento, tipo: tipo.nome })
     log('cópia de documento feito no SEI:', JSON.stringify({ documento: documento.rotulo, id, editor: Boolean(links && links.urlEditor) }))
     if (!id) throw documentoNovo.naoSei('criou a cópia')
     return { id, urlEditor: links && links.urlEditor }

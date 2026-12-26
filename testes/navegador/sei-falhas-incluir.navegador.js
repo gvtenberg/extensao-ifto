@@ -95,8 +95,8 @@ for (const [quando, falha, noSei] of [
   })
 }
 
-for (const falha of ['erro500', 'semRede']) {
-  test(`T958 – Três arquivos, o Salvar do segundo fica sem resposta (${falha}), mas o documento está na árvore: conta como incluído e o terceiro entra`, pular, async () => {
+for (const falha of ['erro500', 'semRede', 'paginaDeErro', 'manutencao']) {
+  test(`T958 – Três arquivos, o Salvar do segundo falha (${falha}), mas o documento está na árvore: conta como incluído e o terceiro entra`, pular, async () => {
     const criados = []
     await arvoreRelida(r, ARVORE_BRANCO, ANEXO, criados)
     const { pagina, passos } = await arrastar(TRES, { 'salvar 2': semResposta(falha, criados, [{ ...NOVO, nome: 'Nota fiscal 12 (3999991)' }]) })
@@ -282,6 +282,17 @@ for (const [quando, falha] of [['dá erro 500', 'erro500'], ['devolve a página 
   })
 }
 
+test('T958 – Duplicar vários, o Salvar da cópia de um externo fica sem resposta: pede para conferir e não cria as seguintes', { skip: SEM_COPIAS || faltam(ALTERAR_EXTERNO, NOVO_EXTERNO) }, async () => {
+  const salvos = await seiFalsoDeCopias(r, [])
+  const externo = rota => rota.fulfill(respostaHtml(lerSalvo(NOVO_EXTERNO)))
+  const passos = await falharEm(r, { 'cadastro 1': COM_ARQUIVO, 'tipo 1': externo, 'tipo 2': externo, 'salvar 1': 'semRede' })
+  const { janela } = await duplicar(r, [EM_BRANCO, DESPACHO_71])
+  await resumo(r, janela, '0 cópias criadas, de 2.')
+  assert.equal(await janela.getByText(/Minuta.*: Não sei se o SEI criou a cópia\./).count(), 1, comConsola(r, 'sem o aviso de dúvida'))
+  assert.equal(await janela.getByText(/Despacho 71.*: Não foi criado: antes, confira no processo a cópia de Minuta/).count(), 1, comConsola(r, 'sem o motivo da segunda'))
+  assert.deepEqual([salvos.length, quantos(passos, 'salvar')], [0, 1], passos.join(', '))
+})
+
 // ---------- Peça do Compras IFTO: criar o documento ----------
 const ARVORE_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html'
 const NAO_SEI_PECA = /Não sei se o SEI criou o documento\. Confira no processo antes de tentar novamente\./
@@ -312,21 +323,28 @@ for (const [quando, falhas, motivo] of [
   })
 }
 
-test('T958 – Peça do Compras IFTO, a conexão cai no Salvar, mas o documento está na árvore: conta como criado, sem criar outro', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, ARVORE_FATURAS) }, async () => {
-  await seiFalsoDoEditor(r)
-  let criou = false
-  const passos = await falharEm(r, { 'salvar 1': rota => { criou = true; return FALHAS.semRede(rota) } })
-  await responderAcao(r, 'procedimento_visualizar', () => {
-    const html = lerSalvo(ARVORE_FATURAS)
-    const [linha] = /^\s*Nos\[\d+\]\s*=\s*new infraArvoreNo\("DOCUMENTO","3666780".*$/m.exec(html)
-    const nova = linha.replace(/Nos\[\d+\]/, 'Nos[901]').replace(/3666780/g, '9000001').replace(/Ateste Fatura Servi.os 3388648/g, 'Termo de Referencia 9000')
-    return criou ? html.replace(linha, linha + '\n' + nova) : html
+// nome: o do documento a mais na árvore. O de outro tipo é de um colega: não serve.
+for (const [quando, falha, nome] of [
+  ['a conexão cai no Salvar, mas o documento está na árvore', 'semRede', 'Termo de Referencia 9000'],
+  ['o Salvar devolve a página de erro, mas o documento está na árvore', 'paginaDeErro', 'Termo de Referencia 9000'],
+  ['o Salvar devolve uma página desconhecida e o único novo é de outro tipo', 'manutencao', 'Despacho 9000']
+]) {
+  test(`T958 – Peça do Compras IFTO, ${quando}: ${falha === 'manutencao' ? 'não escreve nele e diz que não sabe' : 'conta como criado, sem criar outro'}`, { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, ARVORE_FATURAS) }, async () => {
+    await seiFalsoDoEditor(r)
+    let criou = false
+    const passos = await falharEm(r, { 'salvar 1': rota => { criou = true; return FALHAS[falha](rota) } })
+    await responderAcao(r, 'procedimento_visualizar', () => {
+      const html = lerSalvo(ARVORE_FATURAS)
+      const [linha] = /^\s*Nos\[\d+\]\s*=\s*new infraArvoreNo\("DOCUMENTO","3666780".*$/m.exec(html)
+      const nova = linha.replace(/Nos\[\d+\]/, 'Nos[901]').replace(/3666780/g, '9000001').replace(/Ateste Fatura Servi.os 3388648/g, nome)
+      return criou ? html.replace(linha, linha + '\n' + nova) : html
+    })
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await incluirPrimeira(pagina)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
+    await clicarNaJanela(pagina, 'Criar e salvar')
+    const { janela, janelas } = await esperarTexto(pagina, /O documento não foi criado: |Documento criado|Não sei se/, 30000)
+    assert.match(janela?.texto || '', falha === 'manutencao' ? NAO_SEI_PECA : /Documento criado: Termo de Referencia 9000/, comConsola(r, janelas))
+    assert.equal(quantos(passos, 'salvar'), 1)
   })
-  const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
-  await incluirPrimeira(pagina)
-  await abriu(r, pagina, /Tipo de documento no SEI/)
-  await clicarNaJanela(pagina, 'Criar e salvar')
-  const { janela, janelas } = await esperarTexto(pagina, /O documento não foi criado: |Documento criado|Não sei se/, 30000)
-  assert.match(janela?.texto || '', /Documento criado: Termo de Referencia 9000/, comConsola(r, janelas))
-  assert.equal(quantos(passos, 'salvar'), 1)
-})
+}

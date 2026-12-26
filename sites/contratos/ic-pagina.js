@@ -102,6 +102,14 @@
   // v0.60.4: diz à janela da extensão (outro "mundo") em que passo está.
   const avisarPasso = nome => document.dispatchEvent(new CustomEvent('extensao-ifto-ic-passo', { detail: nome }))
 
+  // v0.66.7: o site põe o item na tabela e limpa a escolha na hora: só o aviso do select2 diz qual a pessoa escolheu.
+  function avisarItemEscolhido () {
+    jq()(campo('contratoitem_id')).off('select2:select.extensaoIfto').on('select2:select.extensaoIfto', evento => {
+      const item = String(evento.params.data.text || '').trim()
+      if (item && !regras.ehOpcaoTodos(item)) document.dispatchEvent(new CustomEvent('extensao-ifto-ic-item', { detail: item }))
+    })
+  }
+
   async function preencher (plano, arquivo) {
     reiniciar()
     avisarPasso('dados básicos')
@@ -139,15 +147,12 @@
     const historico = campo('contratohistorico_id')
     const termo = historico ? regras.historicoMaisRecente(opcoesDe(historico)) : null
     anotar('Histórico do contrato', 'contratohistorico_id', Boolean(termo) && escolherNaLista('contratohistorico_id', termo), 'escolha na tela')
+    if (!termo) avisarItemEscolhido() // a pessoa escolhe o histórico e o item na tela
     if (termo) {
       await esperarOuParar(1500)
       const busca = await escolherNaBusca('contratoitem_id', (textoItem, quantos) => quantos === 1 || (plano.itemSalvo && textoItem === plano.itemSalvo))
       if (busca.achou) escolhidos.item = busca.texto
-      // v0.66.7: o site põe o item na tabela e limpa a escolha na hora: só o aviso do select2 diz qual a pessoa escolheu.
-      jq()(campo('contratoitem_id')).off('select2:select.extensaoIfto').on('select2:select.extensaoIfto', evento => {
-        const item = String(evento.params.data.text || '').trim()
-        if (item && !regras.ehOpcaoTodos(item)) document.dispatchEvent(new CustomEvent('extensao-ifto-ic-item', { detail: item }))
-      })
+      avisarItemEscolhido()
       anotar('Itens do histórico', 'contratoitem_id', busca.achou, busca.textos.length > 1 ? 'há mais de um item: escolha o certo (a extensão guarda a escolha)' : 'o site não mostrou item')
       // v0.47.0 (spec ic-produtos-da-nota, D4): contrato com mais de um item: como antes, com aviso para dividir à mão.
       if (plano.produtos && busca.textos.length > 1 && plano.produtos.length > 1) anotar('Item: produtos da nota', 'contratoitem_id', true, `a nota tem ${plano.produtos.length} produtos: divida o item à mão, uma linha por produto`, 'amarelo')

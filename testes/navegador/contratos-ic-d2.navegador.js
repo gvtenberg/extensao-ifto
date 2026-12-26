@@ -101,6 +101,26 @@ test('T354 – Contrato com mais de um item: a primeira nota deixa o item em ver
   } finally { await r.fechar() }
 })
 
+test('T354 – A extensão não encontra o histórico do contrato: o item que a pessoa escolhe na tela também fica guardado', { skip: e4.FALTA }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await e4.servirCadastro(r)
+    // O site ainda não trouxe os históricos.
+    await r.contexto.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      for (const opcao of document.querySelectorAll('[name="contratohistorico_id"] option')) if (opcao.value) opcao.remove()
+    }))
+    const aba = await e4.abrirCadastro(r)
+    const q = await e4.esperarFim(aba)
+    assert.match(q && q.texto, /Histórico do contrato: escolha na tela/, comConsola(r, q))
+    const nome = e4.ITENS[1].descricao_itens_para_inst_cobranca
+    await aba.evaluate(() => window.jQuery('[name="contratoitem_id"]').select2('open'))
+    await aba.locator('.select2-results__option', { hasText: nome }).dispatchEvent('mouseup')
+    const salvo = () => r.fundo.evaluate(async () => (await chrome.storage.local.get('configuracoes')).configuracoes.contratosIc[0]) // eslint-disable-line no-undef
+    await esperar(aba, async () => Boolean((await salvo()).itemIc))
+    assert.equal((await salvo()).itemIc, nome, comConsola(r, 'a escolha não ficou guardada'))
+  } finally { await r.fechar() }
+})
+
 // Abre o cadastro da nota pela cópia de um processo salvo sem o Anexo do Instrumento de Cobrança; devolve os campos da tela.
 async function camposDoCadastro ({ processo, numero, arquivos, nota, vermelhos }) {
   const copia = e4.copiarProcesso(processo, 'd2-' + process.pid, [...e4.SEM_ANEXO_E_FOLHA, [/Ordem Banc.{1,2}ria/g, 'Documento']])

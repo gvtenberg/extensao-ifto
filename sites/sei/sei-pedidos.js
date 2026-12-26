@@ -234,23 +234,21 @@
   }
 
   // v0.66.7: a tela de entrada ou a página de erro no lugar do que foi pedido: o motivo como erro (pararTudo: a sessão
-  // terminou), ou null. Antes, essas páginas depois do Salvar contavam como documento incluído.
+  // terminou), ou null. recusado: não gravou; doSei: página de erro, confira na árvore. Antes, essas páginas depois do Salvar contavam como documento incluído.
   function erroNaResposta ({ html, endereco }) {
-    if (ExtensaoIFTO.documentoHtml.sessaoTerminou(html, endereco)) return Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true })
+    if (ExtensaoIFTO.documentoHtml.sessaoTerminou(html, endereco)) return Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true, recusado: true })
     const mensagem = ExtensaoIFTO.documentosPagamento.mensagemDoSei(html)
-    return mensagem ? new Error(mensagem) : null
+    return mensagem ? Object.assign(new Error(mensagem), { doSei: true }) : null
   }
-  // v0.66.7 (usuário, 26/12/2026): Salvar de um externo novo, UMA vez. Sem resposta (queda, erro do SEI): procura na árvore.
+  // v0.66.7 (usuário, 26/12/2026): Salvar de um externo novo, UMA vez. Sem a confirmação do SEI: procura na árvore.
   // Devolve { id, link } (sem link quando veio da árvore); erro.duvida: não se sabe se entrou.
-  async function salvarNovo (lida, antes, formulario, pagina, novos, oQue, acao, tipo) {
-    const { id, html, endereco } = await ExtensaoIFTO.documentoNovo.salvarOuProcurar(() => enviar(formulario, pagina.endereco, novos), lida, antes, acao, tipo)
-    return id ? { id } : conferirSalvar({ html, endereco }, pagina.html, novos, oQue, acao)
-  }
+  const salvarNovo = (lida, antes, formulario, pagina, novos, oQue, acao, tipo) => ExtensaoIFTO.documentoNovo.salvarOuProcurar(
+    async () => conferirSalvar(await enviar(formulario, pagina.endereco, novos), pagina.html, novos, oQue, acao), lida, antes, acao, tipo)
   // A resposta do SEI ao Salvar de um documento externo: o link da árvore com ele, ou o erro. Página que a extensão não
   // conhece: não sabe se salvou (erro.duvida).
   function conferirSalvar (resposta, htmlAntes, enviados, oQue, acao) {
     // Se o SEI devolve o formulário de novo, não salvou.
-    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, htmlAntes, enviados, oQue) || `O SEI não salvou ${oQue}.`)
+    if (formularioDoExterno(resposta)) throw Object.assign(new Error(recusaDoSei(resposta, htmlAntes, enviados, oQue) || `O SEI não salvou ${oQue}.`), { recusado: true })
     const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
     const erro = doSei ? null : erroNaResposta(resposta)
     if (erro) { console.warn(`Extensão IFTO: o SEI não salvou ${oQue}:`, erro.message); throw erro }
@@ -293,13 +291,13 @@
     const { resposta } = await ExtensaoIFTO.documentoNovo.salvarOuProcurar(async () => ({ resposta: await enviar(formulario, pagina.endereco, novos) }), null, null, acao)
     let doSei = null
     try { doSei = conferirSalvar(resposta, pagina.html, novos, `o ${tipo} ${existente.sei}`, acao) } catch (erro) {
-      if (!erro.duvida || !await cadastroMudou(existente, novos)) throw erro
+      if (erro.recusado || !await cadastroMudou(existente, novos)) throw erro
     }
     console.log('Extensão IFTO: documento', existente.sei || existente.id, 'alterado; link da árvore na resposta do SEI:', doSei ? 'documento ' + doSei.id : 'nenhum')
     return doSei
   }
 
-  // v0.66.7: página desconhecida depois do Salvar: o cadastro, lido outra vez, já tem o arquivo (ou o nome) enviado?
+  // v0.66.7: página de erro ou desconhecida depois do Salvar: o cadastro, lido outra vez, já tem o arquivo (ou o nome) enviado?
   async function cadastroMudou (existente, { hdnAnexos, txtNomeArvore }) {
     const pagina = await pedirAoSei(existente.linkAlterar, null, 'no-store').catch(() => null)
     const agora = pagina && formularioDoExterno(pagina)
