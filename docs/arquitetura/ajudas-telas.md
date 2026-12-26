@@ -4,6 +4,7 @@ Second part of `ajudas.md` (general, background and windows are there); same rul
 
 | Step | Use | File |
 | --- | --- | --- |
+| The SEI answered with the login page or an error page (reason as an Error, `pararTudo` = session ended; null = neither) | `seiPedidos.erroNaResposta(pagina)` | `sites/sei/sei-pedidos.js` |
 | Why the SEI did not save an external document (console lines and the message for the window) | `recusaDoSei` | `sites/sei/sei-pedidos.js` |
 | List of red and yellow notices of a check | `ajudas.criarAvisos()` → `{ avisos, vermelho, amarelo }` | `comum/ajudas.js` |
 | Contract header on a Contratos.gov.br screen | `instrumentoCobranca.cabecalhoDaPagina(document)` | `comum/ic-contratos.js` |

@@ -2618,3 +2618,9 @@ E: Nas duas vezes o documento fica com o texto da peça, uma única vez, e a jan
 ### T960 – A janela diz qual aba espera você e deixa salvar novamente (v0.66.7)
 F: Em "Consultar habilitação", marque tudo e consulte. Sem entrar no SICAF, volte à aba do SEI. Depois entre, vá até a CGU pedir o captcha e volte ao SEI outra vez.
 E: Acima das linhas aparece qual aba espera você e o que fazer: primeiro a do SICAF (entrar com o Gov.br), depois a da CGU (captcha). Nas linhas do SICAF o botão é "Pular o SICAF". No fim aparece "Salvo em" com a pasta, sem o nome de usuário do computador.
+
+## Falhas do SEI ao incluir documento (v0.66.7)
+
+### T958 – A sessão do SEI termina antes de incluir: nada aparece como incluído (v0.66.7) (Crítico)
+F: Em um processo de teste, arraste um PDF para a árvore e deixe a janela de incluir aberta. Em outra aba do SEI, clique em "Sair". Volte e confirme a inclusão.
+E: A janela mostra "A sessão do SEI terminou." e "Nenhum documento foi incluído.", sem "Pronto". Entre no SEI novamente e confira que o documento não está no processo.

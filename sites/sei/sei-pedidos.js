@@ -228,12 +228,27 @@
       const htmlDoTipo = pagina.html
       if (arquivo) novos.hdnAnexos = await enviarArquivo(paginaDoTipo, pagina, arquivo, sicaf)
       pagina = await enviar(doTipo, pagina.endereco, novos)
-      // Se o SEI devolve o formulário de novo, não salvou.
-      if (formularioDoExterno(pagina)) throw new Error(recusaDoSei(pagina, htmlDoTipo, novos, `o documento "${tipo}"`) || `O SEI não salvou o documento "${tipo}".`)
       // v0.36.1: para abrir o primeiro documento no fim (a resposta traz o link da árvore com ele).
-      salvos.push(ExtensaoIFTO.sei.linkDaArvoreComDocumento(pagina.html))
+      salvos.push(conferirSalvar(pagina, htmlDoTipo, novos, `o documento "${tipo}"`))
       incluidos.push(tipo)
     }
+  }
+
+  // v0.66.7: a tela de entrada ou a página de erro no lugar do que foi pedido: o motivo como erro (pararTudo: a sessão
+  // terminou), ou null. Antes, essas páginas depois do Salvar contavam como documento incluído.
+  function erroNaResposta ({ html, endereco }) {
+    if (ExtensaoIFTO.documentoHtml.sessaoTerminou(html, endereco)) return Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true })
+    const mensagem = ExtensaoIFTO.documentosPagamento.mensagemDoSei(html)
+    return mensagem ? new Error(mensagem) : null
+  }
+  // A resposta do SEI ao Salvar de um documento externo: o link da árvore com ele (null se o SEI não mandou), ou o erro.
+  function conferirSalvar (resposta, htmlAntes, enviados, oQue) {
+    // Se o SEI devolve o formulário de novo, não salvou.
+    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, htmlAntes, enviados, oQue) || `O SEI não salvou ${oQue}.`)
+    const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    const erro = doSei ? null : erroNaResposta(resposta)
+    if (erro) { console.warn(`Extensão IFTO: o SEI não salvou ${oQue}:`, erro.message); throw erro }
+    return doSei
   }
 
   // O SEI devolveu o formulário sem salvar: mostra no console o que veio (para achar a causa) e devolve a
@@ -259,7 +274,7 @@
     const pagina = await pedirAoSei(existente.linkAlterar)
     const paginaLida = lerHtml(pagina.html)
     const formulario = paginaLida.getElementById('frmDocumentoCadastro')
-    if (!formulario) throw new Error(`O SEI não abriu o ${tipo} em branco (${existente.sei}) para alterar.`)
+    if (!formulario) throw erroNaResposta(pagina) || new Error(`O SEI não abriu o ${tipo} em branco (${existente.sei}) para alterar.`)
     const novos = { hdnFlagDocumentoCadastro: '2' }
     if (nomeArvore) novos.txtNomeArvore = nomeArvore
     if (arquivo) {
@@ -268,8 +283,7 @@
       novos.hdnAnexos = atual ? atual + '¥' + linha : linha
     }
     const resposta = await enviar(formulario, pagina.endereco, novos)
-    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, novos, `o ${tipo} ${existente.sei}`) || `O SEI não salvou o ${tipo} ${existente.sei}.`)
-    const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    const doSei = conferirSalvar(resposta, pagina.html, novos, `o ${tipo} ${existente.sei}`)
     console.log('Extensão IFTO: documento', existente.sei || existente.id, 'alterado; link da árvore na resposta do SEI:', doSei ? 'documento ' + doSei.id : 'nenhum')
     return doSei
   }
@@ -293,7 +307,10 @@
     const destino = new URL(acao, pagina.endereco).href
     const resposta = await buscar(destino, { method: 'POST', body: dados }, TEMPO_LIMITE_ARQUIVO)
     if (!resposta.ok) throw new Error('O SEI não recebeu o arquivo (erro ' + resposta.status + ').')
-    const upload = sicaf.lerRespostaDoUpload(new TextDecoder('windows-1252').decode(await resposta.arrayBuffer()))
+    const html = new TextDecoder('windows-1252').decode(await resposta.arrayBuffer())
+    const erro = erroNaResposta({ html, endereco: resposta.url })
+    if (erro) throw erro
+    const upload = sicaf.lerRespostaDoUpload(html)
     if (upload.erro) throw new Error('O SEI não aceitou o arquivo: ' + upload.erro)
     return sicaf.linhaDoAnexo(upload, sicaf.lerUsuarioDoUpload(pagina.html))
   }
@@ -504,9 +521,9 @@
     const doTipo = formularioDoExterno(pagina)
     if (!doTipo) throw new Error('O SEI não abriu o formulário do documento externo.')
     const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
-    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, copiar, 'a cópia do documento externo') || 'O SEI não salvou a cópia.')
+    const salvo = conferirSalvar(resposta, pagina.html, copiar, 'a cópia do documento externo')
     console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
-    return ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    return salvo
   }
 
   // v0.41.2 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
@@ -763,5 +780,5 @@
     escondido.value = ExtensaoIFTO.duplicarDocumento.listaDoCampo(itens)
   }
 
-  ExtensaoIFTO.seiPedidos = { quadroDoDocumento, abrirNoQuadro, porLista, lerAtesteDoSei, leituraDoDocumento, comEndereco, alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, baixar, baixarArquivo, baixarPdf, lerHtml, valorDoCampo, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, criarCopiaDoExterno, abrirAlterarExterno, documentoADireita, abrirNaArvore, guardarPastas }
+  ExtensaoIFTO.seiPedidos = { quadroDoDocumento, abrirNoQuadro, porLista, lerAtesteDoSei, leituraDoDocumento, comEndereco, alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, erroNaResposta, baixar, baixarArquivo, baixarPdf, lerHtml, valorDoCampo, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, criarCopiaDoExterno, abrirAlterarExterno, documentoADireita, abrirNaArvore, guardarPastas }
 })()

@@ -6,44 +6,8 @@ const assert = require('node:assert')
 const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, responderAcao, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, clicarNaJanela, comecarBusca, entregar } = require('./sei-listas-b-ajuda.js')
 
-const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
-const FORMULARIO = 'paginas-sei/incluir-documento-restrito.html' // formulário de um documento do editor, com a lista de hipóteses legais
-const NUP_DO_PROCESSO = '23236.000808/2025-95'
-const TEXTO_DA_PECA = 'Texto da peca de teste para o corpo do documento'
-const peca = (fase, extra = {}) => ({ id: '1-' + fase, titulo: fase + ' – Pregão 90001/2026', fase, processo: '90001/2026', nup: NUP_DO_PROCESSO, html: `<p>${TEXTO_DA_PECA}</p>`, chegou: Date.now(), ...extra })
+const { DUAS_FATURAS, FORMULARIO, TEXTO_DA_PECA, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira } = require('./sei-incluir-comum.js')
 
-// SEI falso do "Incluir Documento" de documento do editor: lista de tipos, formulário e o Salvar (anotado em r.criados).
-// semLink: a resposta do Salvar não traz o endereço do documento criado.
-async function seiFalsoDoEditor (r, { semLink = false } = {}) {
-  r.criados = []
-  await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_gerar|documento_alterar)(&|$)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
-    const pedido = rota.request()
-    const acao = new URL(pedido.url()).searchParams.get('acao')
-    if (acao === 'documento_escolher_tipo') return rota.fulfill(respostaHtml(lerSalvo(pedido.method() === 'GET' ? ESCOLHER : FORMULARIO)))
-    const campos = Object.fromEntries(new URLSearchParams(pedido.postData() || ''))
-    r.criados.push(campos)
-    return rota.fulfill(respostaHtml(semLink ? 'ok' : `<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
-  })
-}
-
-async function abrirListaDePecas (r, pecas) {
-  await configurar(r, { comprasIfto: 'sempre' })
-  await r.fundo.evaluate(p => chrome.storage.local.set({ pecasCompras: p }), pecas)
-  const pagina = await abrirSei(r, DUAS_FATURAS)
-  const { achado, lista } = await esperarBotao(pagina, /peças? do Compras IFTO/)
-  assert.ok(achado, comConsola(r, 'barra: ' + lista.join(', ')))
-  await clicarNaBarra(pagina, /peças? do Compras IFTO/)
-  const { janela, janelas } = await esperarJanela(pagina, /Escolha a peça/)
-  assert.ok(janela, 'lista de peças não abriu: ' + JSON.stringify(janelas))
-  return pagina
-}
-// Espera a janela e, se ela não abrir, para aqui dizendo qual faltou.
-async function abriu (r, pagina, padrao, tempo) {
-  const { janela, janelas } = await esperarJanela(pagina, padrao, tempo)
-  assert.ok(janela, 'a janela não abriu: ' + padrao + ' ' + comConsola(r, janelas))
-}
-// Clica em "Incluir neste processo" da primeira peça da lista.
-const incluirPrimeira = pagina => pagina.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('button.pequeno')].find(b => b.textContent === 'Incluir neste processo').click())
 // Lê a janela de confirmação: tipo escolhido, hipóteses, prévia e avisos.
 const lerConfirmacao = pagina => pagina.evaluate(() => {
   const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
