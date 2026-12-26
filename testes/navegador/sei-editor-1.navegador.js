@@ -94,6 +94,12 @@ const clicarAviso = (pagina, nome, texto) => pagina.evaluate(([n, t]) => {
 }, [nome, texto])
 // Texto de cada seção do editor (o que o SEI salvaria) e o desfazer do editor (Ctrl+Z).
 const secoes = pagina => pagina.evaluate(() => { const e = window.infraEditor.editor; return Object.fromEntries(e.model.document.getRootNames().map(n => [n, e.getData({ rootName: n })])) })
+// Ao abrir, a extensão ainda põe o espaçamento automático, às vezes depois do aviso: só então o texto está parado.
+async function esperarEspacamento (pagina) {
+  await esperar(pagina, () => r.consola.some(linha => /espaçamento automático posto/.test(linha)), 100)
+  assert.ok(r.consola.some(linha => /espaçamento automático posto/.test(linha)), comConsola(r, 'o espaçamento automático não entrou'))
+}
+async function secoesParadas (pagina) { await esperarEspacamento(pagina); return secoes(pagina) }
 const desfazer = pagina => pagina.evaluate(() => window.infraEditor.editor.execute('undo'))
 const semTags = html => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')
 // O editor numera os parágrafos de novo (data-c) quando uma parte muda: fora da comparação.
@@ -161,7 +167,7 @@ test('T151 – Corrigir a data no editor: vira a de hoje, no padrão ("Palmas, 0
   const pagina = await abrirEditor(r, DESPACHO)
   const aviso = await esperarAviso(pagina, 'data-documento')
   assert.ok(aviso && /mês ou o ano está errado/.test(aviso.texto) && aviso.botoes[0].startsWith('Corrigir data para'), comConsola(r, await avisos(pagina)))
-  const antes = await secoes(pagina)
+  const antes = await secoesParadas(pagina)
   await clicarAviso(pagina, 'data-documento')
   assert.ok(await esperarAviso(pagina, 'data-documento', a => a.resolvido), comConsola(r, await avisos(pagina)))
   const depois = await secoes(pagina)
@@ -205,7 +211,7 @@ test('T157 – T167 – "Data do documento" desligada: sem aviso nem botão "Cor
 test('T115 – Portaria: "Corrigir data" muda só a data da linha "PORTARIA … de …"; o resto do texto fica igual', { skip: faltam(PORTARIA, PASTA_EDITOR) }, async () => {
   const pagina = await abrirEditor(r, PORTARIA)
   assert.ok(await esperarAviso(pagina, 'data-documento'), comConsola(r, await avisos(pagina)))
-  const antes = await secoes(pagina)
+  const antes = await secoesParadas(pagina)
   await clicarAviso(pagina, 'data-documento')
   assert.ok(await esperarAviso(pagina, 'data-documento', a => a.resolvido), comConsola(r, await avisos(pagina)))
   const depois = await secoes(pagina)
@@ -237,7 +243,7 @@ test('T110 – T112 – T117 – Edital com a marca MINUTA: "Remover marca MINUT
   const pagina = await abrirEditor(r, MINUTA, { trocar: comMarca() })
   const aviso = await esperarAviso(pagina, 'minuta-edital')
   assert.ok(aviso && aviso.botoes[0] === 'Remover marca MINUTA', comConsola(r, await avisos(pagina)))
-  const antes = await secoes(pagina)
+  const antes = await secoesParadas(pagina)
   assert.equal((Object.values(antes).join().match(/MINUTA DE DOCUMENTO/g) || []).length, 2, 'a página de teste não tem as duas linhas da marca')
   await clicarAviso(pagina, 'minuta-edital')
   const feito = await esperarAviso(pagina, 'minuta-edital', a => a.resolvido)
@@ -334,7 +340,7 @@ test('T134 – T144 – Capa fora do Campus Palmas: sem aviso de timbre nem roda
   assert.ok(aviso && aviso.botoes[0] === 'Corrigir processo para 23236.023326/2026-94', comConsola(r, await avisos(pagina)))
   await pagina.waitForTimeout(1000)
   assert.ok(!(await avisos(pagina)).some(a => /cabecalho|rodape/.test(a.nome)), comConsola(r, await avisos(pagina)))
-  const antes = await secoes(pagina)
+  const antes = await secoesParadas(pagina)
   await clicarAviso(pagina, 'conferir-processo')
   assert.ok(await esperarAviso(pagina, 'conferir-processo', a => a.resolvido), comConsola(r, await avisos(pagina)))
   const depois = await secoes(pagina)
@@ -353,7 +359,7 @@ test('T479 – T142 – Corrigir timbre e rodapé: brasão fica, "Campus Palmas"
   const pagina = await abrirEditor(r, DESPACHO)
   const aviso = await esperarAviso(pagina, 'conferir-cabecalho')
   assert.ok(aviso && aviso.botoes.includes('Corrigir cabeçalho') && aviso.botoes.includes('Corrigir rodapé'), comConsola(r, await avisos(pagina)))
-  const antes = await secoes(pagina)
+  const antes = await secoesParadas(pagina)
   await clicarAviso(pagina, 'conferir-cabecalho', 'Corrigir cabeçalho')
   await esperar(pagina, async () => mudadas(antes, await secoes(pagina)).length)
   const cabecalho = await secoes(pagina)
@@ -365,9 +371,9 @@ test('T479 – T142 – Corrigir timbre e rodapé: brasão fica, "Campus Palmas"
   assert.equal((await secoes(pagina))[parteCabecalho], antes[parteCabecalho], 'Ctrl+Z não desfez o timbre')
 
   await clicarAviso(pagina, 'conferir-cabecalho', 'Corrigir rodapé')
-  await esperar(pagina, async () => mudadas(antes, await secoes(pagina)).length)
-  const rodape = await secoes(pagina)
-  const [parteRodape] = mudadas(antes, rodape)
+  // O timbre pode ainda estar voltando do Ctrl+Z: espera a parte com o CEP.
+  let rodape, parteRodape
+  await esperar(pagina, async () => { rodape = await secoes(pagina); parteRodape = mudadas(antes, rodape).find(parte => semTags(rodape[parte]).includes('77021-090')); return parteRodape })
   assert.ok(parteRodape, comConsola(r, await avisos(pagina)))
   const html = rodape[parteRodape]
   const texto = semTags(html)
@@ -419,14 +425,20 @@ const cursorNaTabela = (pagina, linha = 0, ate = null) => pagina.evaluate(([de, 
   e.editing.view.scrollToTheSelection({ alignToTop: true, forceScroll: true, viewportOffset: 250 })
 }, [linha, ate])
 async function abrirPropriedades (pagina) {
-  await cursorNaTabela(pagina)
   const achar = () => pagina.evaluate(() => {
     const botao = [...document.querySelectorAll('.ck-balloon-panel button')].find(b => b.checkVisibility() && /Propriedades da tabela/.test(b.textContent))
     if (botao) botao.click()
     return Boolean(botao)
   })
-  await esperar(pagina, achar, 30)
-  await esperar(pagina, () => pagina.locator('.ck-table-properties-form [data-extensao-ifto="margens"]').count())
+  const comMargens = () => pagina.locator('.ck-table-properties-form [data-extensao-ifto="margens"]').isVisible()
+  // Com o computador cheio o editor às vezes perde o cursor e a barra da tabela não aparece: põe o cursor novamente.
+  await esperarEspacamento(pagina) // ele fecha a barra da tabela
+  for (let vez = 0; vez < 5; vez++) {
+    await cursorNaTabela(pagina)
+    await esperar(pagina, achar, 20)
+    await esperar(pagina, comMargens, 20)
+    if (await comMargens()) break
+  }
   return lerPropriedades(pagina)
 }
 // Botões de Alinhamento, na ordem: à esquerda, centralizar, à direita e o da extensão.
@@ -569,11 +581,15 @@ async function abrirNaLinha (linha, opcoes = {}) {
   const pagina = await abrirEditor(r, SOLICITACAO)
   // O editor do SEI devolve o foco ao texto 500 ms depois de montar (fecharia o menu aberto antes disso).
   await pagina.waitForTimeout(1000)
+  await esperarEspacamento(pagina)
   const antes = await linhasDaTabela(pagina)
   assert.ok(antes.length >= 4, 'a tabela salva tem poucas linhas: ' + antes.length)
   // A extensão prepara o menu pouco depois de o editor abrir.
   if (opcoes.quantidadeDeLinhas !== false) await esperar(pagina, () => pagina.evaluate(() => Boolean((window.infraEditor.editor.__extensaoIftoTabelas || {}).linhas)))
-  await cursorNaTabela(pagina, linha)
+  for (let vez = 0; vez < 5 && !await botaoDaBarra(pagina).isVisible(); vez++) {
+    await cursorNaTabela(pagina, linha)
+    await esperar(pagina, () => botaoDaBarra(pagina).isVisible(), 20)
+  }
   await abrirMenuLinha(pagina)
   if (opcoes.quantidadeDeLinhas !== false) await esperar(pagina, () => campo(pagina, ABAIXO).count())
   return { pagina, antes }

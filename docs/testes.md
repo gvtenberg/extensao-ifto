@@ -1,6 +1,6 @@
 # Tests: file format and cards
 
-**Sections**: Manual tests and cards · Automated tests
+**Sections**: Manual tests and cards · Automated tests · Only the tests linked to a change
 
 Read only when writing, changing or reading tests.
 
@@ -28,3 +28,14 @@ Read only when writing, changing or reading tests.
   - Before clicking "×", "Pular" or "Parar" during a search, wait for the request of the site (`contratosPedido`, `r.portal`).
   - Unstable test: read the kept failure (`web-ext-artifacts/falhas-navegador/`), find the cause, then `--repetir=24` without failure. Never only raise the time limit.
   - Measure before making a test faster: `node scripts/tempos-dos-testes.js`.
+
+## Only the tests linked to a change
+
+`npm run testar-navegador -- --mudados` (26/12/2026, `scripts/uso-dos-testes.js`). Use it during the work; the complete run stays for the end of the improvement.
+
+- Every run notes which functions of the extension and of the test helpers each test really used, in `web-ext-artifacts/uso-navegador.json` (not in git; a new computer needs one complete run first). A test runs again when one of those functions is no longer the same. Comments and spaces do not count.
+- The command says how many tests are linked and why. **"Mudou e nenhum teste do navegador usa" means not tested**: write a test or check by hand.
+- Always run: tests that failed or have no record, and the few files that do not use `ajudantes.js`. A change in a page, style, library or in the manifest (except the version) runs all of them; so does a change in code that every SEI page uses.
+- Not seen: a saved page of `ferramentas-de-teste/` that changed (choose the test by name).
+- Checked with 8 functions broken on purpose: 147 of 499 groups of tests chosen, 90 failed, all of them among the 147. In the last 21 code commits, 16 needed 171 tests or fewer.
+- Recording makes the complete run about 10% longer (475 s to 521 s). `SEM_USO=1` turns it off.

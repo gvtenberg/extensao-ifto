@@ -6,6 +6,7 @@
 //      npm run testar-navegador -- contratos-ic T664   (só os arquivos ou testes com um desses textos no nome)
 // Para escolher quantos ao mesmo tempo: TESTES_PARALELOS=4 npm run testar-navegador
 // Repetir os testes escolhidos, todos juntos, com a conta de cada um: npm run testar-navegador -- --repetir=12 T664
+// Só os testes ligados ao que mudou desde que cada um passou (scripts/uso-dos-testes.js): npm run testar-navegador -- --mudados
 // Estragar a extensão de propósito, só na cópia do teste, para ver se o teste percebe:
 //   QUEBRAR='fundo/busca-nota.js::trecho exato::trecho novo' npm run testar-navegador -- T934
 // Teste que falhou: textos das janelas e console em web-ext-artifacts/falhas-navegador/ (o comando não apaga).
@@ -17,6 +18,7 @@ const path = require('path')
 const { spawn } = require('child_process')
 const limpeza = require('./limpeza-dos-testes.js')
 const tempos = require('./tempos-dos-testes.js')
+const uso = require('./uso-dos-testes.js')
 const { FALHAS, guardarFalha, falhasGuardadas } = require('./falhas-dos-testes.js')
 
 const PASTA = 'testes/navegador/'
@@ -47,14 +49,15 @@ function tarefas (arquivos, filtros = []) {
   return arquivos.flatMap(({ arquivo, codigo }) => (nomesDosTestes(codigo) || ['']).map(nome => ({ arquivo, nome }))).filter(t => serve(t.arquivo, t.nome)).sort((a, b) => Boolean(a.nome) - Boolean(b.nome))
 }
 
-// ['--repetir=12', 'T664'] → { repetir: 12, filtros: ['T664'] }; opção que não existe é erro (não vira nome de teste).
+// ['--repetir=12', 'T664'] → { repetir: 12, mudados: false, filtros: ['T664'] }; opção que não existe é erro (não vira nome de teste).
 function lerArgumentos (args) {
   const filtros = args.filter(a => !a.startsWith('--'))
-  const opcoes = args.filter(a => a.startsWith('--'))
+  const mudados = args.includes('--mudados')
+  const opcoes = args.filter(a => a.startsWith('--') && a !== '--mudados')
   const m = opcoes.map(o => /^--repetir=([1-9]\d*)$/.exec(o))
   if (m.length > 1 || m.includes(null)) throw new Error('Opção que não existe: ' + opcoes.join(' '))
   if (m.length && !filtros.length) throw new Error('--repetir pede o nome dos testes.')
-  return { repetir: m.length ? Number(m[0][1]) : 1, filtros }
+  return { repetir: m.length ? Number(m[0][1]) : 1, mudados, filtros }
 }
 // Conta de cada teste repetido. resultados: [{ tarefa, conta: [passou, falhou, todo, pulado] }].
 function contaPorTarefa (resultados) {
@@ -68,14 +71,14 @@ function contaPorTarefa (resultados) {
 
 const abertos = new Map() // processo do teste → promessa do fim dele
 // pasta: a da tarefa, onde o teste grava o que é para o comando. detached: cada teste no seu grupo, para encerrar todos de uma vez.
-function rodar ({ arquivo, nome }, pasta, rodada) {
+function rodar ({ arquivo, nome }, pasta, rodada, ambiente) {
   const args = ['--test', '--test-reporter=./testes/navegador/relatorio.js']
   if (nome) args.push('--test-name-pattern=' + padraoDoNome(nome))
   fs.mkdirSync(pasta, { recursive: true })
   let processo
   const fim = new Promise(resolve => {
     let saida = ''
-    processo = spawn(process.execPath, [...args, arquivo], { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: rodada, PASTA_DA_TAREFA: pasta } })
+    processo = spawn(process.execPath, [...args, arquivo], { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: rodada, PASTA_DA_TAREFA: pasta, ...ambiente } })
     for (const canal of [processo.stdout, processo.stderr]) canal.setEncoding('utf8').on('data', texto => { saida += texto })
     processo.on('close', codigo => { abertos.delete(processo.pid); resolve({ codigo, saida }) })
   })
@@ -107,18 +110,57 @@ function somar (total, { arquivo, nome }, { codigo, saida }) {
   return semResultado ? `FALHOU: ${nome || 'arquivo inteiro'} [${path.basename(arquivo)}]\n  o processo terminou sem resultado (código ${codigo}). ${linhas.slice(-600)}` : linhas
 }
 
+// Os arquivos da extensão já marcados, uma vez só para todos os testes da rodada (testes/navegador/uso.js usa).
+function prepararMarcas (pasta, { codigo, funcoes }) {
+  const daExtensao = Object.keys(codigo).filter(arquivo => uso.PASTAS.includes(arquivo.split('/')[0]))
+  for (const arquivo of daExtensao) {
+    fs.mkdirSync(path.join(pasta, path.dirname(arquivo)), { recursive: true })
+    fs.writeFileSync(path.join(pasta, arquivo), uso.marcar(codigo[arquivo], funcoes[arquivo]))
+  }
+  fs.writeFileSync(path.join(pasta, 'ids.json'), JSON.stringify(Object.fromEntries(daExtensao.map(arquivo => [arquivo, funcoes[arquivo].map(({ id }) => id)]))))
+}
+// O que o teste usou, se passou inteiro; null = não vale como registro, e o teste roda sempre (também o que não usa os ajudantes).
+function usoDaTarefa (pasta, projeto, { codigo }, [passou, falhou, todo]) {
+  const anotado = path.join(pasta, 'uso.json')
+  if (codigo !== 0 || !passou || falhou || todo || !fs.existsSync(anotado)) return null
+  const daExtensao = JSON.parse(fs.readFileSync(anotado, 'utf8'))
+  return [projeto.geral, ...uso.comEntregas([...daExtensao, ...uso.usadasNoNode(path.join(pasta, 'cobertura'), projeto)], projeto)]
+}
+// Tira da lista os testes que não usam nada do que mudou e diz o porquê dos que ficam.
+function soOsMudados (escolhidas, projeto) {
+  const porques = uso.motivos(escolhidas.map(tempos.chaveDaTarefa), uso.lerUso(), projeto.ids)
+  const ficam = escolhidas.filter(t => porques.get(tempos.chaveDaTarefa(t)))
+  const conta = new Map()
+  for (const t of ficam) { const porque = porques.get(tempos.chaveDaTarefa(t)); conta.set(porque, (conta.get(porque) || 0) + 1) }
+  console.log(`Ligados ao que mudou: ${ficam.length} de ${escolhidas.length} testes.`)
+  for (const [porque, quantos] of [...conta].sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log(`  ${quantos}  ${porque}`)
+  return ficam
+}
+
 async function principal () {
   const porCpu = Math.floor(os.cpus().length)
   const porRam = Math.floor((ramLivreGB() - 1.5) / 0.4)
   const paralelos = Number(process.env.TESTES_PARALELOS) || Math.max(2, Math.min(12, porCpu, porRam))
   const arquivos = fs.readdirSync(PASTA).filter(f => f.endsWith('.navegador.js')).map(f => ({ arquivo: PASTA + f, codigo: fs.readFileSync(PASTA + f, 'utf8') }))
-  const { repetir, filtros } = lerArgumentos(process.argv.slice(2))
-  const escolhidas = tarefas(arquivos, filtros)
+  const { repetir, mudados, filtros } = lerArgumentos(process.argv.slice(2))
+  // Repetido, com a extensão estragada ou com as pausas de verdade não serve de registro do uso.
+  const projeto = repetir === 1 && !process.env.QUEBRAR && !process.env.SEM_USO ? uso.lerProjeto() : null
+  if (mudados && !projeto) throw new Error('--mudados não vai junto com --repetir nem com QUEBRAR.')
+  const escolhidas = mudados ? soOsMudados(tarefas(arquivos, filtros), projeto) : tarefas(arquivos, filtros)
+  // Uma função que mudou e que nenhum teste usa não foi testada: a pessoa precisa saber.
+  const avisarSemTeste = () => {
+    const nomes = projeto ? uso.semTeste(projeto, uso.lerUso()) : []
+    if (nomes.length) console.log(`Mudou e nenhum teste do navegador usa (${nomes.length}): ${nomes.slice(0, 10).join(' | ')}${nomes.length > 10 ? ' ...' : ''}`)
+  }
+  if (mudados && !escolhidas.length) return avisarSemTeste()
   const fila = Array.from({ length: repetir }, () => tempos.ordenar(escolhidas, tempos.lerTempos())).flat()
   if (!fila.length) { console.error('Nenhum teste com esse nome.'); process.exit(1) }
   limpeza.apagarSobras()
   const rodada = limpeza.pastaDaRodada(process.pid)
   fs.mkdirSync(rodada, { recursive: true })
+  const marcas = path.join(rodada, 'marcas')
+  if (projeto) prepararMarcas(marcas, projeto)
+  const usos = {}
   let interrompido = false
   // Com o terminal fechado não há onde escrever: sem isto, a primeira mensagem derrubaria o comando antes da limpeza.
   for (const canal of [process.stdout, process.stderr]) canal.on('error', () => {})
@@ -143,7 +185,7 @@ async function principal () {
     for (let tarefa = fila.shift(); tarefa; tarefa = fila.shift()) {
       const pasta = path.join(rodada, 't' + ++numero)
       const comecou = Date.now()
-      const resultado = await rodar(tarefa, pasta, rodada)
+      const resultado = await rodar(tarefa, pasta, rodada, projeto ? { MARCAS_DO_USO: marcas, NODE_V8_COVERAGE: path.join(pasta, 'cobertura') } : {})
       if (interrompido) return
       medidos[tempos.chaveDaTarefa(tarefa)] = tempos.lerDaTarefa(pasta, comecou, Date.now())
       const conta = [0, 0, 0, 0]
@@ -155,6 +197,7 @@ async function principal () {
         falha = `FALHOU: QUEBRAR não foi usado em ${tarefa.nome || 'arquivo inteiro'} [${path.basename(tarefa.arquivo)}]`
       }
       if (conta[1]) falha += `${falha && '\n'}  guardado em ${path.relative('.', guardarFalha(tarefa, pasta, resultado.saida))}`
+      if (projeto) usos[tempos.chaveDaTarefa(tarefa)] = usoDaTarefa(pasta, projeto, resultado, conta)
       conta.forEach((n, i) => { total[i] += n })
       resultados.push({ tarefa, conta })
       limpeza.apagar(pasta)
@@ -164,6 +207,8 @@ async function principal () {
   if (interrompido) return // quem termina é a interrupção
   // Com repetição os tempos são os de um computador cheio do mesmo teste: não servem para a ordem.
   if (repetir === 1 && !process.env.QUEBRAR) tempos.guardar(medidos, new Set(tarefas(arquivos).map(tempos.chaveDaTarefa)))
+  if (projeto) uso.guardarUso(usos, new Set(tarefas(arquivos).map(tempos.chaveDaTarefa)), projeto.ids, { completa: !mudados && !filtros.length })
+  if (mudados) avisarSemTeste()
   if (repetir > 1) {
     console.log(contaPorTarefa(resultados).join('\n'))
     if (Math.min(paralelos, repetir * escolhidas.length) < 12) console.log(`Só ${Math.min(paralelos, repetir * escolhidas.length)} ao mesmo tempo: não vale como teste sob carga.`)

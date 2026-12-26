@@ -30,8 +30,8 @@ test('testar-navegador: soma os totais; processo que caiu ou não achou o teste 
 })
 
 test('testar-navegador: --repetir pede um número e um nome; a conta sai por teste', () => {
-  assert.deepEqual(lerArgumentos(['--repetir=12', 'T1']), { repetir: 12, filtros: ['T1'] })
-  assert.deepEqual(lerArgumentos(['T1', 'T2']), { repetir: 1, filtros: ['T1', 'T2'] })
+  assert.deepEqual(lerArgumentos(['--repetir=12', 'T1']), { repetir: 12, mudados: false, filtros: ['T1'] })
+  assert.deepEqual(lerArgumentos(['T1', 'T2']), { repetir: 1, mudados: false, filtros: ['T1', 'T2'] })
   assert.throws(() => lerArgumentos(['--repetir=0', 'T1']), /não existe/)
   assert.throws(() => lerArgumentos(['--repitir=2', 'T1']), /não existe/)
   assert.throws(() => lerArgumentos(['--repetir=2']), /nome dos testes/)

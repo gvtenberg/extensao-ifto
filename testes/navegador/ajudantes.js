@@ -15,6 +15,7 @@ const empacotar = require('../../scripts/empacotar-chrome.js')
 const { medirPaginas, cronometrar, anotarPausa, TROCA_DA_PAUSA } = require('./medir.js')
 const { trocarNaCopia, quebrar } = require('./copia-da-extensao.js')
 const { PAUSAS } = require('./pausas.js')
+const { marcarCopia, anotarUso, anotarUsoDoFundo } = require('./uso.js')
 const { guardarParaFalha } = require('./falhas.js')
 const { anotarCopia, nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
@@ -89,6 +90,7 @@ async function abrirNavegador ({ pausasReais = Boolean(process.env.PAUSAS_REAIS)
   if (process.env.MEDIR_PAUSAS) trocarNaCopia(pastaExtensao, ...TROCA_DA_PAUSA)
   if (!pausasReais) for (const pausa of PAUSAS) trocarNaCopia(pastaExtensao, ...pausa)
   quebrar(pastaExtensao)
+  marcarCopia(pastaExtensao)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), prefixoDoPerfil(process.pid)))
   let contexto
   // Apaga as pastas mesmo quando abrir ou fechar falha.
@@ -113,7 +115,7 @@ async function prepararNavegador (contexto, fechar) {
   const r = { contexto, pedidos: [], bloqueados: [], consola: [], linhas: [], soltos: new Map(), arquivos: new Map() }
   r.fechar = async () => { await guardarParaFalha(r, itensDaExtensao).catch(() => {}); await fechar() }
   // r.linhas: tudo o que as páginas e o fundo escrevem no console (r.consola: só as linhas da extensão nas páginas do SEI).
-  contexto.on('console', m => { if (!anotarPausa(m.text())) r.linhas.push(m.text()) })
+  contexto.on('console', m => { if (!anotarPausa(m.text()) && !anotarUso(m.text())) r.linhas.push(m.text()) })
   await contexto.addInitScript(LIMPAR_SOBRAS)
   await contexto.route('**/*', rota => responder(rota, r))
   let [fundo] = contexto.serviceWorkers()
@@ -124,6 +126,7 @@ async function prepararNavegador (contexto, fechar) {
   // senão o fundo apaga o que o teste mudou.
   const instalou = () => fundo.evaluate(async () => Boolean(((await chrome.storage.local.get('configuracoes')).configuracoes || {}).documentosCnpj))
   if (!await ate(instalou, 20000)) throw new Error('a extensão não terminou de gravar as configurações da instalação')
+  await anotarUsoDoFundo(fundo)
   await abasNascemEmBranco(r)
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
   await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, debug: true, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
@@ -569,15 +572,15 @@ const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
 const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
 // O Playwright nem sempre segura o primeiro endereço de uma aba nova (nunca, se ela nasce atrás): a aba iria para a rede, que é
-// bloqueada. Com isto ela nasce em branco e segue depois. Vale em todos os testes. A que a extensão já abre em branco não muda.
+// bloqueada. Com isto ela nasce em branco e segue depois. Vale em todos os testes. A que a
+// extensão já abre em branco só espera: sem isso a do TCU às vezes caía numa página de erro (T954, 26/12/2026).
 async function abasNascemEmBranco (r) {
   await r.fundo.evaluate(() => {
     const criar = chrome.tabs.create.bind(chrome.tabs)
     chrome.tabs.create = async dados => {
-      if (!dados.url || dados.url === 'about:blank') return criar(dados)
       const aba = await criar({ ...dados, url: 'about:blank' })
       await new Promise(resolve => setTimeout(resolve, 300))
-      await chrome.tabs.update(aba.id, { url: dados.url })
+      if (dados.url && dados.url !== 'about:blank') await chrome.tabs.update(aba.id, { url: dados.url })
       return aba
     }
   })
