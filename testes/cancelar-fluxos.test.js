@@ -19,6 +19,13 @@ test('todo recado de cancelamento enviado pelas páginas tem tratamento no fundo
   for (const tipo of usados) assert.ok(fundo.includes(`case '${tipo}'`), 'fundo sem tratamento para ' + tipo)
 })
 
+// v0.66.6: o clique com a aba do site ainda abrindo não se perde. TCU, habilitação e Portal da NF-e cuidam disso no próprio arquivo.
+test('todo "…Cancelar" e "…Pular" espera a aba que está abrindo', () => {
+  const casos = [...ler('fundo/fundo.js').matchAll(/case '(\w+(?:Cancelar|Pular))': return (\w+)/g)].filter(([, tipo]) => !/^(tcu|habilitacao|portal)/.test(tipo))
+  assert.ok(casos.length >= 6)
+  for (const [, tipo, funcao] of casos) assert.equal(funcao, 'depoisDeAbrir', tipo)
+})
+
 test('a janela comum oferece aoCancelar e cancelada, e × e Esc passam por cancelar()', () => {
   // v0.43.0: × e Esc ficam no quadro único (comum/quadro.js), que a janela do SEI usa.
   const janela = ler('sites/sei/sicaf-janela.js')

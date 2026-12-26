@@ -2688,7 +2688,7 @@
 },
 "T951": {
 "etapa": 1,
-"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html", "habilitacao/Emissão de Comprovante de Inscrição e de Situação Cadastral.html", "habilitacao/Comprovante de Inscrição e Situação Cadastral.html"]
+"arquivos": ["paginas-sei/SEI - 23236.005567_2026-51.html","habilitacao/Emissão de Comprovante de Inscrição e de Situação Cadastral.html","habilitacao/Comprovante de Inscrição e Situação Cadastral.html"]
 },
 "T954": {
 "etapa": 1,
@@ -2712,6 +2712,9 @@
 },
 "T934": {
 "arquivos": ["paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","paginas-sei/3398441.html","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html","notas-fiscais/Portal da Nota Fiscal Eletrônica-somente-html.html"]
+},
+"T956": {
+"arquivos": ["paginas-sei/SEI - 23236.010039_2022-91.html","notas-fiscais/NOTA_1238___IFTO_PALMAS.pdf","paginas-sei/SEI - 23236.017252_2025-76.html","notas-fiscais/009852.pdf","paginas-sei/3398441.html","paginas-sei/Portal da Nota Fiscal Eletrônica-pagina-notas-somente-html.html","notas-fiscais/Portal da Nota Fiscal Eletrônica-somente-html.html"]
 }
 }
 }

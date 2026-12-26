@@ -2600,3 +2600,9 @@ E: A janela da busca mostra "TCU: consultando…" e depois "TCU: pronto". No fim
 ### T955 – Rodada completa dos testes do navegador (v0.66.5)
 F: No VS Code, abra **Terminal > New Terminal**, digite `npm run testar-navegador` e espere sem usar o computador para outra coisa pesada.
 E: Termina em cerca de 8 minutos com "0 falharam" na linha "Total".
+
+## Parar com a aba do site ainda abrindo (v0.66.6)
+
+### T956 – Parar a busca logo no começo, antes de a aba do site aparecer (v0.66.6)
+F: No SEI, comece uma busca no SICAF e clique em "Cancelar" assim que a janela aparecer, antes de a aba do site abrir. Repita com "Instrumento de Cobrança" e "Pular o Contratos.gov.br", e com "Seguir sem conferir" na conferência da nota.
+E: A aba do site abre e fecha sozinha, e a janela não fica parada. Se ficar, copie as linhas "Extensão IFTO" do console.

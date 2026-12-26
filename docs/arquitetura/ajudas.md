@@ -41,6 +41,7 @@ Three tables, read all: this one (general, background, windows), `ajudas-telas.m
 | Saved task of a search or editor (background) | `lerTarefaGuardada(chave)`, `gravarTarefaGuardada(chave, tarefa)` | `fundo/base.js` |
 | Background: file lists for the pages (notice alone, Compras notice, SICAF rules, SICAF query, Contratos notice) | `ARQUIVOS_DO_AVISO`, `ARQUIVOS_AVISO_COMPRAS`, `ARQUIVOS_REGRAS_SICAF`, `ARQUIVOS_CONSULTA_SICAF`, `ARQUIVOS_AVISO_IC` | `fundo/base.js` |
 | Background: close a tab, open a tab beside another, take a tab to an address | `fecharAba(id)`, `aoLadoDe(aba)`, `levarAba(id, url)` | `fundo/base.js` |
+| Background: a message that opens a site tab, and one that stops it ("×", "Pular"), so a click made while the tab opens is not lost | `anotarAbertura(promessa)`, `depoisDeAbrir(parar)` | `fundo/base.js` |
 | Background: hand a message to the first SEI tab that accepts it | `entregarAUmaAbaDoSei(recado, { url, recentesPrimeiro, sem })` | `fundo/base.js` |
 | Background: forget a saved task when the browser starts; prepare a tab on each page that opens (and when the permission is given) | `apagarAoIniciar(chave)`, `aoAbrirPagina(nome, ehPagina, preparar, { origens, comMudancaDeUrl })` | `fundo/base.js` |
 | Background: entry of a tracked Contratos.gov.br tab (Gov.br page or login) | `seguirEntradaDoContratos(idDaAba, url, tarefa, gravar, govBr)` | `fundo/busca-ic.js` |

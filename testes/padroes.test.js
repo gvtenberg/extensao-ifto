@@ -125,6 +125,7 @@ const SO_AQUI = [
   { padrao: /getOwnPropertyDescriptor\(HTMLInputElement/, onde: ['comum/ajudas.js'], use: 'ajudas.escreverNoCampo (comum/ajudas.js)' },
   { padrao: /recadoFalhou\) throw/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.pedirOuErro (comum/recado-fundo.js)' },
   { padrao: /tipo: 'habilitacaoPaginaPronta'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.entregarPagina (comum/recado-fundo.js)' },
+  { padrao: /aberturas\.(add|size)/, onde: ['fundo/base.js'], use: 'anotarAbertura, depoisDeAbrir (fundo/base.js)' },
   { padrao: /ultimoPasso: Date\.now\(\)/, onde: ['fundo/base.js'], use: 'gravarTarefaGuardada (fundo/base.js)' },
   { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
   // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.

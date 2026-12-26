@@ -6,7 +6,7 @@ const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, configurar, faltam, fingirPermissao, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, fingirPermissao, comConsola, clicarAntesDaAba } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, abrirProcesso } = require('./pecas-grupo-c.js')
 const { ARQ_9852, SEM_9852, P17252, NORMAL, CHAVE_9852 } = require('./pecas-nota-9852.js')
 
@@ -16,7 +16,7 @@ const falta = [P17252, ...Object.values(ARQ_9852), NORMAL, FORMULARIO]
 const TEXTO = /Nota 9852: a Receita pede este desafio para mostrar se a nota foi cancelada\. Resolva e clique em Continuar\./
 
 // Abre o processo com a opção escolhida; o Portal responde com a página salva.
-async function buscar (onde, arquivoPortal, limite) {
+async function buscar (onde, arquivoPortal, limite, clicar) {
   const r = await abrirNavegador()
   await fingirPermissao(r)
   await configurar(r, { conferirNotaSite: 'sempre', siteDaNota: onde })
@@ -30,7 +30,9 @@ async function buscar (onde, arquivoPortal, limite) {
   })
   const pagina = await abrirProcesso(r, P17252, { arquivos: ARQ_9852, trocas: SEM_9852 })
   await esperarBotao(pagina, /– Buscar$/, 30000)
-  await clicarNaBarra(pagina, /– Buscar$/)
+  const comecar = () => clicarNaBarra(pagina, /– Buscar$/)
+  if (clicar) await clicarAntesDaAba(r, comecar, () => clicar(pagina)).catch(async erro => { await r.fechar(); throw erro })
+  else await comecar()
   return { r, pagina }
 }
 const tiposDeJanela = r => r.fundo.evaluate(async () => (await chrome.windows.getAll()).map(janela => janela.type))
@@ -117,10 +119,16 @@ test('T933 – "Seguir sem conferir" na janela do SEI, com o site que nem abre',
     const caixa = pagina.locator(JANELA_DO_SITE)
     await caixa.locator('.corpo').waitFor({ timeout: 30000 })
     assert.match(await caixa.locator('.corpo').textContent(), /Confira a nota 9852 no site que abriu em outra aba\./)
-    // Antes de a aba existir, a extensão ignora o clique.
     assert.ok(await esperar(() => r.portal.length > 0), comConsola(r, 'o Portal não abriu'))
     // A aba do site está na frente: o clique vai direto no botão.
     await caixa.locator('button', { hasText: 'Seguir sem conferir' }).evaluate(botao => botao.click())
+    await conferirSeguiu(r, pagina)
+  } finally { await r.fechar() }
+})
+
+test('T956 – "Seguir sem conferir" com a aba do site ainda abrindo', { skip: faltam(...falta), timeout: 120000 }, async () => {
+  const { r, pagina } = await buscar('aba', null, 0, pagina => pagina.locator(JANELA_DO_SITE).locator('button', { hasText: 'Seguir sem conferir' }).click({ timeout: 30000 }))
+  try {
     await conferirSeguiu(r, pagina)
   } finally { await r.fechar() }
 })

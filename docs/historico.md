@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.66.6 (26/12/2026): fix: "×", "Pular" and "Seguir sem conferir" clicked while the site tab was still opening were ignored; see `historico/v0.66.md`.
 - v0.66.5 (25/12/2026): site checks of "Consultar habilitação" and of the invoices at the same time (spec `consultas-em-paralelo`); see `historico/v0.66.md`.
 - v0.66.4 (25/12/2026): "Consultar habilitação" looks at the folder, not at the download history, to know if a file is already there, with "Cancelar", "Manter os dois" and "Substituir"; see `historico/v0.66.md`.
 - v0.66.3 (25/12/2026): fix: in "Consultar habilitação" every SICAF report failed when more than the supplier status was ticked, and CGU and Receita did not open in Firefox; see `historico/v0.66.md`.

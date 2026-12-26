@@ -105,6 +105,20 @@ async function levarAba (idDaAba, url) {
 const fecharAba = idDaAba => idDaAba == null ? Promise.resolve() : navegador.tabs.remove(idDaAba).catch(() => {})
 const aoLadoDe = aba => ({ windowId: aba.windowId, index: aba.index + 1, active: true })
 
+// v0.66.6: a pessoa pode clicar em "×" ou "Pular" com a aba do site ainda abrindo, antes de haver tarefa guardada; o clique se
+// perdia. Quem abre passa por anotarAbertura(promessa); quem para, por depoisDeAbrir(parar), que espera a aba existir.
+const aberturas = new Set()
+function anotarAbertura (promessa) {
+  const fim = promessa.catch(() => {}).then(() => aberturas.delete(fim)) // o erro segue em "promessa", para quem pediu
+  aberturas.add(fim)
+  return promessa
+}
+async function depoisDeAbrir (parar) {
+  if (aberturas.size) logFundo('a pessoa parou com a aba do site ainda abrindo; atendo quando ela abrir')
+  await Promise.all(aberturas)
+  return parar()
+}
+
 // v0.57.2: tarefas guardadas que não valem depois que o navegador fecha: cada parte registra a chave; um só
 // listener apaga todas (antes, um listener por parte).
 const CHAVES_APAGAR_AO_INICIAR = []

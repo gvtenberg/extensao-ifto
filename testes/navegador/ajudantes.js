@@ -583,13 +583,28 @@ async function abasNascemEmBranco (r) {
   })
 }
 
-// A aba do Contratos.gov.br (bloqueado no teste) já pediu o endereço: a extensão conhece a aba. Antes disso ela ignora o clique em
-// "×" ou "Pular", e o teste falhava de vez em quando (T394, 26/12/2026).
+// v0.66.6: a próxima aba só nasce depois do clique da pessoa. clicar() roda com o pedido da aba já feito e a aba ainda por abrir.
+async function clicarAntesDaAba (r, abrir, clicar) {
+  await r.fundo.evaluate(() => {
+    const criar = chrome.tabs.create
+    globalThis.abaPedida = false
+    const espera = new Promise(resolve => { globalThis.soltarAba = resolve })
+    chrome.tabs.create = async dados => { globalThis.abaPedida = true; await espera; return criar(dados) }
+  })
+  await abrir()
+  if (!await ate(() => r.fundo.evaluate(() => globalThis.abaPedida), 30000)) throw new Error(comConsola(r, 'a extensão não pediu a aba do site'))
+  await clicar()
+  // O clique chega ao fundo antes de a aba nascer.
+  if (!await ate(() => r.linhas.some(linha => /site ainda abrindo/.test(linha)), 10000)) throw new Error(comConsola(r, 'a extensão não anotou o clique'))
+  await r.fundo.evaluate(() => globalThis.soltarAba())
+}
+
+// A aba do Contratos.gov.br (bloqueado no teste) já pediu o endereço: a extensão conhece a aba.
 async function contratosPedido (r) {
   if (!await ate(() => r.bloqueados.some(url => /^https:\/\/contratos\./.test(url)), 30000)) throw new Error('a aba do Contratos.gov.br não abriu. ' + comConsola(r, r.bloqueados.slice(-3)))
 }
 
-module.exports = { abrirSeiPronto, contratosPedido, esquecerLeituras, reescrever,
+module.exports = { abrirSeiPronto, clicarAntesDaAba, contratosPedido, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

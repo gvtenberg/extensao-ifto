@@ -28,7 +28,7 @@ test('fundo: todas as partes carregam juntas e cada recado tem a sua função', 
     vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), 'utf8'), contexto, { filename: arquivo })
   }
   const fundo = fs.readFileSync(path.join(raiz, 'fundo/fundo.js'), 'utf8')
-  const chamadas = [...fundo.matchAll(/case '[^']+': return ([a-zA-Z]+)\(/g)].map(achado => achado[1])
+  const chamadas = [...fundo.matchAll(/case '[^']+': return ([a-zA-Z]+)\((?:(?:\(\) => )?([a-zA-Z]+)[()])?/g)].flatMap(([, funcao, dentro]) => /^(anotarAbertura|depoisDeAbrir)$/.test(funcao) ? [funcao, dentro] : [funcao])
   assert.ok(chamadas.length > 20)
   for (const nome of new Set(chamadas)) assert.equal(vm.runInContext(`typeof ${nome}`, contexto), 'function', nome)
   // Chrome: fundo.js carrega as mesmas partes com importScripts (menos o OCR, v0.54.2: um service worker não cria trabalhadores; no Chrome o OCR fica para uma página offscreen).

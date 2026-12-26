@@ -35,10 +35,11 @@ async function abrirConferencia (chave, aba, via, pedidoOnde) {
   // O meudanfe (plano B) não vai num quadro: a leitura dele é feita na própria aba.
   const onde = pedidoOnde === 'embutida' && via === 'meudanfe' ? 'janela' : pedidoOnde
   const noQuadro = onde === 'embutida' && Boolean(aba)
-  if (!await navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL })) return { semPermissao: true }
   if (conferenciaDoPortal) return { falhou: 'Já há uma conferência no Portal da NF-e em andamento.' }
   if (!/^[0-9A-Z]{44,50}$/.test(String(chave))) return { falhou: 'A chave de acesso da nota não está completa.' }
-  conferenciaDoPortal = { reservada: true } // v0.55.1: dois pedidos juntos não abrem duas conferências
+  // v0.55.1: dois pedidos juntos não abrem duas conferências. v0.66.6: "clique" = a pessoa seguiu ou parou antes de o site abrir.
+  const reserva = conferenciaDoPortal = { reservada: true, idAbaOrigem: aba ? aba.id : null, clique: null }
+  if (!await navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL })) { conferenciaDoPortal = null; return { semPermissao: true } }
   const endereco = via === 'meudanfe' ? portalNfe.ENDERECO_MEUDANFE : portalNfe.enderecoDaConsulta(chave)
   let idDaAba = noQuadro ? aba.id : null
   try {
@@ -55,7 +56,8 @@ async function abrirConferencia (chave, aba, via, pedidoOnde) {
     const textos = onde === 'janela' && via !== 'meudanfe' ? portalNfe.textosDaConsulta(chave, globalThis.ExtensaoIFTO.chaveNota.camposDaChave(chave)?.numero || '') : null
     conferenciaDoPortal = { chave, via, idAbaPortal: idDaAba, noQuadro, textos, idAbaOrigem: aba ? aba.id : null, resolver, relogio: setTimeout(() => terminarPortal({ falhou: 'O site da nota não respondeu em 2 minutos.' }), portalNfe.LIMITE_PORTAL_MS) }
     if (via === 'meudanfe') conferenciaDoPortal.sonda = setInterval(() => sondarMeudanfe(conferenciaDoPortal), SONDA_MEUDANFE_MS)
-    if (noQuadro) porLeitorNoQuadro(aba) // o quadro pode já ter carregado
+    if (reserva.clique) receberDoPortal(reserva.clique, aba)
+    else if (noQuadro) porLeitorNoQuadro(aba) // o quadro pode já ter carregado
   })
 }
 
@@ -146,7 +148,7 @@ navegador.tabs.onUpdated.addListener((idDaAba, mudanca) => {
   injetar(idDaAba, arquivosDoLeitor(conferenciaDoPortal), { chave: conferenciaDoPortal.chave, janela: conferenciaDoPortal.textos })
 })
 navegador.tabs.onRemoved.addListener(idDaAba => {
-  if (conferenciaDoPortal && idDaAba === conferenciaDoPortal.idAbaOrigem && !conferenciaDoPortal.noQuadro) return terminarPortal({ cancelado: true }) // v0.66.2: sem o SEI ninguém recebe a nota
+  if (conferenciaDoPortal && idDaAba === conferenciaDoPortal.idAbaOrigem && !conferenciaDoPortal.noQuadro) return receberDoPortal({ tipo: 'portalCancelar' }, { id: idDaAba }) // v0.66.2: sem o SEI ninguém recebe a nota
   if (conferenciaDoPortal && idDaAba === conferenciaDoPortal.idAbaPortal) {
     conferenciaDoPortal.idAbaPortal = null
     terminarPortal({ cancelado: true })
@@ -158,6 +160,11 @@ navegador.tabs.onRemoved.addListener(idDaAba => {
 function receberDoPortal (recado, aba) {
   const daPessoa = recado.tipo === 'portalCancelar' || recado.tipo === 'portalPular'
   if (!conferenciaDoPortal || !aba || !(aba.id === conferenciaDoPortal.idAbaPortal || (daPessoa && aba.id === conferenciaDoPortal.idAbaOrigem))) return { fim: true }
+  if (conferenciaDoPortal.reservada) {
+    conferenciaDoPortal.clique = recado
+    logPortal('a pessoa clicou com o site ainda abrindo; atendo quando ele abrir')
+    return { ok: true }
+  }
   if (recado.tipo === 'portalEsperando') {
     clearTimeout(conferenciaDoPortal.relogio)
     logPortal('desafio na tela: sem limite de tempo')

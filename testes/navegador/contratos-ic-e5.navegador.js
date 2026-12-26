@@ -7,7 +7,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá as permissões opcionais: a cópia da extensão já vem com sites e "downloads" liberados.
 //
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, contratosPedido, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, clicarAntesDaAba, contratosPedido, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
 
 const botoesSei = pag => botoesDaBarra(pag)
 const clicarNaBarra = async (pag, padrao) => {
@@ -71,6 +71,32 @@ test('T384 – × em "Procurando no Contratos.gov.br" fecha a janela e a aba da 
     assert.ok(await esperarJanelaComTexto(pag, /Procurando no Contratos\.gov\.br o Instrumento de Cobrança da nota 1238/, 100), comConsola(r, 'o botão não voltou a funcionar'))
   } finally { await r.fechar() }
 })
+
+// v0.66.6: o clique antes de a aba do site existir se perdia e a janela ficava na tela.
+for (const [nome, clicar] of [
+  ['×', pag => clicarNoX(pag, 'janela')],
+  ['"Pular o Contratos.gov.br"', pag => naJanela(pag, { clicar: 'Pular o Contratos.gov.br' })]
+]) {
+  test(`T956 – ${nome} em "Procurando no Contratos.gov.br" com a aba do site ainda abrindo: a janela sai e a aba fecha`, { skip: faltam(PROCESSO_IC, NOTA_1238) }, async () => {
+    const r = await abrirNavegador()
+    try {
+      await configurar(r, { instrumentoCobranca: true, contratosIc: [CONTRATO_SALVO] })
+      const pag = await abrirSei(r, PROCESSO_IC, { arquivos: { 'Nota fiscal n': NOTA_1238 } })
+      const abas = []
+      r.contexto.on('page', p => abas.push(p))
+      const procurando = async () => (await janelas(pag)).some(j => /Procurando no Contratos/.test(j.texto))
+      await esperar(pag, async () => (await botoesSei(pag)).some(b => /^Instrumento de Cobrança$/.test(b)), 100)
+      await clicarAntesDaAba(r, async () => {
+        await clicarNaBarra(pag, /^Instrumento de Cobrança$/)
+        assert.ok(await esperarJanelaComTexto(pag, /Procurando no Contratos\.gov\.br/), comConsola(r, await janelas(pag)))
+      }, () => clicar(pag))
+      await esperar(pag, async () => abas.length > 0 && abas.every(a => a.isClosed()) && !await procurando(), 100)
+      assert.ok(!await procurando(), comConsola(r, 'a janela não saiu'))
+      assert.equal(abas.length, 1, 'a aba da busca não abriu: o teste não vale')
+      assert.ok(abas[0].isClosed(), comConsola(r, 'a aba do site ficou aberta'))
+    } finally { await r.fechar() }
+  })
+}
 
 // ---------- T442: janelas do SICAF e do Instrumento de Cobrança com o quadro novo ----------
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
