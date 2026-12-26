@@ -176,6 +176,17 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (!pagina) return
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase === 'simples') return
+  if (tarefa.habilitacao && idDaAba === tarefa.idAbaSicaf && await habilitacaoSemSessao(tarefa, PAGINAS_SEM_SESSAO.includes(pagina) && !entrandoPelaArea(idDaAba, pagina))) return
+  await tratarPaginaDoCompras(idDaAba, pagina, tarefa)
+})
+// v0.37.0 (T299): até 60 segundos depois do clique no menu da Área de Trabalho, uma página pública do SICAF pode ser a de
+// entrada, ainda preparando a sessão.
+const entrandoPelaArea = (idDaAba, pagina) => pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000
+// Entrada do zero, quando a sessão se perdeu no meio da busca.
+const ENTRADA_DO_ZERO = { fase: 'sicaf', foiAoLogin: false, cliqueiEntrar: false, idasAreaDeTrabalho: 0, nivel1Pesquisado: false }
+const PEDIU_ENTRADA_OUTRA_VEZ = 'O SICAF pediu a entrada outra vez.'
+
+async function tratarPaginaDoCompras (idDaAba, pagina, tarefa) {
   // v0.55.0 (D9): no Nível I, só a página dele recebe o script (busca-habilitacao.js); as outras são ignoradas.
   // v0.60.0: na busca do e-mail, a entrada pedida no lugar do Nível I é seguida uma vez.
   if (tarefa.fase === 'nivel1') {
@@ -198,9 +209,8 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   // v0.17.3: sem login, vai à entrada do Compras e clica em "Entrar com Gov.br" (uma vez). Depois do login,
   // abre o SICAF pelo menu da Área de Trabalho (o endereço direto dá "Sessão expirada"). Cada passo tem
   // limite de vezes, para não ficar dando voltas; aí o aviso pede o passo à pessoa.
-  // v0.37.0 (T299): até 60 segundos depois do clique no menu da Área de Trabalho, uma página pública do SICAF
-  // pode ser a de entrada (ainda preparando a sessão): espera nela em vez de voltar ao login.
-  if (pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000) {
+  // v0.37.0 (T299): na página de entrada, espera nela em vez de voltar ao login.
+  if (entrandoPelaArea(idDaAba, pagina)) {
     await injetar(idDaAba, ARQUIVOS_CONSULTA_SICAF)
     return
   }
@@ -245,15 +255,19 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   } else {
     await injetar(idDaAba, ARQUIVOS_CONSULTA_SICAF)
   }
-})
+}
 
 // A página do SICAF pergunta qual CNPJ pesquisar.
 async function qualCnpj (aba) {
   const tarefa = await lerTarefa()
-  if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.posicao >= tarefa.faltam.length) return { fim: true }
+  if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  const esperaEntrada = 1 + (tarefa.idasAreaDeTrabalho || 0)
+  // v0.66.5 (R11): os relatórios já vieram; esta página só serve de entrada para voltar ao Nível I.
+  if (tarefa.habilitacao && tarefa.habilitacao.voltarAoNivel1) return { cnpj: tarefa.faltam[0], posicao: 0, total: 1, esperaEntrada, soEntrada: true }
+  if (tarefa.posicao >= tarefa.faltam.length) return { fim: true }
   // v0.37.0: espera na página de entrada do SICAF. v0.40.0 (pedido do usuário, 01/12/2026): 1 segundo, mais 1 a
   // cada "Sessão expirada" anterior (antes 3 e mais 3).
-  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada: 1 + (tarefa.idasAreaDeTrabalho || 0), relatorios: tarefa.habilitacao ? tarefa.habilitacao.relatorios : undefined, soEntrada: Boolean(tarefa.emailEmpresa) }
+  return { cnpj: tarefa.faltam[tarefa.posicao], pesquisado: tarefa.pesquisado, posicao: tarefa.posicao, total: tarefa.faltam.length, esperaEntrada, relatorios: tarefa.habilitacao ? tarefa.habilitacao.relatorios : undefined, soEntrada: Boolean(tarefa.emailEmpresa), soEmail: Boolean(tarefa.emailEmpresa) }
 }
 async function marcarPesquisa (cnpj) {
   const tarefa = await lerTarefa()

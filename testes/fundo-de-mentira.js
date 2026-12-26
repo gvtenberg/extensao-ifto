@@ -42,7 +42,7 @@ function discoDeMentira (feito, { espaco = '' } = {}) {
 
 function carregar (opcoes) {
   const memoria = { configuracoes: { debug: true } } // v0.55.6: sem o debug o console fica calado
-  const feito = { abas: [], fechadas: [], atualizadas: [], recados: [], downloads: [], linhas: [], naTela: 1 }
+  const feito = { abas: [], fechadas: [], atualizadas: [], recados: [], downloads: [], linhas: [], naTela: 1, enderecos: {} }
   const { disco, downloads } = discoDeMentira(feito, opcoes)
   let proximaAba = 100
   const nada = { addListener () {} }
@@ -64,7 +64,7 @@ function carregar (opcoes) {
     storage: com({ local: area }),
     tabs: com({
       create: async dados => { const aba = { id: ++proximaAba, ...dados }; feito.abas.push(aba); if (dados.active !== false) feito.naTela = aba.id; return aba },
-      get: async id => ({ id, active: feito.naTela === id }),
+      get: async id => ({ id, active: feito.naTela === id, url: feito.enderecos[id] }),
       remove: async id => { feito.fechadas.push(id) },
       update: async (id, mudanca) => { feito.atualizadas.push({ id, ...mudanca }); if (mudanca.active) feito.naTela = id; return {} },
       ...eventos,

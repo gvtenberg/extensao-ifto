@@ -18,7 +18,7 @@
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
   const { cnpj } = pedido
-  mostrarAviso(pedido.soEntrada
+  mostrarAviso(pedido.soEmail
     ? 'Extensão IFTO: buscando o e-mail da empresa no SICAF. Não feche esta aba.'
     : `Extensão IFTO: buscando o SICAF do CNPJ ${regras.formatarCnpj(cnpj)} (${pedido.posicao + 1} de ${pedido.total}). Não feche esta aba.`)
 

@@ -13,6 +13,7 @@ v0.66.5, spec `../specs/consultas-em-paralelo.md`.
 - A skipped line says "Você pulou esta consulta."; files that came stay. A skipped CNJ is not "site down".
 - No time limit closes a tab while the person may be typing the login or solving a captcha. The limit counts only the work of the page, and stops when the page tells the background it needs the person.
 - Tabs open behind and one at a time comes to the front, only when it needs the person. The SICAF opens in front, because it may ask for the login, and goes behind when the login is over (its first search); the captcha sites start there. The screen goes back to the SEI only if the site's tab was on the screen.
+- The SICAF asks for the login again: its tab stops, waits for the captcha on the screen and comes before the next one; the person logs in a second time. Lost in the reports, they start again; lost in the Nível I, the reports stay. Lost once more, the SICAF ends with what came.
 
 ## CNJ
 

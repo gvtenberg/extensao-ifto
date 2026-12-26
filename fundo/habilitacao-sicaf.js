@@ -5,13 +5,13 @@ const logHabSicaf = globalThis.ExtensaoIFTO.registro.criar('SICAF e Simples na c
 const SICAF_NAO_ABRIU = 'O SICAF não abriu a consulta.'
 const CPF_NAO_VEIO = 'Não consultado: o CPF vem do SICAF.'
 const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
-const SICAF_SEM_PDF = { prazo: 'O SICAF não terminou a tempo.', pulou: PULOU }
+const SICAF_SEM_PDF = { prazo: 'O SICAF não terminou a tempo.', pulou: PULOU, semSessao: PEDIU_ENTRADA_OUTRA_VEZ }
 
-// Começa a busca e espera o fim. Devolve { recusa } (não começou) ou { tarefa, como } (como: '', 'prazo', 'pulou', 'cancelou').
+// Começa a busca e espera o fim. Devolve { recusa } (não começou) ou { tarefa, como } (como: '', 'prazo', 'pulou', 'semSessao', 'cancelou').
 // v0.66.5 (spec consultas-em-paralelo, R10): a chave é desta tentativa; o prazo e a entrega de outra não valem aqui.
 // R9: o prazo do SICAF só começa com o login feito (habilitacaoEntrou); o do Simples, com a aba aberta, e para no "Consultar".
 async function buscarPelaConsulta (t, { cnpjs = [], doSimples = [], dados, sicaf = [], limiteMs, sinal }) {
-  const busca = { chave: `${t.numero}-${++trabalhos}`, sicaf, limiteMs, aberta: false, entrou: false, como: '', relogio: null, pedido: novoPedido(cnpjs.length ? '' : 'simples') }
+  const busca = { chave: `${t.numero}-${++trabalhos}`, sicaf, limiteMs, aberta: false, como: '', relogio: null, pedido: novoPedido(cnpjs.length ? '' : 'simples') }
   const fim = new Promise(resolver => { busca.entregar = resolver })
   t.busca = busca
   if (cnpjs.length) t.frente.vez = busca.pedido // o SICAF abre na frente: pode pedir o login ou um clique no menu
@@ -59,15 +59,49 @@ function habilitacaoSicafTerminou (tarefa, como = '') {
   if (busca) busca.entregar({ tarefa, como })
 }
 
+const ENTROU = ['feita', 'refeita']
 // R1: o login acabou na primeira pesquisa do SICAF (ou no primeiro resultado dele, com ou sem erro).
+// Quem chama grava a tarefa. habilitacao.entrada: '' → 'feita' → (sessão perdida) 'esperando' a vez → 'refazendo' → 'refeita'.
 function habilitacaoEntrou (tarefa) {
   const busca = tarefa.habilitacao && buscaDaTarefa(tarefa)
-  if (!busca || busca.entrou) return
-  busca.entrou = true
+  if (!busca || ENTROU.includes(tarefa.habilitacao.entrada)) return
+  tarefa.habilitacao.entrada = tarefa.habilitacao.entrada === 'refazendo' ? 'refeita' : 'feita'
   logHabSicaf('login do SICAF feito; o prazo começa agora')
   ligarPrazo(busca)
   trabalho.aoEntrar()
   largarPessoa(trabalho, busca.pedido) // o SICAF segue atrás
+}
+// R11: o SICAF pediu o login novamente. true = a página que abriu não deve ser tratada agora. A pessoa entra uma segunda
+// vez, quando chegar a vez desta aba; perdida outra vez, o SICAF acaba com o que veio.
+async function habilitacaoSemSessao (tarefa, semSessao) {
+  const { entrada } = tarefa.habilitacao
+  if (entrada === 'esperando') return true
+  const busca = buscaDaTarefa(tarefa)
+  if (!semSessao || !busca) return false
+  const voltavaAoNivel1 = entrada === 'refazendo' && tarefa.fase === 'nivel1'
+  if (entrada === 'refeita' || voltavaAoNivel1) { await pararBusca(busca, 'semSessao'); return true }
+  if (entrada !== 'feita') return false
+  if (busca.pedido.aoChegar) return true // a mesma página avisa mais de uma vez
+  busca.pedido = { ...novoPedido(''), idAba: tarefa.idAbaSicaf, aoChegar: () => entrarNovamente(busca) }
+  clearTimeout(busca.relogio)
+  logHabSicaf('o SICAF pediu o login novamente; espero a vez desta aba')
+  tarefa.habilitacao.entrada = 'esperando'
+  if (await gravarTarefa(tarefa)) pedirPessoa(trabalho, busca.pedido, true)
+  return true
+}
+// Chegou a vez: a aba não avisa nada de novo, então trata a página que está aberta nela.
+async function entrarNovamente (busca) {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.chave !== busca.chave) return
+  const voltarAoNivel1 = tarefa.fase === 'nivel1'
+  Object.assign(tarefa, ENTRADA_DO_ZERO, { cliqueiSerpro: false, pesquisado: false })
+  Object.assign(tarefa.habilitacao, { entrada: 'refazendo', voltarAoNivel1, semConsulta: false })
+  if (!await gravarTarefa(tarefa)) return
+  try {
+    const { url } = await navegador.tabs.get(tarefa.idAbaSicaf)
+    const pagina = regras.paginaDoCompras(url)
+    if (pagina) await tratarPaginaDoCompras(tarefa.idAbaSicaf, pagina, tarefa)
+  } catch (erro) { logHabSicaf.erro('não consegui voltar à entrada do SICAF:', erro && erro.message) }
 }
 // O Simples já foi pedido: daqui em diante o site pode mostrar a verificação, e só a pessoa encerra a espera.
 function habilitacaoPediuAoSimples (tarefa) {
@@ -145,6 +179,7 @@ function injetarNivel1 (idDaAba) {
 async function nivel1QualCnpj (aba) {
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  if (tarefa.habilitacao && tarefa.habilitacao.entrada === 'refazendo') { habilitacaoEntrou(tarefa); await gravarTarefa(tarefa) }
   return { cnpj: tarefa.faltam[0], pesquisado: Boolean(tarefa.nivel1Pesquisado), soEmail: Boolean(tarefa.emailEmpresa) }
 }
 async function nivel1Pesquisei () {

@@ -150,7 +150,7 @@ Each stage ends with `npm test`, `npm run conferir`, its browser tests, the docs
   - Until stage 5, a second login ends the SICAF with the reason of R11.
   - Tests: CGU opens on the first search; the end of the SICAF does not change the tab; CGU by CPF only with the CPFs; Simples only after the SICAF. Browser test of the active tab.
   - Today's version: the SICAF part of this test passed in Firefox if the user confirms having left the tab (25/12/2026); Chrome not tried.
-- [ ] Stage 5 – **Second login of the SICAF** (R11, and its part of R9). Tests: login page in the reports and in the Nível I, with and without a captcha open; several pages in one login; "SerproID sempre" on; session lost again; closing the window while the tab waits; the e-mail search as today.
+- [x] Stage 5 – **Second login of the SICAF** (R11, and its part of R9). Tests: login page in the reports and in the Nível I, with and without a captcha open; several pages in one login; "SerproID sempre" on; session lost again; closing the window while the tab waits; the e-mail search as today.
 - [ ] Stage 6 – **TCU together with SICAF and Simples in the invoices and CNPJ windows** (R13 to R16). Tests: TCU ready before and after the search; each exit of R15; document already in the process or of another unit; matriz; "Consultar o TCU novamente".
 - [ ] Stage 7 – **Not done, not planned (user, 25/12/2026):** SICAF reports in parallel after the login. Risk: several tabs in the same login may mix the results. Before planning: test by hand on the real site with two SICAF tabs.
 

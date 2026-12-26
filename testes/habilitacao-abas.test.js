@@ -139,3 +139,97 @@ test('pular o SICAF antes do login libera a CGU', async () => {
   await esperar()
   assert.equal(m.linha('cgu-cnpj').estado, 'andando')
 })
+
+// ---------- Etapa 5: o SICAF pede o login novamente (R11) ----------
+const SEM_SESSAO = 'https://www3.comprasnet.gov.br/sicaf-web/index.jsf'
+const LOGIN = 'https://comprasnet.gov.br/seguro/loginPortalUASG.asp'
+const NIVEL1 = 'https://www3.comprasnet.gov.br/sicaf-web/private/consultas/consultarNivel1.jsf'
+const tarefaDe = m => m.memoria.sicafTarefa
+async function abriu (m, url) {
+  const id = tarefaDe(m).idAbaSicaf
+  m.feito.enderecos[id] = url
+  await m.eventos.onUpdated.disparar(id, { status: 'complete' }, { id, url })
+  await esperar()
+}
+const idas = m => m.feito.atualizadas.filter(ida => ida.url).map(ida => ida.url)
+const comLogin = async ids => { const m = await comecada(ids); await doSicaf(m, 'marcarPesquisa(cnpj)'); return m }
+const PDF = "receberPdf({ cnpj, arquivo: 'JVBERg==' }, abaSicaf)"
+
+test('sessão perdida nos relatórios, sem captcha: a aba vem na hora e começa os relatórios novamente', async () => {
+  const m = await comLogin(['sicaf-situacao'])
+  assert.equal(m.feito.naTela, SEI)
+  await abriu(m, SEM_SESSAO)
+  assert.equal(m.feito.naTela, tarefaDe(m).idAbaSicaf)
+  assert.deepEqual(idas(m), [LOGIN])
+  assert.deepEqual([tarefaDe(m).pesquisado, tarefaDe(m).habilitacao.entrada], [false, 'refazendo'])
+  await abriu(m, LOGIN)
+  assert.equal(tarefaDe(m).cliqueiEntrar, true)
+  await doSicaf(m, 'marcarPesquisa(cnpj)')
+  assert.equal(m.feito.naTela, SEI)
+  assert.equal(m.prazos.filter(prazo => prazo.ms === 15 * 60000).length, 2, 'prazo novo depois do segundo login')
+  await doSicaf(m, PDF)
+  assert.equal(m.linha('sicaf-situacao').estado, 'salvo')
+})
+
+test('sessão perdida com um captcha aberto: a aba espera parada, e vem antes do próximo captcha', async () => {
+  const m = await comLogin(['sicaf-situacao', 'cgu-cnpj', 'receita'])
+  await m.espera('cgu', true)
+  await abriu(m, SEM_SESSAO)
+  await abriu(m, LOGIN)
+  assert.deepEqual([m.feito.naTela, m.naVez(), idas(m).length, Boolean(tarefaDe(m).cliqueiEntrar)], [m.aba('cgu').id, 'cgu-cnpj', 0, false])
+  assert.equal(await m.rodar(`abaDeUmaBusca(${tarefaDe(m).idAbaSicaf})`), true, 'o "SerproID sempre" não clica nela')
+  await m.pagina({ arquivo: 'JVBERg==' })
+  assert.equal(m.feito.naTela, tarefaDe(m).idAbaSicaf)
+  assert.equal(tarefaDe(m).cliqueiEntrar, true, 'trata a página que já estava aberta')
+  await m.espera('receita', true)
+  assert.equal(m.feito.naTela, tarefaDe(m).idAbaSicaf, 'o captcha espera o login')
+  await doSicaf(m, 'marcarPesquisa(cnpj)')
+  assert.deepEqual([m.feito.naTela, m.naVez()], [m.aba('receita').id, 'receita'])
+})
+
+test('sessão perdida no Nível I: os relatórios ficam, e a aba volta ao Nível I', async () => {
+  const m = await comLogin(['sicaf-situacao', 'cgu-cpf'])
+  await doSicaf(m, PDF)
+  await abriu(m, SEM_SESSAO)
+  assert.equal(m.linha('sicaf-situacao').estado, 'salvo')
+  assert.equal(m.feito.naTela, tarefaDe(m).idAbaSicaf)
+  const pedido = await m.rodar('qualCnpj(abaSicaf)')
+  assert.deepEqual([pedido.soEntrada, pedido.soEmail], [true, undefined])
+  await doSicaf(m, 'emailEntrouNoSicaf(abaSicaf)')
+  assert.equal(idas(m).pop(), NIVEL1)
+  assert.equal(m.feito.naTela, tarefaDe(m).idAbaSicaf, 'o login só acaba no Nível I')
+  await doSicaf(m, 'nivel1QualCnpj(abaSicaf)')
+  assert.equal(m.feito.naTela, SEI)
+  await doSicaf(m, "nivel1Resultado({ cpfs: ['111.444.777-35'] }, abaSicaf)")
+  assert.equal(m.linha('cgu-cpf').estado, 'andando')
+})
+
+test('sessão perdida outra vez: o SICAF acaba com o que veio', async () => {
+  const nosRelatorios = await comLogin(['sicaf-situacao', 'cgu-cpf'])
+  await abriu(nosRelatorios, SEM_SESSAO)
+  await doSicaf(nosRelatorios, 'marcarPesquisa(cnpj)')
+  await abriu(nosRelatorios, SEM_SESSAO)
+  assert.equal(nosRelatorios.linha('sicaf-situacao').motivo, 'O SICAF pediu a entrada outra vez.')
+  assert.equal(nosRelatorios.linha('cgu-cpf').motivo, 'Não consultado: o CPF vem do SICAF.')
+  assert.equal(tarefaDe(nosRelatorios), undefined)
+
+  const noNivel1 = await comLogin(['sicaf-situacao', 'cgu-cpf'])
+  await doSicaf(noNivel1, PDF)
+  await abriu(noNivel1, SEM_SESSAO)
+  await doSicaf(noNivel1, 'emailEntrouNoSicaf(abaSicaf)')
+  await abriu(noNivel1, SEM_SESSAO)
+  assert.equal(noNivel1.linha('sicaf-situacao').estado, 'salvo')
+  assert.equal(noNivel1.linha('cgu-cpf').motivo, 'Não consultado: o CPF vem do SICAF.')
+})
+
+test('pular o SICAF ou fechar a janela enquanto a aba espera a vez', async () => {
+  for (const [codigo, naTela] of [["pularHabilitacao('sicaf-situacao', trabalho.numero)", 'cgu'], ['cancelarHabilitacao()', 'sei']]) {
+    const m = await comLogin(['sicaf-situacao', 'cgu-cnpj'])
+    await m.espera('cgu', true)
+    await abriu(m, SEM_SESSAO)
+    await m.rodar(codigo)
+    await esperar()
+    assert.equal(tarefaDe(m), undefined)
+    assert.equal(m.feito.naTela, naTela === 'sei' ? SEI : m.aba('cgu').id)
+  }
+})

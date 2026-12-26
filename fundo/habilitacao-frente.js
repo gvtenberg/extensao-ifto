@@ -4,24 +4,27 @@ const logFrente = globalThis.ExtensaoIFTO.registro.criar('abas da consulta de ha
 const SEM_RESULTADO_MS = 20000 // pedido feito e nada na tela: a aba aparece, mesmo sem captcha reconhecido
 
 const novaFrente = () => ({ vez: null, fila: [] })
-// linha: a do site que pede ('' = o SICAF, que tem várias). idAba muda se o site abrir em outra aba.
-const novoPedido = linha => ({ linha, idAba: null, fechada: false, acabou: false, relogio: null })
+// aoChegar (opcional): roda quando a vez chega. linha: a do site que pede ('' = o SICAF, que tem várias). idAba muda se o site abrir em outra aba.
+const novoPedido = linha => ({ linha, idAba: null, fechada: false, acabou: false, relogio: null, aoChegar: null })
 
 async function abaNaTela (idDaAba) {
   try { return Boolean((await navegador.tabs.get(idDaAba)).active) } catch (erro) { return false }
 }
-function darVez (t, pedido) {
+async function darVez (t, pedido) {
   t.frente.vez = pedido
   if (pedido.linha) marcarLinha(t, pedido.linha, 'andando')
   logFrente('na frente:', pedido.linha || 'SICAF')
-  return trazerAbaParaFrente(pedido.idAba)
+  if (pedido.aoChegar) await pedido.aoChegar()
+  await trazerAbaParaFrente(pedido.idAba)
 }
-function pedirPessoa (t, pedido) {
+// primeiro: passa na frente dos que esperam (o login vem antes do próximo captcha).
+function pedirPessoa (t, pedido, primeiro = false) {
   clearTimeout(pedido.relogio)
   const { frente } = t
   if (t.cancelado || pedido.acabou || frente.vez === pedido || frente.fila.includes(pedido)) return
   if (!frente.vez) return darVez(t, pedido)
-  frente.fila.push(pedido)
+  if (primeiro) frente.fila.unshift(pedido)
+  else frente.fila.push(pedido)
   if (pedido.linha) marcarLinha(t, pedido.linha, 'espera')
 }
 // O site recebeu o pedido: aparece se nada vier em 20 segundos.

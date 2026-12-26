@@ -2586,3 +2586,7 @@ E: Cada site abre atrás do SEI e só vem para a frente quando pede o captcha ou
 ### T952 – Os captchas aparecem logo depois do login do SICAF (v0.66.5) (Crítico)
 F: No Firefox e no Chrome, marque tudo e consulte. Entre no SICAF e resolva os captchas conforme aparecem, sem voltar à aba do SICAF.
 E: Depois do login a tela sai do SICAF e a CGU aparece sem esperar os relatórios. Os quatro relatórios do SICAF, a CGU (CPF) e o CNJ (CPF) também ficam prontos. Se o SICAF falhar atrás das outras abas, copie as linhas "Extensão IFTO" do console.
+
+### T953 – O SICAF pede o login novamente no meio da consulta (v0.66.5) (Crítico)
+F: Marque tudo e consulte. Entre no SICAF e, com o captcha da CGU na tela, saia do Compras.gov.br em outra aba (menu do usuário, "Sair"). Resolva o captcha da CGU.
+E: Se o SICAF pedir o login, a aba dele aparece depois do captcha da CGU e antes do próximo. Você entra e os relatórios que faltavam ficam prontos. Se o SICAF terminar sem pedir o login, o teste não valeu: repita saindo mais cedo. Se falhar, copie as linhas "Extensão IFTO" do console.
