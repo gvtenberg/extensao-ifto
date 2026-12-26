@@ -5,7 +5,7 @@ const { test, beforeEach, afterEach } = require('node:test')
 const assert = require('node:assert/strict')
 const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperar, ate, botoesDaBarra, lerSalvo, reescrever, respostaHtml, SEI } = require('./ajudantes.js')
 const envio = require('./envio-comum.js')
-const { DOCS_BLOCO, anotarAssinar } = require('./sei-listas-2-comum.js')
+const { DOCS_BLOCO, anotarAssinar, arvoreComAssinaturas } = require('./sei-listas-2-comum.js')
 
 let r
 beforeEach(() => { r = null })
@@ -182,9 +182,11 @@ const janelaDeAssinar = (id, aviso) => respostaHtml(reescrever(lerSalvo(JANELA),
   .replace('</body>', () => (aviso ? `<script>alert(${JSON.stringify(aviso)})</script>` : '') + '</body>'))
 
 // r.respostas: o que o SEI faz a cada "Assinar" ('certo' quando acaba). r.assinados: o id de cada pedido. r.sessao: false = login.
-async function prepararAssinatura (numeros, primeiro = numeros[0]) {
+// jaAssinados: ids que outra pessoa assinou antes.
+async function prepararAssinatura (numeros, primeiro = numeros[0], jaAssinados = []) {
   r = await abrirNavegador()
   Object.assign(r, { assinados: [], respostas: [], sessao: true })
+  const assinaturas = await arvoreComAssinaturas(r, [...jaAssinados])
   await configurar(r, { listaAssinaturas: 'sempre', conferirData: false, conferirProcesso: false, conferirCargo: false })
   await servirLogin()
   await r.contexto.route(url => acaoDe(url) === 'arvore_visualizar', rota => rota.fulfill(html(quadroDoDocumento(idDe(rota.request())))))
@@ -195,6 +197,7 @@ async function prepararAssinatura (numeros, primeiro = numeros[0]) {
     const resposta = r.respostas.shift() || 'certo'
     if (resposta === 'senhaErrada') return rota.fulfill(janelaDeAssinar(id, 'Senha inválida.'))
     if (resposta !== 'certo') return FALHAS[resposta](rota)
+    assinaturas.push(id)
     return rota.fulfill(html('<script>opener.top.document.getElementById("ifrArvore").contentWindow.location.reload(); window.close()</script>'))
   })
   // A pesquisa rápida abre o item: aqui a página fica e o teste abre o documento à direita (abrirDocumento).
@@ -294,6 +297,24 @@ for (const [falha, nome] of [['semSessao', 'a sessão termina'], ['semConexao', 
     assert.deepEqual(await feitos(), [false, false])
     assert.deepEqual(r.assinados, [ID[3392797]], 'assinou novamente ou assinou outro')
   })
+}
+
+for (const [falha, nome] of [['semSessao', 'a sessão termina'], ['semConexao', 'a conexão cai']]) {
+  for (const jaAssinado of [false, true]) {
+    test(`T959 – Assinar e próximo: ${nome} ao assinar e o mesmo documento é aberto outra vez${jaAssinado ? ' (outra pessoa já tinha assinado)' : ''}: sem assinatura nova na árvore, o item não fica feito`, pularAssinar, async () => {
+      const pagina = await prepararAssinatura(['3392797', '3391581'], undefined, jaAssinado ? [ID[3392797]] : [])
+      r.respostas = [falha]
+      await (await assinar(pagina)).close()
+      await abrirDocumento(pagina, '3392797')
+      const p = await painelCom(pagina, /^1\/2/, /Não consegui conferir se este documento foi assinado\./)
+      assert.doesNotMatch(p.texto, /Aguardando/)
+      assert.deepEqual(await feitos(), [false, false])
+      // Tentar novamente assina e avança.
+      await assinar(pagina)
+      await painelCom(pagina, /^2\/2 · 1 feito$/)
+      assert.deepEqual(r.assinados, [ID[3392797], ID[3392797]])
+    })
+  }
 }
 
 test('T959 – Assinar e próximo: a sessão já terminou: a tela de entrada não recebe clique e o item não fica feito', pularAssinar, async () => {

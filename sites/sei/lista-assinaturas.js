@@ -381,6 +381,18 @@
     const numero = aberto ? regras.numeroDoRotulo(aberto.rotulo) : ''
     return Boolean(documento && numero && numero !== documento)
   }
+  // v0.66.7 (usuário, 26/12/2026): o ✓ só vem se a árvore mostra uma assinatura a mais no documento (outra pessoa pode já
+  // ter assinado). Linhas de quem assinou; null: o documento não está na árvore.
+  const assinaturasDo = (lida, idDocumento) => lida?.documentos.find(doc => doc.id === idDocumento)?.assinaturas.length ?? null
+  async function assinou ({ documento, assinaturas: antes }) {
+    if (antes === null || antes === undefined) return true // sem como comparar: vale o SEI ter recarregado, como antes
+    const lida = seiPedidos.arvoreAberta()
+    let depois = assinaturasDo(lida, documento)
+    // Só o documento pode ter recarregado: lê a árvore outra vez no SEI.
+    if (lida && !(depois > antes)) depois = assinaturasDo(await seiPedidos.lerArvoreAtual(lida).catch(erro => log.erro('não li a árvore:', erro && erro.message)), documento)
+    log('linhas de assinatura do documento: antes', antes, '- depois', depois)
+    return depois > antes
+  }
   async function agirEAvancar (tipo) {
     log('clicando em', tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento', '- item', estado.posicao + 1)
     // v0.54.6 (revisão de segurança): guarda o documento mostrado agora; a janela de assinatura só é clicada se for o mesmo.
@@ -391,7 +403,7 @@
       desenhar()
       return
     }
-    estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia', documento }
+    estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia', documento, assinaturas: assinaturasDo(seiPedidos.arvoreAberta(), documento) }
     await gravarEstado()
     // v0.55.1: cancelar a ciência e clicar em outro documento não marca o item como feito.
     if (tipo === 'ciencia') document.getElementById('ifrArvore')?.contentDocument?.addEventListener('click', evento => { if (evento.isTrusted && estado?.pendente?.tipo === 'ciencia') cancelarPendente() }, { capture: true, once: true })
@@ -418,8 +430,9 @@
     // v0.66.7: depois de assinar, o SEI recarrega o mesmo documento. Outro à direita: foi a pessoa que saiu dele
     // (sessão terminada, conexão que caiu), e não dá para saber se assinou.
     const aberto = seiPedidos.documentoADireita()
-    if (pendente.tipo === 'assinar' && pendente.documento && aberto && aberto !== pendente.documento) {
-      log.erro('outro documento foi aberto antes de o SEI confirmar a assinatura.')
+    const outro = pendente.documento && aberto && aberto !== pendente.documento
+    if (pendente.tipo === 'assinar' && (outro || !await assinou(pendente))) {
+      log.erro(outro ? 'outro documento foi aberto antes de o SEI confirmar a assinatura.' : 'o SEI recarregou sem assinatura nova no documento.')
       aviso = 'Não consegui conferir se este documento foi assinado. Clique em "Abrir de novo" e confira.'
       await gravarEstado()
       desenhar()

@@ -57,6 +57,7 @@ test('T530 – Nota de material com o item 2 errado: o resumo do cadastro traz "
   try {
     const { q, v } = await cadastroDaNota2094(r, copia, [doCampus(1, '2026NE000196')])
     assert.ok(q.vermelhos.some(t => /Nota fiscal: Item 2: 7\.210 × R\$ 12,05 = R\$ 86\.880,50, mas a nota diz R\$ 86\.980,50\. Peça à empresa outra nota fiscal\./.test(t)), comConsola(r, q.vermelhos))
+    assert.ok(q.vermelhos.some(t => /a conta de um item da nota não fecha: preencha o item à mão/.test(t)) && !/não consegui ler os produtos/.test(q.texto), comConsola(r, q.vermelhos))
     assert.deepEqual([v[ITEM + '[quantidade_faturado]'], v[ITEM + '[valorunitario_faturado]']], ['', ''], 'o item foi preenchido')
     assert.equal(v[EMPENHO + '[valorref]'], '144.303,45', 'o resto do cadastro não foi preenchido')
     nadaGravado(r)

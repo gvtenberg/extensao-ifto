@@ -1524,7 +1524,7 @@ E: Com o empenho: amarelo "Nota em imagem: usei o CNPJ da nota de empenho." Sem 
 
 ### T537 – Instrumento de Cobrança com a nota de empenho
 F: Clique em "Instrumento de Cobrança" numa nota com a nota de empenho no processo e confira a janela; depois abra o cadastro.
-E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não achou o PDF); o empenho preenchido no cadastro é o do PDF da nota de empenho.
+E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não achou o PDF); o empenho preenchido no cadastro é o do PDF da nota de empenho, se a nota ou o ateste citam esse empenho; se não citam nenhum, é o mais antigo com saldo.
 
 ### T538 – Folha de Encaminhamento com a nota de empenho
 F: Num processo com a nota de empenho (PDF) na árvore, em que a empresa ou o número do empenho no ateste é diferente do PDF, clique em "Folha de Encaminhamento", escolha o do ateste em um campo e o da nota de empenho em outro, clique em "Criar Folha de Encaminhamento" e olhe a Folha no editor (sem salvar).
