@@ -68,6 +68,7 @@ async function extensaoIftoPreencherESalvar (html) {
 
   // 5. Salvar (nunca Assinar). Vigia os pedidos que a página faz e as mensagens (alert) do SEI.
   const avisos = []
+  const perguntas = []
   const pedidos = { comecados: 0, terminados: 0, falhas: [] }
   const alertaOriginal = window.alert
   const confirmaOriginal = window.confirm
@@ -75,7 +76,7 @@ async function extensaoIftoPreencherESalvar (html) {
   const buscaOriginal = window.fetch
   window.alert = mensagem => { avisos.push(String(mensagem)) }
   // Pergunta do SEI durante o salvar: responde "não" e mostra a pergunta à pessoa.
-  window.confirm = mensagem => { avisos.push(String(mensagem)); console.warn('Extensão IFTO: pergunta do SEI respondida com "não" durante o salvamento:', String(mensagem)); return false }
+  window.confirm = mensagem => { perguntas.push(String(mensagem)); console.warn('Extensão IFTO: pergunta do SEI respondida com "não" durante o salvamento:', String(mensagem)); return false }
   XMLHttpRequest.prototype.send = function (...argumentos) {
     pedidos.comecados++
     this.addEventListener('loadend', () => { pedidos.terminados++; if (this.status && this.status >= 400) pedidos.falhas.push(this.status) })
@@ -96,15 +97,19 @@ async function extensaoIftoPreencherESalvar (html) {
     window.fetch = buscaOriginal
   }
 
+  // v0.66.7: só depois deste ponto uma página que recarrega quer dizer que salvou (fundo/compras-ifto.js).
+  const anotarClique = () => sessionStorage.setItem('extensaoIftoComprasSalvar', '1')
   try {
     const instancia = ck4 && ck4.find(item => item.name === corpo.nome)
     if (instancia && instancia.getCommand && instancia.getCommand('save')) {
+      anotarClique()
       instancia.execCommand('save')
     } else {
       const ehSalvar = elemento => /^salvar\b/i.test((elemento.getAttribute('data-cke-tooltip-text') || elemento.getAttribute('title') || elemento.getAttribute('aria-label') || elemento.textContent || '').trim())
       const botao = [...document.querySelectorAll('button, a, [role="button"]')].find(elemento => ehSalvar(elemento) && !/assinar/i.test(elemento.textContent + (elemento.getAttribute('title') || '')))
       if (!botao) { resultado.erro = 'Não encontrei o botão Salvar do editor.'; return resultado }
       if (botao.classList.contains('ck-disabled') || botao.getAttribute('aria-disabled') === 'true' || botao.disabled) { resultado.erro = 'O botão Salvar do editor está desligado.'; return resultado }
+      anotarClique()
       botao.click()
     }
     // Espera os pedidos terminarem (até 40 s) e mais um pouco por uma mensagem do SEI.
@@ -114,7 +119,8 @@ async function extensaoIftoPreencherESalvar (html) {
   } finally {
     devolver()
   }
-  const problema = avisos.find(aviso => !/salv[oa]/i.test(aviso) || /erro|n[ãa]o/i.test(aviso))
+  // v0.66.7: a pergunta do SEI teve "não" como resposta: não salvou, mesmo que ela fale em salvar ("Deseja salvar o documento?").
+  const problema = perguntas[0] || avisos.find(aviso => !/salv[oa]/i.test(aviso) || /erro|n[ãa]o/i.test(aviso))
   if (problema) { resultado.erro = 'O SEI respondeu: ' + problema; return resultado }
   if (pedidos.falhas.length) { resultado.erro = 'O SEI não salvou (erro ' + pedidos.falhas[0] + ').'; return resultado }
   resultado.ok = true

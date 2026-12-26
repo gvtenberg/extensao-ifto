@@ -2606,3 +2606,9 @@ E: Termina em cerca de 8 minutos com "0 falharam" na linha "Total".
 ### T956 – Parar a busca logo no começo, antes de a aba do site aparecer (v0.66.6)
 F: No SEI, comece uma busca no SICAF e clique em "Cancelar" assim que a janela aparecer, antes de a aba do site abrir. Repita com "Instrumento de Cobrança" e "Pular o Contratos.gov.br", e com "Seguir sem conferir" na conferência da nota.
 E: A aba do site abre e fecha sozinha, e a janela não fica parada. Se ficar, copie as linhas "Extensão IFTO" do console.
+
+## Texto do Compras IFTO no documento do SEI (v0.66.7)
+
+### T957 – O texto do Compras IFTO é escrito e salvo no documento do SEI (v0.66.7) (Crítico)
+F: Em um processo de teste no SEI, crie um documento com o texto de uma peça do Compras IFTO. Repita e, assim que a janela do editor abrir, aperte F5 nela.
+E: Nas duas vezes o documento fica com o texto da peça, uma única vez, e a janela do editor fecha sozinha. Se aparecer "Pronto" e o documento estiver sem o texto, copie as linhas "Extensão IFTO" do console.

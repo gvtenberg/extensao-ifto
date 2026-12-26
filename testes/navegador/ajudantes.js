@@ -583,6 +583,14 @@ async function abasNascemEmBranco (r) {
       if (dados.url && dados.url !== 'about:blank') await chrome.tabs.update(aba.id, { url: dados.url })
       return aba
     }
+    // O mesmo na janela própria (editor do Compras IFTO, 26/12/2026: abria numa página de erro).
+    const criarJanela = chrome.windows.create.bind(chrome.windows)
+    chrome.windows.create = async dados => {
+      const janela = await criarJanela({ ...dados, url: 'about:blank' })
+      await new Promise(resolve => setTimeout(resolve, 300))
+      if (dados.url) await chrome.tabs.update(janela.tabs[0].id, { url: dados.url })
+      return janela
+    }
   })
 }
 

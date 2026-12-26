@@ -29,7 +29,8 @@ function comTextoGuardado (h, id) {
     return ini + JSON.stringify(cfg).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/<\//g, '<\\/') + ';</script>'
   })
 }
-async function abrirEditor (rel, idDocumento, { esperarAvisos = true } = {}) {
+// Serve a página salva do editor no endereço de enderecoDoEditor. r.trocarNoEditor(html): muda a página antes (opcional).
+async function servirEditor (rel) {
   if (!rotasPostas.has(rel)) {
     rotasPostas.add(rel)
     const pasta = path.join(SALVOS, rel.replace(/\.html?$/i, '_files'))
@@ -37,6 +38,7 @@ async function abrirEditor (rel, idDocumento, { esperarAvisos = true } = {}) {
     await r.contexto.route(u => u.searchParams.get('salvo') === rel, rota => {
       let h = comTextoGuardado(fs.readFileSync(path.join(SALVOS, rel), 'latin1'), new URL(rota.request().url()).searchParams.get('id_documento'))
       h = h.replace(/<script[^>]*src="[^"]*_files\/[^"]*"[^>]*><\/script>/g, '').replace(/<link[^>]*href="[^"]*_files\/[^"]*"[^>]*>/g, '')
+      if (r.trocarNoEditor) h = r.trocarNoEditor(h)
       const ids = [...h.matchAll(/"(txaEditor_\d+)":"#/g)].map(m => m[1])
       const ini = h.indexOf('<div class="infra-editor__editor-completo"')
       h = h.slice(0, ini) + ids.map(i => `<div id="${i}"></div>`).join('') + h.slice(h.lastIndexOf('</body>'))
@@ -49,9 +51,13 @@ async function abrirEditor (rel, idDocumento, { esperarAvisos = true } = {}) {
       return rota.fulfill({ status: 200, contentType: arq.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(path.join(pasta, arq)) })
     })
   }
+}
+const enderecoDoEditor = (rel, idDocumento) => `${SEI}/sei/controlador.php?acao=editor_montar&id_procedimento=1&id_documento=${idDocumento}&infra_unidade_atual=110000225&salvo=${encodeURIComponent(rel)}`
+async function abrirEditor (rel, idDocumento, { esperarAvisos = true } = {}) {
+  await servirEditor(rel)
   const pagina = await r.contexto.newPage()
   pagina.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
-  await pagina.goto(`${SEI}/sei/controlador.php?acao=editor_montar&id_procedimento=1&id_documento=${idDocumento}&infra_unidade_atual=110000225&salvo=${encodeURIComponent(rel)}`)
+  await pagina.goto(enderecoDoEditor(rel, idDocumento))
   await esperar(pagina, () => pagina.evaluate(() => Boolean(window.infraEditor && infraEditor.editor && infraEditor.editor.model)), 100)
   if (esperarAvisos) await esperar(pagina, async () => (await avisos(pagina)).length > 0, 60)
   return pagina
@@ -110,8 +116,10 @@ const botaoSalvar = pagina => pagina.evaluate(() => [...document.querySelectorAl
 async function seiSalvaEditor () {
   if (r.salvosEditor) return
   r.salvosEditor = []
-  await r.contexto.route(u => /acao_ajax=corfirmacao_atualizacao_documento/.test(u.search), rota => rota.fulfill({ status: 200, contentType: 'application/xml', body: '<resultado><complemento nome="Confirmar">N</complemento><complemento nome="Mensagem"></complemento></resultado>' }))
+  // r.perguntaDoSei: o SEI pergunta antes de gravar. r.erroDoSei: a gravação falha com este código.
+  await r.contexto.route(u => /acao_ajax=corfirmacao_atualizacao_documento/.test(u.search), rota => rota.fulfill({ status: 200, contentType: 'application/xml', body: `<resultado><complemento nome="Confirmar">${r.perguntaDoSei ? 'S' : 'N'}</complemento><complemento nome="Mensagem">${r.perguntaDoSei || ''}</complemento></resultado>` }))
   await r.contexto.route(u => /acao_rest=editor_salvar_conteudo/.test(u.search), rota => {
+    if (r.erroDoSei) return rota.fulfill({ status: r.erroDoSei, body: '' })
     const dados = JSON.parse(rota.request().postData() || '{}')
     r.salvosEditor.push(dados)
     if (r.seiGuarda) guardadoNoSei.set(new URL(rota.request().url()).searchParams.get('id_documento'), Object.fromEntries((dados.secoesConteudo || []).map(x => [x.nome, x.html])))
@@ -234,4 +242,4 @@ async function estiloDepoisDeAbrir (trecho, { escreverAntes = false, refazEspaco
 let r
 const usarNavegador = navegador => { r = navegador }
 
-module.exports = { usarNavegador, DESPACHO, ID_DESPACHO, rotasPostas, guardadoNoSei, comTextoGuardado, abrirEditor, avisos, janelaAvisos, clicarAviso, clicarNaJanela, conteudo, textoTodo, escrever, indicador, guardarAgora, botaoSalvar, seiSalvaEditor, FRASE, copiaGuardada, avisoCopia, escreverEGuardar, estadoDoAviso, esperarAvisoEstado, responderPerguntas, abrirComVersaoSalva, clicarEEsperar, listaDeEstilos, DESPACHO_T266, clicarSalvar, estiloDepoisDeAbrir, fs, path, abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo }
+module.exports = { usarNavegador, DESPACHO, ID_DESPACHO, rotasPostas, guardadoNoSei, comTextoGuardado, servirEditor, enderecoDoEditor, abrirEditor, avisos, janelaAvisos, clicarAviso, clicarNaJanela, conteudo, textoTodo, escrever, indicador, guardarAgora, botaoSalvar, seiSalvaEditor, FRASE, copiaGuardada, avisoCopia, escreverEGuardar, estadoDoAviso, esperarAvisoEstado, responderPerguntas, abrirComVersaoSalva, clicarEEsperar, listaDeEstilos, DESPACHO_T266, clicarSalvar, estiloDepoisDeAbrir, fs, path, abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo }
