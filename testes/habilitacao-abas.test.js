@@ -105,3 +105,37 @@ test('× no aviso de um site: tudo fecha e a tela volta ao SEI', async () => {
   assert.equal(m.feito.naTela, SEI)
   assert.ok(m.feito.fechadas.includes(m.aba('cgu').id))
 })
+
+// ---------- Etapa 4: captchas logo depois do login ----------
+const doSicaf = (m, codigo) => { m.contexto.abaSicaf = { id: m.memoria.sicafTarefa.idAbaSicaf }; return Promise.resolve(m.rodar(codigo)).then(esperar) }
+
+test('a CGU abre na primeira pesquisa do SICAF; o fim do SICAF não muda a tela', async () => {
+  const m = await comecada(['sicaf-situacao', 'cgu-cnpj'])
+  assert.equal(m.aba('cgu'), undefined)
+  await doSicaf(m, 'marcarPesquisa(cnpj)')
+  assert.equal(m.feito.naTela, SEI, 'nenhum captcha ainda: volta ao SEI')
+  await m.espera('cgu', true)
+  await doSicaf(m, "receberPdf({ cnpj, arquivo: 'JVBERg==' }, abaSicaf)")
+  assert.equal(m.linha('sicaf-situacao').estado, 'salvo')
+  assert.equal(m.feito.naTela, m.aba('cgu').id)
+})
+
+test('CGU por CPF só com os CPFs, e o Simples só depois do SICAF', async () => {
+  const m = await comecada(['cgu-cnpj', 'cgu-cpf', 'receita', 'simples'])
+  await doSicaf(m, 'marcarPesquisa(cnpj)')
+  await m.pagina({ arquivo: 'JVBERg==' })
+  assert.equal(m.linha('receita').estado, 'andando')
+  await m.pagina({ secoes: [{ titulo: 'NOME EMPRESARIAL', linhas: ['EMPRESA'] }] })
+  assert.equal(m.rodar('trabalho.passo'), null, 'sem o CPF, a CGU não abre')
+  assert.equal(m.linha('simples').estado, 'espera')
+  await doSicaf(m, "receberPdf({ cnpj, arquivo: 'JVBERg==' }, abaSicaf)")
+  await doSicaf(m, "nivel1Resultado({ cpfs: ['111.444.777-35'] }, abaSicaf)")
+  assert.deepEqual(['cgu-cpf', 'simples'].map(id => m.linha(id).estado), ['andando', 'andando'])
+})
+
+test('pular o SICAF antes do login libera a CGU', async () => {
+  const m = await comecada(['sicaf-situacao', 'cgu-cnpj'])
+  await m.rodar("pularHabilitacao('sicaf-situacao', trabalho.numero)")
+  await esperar()
+  assert.equal(m.linha('cgu-cnpj').estado, 'andando')
+})

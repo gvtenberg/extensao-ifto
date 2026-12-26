@@ -44,7 +44,7 @@ function novoTrabalho (recado, aba) {
     arquivos: new Map(), // nome do arquivo -> { base64, idDaLinha, situacao }; situacao: '' (falta salvar), 'salvo', 'falhou', 'repetido' (na pergunta), 'deixado' (Cancelar)
     nomes: {}, // nome da empresa lido por cada site: sicaf, receita, cgu, tcu
     cpfs: [], avisos: [],
-    abas: new Set(), passo: null, busca: null, frente: novaFrente(), idTcu: '',
+    abas: new Set(), passo: null, busca: null, frente: novaFrente(), aoEntrar () {}, idTcu: '',
     pulos: new Map(), // linha que está rodando -> o AbortController do "Pular" dela (R8)
     controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
     cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
@@ -113,9 +113,10 @@ async function rodarFila (t, ids, portais = []) {
   const sicaf = ids.filter(id => (hab.porId(id) || {}).site === 'sicaf')
   const precisaCpf = hab.precisaDeCpf(ids) && !t.cpfs.length
   const dosCpfs = precisaCpf ? ids.filter(id => hab.porId(id).porCpf) : []
+  const loginFeito = new Promise(resolver => { t.aoEntrar = resolver })
   const doSicaf = linhaDeTrabalho(t, [...sicaf, ...dosCpfs], async () => {
     if (sicaf.length || precisaCpf) await passoSicaf(t, sicaf, precisaCpf)
-  })
+  }).then(() => t.aoEntrar()) // sem SICAF a fazer, ou com ele acabado antes do login, ninguém espera
   const semNinguem = linhaDeTrabalho(t, ids.filter(id => id === 'tcu' || id === 'cnj-cpf'), async () => {
     if (ids.includes('tcu') && !t.cancelado) await passoTcu(t)
     if (!ids.includes('cnj-cpf')) return
@@ -124,10 +125,13 @@ async function rodarFila (t, ids, portais = []) {
   })
   const daFrente = [...ids.filter(id => /^(cgu|receita)/.test(id)), ...portais.map(linha => linha.id)]
   const naFrente = linhaDeTrabalho(t, daFrente, async () => {
-    await doSicaf
-    if (ids.some(id => id.startsWith('cgu')) && !t.cancelado) await passoCgu(t, ids.filter(id => id.startsWith('cgu')))
+    await loginFeito // R1: o SICAF continua sozinho depois do login
+    if (ids.includes('cgu-cnpj') && !t.cancelado) await passoCgu(t, ['cgu-cnpj'])
     for (const linha of portais) if (!t.cancelado) await passoPortal(t, linha.origem, linha.sancao)
     if (ids.includes('receita') && !t.cancelado) await passoReceita(t)
+    if (!ids.includes('cgu-cpf')) return
+    await doSicaf // os CPFs vêm do SICAF
+    if (!t.cancelado) await passoCgu(t, ['cgu-cpf'])
   })
   const doSimples = linhaDeTrabalho(t, ids.filter(id => id === 'simples'), async () => {
     await doSicaf

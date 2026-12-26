@@ -145,7 +145,7 @@ Each stage ends with `npm test`, `npm run conferir`, its browser tests, the docs
 
 ## 6a. Stages 4 to 7
 
-- [ ] Stage 4 – **Captchas right after the login** (R1 to R3).
+- [x] Stage 4 – **Captchas right after the login** (R1 to R3).
   - Before coding, the user tries today's version in Firefox and Chrome: tick all the SICAF lines and CGU by CPF, log in, wait until the SICAF shows the line of the company, only then go to another tab and stay there. If the reports or the Nível I fail, stop and plan again.
   - Until stage 5, a second login ends the SICAF with the reason of R11.
   - Tests: CGU opens on the first search; the end of the SICAF does not change the tab; CGU by CPF only with the CPFs; Simples only after the SICAF. Browser test of the active tab.

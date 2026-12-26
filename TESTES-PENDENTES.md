@@ -2582,3 +2582,7 @@ E: O TCU aparece "Pronto" antes de você terminar o login.
 ### T951 – A aba da Receita abre atrás e aparece quando precisa de você (v0.66.5) (Crítico)
 F: Marque só a CGU (CNPJ), a Receita e o Simples Nacional e consulte. Não troque de aba.
 E: Cada site abre atrás do SEI e só vem para a frente quando pede o captcha ou o clique. Resolvido um, aparece o próximo que estiver pedindo; sem nenhum, a tela volta ao SEI. Os três PDFs ficam prontos. Se um site ficar parado atrás, copie as linhas "Extensão IFTO" do console.
+
+### T952 – Os captchas aparecem logo depois do login do SICAF (v0.66.5) (Crítico)
+F: No Firefox e no Chrome, marque tudo e consulte. Entre no SICAF e resolva os captchas conforme aparecem, sem voltar à aba do SICAF.
+E: Depois do login a tela sai do SICAF e a CGU aparece sem esperar os relatórios. Os quatro relatórios do SICAF, a CGU (CPF) e o CNJ (CPF) também ficam prontos. Se o SICAF falhar atrás das outras abas, copie as linhas "Extensão IFTO" do console.

@@ -66,6 +66,8 @@ function habilitacaoEntrou (tarefa) {
   busca.entrou = true
   logHabSicaf('login do SICAF feito; o prazo começa agora')
   ligarPrazo(busca)
+  trabalho.aoEntrar()
+  largarPessoa(trabalho, busca.pedido) // o SICAF segue atrás
 }
 // O Simples já foi pedido: daqui em diante o site pode mostrar a verificação, e só a pessoa encerra a espera.
 function habilitacaoPediuAoSimples (tarefa) {
