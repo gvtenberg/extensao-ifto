@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed twice more. Commits go on the current round branch, without waiting for the merge. `feitas/consultas-em-paralelo.md`, which had to come first (user, 25/12/2026; R12), is coded
+- **Status:** stages 1 to 8 and the new tests of stage 9 coded on 26/12/2026; where to continue: end of the measurements file. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed twice more. Commits go on the current round branch, without waiting for the merge. `feitas/consultas-em-paralelo.md`, which had to come first (user, 25/12/2026; R12), is coded
 - **Requested on:** 25/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none, in every stage: `manifest.json` does not change, no line in `historico.md`, commits `test: …` or `chore: …`, with the prefix `vX.Y.Z: ` of the `manifest.json` of that moment while it is ahead of `master` (the hook asks for it) (only `testes/`, `scripts/` and docs change)
 

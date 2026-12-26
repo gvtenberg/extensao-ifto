@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8)
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8) · Where to continue (stages 9 and 10)
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -116,3 +116,9 @@ Process page `SEI - 23236.023830_2025-11.html`, 26/12/2026. Alone it opens in ab
 | Same page **without the extension** | **0.9 s** |
 
 The requests and the test helpers are not the cause: the extension itself takes about 2.5 of the 3.5 s (its scripts in each frame). Changing it is out of this spec. Waiting for `domcontentloaded` only moves the wait to the next line. Without images the gain is at most 24 s of the run, but the size of what is on the screen changes, and tests measure it. Nothing was changed.
+
+## Where to continue (stages 9 and 10)
+
+- New tests: done. T930, T931, T932 and `portal-nfse` passed 24 repetitions; `site-da-nota` passed 12, the 24 are missing. T934 and the DANFSe one failed when the extension was broken on purpose, as they must.
+- Fixed waits, nothing changed yet. Five groups chosen, all of them a wait after opening a process: `ic-e4-comum.js:192`, `contratos-ic-e2:49`, `sei-arvore:28`, `sei-listas-2-comum.js:95`, `sei-documento-externo:132`. Sign to wait for: the second console line "vigiando o quadro ifrVisualizacao" of that page (SEI changes the right frame once after opening). Expected gain: 5 to 8 s of the run. R3 before and after.
+- Tests that look alike (stage 10), waiting for the user: T217 and T470 (same page, same three checks: T217 can go); T481 and the first half of T296 (another document); T480 and T143 (another document); T64 and T478 (another unit). Joining all of them gains about 3 s of the run.
