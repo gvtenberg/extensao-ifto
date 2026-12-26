@@ -6,6 +6,9 @@
 //      npm run testar-navegador -- contratos-ic T664   (só os arquivos ou testes com um desses textos no nome)
 // Para escolher quantos ao mesmo tempo: TESTES_PARALELOS=4 npm run testar-navegador
 // Repetir os testes escolhidos, todos juntos, com a conta de cada um: npm run testar-navegador -- --repetir=12 T664
+// Estragar a extensão de propósito, só na cópia do teste, para ver se o teste percebe:
+//   QUEBRAR='fundo/busca-nota.js::trecho exato::trecho novo' npm run testar-navegador -- T934
+// Teste que falhou: textos das janelas e console em web-ext-artifacts/falhas-navegador/ (o comando não apaga).
 // Tudo o que uma rodada grava fica em /tmp/extensao-ifto-testes-<processo> e é apagado no fim, também com Ctrl+C ou com o
 // terminal fechado; o que sobrou de uma rodada morta é apagado no começo da seguinte (scripts/limpeza-dos-testes.js).
 const os = require('os')
@@ -14,6 +17,7 @@ const path = require('path')
 const { spawn } = require('child_process')
 const limpeza = require('./limpeza-dos-testes.js')
 const tempos = require('./tempos-dos-testes.js')
+const { FALHAS, guardarFalha, falhasGuardadas } = require('./falhas-dos-testes.js')
 
 const PASTA = 'testes/navegador/'
 
@@ -140,21 +144,30 @@ async function principal () {
       medidos[tempos.chaveDaTarefa(tarefa)] = tempos.lerDaTarefa(pasta, comecou, Date.now())
       const conta = [0, 0, 0, 0]
       const texto = somar(conta, tarefa, resultado)
+      let falha = ''
+      // Um teste que passou sem usar a troca não prova nada (o pulado continua pulado).
+      if (process.env.QUEBRAR && !fs.existsSync(path.join(pasta, 'quebrou')) && !conta[3] && !conta[1]) {
+        conta[1]++
+        falha = `FALHOU: QUEBRAR não foi usado em ${tarefa.nome || 'arquivo inteiro'} [${path.basename(tarefa.arquivo)}]`
+      }
+      if (conta[1]) falha += `${falha && '\n'}  guardado em ${path.relative('.', guardarFalha(tarefa, pasta, resultado.saida))}`
       conta.forEach((n, i) => { total[i] += n })
       resultados.push({ tarefa, conta })
       limpeza.apagar(pasta)
-      if (texto) console.log(texto)
+      if (texto || falha) console.log((texto + '\n' + falha).trim())
     }
   }))
   if (interrompido) return // quem termina é a interrupção
   // Com repetição os tempos são os de um computador cheio do mesmo teste: não servem para a ordem.
-  if (repetir === 1) tempos.guardar(medidos, new Set(tarefas(arquivos).map(tempos.chaveDaTarefa)))
-  else {
+  if (repetir === 1 && !process.env.QUEBRAR) tempos.guardar(medidos, new Set(tarefas(arquivos).map(tempos.chaveDaTarefa)))
+  if (repetir > 1) {
     console.log(contaPorTarefa(resultados).join('\n'))
     if (Math.min(paralelos, repetir * escolhidas.length) < 12) console.log(`Só ${Math.min(paralelos, repetir * escolhidas.length)} ao mesmo tempo: não vale como teste sob carga.`)
   }
   console.log(`Total: ${total[0]} passaram, ${total[1]} falharam, ${total[2]} todo, ${total[3]} pulados em ${Math.round((Date.now() - inicio) / 1000)} s`)
   await apagarRodada(rodada)
+  const guardadas = falhasGuardadas()
+  if (guardadas.length) console.log(`Falhas guardadas em ${path.relative('.', FALHAS)}:\n  ${guardadas.join('\n  ')}`)
   process.exit(total[1] ? 1 : 0)
 }
 

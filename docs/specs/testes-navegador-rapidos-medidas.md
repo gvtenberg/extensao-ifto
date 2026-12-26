@@ -54,7 +54,7 @@ Repeated tests: the text of the 609 `test(` blocks was compared in pairs. None i
 
 ## Complete measurement (stage 3)
 
-26/12/2026, before any change that makes the run faster. 119 files, 24 run whole, 471 tasks, 510 `waitForTimeout` (508 with a number: 693 s), 3318 lines with `assert`. Two complete runs: 516 s and 517 s, 632 passed, 0 failed, 1 skipped. The tasks add up to 6050 s; divided by 12 it is 504 s, so the queue has almost no idle place. Tables at any time: `node scripts/tempos-dos-testes.js [lines]`.
+25/12/2026, before any change that makes the run faster. 119 files, 24 run whole, 471 tasks, 510 `waitForTimeout` (508 with a number: 693 s), 3318 lines with `assert`. Two complete runs: 516 s and 517 s, 632 passed, 0 failed, 1 skipped. The tasks add up to 6050 s; divided by 12 it is 504 s, so the queue has almost no idle place. Tables at any time: `node scripts/tempos-dos-testes.js [lines]`.
 
 | Where the time goes | Seconds added up | Share |
 | --- | --- | --- |

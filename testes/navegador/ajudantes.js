@@ -13,6 +13,8 @@ const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
 const empacotar = require('../../scripts/empacotar-chrome.js')
 const { medirPaginas, cronometrar, anotarPausa, TROCA_DA_PAUSA } = require('./medir.js')
+const { trocarNaCopia, quebrar } = require('./copia-da-extensao.js')
+const { guardarParaFalha } = require('./falhas.js')
 const { anotarCopia, nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
 
@@ -75,18 +77,6 @@ const LIMPAR_SOBRAS = `document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) if (a.name.startsWith('data-extensao-ifto')) e.removeAttribute(a.name) })
 }, { capture: true, once: true })`
 
-// Troca um trecho exato de um texto, que tem de aparecer o número certo de vezes: se o código mudou, o teste avisa.
-function trocarExato (texto, antigo, novo, vezes = 1) {
-  const partes = texto.split(antigo)
-  if (partes.length - 1 !== vezes) throw new Error(`o trecho aparece ${partes.length - 1} vez(es), e não ${vezes}: ${antigo}`)
-  return partes.join(novo)
-}
-// O mesmo num arquivo da cópia da extensão feita para o teste (nunca no projeto).
-function trocarNaCopia (pasta, arquivo, antigo, novo, vezes) {
-  const alvo = path.join(pasta, arquivo)
-  fs.writeFileSync(alvo, trocarExato(fs.readFileSync(alvo, 'utf8'), antigo, novo, vezes))
-}
-
 async function abrirNavegador () {
   // Pedidos do fundo da extensão (service worker) também passam pela rota do teste; e, se algo escapar,
   // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
@@ -95,6 +85,7 @@ async function abrirNavegador () {
   const pastaExtensao = pastaDaExtensao(process.pid)
   empacotar.montarPasta(pastaExtensao)
   if (process.env.MEDIR_PAUSAS) trocarNaCopia(pastaExtensao, ...TROCA_DA_PAUSA)
+  quebrar(pastaExtensao)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), prefixoDoPerfil(process.pid)))
   let contexto
   // Apaga as pastas mesmo quando abrir ou fechar falha.
@@ -116,7 +107,8 @@ const abrirContexto = (perfil, pastaExtensao) => chromium.launchPersistentContex
 })
 
 async function prepararNavegador (contexto, fechar) {
-  const r = { contexto, fechar, pedidos: [], bloqueados: [], consola: [], linhas: [], soltos: new Map(), arquivos: new Map() }
+  const r = { contexto, pedidos: [], bloqueados: [], consola: [], linhas: [], soltos: new Map(), arquivos: new Map() }
+  r.fechar = async () => { await guardarParaFalha(r, itensDaExtensao).catch(() => {}); await fechar() }
   // r.linhas: tudo o que as páginas e o fundo escrevem no console (r.consola: só as linhas da extensão nas páginas do SEI).
   contexto.on('console', m => { if (!anotarPausa(m.text())) r.linhas.push(m.text()) })
   await contexto.addInitScript(LIMPAR_SOBRAS)
@@ -461,10 +453,7 @@ function encurtarLimiteDosSites (ms) {
   const montarOriginal = empacotar.montarPasta
   empacotar.montarPasta = destino => {
     montarOriginal(destino)
-    const arq = path.join(destino, 'comum', 'ajudas.js')
-    const codigo = fs.readFileSync(arq, 'utf8')
-    if (!codigo.includes('LIMITE_DO_SITE_MS = 120000')) throw new Error('o limite mudou de nome ou de valor em comum/ajudas.js')
-    fs.writeFileSync(arq, codigo.replace('LIMITE_DO_SITE_MS = 120000', 'LIMITE_DO_SITE_MS = ' + ms))
+    trocarNaCopia(destino, 'comum/ajudas.js', 'LIMITE_DO_SITE_MS = 120000', 'LIMITE_DO_SITE_MS = ' + ms)
   }
 }
 
@@ -570,7 +559,7 @@ async function abasNascemEmBranco (r) {
   })
 }
 
-module.exports = { trocarExato, abasNascemEmBranco, esquecerLeituras, reescrever,
+module.exports = { abasNascemEmBranco, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,
