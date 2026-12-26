@@ -117,9 +117,10 @@ async function prepararNavegador (contexto, fechar) {
   if (!fundo) fundo = await contexto.waitForEvent('serviceworker')
   r.fundo = fundo
   r.extensaoId = new URL(fundo.url()).host
-  // Ao instalar, o fundo grava as configurações padrão; esperar isso, senão ele apaga o que o teste mudou.
-  for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(resolve => setTimeout(resolve, 100))
-  await new Promise(resolve => setTimeout(resolve, 300))
+  // Ao instalar, o fundo grava as configurações padrão, e "documentosCnpj" é a última delas (fundo/fundo.js): esperar por ela,
+  // senão o fundo apaga o que o teste mudou.
+  const instalou = () => fundo.evaluate(async () => Boolean(((await chrome.storage.local.get('configuracoes')).configuracoes || {}).documentosCnpj))
+  if (!await ate(instalou, 20000)) throw new Error('a extensão não terminou de gravar as configurações da instalação')
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
   await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, debug: true, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
   // v0.64.0 (D6): antes do Instrumento de Cobrança o site oficial é consultado mesmo com a opção desligada. Nos testes, com
@@ -311,7 +312,7 @@ const esperar = async (pagina, condicao, vezes = 60) => { for (let i = 0; i < ve
 // Espera uma condição por até "tempo" ms, sem página (ex.: o SEI anima o fechamento do menu).
 async function ate (condicao, tempo = 1500) {
   const fim = Date.now() + tempo
-  while (Date.now() < fim) { if (await condicao()) return true; await new Promise(resolve => setTimeout(resolve, 100)) }
+  while (Date.now() < fim) { if (await condicao()) return true; await new Promise(resolve => setTimeout(resolve, 50)) }
   return false
 }
 // Página salva como texto latin1 (só trechos ASCII mudam); textoSalvo lê UTF-8 quando a página é UTF-8 ("±", "¥" das listas).
