@@ -23,8 +23,7 @@
   })
 
   // v0.66.5 (spec consultas-em-paralelo, R9): sem limite aqui; o fundo fecha a aba se a página não chegar ao "Consultar".
-  let esperando = false
-  const esperarPessoa = () => { if (!esperando) { esperando = true; avisar({ tipo: 'habilitacaoEspera' }) } }
+  let captchaNaTela = false
   let digitou = false
   let clicouRelatorio = false
   let passouPelaEntrada = false
@@ -42,7 +41,9 @@
       log.erro('o site foi para a tela de login; a consulta não foi feita')
       return entregarPagina({ erro: 'A CGU pediu login e não fez a consulta.' })
     }
-    if (captchaEmPortugues()) esperarPessoa()
+    const temCaptcha = captchaEmPortugues()
+    if (temCaptcha && !captchaNaTela) avisar({ tipo: 'habilitacaoEspera', pessoa: true })
+    captchaNaTela = temCaptcha
     const botaoRelatorio = document.querySelector('button[id^="btnEmitirCertidao_"]')
     if (botaoRelatorio && !clicouRelatorio) {
       clicouRelatorio = true
@@ -115,6 +116,6 @@
     if (!consultar) { log.erro('botão Consultar não encontrado'); return }
     log('documento digitado; clicando em Consultar')
     consultar.click()
-    esperarPessoa()
+    avisar({ tipo: 'habilitacaoEspera' })
   }
 })()

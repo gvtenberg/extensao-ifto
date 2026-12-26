@@ -22,7 +22,7 @@
       return entregarPagina({ secoes, endereco: location.href })
     }
     const campo = document.querySelector('app-emissao-comprovante-inscricao input[type="text"]')
-    if (campo && !digitou && !campo.value) { ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado); digitou = true; log('CNPJ digitado; espero o captcha'); avisar({ tipo: 'habilitacaoEspera' }) }
+    if (campo && !digitou && !campo.value) { ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado); digitou = true; log('CNPJ digitado; espero o captcha'); avisar({ tipo: 'habilitacaoEspera', pessoa: true }) }
     await esperar(500)
   }
 

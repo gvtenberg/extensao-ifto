@@ -60,10 +60,11 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
     }
   }
   const endereco = tarefa.fase === 'sicaf' ? regras.URL_CONSULTA_SICAF : simples.URL_CONSULTA_SIMPLES
-  const aba = await navegador.tabs.create({ url: endereco, ...aoLadoDe(abaSei) })
+  // v0.66.5 (R3): o Simples da consulta de habilitação trabalha atrás; o SICAF abre na frente, porque pode pedir o login.
+  const aba = await navegador.tabs.create({ url: endereco, ...aoLadoDe(abaSei), active: !(tarefa.habilitacao && tarefa.habilitacao.soSimples) })
   tarefa.idAbaSicaf = aba.id
   await comecarTarefa(tarefa)
-  return { ok: true, faltam: tarefa.faltam.length + tarefa.simplesFaltam.length }
+  return { ok: true, idAba: aba.id, faltam: tarefa.faltam.length + tarefa.simplesFaltam.length }
 }
 
 // v0.36.2 (pedido do usuário, 25/11/2026): os sites da busca respondem? Um pedido simples, sem a entrada da
@@ -135,6 +136,7 @@ async function encerrarBusca (chave, como) {
   habilitacaoSicafTerminou(tarefa, como)
 }
 async function fecharAbaDaBusca (tarefa) {
+  if (tarefa.habilitacao) { await habilitacaoVaiFechar(tarefa); await fecharAba(tarefa.idAbaSicaf); return }
   // A aba pode já ter sido fechada pela pessoa: nos dois casos, nada a fazer.
   await fecharAba(tarefa.idAbaSicaf)
   try { await navegador.tabs.update(tarefa.idAbaSei, { active: true }) } catch (erro) { /* aba já fechada */ }
@@ -190,6 +192,7 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
       navegador.scripting.executeScript({ target: { tabId: tarefa.idAbaSicaf }, func: () => { const aviso = document.querySelector('[data-extensao-ifto="aviso-compras"]'); if (aviso) aviso.remove() } }).catch(() => {})
     }
     tarefa.idAbaSicaf = idDaAba
+    habilitacaoMudouDeAba(tarefa)
     await gravarTarefa(tarefa)
   }
   // v0.17.3: sem login, vai à entrada do Compras e clica em "Entrar com Gov.br" (uma vez). Depois do login,

@@ -2578,3 +2578,7 @@ E: A linha pulada mostra "Você pulou esta consulta.", a aba do site fecha e as 
 ### T950 – O TCU fica pronto enquanto você entra no SICAF (v0.66.5)
 F: Marque tudo e consulte. Demore para entrar no Gov.br e olhe a janela do SEI.
 E: O TCU aparece "Pronto" antes de você terminar o login.
+
+### T951 – A aba da Receita abre atrás e aparece quando precisa de você (v0.66.5) (Crítico)
+F: Marque só a CGU (CNPJ), a Receita e o Simples Nacional e consulte. Não troque de aba.
+E: Cada site abre atrás do SEI e só vem para a frente quando pede o captcha ou o clique. Resolvido um, aparece o próximo que estiver pedindo; sem nenhum, a tela volta ao SEI. Os três PDFs ficam prontos. Se um site ficar parado atrás, copie as linhas "Extensão IFTO" do console.

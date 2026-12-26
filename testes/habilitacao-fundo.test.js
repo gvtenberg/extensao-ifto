@@ -116,7 +116,7 @@ test('CGU, Receita e Simples Nacional: 2 minutos para a página, sem limite para
       await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
       await esperar()
       assert.deepEqual(prazos.map(prazo => prazo.ms), [120000], id)
-      if (chegou) await rodar(id === 'simples' ? 'simplesPesquisei(cnpj)' : 'habilitacaoEspera({ id: trabalho.passo.idAba })')
+      if (chegou) await rodar(id === 'simples' ? 'simplesPesquisei(cnpj)' : 'habilitacaoEspera({ pessoa: true }, { id: trabalho.passo.idAba })')
       if (!parados.has('prazo 1')) await prazos[0].funcao()
       await esperar()
       assert.equal(rodar('trabalho.linhas[0].estado'), chegou ? 'andando' : 'erro', id)

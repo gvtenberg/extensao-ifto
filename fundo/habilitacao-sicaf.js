@@ -11,9 +11,10 @@ const SICAF_SEM_PDF = { prazo: 'O SICAF não terminou a tempo.', pulou: PULOU }
 // v0.66.5 (spec consultas-em-paralelo, R10): a chave é desta tentativa; o prazo e a entrega de outra não valem aqui.
 // R9: o prazo do SICAF só começa com o login feito (habilitacaoEntrou); o do Simples, com a aba aberta, e para no "Consultar".
 async function buscarPelaConsulta (t, { cnpjs = [], doSimples = [], dados, sicaf = [], limiteMs, sinal }) {
-  const busca = { chave: `${t.numero}-${++trabalhos}`, sicaf, limiteMs, aberta: false, entrou: false, como: '', relogio: null }
+  const busca = { chave: `${t.numero}-${++trabalhos}`, sicaf, limiteMs, aberta: false, entrou: false, como: '', relogio: null, pedido: novoPedido(cnpjs.length ? '' : 'simples') }
   const fim = new Promise(resolver => { busca.entregar = resolver })
   t.busca = busca
+  if (cnpjs.length) t.frente.vez = busca.pedido // o SICAF abre na frente: pode pedir o login ou um clique no menu
   sinal.addEventListener('abort', () => pararBusca(busca, 'pulou'))
   try {
     const aba = { id: t.idAbaSei, windowId: t.windowId, index: t.indiceDaAba }
@@ -21,12 +22,14 @@ async function buscarPelaConsulta (t, { cnpjs = [], doSimples = [], dados, sicaf
     if (resposta && resposta.semPermissao) return { recusa: SEM_PERMISSAO }
     if (resposta && resposta.ocupado) return { recusa: SICAF_OCUPADO }
     busca.aberta = true
+    busca.pedido.idAba = resposta.idAba
     // R7: fechada ou pulada enquanto a aba abria.
     if (busca.como) await encerrarBusca(busca.chave, busca.como)
     else if (!cnpjs.length) ligarPrazo(busca)
     return await fim
   } finally {
     clearTimeout(busca.relogio)
+    if (!busca.pedido.acabou) await largarPessoa(t, busca.pedido)
     if (t.busca === busca) t.busca = null
   }
 }
@@ -39,6 +42,17 @@ async function pararBusca (busca, como) {
   if (busca.aberta) await encerrarBusca(busca.chave, busca.como)
 }
 const buscaDaTarefa = tarefa => trabalho && trabalho.busca && trabalho.busca.chave === tarefa.chave ? trabalho.busca : null
+// O SICAF abriu em outra aba (busca-sicaf.js).
+function habilitacaoMudouDeAba (tarefa) {
+  const busca = buscaDaTarefa(tarefa)
+  if (busca) busca.pedido.idAba = tarefa.idAbaSicaf
+}
+async function habilitacaoVaiFechar (tarefa) {
+  const busca = buscaDaTarefa(tarefa)
+  if (!busca) return
+  busca.pedido.fechada = tarefa.idAbaSicaf == null
+  await largarPessoa(trabalho, busca.pedido)
+}
 // Chamada por terminar() e encerrarBusca() (busca-sicaf.js).
 function habilitacaoSicafTerminou (tarefa, como = '') {
   const busca = buscaDaTarefa(tarefa)
@@ -56,7 +70,9 @@ function habilitacaoEntrou (tarefa) {
 // O Simples já foi pedido: daqui em diante o site pode mostrar a verificação, e só a pessoa encerra a espera.
 function habilitacaoPediuAoSimples (tarefa) {
   const busca = tarefa.habilitacao && buscaDaTarefa(tarefa)
-  if (busca) clearTimeout(busca.relogio)
+  if (!busca) return
+  clearTimeout(busca.relogio)
+  mostrarSeDemorar(trabalho, busca.pedido)
 }
 
 // ---------- SICAF ----------

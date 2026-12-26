@@ -153,7 +153,7 @@
       })
     }
     function desenhar (estado) {
-      const esperaCaptcha = estado.linhas.some(linha => linha.estado === 'andando' && /^(cgu|receita)/.test(linha.id))
+      const esperaCaptcha = Boolean(estado.naVez) // v0.66.5: só o site que está pedindo a pessoa
       janela.trocarConteudo([
         estado.empresa ? criar('p', { className: 'nome-da-empresa', textContent: estado.empresa }) : null,
         ...listaDeLinhas(estado),

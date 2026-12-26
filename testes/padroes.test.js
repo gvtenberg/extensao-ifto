@@ -46,7 +46,7 @@ const SO_AQUI = [
   // v0.60.21: posição dentro de uma lista.
   { padrao: /Math\.min\(Math\.max\([^\n]*posicao/i, onde: ['comum/ajudas.js'], use: 'ajudas.limitarPosicao (comum/ajudas.js)' },
   // v0.60.16: espera longa solta no fundo se perde quando o Firefox o desliga (30 s). Os da lista correm dentro de um pedido da página ou da consulta de habilitação, que já o mantêm ligado.
-  { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js', 'fundo/habilitacao-sicaf.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
+  { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js', 'fundo/habilitacao-sicaf.js', 'fundo/habilitacao-frente.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
   { padrao: /manterAcordado|getPlatformInfo/, onde: ['comum/recado-fundo.js', 'fundo/base.js', 'fundo/fundo.js'], use: 'recadoFundo.pedir (páginas) ou comFundoLigado (fundo)' },
   // v0.60.4: saldo na tela, com o "não lido".
   { padrao: /'saldo não lido'/, onde: ['comum/ajudas.js'], use: 'ajudas.saldoEmTexto (comum/ajudas.js)' },

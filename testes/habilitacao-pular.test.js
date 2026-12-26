@@ -29,7 +29,7 @@ async function comecada (ids) {
 
 test('pular o TCU, a CGU e a Receita: só a linha pulada fica "Não feito" e as outras seguem', async () => {
   const m = await comecada(['tcu', 'cgu-cnpj', 'receita', 'simples'])
-  assert.deepEqual(m.situacoes(), { tcu: 'andando', 'cgu-cnpj': 'andando', receita: 'espera', simples: 'espera' })
+  assert.deepEqual(m.situacoes(), { tcu: 'andando', 'cgu-cnpj': 'andando', receita: 'espera', simples: 'andando' })
   assert.equal(m.linha('tcu').podePular, true)
   assert.equal(m.linha('receita').podePular, false)
   assert.equal(await m.pular('tcu'), true)

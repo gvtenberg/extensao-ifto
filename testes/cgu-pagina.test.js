@@ -54,7 +54,7 @@ test('CGU: entra pela página inicial, marca "Ente Privado" e a certidão, digit
 
 test('CGU: mandada ao login, volta à página inicial uma vez; na segunda, encerra com o motivo', async () => {
   const { passos, entregues } = await rodarCgu({ aoConsultar: contexto => { contexto.location.pathname = '/signin' } })
-  assert.deepEqual(passos, [...INICIO, 'início', 'entes', 'ente privado', 'cnpj', 'consultar'])
+  assert.deepEqual(passos, [...INICIO, 'início', 'entes', 'ente privado', 'cnpj', 'consultar', 'habilitacaoEspera'])
   assert.equal(entregues.length, 1)
   assert.match(entregues[0].erro, /login/)
 })

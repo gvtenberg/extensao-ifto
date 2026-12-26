@@ -12,6 +12,7 @@ v0.66.5, spec `../specs/consultas-em-paralelo.md`.
 - "Pular" shows only on a running line, and never touches another line: the message carries the check and the line. Any SICAF line, or a CPF line while the SICAF reads the CPF, skips the whole SICAF.
 - A skipped line says "Você pulou esta consulta."; files that came stay. A skipped CNJ is not "site down".
 - No time limit closes a tab while the person may be typing the login or solving a captcha. The limit counts only the work of the page, and stops when the page tells the background it needs the person.
+- Tabs open behind and one at a time comes to the front, only when it needs the person. The SICAF opens in front, because it may ask for the login. The screen goes back to the SEI only if the site's tab was on the screen.
 
 ## CNJ
 

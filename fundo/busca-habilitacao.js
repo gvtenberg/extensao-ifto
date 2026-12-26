@@ -44,7 +44,7 @@ function novoTrabalho (recado, aba) {
     arquivos: new Map(), // nome do arquivo -> { base64, idDaLinha, situacao }; situacao: '' (falta salvar), 'salvo', 'falhou', 'repetido' (na pergunta), 'deixado' (Cancelar)
     nomes: {}, // nome da empresa lido por cada site: sicaf, receita, cgu, tcu
     cpfs: [], avisos: [],
-    abas: new Set(), passo: null, busca: null, idTcu: '',
+    abas: new Set(), passo: null, busca: null, frente: novaFrente(), idTcu: '',
     pulos: new Map(), // linha que está rodando -> o AbortController do "Pular" dela (R8)
     controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
     cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
@@ -103,9 +103,9 @@ function pularHabilitacao (id, numero) {
 }
 const falharTodas = (t, ids, motivo) => { for (const id of ids) marcarLinha(t, id, 'erro', motivo) }
 
-// v0.66.5 (spec consultas-em-paralelo, R5): três linhas de trabalho ao mesmo tempo. O SICAF (relatórios e CPFs), o que
-// roda sem ninguém (TCU e CNJ) e as abas em que a pessoa resolve captcha, uma por vez. Cada uma cuida dos próprios
-// erros e marca só as próprias linhas; o fim (e o salvar) vem depois das três.
+// v0.66.5 (spec consultas-em-paralelo, R5): quatro linhas de trabalho ao mesmo tempo. O SICAF (relatórios e CPFs), o que
+// roda sem ninguém (TCU e CNJ), as abas em que a pessoa resolve captcha, uma por vez, e o Simples, que usa a busca do
+// SICAF. Cada uma cuida dos próprios erros e marca só as próprias linhas; o fim (e o salvar) vem depois de todas.
 async function rodarFila (t, ids, portais = []) {
   t.rodando = true
   t.fim = false
@@ -122,15 +122,18 @@ async function rodarFila (t, ids, portais = []) {
     await doSicaf // os CPFs vêm do SICAF
     if (!t.cancelado) await passoCnj(t, ['cnj-cpf'])
   })
-  const daFrente = [...ids.filter(id => /^(cgu|receita|simples)/.test(id)), ...portais.map(linha => linha.id)]
+  const daFrente = [...ids.filter(id => /^(cgu|receita)/.test(id)), ...portais.map(linha => linha.id)]
   const naFrente = linhaDeTrabalho(t, daFrente, async () => {
     await doSicaf
     if (ids.some(id => id.startsWith('cgu')) && !t.cancelado) await passoCgu(t, ids.filter(id => id.startsWith('cgu')))
     for (const linha of portais) if (!t.cancelado) await passoPortal(t, linha.origem, linha.sancao)
     if (ids.includes('receita') && !t.cancelado) await passoReceita(t)
+  })
+  const doSimples = linhaDeTrabalho(t, ids.filter(id => id === 'simples'), async () => {
+    await doSicaf
     if (ids.includes('simples') && !t.cancelado) await passoSimples(t)
   })
-  await Promise.all([doSicaf, semNinguem, naFrente])
+  await Promise.all([doSicaf, semNinguem, naFrente, doSimples])
   t.rodando = false
   t.fim = true
   logHab('fila terminada:', JSON.stringify(hab.resumoDaConsulta(t.linhas)))
@@ -179,26 +182,26 @@ async function cnjPeloCnpj (t, sinal) {
 }
 
 // ---------- Sites com aba: CGU, Receita, Portal da Transparência ----------
-// Abre a aba (à frente, para a pessoa resolver o captcha), injeta o script do site e espera o resultado dele.
-function emAba (t, site, { url, dados, limiteMs, sinal }) {
+// Abre a aba atrás (ela vem para a frente quando precisa da pessoa), injeta o script do site e espera o resultado dele.
+function emAba (t, site, linha, { url, dados, sinal }) {
   return new Promise(resolver => {
     if (sinal.aborted) return resolver({ erro: PULOU })
-    const passo = { site, dados, resolver, idAba: null, relogio: null }
-    const encerrar = resultado => {
+    const passo = { site, dados, pedido: novoPedido(linha), idAba: null, relogio: null }
+    const encerrar = async resultado => {
       if (t.passo !== passo) return
       clearTimeout(passo.relogio)
       t.passo = null
+      await largarPessoa(t, passo.pedido)
       if (passo.idAba != null) { t.abas.delete(passo.idAba); fecharAba(passo.idAba) }
-      trazerAbaParaFrente(t.idAbaSei)
       resolver(resultado)
     }
     passo.encerrar = encerrar
     sinal.addEventListener('abort', () => encerrar({ erro: PULOU }))
-    passo.relogio = setTimeout(() => encerrar({ erro: 'Passou do tempo de espera (' + Math.round(limiteMs / 60000) + ' minutos).' }), limiteMs)
+    passo.relogio = setTimeout(() => encerrar({ erro: 'Passou do tempo de espera (' + Math.round(LIMITE_SITE_MS / 60000) + ' minutos).' }), LIMITE_SITE_MS)
     t.passo = passo
-    navegador.tabs.create({ url, ...aoLadoDe({ windowId: t.windowId, index: t.indiceDaAba }) }).then(aba => {
+    navegador.tabs.create({ url, ...aoLadoDe({ windowId: t.windowId, index: t.indiceDaAba }), active: false }).then(aba => {
       if (t.passo !== passo) { fecharAba(aba.id); return }
-      passo.idAba = aba.id
+      passo.idAba = passo.pedido.idAba = aba.id
       t.abas.add(aba.id)
       // v0.66.3: no Firefox a aba nova já vem "complete", ainda em branco (sem endereço): entrar nela falha, e o
       // site de verdade avisa depois (onUpdated).
@@ -224,7 +227,7 @@ navegador.tabs.onRemoved.addListener(idDaAba => {
   if (!trabalho) return
   if (idDaAba === trabalho.idAbaSei) { logHab('a aba que pediu a consulta foi fechada; paro tudo'); cancelarHabilitacao(); return }
   const passo = trabalho.passo
-  if (passo && passo.idAba === idDaAba) { passo.idAba = null; passo.encerrar({ erro: 'A aba do site foi fechada antes do fim.' }) }
+  if (passo && passo.idAba === idDaAba) { passo.idAba = null; passo.pedido.fechada = true; passo.encerrar({ erro: 'A aba do site foi fechada antes do fim.' }) }
 })
 // A página pergunta o que fazer (CNPJ ou CPF a consultar) e devolve o resultado.
 function habilitacaoQualPagina (aba) {
@@ -233,12 +236,15 @@ function habilitacaoQualPagina (aba) {
   return passo.dados
 }
 // v0.66.5 (R9): a página fez a parte dela (CGU: "Consultar" ou captcha na tela; Receita: CNPJ digitado). Daqui em diante
-// só o resultado ou a pessoa encerra.
-function habilitacaoEspera (aba) {
-  const passo = trabalho && trabalho.passo
-  if (!passo || !aba || passo.idAba !== aba.id) return { ok: false }
-  clearTimeout(passo.relogio)
-  logHab('a página', passo.site, 'fez a parte dela; sem limite de tempo')
+// só o resultado ou a pessoa encerra. pessoa: a página precisa dela agora; sem isso, só se nada vier em 20 segundos.
+function habilitacaoEspera ({ pessoa }, aba) {
+  // Simples Nacional numa busca do SEI: a aba não é da consulta de habilitação.
+  const quem = trabalho && aba && [trabalho.passo, trabalho.busca].find(achado => achado && achado.pedido.idAba === aba.id)
+  if (!quem) return { ok: false }
+  clearTimeout(quem.relogio)
+  logHab('a página', quem.pedido.linha, pessoa ? 'precisa da pessoa' : 'fez o pedido ao site', '; sem limite de tempo')
+  if (pessoa) pedirPessoa(trabalho, quem.pedido)
+  else mostrarSeDemorar(trabalho, quem.pedido)
   return { ok: true }
 }
 function habilitacaoPaginaPronta (recado, aba) {
@@ -287,7 +293,7 @@ async function documentosDaLinha (t, id, sinal, consultar) {
 // CGU (D12): o link da sanção leva ao Portal (D13).
 function passoCgu (t, ids) {
   return umDocumentoPorVez(t, ids, async (id, documento, nome, sinal) => {
-    const r = await emAba(t, 'cgu', { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento }, limiteMs: LIMITE_SITE_MS, sinal })
+    const r = await emAba(t, 'cgu', id, { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento }, sinal })
     if (r.erro || !r.arquivo) return r.erro || 'A CGU não devolveu o PDF.'
     if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
     guardarArquivo(t, id, nome, r.arquivo)
@@ -330,7 +336,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao, sinalDaCgu) {
   // origem e sancao: o "Tentar novamente" refaz só o Portal.
   Object.assign(linhaDe(t, id), { estado: 'andando', motivo: '', origem: idDaLinhaCgu, sancao })
   // v0.66.5 (R8): pular a CGU para também o Portal que ela abriu; pular o Portal não mexe na CGU.
-  const r = await comPular(t, [id], sinal => emAba(t, 'portal', { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, limiteMs: LIMITE_SITE_MS, sinal: sinalDaCgu ? AbortSignal.any([sinalDaCgu, sinal]) : sinal }))
+  const r = await comPular(t, [id], sinal => emAba(t, 'portal', id, { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, sinal: sinalDaCgu ? AbortSignal.any([sinalDaCgu, sinal]) : sinal }))
   if (r.erro) return marcarLinha(t, id, 'erro', r.erro)
   if (r.tabela && hab.sancoesIncompletas(r.info, r.tabela.linhas.length)) {
     r.info += ' - ATENÇÃO: este arquivo tem só as sanções da primeira página.'
@@ -343,7 +349,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao, sinalDaCgu) {
 // Receita (D16): a pessoa resolve o captcha e clica em Consultar; a extensão monta o PDF da página do comprovante.
 async function passoReceita (t) {
   comecar(t, ['receita'])
-  const r = await comPular(t, ['receita'], sinal => emAba(t, 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, limiteMs: LIMITE_SITE_MS, sinal }))
+  const r = await comPular(t, ['receita'], sinal => emAba(t, 'receita', 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, sinal }))
   if (r.erro) return marcarLinha(t, 'receita', 'erro', r.erro)
   const dados = hab.dadosDoComprovante(r.secoes)
   if (dados.nome) t.nomes.receita = dados.nome
@@ -365,7 +371,7 @@ function estadoDaHabilitacao (numero) {
   const t = trabalho
   if (!t || deOutraConsulta(numero)) return { ativo: false }
   const nome = hab.nomeDaEmpresa(t.nomes)
-  return { ativo: true, fim: t.fim, linhas: t.linhas.map(linha => ({ ...linha, podePular: podePular(t, linha) })), empresa: nome, avisos: naOrdemDaLista(t, t.avisos, aviso => aviso.idDaLinha), cpfs: t.cpfs.length, arquivos: arquivosEmOrdem(t).map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
+  return { ativo: true, fim: t.fim, naVez: t.frente.vez ? t.frente.vez.linha : '', linhas: t.linhas.map(linha => ({ ...linha, podePular: podePular(t, linha) })), empresa: nome, avisos: naOrdemDaLista(t, t.avisos, aviso => aviso.idDaLinha), cpfs: t.cpfs.length, arquivos: arquivosEmOrdem(t).map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
 }
 
 // D6 e spec salvar-habilitacao: salva na pasta da empresa. Sem acao, salva o que falta; o arquivo que já estava na pasta tem
@@ -451,6 +457,10 @@ async function descartar () {
   if (!t) return
   t.cancelado = true
   t.controle.abort()
+  // R7: o × pode ter vindo do aviso de um site: volta ao SEI se uma das abas da consulta está na tela.
+  const abertas = [...t.abas, t.busca && t.busca.pedido.idAba].filter(idDaAba => idDaAba != null)
+  t.frente.fila = []
+  if ((await Promise.all(abertas.map(abaNaTela))).some(Boolean)) await trazerAbaParaFrente(t.idAbaSei)
   if (t.aoDescartar) t.aoDescartar()
   if (t.passo) t.passo.encerrar({ erro: 'Cancelado.' })
   for (const idDaAba of [...t.abas]) fecharAba(idDaAba)
