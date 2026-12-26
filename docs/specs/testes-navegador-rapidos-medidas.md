@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8) · Where to continue (stages 9 and 10)
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8) · Fixed waits and form filling (stage 9) · Where to continue (stages 9 and 10)
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -116,6 +116,29 @@ Process page `SEI - 23236.023830_2025-11.html`, 26/12/2026. Alone it opens in ab
 | Same page **without the extension** | **0.9 s** |
 
 The requests and the test helpers are not the cause: the extension itself takes about 2.5 of the 3.5 s (its scripts in each frame). Changing it is out of this spec. Waiting for `domcontentloaded` only moves the wait to the next line. Without images the gain is at most 24 s of the run, but the size of what is on the screen changes, and tests measure it. Nothing was changed.
+
+## Fixed waits and form filling (stage 9)
+
+26/12/2026. The sign noted before (second console line "vigiando o quadro ifrVisualizacao") was wrong: with 12 at once it appeared in 1 of 12 openings. The right one, equal in 13 of 13: SEI loads the right side twice and ends in `arvore_processar_html`, about 50 ms before the `load` with 12 at once and up to 300 ms after it when the computer is idle. Helper: `abrirSeiPronto` (`testes/navegador/ajudantes.js`); it fails when the page does not get there.
+
+| Where | Before | Now |
+| --- | --- | --- |
+| `contratos-ic-e2`, `ic-e4-comum`, `sei-arvore`, `sei-listas-2-comum`, `sei-documento-externo` (dragged files) | 2 to 3 s | `abrirSeiPronto` |
+| `sei-duplicar-varios`, `sei-certidoes`, `sei-varios`, `sei-baixar-varios`, `sei-paginas-novas` (duplicate), `sites-f7` | 2 to 2.5 s | `abrirSeiPronto` |
+| `sei-baixar-html`, `sei-listas-c3` | 2 to 2.5 s | kept: these pages end in another state |
+| `sei-processo`, `sei-geral` (buttons that must not appear) | 3 to 4 s | kept (R5) |
+| Second question before the form (`abrirCadastro`) | about 2 s each time | ends when the form opens or the question appears |
+
+**Form of the Instrumento de Cobrança:** each filling took about 10 s; 6 s were the extension looking again for an option that is not in the list, and 1.5 s a loose pause. Stage 3 did not see them: it measured only `ajudas.esperar`, and the form uses `esperarOuParar` (`sites/contratos/ic-campos.js`). Both are in the list of `pausas.js` now.
+
+**Unstable tests found and fixed:**
+
+| Test | Cause | Fix |
+| --- | --- | --- |
+| T933, notice on the site page | the button closes its own tab before Playwright confirms the click | the error is accepted only if the tab is closed |
+| T933, site that does not open; T394, T335, T384, T442 | the click on "Seguir sem conferir", "Pular" or "×" came before the extension knew the new tab, and it ignores that click | the test waits for the request of the site (`contratosPedido`) |
+| T414 | the box was read before its content existed | reads only when it is ready |
+| T804 | the new tab stayed blank for more than 15 s; probable cause: Playwright missed its first address (not proved) | every tab starts blank (`abasNascemEmBranco`, now in all tests) |
 
 ## Where to continue (stages 9 and 10)
 

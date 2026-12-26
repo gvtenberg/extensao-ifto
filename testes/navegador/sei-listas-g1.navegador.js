@@ -8,7 +8,7 @@ const assert = require('node:assert')
 //
 require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso } = require('./ajudantes.js')
-const { menuDoCnpj } = require('./ajudantes.js')
+const { menuDoCnpj, contratosPedido } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra, abrirProcesso } = require('./pecas-grupo-c.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
@@ -222,6 +222,7 @@ test('T335 – Processo com Sicaf e Consulta, sem Instrumento: marcar também "S
     ;({ janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br|Será incluído:/, 60000))
     assert.ok(janela, comConsola(r, janelas))
     if (!/Será incluído:/.test(janela.texto)) {
+      await contratosPedido(r)
       await clicarNaJanela(pag, 'Pular o Contratos.gov.br')
       ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000))
     }
@@ -264,6 +265,7 @@ async function incluirPelaJanela (r, ateste, pdfs, { sem, marcar, depois }) {
   ;({ janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br|Será incluído:/, 60000))
   assert.ok(janela, comConsola(r, janelas))
   if (!/Será incluído:/.test(janela.texto)) {
+    await contratosPedido(r)
     await clicarNaJanela(pag, 'Pular o Contratos.gov.br')
     ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000))
   }

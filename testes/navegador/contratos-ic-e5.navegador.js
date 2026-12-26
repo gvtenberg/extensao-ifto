@@ -7,7 +7,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá as permissões opcionais: a cópia da extensão já vem com sites e "downloads" liberados.
 //
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, contratosPedido, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
 
 const botoesSei = pag => botoesDaBarra(pag)
 const clicarNaBarra = async (pag, padrao) => {
@@ -52,7 +52,8 @@ test('T384 – × em "Procurando no Contratos.gov.br" fecha a janela e a aba da 
     await esperar(pag, async () => (await botoesSei(pag)).some(b => /^Instrumento de Cobrança$/.test(b)), 100)
     await clicarNaBarra(pag, /^Instrumento de Cobrança$/)
     assert.ok(await esperarJanelaComTexto(pag, /Procurando no Contratos\.gov\.br o Instrumento de Cobrança da nota 1238/), comConsola(r, await janelas(pag)))
-    await esperar(pag, async () => abas.length > 0, 60)
+    await contratosPedido(r)
+    await esperar(pag, async () => abas.length > 0, 60) // o Playwright anuncia a aba um pouco depois do pedido dela
     assert.ok(abas.length >= 1, comConsola(r, 'a aba da busca não abriu'))
     const janelasAntes = (await janelas(pag)).filter(j => j.tipo === 'janela').length
     assert.ok(await clicarNoX(pag, 'janela'), 'sem × na janela')
@@ -156,6 +157,7 @@ test('T442 – Janelas do SICAF e do Instrumento de Cobrança: borda verde fina,
     await clicarNaBarra(ic, /^Instrumento de Cobrança$/)
     assert.ok(await esperarJanelaComTexto(ic, /Procurando no Contratos\.gov\.br/), comConsola(r, await janelas(ic)))
     await conferirQuadro(r, ic, 'janela do Instrumento de Cobrança')
+    await contratosPedido(r)
     // Esc fecha a janela e para a busca (a aba do site fecha).
     await ic.keyboard.press('Escape')
     await esperar(ic, async () => !(await janelas(ic)).some(j => /Procurando no Contratos/.test(j.texto)), 40)
@@ -189,7 +191,8 @@ test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o proces
     const abas = []
     r.contexto.on('page', p => abas.push(p))
     await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
-    await esperar(pag, async () => abas.length > 0, 60)
+    await contratosPedido(r)
+    await esperar(pag, async () => abas.length > 0, 60) // o Playwright anuncia a aba um pouco depois do pedido dela
     assert.ok(abas.length > 0, comConsola(r, 'a aba do Contratos.gov.br não abriu'))
     const pendente = await r.fundo.evaluate(async () => (await chrome.storage.local.get('icProcessoPendente')).icProcessoPendente) // eslint-disable-line no-undef
     assert.ok(pendente && !pendente.empenho, 'busca por empenho: ' + JSON.stringify(pendente))

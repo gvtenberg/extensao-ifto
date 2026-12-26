@@ -124,6 +124,7 @@ async function prepararNavegador (contexto, fechar) {
   // senão o fundo apaga o que o teste mudou.
   const instalou = () => fundo.evaluate(async () => Boolean(((await chrome.storage.local.get('configuracoes')).configuracoes || {}).documentosCnpj))
   if (!await ate(instalou, 20000)) throw new Error('a extensão não terminou de gravar as configurações da instalação')
+  await abasNascemEmBranco(r)
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
   await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, debug: true, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
   // v0.64.0 (D6): antes do Instrumento de Cobrança o site oficial é consultado mesmo com a opção desligada. Nos testes, com
@@ -567,11 +568,13 @@ const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-con
 const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
 const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
-// O Playwright não segura o primeiro endereço de uma aba que já nasce atrás: com isto ela nasce em branco e segue depois.
+// O Playwright nem sempre segura o primeiro endereço de uma aba nova (nunca, se ela nasce atrás): a aba iria para a rede, que é
+// bloqueada. Com isto ela nasce em branco e segue depois. Vale em todos os testes. A que a extensão já abre em branco não muda.
 async function abasNascemEmBranco (r) {
   await r.fundo.evaluate(() => {
     const criar = chrome.tabs.create.bind(chrome.tabs)
     chrome.tabs.create = async dados => {
+      if (!dados.url || dados.url === 'about:blank') return criar(dados)
       const aba = await criar({ ...dados, url: 'about:blank' })
       await new Promise(resolve => setTimeout(resolve, 300))
       await chrome.tabs.update(aba.id, { url: dados.url })
@@ -580,7 +583,13 @@ async function abasNascemEmBranco (r) {
   })
 }
 
-module.exports = { abrirSeiPronto, abasNascemEmBranco, esquecerLeituras, reescrever,
+// A aba do Contratos.gov.br (bloqueado no teste) já pediu o endereço: a extensão conhece a aba. Antes disso ela ignora o clique em
+// "×" ou "Pular", e o teste falhava de vez em quando (T394, 26/12/2026).
+async function contratosPedido (r) {
+  if (!await ate(() => r.bloqueados.some(url => /^https:\/\/contratos\./.test(url)), 30000)) throw new Error('a aba do Contratos.gov.br não abriu. ' + comConsola(r, r.bloqueados.slice(-3)))
+}
+
+module.exports = { abrirSeiPronto, contratosPedido, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

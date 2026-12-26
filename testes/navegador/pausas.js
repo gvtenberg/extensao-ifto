@@ -9,6 +9,13 @@ const PAUSAS = [
   ['sites/contratos/instrumento-cobranca-preencher.js', 'await esperar(3000)', 'await esperar(300)', 1],
   // A lista do site começar a buscar depois de tirar o filtro, apagar ou digitar a pesquisa.
   ['sites/contratos/quadro-contratos.js', 'await esperar(1500)', 'await esperar(300)', 3],
+  // Cadastro do Instrumento de Cobrança: o site montar o item depois da escolha do histórico, e a linha do item se preencher.
+  ['sites/contratos/ic-pagina.js', 'await esperarOuParar(1500)', 'await esperarOuParar(300)', 2],
+  // A segunda leitura do saldo que não veio.
+  ['sites/contratos/ic-empenho-pagina.js', 'await esperarOuParar(3000)', 'await esperarOuParar(300)', 1],
+  // Exceção à regra do laço (26/12/2026): prazo para a resposta atrasada da pesquisa. O site dos testes responde na hora, nenhum
+  // teste confere o atraso, e cada preenchimento sem a opção na lista gastava os 6 s inteiros.
+  ['sites/contratos/ic-campos.js', '}, 6000, 500)', '}, 1500, 500)', 1],
   // A página do SICAF aceitar o preenchimento depois do login.
   ['sites/sicaf/consulta.js', 'await esperar(1000)', 'await esperar(200)', 2]
 ]

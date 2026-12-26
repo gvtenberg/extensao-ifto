@@ -11,7 +11,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
-const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, abrirSeiPronto, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, lerJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
 const { gravarCopia } = require('./copias.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
@@ -127,10 +127,12 @@ async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos
     assert.ok(pedido && pedido.botoes.some(b => b.texto === 'Continuar mesmo assim'), comConsola(r, 'os avisos vermelhos não pediram a confirmação'))
     await naJanela(pagina, { clicar: 'Continuar mesmo assim' })
   }
-  // Notas que não batem com o ateste pedem um segundo clique.
-  const segunda = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo'), 15)
-  if (segunda && segunda.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo')) await naJanela(pagina, { clicar: 'Abrir o cadastro assim mesmo' })
-  await esperar(pagina, async () => abas.some(a => /instrumento-cobranca\/create/.test(a.url())), 80)
+  // Notas que não batem com o ateste pedem um segundo clique; as outras abrem o cadastro direto.
+  const abriu = () => abas.some(a => /instrumento-cobranca\/create/.test(a.url()))
+  const pedeOutro = async () => ((await lerJanela(pagina)) || { botoes: [] }).botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo')
+  await esperar(pagina, async () => abriu() || await pedeOutro(), 95)
+  if (!abriu() && await pedeOutro()) await naJanela(pagina, { clicar: 'Abrir o cadastro assim mesmo' })
+  await esperar(pagina, async () => abriu(), 80)
   const aba = abas.filter(a => /instrumento-cobranca\/create/.test(a.url())).pop()
   assert.ok(aba, comConsola(r, 'a aba do cadastro não abriu: ' + abas.map(a => a.url()).join(' , ')))
   return aba
@@ -188,8 +190,7 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
   await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })
   await fingirPermissao(r)
   await pastasDaArvoreCompleta(r, trocas)
-  const pagina = await abrirSei(r, P2195, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
-  await pagina.waitForTimeout(3000)
+  const pagina = await abrirSeiPronto(r, P2195, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
   await r.fundo.evaluate(async ([cnpj, texto, id]) => {
     const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(cnpj) // eslint-disable-line no-undef
     const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' }) // eslint-disable-line no-undef

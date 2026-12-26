@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 require('./ajudantes.js').liberarPermissoesOpcionais() // o pedido ao TCU roda dentro da aba dele
-const { abasNascemEmBranco, abrirNavegador, abrirSei, faltam, configurar, fingirPermissao, seiFalso } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, faltam, configurar, fingirPermissao, seiFalso } = require('./ajudantes.js')
 const { marcarCaixas } = require('./ajudantes-janelas.js')
 const { esperarBotao, esperarJanela, comecarBusca, entregar, menuDoCnpj, tarefaDoSicaf, clicarNaJanela } = require('./sei-listas-b-ajuda.js')
 
@@ -27,7 +27,6 @@ async function comecar () {
   })
   await configurar(r, { documentosCnpj: 'sicaf,tcu' })
   const pagina = await abrirSei(r, PROCESSO)
-  await abasNascemEmBranco(r)
   await esperarBotao(pagina, /Sem PDF/)
   await menuDoCnpj(r, '06.003.551/0001-95', ATESTE)
   await esperarJanela(pagina, /Consulta TCU/)

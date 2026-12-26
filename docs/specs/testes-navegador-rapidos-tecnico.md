@@ -35,6 +35,7 @@ Part of `testes-navegador-rapidos.md` (rules R3, R6, R10 and R11, stage 9). Read
 
 - List in one file of `testes/navegador/`: file, exact text, how many times it appears, new value, what the pause waits for. Applied with the shared text change ("Tools"). Another number of occurrences is an error, and a test in `npm test` checks the list (`esperar(1500)` appears three times in `quadro-contratos.js`).
 - Never change the time of `ajudas.esperar` itself, nor a pause inside a counted loop: they are also time limits (SICAF 60 × 500 ms, Instrumento de Cobrança 360 × 250 ms).
+- One exception (26/12/2026, measured): the 6 s of `ic-campos.js` that look again for a missing option; no test checks a late answer.
 - Never shorten a pause followed by a check that a message or error appeared or not (`sites/govbr/login.js`, `sites/sei/editor-preencher.js`).
 - Candidates: the pauses with most seconds in the table of stage 3 that pass the rules above. The SICAF ones are used by few tests (5 files).
 - Real pauses: `abrirNavegador({ pausasReais: true })` in one test, `PAUSAS_REAIS=1` in the whole run. Needed by every test that clicks ×, "Parar" or "Cancelar" during a pause or checks a time limit (T661, T664 "três leituras", T711, T89, T91, T93; search the others).
