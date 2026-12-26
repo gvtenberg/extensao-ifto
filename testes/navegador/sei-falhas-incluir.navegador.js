@@ -3,15 +3,17 @@
 // Tudo com páginas salvas e o SEI de mentira. Enviar empenhos e assinar: outro arquivo.
 const { test, beforeEach, afterEach } = require('node:test')
 const assert = require('node:assert/strict')
-const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, fingirPermissao, seiFalso, soltar, lerJanela, esperarJanela, naJanela, ate, comConsola, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO } = require('./ajudantes.js')
-const { seiFalsoDeCopias, duplicar, resumo, CAPA, DESPACHO_71, SEM_COPIAS, DUAS_FATURAS, FORMULARIO, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira, falharEm, LOGIN, ERRO_DO_SEI } = require('./sei-incluir-comum.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, fingirPermissao, seiFalso, soltar, lerJanela, esperarJanela, naJanela, ate, comConsola, lerSalvo, respostaHtml, responderAcao, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO } = require('./ajudantes.js')
+const { seiFalsoDeCopias, arvoreRelida, duplicar, resumo, CAPA, DESPACHO_71, SEM_COPIAS, DUAS_FATURAS, FORMULARIO, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira, falharEm, FALHAS, LOGIN, ERRO_DO_SEI } = require('./sei-incluir-comum.js')
 const { esperarBotao, clicarNaJanela, comecarBusca, entregar, menuDoCnpj, esperarJanela: esperarTexto } = require('./sei-listas-b-ajuda.js')
 
 const BRANCO = 'paginas-sei/documento-externo-branco.html' // processo aberto na CGOC, com Anexos em branco
+const ARVORE_BRANCO = 'paginas-sei/documento-externo-branco_files/controlador_KJlu.html'
 const EM_BRANCO = '3670301' // "Minuta Termo de Convênio", externo em branco
 const SEM_PDF = 'paginas-sei/SEI - 23236.003379_2026-99.html' // Sicaf 3412490 e Consulta 3412491 sem o PDF
-const pular = { skip: faltam(BRANCO, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO, LOGIN) }
+const pular = { skip: faltam(BRANCO, ARVORE_BRANCO, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO, LOGIN) }
 const SESSAO = /A sessão do SEI terminou\./
+const NAO_SEI = /Não sei se o SEI incluiu o documento\. Confira no processo antes de tentar novamente\./
 const SEM_CONEXAO = /Não consegui falar com o SEI: ele pode estar fora do ar, ou a internet caiu\./
 
 let r
@@ -44,10 +46,13 @@ async function arrastarEIncluir (nomes, falhas) {
   const { pagina, passos } = await arrastar(nomes, falhas)
   assert.ok(await esperarJanela(pagina, j => j.cartoes.length === nomes.length, 80), comConsola(r, 'a lista não abriu'))
   await naJanela(pagina, { clicar: 'Incluir' })
-  const fim = await esperarJanela(pagina, j => /Incluídos: |Nenhum documento foi incluído/.test(j.texto), 100)
-  assert.ok(fim && /Incluídos: |Nenhum documento foi incluído/.test(fim.texto), comConsola(r, { fim, mensagens: await mensagens(pagina) }))
+  const FIM = /Incluídos: |Nenhum documento foi incluído|Não sei se/
+  const fim = await esperarJanela(pagina, j => FIM.test(j.texto), 100)
+  assert.ok(fim && FIM.test(fim.texto), comConsola(r, { fim, mensagens: await mensagens(pagina) }))
   return { pagina, passos, texto: fim.texto }
 }
+
+const TRES = ['Nota Fiscal 11.pdf', 'Nota Fiscal 12.pdf', 'Nota Fiscal 13.pdf']
 
 // ---------- Um arquivo arrastado: a falha em cada passo ----------
 const UM = [
@@ -55,10 +60,8 @@ const UM = [
   ['o envio do arquivo devolve a página de erro', { 'arquivo 1': 'paginaDeErro' }, new RegExp(ERRO_DO_SEI), 0],
   ['a sessão termina no envio do arquivo', { 'arquivo 1': 'login' }, SESSAO, 0],
   ['a conexão cai no envio do arquivo', { 'arquivo 1': 'semRede' }, SEM_CONEXAO, 0],
-  ['o Salvar dá erro 500', { 'salvar 1': 'erro500' }, /O SEI não respondeu \(erro 500\)\./, 1],
   ['o Salvar devolve a página de erro', { 'salvar 1': 'paginaDeErro' }, new RegExp(ERRO_DO_SEI), 1],
-  ['a sessão termina no Salvar', { 'salvar 1': 'login' }, SESSAO, 1],
-  ['a conexão cai no Salvar', { 'salvar 1': 'semRede' }, SEM_CONEXAO, 1]
+  ['a sessão termina no Salvar', { 'salvar 1': 'login' }, SESSAO, 1]
 ]
 for (const [quando, falhas, motivo, salvar] of UM) {
   test(`T958 – Arquivo arrastado, ${quando}: diz o motivo, nada é dado como incluído nem enviado outra vez`, pular, async () => {
@@ -68,6 +71,39 @@ for (const [quando, falhas, motivo, salvar] of UM) {
     assert.doesNotMatch(texto, /Pronto/)
     assert.deepEqual(await mensagens(pagina), [])
     assert.deepEqual([quantos(passos, 'arquivo'), quantos(passos, 'salvar')], [1, salvar], passos.join(', '))
+  })
+}
+
+// O Salvar sem resposta: o SEI pode ter criado o documento. noSei: o que a árvore passa a ter a mais.
+const NOVO = { id: '9000001', nome: 'Nota fiscal 11 (3999991)' }
+const ANEXO = '3670548' // externo com arquivo na árvore salva, molde dos novos
+const semResposta = (falha, criados, noSei) => rota => { criados.push(...noSei); return FALHAS[falha](rota) }
+for (const [quando, falha, noSei] of [
+  ['dá erro 500 e o documento não está na árvore', 'erro500', []],
+  ['fica sem resposta e o documento não está na árvore', 'semRede', []],
+  ['fica sem resposta e a árvore tem dois documentos novos', 'semRede', [NOVO, { ...NOVO, id: '9000002' }]],
+  ['fica sem resposta e o único novo é de outro tipo', 'semRede', [{ ...NOVO, nome: 'Despacho 11 (3999991)' }]],
+  ['devolve uma página desconhecida', 'manutencao', []]
+]) {
+  test(`T958 – Arquivo arrastado, o Salvar ${quando}: diz que não sabe e pede para conferir, sem enviar outra vez`, pular, async () => {
+    const criados = []
+    await arvoreRelida(r, ARVORE_BRANCO, ANEXO, criados)
+    const { pagina, passos, texto } = await arrastarEIncluir(['Nota Fiscal 11.pdf'], { 'salvar 1': semResposta(falha, criados, noSei) })
+    assert.match(texto, NAO_SEI, comConsola(r, texto))
+    assert.doesNotMatch(texto, /Pronto|Incluídos|Nenhum documento/)
+    assert.deepEqual([await mensagens(pagina), quantos(passos, 'salvar')], [[], 1], passos.join(', '))
+  })
+}
+
+for (const falha of ['erro500', 'semRede']) {
+  test(`T958 – Três arquivos, o Salvar do segundo fica sem resposta (${falha}), mas o documento está na árvore: conta como incluído e o terceiro entra`, pular, async () => {
+    const criados = []
+    await arvoreRelida(r, ARVORE_BRANCO, ANEXO, criados)
+    const { pagina, passos } = await arrastar(TRES, { 'salvar 2': semResposta(falha, criados, [{ ...NOVO, nome: 'Nota fiscal 12 (3999991)' }]) })
+    assert.ok(await esperarJanela(pagina, j => j.cartoes.length === 3, 80), comConsola(r, 'a lista não abriu'))
+    await naJanela(pagina, { clicar: 'Incluir' })
+    assert.ok(await ate(async () => (await mensagens(pagina)).some(m => /^Incluídos: Nota fiscal 11, Nota fiscal 12 e Nota fiscal 13\.$/.test(m)), 25000), comConsola(r, { janela: await lerJanela(pagina), mensagens: await mensagens(pagina) }))
+    assert.deepEqual([quantos(passos, 'arquivo'), quantos(passos, 'salvar')], [3, 3], passos.join(', '))
   })
 }
 
@@ -83,9 +119,8 @@ test('T958 – Arrastar com a sessão já terminada: diz para conferir a sessão
 })
 
 // ---------- O segundo de três ----------
-const TRES = ['Nota Fiscal 11.pdf', 'Nota Fiscal 12.pdf', 'Nota Fiscal 13.pdf']
 for (const [quando, falhas, motivo, enviados] of [
-  ['o Salvar do segundo dá erro 500', { 'salvar 2': 'erro500' }, /erro 500/, 2],
+  ['o Salvar do segundo dá erro 500', { 'salvar 2': 'erro500' }, NAO_SEI, 2],
   ['a sessão termina no Salvar do segundo', { 'salvar 2': 'login' }, SESSAO, 2],
   // "abrir 1" lê a lista de tipos; o 2 é do primeiro arquivo e o 3, do segundo.
   ['a sessão termina ao abrir o segundo', { 'abrir 3': 'login' }, /Confira se a sessão do SEI ainda está aberta\./, 1],
@@ -133,16 +168,23 @@ test('T958 – Janela fechada no "×" no segundo de três: o que já foi enviado
 })
 
 // ---------- Documento em branco que já existe ----------
+const COM_ARQUIVO = rota => rota.fulfill(respostaHtml(lerSalvo(ALTERAR_EXTERNO)))
 for (const [quando, falhas, motivo] of [
   ['o envio do arquivo dá erro 500', { 'arquivo 1': 'erro500' }, /O SEI não recebeu o arquivo \(erro 500\)\./],
   ['a sessão termina ao abrir o cadastro', { 'cadastro 1': 'login' }, SESSAO],
   ['a sessão termina no Salvar', { 'salvar 1': 'login' }, SESSAO],
-  ['o Salvar devolve a página de erro', { 'salvar 1': 'paginaDeErro' }, new RegExp(ERRO_DO_SEI)]
+  ['o Salvar devolve a página de erro', { 'salvar 1': 'paginaDeErro' }, new RegExp(ERRO_DO_SEI)],
+  ['o Salvar fica sem resposta e o arquivo não entrou', { 'salvar 1': 'semRede' }, /Não sei se o SEI salvou o documento 3391978\. Confira no processo antes de tentar novamente\./],
+  ['o Salvar devolve uma página desconhecida', { 'salvar 1': 'manutencao' }, /Não sei se o SEI salvou o documento 3391978\./],
+  // O cadastro lido na segunda vez já traz um arquivo.
+  ['o Salvar devolve uma página desconhecida, mas o arquivo entrou', { 'salvar 1': 'manutencao', 'cadastro 2': COM_ARQUIVO }, null],
+  ['o Salvar fica sem resposta e o arquivo entrou', { 'salvar 1': 'semRede', 'cadastro 2': COM_ARQUIVO }, /Não sei se o SEI salvou o documento 3391978\./]
 ]) {
-  test(`T958 – Arquivo no documento em branco, ${quando}: diz o motivo sem "Pronto", e "Tentar novamente" anexa uma vez só`, pular, async () => {
+  const entrou = Boolean(falhas['cadastro 2'])
+  test(`T958 – Arquivo no documento em branco, ${quando}: ${motivo ? `diz o motivo sem "Pronto", e "Tentar novamente" ${entrou ? 'não repete o arquivo' : 'anexa uma vez só'}` : 'a extensão confere no cadastro e diz "Pronto"'}`, pular, async () => {
     await guardarMensagens()
     await seiFalso(r)
-    await falharEm(r, falhas)
+    const passos = await falharEm(r, falhas)
     const pagina = await abrirSeiPronto(r, BRANCO)
     await arvoreDe(pagina).click('#anchor' + EM_BRANCO)
     const direita = () => pagina.frame('ifrConteudoVisualizacao')
@@ -150,12 +192,22 @@ for (const [quando, falhas, motivo] of [
     await soltar(direita(), ['nota.pdf'])
     assert.ok(await esperarJanela(pagina, 'Anexar arquivo ao documento'), comConsola(r, 'a janela não abriu'))
     await naJanela(pagina, { clicar: 'Anexar' })
+    if (!motivo) {
+      assert.ok(await ate(async () => (await mensagens(pagina)).some(m => /^Pronto: "nota\.pdf" foi anexado/.test(m)), 15000), comConsola(r, await lerJanela(pagina)))
+      assert.equal(quantos(passos, 'salvar'), 1)
+      return
+    }
     const aviso = await esperarJanela(pagina, j => j.botoes.some(b => b.texto === 'Tentar novamente'), 80)
     assert.match(aviso?.texto || '', motivo, comConsola(r, { aviso, mensagens: await mensagens(pagina) }))
     assert.deepEqual([r.salvos.length, await mensagens(pagina)], [0, []])
     await naJanela(pagina, { clicar: 'Tentar novamente' })
     assert.ok(await esperarJanela(pagina, j => j.botoes.some(b => b.texto === 'Anexar')), comConsola(r, 'não voltou à confirmação'))
     await naJanela(pagina, { clicar: 'Anexar' })
+    if (entrou) {
+      assert.ok(await esperarJanela(pagina, j => /O documento 3391978 já tem um arquivo\. Confira no processo\./.test(j.texto), 80), comConsola(r, await lerJanela(pagina)))
+      assert.deepEqual([quantos(passos, 'arquivo'), quantos(passos, 'salvar'), await mensagens(pagina)], [1, 1, []], passos.join(', '))
+      return
+    }
     assert.ok(await ate(async () => (await mensagens(pagina)).some(m => /^Pronto: "nota\.pdf" foi anexado/.test(m)), 15000), comConsola(r, await lerJanela(pagina)))
     assert.equal(r.salvos.length, 1)
     assert.equal(r.salvos[0].hdnAnexos.split('¥').length, 1, r.salvos[0].hdnAnexos)
@@ -189,7 +241,7 @@ test('T958 – Sicaf e Consulta em branco do processo, a sessão termina no Salv
 for (const [quando, falhas, motivo] of [
   ['a sessão termina no Salvar', { 'salvar 1': 'login' }, SESSAO],
   ['o Salvar devolve a página de erro', { 'salvar 1': 'paginaDeErro' }, new RegExp(ERRO_DO_SEI)],
-  ['o Salvar dá erro 500', { 'salvar 1': 'erro500' }, /O SEI não respondeu \(erro 500\)\./],
+  ['o Salvar dá erro 500', { 'salvar 1': 'erro500' }, /Não sei se o SEI criou a cópia\. Confira no processo antes de tentar novamente\./],
   ['a sessão já tinha terminado', { 'cadastro 1': 'login' }, /O SEI não abriu o cadastro de Minuta Termo de Conv/]
 ]) {
   test(`T958 – Duplicar documento externo, ${quando}: diz o motivo e não diz que a cópia foi criada`, pular, async () => {
@@ -225,29 +277,33 @@ for (const [quando, falha] of [['dá erro 500', 'erro500'], ['devolve a página 
     const passos = await falharEm(r, { 'salvar 2': falha })
     const { janela } = await duplicar(r, [CAPA, DESPACHO_71])
     await resumo(r, janela, '1 cópia criada, de 2.')
-    assert.equal(await janela.getByText(/Despacho.*: Não sei se o SEI criou a cópia\. Confira no processo antes de tentar de novo\./).count(), 1, comConsola(r, 'sem o aviso de dúvida'))
+    assert.equal(await janela.getByText(/Despacho.*: Não sei se o SEI criou a cópia\. Confira no processo antes de tentar novamente\./).count(), 1, comConsola(r, 'sem o aviso de dúvida'))
     assert.deepEqual([salvos.length, quantos(passos, 'salvar')], [1, 2])
   })
 }
 
 // ---------- Peça do Compras IFTO: criar o documento ----------
+const ARVORE_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html'
+const NAO_SEI_PECA = /Não sei se o SEI criou o documento\. Confira no processo antes de tentar novamente\./
 for (const [quando, falhas, motivo] of [
   ['a sessão termina no Salvar', { 'salvar 1': 'login' }, SESSAO],
   ['o Salvar devolve a página de erro', { 'salvar 1': 'paginaDeErro' }, new RegExp(ERRO_DO_SEI)],
-  ['o Salvar dá erro 500', { 'salvar 1': 'erro500' }, /O SEI não respondeu \(erro 500\)\./],
-  ['a conexão cai no Salvar', { 'salvar 1': 'semRede' }, SEM_CONEXAO],
+  ['o Salvar dá erro 500', { 'salvar 1': 'erro500' }, NAO_SEI_PECA],
+  ['a conexão cai no Salvar', { 'salvar 1': 'semRede' }, NAO_SEI_PECA],
+  ['o Salvar devolve uma página desconhecida', { 'salvar 1': 'manutencao' }, NAO_SEI_PECA],
   // "abrir 1" lê os tipos para a janela de confirmação.
   ['a sessão termina depois da confirmação', { 'abrir 2': 'login' }, /Confira se a sessão do SEI ainda está aberta\./]
 ]) {
-  test(`T958 – Peça do Compras IFTO, ${quando}: diz que não foi criado e por quê, e a peça continua na lista`, { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, LOGIN) }, async () => {
+  test(`T958 – Peça do Compras IFTO, ${quando}: ${motivo === NAO_SEI_PECA ? 'diz que não sabe' : 'diz que não foi criado e por quê'}, e a peça continua na lista`, { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, LOGIN) }, async () => {
     await seiFalsoDoEditor(r)
     const passos = await falharEm(r, falhas)
     const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
     await incluirPrimeira(pagina)
     await abriu(r, pagina, /Tipo de documento no SEI/)
     await clicarNaJanela(pagina, 'Criar e salvar')
-    const { janela, janelas } = await esperarTexto(pagina, /O documento não foi criado: |Documento criado/, 30000)
-    assert.match(janela?.texto || '', /O documento não foi criado: .*A peça continua na lista\./, comConsola(r, janelas))
+    const { janela, janelas } = await esperarTexto(pagina, /O documento não foi criado: |Documento criado|Não sei se/, 30000)
+    assert.match(janela?.texto || '', /A peça continua na lista\./, comConsola(r, janelas))
+    assert.equal(/O documento não foi criado: /.test(janela.texto), motivo !== NAO_SEI_PECA, janela.texto)
     assert.match(janela.texto, motivo)
     assert.deepEqual([r.criados.length, quantos(passos, 'salvar')], [0, falhas['salvar 1'] ? 1 : 0])
     // eslint-disable-next-line no-undef
@@ -255,3 +311,22 @@ for (const [quando, falhas, motivo] of [
     assert.deepEqual([guardado.pecasCompras.length, (guardado.comprasCriados || []).length], [1, 0], 'a peça saiu da lista ou ficou anotada como criada')
   })
 }
+
+test('T958 – Peça do Compras IFTO, a conexão cai no Salvar, mas o documento está na árvore: conta como criado, sem criar outro', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, ARVORE_FATURAS) }, async () => {
+  await seiFalsoDoEditor(r)
+  let criou = false
+  const passos = await falharEm(r, { 'salvar 1': rota => { criou = true; return FALHAS.semRede(rota) } })
+  await responderAcao(r, 'procedimento_visualizar', () => {
+    const html = lerSalvo(ARVORE_FATURAS)
+    const [linha] = /^\s*Nos\[\d+\]\s*=\s*new infraArvoreNo\("DOCUMENTO","3666780".*$/m.exec(html)
+    const nova = linha.replace(/Nos\[\d+\]/, 'Nos[901]').replace(/3666780/g, '9000001').replace(/Ateste Fatura Servi.os 3388648/g, 'Termo de Referencia 9000')
+    return criou ? html.replace(linha, linha + '\n' + nova) : html
+  })
+  const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+  await incluirPrimeira(pagina)
+  await abriu(r, pagina, /Tipo de documento no SEI/)
+  await clicarNaJanela(pagina, 'Criar e salvar')
+  const { janela, janelas } = await esperarTexto(pagina, /O documento não foi criado: |Documento criado|Não sei se/, 30000)
+  assert.match(janela?.texto || '', /Documento criado: Termo de Referencia 9000/, comConsola(r, janelas))
+  assert.equal(quantos(passos, 'salvar'), 1)
+})

@@ -40,7 +40,7 @@ test('T753 – Duplicar vários: sem saber se o SEI criou, não envia de novo e 
     const { janela } = await duplicar(r, [CAPA, DESPACHO_71])
     await resumo(r, janela, '0 cópias criadas, de 2.')
     assert.equal(salvos.length, 1, 'enviou de novo')
-    assert.ok((await janela.getByText('Confira no processo antes de tentar de novo.').count()) > 0, comConsola(r, 'sem o aviso de dúvida'))
+    assert.ok((await janela.getByText('Confira no processo antes de tentar novamente.').count()) > 0, comConsola(r, 'sem o aviso de dúvida'))
     assert.ok((await janela.getByText('confira no processo a cópia de Capa de Processo 3391581').count()) > 0, comConsola(r, 'o segundo não diz por que não foi criado'))
   } finally { await r.fechar() }
 })

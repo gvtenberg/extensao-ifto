@@ -365,6 +365,9 @@ async function responderAcao (r, acao, responder) {
   })
 }
 
+// O que o SEI devolve ao Salvar um documento que já existia: o link da árvore com ele.
+const linkDoSalvo = pedido => `<a href="controlador.php?acao=procedimento_visualizar&id_procedimento=1&id_documento=${new URLSearchParams(pedido.postData()).get('hdnIdDocumento')}">ok</a>`
+
 // SEI falso para incluir documentos (Incluir Documento, enviar o arquivo, Salvar): cada resposta é uma página salva.
 // Grava cada Salvar em r.salvos e cada arquivo enviado em r.enviados; r.demora deixa o Salvar lento (dá tempo de "Parar").
 const ESCOLHER = 'paginas-sei/SEI-gerar-documento.html' // Incluir Documento (lista de tipos)
@@ -645,7 +648,7 @@ module.exports = { abrirSeiPronto, clicarAntesDaAba, contratosPedido, esquecerLe
   textoSalvo,
   respostaHtml,
   abrirEndereco,
-  responderAcao,
+  responderAcao, linkDoSalvo,
   seiFalso,
   ESCOLHER,
   NOVO_EXTERNO,

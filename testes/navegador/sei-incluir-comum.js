@@ -43,16 +43,25 @@ async function seiFalsoDeCopias (r, respostas) {
     return `<!DOCTYPE html><html><body><script>var u = 'controlador.php?acao=editor_montar&id_documento=${id}&infra_hash=x';</script></body></html>`
   })
   // A árvore lida de novo no SEI: a salva, mais um documento para cada cópia criada.
-  await r.contexto.route(url => url.search.includes('salvo=') && url.search.includes('controlador_wvLy'), async rota => {
-    if (rota.request().resourceType() === 'document' || !(criados.length || caiu)) return rota.fallback()
-    if (caiu) return rota.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><html><body><input id="pwdSenha" type="password"></body></html>' })
-    const linhas = fs.readFileSync(path.join(SALVOS, ARVORE), 'latin1')
-    const indice = (new RegExp(`Nos\\[(\\d+)\\] = new infraArvoreNo\\("DOCUMENTO","${DESPACHO_71}"`).exec(linhas) || [])[1]
+  await arvoreRelida(r, ARVORE, DESPACHO_71, criados, () => caiu)
+  return salvos
+}
+// A árvore salva, quando a extensão a lê de novo: com um documento a mais para cada id de criados (mudar a lista = o SEI
+// mudou), copiado do documento "molde"; { id, nome } troca também o nome dele. caiu(): a sessão terminou.
+async function arvoreRelida (r, arquivo, idMolde, criados, caiu = () => false) {
+  await r.contexto.route(url => url.search.includes('salvo=') && url.search.includes(path.basename(arquivo, '.html')), async rota => {
+    if (rota.request().resourceType() === 'document' || !(criados.length || caiu())) return rota.fallback()
+    if (caiu()) return rota.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><html><body><input id="pwdSenha" type="password"></body></html>' })
+    const linhas = fs.readFileSync(path.join(SALVOS, arquivo), 'latin1')
+    const indice = (new RegExp(`Nos\\[(\\d+)\\] = new infraArvoreNo\\("DOCUMENTO","${idMolde}"`).exec(linhas) || [])[1]
     const molde = linhas.split('\n').filter(l => l.startsWith(`Nos[${indice}]`)).join('\n')
-    const novas = criados.map((id, i) => molde.replaceAll(`Nos[${indice}]`, `Nos[${900 + i}]`).replaceAll(DESPACHO_71, id)).join('\n')
+    const nomeDoMolde = (/"ifrConteudoVisualizacao","([^"]*)"/.exec(molde) || [])[1]
+    const novas = criados.map((criado, i) => {
+      const { id, nome } = typeof criado === 'string' ? { id: criado } : criado
+      return molde.replaceAll(`Nos[${indice}]`, `Nos[${900 + i}]`).replaceAll(idMolde, id).replaceAll(nomeDoMolde, nome || nomeDoMolde)
+    }).join('\n')
     return rota.fulfill({ status: 200, contentType: 'text/html; charset=iso-8859-1', body: Buffer.from(linhas.replace(molde, () => molde + '\n' + novas), 'latin1') })
   })
-  return salvos
 }
 
 async function duplicar (r, ids) {
@@ -120,7 +129,8 @@ const FALHAS = {
   erro500: rota => rota.fulfill({ status: 500, contentType: 'text/html', body: 'Internal Server Error' }),
   paginaDeErro: rota => rota.fulfill(respostaHtml(`<!DOCTYPE html><html><head><title>SEI</title></head><body><div id="divInfraExcecao" class="infraExcecao"><span>${ERRO_DO_SEI}</span></div></body></html>`)),
   login: rota => rota.fulfill(respostaHtml(lerSalvo(LOGIN))),
-  semRede: rota => rota.abort('connectionreset')
+  semRede: rota => rota.abort('connectionreset'),
+  manutencao: rota => rota.fulfill(respostaHtml('<!DOCTYPE html><html><head><title>Aviso</title></head><body>Sistema em manutencao</body></html>'))
 }
 // O passo da inclusão que um pedido ao SEI é (null: outro pedido).
 function passoDaInclusao (pedido) {
@@ -131,7 +141,7 @@ function passoDaInclusao (pedido) {
   return /hdnFlagDocumentoCadastro=2/.test(pedido.postData() || '') ? 'salvar' : 'tipo'
 }
 // falhas: { 'salvar 2': 'erro500' } = o 2º Salvar dá erro 500; os outros pedidos seguem para o SEI de mentira (chamar depois
-// dele). Apagar uma falha do objeto = o SEI voltou. Devolve os passos que o SEI recebeu, na ordem: ['abrir 1', 'tipo 1', …].
+// dele); no lugar do nome, uma função (rota) => … responde o que o teste quiser. Apagar uma falha do objeto = o SEI voltou. Devolve os passos que o SEI recebeu, na ordem: ['abrir 1', 'tipo 1', …].
 async function falharEm (r, falhas) {
   const passos = []
   await r.contexto.route(u => /acao=documento_/.test(u.search) && !u.searchParams.get('salvo'), rota => {
@@ -139,9 +149,10 @@ async function falharEm (r, falhas) {
     if (!passo) return rota.fallback()
     const vez = `${passo} ${passos.filter(outro => outro.startsWith(passo + ' ')).length + 1}`
     passos.push(vez)
-    return falhas[vez] ? FALHAS[falhas[vez]](rota) : rota.fallback()
+    const falha = typeof falhas[vez] === 'function' ? falhas[vez] : FALHAS[falhas[vez]]
+    return falha ? falha(rota) : rota.fallback()
   })
   return passos
 }
 
-module.exports = { seiFalsoDeCopias, duplicar, resumo, DESPACHO, PROCESSO, CAPA, DESPACHO_71, SEM_COPIAS, DUAS_FATURAS, FORMULARIO, TEXTO_DA_PECA, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira, falharEm, LOGIN, ERRO_DO_SEI }
+module.exports = { seiFalsoDeCopias, arvoreRelida, duplicar, resumo, DESPACHO, PROCESSO, CAPA, DESPACHO_71, SEM_COPIAS, DUAS_FATURAS, FORMULARIO, TEXTO_DA_PECA, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira, falharEm, FALHAS, LOGIN, ERRO_DO_SEI }

@@ -22,6 +22,7 @@ Three tables, read all: this one (general, background, windows), `ajudas-telas.m
 | File of an external document with its name and type | `seiPedidos.baixarArquivo(link)` + `arquivoBaixado.conferirExterno` | `sites/sei/sei-pedidos.js`, `comum/arquivo-baixado.js` |
 | Use the Chrome offscreen page (only one exists) | `naPaginaEscondida(motivos, justificativa, usar)` inside `filaDoOcr` | `fundo/ocr-chrome.js` |
 | Save a new SEI-made document from its form (refused = `erro.recusado`) | `documentoNovo.salvar(formulario, endereco, campos, tipo)` | `sites/sei/criar-documento.js` |
+| Salvar of a new document with no answer: look for it in the tree, never send twice (`erro.duvida` = unknown) | `documentoNovo.salvarOuProcurar(pedir, lida, antes, acao, tipo)`, with `idsNaArvore(lida)` before; `novoNaArvore`; `naoSei(acao)` | `sites/sei/criar-documento.js` |
 | Do a job on several documents with "2 de 5" and "Parar" | `umPorVez(janela, documentos, verbo, fazer, parou)` | `sites/sei/escolher-na-arvore.js` |
 | Save one file from a page (link with `download`, no permission) | `ajudas.salvarNoNavegador(conteudo, tipo, nome)` | `comum/ajudas.js` |
 | The answer of the SEI is the login page (session ended) | `documentoHtml.sessaoTerminou(html, endereco)` | `comum/documento-html.js` |

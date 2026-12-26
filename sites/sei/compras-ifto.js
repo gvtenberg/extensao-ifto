@@ -223,9 +223,13 @@
     } else if (temOpcaoNula(hipoteses)) {
       novos.selHipoteseLegal = 'null'
     }
-    let { links } = await ExtensaoIFTO.documentoNovo.salvar(formulario, pagina.endereco, novos, tipo.nome)
+    const { salvar, idsNaArvore, salvarOuProcurar, naoSei } = ExtensaoIFTO.documentoNovo
+    const antes = await idsNaArvore(lida)
+    const salvo = await salvarOuProcurar(() => salvar(formulario, pagina.endereco, novos, tipo.nome), lida, antes, 'criou o documento', tipo.nome)
+    let links = salvo.links || { idDocumento: salvo.id }
     // Sem o link do editor na resposta: procura o documento novo na árvore e abre a página dele.
     const novo = await documentoNovo(lida, links.idDocumento)
+    if (!novo && !links.urlEditor && !links.linkVer && !links.idDocumento) throw naoSei('criou o documento')
     if ((!links.urlEditor || !links.linkVer) && novo && novo.linkArvore) {
       const daArvore = await seiPedidos.pedirAoSei(new URL(novo.linkArvore, location.href).href)
       const outros = regras.linksDoDocumento(daArvore.html, daArvore.endereco)
@@ -261,8 +265,9 @@
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
     } catch (erro) {
+      if (erro.duvida) seiPedidos.recarregarArvore() // para a pessoa conferir
       if (andamento.cancelada) return
-      andamento.mostrarAviso('O documento não foi criado: ' + erro.message, 'vermelho', [criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
+      andamento.mostrarAviso((erro.duvida ? '' : 'O documento não foi criado: ') + erro.message, 'vermelho', [criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')
