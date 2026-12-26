@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3)
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5)
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -93,3 +93,7 @@ Expected gain of each stage (estimate, seconds of the run):
 | 9, fixed waits of 20 tests | 20 to 35 |
 
 Sum: 65 to 150 s. The realistic number is **about 370 to 450 s**, not 300 s.
+
+## Unstable tests (stage 5)
+
+T664 "F5 com a criação em andamento": 24 repetitions, 12 at once, and 24 more with the run limited to 4 of the 12 processors (`taskset -c 0-3`). All 48 passed. The old failure was in a sample taken while another agent ran tests (load 49). The cause was not found and the test was not changed; the next failure keeps its windows and console in `web-ext-artifacts/falhas-navegador/`. No other test failed in the runs of stage 3.
