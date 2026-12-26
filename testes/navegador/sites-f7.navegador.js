@@ -5,7 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, faltam, botoesDaBarra, SALVOS, ate, responderAcao, comConsola, copiarDiagnostico, semDadosPessoais } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, botoesDaBarra, SALVOS, ate, responderAcao, comConsola, copiarDiagnostico, semDadosPessoais } = require('./ajudantes.js')
 
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
 const ARVORE_PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gTSC.html'
@@ -27,8 +27,7 @@ async function abrirComRede (r, rel, { config, unidade } = {}) {
       if (campo) campo.textContent = u
     }, { once: true }), unidade)
   }
-  const pagina = await abrirSei(r, rel)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, rel)
   return { pagina }
 }
 const lerLista = r => r.fundo.evaluate(async () => (await chrome.storage.local.get('listaDirecao')).listaDirecao || { itens: [] })

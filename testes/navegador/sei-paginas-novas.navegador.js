@@ -4,7 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, botoesDaBarra, faltam, SALVOS, comConsola, ate, lerSalvo, respostaHtml, responderAcao, esperarJanela, lerJanela, naJanela, seiFalso, soltar, documentoAberto, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO, SEI, hoje } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, botoesDaBarra, faltam, SALVOS, comConsola, ate, lerSalvo, respostaHtml, responderAcao, esperarJanela, lerJanela, naJanela, seiFalso, soltar, documentoAberto, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO, SEI, hoje } = require('./ajudantes.js')
 
 // O documento em si (quadro interno salvo): na página inteira o script do SEI deixa o quadro em branco.
 const ASSINADO = 'paginas-sei/documento-assinado-sem-extensao_files/controlador_data/controlador_B27S.html'
@@ -134,8 +134,7 @@ async function duplicacaoFalsa (r, { restrito, processo = '3669881', semTipo } =
 }
 // Abre o processo salvo e escolhe "Duplicar documento" no menu do documento.
 async function duplicarNaArvore (r, rel, id) {
-  const pagina = await abrirSei(r, rel)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, rel)
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   await peloMenu(pagina, arvore, id, 'Duplicar documento', 'duplicar-documento')
   return pagina

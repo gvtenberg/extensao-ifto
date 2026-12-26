@@ -95,7 +95,7 @@ test('T414 – Contrato do tipo Empenho: a lista mostra a coluna da unidade; só
     await esperar(sei, async () => abas.some(a => /gescon\/contrato/.test(a.url())), 100)
     const lista = abas.find(a => /gescon\/contrato/.test(a.url()))
     assert.ok(lista, comConsola(r, 'a lista de contratos não abriu'))
-    const botoes = () => lista.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="lista-contratos"]'); return h ? [...h.shadowRoot.querySelectorAll('button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()) : [] })
+    const botoes = () => lista.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="lista-contratos"]'); return h && h.shadowRoot ? [...h.shadowRoot.querySelectorAll('button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()) : [] })
     await esperar(lista, async () => (await botoes()).some(t => /Mostrar contratos de outras unidades/.test(t)), 200)
     const principais = await botoes()
     assert.ok(principais.some(t => /Mostrar contratos de outras unidades \(1\)/.test(t)), comConsola(r, 'botões: ' + principais.join(' | ')))

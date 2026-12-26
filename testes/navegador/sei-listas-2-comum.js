@@ -4,7 +4,7 @@
 /* global chrome, document, getSelection, getComputedStyle */
 const fs = require('fs')
 
-const { menuDoCnpj, abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI } = require('./ajudantes.js')
+const { menuDoCnpj, abrirNavegador, abrirSei, abrirSeiPronto, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI } = require('./ajudantes.js')
 
 const ABERTO = 'paginas-sei/SEI - 23236.005567_2026-51.html' // processo aberto na GAC (nenhuma função na Automática)
 
@@ -91,8 +91,7 @@ const NA_DIRECAO = `document.addEventListener('DOMContentLoaded', () => {
 const FOLHA = '3678881' // Folha de Encaminhamento 281: feita no SEI, pode ser assinada
 const CONSULTA = '3678806' // Consulta Simples Nacional: PDF, só para ciência
 async function abrirNaDirecao (r) {
-  const pagina = await abrirSei(r, PASTAS)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, PASTAS)
   return { pagina, arvore: pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url())) }
 }
 // Opções da extensão no menu do ícone de um documento, sem a etiqueta IFTO (o menu salvo vem repetido: só as visíveis).

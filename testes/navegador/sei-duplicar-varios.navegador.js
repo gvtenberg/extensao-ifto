@@ -3,7 +3,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, faltam, SALVOS, ate, responderAcao, comConsola, lerSalvo } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, SALVOS, ate, responderAcao, comConsola, lerSalvo } = require('./ajudantes.js')
 
 // Processo 23236.023277/2026-90: a "Capa de Processo" (3391581) e o "Despacho 71" (3392797) são feitos no SEI.
 const DESPACHO = 'paginas-sei/SEI - 23236.023277_2026-90.html'
@@ -54,8 +54,7 @@ async function seiFalsoDeCopias (r, respostas) {
 }
 
 async function duplicar (r, ids) {
-  const pagina = await abrirSei(r, DESPACHO)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, DESPACHO)
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   await arvore.click(`#anchorImg${PROCESSO}`)
   const escolha = arvore.locator('#serialtip a[data-extensao-ifto="duplicar-varios"]:visible').first()

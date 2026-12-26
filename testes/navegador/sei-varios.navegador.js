@@ -4,7 +4,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, faltam, SALVOS, ate, responderAcao, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, SALVOS, ate, responderAcao, comConsola } = require('./ajudantes.js')
 
 // Processo com 9 pastas fechadas e a pasta X aberta.
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
@@ -33,8 +33,7 @@ async function abrirEscolha (r, opcao, nome) {
     const campo = window.top === window && document.getElementById('lnkInfraUnidade')
     if (campo) campo.textContent = 'PAL/REI/IFTO'
   }, { once: true }))
-  const pagina = await abrirSei(r, PASTAS)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, PASTAS)
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   await arvore.click(`#anchorImg${PROCESSO}`)
   const escolha = arvore.locator(`#serialtip a[data-extensao-ifto="${nome}"]:visible`, { hasText: opcao }).first()

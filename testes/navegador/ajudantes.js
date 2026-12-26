@@ -261,6 +261,23 @@ async function abrirSei (r, rel, { acao = 'procedimento_trabalhar', arquivos = {
   return pagina
 }
 
+// Abre um processo e espera a tela parar: ao abrir, o SEI carrega a área da direita duas vezes e termina no documento
+// (arvore_processar_html). Medido em 26/12/2026: até 0,3 s depois do "load". Não serve para telas sem a árvore.
+async function abrirSeiPronto (r, rel, opcoes) {
+  let voltas = 0
+  let parou = false
+  r.contexto.once('page', nova => nova.on('framenavigated', quadro => {
+    if (quadro.name() === 'ifrConteudoVisualizacao') { voltas++; parou = false }
+    if (quadro.name() === 'ifrVisualizacao') parou = voltas >= 2 && /acao=arvore_processar_html/.test(quadro.url())
+  }))
+  const pagina = await abrirSei(r, rel, opcoes)
+  const pronta = async () => parou &&
+    await pagina.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="barra"]'))) &&
+    await pagina.frame('ifrVisualizacao').evaluate(() => document.readyState === 'complete').catch(() => false)
+  if (!await ate(pronta, 20000)) throw new Error('o processo não terminou de abrir: ' + voltas + ' carga(s) da área da direita. ' + comConsola(r, rel))
+  return pagina
+}
+
 // Procura um seletor em todos os quadros (a árvore e o documento do SEI ficam em iframes).
 async function esperarEmQuadro (pagina, seletor, tempo = 8000) {
   const fim = Date.now() + tempo
@@ -563,7 +580,7 @@ async function abasNascemEmBranco (r) {
   })
 }
 
-module.exports = { abasNascemEmBranco, esquecerLeituras, reescrever,
+module.exports = { abrirSeiPronto, abasNascemEmBranco, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

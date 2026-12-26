@@ -7,7 +7,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 /* global Event */
-const { abrirNavegador, abrirSei, configurar, faltam, esperar, esperarJanela, naJanela, responderAcao, fingirPermissao, comConsola, textoSalvo, lerSalvo } = require('./ajudantes.js')
+const { abrirNavegador, abrirSeiPronto, configurar, faltam, esperar, esperarJanela, naJanela, responderAcao, fingirPermissao, comConsola, textoSalvo, lerSalvo } = require('./ajudantes.js')
 const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/SEI - 23236.023830_2025-11.html'
@@ -45,8 +45,7 @@ async function pedirIc ({ r, cnpj, ateste = ATESTE, idAteste = '3666571', nomeAt
   await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic', ...config })
   await fingirPermissao(r)
   await pastasDaArvoreCompleta(r, trocas)
-  const pagina = await abrirSei(r, PROCESSO, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
-  await pagina.waitForTimeout(3000)
+  const pagina = await abrirSeiPronto(r, PROCESSO, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
   await r.fundo.evaluate(async ([cnpj, texto, id]) => {
     const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(cnpj)
     const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' })

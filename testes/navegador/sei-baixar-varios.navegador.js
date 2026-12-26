@@ -5,7 +5,7 @@ const assert = require('node:assert')
 const ajudantes = require('./ajudantes.js')
 const { gravarCopia, apagarCopia } = require('./copias.js')
 ajudantes.liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, faltam, ate, comConsola, responderAcao, lerSalvo } = ajudantes
+const { abrirNavegador, abrirSeiPronto, faltam, ate, comConsola, responderAcao, lerSalvo } = ajudantes
 
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
 const PROCESSO = '3237278'
@@ -28,8 +28,7 @@ async function abrirEscolha (r, externo, doSei = PAGINA_DO_SEI) {
       return id
     }
   })
-  const pagina = await abrirSei(r, PASTAS, { arquivos: { [EXTERNO]: grande, [DO_SEI]: doSei } })
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, PASTAS, { arquivos: { [EXTERNO]: grande, [DO_SEI]: doSei } })
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   await arvore.click(`#anchorImg${PROCESSO}`)
   const escolha = arvore.locator('#serialtip a[data-extensao-ifto="baixar-varios"]:visible').first()
