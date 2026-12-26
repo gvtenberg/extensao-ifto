@@ -206,8 +206,9 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       log('consultando o TCU:', fornecedores.length, 'CNPJ(s)')
       // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
       let pulou = false // v0.66.2: "Pular o TCU": segue com o que já veio
-      const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar' }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [{ texto: 'Pular o TCU', aoClicar: j => { pulou = true; j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'tcuPular' }) } }] })
-      const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
+      const id = `sei-${Date.now()}-${Math.random()}` // v0.66.5: o fundo sabe qual consulta cancelar ou pular
+      const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar', id }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [{ texto: 'Pular o TCU', aoClicar: j => { pulou = true; j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'tcuPular', id }) } }] })
+      const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', id, cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
       if (aberta.cancelada) return 'cancelado'
       aberta.fechar()
       for (const fornecedor of fornecedores) {

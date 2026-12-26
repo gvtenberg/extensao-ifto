@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Rules: order and screen · 4a. Rules: skip · 4b. Rules: limits and login · 4c. Rules: invoices and CNPJ windows · 5. What changes · 5a. Care, seen in the code · 6. Stages 1 to 3b · 6a. Stages 4 to 7 · 7. Manual tests
 
-- **Status:** changed on 25/12/2026 after the user's tests; adjusted the same day to v0.66.4 (`feitas/salvar-habilitacao.md`); reviewed again (third time). Stage 1 coded without docs on the branch `consultas-em-paralelo/etapa-1`, not joined yet (section 6); stage 7 not planned
+- **Status:** changed on 25/12/2026 after the user's tests; adjusted the same day to v0.66.4 (`feitas/salvar-habilitacao.md`); reviewed again (third time). being coded in v0.66.5 with Opus 5.6 (user, 25/12/2026); stage 7 not planned
 - **Requested on:** 25/12/2026 · **Reviewed on:** 25/12/2026 (three times) · **Deadline or priority:** none
 - **Planned version:** last number +1 over the round branch when coded (0.66.5 on 25/12/2026; improves what exists; one number for the spec)
 
@@ -34,6 +34,7 @@ None open. Answered by the user on 25/12/2026 (D7 to D10 after the review):
 - [x] D10 – Parallel TCU also in "Incluir documentos do CNPJ"? Yes, the same function.
 - [x] D11 – When does the Simples run? After the SICAF, together with the CGU and the Receita (it no longer waits for them).
 - [x] D12 – Which tabs show? Only when the person is needed (login or captcha); the others open and work behind.
+- [x] D14 – Wait for the user's tests on the real sites before stages 3b and 4? No (25/12/2026): code all the stages, one commit each, and test everything at the end. If a site does not work behind, stages 3b, 4 and 5 are changed or undone.
 - [x] D13 – Where does the SICAF tab open? In front, as today, until the login is over (R3).
 
 ## 4. Rules: order and screen
@@ -132,7 +133,7 @@ Read on 25/12/2026:
 
 Each stage ends with `npm test`, `npm run conferir`, its browser tests, the docs of section 5 and a commit.
 
-- [ ] Stage 1 – **TCU and CNJ in the background** in "Consultar habilitação" (R5, R6, R7, R12); the front still waits for the end of the SICAF. First extend `testes/fundo-de-mentira.js`: record `tabs.update`, fire `onUpdated` and `onRemoved`. Unit tests: the TCU ends while the SICAF waits for the login; one line of work throws an error and the others go on; same order of files whatever arrives first; closing stops everything; two TCU queries do not mix; cancel in the queue; repeated files that arrive out of order.
+- [x] Stage 1 – **TCU and CNJ in the background** in "Consultar habilitação" (R5, R6, R7, R12); the front still waits for the end of the SICAF. First extend `testes/fundo-de-mentira.js`: record `tabs.update`, fire `onUpdated` and `onRemoved`. Unit tests: the TCU ends while the SICAF waits for the login; one line of work throws an error and the others go on; same order of files whatever arrives first; closing stops everything; two TCU queries do not mix; cancel in the queue; repeated files that arrive out of order.
   - Joining the branch (conflicts seen on 25/12/2026 in two files): in `fundo/busca-habilitacao.js` keep the saving of v0.66.4 (`salvarNaPasta`, `situacao` and `deixado` of each file, `t.pasta`), drop the branch's `conflitos` and `arquivosJaSalvos`, and use `arquivosEmOrdem` in `salvarNaPasta`, `respostaDeSalvar` and `estadoDaHabilitacao`. Keep the branch's sorting of `avisos` in `estadoDaHabilitacao`. In `testes/fundo-de-mentira.js` keep both the fake disk and the tab events (`disco` and `eventos` in the return, `atualizadas` in `feito`).
   - Not shown by git: `arquivosDaHabilitacao` must also answer in this order, because the window sends the names in the order they were ticked (R6).
   - The comments `v0.66.3` of the branch get the new number, also in `fundo/busca-tcu.js`, `sites/sei/sicaf-busca.js` and the tests. Still to write: the test of the repeated files, the cases at the end of section 6a that stage 1 touches, the version and the docs.

@@ -2,13 +2,17 @@
 // públicos do site (v0.55.3: feitos de dentro de uma aba do TCU). Devolve { cnpj: { razaoSocial, arquivo (base64), nomeDoArquivo, avisos } | { erro } }.
 const tcu = globalThis.ExtensaoIFTO.tcu
 
-// v0.42.1 (usuário, 03/12/2026): × na janela "Consultando o TCU" fecha a aba e para a fila.
-let abaTcu = null
-let tcuCancelado = false
-// v0.66.2: também o "Pular o TCU": buscarTcu devolve o que já veio.
-function cancelarTcu (pulou = false) {
-  tcuCancelado = true
-  fecharAba(abaTcu)
+// v0.66.5 (spec consultas-em-paralelo, R12): uma consulta por vez em toda a extensão; a segunda espera. Cada uma tem o
+// seu número (criado por quem pede), a sua aba e o seu "cancelada": uma janela não para a consulta da outra.
+const filaTcu = globalThis.ExtensaoIFTO.ajudas.emFila()
+const consultasTcu = new Map() // número -> { idAba, cancelada }
+// v0.42.1 (usuário, 03/12/2026): × na janela "Consultando o TCU" fecha a aba e para a consulta.
+// v0.66.2: também o "Pular o TCU": buscarTcu devolve o que já veio. Na fila, a cancelada nunca abre aba.
+function cancelarTcu (id, pulou = false) {
+  const consulta = consultasTcu.get(id)
+  if (!consulta) return { ok: true }
+  consulta.cancelada = true
+  fecharAba(consulta.idAba)
   logFundo('TCU: consulta', pulou ? 'pulada' : 'cancelada', 'pela pessoa.')
   return { ok: true }
 }
@@ -52,7 +56,7 @@ function esperarAbaCarregar (idAba, limiteMs) {
 }
 
 // Faz os pedidos na aba. Se a página recarrega no meio, o executeScript nunca volta: a tentativa acaba na hora.
-function executarNaAba (cnpj, limiteMs) {
+function executarNaAba (abaTcu, cnpj, limiteMs) {
   return new Promise((resolve, reject) => {
     const ouvir = (id, mudanca) => { if (id === abaTcu && mudanca.status === 'loading') fim(reject, new Error('a página do TCU recarregou')) }
     const relogio = setTimeout(() => fim(reject, new Error('passou de 60 segundos')), limiteMs)
@@ -67,14 +71,15 @@ function executarNaAba (cnpj, limiteMs) {
 }
 
 // Uma consulta dentro da aba. A página de verificação do TCU se troca pelo site em poucos segundos: repete até 6 vezes.
-async function consultarNaAba (cnpj) {
+async function consultarNaAba (consulta, cnpj) {
+  const abaTcu = consulta.idAba
   const inicio = Date.now()
   let ultimo = null
   let motivo = ''
-  for (let tentativa = 0; tentativa < 6 && !tcuCancelado && Date.now() - inicio < tcu.LIMITE_TCU_MS; tentativa++) {
+  for (let tentativa = 0; tentativa < 6 && !consulta.cancelada && Date.now() - inicio < tcu.LIMITE_TCU_MS; tentativa++) {
     try {
       await esperarAbaCarregar(abaTcu, 30000)
-      const [execucao] = await executarNaAba(cnpj, tcu.LIMITE_TCU_MS - (Date.now() - inicio))
+      const [execucao] = await executarNaAba(abaTcu, cnpj, tcu.LIMITE_TCU_MS - (Date.now() - inicio))
       // Firefox: a falha do script da página vem em "error", sem lançar.
       if (execucao.error) throw new Error(execucao.error.message || String(execucao.error))
       ultimo = execucao.result
@@ -83,7 +88,7 @@ async function consultarNaAba (cnpj) {
       logFundo('TCU: a tentativa na aba falhou:', erro && erro.message)
       motivo = erro && erro.message
     }
-    if (!tcuCancelado) await globalThis.ExtensaoIFTO.ajudas.esperar(2000)
+    if (!consulta.cancelada) await globalThis.ExtensaoIFTO.ajudas.esperar(2000)
   }
   if (ultimo) return ultimo
   // Nenhuma tentativa devolveu nada: guarda o motivo e o endereço em que a aba parou, para o console da página.
@@ -91,21 +96,35 @@ async function consultarNaAba (cnpj) {
   return { semResposta: true, motivo: motivo || 'sem motivo informado', endereco: aba && aba.url, estado: aba && aba.status }
 }
 
-async function buscarTcu (cnpjs) {
+// aoComecar(): chamada quando chega a vez desta consulta (até lá ela está na fila).
+async function buscarTcu (cnpjs, id, aoComecar) {
+  const consulta = { idAba: null, cancelada: false }
+  consultasTcu.set(id, consulta)
+  try {
+    return await filaTcu(() => {
+      if (consulta.cancelada) return { resultados: {} }
+      if (aoComecar) aoComecar()
+      return consultarCnpjs(consulta, cnpjs)
+    })
+  } finally {
+    consultasTcu.delete(id)
+  }
+}
+
+async function consultarCnpjs (consulta, cnpjs) {
   if (!await navegador.permissions.contains({ origins: tcu.ORIGENS_TCU })) return { semPermissao: true }
   const resultados = {}
   const lista = [...new Set((cnpjs || []).filter(regras.cnpjValido))]
-  tcuCancelado = false
   if (!lista.length) return { resultados }
   try {
-    await abrirAbaAnotada({ active: false }, tcu.SITE_TCU + '/', idAba => { abaTcu = idAba })
+    await abrirAbaAnotada({ active: false }, tcu.SITE_TCU + '/', idAba => { consulta.idAba = idAba })
     let foraDoAr = false // v0.66.2: o site falhou numa empresa: não espera de novo em cada uma das outras
     for (const cnpj of lista) {
-      if (tcuCancelado) break
+      if (consulta.cancelada) break
       if (foraDoAr) { resultados[cnpj] = { erro: 'Não consultado: o site do TCU falhou na empresa anterior.' }; continue }
       try {
-        const lido = await consultarNaAba(cnpj)
-        if (tcuCancelado && (lido.semResposta || lido.naoJson)) break
+        const lido = await consultarNaAba(consulta, cnpj)
+        if (consulta.cancelada && (lido.semResposta || lido.naoJson)) break
         if (lido.semResposta) throw Object.assign(new Error('O site do TCU não respondeu.'), { foraDoAr: true, detalhe: `a aba do TCU não executou o pedido: ${lido.motivo} · aba em ${lido.endereco} (${lido.estado})` })
         if (lido.naoJson) {
           logFundo('TCU: a resposta não é JSON (' + lido.tipo + ', status ' + lido.status + '). Começo:', lido.comeco)
@@ -125,8 +144,7 @@ async function buscarTcu (cnpjs) {
   } catch (erro) {
     for (const cnpj of lista) resultados[cnpj] = { erro: 'Não consegui abrir o site do TCU: ' + (erro && erro.message) }
   } finally {
-    fecharAba(abaTcu)
-    abaTcu = null
+    fecharAba(consulta.idAba)
   }
   return { resultados }
 }

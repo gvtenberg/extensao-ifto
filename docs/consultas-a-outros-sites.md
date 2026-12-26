@@ -33,7 +33,7 @@ Gaps against D16 that stage 8 covers: each invoice tries the site again after a 
 
 ## Habilitação sites
 
-One queue: a failed line does not stop the others, has "Tentar de novo", and closing the window cancels everything.
+v0.66.5: lines of work at the same time (SICAF; TCU and CNJ, which need nobody; the sites with a captcha, one tab at a time). A failed line does not stop the others, has "Tentar novamente", and closing the window cancels everything. The TCU has one queue for the whole extension: a second query waits for the first.
 
 | Query | Limit | Stuck? |
 | --- | --- | --- |

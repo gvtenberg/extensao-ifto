@@ -9,7 +9,7 @@ const CHAVE = '43260919444651000107550010000098521356314140'
 test('TCU: depois da primeira falha do site, as outras empresas não esperam', async () => {
   const { rodar, contexto } = carregar()
   contexto.consultados = []
-  rodar("consultarNaAba = async cnpj => { consultados.push(cnpj); return { semResposta: true, motivo: 'teste' } }")
+  rodar("consultarNaAba = async (consulta, cnpj) => { consultados.push(cnpj); return { semResposta: true, motivo: 'teste' } }")
   const { resultados } = await rodar(`buscarTcu(['${CNPJ}', '${OUTRO}'])`)
   assert.deepEqual([...contexto.consultados], [CNPJ])
   assert.equal(resultados[CNPJ].erro, 'O site do TCU não respondeu.')
@@ -19,7 +19,7 @@ test('TCU: depois da primeira falha do site, as outras empresas não esperam', a
 test('TCU: resposta ruim de uma empresa só não impede as outras', async () => {
   const { rodar, contexto } = carregar()
   contexto.consultados = []
-  rodar('consultarNaAba = async cnpj => { consultados.push(cnpj); return { status: 404, json: {} } }')
+  rodar('consultarNaAba = async (consulta, cnpj) => { consultados.push(cnpj); return { status: 404, json: {} } }')
   await rodar(`buscarTcu(['${CNPJ}', '${OUTRO}'])`)
   assert.deepEqual([...contexto.consultados], [CNPJ, OUTRO])
 })
@@ -27,8 +27,8 @@ test('TCU: resposta ruim de uma empresa só não impede as outras', async () => 
 test('TCU: "Pular" para a fila, sem erro para a empresa que estava na vez', async () => {
   const { rodar, contexto } = carregar()
   contexto.consultados = []
-  rodar("consultarNaAba = async cnpj => { consultados.push(cnpj); cancelarTcu(true); return { semResposta: true, motivo: 'aba fechada' } }")
-  const { resultados } = await rodar(`buscarTcu(['${CNPJ}', '${OUTRO}'])`)
+  rodar("consultarNaAba = async (consulta, cnpj) => { consultados.push(cnpj); cancelarTcu('a', true); return { semResposta: true, motivo: 'aba fechada' } }")
+  const { resultados } = await rodar(`buscarTcu(['${CNPJ}', '${OUTRO}'], 'a')`)
   assert.deepEqual([...contexto.consultados], [CNPJ])
   assert.deepEqual(Object.keys(resultados), [])
 })

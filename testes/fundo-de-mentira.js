@@ -42,10 +42,13 @@ function discoDeMentira (feito, { espaco = '' } = {}) {
 
 function carregar (opcoes) {
   const memoria = { configuracoes: { debug: true } } // v0.55.6: sem o debug o console fica calado
-  const feito = { abas: [], fechadas: [], recados: [], downloads: [], linhas: [] }
+  const feito = { abas: [], fechadas: [], atualizadas: [], recados: [], downloads: [], linhas: [] }
   const { disco, downloads } = discoDeMentira(feito, opcoes)
   let proximaAba = 100
   const nada = { addListener () {} }
+  // v0.66.5: os eventos das abas guardam quem escuta, para o teste dispará-los.
+  const evento = () => { const ouvintes = []; return { addListener: f => ouvintes.push(f), removeListener: f => { const i = ouvintes.indexOf(f); if (i >= 0) ouvintes.splice(i, 1) }, disparar: (...args) => Promise.all(ouvintes.map(f => f(...args))) } }
+  const eventos = { onUpdated: evento(), onRemoved: evento() }
   const qualquer = new Proxy(function () {}, {
     get: (alvo, nome) => nome === 'then' ? undefined : (/^on[A-Z]/.test(String(nome)) ? nada : qualquer),
     apply: () => Promise.resolve({})
@@ -62,7 +65,8 @@ function carregar (opcoes) {
     tabs: com({
       create: async dados => { const aba = { id: ++proximaAba, ...dados }; feito.abas.push(aba); return aba },
       remove: async id => { feito.fechadas.push(id) },
-      update: async () => ({}),
+      update: async (id, mudanca) => { feito.atualizadas.push({ id, ...mudanca }); return {} },
+      ...eventos,
       sendMessage: async (id, recado) => { feito.recados.push(recado); return { recebido: true } }
     }),
     downloads: com(downloads)
@@ -76,7 +80,7 @@ function carregar (opcoes) {
     vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), 'utf8'), contexto, { filename: arquivo })
   }
   const rodar = codigo => vm.runInContext(codigo, contexto)
-  return { rodar, feito, memoria, contexto, disco }
+  return { rodar, feito, memoria, contexto, disco, eventos }
 }
 const CNPJ = '10742006000350'
 const ABA = { id: 1, windowId: 1, index: 0 }

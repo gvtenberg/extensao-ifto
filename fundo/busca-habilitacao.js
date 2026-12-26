@@ -46,7 +46,7 @@ function novoTrabalho (recado, aba) {
     arquivos: new Map(), // nome do arquivo -> { base64, idDaLinha, situacao }; situacao: '' (falta salvar), 'salvo', 'falhou', 'repetido' (na pergunta), 'deixado' (Cancelar)
     nomes: {}, // nome da empresa lido por cada site: sicaf, receita, cgu, tcu
     cpfs: [], avisos: [],
-    abas: new Set(), passo: null, esperaSicaf: null,
+    abas: new Set(), passo: null, esperaSicaf: null, idTcu: '',
     controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
     cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
     cancelado: false, fim: false, rodando: false, pasta: '', onde: '', copias: [] // copias: "(1)" que o navegador não apagou
@@ -87,27 +87,48 @@ function guardarArquivo (t, idDaLinha, nome, base64) {
 const comecar = (t, ids) => { for (const id of ids) { const linha = linhaDe(t, id); if (linha) Object.assign(linha, { estado: 'andando', motivo: '', link: '' }) } }
 const falharTodas = (t, ids, motivo) => { for (const id of ids) marcarLinha(t, id, 'erro', motivo) }
 
+// v0.66.5 (spec consultas-em-paralelo, R5): três linhas de trabalho ao mesmo tempo. O SICAF (relatórios e CPFs), o que
+// roda sem ninguém (TCU e CNJ) e as abas em que a pessoa resolve captcha, uma por vez. Cada uma cuida dos próprios
+// erros e marca só as próprias linhas; o fim (e o salvar) vem depois das três.
 async function rodarFila (t, ids, portais = []) {
   t.rodando = true
   t.fim = false
   t.cnjForaDoAr = ''
-  try {
-    const sicaf = ids.filter(id => (hab.porId(id) || {}).site === 'sicaf')
-    const precisaCpf = hab.precisaDeCpf(ids) && !t.cpfs.length
+  const sicaf = ids.filter(id => (hab.porId(id) || {}).site === 'sicaf')
+  const precisaCpf = hab.precisaDeCpf(ids) && !t.cpfs.length
+  const dosCpfs = precisaCpf ? ids.filter(id => hab.porId(id).porCpf) : []
+  const doSicaf = linhaDeTrabalho(t, [...sicaf, ...dosCpfs], async () => {
     if (sicaf.length || precisaCpf) await passoSicaf(t, sicaf, precisaCpf)
+  })
+  const semNinguem = linhaDeTrabalho(t, ids.filter(id => id === 'tcu' || id === 'cnj-cpf'), async () => {
     if (ids.includes('tcu') && !t.cancelado) await passoTcu(t)
+    if (!ids.includes('cnj-cpf')) return
+    await doSicaf // os CPFs vêm do SICAF
+    if (!t.cancelado) await passoCnj(t, ['cnj-cpf'])
+  })
+  const daFrente = [...ids.filter(id => /^(cgu|receita|simples)/.test(id)), ...portais.map(linha => linha.id)]
+  const naFrente = linhaDeTrabalho(t, daFrente, async () => {
+    await doSicaf
     if (ids.some(id => id.startsWith('cgu')) && !t.cancelado) await passoCgu(t, ids.filter(id => id.startsWith('cgu')))
     for (const linha of portais) if (!t.cancelado) await passoPortal(t, linha.origem, linha.sancao)
-    if (ids.includes('cnj-cpf') && !t.cancelado) await passoCnj(t, ['cnj-cpf'])
     if (ids.includes('receita') && !t.cancelado) await passoReceita(t)
     if (ids.includes('simples') && !t.cancelado) await passoSimples(t)
+  })
+  await Promise.all([doSicaf, semNinguem, naFrente])
+  t.rodando = false
+  t.fim = true
+  logHab('fila terminada:', JSON.stringify(hab.resumoDaConsulta(t.linhas)))
+}
+// Uma linha de trabalho: se quebrar, só as linhas dela (e o Portal que elas abriram) ficam com o erro.
+async function linhaDeTrabalho (t, ids, fazer) {
+  try {
+    await fazer()
   } catch (erro) {
-    logHab.erro('a fila parou por erro:', erro && erro.message)
-    for (const linha of t.linhas) if (linha.estado === 'andando' || linha.estado === 'espera') marcarLinha(t, linha.id, 'erro', 'A consulta parou por um erro. Tente de novo.')
-  } finally {
-    t.rodando = false
-    t.fim = true
-    logHab('fila terminada:', JSON.stringify(hab.resumoDaConsulta(t.linhas)))
+    logHab.erro('uma parte da fila parou por erro:', erro && erro.message)
+    for (const linha of t.linhas) {
+      const daParte = ids.includes(linha.id) || ids.includes(linha.origem)
+      if (daParte && (linha.estado === 'andando' || linha.estado === 'espera')) marcarLinha(t, linha.id, 'erro', 'A consulta parou por um erro. Tente de novo.')
+    }
   }
 }
 
@@ -202,8 +223,10 @@ async function nivel1Resultado (recado, aba) {
 
 // ---------- TCU (etapa 1b; D11) ----------
 async function passoTcu (t) {
-  comecar(t, ['tcu'])
-  const { semPermissao, resultados } = await buscarTcu([t.cnpj])
+  t.idTcu = `habilitacao-${t.numero}-${++trabalhos}`
+  // v0.66.5 (R12): na fila atrás da consulta de outra janela, a linha fica "Esperando".
+  const { semPermissao, resultados } = await buscarTcu([t.cnpj], t.idTcu, () => comecar(t, ['tcu']))
+  if (t.cancelado) return
   if (semPermissao) return marcarLinha(t, 'tcu', 'erro', 'Falta a permissão de acesso. Abra as configurações da extensão.')
   const achado = resultados && resultados[t.cnpj]
   if (!achado || achado.erro) return marcarLinha(t, 'tcu', 'erro', (achado && achado.erro) || 'O site do TCU não respondeu.')
@@ -403,11 +426,19 @@ async function passoReceita (t) {
 }
 
 // ---------- Estado, arquivos, salvar, repetir, cancelar (a janela) ----------
+// v0.66.5 (R6): arquivos e avisos na ordem da lista de consultas, nunca na de chegada; o do Portal logo depois da CGU.
+function posicaoDaLinha (t, id) {
+  const linha = linhaDe(t, id)
+  const origem = linha && linha.origem
+  return origem ? t.ids.indexOf(origem) + 0.5 : t.ids.indexOf(id)
+}
+const naOrdemDaLista = (t, itens, idDe) => [...itens].sort((a, b) => posicaoDaLinha(t, idDe(a)) - posicaoDaLinha(t, idDe(b)))
+const arquivosEmOrdem = t => naOrdemDaLista(t, t.arquivos, ([, arquivo]) => arquivo.idDaLinha)
 function estadoDaHabilitacao (numero) {
   const t = trabalho
   if (!t || deOutraConsulta(numero)) return { ativo: false }
   const nome = hab.nomeDaEmpresa(t.nomes)
-  return { ativo: true, fim: t.fim, linhas: t.linhas, empresa: nome, avisos: t.avisos, cpfs: t.cpfs.length, arquivos: [...t.arquivos].map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
+  return { ativo: true, fim: t.fim, linhas: t.linhas, empresa: nome, avisos: naOrdemDaLista(t, t.avisos, aviso => aviso.idDaLinha), cpfs: t.cpfs.length, arquivos: arquivosEmOrdem(t).map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
 }
 
 // D6 e spec salvar-habilitacao: salva na pasta da empresa. Sem acao, salva o que falta; o arquivo que já estava na pasta tem
@@ -426,7 +457,7 @@ async function salvarNaPasta (acao, numero) {
   }
   // R5: a escolha só vale para os arquivos mostrados na pergunta.
   const daVez = acao ? ['repetido'] : ['', 'falhou']
-  for (const [nome, arquivo] of [...t.arquivos].filter(([, achado]) => daVez.includes(achado.situacao))) {
+  for (const [nome, arquivo] of arquivosEmOrdem(t).filter(([, achado]) => daVez.includes(achado.situacao))) {
     if (t.cancelado) break
     await salvarArquivo(t, pasta, nome, arquivo, acao)
   }
@@ -446,7 +477,7 @@ async function salvarArquivo (t, pasta, nome, arquivo, acao) {
 }
 // A situação de cada arquivo fica no trabalho: a resposta soma todas as gravações da consulta.
 function respostaDeSalvar (t, pasta) {
-  const nomes = situacao => [...t.arquivos].filter(([, arquivo]) => arquivo.situacao === situacao).map(([nome]) => nome)
+  const nomes = situacao => arquivosEmOrdem(t).filter(([, arquivo]) => arquivo.situacao === situacao).map(([nome]) => nome)
   const repetidos = nomes('repetido')
   return { pasta, onde: t.onde, salvos: nomes('salvo').length, falhas: nomes('falhou'), copias: [...t.copias], ...(repetidos.length ? { conflitos: repetidos } : {}) }
 }
@@ -455,7 +486,8 @@ function arquivosDaHabilitacao (nomes, numero) {
   const t = trabalho
   // v0.55.1: os PDFs só vão para a janela que começou a consulta.
   if (!t || !numero || deOutraConsulta(numero)) return { arquivos: [], substituida: true }
-  return { arquivos: (nomes || []).filter(nome => t.arquivos.has(nome)).map(nome => ({ nome, base64: t.arquivos.get(nome).base64 })) }
+  // v0.66.5 (R6): na ordem da lista, não na ordem em que a pessoa marcou.
+  return { arquivos: arquivosEmOrdem(t).filter(([nome]) => (nomes || []).includes(nome)).map(([nome, { base64 }]) => ({ nome, base64 })) }
 }
 // "Tentar novamente" (D18): só as linhas com falha; o que já deu certo fica.
 function repetirHabilitacao (ids, numero) {
@@ -493,7 +525,7 @@ async function descartar () {
   if (t.passo) t.passo.encerrar({ erro: 'Cancelado.' })
   for (const idDaAba of [...t.abas]) fecharAba(idDaAba)
   if (t.esperaSicaf) { await cancelarBusca(); t.esperaSicaf({ demorou: true }) }
-  cancelarTcu()
+  cancelarTcu(t.idTcu)
 }
 async function cancelarHabilitacao (numero) {
   if (deOutraConsulta(numero)) return { ok: false }

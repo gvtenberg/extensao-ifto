@@ -132,9 +132,9 @@ function tratarRecado (recado, remetente) {
     case 'nivel1QualCnpj': return nivel1QualCnpj(aba)
     case 'nivel1Pesquisei': return nivel1Pesquisei()
     case 'nivel1Resultado': return nivel1Resultado(recado, aba)
-    case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
-    case 'tcuCancelar': return cancelarTcu()
-    case 'tcuPular': return cancelarTcu(true)
+    case 'tcuBuscar': return buscarTcu(recado.cnpjs || [], recado.id)
+    case 'tcuCancelar': return cancelarTcu(recado.id)
+    case 'tcuPular': return cancelarTcu(recado.id, true)
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba, janela ou quadro aberto pela extensão).
     case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba, recado.onde)
     case 'portalPermissao': return navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL }).then(permitido => ({ permitido }))
