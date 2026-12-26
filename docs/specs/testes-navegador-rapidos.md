@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests). Start from the current round branch, without waiting for the merge. It may take turns with `consultas-em-paralelo.md`, stage by stage, never at the same time (R12)
+- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed again. Start from the current round branch, without waiting for the merge. It may take turns with `consultas-em-paralelo.md`, stage by stage, never at the same time (R12)
 - **Requested on:** 25/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none, in every stage: `manifest.json` does not change, no line in `historico.md`, commits `test: …` or `chore: …`, with the prefix `vX.Y.Z: ` of the `manifest.json` of that moment while it is ahead of `master` (the hook asks for it) (only `testes/`, `scripts/` and docs change)
 
@@ -37,7 +37,7 @@ All answered by the user on 25/12/2026.
 - R3 – Before changing: `--repetir=12` of the unchanged test. Already fails: it goes to the list of stage 5 and is not changed now. After changing: `--repetir=24` and 2 runs alone (`TESTES_PARALELOS=1`), with no failure. One failure: put the old wait back, note it in the table and go on. Never raise a time limit to make it pass.
 - R4 – Replace a wait with the condition the next line needs (window open, button there, request noted, console line), and assert that it was met: `esperar`, `esperarEmQuadro` and `esperarJanela` do not fail when the time runs out.
 - R5 – A wait before checking that something did **not** happen (window did not open, nothing was sent) keeps its time, unless the extension gives a sure sign that it has finished deciding. Without that sign, a shorter wait would pass without checking anything.
-- R6 – After changing a test of type R5, break the extension on purpose with `QUEBRAR` (technical file) and see the test fail. Never edit the extension files for this. In the 6 files that do not use `abrirNavegador` (technical file, "Tools") this is not possible: keep their waits, except the DANFSe one (technical file, "Four new tests").
+- R6 – After changing a test of type R5, break the extension on purpose with `QUEBRAR` (technical file) and see the test fail. Never edit the extension files for this. In the 6 files that do not use `abrirNavegador` (technical file, "Tools") this is not possible: keep their waits, except the DANFSe one (technical file, "New tests").
 - R7 – The number of checks (`assert`) and of tests that passed does not go down, except in a join approved in D3. **A skipped test does not count as passed**: the numbers of passed and skipped are the same before and after each batch.
 - R8 – One complete run at the end of each stage that changes how tests run (stages 3 to 9), three at stage 7 and at the end of the work, with no one else running tests (`pgrep -af testar-navegador` shows nothing). Stages 1 and 2: only the tests of the stage and a few files.
 - R9 – Own branch from the round branch, joined back at the end of each stage, in the open folder when no other agent uses it. In a worktree, link `node_modules` and `ferramentas-de-teste` first: without the saved pages the tests skip and the run looks green. Commit with explicit paths, never `git add -A` (the links appear in `git status`). Before deleting a worktree, run the cleaning of the command in it once: its lists of copies are lost with it.
@@ -63,10 +63,10 @@ Each stage reads this file and only the section it names of the technical file, 
 - [ ] Stage 6 – `abrirNavegador`: the fixed 300 ms becomes a sure sign, `documentosCnpj` present in the settings (last write on install, `fundo/fundo.js`). Expected gain about 13 s. Test: one complete run.
 - [ ] Stage 7 – Pauses of the extension ("Pauses"), chosen from the table of stage 3. Under 10 s of gain in the whole run: skip the stage and tell the user. Test: three complete runs and one with `PAUSAS_REAIS=1`.
 - [ ] Stage 8 – Opening saved pages: measure in the browser the requests per page, the scripts of the saved page, the frames, and `load` against `domcontentloaded`. Write the numbers and propose; change nothing that gains less than 20 s of the run. Test: R3 on a group of each site.
-- [ ] Stage 9 – Always: the four tests of "Four new tests" (technical file). Then the fixed waits, only if stages 6 to 8 did not reach the goal: the 20 tests with most seconds of fixed waits in the table of stage 3 (R1 to R7). At most 5 batches per conversation. Table in the measurements file: file, changed, kept with the reason, where to continue. All of them would cost about 5 hours of runs (estimate) for at most 49 s.
+- [ ] Stage 9 – Always: the tests of "New tests" (technical file). Then the fixed waits, only if stages 6 to 8 did not reach the goal: the 20 tests with most seconds of fixed waits in the table of stage 3 (R1 to R7). At most 5 batches per conversation. Table in the measurements file: file, changed, kept with the reason, where to continue. All of them would cost about 5 hours of runs (estimate) for at most 49 s.
 - [ ] Stage 10 – List of tests that check the same thing, shown to the user (D3); join the approved ones. Final numbers in `docs/testes.md`, with the rule "wait for a condition, not for a time" for new tests.
 
-Stop after any stage that reaches about 300 s; ask the user whether to do the rest (the four tests of stage 9 are done anyway).
+Stop after any stage that reaches about 300 s; ask the user whether to do the rest ("New tests", in stage 9, is done anyway).
 
 ## 7. Manual tests
 

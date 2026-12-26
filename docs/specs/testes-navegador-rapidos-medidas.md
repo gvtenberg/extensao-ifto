@@ -31,7 +31,7 @@ Two samples, 12 at once: 58 tasks (603 s added up) and 52 other tasks (767 s). A
 | `waitForTimeout` in the tests | 505, 672 s | 507, 689 s |
 | Tasks in the queue | not counted | 467 |
 
-The two new waits of 17 s (T934) check a time limit: they can only be shortened together with the limit (technical file, "Four new tests").
+The two new waits of 17 s (T934) check a time limit: they can only be shortened together with the limit (technical file, "New tests").
 
 ## Counted again with v0.66.5 (25/12/2026)
 
@@ -39,7 +39,7 @@ The two new waits of 17 s (T934) check a time limit: they can only be shortened 
 
 New tests, six files at the same time, all passed. The total of the run was not measured again.
 
-| Test | Time |
+| Test | Time of the test |
 | --- | --- |
 | T934, tab and embedded | 20 s and 19 s (`site-da-nota` whole: 60 s) |
 | NFS-e, DANFSe that does not arrive | 22 s |
@@ -47,5 +47,7 @@ New tests, six files at the same time, all passed. The total of the run was not 
 | T930 | 11 s |
 | T931 | 6 s |
 | T946 | 5 s |
+
+Process open longer than its test, because of a timer left by the fake site: T932 43 s, T930 28 s, T931 23 s.
 
 Repeated tests: the text of the 609 `test(` blocks was compared in pairs. None is equal; 4 pairs share 60% or more (T246 list and tree; T750 and T754; the form of `portal-nfe` and `portal-nfse`; T500 and T721) and each checks another screen or case. This does not find tests that check the same thing with other words: stage 10.
