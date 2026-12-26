@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Rules: finding the repeated files · 4a. Rules: the answer and the window · 4b. Rules: messages of the SICAF · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** in progress; reviewed on 25/12/2026 (twice)
+- **Status:** done in v0.66.4; reviewed on 25/12/2026 (twice)
 - **Requested on:** 25/12/2026 · **Deadline or priority:** before `consultas-em-paralelo.md` (both touch the end of the check)
 - **Planned version:** last number +1 over the round branch (0.66.4 on 25/12/2026); one number for the spec
 
@@ -94,7 +94,7 @@ Not checked: Windows, and a repeated PDF open in another program during "Substit
   - Also: failure in the first pass still shown after the question; line with one file saved and one left out (D10); download that ends just before the cancel; new check started during the saving; "Baixar vários documentos" as today.
   - Tests of today that change: "salvar mostra a pasta real do navegador" (`testes/habilitacao-fundo.test.js`, its item has no `state`) and "conflitos" (`testes/habilitacao.test.js`, leaves with the function).
   - Browser test of the window: three buttons, "Não salvo", unticked files (D6). `chrome.downloads` of the background is faked there: Playwright saves every download under a random name (seen in the review).
-- [ ] Stage 2 – Messages of the SICAF (R9 to R11). Unit tests: SICAF without the field with everything ticked, one report that fails alone, no CPF shown, and the CGOC search with the same message as today.
+- [x] Stage 2 – Messages of the SICAF (R9 to R11). Unit tests: SICAF without the field with everything ticked, one report that fails alone, no CPF shown, and the CGOC search with the same message as today.
 
 ## 7. Manual tests
 

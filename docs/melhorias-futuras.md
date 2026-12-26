@@ -12,7 +12,6 @@ Ideas for later, one line each: `ideias.md`, `ideias-gerais.md` (lines marked **
 
 ## Status: planned, still to code
 
-- **Repeated files in "Consultar habilitação" (`specs/salvar-habilitacao.md`, planned 25/12/2026):** 2 stages ready to code, reviewed twice, no open decision; before the spec below. Stage 1: saving; stage 2: messages of the SICAF.
 - **Site checks in parallel (`specs/consultas-em-paralelo.md`, planned 25/12/2026):** stages 1 to 6 ready to code, reviewed twice, no open decision. Stage 7 (SICAF reports in parallel after the login) stays not done and not planned.
 - **Faster browser tests (`specs/testes-navegador-rapidos.md`):** 10 stages, none coded; from 522 s, goal about 300 s (stage 3 says if it is reachable). All decisions answered, spec reviewed three times. Starts after v0.66.2 is merged.
 - **Situation names in the Contratos.gov.br apropriação (`specs/nomes-situacoes-apropriacao.md`, v0.56.0, planned 18/12/2026, 4 stages):** stages 1–3 coded in v0.56.0 (waiting for the manual tests); stage 4 (Observação in Dados Básicos) waits for the text (D5); stage 5 (company names of the NP/DD codes in the "Como deseja apropriar?" window) coded in v0.56.1, waiting for the manual tests.
@@ -24,6 +23,7 @@ Ideas for later, one line each: `ideias.md`, `ideias-gerais.md` (lines marked **
 
 ## Status: coded, waiting for the user's tests
 
+- **Repeated files in "Consultar habilitação" (`specs/feitas/salvar-habilitacao.md`):** both stages coded in v0.66.4, waiting for T944 to T948.
 - **Small SEI improvements (`specs/melhorias-pequenas-sei.md`):** all 9 stages coded in v0.60.21 and v0.61.0, waiting for T733 to T754 and T765 to T768 on the real SEI (then the spec goes to `feitas/`).
 - **SerproID selected on every Gov.br login (`specs/serproid-sempre.md`):** coded in v0.64.1, waiting for T850 to T856 on the real site.
 - **Number of rows to insert in the SEI editor table menu (`specs/linhas-da-tabela.md`, coded 25/12/2026):** waiting for T860 to T868 in the real SEI.

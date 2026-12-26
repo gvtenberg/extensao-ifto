@@ -33,5 +33,5 @@ Budget business rules (demands, commitments, contracts, commitment requests) liv
 | `conferir-documento-espacamento.md` | Checking SEI documents: spacing between parts |
 | `lista-direcao.md` | List of documents for the director to sign: menu, panel, copied text, who is signing, automatic assignment and undo |
 | `lista-assinaturas.md` | Signature list in the SEI (Director-General): accepted formats, panel, sign and next, unit, settings |
-| `habilitacao.md` | "Consultar habilitação": the CNJ certificate, only negative on the exact empty answer, site often down |
+| `habilitacao.md` | "Consultar habilitação": the CNJ certificate, only negative on the exact empty answer, site often down; files already in the company folder; SICAF that does not open |
 | `enviar-empenhos.md` | "Enviar empenhos": window, what comes ticked, addresses, deadline, one e-mail at a time, already sent |

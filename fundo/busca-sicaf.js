@@ -262,6 +262,7 @@ async function receberPdf (recado, aba) {
     tarefa.pdfs[recado.cnpj] = { nome: recado.nome || '', arquivo: recado.arquivo, nomeDoArquivo, salvo }
   } else {
     tarefa.erros[recado.cnpj] = recado.erro || 'O SICAF não devolveu o PDF.'
+    if (tarefa.habilitacao) tarefa.habilitacao.semConsulta = Boolean(recado.semConsulta)
   }
   // v0.55.0: relatórios a mais pedidos pela consulta de habilitação (Ocorrências…), um resultado ou erro de cada.
   if (tarefa.habilitacao && recado.relatorios) tarefa.habilitacao.resultados = { ...(tarefa.habilitacao.resultados || {}), ...recado.relatorios }

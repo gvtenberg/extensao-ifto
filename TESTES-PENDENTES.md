@@ -2564,3 +2564,7 @@ E: Na primeira vez, o TCU fica "Não salvo" e a Receita "Salvo". Nas duas vezes 
 ### T947 – "Substituir" com o PDF antigo aberto (v0.66.4)
 F: Abra o PDF do TCU que está na pasta e deixe-o aberto. Consulte o TCU da mesma empresa e clique em "Substituir". Repita com "Manter os dois".
 E: "Substituir" deixa só o PDF novo; se o computador não permitir trocar o arquivo aberto, a janela diz "Não consegui salvar". "Manter os dois" deixa o antigo e o "(1)".
+
+### T948 – SICAF fora do ar em "Consultar habilitação" (v0.66.4)
+F: Com o SICAF fora do ar, consulte uma empresa com tudo marcado. Este teste só dá para fazer quando o site cair.
+E: As linhas do SICAF mostram "O SICAF não abriu a consulta." ou "O SICAF não terminou a tempo.". A CGU (CPF) e o CNJ (CPF) mostram "Não consultado: o CPF vem do SICAF.". As outras consultas seguem e ficam "Salvo".

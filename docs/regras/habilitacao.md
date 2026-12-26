@@ -1,6 +1,6 @@
 # Consultar habilitação
 
-**Sections**: CNJ · Files already in the folder
+**Sections**: CNJ · Files already in the folder · SICAF that does not open
 
 Other rules of the check: D1–D20 in `../specs/consulta-habilitacao-licitacao-regras.md`. Detail of the CNJ: `../specs/consulta-habilitacao-licitacao-cnj.md` (v0.65.1).
 
@@ -14,9 +14,14 @@ Other rules of the check: D1–D20 in `../specs/consulta-habilitacao-licitacao-r
 
 ## Files already in the folder
 
-v0.66.4, spec `../specs/salvar-habilitacao.md`.
+v0.66.4, spec `../specs/feitas/salvar-habilitacao.md`.
 
 - The disk answers, not the download history (it keeps files already deleted and forgets the ones on the disk when cleared): save with `uniquify`; the browser changed the name = the file was already there.
 - The new copy is deleted before the question, so closing the window leaves nothing. Only a copy made in this check, with the name changed by the browser, may be deleted: never an old file.
 - "Substituir" applies only to the files listed in the question. "Cancelar" keeps the old file: line "Não salvo", new PDF unticked in "Incluir no processo".
 - The folder of the first saved file stays until the window is closed.
+
+## SICAF that does not open
+
+- The messages never state the cause (site down or page changed): "O SICAF não abriu a consulta." in the SICAF lines; "Não consultado: o CPF vem do SICAF." in the lines that need the CPF, when the Nível I gave no answer. The technical reason goes to the console.
+- A more exact reason stays: no permission, SICAF busy, time over, CNPJ not found, one report that failed alone, no CPF shown.

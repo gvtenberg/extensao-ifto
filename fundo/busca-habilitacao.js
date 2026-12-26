@@ -9,6 +9,9 @@ const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação
 const LIMITE_SICAF_MS = 15 * 60 * 1000 // pode pedir o login da pessoa no Compras.gov.br
 const LIMITE_PORTAL_MS = 2 * 60 * 1000
 const SUBSTITUIDA = 'Esta consulta foi substituída por outra. Faça a consulta de novo.'
+// v0.66.4 (spec salvar-habilitacao, R9, R10): sem afirmar a causa (site fora do ar ou página mudada); ela fica no console.
+const SICAF_NAO_ABRIU = 'O SICAF não abriu a consulta.'
+const CPF_NAO_VEIO = 'Não consultado: o CPF vem do SICAF.'
 const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
 // Regras e janela, também na página do pregão (sem o aviso de andamento).
 const ARQUIVOS_HABILITACAO = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/habilitacao.js', 'comum/janela-movel.js', 'comum/quadro.js']
@@ -133,18 +136,21 @@ async function habilitacaoSicafTerminou (tarefa, demorou = false) {
 }
 
 function aplicarSicaf (t, sicaf, precisaCpf, { tarefa, demorou } = {}) {
-  const semResposta = demorou ? 'O SICAF não terminou a tempo.' : 'O SICAF não devolveu o PDF.'
-  if (!tarefa) { falharTodas(t, sicaf, semResposta); if (precisaCpf) falharCpf(t, semResposta); return }
+  const naoAbriu = Boolean(tarefa && tarefa.habilitacao && tarefa.habilitacao.semConsulta)
+  let semResposta = demorou ? 'O SICAF não terminou a tempo.' : 'O SICAF não devolveu o PDF.'
+  if (naoAbriu) semResposta = SICAF_NAO_ABRIU
+  if (!tarefa) { falharTodas(t, sicaf, semResposta); if (precisaCpf) falharCpf(t, CPF_NAO_VEIO); return }
   const extras = (tarefa.habilitacao && tarefa.habilitacao.resultados) || {}
   const situacao = (tarefa.pdfs || {})[t.cnpj]
   if (situacao && situacao.nome) t.nomes.sicaf = situacao.nome
   for (const id of sicaf) {
-    const achado = id === 'sicaf-situacao' ? (situacao ? { arquivo: situacao.arquivo } : { erro: (tarefa.erros || {})[t.cnpj] || semResposta }) : (extras[id] || { erro: semResposta })
+    const achado = id === 'sicaf-situacao' ? (situacao ? { arquivo: situacao.arquivo } : { erro: (!naoAbriu && (tarefa.erros || {})[t.cnpj]) || semResposta }) : (extras[id] || { erro: semResposta })
     if (achado.arquivo) { guardarArquivo(t, id, hab.nomeDoArquivoDaConsulta(id), achado.arquivo); marcarLinha(t, id, 'salvo') } else marcarLinha(t, id, 'erro', achado.erro || semResposta)
   }
   if (!precisaCpf) return
   const nivel1 = tarefa.habilitacao && tarefa.habilitacao.nivel1Resultado
-  if (!nivel1 || nivel1.erro) { falharCpf(t, (nivel1 && nivel1.erro) || 'Não consegui ler o CPF do responsável legal no SICAF.'); return }
+  if (!nivel1 || nivel1.semConsulta) { logHab.erro('Nível I do SICAF sem resultado:', (nivel1 && nivel1.erro) || 'a página não respondeu'); falharCpf(t, CPF_NAO_VEIO); return }
+  if (nivel1.erro) { falharCpf(t, nivel1.erro); return }
   t.cpfs = nivel1.cpfs || []
   logHab('CPFs do responsável legal lidos no SICAF:', t.cpfs.length, '-', t.cpfs.map(hab.cpfParaConsole).join(', '))
   // O PDF do Nível I só é guardado quando há CPF a consultar (D9).
@@ -164,7 +170,7 @@ async function irParaNivel1 (tarefa, idDaAba) {
   prazoNoFundo(async () => {
     const atual = await lerTarefa()
     if (!atual || atual.fase !== 'nivel1' || !atual.habilitacao) return
-    atual.habilitacao.nivel1Resultado = { erro: 'A página do Nível I do SICAF não abriu a tempo.' }
+    atual.habilitacao.nivel1Resultado = { erro: 'A página do Nível I do SICAF não abriu a tempo.', semConsulta: true }
     await terminar(atual)
   }, LIMITE_PORTAL_MS)
   try { await navegador.tabs.update(idDaAba, { url: regras.URL_NIVEL1_SICAF }) } catch (erro) { logHab.erro('não consegui abrir o Nível I:', erro && erro.message); await terminar(tarefa) }
@@ -189,7 +195,7 @@ async function nivel1Resultado (recado, aba) {
   if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
   // v0.60.0 (spec certidoes-sicaf): a busca do e-mail (busca-email.js) usa a mesma página.
   if (tarefa.emailEmpresa) Object.assign(tarefa.emailEmpresa, recado.erro ? { erro: recado.erro } : { emails: recado.emails || [] })
-  else tarefa.habilitacao.nivel1Resultado = recado.erro ? { erro: recado.erro } : { cpfs: recado.cpfs || [], arquivo: recado.arquivo || '' }
+  else tarefa.habilitacao.nivel1Resultado = recado.erro ? { erro: recado.erro, semConsulta: Boolean(recado.semConsulta) } : { cpfs: recado.cpfs || [], arquivo: recado.arquivo || '' }
   await terminar(tarefa)
   return { fim: true }
 }
