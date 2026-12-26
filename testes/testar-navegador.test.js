@@ -1,19 +1,22 @@
 // v0.58.0: npm run testar-navegador roda cada teste num processo; nenhum teste pode ficar de fora da conta.
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { nomesDosTestes, tarefas, somar, lerArgumentos, contaPorTarefa } = require('../scripts/testar-navegador.js')
+const { nomesDosTestes, padraoDoNome, tarefas, somar, lerArgumentos, contaPorTarefa } = require('../scripts/testar-navegador.js')
 
 const A = "test('T1 – abre \\'aspas\\'', async () => {})\ntest(\"T2 – fecha\", { skip: 1 }, () => {})\n"
 const B = 'for (const a of lista) {\n  test(`T3 ${a}`, () => {})\n}\ntest(\'T4\', () => {})\n'
 
-test('testar-navegador: um processo por teste; arquivo com nome montado na hora roda inteiro', () => {
+test('testar-navegador: um processo por teste; nome montado na hora vira padrão', () => {
   assert.deepEqual(nomesDosTestes(A), ["T1 – abre 'aspas'", 'T2 – fecha'])
-  assert.equal(nomesDosTestes(B), null)
+  assert.deepEqual(nomesDosTestes(B), ['T3 ${a}', 'T4'])
+  assert.match('T3 qualquer (coisa)', new RegExp(padraoDoNome('T3 ${a}')))
+  assert.doesNotMatch('T34', new RegExp(padraoDoNome('T4')))
+  assert.equal(nomesDosTestes(B + "test('T3 fixo', () => {})\n"), null, 'o padrão serviria a dois testes: roda inteiro')
   assert.equal(nomesDosTestes('test.before(async () => {})\n' + A), null, 'um navegador só para o arquivo: roda inteiro')
   const arquivos = [{ arquivo: 'testes/navegador/a.js', codigo: A }, { arquivo: 'testes/navegador/b.js', codigo: B }]
-  assert.deepEqual(tarefas(arquivos).map(t => t.nome), ['', "T1 – abre 'aspas'", 'T2 – fecha'])
+  assert.deepEqual(tarefas(arquivos).map(t => t.nome), ["T1 – abre 'aspas'", 'T2 – fecha', 'T3 ${a}', 'T4'])
   assert.deepEqual(tarefas(arquivos, ['T2']).map(t => t.nome), ['T2 – fecha'])
-  assert.equal(tarefas(arquivos, ['b.js']).length, 1)
+  assert.equal(tarefas(arquivos, ['b.js']).length, 2)
 })
 
 test('testar-navegador: soma os totais; processo que caiu ou não achou o teste conta como falha', () => {

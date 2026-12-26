@@ -29,13 +29,17 @@ function ramLivreGB () {
   return os.freemem() / 1024 ** 3
 }
 
+// Nome montado na hora (`T804 – O site ${caso}`): a parte que muda vira "qualquer texto", e os testes do laço rodam juntos.
+const padraoDoNome = nome => '^' + nome.split(/\$\{[^}]*\}/).map(parte => parte.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('.*') + '$'
 // Nomes dos testes do arquivo; null se ele roda inteiro: navegador aberto uma vez só para todos (abrir é o que mais
-// custa) ou algum nome montado na hora.
+// custa), algum teste que não dá para ler, ou um nome montado que também serviria a outro teste (rodaria duas vezes).
 function nomesDosTestes (codigo) {
   if (/^(?:test\.)?before\(/m.test(codigo)) return null
   const chamadas = codigo.match(/^[ \t]*test(?:\.(?:only|skip|todo))?\(/gm) || []
-  const nomes = [...codigo.matchAll(/^test\((['"`])((?:\\.|(?!\1)[^\\\n])*)\1/gm)].filter(m => !(m[1] === '`' && m[2].includes('${'))).map(m => m[2].replace(/\\(.)/g, '$1'))
-  return nomes.length && nomes.length === chamadas.length ? [...new Set(nomes)] : null
+  const nomes = [...codigo.matchAll(/^[ \t]*test\((['"`])((?:\\.|(?!\1)[^\\\n])*)\1/gm)].map(m => m[2].replace(/\\(.)/g, '$1'))
+  if (!nomes.length || nomes.length !== chamadas.length) return null
+  const unicos = [...new Set(nomes)]
+  return unicos.some(nome => unicos.some(outro => outro !== nome && new RegExp(padraoDoNome(nome)).test(outro))) ? null : unicos
 }
 // arquivos: [{ arquivo, codigo }] → [{ arquivo, nome }] (nome vazio = o arquivo inteiro; esses vêm primeiro).
 function tarefas (arquivos, filtros = []) {
@@ -66,7 +70,7 @@ const abertos = new Map() // processo do teste → promessa do fim dele
 // pasta: a da tarefa, onde o teste grava o que é para o comando. detached: cada teste no seu grupo, para encerrar todos de uma vez.
 function rodar ({ arquivo, nome }, pasta, rodada) {
   const args = ['--test', '--test-reporter=./testes/navegador/relatorio.js']
-  if (nome) args.push('--test-name-pattern=^' + nome.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$')
+  if (nome) args.push('--test-name-pattern=' + padraoDoNome(nome))
   fs.mkdirSync(pasta, { recursive: true })
   let processo
   const fim = new Promise(resolve => {
@@ -171,5 +175,5 @@ async function principal () {
   process.exit(total[1] ? 1 : 0)
 }
 
-module.exports = { nomesDosTestes, tarefas, somar, lerArgumentos, contaPorTarefa }
+module.exports = { nomesDosTestes, padraoDoNome, tarefas, somar, lerArgumentos, contaPorTarefa }
 if (require.main === module) principal().catch(erro => { console.error(erro.message); process.exit(1) })
