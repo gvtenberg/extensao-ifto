@@ -238,7 +238,7 @@ test('T575 – Tela de cadastro do Instrumento de Cobrança aberta sem nota da e
 const LISTA_105 = PASTA + 'contratos-pesquisa-empenho.html' // janela de minutas com os empenhos 2026NE000053 e 632
 
 test('T661 – Empenho fora da lista e da janela: a extensão abre as Minutas de empenho sozinha; o × antes disso para tudo', { skip: faltam(LISTA_105) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await configurar(r, { instrumentoCobranca: true })
     await servirContratos(r)
@@ -304,7 +304,7 @@ test('T930 – "Trocar UG/UASG" com o site mudo: "não respondeu" e "Tentar nova
     await configurar(r, { instrumentoCobranca: true })
     await servirContratos(r)
     let trocou = false
-    const mudo = () => new Promise(resolve => setTimeout(() => resolve({ status: 200, contentType: 'text/html', body: '' }), 20000))
+    const mudo = () => new Promise(resolve => setTimeout(() => resolve({ status: 200, contentType: 'text/html', body: '' }), 20000).unref())
     r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_105).replace('<b>158131</b>', trocou ? '<b>158336</b>' : '<b>158131</b>'))
     r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('')
     r.paginasContratos['/mudar-ug'] = mudo
@@ -404,7 +404,7 @@ test('T664 – Falhou de novo depois do conserto: para e diz o que fazer; sem a 
 })
 
 test('T664 – A situação não muda: um envio só, três leituras, e para', { skip: faltam(MINUTAS) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     const c = await prepararConserto(r, [])
     // A situação não muda: um envio só, três leituras, e para.
@@ -417,7 +417,7 @@ test('T664 – A situação não muda: um envio só, três leituras, e para', { 
 })
 
 test('T664 – × no meio do conserto: não cria e apaga os dados da nota', { skip: faltam(MINUTAS) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     const c = await prepararConserto(r, ['Remover'])
     // × com o empenho já sem a marca (o "Definir" ainda sem resposta): não cria e apaga os dados da nota.

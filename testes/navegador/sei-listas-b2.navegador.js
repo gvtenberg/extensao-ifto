@@ -215,7 +215,7 @@ const CNPJ_FATURAS = '05929934000126'
 const SEM_FATURAS = faltam(DUAS_FATURAS, ATESTE_FATURAS, ...Object.values(ARQUIVOS_FATURAS).slice(1))
 
 test('T173 – Notas sem SICAF: a busca e a inclusão seguem como antes; os PDFs do Sicaf e da Consulta chegam ao SEI e o botão Parar mostra "Parando…"', { skip: SEM_FATURAS }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await fingirPermissao(r)
     await seiFalso(r)

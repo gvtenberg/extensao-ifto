@@ -14,6 +14,7 @@ const { chromium } = require('playwright')
 const empacotar = require('../../scripts/empacotar-chrome.js')
 const { medirPaginas, cronometrar, anotarPausa, TROCA_DA_PAUSA } = require('./medir.js')
 const { trocarNaCopia, quebrar } = require('./copia-da-extensao.js')
+const { PAUSAS } = require('./pausas.js')
 const { guardarParaFalha } = require('./falhas.js')
 const { anotarCopia, nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
@@ -77,7 +78,8 @@ const LIMPAR_SOBRAS = `document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) if (a.name.startsWith('data-extensao-ifto')) e.removeAttribute(a.name) })
 }, { capture: true, once: true })`
 
-async function abrirNavegador () {
+// pausasReais: a extensão espera o tempo de verdade (testes/navegador/pausas.js diz quando é preciso).
+async function abrirNavegador ({ pausasReais = Boolean(process.env.PAUSAS_REAIS) } = {}) {
   // Pedidos do fundo da extensão (service worker) também passam pela rota do teste; e, se algo escapar,
   // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
   process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
@@ -85,6 +87,7 @@ async function abrirNavegador () {
   const pastaExtensao = pastaDaExtensao(process.pid)
   empacotar.montarPasta(pastaExtensao)
   if (process.env.MEDIR_PAUSAS) trocarNaCopia(pastaExtensao, ...TROCA_DA_PAUSA)
+  if (!pausasReais) for (const pausa of PAUSAS) trocarNaCopia(pastaExtensao, ...pausa)
   quebrar(pastaExtensao)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), prefixoDoPerfil(process.pid)))
   let contexto

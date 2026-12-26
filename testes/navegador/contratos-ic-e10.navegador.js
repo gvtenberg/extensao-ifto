@@ -34,7 +34,7 @@ test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicion
 })
 
 test('T406 – "×" no aviso da UG: a janela some e a extensão não faz mais nada (nada preenchido, nada enviado)', SEM_UG, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   let ateste
   try {
     const aberto = await cadastroDeMaterialSemUg(r)

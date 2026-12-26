@@ -15,7 +15,7 @@ async function ate (aba, teste, vezes = 100) {
 test('T711 – Preenchimento parado: a janela mostra o passo e avisa a demora; salvando à mão, a espera do PDF já está guardada e a nota não volta a preencher outro cadastro', { skip: FALTA }, async () => {
   // O pedido de preenchimento nunca responde (como no travamento).
   const preparar = r => r.fundo.evaluate(() => { self.naPaginaIc = () => new Promise(resolver => { self.pedidoParado = resolver }) })
-  await comCadastro({ empenhos: [campusNe(11, ANO, 13)], preparar, semFim: true }, async ({ r, aba }) => {
+  await comCadastro({ empenhos: [campusNe(11, ANO, 13)], preparar, semFim: true, pausasReais: true }, async ({ r, aba }) => {
     assert.ok(await ate(aba, async () => /Passo: preenchendo as abas\./.test(await doQuadro(aba))), comConsola(r, await doQuadro(aba)))
     const esperas = await ate(aba, () => guardado(r, 'icEsperaSalvar'))
     assert.ok(esperas && Object.values(esperas)[0].numero, comConsola(r, 'sem a espera do PDF antes do fim do preenchimento'))

@@ -10,7 +10,7 @@ const assert = require('node:assert')
 // dele). Sem elas a extensão não põe scripts nas abas do SICAF e do Simples: a cópia da extensão deste processo já vem
 // com os sites e "downloads" liberados.
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, ate } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
 
@@ -87,7 +87,7 @@ async function sitesFalsos (r, s = {}) {
       const html = textoSalvo(SIMPLES_RESULTADO).replace(/14\.159\.957\/0001-90/g, CNPJ_F).replace(/HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\./g, NOME).replace(/value="\d*" id="hdnCnpj"/, `value="${digitado}" id="hdnCnpj"`)
       return rota.fulfill(pagina(comScript(limpar(html), SCRIPT_SIMPLES)))
     }
-    if (s.demoraTcu) await new Promise(resolve => setTimeout(resolve, s.demoraTcu))
+    if (s.demoraTcu) await new Promise(resolve => setTimeout(resolve, s.demoraTcu).unref())
     if (/application\/pdf/.test(pedido.headers().accept || '')) return rota.fulfill({ status: 200, contentType: 'application/pdf', body: s.pdfTcu }).catch(() => {})
     const certidoes = [{ tipo: 'TCU', situacao: 'NADA_CONSTA' }, { tipo: 'CNJ', situacao: s.cnjFora ? 'SISTEMA_INDISPONIVEL' : 'NADA_CONSTA', linkConsultaManual: 'https://www.cnj.jus.br/improbidade_adm/consultar_requerido.php' }]
     return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cnpj: CNPJ, razaoSocial: NOME, certidoes }) }).catch(() => {})
@@ -259,7 +259,8 @@ test('T932 – "Pular o TCU": segue na hora sem o PDF; "Consultar o TCU novament
     const pag = await comecarBusca(r, { SICAF: false, 'Simples Nacional': false, 'Consulta TCU': true, 'Instrumento de Cobrança': false }, /^(Buscar|Incluir)/)
     const consultando = await esperarJanela(pag, /Consultando a Consulta Consolidada do TCU/, 10000)
     assert.ok(consultando.janela, comConsola(r, consultando.janelas))
-    for (const fim = Date.now() + 15000; Date.now() < fim && !s.pedidos.some(p => p.site === 'tcu' && /certidoes/.test(p.caminho));) await pag.waitForTimeout(200)
+    // O site demora desde a primeira página: basta ele ter sido pedido.
+    assert.ok(await ate(() => s.pedidos.some(p => p.site === 'tcu'), 15000), comConsola(r, 'o TCU não foi pedido'))
     await clicarNaJanela(pag, 'Pular o TCU')
     const { janela, janelas } = await esperarJanela(pag, /TCU: Você pulou esta consulta\./, 8000)
     assert.ok(janela, comConsola(r, janelas))
@@ -273,7 +274,7 @@ test('T932 – "Pular o TCU": segue na hora sem o PDF; "Consultar o TCU novament
 })
 
 test('T385, T447 – × no aviso da aba do SICAF, que arrasta pelo título: a busca para, a aba fecha e nada volta', { skip: FALTAM }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await configurar(r, { instrumentoCobranca: false })
     // Sem resultado na pesquisa: a aba fica esperando, como um site lento.
@@ -310,7 +311,7 @@ test('T385, T447 – × no aviso da aba do SICAF, que arrasta pelo título: a bu
 })
 
 test('T89, T91, T93 – SICAF sem responder: aviso de 45 s, "Pular" segue para o Simples; pular os dois não inclui nada; fechar a aba mostra "Não consultado"', { skip: FALTAM }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await configurar(r, { instrumentoCobranca: false })
     const s = await sitesFalsos(r)

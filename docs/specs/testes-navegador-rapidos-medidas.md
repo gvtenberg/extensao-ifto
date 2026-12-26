@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5)
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8)
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -97,3 +97,22 @@ Sum: 65 to 150 s. The realistic number is **about 370 to 450 s**, not 300 s.
 ## Unstable tests (stage 5)
 
 T664 "F5 com a criação em andamento": 24 repetitions, 12 at once, and 24 more with the run limited to 4 of the 12 processors (`taskset -c 0-3`). All 48 passed. The old failure was in a sample taken while another agent ran tests (load 49). The cause was not found and the test was not changed; the next failure keeps its windows and console in `web-ext-artifacts/falhas-navegador/`. No other test failed in the runs of stage 3.
+
+## Pauses (stage 7)
+
+First list (26/12/2026): Contratos.gov.br, SICAF, SEI editor and new tree of SEI. One complete run: 479 s and 9 failures, all in the editor (T115, T119, T151, T181, T228, T247, T479, T654) and in the tree (T473). The shorter pauses change the order of the steps of the extension in the editor (spacing, numbering, automatic saving). By R3 those went back to the real time, together with the two of the automatic saving, that must come after them. Kept: `instrumento-cobranca-preencher.js` 3000 to 300 ms, `quadro-contratos.js` 1500 to 300 ms, `sicaf/consulta.js` 1000 to 200 ms. They add up to about 390 s of waiting in a run, so about 28 s of the run (estimate).
+
+## Opening pages (stage 8)
+
+Process page `SEI - 23236.023830_2025-11.html`, 26/12/2026. Alone it opens in about 450 ms (`domcontentloaded` at 60 to 130 ms); with 12 at once, in 3.4 to 3.7 s. Each opening makes about 300 requests in 5 frames: 55 styles, 77 scripts, 160 images. The other three process pages tried are alike.
+
+| Tried, 12 at once | Time to open |
+| --- | --- |
+| As it is | 3.5 to 3.7 s |
+| Without images | 2.8 to 3.3 s |
+| Without styles | 3.4 s |
+| Scripts written inside the page instead of requested | 3.5 to 3.6 s |
+| Chromium options: shared memory, one renderer, one raster thread, no GPU process | 3.6 to 3.8 s |
+| Same page **without the extension** | **0.9 s** |
+
+The requests and the test helpers are not the cause: the extension itself takes about 2.5 of the 3.5 s (its scripts in each frame). Changing it is out of this spec. Waiting for `domcontentloaded` only moves the wait to the next line. Without images the gain is at most 24 s of the run, but the size of what is on the screen changes, and tests measure it. Nothing was changed.

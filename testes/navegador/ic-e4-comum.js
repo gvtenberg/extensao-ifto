@@ -292,8 +292,8 @@ const DOIS = [doCampus(1, `${ANO}NE000013`), doCampus(2, `${ANO}NE000116`)]
 const campusNe = (id, ano, numero, extra = '') => ({ id, descricao: `${ano}NE${String(numero).padStart(6, '0')} - (UG 158336${extra}) - 13.019.295/0002-70 - 15/01/${ano}` })
 // Abre o cadastro com o site falso preparado por `preparar(r)`; `usar({ r, aba, q })` roda com o cadastro já preenchido.
 // plano: campos a mais do plano que vai à página (ex.: tipoEmpenho).
-async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300, configuracao, plano, semFim = false }, usar) {
-  const r = await abrirNavegador()
+async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300, configuracao, plano, semFim = false, pausasReais }, usar) {
+  const r = await abrirNavegador({ pausasReais })
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]

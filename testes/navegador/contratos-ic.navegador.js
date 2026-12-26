@@ -191,7 +191,7 @@ test('T329, T383 – SEI: botão só em processo com nota; sem contrato salvo a 
 // ---------- Lista de contratos (busca pelo CNPJ) ----------
 
 test('T351, T380, T383, T417, T448 – Lista de contratos: pesquisa o CNPJ, mostra o contrato, arrasta, "–" recolhe e × para a procura', { skip: faltam(LISTA_EMPENHO_105) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await configurar(r, { instrumentoCobranca: true })
     await servirContratos(r)
@@ -356,7 +356,7 @@ test('T931 – "Adicionar a UG 158336" com o site mudo depois do envio: "Tentar 
       if (caminho.endsWith('/create')) return rota.fulfill(respostaHtml(lerSalvo(PASTA + 'Adicionar unidades __ Contratos.gov.br.html')))
       // O site grava, mas a resposta não chega a tempo.
       envios++
-      await new Promise(resolve => setTimeout(resolve, 20000))
+      await new Promise(resolve => setTimeout(resolve, 20000).unref())
       return rota.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }).catch(() => {})
     })
     await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '14.159.957/0006-02', empenho: '2026NE174' })

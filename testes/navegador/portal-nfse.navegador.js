@@ -6,6 +6,7 @@ const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 const { chromium } = require('playwright')
+const { trocarExato } = require('./copia-da-extensao.js')
 
 const RAIZ = path.join(__dirname, '..', '..')
 const PASTA = path.join(RAIZ, 'ferramentas-de-teste', 'notas-fiscais')
@@ -21,7 +22,8 @@ let navegador
 test.before(async () => { navegador = await chromium.launch() })
 test.after(async () => { await navegador.close() })
 
-async function rodar (arquivo, chave, { danfseMudo = false, espera = 300 } = {}) {
+// limiteDanfse: limite do download do DANFSe só neste teste, no lugar dos 20 segundos da extensão.
+async function rodar (arquivo, chave, { danfseMudo = false, espera = 300, limiteDanfse = null } = {}) {
   const pagina = await navegador.newPage()
   pagina.on('dialog', dialogo => dialogo.dismiss().catch(() => {}))
   await pagina.route('**/*', rota => {
@@ -35,7 +37,10 @@ async function rodar (arquivo, chave, { danfseMudo = false, espera = 300 } = {})
     globalThis.browser = { runtime: { getURL: p => '/' + p, sendMessage: recado => { (globalThis.__recados = globalThis.__recados || []).push(recado); return Promise.resolve({}) } } }
     globalThis.extensaoIftoAviso = { chave: chaveDaBusca }
   }, chave)
-  for (const script of [...SCRIPTS, 'sites/portal-nfe/pagina.js', 'sites/portal-nfse/leitura.js']) await pagina.addScriptTag({ content: fs.readFileSync(path.join(RAIZ, script), 'utf8') })
+  for (const script of [...SCRIPTS, 'sites/portal-nfe/pagina.js', 'sites/portal-nfse/leitura.js']) {
+    const codigo = fs.readFileSync(path.join(RAIZ, script), 'utf8')
+    await pagina.addScriptTag({ content: limiteDanfse && script.endsWith('portal-nfse/leitura.js') ? trocarExato(codigo, '}, 20000)', `}, ${limiteDanfse})`) : codigo })
+  }
   await pagina.waitForTimeout(espera)
   const resultado = await pagina.evaluate(() => ({
     recados: (globalThis.__recados || []).filter(recado => recado.tipo !== 'registroLinha'),
@@ -65,7 +70,7 @@ test('NFS-e: no resultado a nota lida é entregue (nota 9583)', { skip: pular(RE
 })
 
 test('NFS-e: DANFSe que não chega não segura a nota lida (20 segundos, v0.66.2)', { skip: pular(RESULTADO), timeout: 60000 }, async () => {
-  const r = await rodar(RESULTADO, CHAVE, { danfseMudo: true, espera: 21500 })
+  const r = await rodar(RESULTADO, CHAVE, { danfseMudo: true, espera: 2500, limiteDanfse: 1000 })
   assert.deepStrictEqual(r.recados.map(recado => [recado.tipo, recado.portal && recado.portal.numero, Boolean(recado.portal && recado.portal.pdfBase64)]), [['portalLido', '9583', false]])
 })
 

@@ -32,3 +32,8 @@ test('troca na cópia da extensão: trecho que sumiu ou aparece mais vezes é er
   assert.deepEqual(lerQuebra('fundo/a.js::x()::'), ['fundo/a.js', 'x()', ''])
   assert.throws(() => lerQuebra('fundo/a.js::x()'), /QUEBRAR pede/)
 })
+
+test('pausas encurtadas nos testes: cada trecho continua na extensão, o número certo de vezes', () => {
+  const { PAUSAS } = require('./navegador/pausas.js')
+  for (const [arquivo, antigo, novo, vezes] of PAUSAS) trocarExato(fs.readFileSync(path.join(__dirname, '..', arquivo), 'utf8'), antigo, novo, vezes)
+})

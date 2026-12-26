@@ -140,12 +140,15 @@ test('T933 – "Seguir sem conferir" com o site dentro da página', { skip: falt
   } finally { await r.fechar() }
 })
 
+// Limite de 2 minutos da extensão, encurtado. O desafio aparece em até 1,7 s com 12 testes juntos (26/12/2026): sobra o triplo.
+const LIMITE = 5000
 for (const onde of ['aba', 'embutida']) {
   test(`T934 – O desafio na tela não tem limite de tempo (${onde}): o site fica aberto até a pessoa terminar`, { skip: faltam(...falta), timeout: 120000 }, async () => {
-    const { r, pagina } = await buscar(onde, FORMULARIO, 15000)
+    const { r, pagina } = await buscar(onde, FORMULARIO, LIMITE)
     try {
       assert.ok(await esperar(() => r.portal.length > 0), comConsola(r, 'o Portal não abriu'))
-      await pagina.waitForTimeout(17000) // passa do limite encurtado (15 s)
+      assert.ok(await esperar(() => r.linhas.some(linha => /desafio na tela: sem limite de tempo/.test(linha))), comConsola(r, 'o desafio não apareceu'))
+      await pagina.waitForTimeout(LIMITE + 2000)
       assert.strictEqual(await pagina.locator(JANELA_DO_SITE).count(), 1, comConsola(r, 'a conferência terminou sozinha'))
       const aberto = onde === 'aba' ? r.contexto.pages().some(p => /nfe\.fazenda/.test(p.url())) : Boolean(quadroDoPortal(pagina))
       assert.ok(aberto, 'o site fechou com a pessoa no desafio')
