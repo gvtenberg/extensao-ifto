@@ -1,6 +1,6 @@
 // Grupo F (spec testes-no-navegador): editor do SEI com a extensão: aviso da formatação da AGU só onde vale (T294), "Corrigir timbre"
 // depois da divisão do fundo (T323) e diagnóstico do editor (T525). O editor salvo (CKEditor 5) monta de verdade; nada é salvo no SEI.
-// Peças do editor copiadas de sei-editor-5.navegador.js (valeria estar em ajudantes.js).
+// Peças do editor copiadas de sei-editor-5 (hoje em sei-editor-5-comum.js e sei-editor-1-comum.js) (valeria estar em ajudantes.js).
 /* global chrome */
 const test = require('node:test')
 const assert = require('node:assert')
@@ -50,7 +50,7 @@ async function esperarAviso (pagina, nome, vezes = 300) {
   await esperar(pagina, async () => { achado = (await avisos(pagina)).find(a => a.nome === nome); return achado }, vezes)
   return achado
 }
-// O documento "visto" (página salva do Edital) vira o texto do editor do Despacho, como em sei-editor-5.
+// O documento "visto" (página salva do Edital) vira o texto do editor do Despacho, como em sei-editor-5-comum.js.
 function comCorpo (rel) {
   const pagina = lerSalvo(rel)
   const ini = pagina.indexOf('<div class="conteudo"><div>') + '<div class="conteudo"><div>'.length

@@ -1,5 +1,5 @@
 // Grupo C (etapa 5, parte 2): caixa de avisos e painel de revisão do editor do SEI com o quadro novo (T444).
-// Prelúdio copiado de sei-editor-5.navegador.js (editor salvo do CKEditor 5 montado de verdade; nada é salvo no SEI).
+// Prelúdio copiado de sei-editor-5 (hoje em sei-editor-5-comum.js e sei-editor-1-comum.js) (editor salvo do CKEditor 5 montado de verdade; nada é salvo no SEI).
 /* global chrome, getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert')
