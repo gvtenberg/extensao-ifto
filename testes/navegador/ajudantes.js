@@ -12,6 +12,7 @@ const path = require('path')
 const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
 const empacotar = require('../../scripts/empacotar-chrome.js')
+const { medirPaginas, cronometrar, anotarPausa, TROCA_DA_PAUSA } = require('./medir.js')
 const { anotarCopia, nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
 
@@ -74,6 +75,18 @@ const LIMPAR_SOBRAS = `document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) if (a.name.startsWith('data-extensao-ifto')) e.removeAttribute(a.name) })
 }, { capture: true, once: true })`
 
+// Troca um trecho exato de um texto, que tem de aparecer o número certo de vezes: se o código mudou, o teste avisa.
+function trocarExato (texto, antigo, novo, vezes = 1) {
+  const partes = texto.split(antigo)
+  if (partes.length - 1 !== vezes) throw new Error(`o trecho aparece ${partes.length - 1} vez(es), e não ${vezes}: ${antigo}`)
+  return partes.join(novo)
+}
+// O mesmo num arquivo da cópia da extensão feita para o teste (nunca no projeto).
+function trocarNaCopia (pasta, arquivo, antigo, novo, vezes) {
+  const alvo = path.join(pasta, arquivo)
+  fs.writeFileSync(alvo, trocarExato(fs.readFileSync(alvo, 'utf8'), antigo, novo, vezes))
+}
+
 async function abrirNavegador () {
   // Pedidos do fundo da extensão (service worker) também passam pela rota do teste; e, se algo escapar,
   // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
@@ -81,13 +94,17 @@ async function abrirNavegador () {
   // Uma cópia por processo: arquivos de teste rodando ao mesmo tempo não apagam a cópia um do outro.
   const pastaExtensao = pastaDaExtensao(process.pid)
   empacotar.montarPasta(pastaExtensao)
+  if (process.env.MEDIR_PAUSAS) trocarNaCopia(pastaExtensao, ...TROCA_DA_PAUSA)
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), prefixoDoPerfil(process.pid)))
   let contexto
   // Apaga as pastas mesmo quando abrir ou fechar falha.
-  const fechar = async () => { try { if (contexto) await contexto.close() } finally { for (const p of [perfil, pastaExtensao]) apagar(p) } }
+  const fechar = async () => { try { if (contexto) await cronometrar('fechar navegador', '-', () => contexto.close()) } finally { for (const p of [perfil, pastaExtensao]) apagar(p) } }
   try {
-    contexto = await abrirContexto(perfil, pastaExtensao)
-    return await prepararNavegador(contexto, fechar)
+    return await cronometrar('abrir navegador', '-', async () => {
+      contexto = await abrirContexto(perfil, pastaExtensao)
+      medirPaginas(contexto.pages()[0])
+      return prepararNavegador(contexto, fechar)
+    })
   } catch (erro) { await fechar().catch(() => {}); throw erro }
 }
 
@@ -99,7 +116,9 @@ const abrirContexto = (perfil, pastaExtensao) => chromium.launchPersistentContex
 })
 
 async function prepararNavegador (contexto, fechar) {
-  const r = { contexto, fechar, pedidos: [], bloqueados: [], consola: [], soltos: new Map(), arquivos: new Map() }
+  const r = { contexto, fechar, pedidos: [], bloqueados: [], consola: [], linhas: [], soltos: new Map(), arquivos: new Map() }
+  // r.linhas: tudo o que as páginas e o fundo escrevem no console (r.consola: só as linhas da extensão nas páginas do SEI).
+  contexto.on('console', m => { if (!anotarPausa(m.text())) r.linhas.push(m.text()) })
   await contexto.addInitScript(LIMPAR_SOBRAS)
   await contexto.route('**/*', rota => responder(rota, r))
   let [fundo] = contexto.serviceWorkers()
@@ -551,7 +570,7 @@ async function abasNascemEmBranco (r) {
   })
 }
 
-module.exports = { abasNascemEmBranco, esquecerLeituras, reescrever,
+module.exports = { trocarExato, abasNascemEmBranco, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

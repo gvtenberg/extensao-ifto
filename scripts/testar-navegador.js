@@ -1,5 +1,5 @@
 // Roda os testes no navegador, cada teste num processo próprio (o arquivo que abre um navegador só para todos os testes
-// dele, com "before", roda inteiro e entra primeiro na fila), com quantos ao mesmo tempo o computador aguenta: até 12;
+// dele, com "before", roda inteiro); o mais demorado da última vez entra primeiro na fila, com quantos ao mesmo tempo o computador aguenta: até 12;
 // menos com pouca RAM livre (~0,4 GB por teste, deixando 1,5 GB de folga) ou poucos processadores (um por processador);
 // no mínimo 2. 23/12/2026: com 14 em 12 processadores a carga passou de 30 e testes falhavam por demora. v0.58.0: antes rodava um processo por arquivo, e o arquivo com muitos testes segurava o fim.
 // Uso: npm run testar-navegador                        (todos)
@@ -13,6 +13,7 @@ const fs = require('fs')
 const path = require('path')
 const { spawn } = require('child_process')
 const limpeza = require('./limpeza-dos-testes.js')
+const tempos = require('./tempos-dos-testes.js')
 
 const PASTA = 'testes/navegador/'
 
@@ -105,7 +106,7 @@ async function principal () {
   const arquivos = fs.readdirSync(PASTA).filter(f => f.endsWith('.navegador.js')).map(f => ({ arquivo: PASTA + f, codigo: fs.readFileSync(PASTA + f, 'utf8') }))
   const { repetir, filtros } = lerArgumentos(process.argv.slice(2))
   const escolhidas = tarefas(arquivos, filtros)
-  const fila = Array.from({ length: repetir }, () => escolhidas).flat()
+  const fila = Array.from({ length: repetir }, () => tempos.ordenar(escolhidas, tempos.lerTempos())).flat()
   if (!fila.length) { console.error('Nenhum teste com esse nome.'); process.exit(1) }
   limpeza.apagarSobras()
   const rodada = limpeza.pastaDaRodada(process.pid)
@@ -128,12 +129,15 @@ async function principal () {
   const inicio = Date.now()
   const total = [0, 0, 0, 0]
   const resultados = []
+  const medidos = {}
   let numero = 0
   await Promise.all(Array.from({ length: paralelos }, async () => {
     for (let tarefa = fila.shift(); tarefa; tarefa = fila.shift()) {
       const pasta = path.join(rodada, 't' + ++numero)
+      const comecou = Date.now()
       const resultado = await rodar(tarefa, pasta, rodada)
       if (interrompido) return
+      medidos[tempos.chaveDaTarefa(tarefa)] = tempos.lerDaTarefa(pasta, comecou, Date.now())
       const conta = [0, 0, 0, 0]
       const texto = somar(conta, tarefa, resultado)
       conta.forEach((n, i) => { total[i] += n })
@@ -143,7 +147,9 @@ async function principal () {
     }
   }))
   if (interrompido) return // quem termina é a interrupção
-  if (repetir > 1) {
+  // Com repetição os tempos são os de um computador cheio do mesmo teste: não servem para a ordem.
+  if (repetir === 1) tempos.guardar(medidos, new Set(tarefas(arquivos).map(tempos.chaveDaTarefa)))
+  else {
     console.log(contaPorTarefa(resultados).join('\n'))
     if (Math.min(paralelos, repetir * escolhidas.length) < 12) console.log(`Só ${Math.min(paralelos, repetir * escolhidas.length)} ao mesmo tempo: não vale como teste sob carga.`)
   }

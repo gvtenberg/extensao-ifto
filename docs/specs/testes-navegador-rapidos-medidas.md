@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3)
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -51,3 +51,45 @@ New tests, six files at the same time, all passed. The total of the run was not 
 Process open longer than its test, because of a timer left by the fake site: T932 43 s, T930 28 s, T931 23 s.
 
 Repeated tests: the text of the 609 `test(` blocks was compared in pairs. None is equal; 4 pairs share 60% or more (T246 list and tree; T750 and T754; the form of `portal-nfe` and `portal-nfse`; T500 and T721) and each checks another screen or case. This does not find tests that check the same thing with other words: stage 10.
+
+## Complete measurement (stage 3)
+
+26/12/2026, before any change that makes the run faster. 119 files, 24 run whole, 471 tasks, 510 `waitForTimeout` (508 with a number: 693 s), 3318 lines with `assert`. Two complete runs: 516 s and 517 s, 632 passed, 0 failed, 1 skipped. The tasks add up to 6050 s; divided by 12 it is 504 s, so the queue has almost no idle place. Tables at any time: `node scripts/tempos-dos-testes.js [lines]`.
+
+| Where the time goes | Seconds added up | Share |
+| --- | --- | --- |
+| Loops that wait for the extension | 2381 | 39% |
+| Opening pages (`goto`) | 1379 | 23% |
+| Fixed waits | 1143 | 19% |
+| Opening the browser (607 times) | 1054 | 17% |
+| Closing the browser | 129 | 2% |
+
+The rows with `setTimeout` (475 s) overlap the others: most are answers of the fake sites and the 300 ms of each opening.
+
+Slowest tasks: `sei-listas-g1` 143 s, `contratos-ic-nota-site` 130 s, `sei-editor-3` 98 s, `sei-editor-1` 95 s, `sei-editor-2c` 94 s, `govbr-serproid` 94 s, `sei-editor-5` 83 s, T515 80 s, `sei-editor-4` 72 s, `site-da-nota` 71 s, T711 69 s, T634 63 s, `sei-documento-incluido` 60 s, T678 58 s, T680 54 s, T635 51 s, `sei-editor-2a` 48 s, T682 47 s, `sei-enviar-email` 47 s, T932 46 s.
+
+Unstable tests: none failed in these two runs. T664 "F5" stays on the list of stage 5 (it failed once before).
+
+Pauses of the extension (only those that end by time, without the time limits of loops):
+
+| Pause | Times | Seconds | Tasks |
+| --- | --- | --- | --- |
+| 3000 ms `instrumento-cobranca-preencher.js:161` | 72 | 216 | 32 |
+| 800 ms `editor-espacamento.js:112` | 187 | 150 | 21 |
+| 5000 ms `salvamento-automatico.js:385` | 19 | 95 | 5 |
+| 1500 ms `quadro-contratos.js:87`, `:74`, `:85` | 103 | 154 | 32 |
+| 3000 ms `govbr/login.js:23` | 17 | 51 | 1 |
+| 1500 ms `salvamento-automatico.js:163` | 25 | 38 | 4 |
+| 1000 ms `sei-pedidos.js:357` | 26 | 26 | 17 |
+
+Expected gain of each stage (estimate, seconds of the run):
+
+| Stage | Gain |
+| --- | --- |
+| 6, sure sign at the opening | 10 |
+| 7, pauses | 25 to 35 |
+| 8, opening pages | 0 to 60 |
+| 9, new tests | 10 |
+| 9, fixed waits of 20 tests | 20 to 35 |
+
+Sum: 65 to 150 s. The realistic number is **about 370 to 450 s**, not 300 s.
