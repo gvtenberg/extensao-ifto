@@ -44,7 +44,7 @@ async function terminarEmailNoSicaf (tarefa) {
   const { id, emails = [], erro } = tarefa.emailEmpresa
   const motivo = erro || tarefa.erros[tarefa.pedidos[0]] || (emails.length ? '' : 'O SICAF não mostrou o e-mail da empresa.')
   logEmail('terminada:', emails.length, 'endereço(s)', motivo ? '- ' + motivo : '')
-  await gravarTarefa(null)
+  await esquecerTarefa(tarefa)
   await fecharAbaDaBusca(tarefa)
   if (!await entregar(tarefa.idAbaSei, { tipo: 'emailSicafPronto', id, emails, erro: motivo })) { logEmail.erro('não consegui entregar à aba do SEI'); return }
   await trazerAbaParaFrente(tarefa.idAbaSei)

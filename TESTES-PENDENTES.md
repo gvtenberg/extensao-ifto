@@ -2568,3 +2568,13 @@ E: "Substituir" deixa só o PDF novo; se o computador não permitir trocar o arq
 ### T948 – SICAF fora do ar em "Consultar habilitação" (v0.66.4)
 F: Com o SICAF fora do ar, consulte uma empresa com tudo marcado. Este teste só dá para fazer quando o site cair.
 E: As linhas do SICAF mostram "O SICAF não abriu a consulta." ou "O SICAF não terminou a tempo.". A CGU (CPF) e o CNJ (CPF) mostram "Não consultado: o CPF vem do SICAF.". As outras consultas seguem e ficam "Salvo".
+
+## Consultas ao mesmo tempo em "Consultar habilitação" (v0.66.5)
+
+### T949 – "Pular" numa consulta que está rodando (v0.66.5)
+F: Em "Consultar habilitação", marque tudo e consulte. Clique em "Pular" no TCU e depois na CGU. Em outra consulta, clique em "Pular" numa linha do SICAF.
+E: A linha pulada mostra "Você pulou esta consulta.", a aba do site fecha e as outras seguem. Pular o SICAF pula as quatro linhas dele. No fim, "Tentar novamente" consulta só o que faltou.
+
+### T950 – O TCU fica pronto enquanto você entra no SICAF (v0.66.5)
+F: Marque tudo e consulte. Demore para entrar no Gov.br e olhe a janela do SEI.
+E: O TCU aparece "Pronto" antes de você terminar o login.

@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -31,4 +31,21 @@ Two samples, 12 at once: 58 tasks (603 s added up) and 52 other tasks (767 s). A
 | `waitForTimeout` in the tests | 505, 672 s | 507, 689 s |
 | Tasks in the queue | not counted | 467 |
 
-The two new waits of 17 s (T934) check a time limit and stay (R5).
+The two new waits of 17 s (T934) check a time limit: they can only be shortened together with the limit (technical file, "Four new tests").
+
+## Counted again with v0.66.5 (25/12/2026)
+
+117 files, 24 run whole, 468 tasks, 508 `waitForTimeout` (506 with a number: 690 s). Two waits use a variable and are not in the sum: `portal-nfse` and `govbr-serproid`.
+
+New tests, six files at the same time, all passed. The total of the run was not measured again.
+
+| Test | Time |
+| --- | --- |
+| T934, tab and embedded | 20 s and 19 s (`site-da-nota` whole: 60 s) |
+| NFS-e, DANFSe that does not arrive | 22 s |
+| T932 | 19 s |
+| T930 | 11 s |
+| T931 | 6 s |
+| T946 | 5 s |
+
+Repeated tests: the text of the 609 `test(` blocks was compared in pairs. None is equal; 4 pairs share 60% or more (T246 list and tree; T750 and T754; the form of `portal-nfe` and `portal-nfse`; T500 and T721) and each checks another screen or case. This does not find tests that check the same thing with other words: stage 10.

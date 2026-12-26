@@ -14,6 +14,29 @@ const escreverCnpj = (pagina, texto) => pagina.evaluate(texto => {
   campo.dispatchEvent(new Event('input'))
 }, texto)
 
+// Abre a janela no processo, marca só as consultas pedidas e clica em "Consultar".
+const consultarCom = async (r, marcadas, incluir = false) => {
+  const pagina = await abrirSei(r, ABERTO)
+  await esperarBotao(pagina, /^Consultar habilitação$/)
+  await clicarNaBarra(pagina, /^Consultar habilitação$/)
+  await esperarJanela(pagina, /CNPJ da empresa/)
+  await escreverCnpj(pagina, '05929934000126')
+  await pagina.evaluate(([marcadas, incluir]) => {
+    const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
+    for (const caixa of raiz.querySelectorAll('label.escolha input')) {
+      if (caixa.dataset.id) caixa.checked = marcadas.includes(caixa.dataset.id)
+      else if (/Incluir no processo/.test(caixa.parentElement.textContent)) caixa.checked = incluir
+    }
+  }, [marcadas, incluir])
+  await clicarNaJanela(pagina, 'Consultar')
+  return pagina
+}
+const verJanela = async (r, pagina, padrao) => {
+  const { janela, janelas } = await esperarJanela(pagina, padrao)
+  assert.ok(janela, padrao + ' ' + comConsola(r, janelas))
+  return janela
+}
+
 test('T579 – Configurações: "Sempre ligada" do SICAF saiu e o cartão "Consultar habilitação" aparece', async () => {
   const r = await abrirNavegador()
   try {
@@ -147,27 +170,8 @@ test('T946 – Arquivo que já está na pasta: "Cancelar", × e "Substituir"', {
       Object.defineProperty(navegador, 'downloads', { value: downloads, configurable: true })
     })
     const naPasta = () => r.fundo.evaluate(() => [...globalThis.disco].map(([nome, id]) => nome.split('/').pop() + ' ' + id))
-    const consultar = async (marcadas, incluir = false) => {
-      const pagina = await abrirSei(r, ABERTO)
-      await esperarBotao(pagina, /^Consultar habilitação$/)
-      await clicarNaBarra(pagina, /^Consultar habilitação$/)
-      await esperarJanela(pagina, /CNPJ da empresa/)
-      await escreverCnpj(pagina, '05929934000126')
-      await pagina.evaluate(([marcadas, incluir]) => {
-        const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
-        for (const caixa of raiz.querySelectorAll('label.escolha input')) {
-          if (caixa.dataset.id) caixa.checked = marcadas.includes(caixa.dataset.id)
-          else if (/Incluir no processo/.test(caixa.parentElement.textContent)) caixa.checked = incluir
-        }
-      }, [marcadas, incluir])
-      await clicarNaJanela(pagina, 'Consultar')
-      return pagina
-    }
-    const ver = async (pagina, padrao) => {
-      const { janela, janelas } = await esperarJanela(pagina, padrao)
-      assert.ok(janela, padrao + ' ' + comConsola(r, janelas))
-      return janela
-    }
+    const consultar = (marcadas, incluir) => consultarCom(r, marcadas, incluir)
+    const ver = (pagina, padrao) => verJanela(r, pagina, padrao)
     // Pasta vazia: salva sem perguntar.
     let pagina = await consultar(['tcu'])
     const primeira = await ver(pagina, /TCU[^:]*Salvo/)
@@ -200,5 +204,25 @@ test('T946 – Arquivo que já está na pasta: "Cancelar", × e "Substituir"', {
     const depois = await naPasta()
     assert.equal(depois.length, 2)
     assert.ok(!depois.includes('TCU - CNPJ.pdf 1'), depois.join())
+  } finally { await r.fechar() }
+})
+
+// v0.66.5 (spec consultas-em-paralelo, etapa 2): o TCU de mentira nunca responde.
+test('T949 – "Pular" numa consulta que está rodando', { skip: faltam(ABERTO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { consultarHabilitacao: 'sempre' })
+    await r.fundo.evaluate(() => {
+      /* eslint-disable no-undef, no-global-assign */
+      pedidoDePermissao = () => ({ origins: [] })
+      buscarTcu = (cnpjs, id, aoComecar) => { aoComecar(); return new Promise(() => {}) }
+    })
+    const pagina = await consultarCom(r, ['tcu'])
+    const rodando = await verJanela(r, pagina, /TCU[^:]*Consultando…/)
+    assert.ok(rodando.botoes.some(b => b.texto === 'Pular'), JSON.stringify(rodando.botoes))
+    await pagina.waitForTimeout(3500) // a janela não se redesenha à toa: o botão continua o mesmo
+    await clicarNaJanela(pagina, 'Pular')
+    const fim = await verJanela(r, pagina, /Não feito[\s\S]*Você pulou esta consulta\.[\s\S]*Tentar novamente/)
+    assert.ok(!fim.botoes.some(b => b.texto === 'Pular'))
   } finally { await r.fechar() }
 })

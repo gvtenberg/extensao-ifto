@@ -1,0 +1,148 @@
+// v0.66.5 (saiu de busca-habilitacao.js): o SICAF, o Nível I e o Simples Nacional na consulta de habilitação. Os dois sites
+// usam a busca que já existe (busca-sicaf.js, busca-simples.js), uma por vez, com tarefa.habilitacao.
+// v0.66.4 (spec salvar-habilitacao, R9, R10): sem afirmar a causa (site fora do ar ou página mudada); ela fica no console.
+const SICAF_NAO_ABRIU = 'O SICAF não abriu a consulta.'
+const CPF_NAO_VEIO = 'Não consultado: o CPF vem do SICAF.'
+const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
+const SICAF_SEM_PDF = { prazo: 'O SICAF não terminou a tempo.', pulou: PULOU }
+
+// Começa a busca e espera o fim. Devolve { recusa } (não começou) ou { tarefa, como } (como: '', 'prazo', 'pulou', 'cancelou').
+// v0.66.5 (spec consultas-em-paralelo, R10): a chave é desta tentativa; o prazo e a entrega de outra não valem aqui.
+async function buscarPelaConsulta (t, { cnpjs = [], doSimples = [], dados, sicaf = [], limiteMs, sinal }) {
+  const busca = { chave: `${t.numero}-${++trabalhos}`, sicaf, aberta: false, como: '', relogio: null }
+  const fim = new Promise(resolver => { busca.entregar = resolver })
+  t.busca = busca
+  sinal.addEventListener('abort', () => pararBusca(busca, 'pulou'))
+  try {
+    const aba = { id: t.idAbaSei, windowId: t.windowId, index: t.indiceDaAba }
+    const resposta = await iniciarBusca(cnpjs, aba, doSimples, null, { chave: busca.chave, habilitacao: dados })
+    if (resposta && resposta.semPermissao) return { recusa: SEM_PERMISSAO }
+    if (resposta && resposta.ocupado) return { recusa: SICAF_OCUPADO }
+    busca.aberta = true
+    // R7: fechada ou pulada enquanto a aba abria.
+    if (busca.como) await encerrarBusca(busca.chave, busca.como)
+    else busca.relogio = setTimeout(() => { logHab.erro('a busca passou de', limiteMs / 60000, 'minutos; paro'); pararBusca(busca, 'prazo') }, limiteMs)
+    return await fim
+  } finally {
+    clearTimeout(busca.relogio)
+    if (t.busca === busca) t.busca = null
+  }
+}
+async function pararBusca (busca, como) {
+  busca.como = busca.como || como
+  if (busca.aberta) await encerrarBusca(busca.chave, busca.como)
+}
+const buscaDaTarefa = tarefa => trabalho && trabalho.busca && trabalho.busca.chave === tarefa.chave ? trabalho.busca : null
+// Chamada por terminar() e encerrarBusca() (busca-sicaf.js).
+function habilitacaoSicafTerminou (tarefa, como = '') {
+  const busca = buscaDaTarefa(tarefa)
+  if (busca) busca.entregar({ tarefa, como })
+}
+
+// ---------- SICAF ----------
+const linhasDoCpf = t => t.ids.filter(id => hab.porId(id).porCpf)
+async function passoSicaf (t, sicaf, precisaCpf) {
+  const doCpf = precisaCpf ? linhasDoCpf(t) : []
+  // R4: as linhas do CPF são as que rodam enquanto o SICAF lê o CPF (sem linha do SICAF, desde o começo).
+  comecar(t, sicaf.length ? sicaf : doCpf)
+  await comPular(t, [...sicaf, ...doCpf], async sinal => {
+    const dados = { relatorios: sicaf.filter(id => id !== 'sicaf-situacao'), nivel1: precisaCpf, resultados: {} }
+    const resultado = await buscarPelaConsulta(t, { cnpjs: [t.cnpj], dados, sicaf, limiteMs: LIMITE_SICAF_MS, sinal })
+    if (resultado.recusa) { falharTodas(t, [...sicaf, ...doCpf], resultado.recusa); return }
+    aplicarSicaf(t, sicaf, precisaCpf, resultado, sinal.reason)
+  })
+}
+// linhaPulada: a linha em que a pessoa clicou em "Pular".
+function aplicarSicaf (t, sicaf, precisaCpf, resultado, linhaPulada) {
+  aplicarRelatorios(t, sicaf, resultado)
+  if (precisaCpf) aplicarCpfs(t, resultado, linhaPulada)
+}
+// R8: os relatórios chegam antes do Nível I; as linhas deles acabam já, e as do CPF passam a rodar.
+function habilitacaoRelatoriosChegaram (tarefa) {
+  const busca = buscaDaTarefa(tarefa)
+  if (!busca) return
+  aplicarRelatorios(trabalho, busca.sicaf, { tarefa })
+  comecar(trabalho, linhasDoCpf(trabalho))
+}
+function aplicarRelatorios (t, sicaf, { tarefa, como = '' }) {
+  const { pdfs = {}, erros = {}, habilitacao = {} } = tarefa || {}
+  const semResposta = habilitacao.semConsulta ? SICAF_NAO_ABRIU : (SICAF_SEM_PDF[como] || 'O SICAF não devolveu o PDF.')
+  const situacao = pdfs[t.cnpj]
+  if (situacao && situacao.nome) t.nomes.sicaf = situacao.nome
+  const daSituacao = situacao ? { arquivo: situacao.arquivo } : { erro: habilitacao.semConsulta ? '' : erros[t.cnpj] }
+  for (const id of sicaf.filter(id => linhaDe(t, id).estado === 'andando')) {
+    const achado = (id === 'sicaf-situacao' ? daSituacao : (habilitacao.resultados || {})[id]) || {}
+    if (!achado.arquivo) { marcarLinha(t, id, 'erro', achado.erro || semResposta); continue }
+    guardarArquivo(t, id, hab.nomeDoArquivoDaConsulta(id), achado.arquivo)
+    marcarLinha(t, id, 'salvo')
+  }
+}
+function aplicarCpfs (t, { tarefa }, linhaPulada) {
+  const nivel1 = tarefa && tarefa.habilitacao && tarefa.habilitacao.nivel1Resultado
+  if (!nivel1 || nivel1.semConsulta) {
+    logHab.erro('Nível I do SICAF sem resultado:', (nivel1 && nivel1.erro) || 'a página não respondeu')
+    for (const id of linhasDoCpf(t)) marcarLinha(t, id, 'erro', id === linhaPulada ? PULOU : CPF_NAO_VEIO)
+    return
+  }
+  if (nivel1.erro) { falharTodas(t, linhasDoCpf(t), nivel1.erro); return }
+  t.cpfs = nivel1.cpfs || []
+  logHab('CPFs do responsável legal lidos no SICAF:', t.cpfs.length, '-', t.cpfs.map(hab.cpfParaConsole).join(', '))
+  if (!t.cpfs.length) { falharTodas(t, linhasDoCpf(t), 'O SICAF não mostrou o CPF do responsável legal.'); return }
+  // O PDF do Nível I só é guardado quando há CPF a consultar (D9).
+  if (nivel1.arquivo) guardarArquivo(t, linhasDoCpf(t)[0], hab.nomeDoArquivoDaConsulta('nivel1'), nivel1.arquivo)
+  for (const id of linhasDoCpf(t)) marcarLinha(t, id, 'espera') // até a vez de cada site
+}
+
+// ---------- Nível I do SICAF (D9) ----------
+// Depois dos relatórios, a mesma aba vai à página do Nível I; o script dela devolve os CPFs e o PDF.
+async function irParaNivel1 (tarefa, idDaAba) {
+  tarefa.fase = 'nivel1'
+  if (!await gravarTarefa(tarefa)) return
+  logHab('indo ao Nível I do SICAF')
+  // v0.55.1: página do Nível I que não abre não prende a consulta nem perde os relatórios que já vieram.
+  prazoNoFundo(async () => {
+    const atual = await lerTarefa()
+    if (!atual || atual.chave !== tarefa.chave || atual.fase !== 'nivel1' || !atual.habilitacao) return
+    atual.habilitacao.nivel1Resultado = { erro: 'A página do Nível I do SICAF não abriu a tempo.', semConsulta: true }
+    await terminar(atual)
+  }, LIMITE_PORTAL_MS)
+  try { await navegador.tabs.update(idDaAba, { url: regras.URL_NIVEL1_SICAF }) } catch (erro) { logHab.erro('não consegui abrir o Nível I:', erro && erro.message); await terminar(tarefa) }
+}
+function injetarNivel1 (idDaAba) {
+  return injetar(idDaAba, [...ARQUIVOS_HABILITACAO, 'comum/aviso-do-site.js', ...ARQUIVOS_REGRAS_SICAF.filter(arquivo => !ARQUIVOS_HABILITACAO.includes(arquivo)), 'sites/sicaf/relatorio.js', 'sites/sicaf/nivel1.js'])
+}
+async function nivel1QualCnpj (aba) {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  return { cnpj: tarefa.faltam[0], pesquisado: Boolean(tarefa.nivel1Pesquisado), soEmail: Boolean(tarefa.emailEmpresa) }
+}
+async function nivel1Pesquisei () {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.fase !== 'nivel1') return { ok: false }
+  tarefa.nivel1Pesquisado = true
+  await gravarTarefa(tarefa)
+  return { ok: true }
+}
+async function nivel1Resultado (recado, aba) {
+  const tarefa = await lerTarefa()
+  if (!tarefa || tarefa.fase !== 'nivel1' || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  // v0.60.0 (spec certidoes-sicaf): a busca do e-mail (busca-email.js) usa a mesma página.
+  if (tarefa.emailEmpresa) Object.assign(tarefa.emailEmpresa, recado.erro ? { erro: recado.erro } : { emails: recado.emails || [] })
+  else tarefa.habilitacao.nivel1Resultado = recado.erro ? { erro: recado.erro, semConsulta: Boolean(recado.semConsulta) } : { cpfs: recado.cpfs || [], arquivo: recado.arquivo || '' }
+  await terminar(tarefa)
+  return { fim: true }
+}
+
+// ---------- Simples Nacional (D20) ----------
+async function passoSimples (t) {
+  comecar(t, ['simples'])
+  await comPular(t, ['simples'], async sinal => {
+    const { recusa, tarefa, como } = await buscarPelaConsulta(t, { doSimples: [t.cnpj], dados: { soSimples: true }, limiteMs: hab.ESPERA_CAPTCHA_MS, sinal })
+    if (recusa) return marcarLinha(t, 'simples', 'erro', recusa)
+    const consulta = tarefa && (tarefa.consultas || {})[t.cnpj]
+    const semConsulta = { prazo: 'O Simples Nacional não respondeu a tempo.', pulou: PULOU }[como] || 'A consulta do Simples Nacional não foi feita.'
+    if (!consulta) return marcarLinha(t, 'simples', 'erro', (tarefa && (tarefa.simplesErros || {})[t.cnpj]) || semConsulta)
+    guardarArquivo(t, 'simples', hab.nomeDoArquivoDaConsulta('simples'), consulta.arquivo)
+    marcarLinha(t, 'simples', 'salvo')
+  })
+}

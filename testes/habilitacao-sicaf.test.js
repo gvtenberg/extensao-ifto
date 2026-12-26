@@ -43,7 +43,7 @@ test('Nível I que não abre a tempo e prazo do SICAF: o CPF não veio', async (
   await m.pronto
   assert.deepEqual(m.motivos(DO_CPF), todas(DO_CPF, SEM_CPF))
   const prazo = await noSicaf()
-  await prazo.rodar('encerrarBuscaNoPrazo()')
+  await prazo.rodar('pararBusca(trabalho.busca, "prazo")')
   await prazo.pronto
   assert.deepEqual(prazo.motivos(SICAF), todas(SICAF, 'O SICAF não terminou a tempo.'))
   assert.deepEqual(prazo.motivos(DO_CPF), todas(DO_CPF, SEM_CPF))

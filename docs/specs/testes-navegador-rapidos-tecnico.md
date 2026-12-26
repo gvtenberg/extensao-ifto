@@ -1,8 +1,8 @@
 # Faster browser tests: technical details
 
-**Sections**: Cleaning and failures · Tools · Pauses
+**Sections**: Cleaning and failures · Tools · Pauses · Four new tests
 
-Part of `testes-navegador-rapidos.md` (rules R3, R6, R10 and R11). Read only the section the stage names.
+Part of `testes-navegador-rapidos.md` (rules R3, R6, R10 and R11, stage 9). Read only the section the stage names.
 
 ## Cleaning and failures
 
@@ -14,13 +14,14 @@ Part of `testes-navegador-rapidos.md` (rules R3, R6, R10 and R11). Read only the
   - The 6 files without `abrirNavegador` keep only the output. A test started without the command writes nothing: the result is on the screen.
 - **When a failure is erased:** the command never erases it, only lists the ones kept with their age. An agent erases one after the cause is fixed and the test passes R3. One pass proves nothing for an unstable test. Older than 7 days: ask the user.
 - **Edited copies in `ferramentas-de-teste/`:** every write goes through one helper that puts the process number in the name and notes the absolute path in `web-ext-artifacts/copias-dos-testes/<process>.txt`, also without the command. Note the path **before** creating the file and append to the list, never overwrite it (a process number can be reused). The next run erases what the lists of ended processes name, and nothing else: real saved files also have numbers in the name.
-  - Where: `copiarProcesso`, `ic-e4-comum`, `sei-enviar-email`, `sei-envio-email`, `folha-material`, `folha-pendencias`, `ic-sites-folha`, `sei-listas-b3`, `sei-listas-c1`, `sei-listas-c3`, `sei-listas-g1`, `sites-f2`, `sites-f4`, `sei-sicaf`. Search `writeFileSync`, `copyFileSync`, `cpSync` and `mkdirSync` for others.
+  - Where: `copiarProcesso`, `ic-e4-comum`, `sei-enviar-email`, `sei-envio-email`, `sei-envio-empenhos` (`teste-envio-*.html`, fixed names), `folha-material`, `folha-pendencias`, `ic-sites-folha`, `sei-listas-b3`, `sei-listas-c1`, `sei-listas-c3`, `sei-listas-g1`, `sites-f2`, `sites-f4`, `sei-sicaf`. Search `writeFileSync`, `copyFileSync`, `cpSync` and `mkdirSync` for others.
 - **Never erased:** `*-aberto.html` (`processoAberto`), shared by all tests.
 - Leftovers already there (`ateste-e4-*`, `_email-sem-sicaf-*`, `*-e4-<process>`): show the list to the user and erase after a yes. Until the helper exists, never run the same test twice at the same time.
 
 ## Tools
 
 - `--repetir=N`: runs the chosen tests N times, together, up to the number at once, and prints passed, failed and skipped per test. Free memory can lower that number: it is printed, and under 12 the run does not count as "under load". Few tests per call (R2).
+- **Shared text change:** one function in `ajudantes.js` changes an exact text in a file of the test copy and fails when the number of occurrences is not the expected one. `QUEBRAR`, the list of "Pauses" and `encurtarLimiteDosSites` use it; the last keeps its name and its callers (T930, T931). `liberarPermissoesOpcionais` changes JSON and stays as it is.
 - `QUEBRAR='file::exact text::new text'`: `abrirNavegador` changes the test copy after `montarPasta` (which erases and copies again at every opening, so an edit by hand is lost) and after its wrappers (`liberarPermissoesOpcionais`, `encurtarLimiteDosSites`). Text not found, or a chosen task that never applied it: error. Never committed.
 - Files without `abrirNavegador` (they load the scripts straight from the project): `chave-imagem`, `compras-titulo-vertical`, `ocr-nota`, `portal-nfe`, `portal-nfse`, `sei-editor-a6`.
 - Times: each test process writes its times in the run folder; the command joins them in `web-ext-artifacts/tempos-navegador.json`. Without that file, today's order.
@@ -30,8 +31,17 @@ Part of `testes-navegador-rapidos.md` (rules R3, R6, R10 and R11). Read only the
 
 ## Pauses
 
-- List in one file of `testes/navegador/`: file, exact text, how many times it appears, new value, what the pause waits for. Applied with the function of `QUEBRAR`. Another number of occurrences is an error, and a test in `npm test` checks the list (`esperar(1500)` appears three times in `quadro-contratos.js`).
+- List in one file of `testes/navegador/`: file, exact text, how many times it appears, new value, what the pause waits for. Applied with the shared text change ("Tools"). Another number of occurrences is an error, and a test in `npm test` checks the list (`esperar(1500)` appears three times in `quadro-contratos.js`).
 - Never change the time of `ajudas.esperar` itself, nor a pause inside a counted loop: they are also time limits (SICAF 60 × 500 ms, Instrumento de Cobrança 360 × 250 ms).
 - Never shorten a pause followed by a check that a message or error appeared or not (`sites/govbr/login.js`, `sites/sei/editor-preencher.js`).
 - Candidates: the pauses with most seconds in the table of stage 3 that pass the rules above. The SICAF ones are used by few tests (5 files).
 - Real pauses: `abrirNavegador({ pausasReais: true })` in one test, `PAUSAS_REAIS=1` in the whole run. Needed by every test that clicks ×, "Parar" or "Cancelar" during a pause or checks a time limit (T661, T664 "três leituras", T711, T89, T91, T93; search the others).
+
+## Four new tests
+
+Found on 25/12/2026 with v0.66.5 (times in the measurements file). Small gain, a few seconds of the run. Rules R1 to R7 apply; the numbers of `assert` and of tests stay.
+
+- **T934 (`site-da-nota`, two tests):** the test sets `LIMITE_PORTAL_MS` to 15 s and waits 17 s. Shorten both, keeping the wait longer than the limit. The limit must still leave time for the site to open and send `portalEsperando` with 12 tests at once: measure that time first, and use at least three times the longest one. Proof (R6): `QUEBRAR` takes out `clearTimeout(conferenciaDoPortal.relogio)` in `fundo/busca-nota.js` and both tests fail.
+- **DANFSe that does not arrive (`portal-nfse`):** the wait of 21.5 s goes through a variable (`espera`), so the count of fixed waits did not see it. The file loads the scripts from the project: shorten the 20 s of `sites/portal-nfse/leitura.js` only in the text the test loads, and check that the text exists once. Proof: without the shortening, the test fails with the short wait. One check that the real value is 20000 stays.
+- **T932 (`sites-externos`):** cause of the 19 s not known yet. Find it first; change it only if the time is lost in the test and not in the extension.
+- **T946 (`habilitacao`):** opens the saved process four times. Open it once and click the button again after closing the window. If the window keeps something from the check before, keep the four openings and note the reason.

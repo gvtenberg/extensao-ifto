@@ -19,7 +19,7 @@
     .linha-da-consulta .motivo { grid-column: 1 / -1; font-size: 12px; color: var(--erro); }
     .apoio { font-size: 12px; color: var(--texto-2); }
     .marcar-todas { display: flex; gap: 12px; }
-    .marcar-todas button { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--texto-2); text-decoration: underline; cursor: pointer; }
+    .marcar-todas button, .pular { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--texto-2); text-decoration: underline; cursor: pointer; }
   `
 
   // ctx: { abrir, criar, pedir, cnpj, nome, comProcesso, incluir(itens, aberta), vazioPara(item, usados), aoFechar }
@@ -30,6 +30,7 @@
     let relogio = null
     let janela = null
     const parar = () => { clearInterval(relogio); relogio = null }
+    let desenhado = '' // o último estado mostrado
     let numero = '' // só a janela que começou a consulta mexe nela (a outra não derruba a consulta em andamento)
     // v0.65.1: antes do "return janela"; declarados depois dele, a tela final falhava e não aparecia.
     // v0.55.3: especies e empresas servem para achar o documento vazio do processo (sicafInclusao.vazioDoItem).
@@ -114,12 +115,15 @@
     }
     function acompanhar () {
       parar()
+      desenhado = ''
       janela.trocarBotoes([{ texto: 'Cancelar', aoClicar: j => j.fechar() }])
       const olhar = async () => {
         const estado = await pedir({ tipo: 'habilitacaoEstado', numero })
         if (janela.cancelada || !relogio) return
         if (!estado || !estado.ativo) { parar(); return interrompida() }
-        desenhar(estado)
+        // v0.66.5: redesenha só quando muda; antes, a troca a cada 1,5 s podia engolir o clique em "Pular".
+        const agora = JSON.stringify(estado)
+        if (agora !== desenhado) { desenhado = agora; desenhar(estado) }
         if (estado.fim) { parar(); concluir(estado) }
       }
       relogio = setInterval(olhar, INTERVALO_MS)
@@ -130,6 +134,11 @@
       janela.trocarBotoes([{ texto: 'Voltar', aoClicar: () => telaInicial() }, { texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }
 
+    function botaoPular (linha) {
+      const botao = criar('button', { type: 'button', className: 'pular', textContent: 'Pular', title: 'Pular: ' + linha.rotulo })
+      botao.addEventListener('click', () => { botao.disabled = true; desenhado = ''; pedir({ tipo: 'habilitacaoPular', id: linha.id, numero }) })
+      return botao
+    }
     function listaDeLinhas (estado) {
       return estado.linhas.map(linha => {
         const texto = regras.situacaoDaLinha(linha, estado.arquivos)
@@ -137,6 +146,7 @@
           criar('span', { textContent: linha.rotulo }),
           criar('span', { className: 'situacao ' + (linha.estado === 'erro' ? 'erro' : ['Pronto', 'Salvo'].includes(texto) ? 'pronto' : ''), textContent: texto })
         ]
+        if (linha.podePular) filhos[1].append(' ', botaoPular(linha))
         const link = linha.link ? criar('a', { href: linha.link, target: '_blank', rel: 'noopener', textContent: 'Abrir o site' }) : null
         if (linha.motivo) filhos.push(criar('span', { className: 'motivo' }, [linha.motivo + ' ', link]))
         return criar('div', { className: 'linha-da-consulta' }, filhos)

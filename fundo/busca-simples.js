@@ -5,7 +5,7 @@ const logSimples = globalThis.ExtensaoIFTO.registro.criar('consulta do Simples N
 async function irParaOSimples (tarefa, idDaAba) {
   if (!tarefa.simplesFaltam || !tarefa.simplesFaltam.length || idDaAba == null) return terminar(tarefa)
   tarefa.fase = 'simples'
-  await gravarTarefa(tarefa)
+  if (!await gravarTarefa(tarefa)) return
   logSimples('indo ao Simples Nacional:', tarefa.simplesFaltam.length, 'CNPJ(s)')
   try { await navegador.tabs.update(idDaAba, { url: simples.URL_CONSULTA_SIMPLES }) } catch (erro) { logSimples.erro('não consegui abrir o Simples Nacional:', erro && erro.message); await terminar(tarefa) }
 }
