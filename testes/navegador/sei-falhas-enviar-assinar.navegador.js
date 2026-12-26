@@ -237,12 +237,18 @@ async function assinar (pagina, senha = 'senha-de-teste') {
   const [janela] = await Promise.all([r.contexto.waitForEvent('page'), noPainel(pagina, 'Assinar e próximo')])
   janela.avisos = []
   janela.on('dialog', d => { janela.avisos.push(d.message()); d.accept().catch(() => {}) })
-  await janela.waitForLoadState('load')
-  if (senha) {
-    const antes = r.assinados.length
-    await janela.fill('#pwdSenha', senha)
-    assert.ok(await ate(() => r.assinados.length > antes, 9000), comConsola(r, 'não assinou'))
+  janela.on('console', m => { if (/^Extensão IFTO/.test(m.text())) r.consola.push(m.text()) })
+  if (!senha) { await janela.waitForLoadState('load'); return janela }
+  // A extensão espera a senha por 5 s: preenche assim que o campo aparece, sem esperar as imagens da página. O SEI refaz o
+  // campo quando a página fica pronta (MaskedPassword) e apaga o que já tinha: se ficou vazio, preenche outra vez.
+  const antes = r.assinados.length
+  const assinou = async () => {
+    if (r.assinados.length > antes) return true
+    const campo = janela.locator('#pwdSenha')
+    if (await campo.inputValue({ timeout: 500 }).catch(() => null) === '' && r.assinados.length === antes) await campo.fill(senha, { timeout: 500 }).catch(() => null)
+    return false
   }
+  assert.ok(await ate(assinou, 9000), comConsola(r, 'não assinou'))
   return janela
 }
 const esperaSemEnvio = () => ate(async () => (await lista()).pendente?.enviado === false, 8000)
