@@ -290,19 +290,20 @@ globalThis.ExtensaoIFTO.sicafIc = {
       })
       return criar('p', { className: 'aviso amarelo' }, [`Nota ${nota.numeroIc || nota.numero || '?'}: ainda não tinha Instrumento de Cobrança. Abro o cadastro dela depois que você salvar o da nota ${nota.icDepoisDe}. `, botao])
     }
-    // Abre o cadastro do Instrumento de Cobrança do contrato. A aba abre já no clique (aberta depois de esperar a
-    // leitura da nota, o navegador a bloquearia como janela indesejada); com a nota, os dados dela ficam guardados
-    // 2 horas para a tela do site se preencher (F1); sem nota, apaga o que sobrou para nada ser preenchido por engano.
+    // Abre o cadastro do Instrumento de Cobrança do contrato; com a nota, os dados dela ficam guardados 2 horas para a
+    // tela do site se preencher (F1); sem nota, apaga o que sobrou para nada ser preenchido por engano.
+    // v0.66.7 (usuário, 26/12/2026): a aba é aberta pelo fundo, como na busca: com a sessão vencida, ele clica em "Entrar com
+    // gov.br" e volta ao cadastro. Antes, a aba aberta aqui parava na tela de entrada.
     async function abrirCadastroIc (contrato, nota = null, lida = null) {
-      const aba = window.open('about:blank', '_blank')
+      janela.mensagemRapida('Abrindo o cadastro no Contratos.gov.br…')
       try { await prepararCadastro(nota, lida, contrato, nota ? '' : 'sem nota escolhida') } catch (erro) {
         if (!erro || !erro.cancelado) throw erro
-        if (aba) aba.close()
         return
       }
-      const endereco = regrasIc.enderecoCadastro(contrato.id)
-      if (aba) aba.location.href = endereco
-      else window.open(endereco, '_blank')
+      const resposta = await pedirAoFundo({ tipo: 'icAbrirCadastro', id: contrato.id }).catch(() => null)
+      if (resposta && resposta.ok) return
+      log.erro('o fundo não abriu o cadastro; abro daqui:', resposta && resposta.erro)
+      window.open(regrasIc.enderecoCadastro(contrato.id), '_blank')
     }
     // v0.40.0 (D45): sem contrato salvo para o processo, um clique abre a lista de contratos do site; lá a extensão
     // procura o CNPJ da empresa (sites/contratos/lista-contratos.js) e a pessoa escolhe o contrato.

@@ -144,6 +144,24 @@ test('T362 – Com "Entrar com SerproID" ligado: a extensão clica em "Entrar co
   } finally { await r.fechar() }
 })
 
+test('T362 – Sessão vencida ao clicar em "Abrir o cadastro" na janela do SEI: a extensão clica em "Entrar com gov.br" e a aba volta para o cadastro do contrato, com os dados da nota', { skip: FALTAM || faltam(ENTRAR, CADASTRO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const pag = await buscarComSessao(r, { logado: true, vencerNoCadastro: true }, { semNota: ' 1238 ' })
+    const { janela, janelas } = await esperarJanela(pag, /Abrir o cadastro/, 60000)
+    assert.ok(janela, comConsola(r, janelas))
+    await clicarNaJanela(pag, 'Abrir o cadastro')
+    const noCadastro = () => r.contexto.pages().filter(p => /\/144270\/instrumento-cobranca\/create/.test(p.url()))
+    await esperar(pag, async () => noCadastro().length > 0, 200)
+    assert.equal(noCadastro().length, 1, comConsola(r, r.contexto.pages().map(p => p.url())))
+    assert.equal(r.entradas, 1, 'a extensão não clicou em "Entrar com gov.br"')
+    let quadro
+    await esperar(pag, async () => { quadro = (await janelasAbertas(noCadastro()[0])).find(j => j.tipo === 'preencher-ic'); return quadro }, 100)
+    assert.match(quadro && quadro.texto, /Nota 1238/, comConsola(r, quadro))
+    assert.ok(!r.contexto.pages().some(p => p.url() === 'about:blank' && p !== r.contexto.pages()[0]), 'sobrou aba vazia')
+  } finally { await r.fechar() }
+})
+
 test('T362 – Sessão vencida quando a aba vira a tela de cadastro: depois da entrada, a aba volta sozinha para o cadastro do contrato', { skip: FALTAM || faltam(ENTRAR, CADASTRO) }, async () => {
   const r = await abrirNavegador()
   try {
