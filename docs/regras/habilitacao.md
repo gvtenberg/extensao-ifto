@@ -1,9 +1,22 @@
-# Consultar habilitação: CNJ
+# Consultar habilitação
+
+**Sections**: CNJ · Files already in the folder
 
 Other rules of the check: D1–D20 in `../specs/consulta-habilitacao-licitacao-regras.md`. Detail of the CNJ: `../specs/consulta-habilitacao-licitacao-cnj.md` (v0.65.1).
+
+## CNJ
 
 - A negative certificate is asked only when the count of records answers exactly empty; a number above zero asks the positive one; anything else is "Não feito", with no certificate.
 - The CNJ is asked by the CPF of each legal representative (a line of its own) and by CNPJ only when the TCU could not ask the CNJ (inside the TCU line).
 - The CNJ site is often down: 20 s for the count and 30 s for the certificate; once down, nothing else is asked from it in that check; "Tentar de novo" asks only what is missing. Nothing else of the check depends on it.
 - A record shows a warning with the link; the person decides.
 - The full CPF never goes to the console; neither does the address of the request.
+
+## Files already in the folder
+
+v0.66.4, spec `../specs/salvar-habilitacao.md`.
+
+- The disk answers, not the download history (it keeps files already deleted and forgets the ones on the disk when cleared): save with `uniquify`; the browser changed the name = the file was already there.
+- The new copy is deleted before the question, so closing the window leaves nothing. Only a copy made in this check, with the name changed by the browser, may be deleted: never an old file.
+- "Substituir" applies only to the files listed in the question. "Cancelar" keeps the old file: line "Não salvo", new PDF unticked in "Incluir no processo".
+- The folder of the first saved file stays until the window is closed.

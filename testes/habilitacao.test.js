@@ -70,14 +70,6 @@ test('nomes dos arquivos (D7)', () => {
   assert.equal(h.nomeDoArquivoDaConsulta('nao-existe'), '')
 })
 
-test('conflitos: só arquivos que a extensão já salvou e que continuam lá (D8)', () => {
-  const novos = ['Habilitação/10.742.006 X/TCU - CNPJ.pdf', 'Habilitação/10.742.006 X/CGU - CNPJ.pdf']
-  const salvos = ['/home/a/Downloads/Habilitação/10.742.006 X/TCU - CNPJ.pdf', '/home/a/Downloads/Outra/CGU - CNPJ.pdf']
-  assert.deepEqual(h.conflitos(novos, salvos), ['Habilitação/10.742.006 X/TCU - CNPJ.pdf'])
-  assert.deepEqual(h.conflitos(novos, ['C:\\Users\\a\\Downloads\\Habilitacao\\10.742.006 X\\CGU - CNPJ.pdf']), ['Habilitação/10.742.006 X/CGU - CNPJ.pdf'])
-  assert.deepEqual(h.conflitos(novos, []), [])
-})
-
 test('CGU: link da sanção leva ao Portal da Transparência (D12)', () => {
   const achado = h.portalDaSancao(['https://x.com', 'https://portaltransparencia.gov.br/sancoes/consulta?cpfCnpj=39252780000100'])
   assert.deepEqual(achado, { endereco: 'https://portaltransparencia.gov.br/sancoes/consulta?cpfCnpj=39252780000100', documento: '39252780000100' })

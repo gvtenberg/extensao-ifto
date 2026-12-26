@@ -49,10 +49,12 @@ test('recado ao fundo: tarefas longas (D4) não têm limite', async () => {
   mock.timers.enable({ apis: ['setTimeout'] })
   let responder
   comRuntime(() => new Promise(resolve => { responder = resolve }))
-  const pedido = pedir({ tipo: 'tcuBuscar' })
-  mock.timers.tick(120000)
-  responder({ ok: true })
-  assert.deepEqual(await pedido, { ok: true })
+  for (const tipo of ['tcuBuscar', 'habilitacaoSalvar']) {
+    const pedido = pedir({ tipo })
+    mock.timers.tick(120000)
+    responder({ ok: true })
+    assert.deepEqual(await pedido, { ok: true }, tipo)
+  }
   mock.timers.reset()
 })
 

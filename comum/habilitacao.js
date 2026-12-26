@@ -94,16 +94,17 @@
     return ''
   }
 
-  // D8: arquivos que a extensão já salvou e ainda existem (lista de downloads) e que têm o mesmo caminho dos novos.
-  // "salvos" = caminhos completos de arquivos existentes (do navegador); "novos" = caminhos relativos em Downloads.
-  const caminhoNormal = caminho => semAcento(String(caminho || '').replace(/\\/g, '/')).toLowerCase()
-  function conflitos (novos, salvos) {
-    return (novos || []).filter(novo => (salvos || []).some(salvo => caminhoNormal(salvo).endsWith('/' + caminhoNormal(novo))))
+  // v0.66.4 (spec salvar-habilitacao, R2): o navegador pôs um número no nome porque já havia um arquivo igual na pasta:
+  // "nome(1).pdf" no Firefox, "nome (1).pdf" no Chrome. Só o nome do arquivo conta, não a pasta.
+  // Devolve o nome mudado, ou "" se é o pedido.
+  function nomeMudado (pedido, gravado) {
+    const fimDoCaminho = caminho => String(caminho || '').split(/[\\/]/).pop()
+    const partes = caminho => /^(.*?)(\.[^.]*)?$/.exec(semAcento(fimDoCaminho(caminho)).toLowerCase())
+    const [, nome, final = ''] = partes(pedido)
+    const [, novo, novoFinal = ''] = partes(gravado)
+    const mudou = final === novoFinal && novo.startsWith(nome) && /^ ?\(\d+\)$/.test(novo.slice(nome.length))
+    return mudou ? fimDoCaminho(gravado) : ''
   }
-
-  // Expressão para o navegador achar, na lista de downloads, o que já foi salvo na pasta da empresa (D8).
-  // A barra pode ser "/" ou "\\" (Windows).
-  const regexDaPasta = pasta => String(pasta).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\//g, '[\\\\/]')
 
   // ---------- CGU (D12) ----------
   // Links da coluna "Situação" que levam à sanção (CEIS ou CNEP), na forma do Portal da Transparência.
@@ -142,6 +143,13 @@
   const linhaNova = (id, rotulo) => ({ id, rotulo, estado: 'espera', motivo: '', arquivos: [] })
   // v0.55.1: "Exibindo 1 a 10 de 25 registros" com 10 linhas lidas = há mais páginas.
   const sancoesIncompletas = (info, linhas) => Math.max(0, ...(String(info || '').replace(/\./g, '').match(/\d+/g) || []).map(Number)) > linhas
+  // v0.66.4 (saiu da janela): "Salvo" com tudo na pasta; "Não salvo" com algum arquivo deixado de fora em "Cancelar" (D10).
+  function situacaoDaLinha (linha, arquivos) {
+    if (linha.estado !== 'salvo') return TEXTO_DO_ESTADO[linha.estado] || ''
+    const daLinha = linha.arquivos.map(nome => (arquivos || []).find(achado => achado.nome === nome) || {})
+    if (daLinha.some(arquivo => arquivo.deixado)) return 'Não salvo'
+    return daLinha.length && daLinha.every(arquivo => arquivo.salvo) ? 'Salvo' : TEXTO_DO_ESTADO.salvo
+  }
   function resumoDaConsulta (linhas) {
     const conta = estado => (linhas || []).filter(linha => linha.estado === estado).length
     return { prontas: conta('salvo'), falhas: conta('erro'), total: (linhas || []).length }
@@ -151,9 +159,9 @@
   const validar = cnpj => ({ cnpj: soDigitos(cnpj), valido: cnpjValido(cnpj) })
 
   const api = {
-    ORIGENS_HABILITACAO, ESPERA_CAPTCHA_MS, VERIFICACOES, TEXTO_DO_ESTADO,
+    ORIGENS_HABILITACAO, ESPERA_CAPTCHA_MS, VERIFICACOES,
     porId, idsMarcadosAoAbrir, emOrdem, precisaDeCpf, cpfValido, formatarCpf, cpfParaConsole, cpfsDoNivel1,
-    pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, conflitos, regexDaPasta,
+    pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, nomeMudado, situacaoDaLinha,
     tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumoDaConsulta, sancoesIncompletas, idsComFalha, validar
   }
   if (ehNode) module.exports = api

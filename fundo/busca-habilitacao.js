@@ -8,6 +8,7 @@ const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação
 
 const LIMITE_SICAF_MS = 15 * 60 * 1000 // pode pedir o login da pessoa no Compras.gov.br
 const LIMITE_PORTAL_MS = 2 * 60 * 1000
+const SUBSTITUIDA = 'Esta consulta foi substituída por outra. Faça a consulta de novo.'
 const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
 // Regras e janela, também na página do pregão (sem o aviso de andamento).
 const ARQUIVOS_HABILITACAO = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/habilitacao.js', 'comum/janela-movel.js', 'comum/quadro.js']
@@ -39,13 +40,13 @@ function novoTrabalho (recado, aba) {
     idAbaSei: aba.id, windowId: aba.windowId, indiceDaAba: aba.index,
     ids,
     linhas: ids.map(id => hab.linhaNova(id, hab.porId(id).rotulo)),
-    arquivos: new Map(), // nome do arquivo -> { base64, idDaLinha, salvo }
+    arquivos: new Map(), // nome do arquivo -> { base64, idDaLinha, situacao }; situacao: '' (falta salvar), 'salvo', 'falhou', 'repetido' (na pergunta), 'deixado' (Cancelar)
     nomes: {}, // nome da empresa lido por cada site: sicaf, receita, cgu, tcu
     cpfs: [], avisos: [],
     abas: new Set(), passo: null, esperaSicaf: null,
     controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
     cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
-    cancelado: false, fim: false, rodando: false, pasta: '', onde: ''
+    cancelado: false, fim: false, rodando: false, pasta: '', onde: '', copias: [] // copias: "(1)" que o navegador não apagou
   }
 }
 
@@ -76,7 +77,7 @@ function marcarLinha (t, id, estado, motivo = '') {
   else logHab(linha.rotulo + ':', estado)
 }
 function guardarArquivo (t, idDaLinha, nome, base64) {
-  t.arquivos.set(nome, { base64, idDaLinha, salvo: false })
+  t.arquivos.set(nome, { base64, idDaLinha, situacao: '' })
   const linha = linhaDe(t, idDaLinha)
   if (linha && !linha.arquivos.includes(nome)) linha.arquivos.push(nome)
 }
@@ -400,32 +401,48 @@ function estadoDaHabilitacao (numero) {
   const t = trabalho
   if (!t || deOutraConsulta(numero)) return { ativo: false }
   const nome = hab.nomeDaEmpresa(t.nomes)
-  return { ativo: true, fim: t.fim, linhas: t.linhas, empresa: nome, avisos: t.avisos, cpfs: t.cpfs.length, arquivos: [...t.arquivos].map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.salvo })) }
+  return { ativo: true, fim: t.fim, linhas: t.linhas, empresa: nome, avisos: t.avisos, cpfs: t.cpfs.length, arquivos: [...t.arquivos].map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
 }
 
-// D6, D8: salva o que falta salvar na pasta da empresa; com arquivo igual que a extensão já salvou, pergunta antes.
-async function salvarHabilitacao (acao, numero) {
-  if (deOutraConsulta(numero)) return { erro: 'Esta consulta foi substituída por outra. Faça a consulta de novo.' }
+// D6 e spec salvar-habilitacao: salva na pasta da empresa. Sem acao, salva o que falta; o arquivo que já estava na pasta tem
+// a cópia nova apagada na hora e volta em "conflitos", para a pessoa escolher a acao: 'manter', 'substituir' ou 'cancelar'.
+const salvarHabilitacao = (acao, numero) => comFundoLigado(() => salvarNaPasta(acao, numero)) // R7: até acabar, mesmo com a janela fechada
+async function salvarNaPasta (acao, numero) {
+  if (deOutraConsulta(numero)) return { erro: SUBSTITUIDA }
   const t = trabalho
   if (!t || !t.fim) return { erro: 'A consulta ainda não terminou.' }
   const { habilitacaoPasta } = await globalThis.ExtensaoIFTO.configuracoes.lerConfiguracoes()
-  const pasta = hab.pastaDaEmpresa(habilitacaoPasta, t.cnpj, hab.nomeDaEmpresa(t.nomes))
-  const pendentes = [...t.arquivos].filter(([, arquivo]) => !arquivo.salvo)
-  if (!pendentes.length) return { pasta, onde: t.onde, salvos: 0, falhas: [] }
-  if (!acao) {
-    const conflitos = hab.conflitos(pendentes.map(([nome]) => `${pasta}/${nome}`), await arquivosJaSalvos(pasta))
-    if (conflitos.length) return { pasta, conflitos: conflitos.map(caminho => caminho.split('/').pop()) }
+  // R12: a pasta do primeiro arquivo vale até a janela fechar, mesmo que outro site escreva o nome de outro jeito.
+  const pasta = t.pasta || hab.pastaDaEmpresa(habilitacaoPasta, t.cnpj, hab.nomeDaEmpresa(t.nomes))
+  if (acao === 'cancelar') {
+    for (const arquivo of t.arquivos.values()) if (arquivo.situacao === 'repetido') arquivo.situacao = 'deixado'
+    return respostaDeSalvar(t, pasta)
   }
-  const falhas = []
-  let salvos = 0
-  for (const [nome, arquivo] of pendentes) {
-    const { ok, id } = await gravarEmDownloads(arquivo.base64, `${pasta}/${nome}`, { conflito: acao === 'substituir' ? 'overwrite' : 'uniquify' })
-    arquivo.salvo = ok
-    if (ok && !t.onde) t.onde = await pastaGravada(id)
-    if (ok) salvos++; else falhas.push(nome)
+  // R5: a escolha só vale para os arquivos mostrados na pergunta.
+  const daVez = acao ? ['repetido'] : ['', 'falhou']
+  for (const [nome, arquivo] of [...t.arquivos].filter(([, achado]) => daVez.includes(achado.situacao))) {
+    if (t.cancelado) break
+    await salvarArquivo(t, pasta, nome, arquivo, acao)
   }
+  return t.cancelado ? { erro: SUBSTITUIDA } : respostaDeSalvar(t, pasta)
+}
+async function salvarArquivo (t, pasta, nome, arquivo, acao) {
+  const { ok, id, onde, nomeMudado } = await gravarOlhandoODisco(arquivo.base64, `${pasta}/${nome}`, acao === 'substituir' ? 'overwrite' : 'uniquify')
+  if (!ok) { arquivo.situacao = 'falhou'; return }
   t.pasta = pasta
-  return { pasta, onde: t.onde, salvos, falhas }
+  if (!acao && nomeMudado) {
+    arquivo.situacao = 'repetido'
+    if (!await apagarCopia(id)) t.copias.push(nomeMudado)
+    return
+  }
+  arquivo.situacao = 'salvo'
+  t.onde = t.onde || onde
+}
+// A situação de cada arquivo fica no trabalho: a resposta soma todas as gravações da consulta.
+function respostaDeSalvar (t, pasta) {
+  const nomes = situacao => [...t.arquivos].filter(([, arquivo]) => arquivo.situacao === situacao).map(([nome]) => nome)
+  const repetidos = nomes('repetido')
+  return { pasta, onde: t.onde, salvos: nomes('salvo').length, falhas: nomes('falhou'), copias: [...t.copias], ...(repetidos.length ? { conflitos: repetidos } : {}) }
 }
 // "Incluir no processo" (D5): os PDFs que a pessoa marcou, em texto (base64), para a janela do SEI incluir.
 function arquivosDaHabilitacao (nomes, numero) {

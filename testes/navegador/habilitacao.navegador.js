@@ -117,3 +117,88 @@ test('T900 – CNJ fora do ar: a linha fica "Não feito" com o link, e "Tentar d
     assert.doesNotMatch(voltou.janela.texto, /\bnull\b/)
   } finally { await r.fechar() }
 })
+
+// v0.66.4 (spec salvar-habilitacao): o Playwright grava todo download com nome aleatório; aqui a pasta é de mentira.
+test('T946 – Arquivo que já está na pasta: "Cancelar", × e "Substituir"', { skip: faltam(ABERTO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { consultarHabilitacao: 'sempre' })
+    await r.fundo.evaluate(() => {
+      /* eslint-disable no-undef, no-global-assign */
+      pedidoDePermissao = () => ({ origins: [] })
+      const passo = (id, nome) => async t => { comecar(t, [id]); t.nomes.receita = 'EMPRESA'; guardarArquivo(t, id, nome, 'JVBERg=='); marcarLinha(t, id, 'salvo') }
+      passoTcu = passo('tcu', 'TCU - CNPJ.pdf')
+      passoReceita = passo('receita', 'Receita - Comprovante de Inscrição.pdf')
+      const disco = globalThis.disco = new Map()
+      const itens = []
+      const downloads = {
+        download: async ({ filename, conflictAction }) => {
+          let nome = '/casa/' + filename
+          for (let n = 1; conflictAction !== 'overwrite' && disco.has(nome); n++) nome = ('/casa/' + filename).replace(/\.pdf$/, ` (${n}).pdf`)
+          itens.push({ id: itens.length + 1, filename: nome, state: 'complete' })
+          disco.set(nome, itens.length)
+          return itens.length
+        },
+        search: async ({ id }) => itens.filter(item => item.id === id),
+        removeFile: async id => { disco.delete(itens[id - 1].filename) },
+        erase: async () => {},
+        cancel: async () => {}
+      }
+      Object.defineProperty(navegador, 'downloads', { value: downloads, configurable: true })
+    })
+    const naPasta = () => r.fundo.evaluate(() => [...globalThis.disco].map(([nome, id]) => nome.split('/').pop() + ' ' + id))
+    const consultar = async (marcadas, incluir = false) => {
+      const pagina = await abrirSei(r, ABERTO)
+      await esperarBotao(pagina, /^Consultar habilitação$/)
+      await clicarNaBarra(pagina, /^Consultar habilitação$/)
+      await esperarJanela(pagina, /CNPJ da empresa/)
+      await escreverCnpj(pagina, '05929934000126')
+      await pagina.evaluate(([marcadas, incluir]) => {
+        const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
+        for (const caixa of raiz.querySelectorAll('label.escolha input')) {
+          if (caixa.dataset.id) caixa.checked = marcadas.includes(caixa.dataset.id)
+          else if (/Incluir no processo/.test(caixa.parentElement.textContent)) caixa.checked = incluir
+        }
+      }, [marcadas, incluir])
+      await clicarNaJanela(pagina, 'Consultar')
+      return pagina
+    }
+    const ver = async (pagina, padrao) => {
+      const { janela, janelas } = await esperarJanela(pagina, padrao)
+      assert.ok(janela, padrao + ' ' + comConsola(r, janelas))
+      return janela
+    }
+    // Pasta vazia: salva sem perguntar.
+    let pagina = await consultar(['tcu'])
+    const primeira = await ver(pagina, /TCU[^:]*Salvo/)
+    assert.match(primeira.texto, /Salvo em \/casa\//)
+    await clicarNaJanela(pagina, 'Fechar')
+    assert.deepEqual(await naPasta(), ['TCU - CNPJ.pdf 1'])
+    // TCU repetido e Receita nova: a pergunta só mostra o TCU, e a Receita já está salva.
+    pagina = await consultar(['tcu', 'receita'], true)
+    const pergunta = await ver(pagina, /já estão na pasta da empresa/)
+    assert.deepEqual(pergunta.botoes.map(b => b.texto).filter(texto => /[a-z]/i.test(texto)), ['Cancelar', 'Manter os dois', 'Substituir'])
+    assert.doesNotMatch(pergunta.texto, /Receita/)
+    assert.deepEqual(await naPasta(), ['TCU - CNPJ.pdf 1', 'Receita - Comprovante de Inscrição.pdf 3'])
+    await clicarNaJanela(pagina, 'Cancelar')
+    const fim = await ver(pagina, /Não salvo[\s\S]*Arquivos para incluir no processo/)
+    assert.match(fim.texto, /Salvo em \/casa\//)
+    assert.deepEqual(fim.caixas.map(c => [c.texto.replace(/ \(documento.*/, ''), c.marcada]), [['TCU - CNPJ.pdf', false], ['Receita - Comprovante de Inscrição.pdf', true]])
+    await clicarNaJanela(pagina, 'Fechar')
+    assert.equal((await naPasta()).length, 2, 'sobrou cópia depois de "Cancelar"')
+    // × com a pergunta aberta: nenhuma cópia.
+    pagina = await consultar(['tcu'])
+    await ver(pagina, /já estão na pasta da empresa/)
+    await clicarNaJanela(pagina, '×')
+    await pagina.waitForTimeout(500)
+    assert.deepEqual(await naPasta(), ['TCU - CNPJ.pdf 1', 'Receita - Comprovante de Inscrição.pdf 3'])
+    // "Substituir": um arquivo só, o novo.
+    pagina = await consultar(['tcu'])
+    await ver(pagina, /já estão na pasta da empresa/)
+    await clicarNaJanela(pagina, 'Substituir')
+    await ver(pagina, /TCU[^:]*Salvo/)
+    const depois = await naPasta()
+    assert.equal(depois.length, 2)
+    assert.ok(!depois.includes('TCU - CNPJ.pdf 1'), depois.join())
+  } finally { await r.fechar() }
+})

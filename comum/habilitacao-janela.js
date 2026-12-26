@@ -130,15 +130,9 @@
       janela.trocarBotoes([{ texto: 'Voltar', aoClicar: () => telaInicial() }, { texto: 'Fechar', tipo: 'principal', aoClicar: j => j.fechar() }])
     }
 
-    // Texto de cada linha: "Consultando…", "Pronto" (ou "Salvo", já na pasta), "Não feito" com o motivo (D18).
-    function situacaoDaLinha (linha, arquivos) {
-      if (linha.estado !== 'salvo') return regras.TEXTO_DO_ESTADO[linha.estado] || ''
-      const salvos = linha.arquivos.length && linha.arquivos.every(nome => (arquivos.find(achado => achado.nome === nome) || {}).salvo)
-      return salvos ? 'Salvo' : 'Pronto'
-    }
     function listaDeLinhas (estado) {
       return estado.linhas.map(linha => {
-        const texto = situacaoDaLinha(linha, estado.arquivos || [])
+        const texto = regras.situacaoDaLinha(linha, estado.arquivos)
         const filhos = [
           criar('span', { textContent: linha.rotulo }),
           criar('span', { className: 'situacao ' + (linha.estado === 'erro' ? 'erro' : ['Pronto', 'Salvo'].includes(texto) ? 'pronto' : ''), textContent: texto })
@@ -160,37 +154,41 @@
     // ---------- 3. Fim: salvar, mostrar o que deu certo e o que falhou ----------
     async function concluir (estado) {
       let salvou = null
-      if (escolhas.salvar && estado.arquivos.some(arquivo => !arquivo.salvo)) salvou = await salvar()
+      if (escolhas.salvar && estado.arquivos.length) salvou = await salvar()
       if (janela.cancelada) return
       const atual = await pedir({ tipo: 'habilitacaoEstado', numero })
       telaFinal(atual && atual.ativo ? atual : estado, salvou)
     }
-    // D8: arquivo igual já salvo pela extensão: a pessoa escolhe entre substituir e manter os dois.
+    function avisosDeCopia (copias) {
+      return (copias || []).map(nome => criar('p', { className: 'aviso vermelho', textContent: `Não foi possível apagar a cópia ${nome}.` }))
+    }
+    // v0.66.4 (spec salvar-habilitacao): o que não se repete já está salvo; a pessoa escolhe só o destino dos repetidos.
     async function salvar (acao) {
       const resposta = await pedir({ tipo: 'habilitacaoSalvar', acao, numero })
       if (!resposta || resposta.erro || !resposta.conflitos) return resposta
       return new Promise(resolver => {
         janela.trocarConteudo([
           criar('p', { textContent: 'Estes arquivos já estão na pasta da empresa:' }),
-          criar('ul', {}, resposta.conflitos.map(nome => criar('li', { textContent: nome })))
+          criar('ul', {}, resposta.conflitos.map(nome => criar('li', { textContent: nome }))),
+          ...avisosDeCopia(resposta.copias)
         ])
         const escolher = tipo => j => { j.trocarConteudo([criar('p', { textContent: 'Salvando…' })]); j.trocarBotoes([]); salvar(tipo).then(resolver) }
-        janela.trocarBotoes([{ texto: 'Manter os dois', aoClicar: escolher('manter') }, { texto: 'Substituir', tipo: 'principal', aoClicar: escolher('substituir') }])
+        janela.trocarBotoes([{ texto: 'Cancelar', aoClicar: escolher('cancelar') }, { texto: 'Manter os dois', aoClicar: escolher('manter') }, { texto: 'Substituir', tipo: 'principal', aoClicar: escolher('substituir') }])
       })
     }
     function telaFinal (estado, salvou) {
       const { prontas, falhas } = regras.resumoDaConsulta(estado.linhas)
-      const pasta = salvou && salvou.pasta
       const mensagens = []
       if (salvou && salvou.erro) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: salvou.erro }))
-      else if (salvou && salvou.falhas && salvou.falhas.length) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: 'Não consegui salvar: ' + salvou.falhas.join(', ') + '.' }))
-      else if (pasta && prontas) mensagens.push(criar('p', { className: 'aviso verde', textContent: salvou.onde ? `Salvo em ${salvou.onde}.` : `Salvo na pasta ${pasta}.` }))
+      if (salvou && salvou.falhas && salvou.falhas.length) mensagens.push(criar('p', { className: 'aviso vermelho', textContent: 'Não consegui salvar: ' + salvou.falhas.join(', ') + '.' }))
+      if (salvou) mensagens.push(...avisosDeCopia(salvou.copias))
+      if (salvou && salvou.salvos) mensagens.push(criar('p', { className: 'aviso verde', textContent: salvou.onde ? `Salvo em ${salvou.onde}.` : `Salvo na pasta ${salvou.pasta}.` }))
       for (const aviso of estado.avisos || []) mensagens.push(criar('p', { className: 'aviso amarelo' }, [aviso.texto + ' ', aviso.link ? criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Abrir' }) : null]))
       const incluir = ctx.comProcesso && escolhas.incluir && prontas
-      const marcados = new Set(estado.arquivos.map(arquivo => arquivo.nome))
+      const marcados = new Set(estado.arquivos.filter(arquivo => !arquivo.deixado).map(arquivo => arquivo.nome)) // D6: o deixado de fora vem desmarcado
       vazios.clear()
       const caixas = incluir ? estado.arquivos.map(arquivo => {
-        const caixa = criar('input', { type: 'checkbox', checked: true })
+        const caixa = criar('input', { type: 'checkbox', checked: marcados.has(arquivo.nome) })
         caixa.addEventListener('change', () => { if (caixa.checked) marcados.add(arquivo.nome); else marcados.delete(arquivo.nome) })
         const vazio = ctx.vazioPara && ctx.vazioPara(itemDoArquivo(arquivo.nome, estado.empresa), [...vazios.values()].map(usado => usado.id))
         if (vazio) vazios.set(arquivo.nome, vazio)

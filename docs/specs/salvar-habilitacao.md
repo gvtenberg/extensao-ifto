@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Rules: finding the repeated files · 4a. Rules: the answer and the window · 4b. Rules: messages of the SICAF · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code; reviewed on 25/12/2026 (twice)
+- **Status:** in progress; reviewed on 25/12/2026 (twice)
 - **Requested on:** 25/12/2026 · **Deadline or priority:** before `consultas-em-paralelo.md` (both touch the end of the check)
 - **Planned version:** last number +1 over the round branch (0.66.4 on 25/12/2026); one number for the spec
 
@@ -67,7 +67,6 @@ R1 to R8 and R12 replace D8 of `consulta-habilitacao-licitacao-regras.md`.
   - `comum/recado-fundo.js`: `SEM_LIMITE` and the comment at the top.
   - `fundo/busca-habilitacao.js`: `salvarHabilitacao`, `estadoDaHabilitacao` and `descartar` (R1 to R8, R12); `irParaNivel1`, `nivel1Resultado`, `aplicarSicaf` and `falharCpf` (R9, R10).
   - `fundo/busca-sicaf.js`: `receberPdf` keeps the mark of the failure in `tarefa.habilitacao`.
-  - `fundo/fundo.js`: only if "Cancelar" needs its own message; first choice is one more `acao` of `habilitacaoSalvar`.
   - `comum/habilitacao.js`: rule R2; `conflitos` and `regexDaPasta` leave if nothing else uses them.
   - `comum/habilitacao-janela.js`: `salvar`, `situacaoDaLinha`, `telaFinal`.
   - `sites/sicaf/consulta.js`, `sites/sicaf/nivel1.js`: mark this failure with a field of the message, so the background does not compare texts.
@@ -89,7 +88,7 @@ Not checked: Windows, and a repeated PDF open in another program during "Substit
 
 ## 6. Stages
 
-- [ ] Stage 1 – Saving (R1 to R8, R12).
+- [x] Stage 1 – Saving (R1 to R8, R12).
   - Unit tests first, with the two bugs: file deleted but still in the history, and history cleared with the file in the folder. `testes/fundo-de-mentira.js` gets a fake disk (`uniquify`, `overwrite`, `removeFile`, `erase`, `cancel`), with the names of both browsers.
   - Other cases: some files repeated and others not; one repeated and one that failed, then "Substituir" (the failed one is not touched); close during the question, during the first pass and during "Manter os dois"; download that fails or passes the limit; copy that cannot be deleted; line with one file left out and one CPF that failed; name of the company that changes in "Tentar novamente"; `habilitacaoSalvar` without the 45 s limit.
   - Also: failure in the first pass still shown after the question; line with one file saved and one left out (D10); download that ends just before the cancel; new check started during the saving; "Baixar vários documentos" as today.

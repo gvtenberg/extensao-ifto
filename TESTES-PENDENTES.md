@@ -1694,8 +1694,8 @@ F: Consulte uma empresa. Na aba da Receita, confira o CNPJ no campo, resolva o d
 E: O CNPJ já vem digitado. Ao aparecer o comprovante, a aba fecha e fica "Receita - Comprovante de Inscrição.pdf" legível (nome, porte, situação cadastral, endereço), com o endereço e a hora no alto. O porte (ME/EPP) você confere no arquivo.
 
 ### T586 – Salvar, arquivo repetido e pasta da empresa (v0.55.0)
-F: Consulte a mesma empresa duas vezes seguidas, com "Salvar no computador" marcado. Na segunda vez, escolha "Substituir"; numa terceira, "Manter os dois".
-E: Todos os arquivos ficam na mesma pasta "Habilitação/<8 primeiros números> <nome>". Na segunda vez a janela lista os arquivos que já existem e pergunta "Substituir" ou "Manter os dois"; "Substituir" deixa um arquivo só, "Manter os dois" cria "(1)". Sem "Salvar no computador" nada vai para Downloads.
+F: (Mudou na v0.66.4.) Consulte a mesma empresa duas vezes seguidas, com "Salvar no computador" marcado. Na segunda vez, escolha "Substituir"; numa terceira, "Manter os dois".
+E: Todos os arquivos ficam na mesma pasta "Habilitação/<8 primeiros números> <nome>". Na segunda vez a janela lista os arquivos que já existem com "Cancelar", "Manter os dois" e "Substituir"; "Substituir" deixa um arquivo só, "Manter os dois" cria "(1)". Sem "Salvar no computador" nada vai para Downloads.
 
 ### T587 – Falhas, "Tentar de novo" e fechar no meio (v0.55.0)
 F: (Mudou na v0.66.3.) Consulte uma empresa e feche a aba da CGU sem resolver o desafio. Quando a lista terminar, clique em "Tentar novamente". Numa outra consulta, feche a janela da extensão (×) no meio.
@@ -2548,3 +2548,19 @@ E: Os dois PDFs ficam na mesma pasta, com o nome em maiúsculas e sem acentos.
 ### T943 – "Consultar habilitação" mostra a pasta onde salvou (v0.66.3)
 F: Faça uma consulta só do TCU, com "Salvar no computador" marcado.
 E: A janela mostra o caminho real da pasta, o mesmo onde o PDF está.
+
+### T944 – Arquivo apagado da pasta: salva sem perguntar (v0.66.4)
+F: Em "Consultar habilitação", consulte só o TCU de uma empresa. Apague o PDF da pasta e consulte novamente.
+E: O PDF é salvo e a janela não pergunta nada.
+
+### T945 – Histórico de downloads apagado: a janela pergunta (v0.66.4) (Crítico)
+F: Consulte só o TCU de uma empresa. Apague o histórico de downloads do navegador, sem mexer na pasta. Consulte novamente.
+E: A janela mostra "TCU - CNPJ.pdf" e os botões "Cancelar", "Manter os dois" e "Substituir". Na pasta não há cópia com "(1)".
+
+### T946 – "Cancelar" e × não deixam cópia (v0.66.4) (Crítico)
+F: Com o PDF do TCU já na pasta, consulte o TCU e a Receita e clique em "Cancelar" na pergunta. Depois consulte só o TCU e feche a janela no × com a pergunta aberta.
+E: Na primeira vez, o TCU fica "Não salvo" e a Receita "Salvo". Nas duas vezes o PDF antigo do TCU continua na pasta, sem cópia com "(1)".
+
+### T947 – "Substituir" com o PDF antigo aberto (v0.66.4)
+F: Abra o PDF do TCU que está na pasta e deixe-o aberto. Consulte o TCU da mesma empresa e clique em "Substituir". Repita com "Manter os dois".
+E: "Substituir" deixa só o PDF novo; se o computador não permitir trocar o arquivo aberto, a janela diz "Não consegui salvar". "Manter os dois" deixa o antigo e o "(1)".
