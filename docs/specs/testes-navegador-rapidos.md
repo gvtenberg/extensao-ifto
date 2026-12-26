@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed again. Commits go on the current round branch, without waiting for the merge. Not coded while `consultas-em-paralelo.md` is being coded (user, 25/12/2026; R12)
+- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed twice more. Commits go on the current round branch, without waiting for the merge. Not coded while `consultas-em-paralelo.md` is being coded (user, 25/12/2026; R12)
 - **Requested on:** 25/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none, in every stage: `manifest.json` does not change, no line in `historico.md`, commits `test: …` or `chore: …`, with the prefix `vX.Y.Z: ` of the `manifest.json` of that moment while it is ahead of `master` (the hook asks for it) (only `testes/`, `scripts/` and docs change)
 
@@ -55,9 +55,9 @@ All answered by the user on 25/12/2026.
 
 Each stage reads this file and only the section it names of the technical file, `testes-navegador-rapidos-tecnico.md`.
 
-- [ ] Stage 1 – Run folder, old copies and interruption ("Cleaning and failures": Run folder, Old folders, Interrupted). Test: unit tests of what is erased (ended process yes, running no); a run stopped with Ctrl+C leaves no process and no folder.
+- [ ] Stage 1 – Run folder, old copies and interruption ("Cleaning and failures": Run folder, Old folders, Interrupted). Test: unit tests of what is erased (ended process yes, running no); a run stopped with Ctrl+C, and one with the terminal closed, leaves no process and no folder.
 - [ ] Stage 2 – Unique names ("Cleaning and failures": Edited copies), then `--repetir` ("Tools"). In this order: repeating a test that writes a file with a fixed name makes it fail. Test: each file of the list with `--repetir=2`; no new file is left in `ferramentas-de-teste/`.
-- [ ] Stage 3 – Measure ("Tools": Times), longest task first in the queue. First count again files, tasks, tests and waits, as in the measurements file. In the measurements file: the 20 slowest tests, the unstable ones, the pauses table and the expected gain of each stage. **Tell the user the realistic number.** Test: unit tests of the order and of the sum; one complete run.
+- [ ] Stage 3 – Measure ("Tools": Console, Times), longest task first in the queue. First count again files, tasks, tests and waits, as in the measurements file. In the measurements file: the 20 slowest tests, the unstable ones, the pauses table and the expected gain of each stage. **Tell the user the realistic number.** Test: unit tests of the order and of the sum; one complete run.
 - [ ] Stage 4 – Failures kept ("Cleaning and failures": Failures) and `QUEBRAR` with the shared text change ("Tools"). Test: T930 and T931 still pass with `encurtarLimiteDosSites` on it; a test failing on purpose leaves its folder; a passing one leaves nothing; `QUEBRAR` in a file that cannot use it is an error.
 - [ ] Stage 5 – Unstable tests: T664 "F5 com a criação em andamento" and the list of stage 3. Find the cause and fix it. Test: `--repetir=24` without failure.
 - [ ] Stage 6 – `abrirNavegador`: the fixed 300 ms becomes a sure sign, `documentosCnpj` present in the settings (last write on install, `fundo/fundo.js`). Expected gain about 13 s. Test: one complete run.
