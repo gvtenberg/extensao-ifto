@@ -25,4 +25,4 @@
 | `../CONTRIBUTING.md` | Setup, pull requests, colleague's fork |
 | `../TESTES-PENDENTES.md` | Manual tests (source of the cards) |
 
-Main system (`../sistema-orcamento-ifto`): `docs/planilha.md` (tabs and columns) and `docs/regras/`.
+Main system (`../sistema-orcamento-ifto`): `../sistema-orcamento-ifto/docs/planilha.md` (tabs and columns) and `docs/regras/`.

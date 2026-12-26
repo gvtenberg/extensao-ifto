@@ -92,3 +92,14 @@ test('limitarPosicao fica dentro da lista', () => {
   assert.equal(a.limitarPosicao(9, 5), 4)
   assert.equal(a.limitarPosicao(2, 0), 0)
 })
+
+// v0.66.2: limite de tempo dos pedidos aos outros sites.
+test('noLimite: devolve o resultado; passou do limite, erro com "demorou", mesmo quando o pedido ignora o sinal', async () => {
+  const { noLimite, esperar } = require('../comum/ajudas.js')
+  assert.equal(await noLimite('O site', async () => null, 1000), null, 'resultado vazio não é demora')
+  await assert.rejects(noLimite('O site', () => esperar(300), 20), erro => erro.demorou === true && erro.message === 'O site não respondeu.')
+  let abortou = false
+  await assert.rejects(noLimite('O site', sinal => new Promise((resolve, reject) => sinal.addEventListener('abort', () => { abortou = true; reject(sinal.reason) })), 20), erro => erro.demorou === true)
+  assert.equal(abortou, true, 'o sinal aborta o pedido')
+  await assert.rejects(noLimite('O site', async () => { throw new Error('erro 500') }, 1000), erro => !erro.demorou && erro.message === 'erro 500')
+})

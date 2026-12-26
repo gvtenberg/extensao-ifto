@@ -223,7 +223,10 @@
     } else if (temOpcaoNula(hipoteses)) {
       novos.selHipoteseLegal = 'null'
     }
-    let { links } = await ExtensaoIFTO.documentoNovo.salvar(formulario, pagina.endereco, novos, tipo.nome)
+    const { salvar, idsNaArvore, salvarOuProcurar } = ExtensaoIFTO.documentoNovo
+    const antes = await idsNaArvore(lida)
+    const salvo = await salvarOuProcurar(() => salvar(formulario, pagina.endereco, novos, tipo.nome), lida, antes, 'criou o documento', tipo.nome)
+    let links = salvo.links || { idDocumento: salvo.id }
     // Sem o link do editor na resposta: procura o documento novo na árvore e abre a página dele.
     const novo = await documentoNovo(lida, links.idDocumento)
     if ((!links.urlEditor || !links.linkVer) && novo && novo.linkArvore) {
@@ -261,8 +264,9 @@
     try {
       criado = await criarDocumento({ tipo, lida, restrito, hipotese })
     } catch (erro) {
+      if (erro.duvida) seiPedidos.recarregarArvore() // para a pessoa conferir
       if (andamento.cancelada) return
-      andamento.mostrarAviso('O documento não foi criado: ' + erro.message, 'vermelho', [criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
+      andamento.mostrarAviso((erro.duvida ? '' : 'O documento não foi criado: ') + erro.message, 'vermelho', [criar('p', { className: 'apoio', textContent: 'A peça continua na lista.' })])
       return
     }
     const { comprasCriados } = await navegador.storage.local.get('comprasCriados')
@@ -311,8 +315,9 @@
         conferido = regras.contemTrecho(texto, regras.trechoParaConferir(seiPedidos.lerHtml(html).body.textContent))
       } catch (erro) { conferido = null }
     }
-    if (conferido === false) {
-      mostrarFim([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o texto da peça nele depois de salvar. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
+    // v0.66.7: página recarregada não prova que salvou; sem conferir no SEI, a peça fica na lista.
+    if (conferido === false || (conferido === null && resultado.salvou === 'recarregou')) {
+      mostrarFim([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas ${conferido === false ? 'não encontrei o texto da peça nele depois de salvar' : 'não consegui conferir se o texto foi salvo'}. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
       abrirCriado()
       return
     }

@@ -4,7 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, botoesDaBarra, faltam, SALVOS, comConsola, ate, lerSalvo, respostaHtml, responderAcao, esperarJanela, lerJanela, naJanela, seiFalso, soltar, documentoAberto, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO, SEI, hoje } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, botoesDaBarra, faltam, SALVOS, comConsola, ate, lerSalvo, respostaHtml, responderAcao, esperarJanela, lerJanela, naJanela, seiFalso, soltar, documentoAberto, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO, SEI, hoje } = require('./ajudantes.js')
 
 // O documento em si (quadro interno salvo): na página inteira o script do SEI deixa o quadro em branco.
 const ASSINADO = 'paginas-sei/documento-assinado-sem-extensao_files/controlador_data/controlador_B27S.html'
@@ -134,8 +134,7 @@ async function duplicacaoFalsa (r, { restrito, processo = '3669881', semTipo } =
 }
 // Abre o processo salvo e escolhe "Duplicar documento" no menu do documento.
 async function duplicarNaArvore (r, rel, id) {
-  const pagina = await abrirSei(r, rel)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, rel)
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   await peloMenu(pagina, arvore, id, 'Duplicar documento', 'duplicar-documento')
   return pagina
@@ -263,11 +262,12 @@ async function direitaDoNovo (r) {
   })
 }
 // Abre o processo (sem o documento novo na árvore) e escolhe "Duplicar documento" no menu do externo.
-async function duplicarExterno (r, config) {
+async function duplicarExterno (r, config, antes = async () => {}) {
   if (config) await configurar(r, config)
   await seiFalso(r, { processo: 2272066 })
   await salvarComLink(r)
   await direitaDoNovo(r)
+  await antes()
   const pagina = await abrirSei(r, DEPOIS)
   await pagina.waitForTimeout(2000)
   await arvoreSemONovo(pagina)
@@ -284,6 +284,24 @@ const campoComFoco = pagina => pagina.frames().find(q => /acao=documento_alterar
   const c = document.activeElement
   return { id: c && c.id, selecionado: c && c.value ? c.value.slice(c.selectionStart, c.selectionEnd) : '', valor: c && c.value }
 }).catch(() => null)
+
+test('T386 – × logo depois de "Duplicar documento" num documento externo: a cópia é criada, mas nem ela nem a página de alterar abrem sozinhas', { skip: faltam(DEPOIS, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    // O cadastro do original só chega depois do ×.
+    let soltarCadastro
+    const solto = new Promise(resolve => { soltarCadastro = resolve })
+    const pagina = await duplicarExterno(r, null, () => r.contexto.route(u => u.searchParams.get('acao') === 'documento_alterar_recebido' && u.searchParams.get('id_documento') === EXTERNO_ORIGINAL, async rota => { await solto; await rota.fallback() }))
+    assert.match((await esperarJanela(pagina, j => /Criando a cópia de/.test(j.texto)))?.texto || '', /Criando a cópia de/, comConsola(r, 'a janela da cópia não abriu'))
+    await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.fechar').click())
+    assert.equal(r.salvos.length, 0, 'a cópia foi criada antes do ×: o teste não vale')
+    soltarCadastro()
+    assert.ok(await ate(() => r.salvos.length === 1, 15000), comConsola(r, 'a cópia não foi criada'))
+    await pagina.waitForTimeout(5000)
+    assert.ok(!r.pedidos.some(p => p.acao === 'documento_alterar_recebido' && p.url.includes('id_documento=' + NOVO_ID)) && !pagina.frames().some(q => /acao=documento_alterar_recebido/.test(q.url())), 'a página de alterar abriu sozinha')
+    assert.equal(await lerJanela(pagina), null, 'uma janela da extensão abriu depois do ×')
+  } finally { await r.fechar() }
+})
 
 test('T316, T374, T375 – Duplicar documento externo com arquivo: cópia sem o arquivo, data de hoje, mesmo formato e nível, aberta e com "Nome na Árvore" selecionado', { skip: faltam(DEPOIS, ESCOLHER, NOVO_EXTERNO, ALTERAR_EXTERNO) }, async () => {
   const r = await abrirNavegador()

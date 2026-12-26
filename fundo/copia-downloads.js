@@ -11,6 +11,18 @@ async function salvarSeConfigurado (opcao, base64, nomeDoArquivo) {
 async function salvarEmDownloads (base64, nomeDoArquivo, conflito = 'uniquify') {
   return (await gravarEmDownloads(base64, nomeDoArquivo, { conflito })).ok
 }
+// O download na lista do navegador (null se ele não está mais lá).
+async function itemDoDownload (id) {
+  try {
+    const [item] = await navegador.downloads.search({ id })
+    return item || null
+  } catch (erro) {
+    return null
+  }
+}
+// v0.66.3: a pasta onde o navegador gravou de verdade (ele pode não usar "Downloads"); '' se não der para saber.
+// v0.66.7: sem o começo com o nome de usuário do computador: a página onde a janela está pode ler o texto.
+const pastaDoItem = item => String((item && item.filename) || '').replace(/[\\/][^\\/]*$/, '').replace(/^(?:[a-z]:\\Users|\/home|\/Users|(?:\/run)?\/media)[\\/][^\\/]+[\\/]/i, '')
 // Chrome: endereço "data" grande pode ser recusado. Acima disto, o "blob" é feito na página escondida.
 const MAIOR_EM_DATA = 1500000
 // Espera o navegador terminar: '' se gravou; senão o motivo que ele deu.
@@ -28,11 +40,12 @@ async function fimDoDownload (id) {
 async function gravarEmDownloads (base64, nomeDoArquivo, { conflito = 'uniquify', tipo = 'application/pdf', esperar = false } = {}) {
   // D15 (v0.55.1): o CPF que vai no nome do arquivo não aparece inteiro nas mensagens.
   const nomeNoConsole = String(nomeDoArquivo).replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, cpf => globalThis.ExtensaoIFTO.habilitacao.cpfParaConsole(cpf))
+  let id = null
   try {
     // Firefox (página de fundo): endereço "blob"; Chrome (service worker): endereço "data" ou, grande, "blob" da
     // página escondida.
     const gravar = async url => {
-      const id = await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: conflito })
+      id = await navegador.downloads.download({ url, filename: nomeDoArquivo, saveAs: false, conflictAction: conflito })
       const motivo = esperar || url.startsWith('blob:chrome') ? await fimDoDownload(id) : ''
       if (motivo) throw new Error(motivo)
     }
@@ -44,22 +57,46 @@ async function gravarEmDownloads (base64, nomeDoArquivo, { conflito = 'uniquify'
       await comEnderecoNaPaginaEscondida(base64, tipo, gravar)
     } else await gravar(`data:${tipo};base64,${base64}`)
     logDownloads('arquivo salvo em Downloads:', nomeNoConsole)
-    return { ok: true }
+    return { ok: true, id }
   } catch (erro) {
     logDownloads.erro('não consegui salvar', nomeNoConsole, 'em Downloads:', erro && erro.message)
-    return { ok: false, motivo: (erro && erro.message) || 'o navegador não deu o motivo' }
+    return { ok: false, id, motivo: (erro && erro.message) || 'o navegador não deu o motivo' }
     // Sem salvar em Downloads, o PDF ainda vai para o SEI.
   }
 }
 
-// v0.55.0 (D8): caminhos completos dos arquivos já baixados que ainda existem na pasta da empresa (lista de downloads do
-// navegador; o que a extensão não salvou não aparece nem se sabe de quem é).
-async function arquivosJaSalvos (pasta) {
+// v0.66.4 (spec salvar-habilitacao): grava e olha o disco, não o histórico: o navegador muda o nome quando já há um
+// arquivo igual (R1). Devolve { ok, id, onde, nomeMudado } ou { ok: false, motivo }.
+async function gravarOlhandoODisco (base64, nomeDoArquivo, conflito) {
+  const feito = await gravarEmDownloads(base64, nomeDoArquivo, { conflito, esperar: true })
+  if (feito.id == null) return { ok: false, motivo: feito.motivo }
+  const item = feito.ok ? await itemDoDownload(feito.id) : await desistirDoDownload(feito.id)
+  if (!feito.ok && !item) return { ok: false, motivo: feito.motivo }
+  if (!item) logDownloads('o navegador tirou o arquivo da lista; não dá para saber se já havia um igual')
+  return { ok: true, id: feito.id, onde: pastaDoItem(item), nomeMudado: item ? globalThis.ExtensaoIFTO.habilitacao.nomeMudado(nomeDoArquivo, item.filename) : '' }
+}
+// R1a: gravação que falhou ou não terminou é cancelada e sai do histórico, para não aparecer depois. Se terminou antes do
+// cancelamento, o arquivo está na pasta: devolve o item dele.
+async function desistirDoDownload (id) {
+  const pronto = async () => { const item = await itemDoDownload(id); return item && item.state === 'complete' ? item : null }
+  const antes = await pronto()
+  if (antes) return antes
+  try { await navegador.downloads.cancel(id) } catch (erro) { logDownloads.erro('não consegui cancelar a gravação:', erro && erro.message) }
+  const depois = await pronto()
+  if (!depois) await tirarDoHistorico(id)
+  return depois
+}
+// R3: só para a cópia que esta consulta acabou de gravar com o nome mudado; nunca para um arquivo antigo.
+async function apagarCopia (id) {
   try {
-    const itens = await navegador.downloads.search({ filenameRegex: globalThis.ExtensaoIFTO.habilitacao.regexDaPasta(pasta), exists: true })
-    return itens.filter(item => item.exists !== false).map(item => item.filename)
+    await navegador.downloads.removeFile(id)
   } catch (erro) {
-    logDownloads.erro('não consegui olhar a lista de downloads:', erro && erro.message)
-    return []
+    logDownloads.erro('não consegui apagar a cópia:', erro && erro.message)
+    return false
   }
+  await tirarDoHistorico(id)
+  return true
+}
+async function tirarDoHistorico (id) {
+  try { await navegador.downloads.erase({ id }) } catch (erro) { logDownloads.erro('não consegui tirar o item do histórico:', erro && erro.message) }
 }

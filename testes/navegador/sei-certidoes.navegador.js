@@ -2,13 +2,12 @@
 /* global document, getComputedStyle, chrome */
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, configurar, faltam, comConsola, esperarJanela, naJanela, responderAcao, lerSalvo, reescrever } = require('./ajudantes.js')
+const { abrirNavegador, abrirSeiPronto, configurar, faltam, comConsola, esperarJanela, naJanela, responderAcao, lerSalvo, reescrever } = require('./ajudantes.js')
 const { PROCESSO, pdfDoEmpenho, resultado, voltarDoSicaf, avisar } = require('./certidoes-comum.js')
 
 
 async function abrirResultado (r, dados) {
-  const pagina = await abrirSei(r, PROCESSO)
-  await pagina.waitForTimeout(2000)
+  const pagina = await abrirSeiPronto(r, PROCESSO)
   await voltarDoSicaf(r, await resultado(dados))
   const janela = await esperarJanela(pagina, j => /Incluir/.test(j.titulo))
   assert.ok(janela, 'sem a janela do resultado. ' + comConsola(r, null))

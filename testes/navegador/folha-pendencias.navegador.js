@@ -1,12 +1,11 @@
 // v0.65.0 (spec folha-encaminhamento-material, etapa 4): na janela da Folha, a nota que ficou fora de uma Folha (S1) e o
 // SICAF vencido (S11). Cópias do processo salvo, com PDFs inventados escritos só durante o teste.
-const fs = require('fs')
-const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
-const { SALVOS, abrirNavegador, abrirSei, copiarProcesso, faltam, comConsola, esperar, textoSalvo, responderAcao } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, copiarProcesso, faltam, comConsola, esperar, textoSalvo, responderAcao } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/processo-folha-pendente.html'
 const ARVORE = 'paginas-sei/processo-folha-pendente_files/controlador_uX7h.html'
@@ -19,8 +18,8 @@ const COM_FOLHA = [/Empenho \(-\) n.2026NE85 N F DA SILVA LAMAR COMERCIO \(34027
 // PDF de texto escrito só durante o teste; devolve { rel, apagar }.
 function pdfDoTeste (nome, linhas) {
   const rel = `paginas-sei/folha-pendencias-${process.pid}-${nome}.pdf`
-  fs.writeFileSync(path.join(SALVOS, rel), Buffer.from(pdfTexto.gerarPdf(linhas.map(texto => ({ estilo: 'texto', texto })))))
-  return { rel, apagar: () => fs.rmSync(path.join(SALVOS, rel), { force: true }) }
+  gravarCopia(rel, Buffer.from(pdfTexto.gerarPdf(linhas.map(texto => ({ estilo: 'texto', texto })))))
+  return { rel, apagar: () => apagarCopia(rel) }
 }
 const sicafVencido = () => pdfDoTeste('sicaf', ['SICAF', 'CNPJ: 11.222.333/0001-81', 'Razão Social: QUALIVIDROS LTDA',
   'Documento(s) assinalado(s) com "*" está(ão) com prazo(s) vencido(s).', 'FGTS Validade: 14/07/2026 (*)', 'Receita Municipal (Isento)', 'Emitido em: 23/12/2026 21:52'])

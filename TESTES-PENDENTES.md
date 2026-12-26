@@ -487,7 +487,7 @@ E: O painel mostra "Assinando agora:" com o substituto e a data; as configuraç�
 F: Com a chefia registrada como você, ligue "Atribuir o processo a quem está assinando" em Configurações > Direção-geral. Num processo de teste aberto na unidade, adicione um documento e depois abra o processo no SEI.
 E: O painel mostra "Atribuído a" e o nome, e o SEI mostra o processo atribuído para a mesma pessoa.
 ### T240 – Processo que está com outra pessoa (v0.35.0)
-F: Atribua um processo de teste a outra pessoa pelo SEI e adicione um documento dele; responda Cancelar e depois clique em "Tentar de novo".
+F: (Mudou na v0.66.3.) Atribua um processo de teste a outra pessoa pelo SEI e adicione um documento dele; responda Cancelar e depois clique em "Tentar novamente".
 E: A extensão pergunta antes; com Cancelar, o documento entra, aparece "Não atribuído" e o SEI não muda.
 ### T241 – Devolver a atribuição (v0.35.0) (Crítico)
 F: Tire da lista o único documento de um processo que a extensão atribuiu e clique em "Voltar a atribuição para…" (ou "Retirar a atribuição").
@@ -749,7 +749,7 @@ F: Confira a aba "Dados básicos", o campo "Arquivo do Instrumento de Cobrança"
 E: O PDF da nota está no campo Arquivo; Repactuação "Não"; Referência e Empenho certos. Diga no cartão o que ficou errado ou em branco.
 ### T354 – Instrumento de Cobrança: item, empenho, UASG e outros modelos (v0.41.0) (Crítico)
 F: Com um contrato que tem mais de um item no histórico (ou mais de um empenho), repita o teste e escolha você o item/empenho que a extensão deixou em vermelho; depois abra de novo com outra nota do mesmo contrato.
-E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na primeira.
+E: Na segunda vez a extensão já usa o item que você escolheu na primeira (o empenho não fica guardado: um contrato pode ter vários).
 F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
 E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
 ### T356 – Depois de salvar o Instrumento de Cobrança, o PDF vai para o Anexo vazio (v0.41.1) (Crítico)
@@ -1524,7 +1524,7 @@ E: Com o empenho: amarelo "Nota em imagem: usei o CNPJ da nota de empenho." Sem 
 
 ### T537 – Instrumento de Cobrança com a nota de empenho
 F: Clique em "Instrumento de Cobrança" numa nota com a nota de empenho no processo e confira a janela; depois abra o cadastro.
-E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não achou o PDF); o empenho preenchido no cadastro é o do PDF da nota de empenho.
+E: A janela mostra os mesmos avisos do empenho (e o campo do número SEI se não achou o PDF); o empenho preenchido no cadastro é o do PDF da nota de empenho, se a nota ou o ateste citam esse empenho; se não citam nenhum, é o mais antigo com saldo.
 
 ### T538 – Folha de Encaminhamento com a nota de empenho
 F: Num processo com a nota de empenho (PDF) na árvore, em que a empresa ou o número do empenho no ateste é diferente do PDF, clique em "Folha de Encaminhamento", escolha o do ateste em um campo e o da nota de empenho em outro, clique em "Criar Folha de Encaminhamento" e olhe a Folha no editor (sem salvar).
@@ -1683,7 +1683,7 @@ E: "TCU (CNPJ)" e "Consulta do Simples Nacional" ficam "Pronto" ou "Salvo", com 
 
 ### T583 – CGU por CNPJ e por CPF, com o desafio (captcha) (v0.55.0)
 F: Consulte uma empresa. Quando a aba da CGU abrir, resolva o desafio (captcha). Repita para o CPF quando a próxima aba abrir.
-E: A extensão marca "Ente Privado", digita o número e clica em "Consultar" sozinha. Depois do desafio, o PDF é pego sem abrir download extra. Ficam "CGU - CNPJ.pdf" e "CGU - CPF <número>.pdf". Se o desafio não for resolvido em 5 minutos, a linha mostra o motivo e a consulta segue para a próxima.
+E: A extensão marca "Ente Privado", digita o número e clica em "Consultar" sozinha. Depois do desafio, o PDF é pego sem abrir download extra. Ficam "CGU - CNPJ.pdf" e "CGU - CPF <número>.pdf". Se o desafio não for resolvido em 15 minutos, a linha mostra o motivo e a consulta segue para a próxima.
 
 ### T584 – Portal da Transparência quando a CGU mostra sanção (v0.55.0)
 F: Consulte uma empresa que tenha sanção no CEIS ou no CNEP (a CGU mostra "Link para a sanção").
@@ -1694,12 +1694,12 @@ F: Consulte uma empresa. Na aba da Receita, confira o CNPJ no campo, resolva o d
 E: O CNPJ já vem digitado. Ao aparecer o comprovante, a aba fecha e fica "Receita - Comprovante de Inscrição.pdf" legível (nome, porte, situação cadastral, endereço), com o endereço e a hora no alto. O porte (ME/EPP) você confere no arquivo.
 
 ### T586 – Salvar, arquivo repetido e pasta da empresa (v0.55.0)
-F: Consulte a mesma empresa duas vezes seguidas, com "Salvar no computador" marcado. Na segunda vez, escolha "Substituir"; numa terceira, "Manter os dois".
-E: Todos os arquivos ficam na mesma pasta "Habilitação/<8 primeiros números> <nome>". Na segunda vez a janela lista os arquivos que já existem e pergunta "Substituir" ou "Manter os dois"; "Substituir" deixa um arquivo só, "Manter os dois" cria "(1)". Sem "Salvar no computador" nada vai para Downloads.
+F: (Mudou na v0.66.4.) Consulte a mesma empresa duas vezes seguidas, com "Salvar no computador" marcado. Na segunda vez, escolha "Substituir"; numa terceira, "Manter os dois".
+E: Todos os arquivos ficam na mesma pasta "Habilitação/<8 primeiros números> <nome>". Na segunda vez a janela lista os arquivos que já existem com "Cancelar", "Manter os dois" e "Substituir"; "Substituir" deixa um arquivo só, "Manter os dois" cria "(1)". Sem "Salvar no computador" nada vai para Downloads.
 
 ### T587 – Falhas, "Tentar de novo" e fechar no meio (v0.55.0)
-F: Consulte uma empresa e feche a aba da CGU sem resolver o desafio. Quando a lista terminar, clique em "Tentar de novo". Numa outra consulta, feche a janela da extensão (×) no meio.
-E: A linha da CGU mostra o motivo e as outras seguem. "Tentar de novo" refaz só a linha que falhou. Fechar a janela no meio para a consulta, fecha as abas que a extensão abriu e não salva nada.
+F: (Mudou na v0.66.3.) Consulte uma empresa e feche a aba da CGU sem resolver o desafio. Quando a lista terminar, clique em "Tentar novamente". Numa outra consulta, feche a janela da extensão (×) no meio.
+E: A linha da CGU mostra o motivo e as outras seguem. "Tentar novamente" refaz só a linha que falhou. Fechar a janela no meio para a consulta, fecha as abas que a extensão abriu e não salva nada.
 
 ### T588 – Incluir no processo (Crítico) (v0.55.0)
 F: Abra um processo da sua unidade, abra a janela, marque "Incluir no processo" e consulte uma empresa. Na lista final, desmarque um arquivo e clique em "Incluir no processo".
@@ -2440,12 +2440,12 @@ E: A janela da Folha fecha e nada é criado no SEI.
 > No computador de desenvolvimento, com o acesso da consulta de habilitação já permitido. Ligue "debug" nas configurações.
 
 ### T900 – CNJ fora do ar: a linha fica "Não feito" com o link, e "Tentar de novo" consulta só o CNJ (v0.65.1)
-F: Quando o site do CNJ estiver fora do ar ou lento, consulte uma empresa com todas as linhas marcadas. Depois que o site voltar, clique em "Tentar de novo".
-E: A consulta termina e salva os outros arquivos. A linha "CNJ (CPF do responsável legal)" fica "Não feito", com o motivo e "Abrir o site", em cerca de 1 minuto no máximo. "Tentar de novo" consulta só o CNJ, sem abrir o SICAF nem os outros sites. Se falhar: copie do console do fundo as linhas "Extensão IFTO: CNJ" e "Extensão IFTO: consulta de habilitação".
+F: (Mudou na v0.66.3.) Quando o site do CNJ estiver fora do ar ou lento, consulte uma empresa com todas as linhas marcadas. Depois que o site voltar, clique em "Tentar novamente".
+E: A consulta termina e salva os outros arquivos. A linha "CNJ (CPF do responsável legal)" fica "Não feito", com o motivo e "Abrir o site", em cerca de 1 minuto no máximo. "Tentar novamente" consulta só o CNJ, sem abrir o SICAF nem os outros sites. Se falhar: copie do console do fundo as linhas "Extensão IFTO: CNJ" e "Extensão IFTO: consulta de habilitação".
 
 ### T901 – CNJ pelo CPF do responsável legal no site de verdade (Crítico) (v0.65.1)
 F: Consulte uma empresa com as linhas do CNJ marcadas e espere a lista final. Abra o PDF "CNJ - CPF <número>.pdf" e compare com a certidão que o site do CNJ dá para o mesmo CPF.
-E: A lista final aparece com os botões "Fechar" e, se algo falhou, "Tentar de novo". A linha do CNJ fica "Salvo", sem abrir aba. Há um PDF "Certidão Negativa" por CPF, com o CPF certo. Se a linha ficar "Não feito" com o site no ar: copie do console do fundo as linhas "Extensão IFTO: CNJ".
+E: A lista final aparece com os botões "Fechar" e, se algo falhou, "Tentar novamente". A linha do CNJ fica "Salvo", sem abrir aba. Há um PDF "Certidão Negativa" por CPF, com o CPF certo. Se a linha ficar "Não feito" com o site no ar: copie do console do fundo as linhas "Extensão IFTO: CNJ".
 
 ### T902 – CNJ de quem tem registro de condenação: certidão positiva (Crítico) (v0.65.1)
 F: Quando aparecer uma empresa ou um sócio com registro no CNJ, faça a consulta e abra o PDF do CNJ.
@@ -2486,3 +2486,147 @@ E: O botão é "Abrir e-mail: <empresa>" para o empenho novo. Depois de enviado,
 ### T926 – Modelo do e-mail de atraso nas configurações (v0.66.0)
 F: Abra as configurações, parte do almoxarifado, mude o modelo do e-mail de atraso, escreva um campo que não existe, como {resposta}, e depois clique em "Voltar ao modelo original".
 E: Aparece "Campo desconhecido no modelo: {resposta}." e, ao voltar, o texto original. A cobrança aberta depois de uma mudança usa o texto novo.
+
+## Sites que não respondem (v0.66.2)
+
+> Os botões aparecem mesmo com o site funcionando. As mensagens de "não respondeu" só dão para ver com o site fora do ar.
+
+### T930 – "Trocar UG/UASG" continua trocando e, com o site parado, deixa tentar novamente (v0.66.2)
+F: No Contratos.gov.br, na janela da extensão da lista de contratos ou das minutas, clique em "Trocar UG/UASG" e escolha a UASG.
+E: A UASG troca como antes. Se o site não responder em 2 minutos: "O Contratos.gov.br não respondeu." com o botão "Tentar novamente". Se falhar: copie do console as linhas "Extensão IFTO: contratos, trocar UASG".
+
+### T931 – "Adicionar a UG 158336" não envia duas vezes (Crítico) (v0.66.2)
+F: Em um contrato que ainda não tem a UG 158336, clique em "Adicionar a UG 158336 a este contrato". Se aparecer "Tentar novamente", clique. Depois abra "Ver as unidades descentralizadas do contrato".
+E: A UG aparece uma vez só na lista do contrato e a extensão segue para o cadastro. Se falhar: não clique outra vez e copie as linhas "Extensão IFTO: unidade descentralizada".
+
+### T932 – "Pular o TCU" e "Consultar o TCU novamente" (v0.66.2)
+F: Em um processo com nota, marque "Consulta TCU", clique em "Buscar" e, na janela "Consultando o TCU", clique em "Pular o TCU". Depois clique em "Consultar o TCU novamente". Não precisa incluir.
+E: Ao pular, a janela seguinte abre em poucos segundos com "TCU: Você pulou esta consulta.". Ao consultar novamente, aparece "PDF do TCU obtido agora". Se falhar: copie as linhas "Extensão IFTO: … TCU".
+
+### T933 – "Seguir sem conferir" a nota no site oficial (v0.66.2)
+F: Em um processo com nota ainda não conferida, comece a busca ou o Instrumento de Cobrança. Quando o site da nota abrir, clique em "Seguir sem conferir" (no aviso do site ou na janela que fica no SEI).
+E: A aba do site fecha, o SEI volta para a frente e a nota fica desmarcada, com o aviso vermelho "Nota não conferida na Receita Federal." (ou "no site da NFS-e."). A próxima nota pergunta ao site normalmente. Se falhar: copie as linhas "Extensão IFTO: Portal da NF-e".
+
+### T934 – O site da nota não fecha enquanto você resolve o desafio (v0.66.2)
+F: Em um processo com nota ainda não conferida, comece a busca. Com o desafio do site da nota na tela, espere mais de 3 minutos e só então resolva e clique em "Continuar" (ou "Consultar").
+E: O site continua aberto durante a espera e, depois do desafio resolvido, a nota é lida como antes. Se falhar: copie as linhas "Extensão IFTO: Portal da NF-e".
+
+### T935 – "Avisar a empresa" espera o login do SICAF (v0.66.2)
+F: Sem ter entrado no Compras.gov.br, clique em "Avisar a empresa" e demore mais de 2 minutos para fazer o login. Não precisa enviar o e-mail.
+E: A aba continua aberta durante o login e o e-mail da empresa é lido no fim. O botão "Pular o SICAF" segue sem ele. Se falhar: copie as linhas "Extensão IFTO: e-mail no SICAF".
+
+### T936 – "Consultar habilitação" espera 15 minutos pelo captcha (v0.66.2)
+F: (Mudou na v0.66.5.) Em "Consultar habilitação", marque a Receita e o Simples Nacional. Em cada site, espere mais de 20 minutos antes de resolver o captcha.
+E: As abas continuam abertas e os dois PDFs ficam prontos. Se falhar: copie as linhas "Extensão IFTO: consulta de habilitação".
+
+## SICAF na consulta de habilitação (v0.66.3)
+
+### T937 – "Consultar habilitação" traz os quatro relatórios do SICAF (v0.66.3) (Crítico)
+F: Em "Consultar habilitação", deixe marcadas as quatro linhas do SICAF e a CGU (CPF do responsável legal). Entre no SICAF, espere aparecer a linha da empresa e vá para outra aba e fique lá.
+E: As quatro linhas do SICAF ficam "Pronto" e o CPF é lido. Se falhar: copie as linhas "Extensão IFTO:" do console da aba do SICAF.
+
+### T938 – "Consultar habilitação" abre a CGU e a Receita no Firefox (v0.66.3) (Crítico)
+F: Em "Consultar habilitação", marque todas as linhas. Resolva os captchas da CGU e da Receita.
+E: As abas da CGU e da Receita abrem e as linhas ficam "Pronto". Se falhar: copie as linhas "Extensão IFTO:" do console da extensão.
+
+### T939 – "Marcar todas" e "Desmarcar todas" em "Consultar habilitação" (v0.66.3)
+F: Abra "Consultar habilitação" e clique em "Desmarcar todas" e depois em "Marcar todas".
+E: Todas as consultas são desmarcadas e depois marcadas. "Salvar no computador" não muda.
+
+### T940 – A CGU é preenchida sozinha e salva uma cópia só (v0.66.3) (Crítico)
+F: Em "Consultar habilitação", clique em "Desmarcar todas", marque a CGU (CNPJ) e clique em "Consultar". Só resolva o captcha. Depois clique em "Fechar" e faça de novo.
+E: As duas vezes a extensão marca "Ente Privado" e digita o CNPJ. O PDF fica só na pasta da empresa. Se falhar: copie as linhas "Extensão IFTO:" do console da aba da CGU.
+
+### T941 – O captcha da CGU aparece em português (v0.66.3)
+F: Com o navegador em inglês, faça a consulta da CGU em "Consultar habilitação".
+E: O captcha aparece em português sem você mexer. Se falhar: salve a página com o captcha e copie as linhas "Extensão IFTO:" do console da aba da CGU.
+
+### T942 – A mesma empresa fica numa pasta só (v0.66.3)
+F: Em "Consultar habilitação", consulte uma empresa que tem acento no nome marcando só o TCU. Depois consulte a mesma marcando só a Receita.
+E: Os dois PDFs ficam na mesma pasta, com o nome em maiúsculas e sem acentos.
+
+### T943 – "Consultar habilitação" mostra a pasta onde salvou (v0.66.3)
+F: Faça uma consulta só do TCU, com "Salvar no computador" marcado.
+E: A janela mostra o caminho real da pasta, o mesmo onde o PDF está.
+
+### T944 – Arquivo apagado da pasta: salva sem perguntar (v0.66.4)
+F: Em "Consultar habilitação", consulte só o TCU de uma empresa. Apague o PDF da pasta e consulte novamente.
+E: O PDF é salvo e a janela não pergunta nada.
+
+### T945 – Histórico de downloads apagado: a janela pergunta (v0.66.4) (Crítico)
+F: Consulte só o TCU de uma empresa. Apague o histórico de downloads do navegador, sem mexer na pasta. Consulte novamente.
+E: A janela mostra "TCU - CNPJ.pdf" e os botões "Cancelar", "Manter os dois" e "Substituir". Na pasta não há cópia com "(1)".
+
+### T946 – "Cancelar" e × não deixam cópia (v0.66.4) (Crítico)
+F: Com o PDF do TCU já na pasta, consulte o TCU e a Receita e clique em "Cancelar" na pergunta. Depois consulte só o TCU e feche a janela no × com a pergunta aberta.
+E: Na primeira vez, o TCU fica "Não salvo" e a Receita "Salvo". Nas duas vezes o PDF antigo do TCU continua na pasta, sem cópia com "(1)".
+
+### T947 – "Substituir" com o PDF antigo aberto (v0.66.4)
+F: Abra o PDF do TCU que está na pasta e deixe-o aberto. Consulte o TCU da mesma empresa e clique em "Substituir". Repita com "Manter os dois".
+E: "Substituir" deixa só o PDF novo; se o computador não permitir trocar o arquivo aberto, a janela diz "Não consegui salvar". "Manter os dois" deixa o antigo e o "(1)".
+
+### T948 – SICAF fora do ar em "Consultar habilitação" (v0.66.4)
+F: (Mudou na v0.66.5.) Com o SICAF fora do ar, consulte uma empresa com tudo marcado. Se ele nem chegar a pedir o login, clique em "Pular" numa linha dele. Este teste só dá para fazer quando o site cair.
+E: As linhas do SICAF mostram "O SICAF não abriu a consulta.", "O SICAF não terminou a tempo." ou "Você pulou esta consulta.". A CGU (CPF) e o CNJ (CPF) mostram "Não consultado: o CPF vem do SICAF.". As outras consultas seguem e ficam "Salvo".
+
+## Consultas ao mesmo tempo em "Consultar habilitação" (v0.66.5)
+
+### T949 – "Pular" numa consulta que está rodando (v0.66.5)
+F: Em "Consultar habilitação", marque tudo e consulte. Clique em "Pular" no TCU e depois na CGU. Em outra consulta, clique em "Pular" numa linha do SICAF.
+E: A linha pulada mostra "Você pulou esta consulta.", a aba do site fecha e as outras seguem. Pular o SICAF pula as quatro linhas dele. No fim, "Tentar novamente" consulta só o que faltou.
+
+### T950 – O TCU fica pronto enquanto você entra no SICAF (v0.66.5)
+F: Marque tudo e consulte. Demore para entrar no Gov.br e olhe a janela do SEI.
+E: O TCU aparece "Pronto" antes de você terminar o login.
+
+### T951 – A aba da Receita abre atrás e aparece quando precisa de você (v0.66.5) (Crítico)
+F: Marque só a CGU (CNPJ), a Receita e o Simples Nacional e consulte. Não troque de aba.
+E: Cada site abre atrás do SEI e só vem para a frente quando pede o captcha ou o clique. Resolvido um, aparece o próximo que estiver pedindo; sem nenhum, a tela volta ao SEI. Os três PDFs ficam prontos. Se um site ficar parado atrás, copie as linhas "Extensão IFTO" do console.
+
+### T952 – Os captchas aparecem logo depois do login do SICAF (v0.66.5) (Crítico)
+F: No Firefox e no Chrome, marque tudo e consulte. Entre no SICAF e resolva os captchas conforme aparecem, sem voltar à aba do SICAF.
+E: Depois do login a tela sai do SICAF e a CGU aparece sem esperar os relatórios. Os quatro relatórios do SICAF, a CGU (CPF) e o CNJ (CPF) também ficam prontos. Se o SICAF falhar atrás das outras abas, copie as linhas "Extensão IFTO" do console.
+
+### T953 – O SICAF pede o login novamente no meio da consulta (v0.66.5) (Crítico)
+F: Marque tudo e consulte. Entre no SICAF e, com o captcha da CGU na tela, saia do Compras.gov.br em outra aba (menu do usuário, "Sair"). Resolva o captcha da CGU.
+E: Se o SICAF pedir o login, a aba dele aparece depois do captcha da CGU e antes do próximo. Você entra e os relatórios que faltavam ficam prontos. Se o SICAF terminar sem pedir o login, o teste não valeu: repita saindo mais cedo. Se falhar, copie as linhas "Extensão IFTO" do console.
+
+### T954 – O TCU é consultado junto com o SICAF nas notas e no CNPJ (v0.66.5)
+F: Na janela das notas ou do CNPJ, marque SICAF, Simples Nacional e Consulta TCU e busque. Em outra vez, clique em "Cancelar" enquanto aparece "TCU: consultando…".
+E: A janela da busca mostra "TCU: consultando…" e depois "TCU: pronto". No fim, a lista do que incluir já traz o PDF do TCU, sem abrir "Consultando o TCU" (ela só abre se o TCU ainda não terminou). Ao cancelar, a aba do TCU também fecha.
+
+## Testes do navegador (v0.66.5)
+
+### T955 – Rodada completa dos testes do navegador (v0.66.5)
+F: No VS Code, abra **Terminal > New Terminal**, digite `npm run testar-navegador` e espere sem usar o computador para outra coisa pesada.
+E: Termina em cerca de 8 minutos com "0 falharam" na linha "Total".
+
+## Parar com a aba do site ainda abrindo (v0.66.6)
+
+### T956 – Parar a busca logo no começo, antes de a aba do site aparecer (v0.66.6)
+F: No SEI, comece uma busca no SICAF e clique em "Cancelar" assim que a janela aparecer, antes de a aba do site abrir. Repita com "Instrumento de Cobrança" e "Pular o Contratos.gov.br", e com "Seguir sem conferir" na conferência da nota.
+E: A aba do site abre e fecha sozinha, e a janela não fica parada. Se ficar, copie as linhas "Extensão IFTO" do console.
+
+## Texto do Compras IFTO no documento do SEI (v0.66.7)
+
+### T957 – O texto do Compras IFTO é escrito e salvo no documento do SEI (v0.66.7) (Crítico)
+F: Em um processo de teste no SEI, crie um documento com o texto de uma peça do Compras IFTO. Repita e, assim que a janela do editor abrir, aperte F5 nela.
+E: Nas duas vezes o documento fica com o texto da peça, uma única vez, e a janela do editor fecha sozinha. Se aparecer "Pronto" e o documento estiver sem o texto, copie as linhas "Extensão IFTO" do console.
+
+## Janela "Consultar habilitação" mais clara (v0.66.7)
+
+### T960 – A janela diz qual aba espera você e deixa salvar novamente (v0.66.7)
+F: Em "Consultar habilitação", marque tudo e consulte. Sem entrar no SICAF, volte à aba do SEI. Depois entre, vá até a CGU pedir o captcha e volte ao SEI outra vez.
+E: Acima das linhas aparece qual aba espera você e o que fazer: primeiro a do SICAF (entrar com o Gov.br), depois a da CGU (captcha). Nas linhas do SICAF o botão é "Pular o SICAF". No fim aparece "Salvo em" com a pasta, sem o nome de usuário do computador.
+
+## Falhas do SEI ao incluir documento (v0.66.7)
+
+### T958 – A sessão do SEI termina antes de incluir: nada aparece como incluído (v0.66.7) (Crítico)
+F: Em um processo de teste, arraste um PDF para a árvore e deixe a janela de incluir aberta. Em outra aba do SEI, clique em "Sair". Volte e confirme a inclusão.
+E: A janela mostra "A sessão do SEI terminou." e "Nenhum documento foi incluído.", sem "Pronto". Entre no SEI novamente e confira que o documento não está no processo.
+
+## Falhas do SEI ao assinar (v0.66.7)
+
+### T959 – "Assinar e próximo": a senha errada não marca o item, e a certa assina e avança (v0.66.7) (Crítico)
+F: Na lista de assinaturas, clique em "Assinar e próximo" em um documento que você precisa assinar. Digite uma senha errada. Depois digite a certa na mesma janela.
+E: Com a senha errada, o item continua sem ✓ e a extensão não tenta assinar sozinha. Com a certa, o SEI assina, o item ganha ✓ e o próximo documento abre.

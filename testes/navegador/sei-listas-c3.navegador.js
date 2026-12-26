@@ -5,14 +5,15 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, copiarProcesso, abrirSei, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, seiFalso, lerJanela, esperarJanela: esperarJanelaH, naJanela, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, copiarProcesso, abrirSei, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, linkDoSalvo, seiFalso, lerJanela, esperarJanela: esperarJanelaH, naJanela, SALVOS } = require('./ajudantes.js')
 
 const PASTA_OB = 'documentos-externos-sei'
 const PROCESSO = 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html'
 const VAZIO_CEF = 'paginas-sei/documento-externo-criado-por-outra-unidade.html'
 const obPdf = n => { const nome = fs.readdirSync(path.join(SALVOS, PASTA_OB)).find(f => f.startsWith('OB 2026OB000' + n + ' ') && !/\(\d\)/.test(f)); return nome ? path.join(PASTA_OB, nome) : PASTA_OB + '/OB ' + n }
 const SEM = faltam(PROCESSO, VAZIO_CEF, obPdf('627'), obPdf('670'), obPdf('672'))
-const VAZIO_DA_UNIDADE = () => lerSalvo(VAZIO_CEF).replace(/(id="hdnIdUnidadeGeradoraProtocolo"[^>]*value=")110000228/, '$1110000225')
+// A página salva é a de Consultar; a extensão abre a de Alterar, que salva nela mesma.
+const VAZIO_DA_UNIDADE = () => lerSalvo(VAZIO_CEF).replaceAll('acao=documento_consultar_recebido', 'acao=documento_alterar_recebido').replace(/(id="hdnIdUnidadeGeradoraProtocolo"[^>]*value=")110000228/, '$1110000225')
 
 // Solta arquivos de verdade (os bytes dos PDFs) no quadro: [{ nome, rel }] ou [{ nome, bytes }].
 async function soltarReais (quadro, arquivos) {
@@ -27,7 +28,7 @@ async function soltarReais (quadro, arquivos) {
 async function arrastar (r, arquivos, { rel = PROCESSO, config = { ordensBancarias: 'sempre', ordensBancariasArrastar: true } } = {}) {
   await configurar(r, config)
   await seiFalso(r, { processo: 3584328 })
-  await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+  await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : linkDoSalvo(p))
   const pagina = await abrirSei(r, rel)
   await pagina.waitForTimeout(2500)
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
@@ -43,9 +44,6 @@ test('T520 – OB arrastada: a da NF com documento vazio vai para o vazio (sem N
   try {
     // Cópia do processo em que a NF 1299 não tem OB (o documento passa a ser da NF 1200); apagada no fim.
     copia = copiarProcesso(PROCESSO, 'ob-sem-1299', [[/C M S MATOS - NF 1299 \(3366159\)/g, 'C M S MATOS - NF 1200 (3366159)']])
-    // A página salva cita a pasta pelo nome com %20: a cópia passa a citar a pasta dela.
-    const html = fs.readFileSync(path.join(SALVOS, copia.rel), 'latin1').split('SEI%20-%2023236.019425_2022-48-aberto-cgoc_files').join('SEI%20-%2023236.019425_2022-48-aberto-cgoc-ob-sem-1299_files')
-    fs.writeFileSync(path.join(SALVOS, copia.rel), html, 'latin1')
     const { pagina, janela } = await arrastar(r, [{ rel: obPdf('670') }, { rel: obPdf('627') }], { rel: copia.rel })
     assert.ok(janela && janela.cartoes.length === 2, comConsola(r, janela))
     const [vazio, novo] = janela.cartoes

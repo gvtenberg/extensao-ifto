@@ -4,7 +4,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const {
-  abrirNavegador, abrirSei, configurar, faltam, hoje, comConsola, esperar, seiFalso, ESCOLHER, NOVO_EXTERNO: NOVO, ALTERAR_EXTERNO: EXISTENTE,
+  abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, hoje, comConsola, esperar, seiFalso, ESCOLHER, NOVO_EXTERNO: NOVO, ALTERAR_EXTERNO: EXISTENTE,
   soltar, documentoAberto, lerJanela, esperarJanela, naJanela
 } = require('./ajudantes.js')
 
@@ -128,8 +128,7 @@ const PROCESSO = 'paginas-sei/SEI - 23236.005567_2026-51.html' // aberto na unid
 // Abre o processo, solta os arquivos na árvore e espera a lista de conferência.
 async function arrastarParaArvore (r, arquivos) {
   await seiFalso(r)
-  const pagina = await abrirSei(r, PROCESSO)
-  await pagina.waitForTimeout(2000)
+  const pagina = await abrirSeiPronto(r, PROCESSO)
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   const soltura = await soltar(arvore, arquivos)
   let janela = null

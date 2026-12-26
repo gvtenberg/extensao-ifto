@@ -4,6 +4,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, configurar, esperarEmQuadro, faltam, comConsola, esperar, botoesDaBarra, lerSalvo, respostaHtml, SEI } = require('./ajudantes.js')
+const { arvoreComAssinaturas } = require('./sei-listas-2-comum.js')
 
 // Processo da CGOC com o Despacho 3392797 aberto à direita (tem "Assinar Documento" na barra do SEI).
 const DESPACHO = 'paginas-sei/Despacho-3392797-arvore.html'
@@ -204,6 +205,7 @@ test('T20, T23, T24 – "Assinar e próximo": clica em "Assinar Documento" do SE
   const r = await abrirNavegador()
   try {
     await servirDocumento(r, DOCUMENTO_DO_DESPACHO)
+    const assinaturas = await arvoreComAssinaturas(r)
     // A data do documento salvo não é a de hoje: com as conferências ligadas, a extensão pararia o clique para perguntar
     // "Assinar mesmo assim?" (sites/sei/assinar-conferir.js) sempre que o documento já tivesse terminado de abrir.
     const pagina = await abrirComLista(r, DESPACHO, { listaAssinaturas: 'sempre', conferirData: false, conferirProcesso: false, conferirCargo: false })
@@ -237,6 +239,7 @@ test('T20, T23, T24 – "Assinar e próximo": clica em "Assinar Documento" do SE
     assert.ok(r.pedidos.some(q => q.metodo === 'POST' && q.acao === 'documento_assinar'), comConsola(r, 'não assinou com a senha preenchida'))
     assert.equal((await listaGuardada(r)).pendente.enviado, true, 'não marcou a assinatura como enviada')
     await janela.close()
+    assinaturas.push('3671153')
     // O SEI recarrega a árvore depois de assinar: o item fica ✓ e o painel abre o próximo.
     await pagina.frame('ifrArvore').evaluate(() => location.reload())
     p = await esperarPainel(pagina, p => /^2\/2/.test(p.contador))

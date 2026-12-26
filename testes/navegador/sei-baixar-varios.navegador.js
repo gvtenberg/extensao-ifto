@@ -2,11 +2,10 @@
 /* global chrome */
 const test = require('node:test')
 const assert = require('node:assert')
-const fs = require('fs')
-const path = require('path')
 const ajudantes = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 ajudantes.liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, faltam, SALVOS, ate, comConsola, responderAcao, lerSalvo } = ajudantes
+const { abrirNavegador, abrirSeiPronto, faltam, ate, comConsola, responderAcao, lerSalvo } = ajudantes
 
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
 const PROCESSO = '3237278'
@@ -18,9 +17,8 @@ const SEM = faltam(PASTAS, PAGINA_DO_SEI)
 // Escolhe "Baixar vários" no menu do processo. O pedido ao navegador é anotado (o navegador do teste troca o nome).
 async function abrirEscolha (r, externo, doSei = PAGINA_DO_SEI) {
   const grande = `paginas-sei/falso-${process.pid}.${externo === 'pagina' ? 'html' : 'pdf'}`
-  const caminho = path.join(SALVOS, grande)
   // Externo: um PDF de 3 MB (acima do que o Chrome aceita num endereço "data") ou uma página de erro.
-  fs.writeFileSync(caminho, externo === 'pagina' ? '<html><body>Erro</body></html>' : Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(3 * 1024 * 1024, 32)]))
+  gravarCopia(grande, externo === 'pagina' ? '<html><body>Erro</body></html>' : Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(3 * 1024 * 1024, 32)]))
   await r.fundo.evaluate(() => {
     globalThis.pedidosDeDownload = []
     const baixar = chrome.downloads.download.bind(chrome.downloads)
@@ -30,8 +28,7 @@ async function abrirEscolha (r, externo, doSei = PAGINA_DO_SEI) {
       return id
     }
   })
-  const pagina = await abrirSei(r, PASTAS, { arquivos: { [EXTERNO]: grande, [DO_SEI]: doSei } })
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, PASTAS, { arquivos: { [EXTERNO]: grande, [DO_SEI]: doSei } })
   const arvore = pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url()))
   await arvore.click(`#anchorImg${PROCESSO}`)
   const escolha = arvore.locator('#serialtip a[data-extensao-ifto="baixar-varios"]:visible').first()
@@ -40,7 +37,7 @@ async function abrirEscolha (r, externo, doSei = PAGINA_DO_SEI) {
   const caixa = id => arvore.locator(`#anchorImg${id}`).first().locator('xpath=preceding-sibling::input[1]')
   assert.ok(await ate(async () => (await caixa('3678881').count()) > 0, 8000), comConsola(r, 'sem caixas'))
   const janela = pagina.locator('[data-extensao-ifto="janela"]', { hasText: 'Baixar vários documentos' })
-  return { pagina, arvore, caixa, janela, apagar: () => fs.rmSync(caminho, { force: true }) }
+  return { pagina, arvore, caixa, janela, apagar: () => apagarCopia(grande) }
 }
 const baixados = r => r.fundo.evaluate(async () => Promise.all((globalThis.pedidosDeDownload || []).map(async pedido => {
   const [item] = await chrome.downloads.search({ id: pedido.id })
@@ -92,7 +89,7 @@ test('T768 – Baixar vários: link para documento de outro processo, com uma pe
   const link = '<a href="https://sei.ifto.edu.br/sei/controlador.php?acao=protocolo_visualizar&amp;id_protocolo=9000001&amp;infra_hash=abc" target="_blank">3412491</a>'
   let apagar = () => {}
   try {
-    fs.writeFileSync(path.join(SALVOS, falsa), lerSalvo(PAGINA_DO_SEI).replace('</body>', () => `<p>${link} ${link}</p></body>`), 'latin1')
+    gravarCopia(falsa, lerSalvo(PAGINA_DO_SEI).replace('</body>', () => `<p>${link} ${link}</p></body>`), 'latin1')
     await responderAcao(r, 'protocolo_pesquisar', () => lerSalvo(PESQUISA))
     await responderAcao(r, 'protocolo_pesquisa_rapida', () => lerSalvo(PESQUISA).replace(/id_documento=3692013\b/g, 'id_documento=9000001'))
     const escolha = await abrirEscolha(r, undefined, falsa)
@@ -105,5 +102,5 @@ test('T768 – Baixar vários: link para documento de outro processo, com uma pe
     const buscas = r.pedidos.filter(p => p.acao === 'protocolo_pesquisa_rapida').map(p => new URLSearchParams(p.dados).get('txtProtocoloPesquisa'))
     assert.deepEqual(buscas.sort(), ['2640843', '3412491'], 'cada documento citado uma vez só')
     assert.ok(r.consola.some(l => l.includes('"ligados":2')), comConsola(r, 'links do arquivo'))
-  } finally { apagar(); fs.rmSync(path.join(SALVOS, falsa), { force: true }); await r.fechar() }
+  } finally { apagar(); apagarCopia(falsa); await r.fechar() }
 })

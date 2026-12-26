@@ -1,12 +1,11 @@
 // v0.62.0 (spec enviar-empenhos-fornecedores): botão, pastas, leitura, janela, preços e configurações de "Enviar empenhos".
 /* global chrome */
-const fs = require('fs')
-const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 const sei = require('../../comum/sei.js')
-const { faltam, comConsola, botoesDaBarra, abrirNavegador, configurar, SALVOS } = require('./ajudantes.js')
+const { faltam, comConsola, botoesDaBarra, abrirNavegador, configurar } = require('./ajudantes.js')
 const comum = require('./envio-comum.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { no, noDeEmail, paginaDoEmail, ARQUIVOS, LOGIN, PASTA_I, abrirProcesso, abrirJanela, esperarEnvio, clicarNoEnvio, mudarNoEnvio, texto } = comum
 
 const pular = { skip: faltam(...ARQUIVOS) }
@@ -64,30 +63,29 @@ test('T772 – ata vencida na pasta I: abre as pastas do meio e usa a ata mais n
   const pastaI = texto(PASTA_I)
     .replace(new RegExp(`(\\.src = ')[^']*id_anexo=${idAta}[^']*'`), `$1controlador.php?acao=documento_visualizar&id_documento=${ata13.id}'`)
     .replace(new RegExp(`(infraArvoreNo\\("DOCUMENTO","${ata13.id}",[^\\n]*?)documento_pdf`), '$1documento_interno')
+  const antiga = nomeDaCopia('teste-envio-ata-antiga.html')
   const { r, pagina } = await abrirProcesso({
     trocas: QUATRO_PASTAS,
-    arquivos: { [ata13.id]: 'teste-envio-ata-antiga.html', ...arquivosDaAtaNova },
+    arquivos: { [ata13.id]: antiga, ...arquivosDaAtaNova },
     pastas: {
       1: pastaI,
       2: resposta(no(2, '990002', 'Anexo - Ata Registro de Preços nº 13/2026 (3433279)')),
       3: resposta(no(3, '990003', 'Extrato 3400000 (3400000)'))
     }
   })
-  const antiga = path.join(SALVOS, 'teste-envio-ata-antiga.html')
   try {
-    fs.writeFileSync(antiga, ATA_ANTIGA)
+    gravarCopia(antiga, ATA_ANTIGA)
     await abrirJanela(r, pagina)
     const j = await esperarEnvio(r, pagina)
     assert.match(j.texto, /Pesquisei as pastas 1, 2, 3 e 4 de 4\./, comConsola(r, j))
     assert.match(j.texto, /NEW LINE[^]*Ata 13\/2026/)
     assert.doesNotMatch(j.texto, /vencida/)
-  } finally { await r.fechar(); fs.rmSync(antiga, { force: true }) }
+  } finally { await r.fechar(); apagarCopia(antiga) }
 })
 
 test('T773 – pasta que não abre, documento que não abre e sessão terminada', pular, async () => {
-  const quebrado = 'teste-envio-nao-e-pdf.html'
-  const caminho = path.join(SALVOS, quebrado)
-  fs.writeFileSync(caminho, '<html><body>erro</body></html>')
+  const quebrado = nomeDaCopia('teste-envio-nao-e-pdf.html')
+  gravarCopia(quebrado, '<html><body>erro</body></html>')
   const termo = sei.lerArvore(texto(PASTA_I).replace(/\r/g, '') + '\n').documentos.find(doc => doc.rotulo.startsWith('Termo de Referência'))
   const idTermo = /id_anexo=(\d+)/.exec(termo.link)[1]
   try {
@@ -113,7 +111,7 @@ test('T773 – pasta que não abre, documento que não abre e sessão terminada'
       const j = await esperarEnvio(r, pagina)
       assert.match(j.texto, /A sessão do SEI terminou\. Entre novamente\./, comConsola(r, j))
     } finally { await r.fechar() }
-  } finally { fs.rmSync(caminho, { force: true }) }
+  } finally { apagarCopia(quebrado) }
 })
 
 test('T774 – "Parar" fica com o que já foi lido', pular, async () => {
@@ -170,18 +168,19 @@ test('T775 – janela: marcas, endereços, área, cópias, e-mail digitado e ár
 })
 
 test('T776 – e-mails já enviados: enviado, só interno e que não abre', pular, async () => {
+  const [email1, email2] = [1, 2].map(n => nomeDaCopia(`teste-envio-email-${n}.html`))
   const emails = {
-    'teste-envio-email-1.html': paginaDoEmail('vendas@newline.com.br', ['Empenho_3339676_NE_158336_2026NE000231_v002_31731853000127_20260928105828.pdf'], '28/09/2026'),
-    'teste-envio-email-2.html': paginaDoEmail('almoxarifado.palmas@ifto.edu.br', ['Empenho_2_2026NE000232.pdf'], '29/09/2026')
+    [email1]: paginaDoEmail('vendas@empresa-de-teste.com.br', ['Empenho_3339676_NE_158336_2026NE000231_v002_31731853000127_20260928105828.pdf'], '28/09/2026'),
+    [email2]: paginaDoEmail('almoxarifado.palmas@ifto.edu.br', ['Empenho_2_2026NE000232.pdf'], '29/09/2026')
   }
-  for (const [nome, corpo] of Object.entries(emails)) fs.writeFileSync(path.join(SALVOS, nome), corpo)
+  for (const [nome, corpo] of Object.entries(emails)) gravarCopia(nome, corpo)
   const pastas = {
     1: () => texto(PASTA_I),
     2: resposta(no(2, '990002', 'Extrato (3400000)')),
     3: resposta(noDeEmail(3, '990011', 'E-mail 1 (3400011)'), noDeEmail(3, '990012', 'E-mail 2 (3400012)'))
   }
   try {
-    let { r, pagina } = await abrirProcesso({ trocas: QUATRO_PASTAS, pastas, arquivos: { 990011: 'teste-envio-email-1.html', 990012: 'teste-envio-email-2.html' } })
+    let { r, pagina } = await abrirProcesso({ trocas: QUATRO_PASTAS, pastas, arquivos: { 990011: email1, 990012: email2 } })
     try {
       await abrirJanela(r, pagina)
       const j = await esperarEnvio(r, pagina)
@@ -201,7 +200,7 @@ test('T776 – e-mails já enviados: enviado, só interno e que não abre', pula
       assert.match(j.texto, /Não consegui ler um e-mail do processo/, comConsola(r, j))
       assert.match(j.texto, /31\.731\.853\/0001-27 · Não consegui conferir o envio/)
     } finally { await r.fechar() }
-  } finally { for (const nome of Object.keys(emails)) fs.rmSync(path.join(SALVOS, nome), { force: true }) }
+  } finally { apagarCopia(...Object.keys(emails)) }
 })
 
 test('T779 – preço: só o item 26 do 2026NE232 avisa', pular, async () => {

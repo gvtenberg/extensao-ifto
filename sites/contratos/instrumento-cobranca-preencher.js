@@ -268,22 +268,13 @@
 
   // D37 e F7: a escolha que a pessoa fizer no item fica guardada com o contrato, para a próxima nota.
   // v0.41.2 (usuário, 03/12/2026): o empenho não: um contrato pode ter vários, cada um de uma coordenação, e só a pessoa sabe qual é o da nota.
-  const guardarEscolha = async (chave, valor) => {
+  // v0.66.7: quem avisa a escolha é sites/contratos/ic-pagina.js (o select2 do site só fala com o jQuery da página).
+  document.addEventListener('extensao-ifto-ic-item', async evento => {
     const atuais = await configuracoes.lerConfiguracoes()
     const antigo = (atuais.contratosIc || []).find(item => String(item.id) === String(id) && regras.mesmoProcesso(item.processo, pacote.processo))
-    if (!antigo || !valor) return
-    atuais.contratosIc = regras.guardarContrato(atuais.contratosIc, { ...antigo, [chave]: valor })
+    if (!antigo) return
+    atuais.contratosIc = regras.guardarContrato(atuais.contratosIc, { ...antigo, itemIc: String(evento.detail) })
     await configuracoes.gravarConfiguracoes(atuais)
-  }
-  // O select2 do site avisa a mudança só pelo jQuery (a extensão não ouve): olha a lista a cada segundo.
-  const vigiar = (nome, chave, tratar) => {
-    const lido = () => { const el = document.querySelector(`[name="${nome}"]`); return el ? tratar(((el.options[el.selectedIndex] || {}).textContent || '').trim()) : '' }
-    let ultimo = lido()
-    const relogio = setInterval(() => {
-      const atual = lido()
-      if (atual !== ultimo) { ultimo = atual; guardarEscolha(chave, atual) }
-    }, 1000)
-    setTimeout(() => clearInterval(relogio), 30 * 60 * 1000)
-  }
-  vigiar('contratoitem_id', 'itemIc', texto => texto)
+    log('item escolhido guardado com o contrato', id)
+  })
 })()

@@ -7,8 +7,11 @@
     try {
       const link = document.querySelector('a[href*="/ConsultaPublica/Download/DANFSe"]')
       if (!link || new URL(link.href).origin !== location.origin) { log('sem link do DANFSe na página'); return '' }
-      const resposta = await fetch(link.href, { credentials: 'include' })
-      const bytes = new Uint8Array(await resposta.arrayBuffer())
+      // v0.66.2: o arquivo que não chega não segura a nota já lida.
+      const { resposta, bytes } = await ExtensaoIFTO.ajudas.noLimite('O site da NFS-e', async signal => {
+        const resposta = await fetch(link.href, { credentials: 'include', signal })
+        return { resposta, bytes: new Uint8Array(await resposta.arrayBuffer()) }
+      }, 20000)
       if (!resposta.ok || !ExtensaoIFTO.ajudas.ehPdf(bytes)) { log.erro('o download do DANFSe não deu um PDF (resposta', resposta.status + ')'); return '' }
       log('DANFSe baixado:', bytes.length, 'bytes')
       return ExtensaoIFTO.ajudas.paraBase64(bytes)

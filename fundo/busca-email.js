@@ -19,7 +19,8 @@ const PAGINAS_SEM_SESSAO = ['login', 'loginGovBr', 'acessoNegado', 'sicafPublico
 async function buscarEmailNoSicaf ({ cnpj, id }, aba) {
   const resposta = await iniciarBusca([cnpj], aba, [], null, { emailEmpresa: { id } })
   // O id impede que o relógio de um pedido antigo encerre um mais novo.
-  if (resposta.ok) prazoNoFundo(() => encerrarEmailNoSicaf(id, 'O SICAF não respondeu a tempo.'), LIMITE_PORTAL_MS)
+  // v0.66.2: o mesmo limite da busca com login (eram 2 minutos, com a pessoa ainda digitando a senha); para não esperar, "Pular o SICAF".
+  if (resposta.ok) prazoNoFundo(() => encerrarEmailNoSicaf(id, 'O SICAF não respondeu a tempo.'), LIMITE_SICAF_MS)
   return resposta
 }
 // A tarefa deste pedido, ou null (já terminou, ou há outra busca no lugar).
@@ -43,7 +44,7 @@ async function terminarEmailNoSicaf (tarefa) {
   const { id, emails = [], erro } = tarefa.emailEmpresa
   const motivo = erro || tarefa.erros[tarefa.pedidos[0]] || (emails.length ? '' : 'O SICAF não mostrou o e-mail da empresa.')
   logEmail('terminada:', emails.length, 'endereço(s)', motivo ? '- ' + motivo : '')
-  await gravarTarefa(null)
+  await esquecerTarefa(tarefa)
   await fecharAbaDaBusca(tarefa)
   if (!await entregar(tarefa.idAbaSei, { tipo: 'emailSicafPronto', id, emails, erro: motivo })) { logEmail.erro('não consegui entregar à aba do SEI'); return }
   await trazerAbaParaFrente(tarefa.idAbaSei)
@@ -51,15 +52,17 @@ async function terminarEmailNoSicaf (tarefa) {
 // A entrada no SICAF foi feita (a página da consulta abriu): daqui vai ao Nível I.
 async function emailEntrouNoSicaf (aba) {
   const tarefa = await lerTarefa()
-  if (!tarefa || !tarefa.emailEmpresa || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
+  // v0.66.5: também a consulta de habilitação que volta ao Nível I depois do segundo login.
+  const vaiAoNivel1 = tarefa && (tarefa.emailEmpresa || (tarefa.habilitacao && tarefa.habilitacao.voltarAoNivel1))
+  if (!vaiAoNivel1 || !aba || aba.id !== tarefa.idAbaSicaf) return { fim: true }
   await irParaNivel1(tarefa, aba.id)
   return { ok: true }
 }
 // A sessão acabou no caminho do Nível I: volta à entrada uma vez. true = seguir a entrada da busca.
 async function voltarAEntrada (tarefa) {
-  if (tarefa.emailEmpresa.voltou) { await encerrarEmailNoSicaf(tarefa.emailEmpresa.id, 'O SICAF pediu a entrada outra vez.'); return false }
+  if (tarefa.emailEmpresa.voltou) { await encerrarEmailNoSicaf(tarefa.emailEmpresa.id, PEDIU_ENTRADA_OUTRA_VEZ); return false }
   logEmail('sem sessão no Nível I; volto à entrada')
-  Object.assign(tarefa, { fase: 'sicaf', foiAoLogin: false, cliqueiEntrar: false, idasAreaDeTrabalho: 0, nivel1Pesquisado: false })
+  Object.assign(tarefa, ENTRADA_DO_ZERO)
   tarefa.emailEmpresa.voltou = true
   await gravarTarefa(tarefa)
   return true

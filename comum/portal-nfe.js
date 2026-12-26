@@ -131,12 +131,13 @@
   }
 
   // Avisos da conferência (D5, D5a, D5b) no formato da janela das notas: { nivel, texto, duplo? }.
-  // resultado: { portal } (lido), { falhou: 'motivo' } ou { semPermissao: true }.
+  // resultado: { portal } (lido), { falhou: 'motivo' } (com pulado: a pessoa seguiu sem conferir) ou { semPermissao: true }.
   // antesDoIc (v0.64.0, D6): antes do Instrumento de Cobrança, a falta da permissão do site é vermelha.
   function avisosDoPortal (resultado, sei, site = 'Portal da NF-e', antesDoIc = false) {
     const avisos = []
     const liberar = `Não conferi a nota no ${site}: libere o site em Configurações, "Notas fiscais".`
     if (!resultado || resultado.semPermissao) return [antesDoIc ? { nivel: 'vermelho', texto: liberar, desmarca: true } : { nivel: 'amarelo', texto: liberar }]
+    if (resultado.pulado) return [{ nivel: 'vermelho', texto: `Nota não conferida ${site === 'Portal da NF-e' ? 'na Receita Federal' : 'no ' + site}.`, desmarca: true }]
     const semResposta = `Não consegui consultar ${site === 'Portal da NF-e' ? 'a Receita Federal' : 'o ' + site}.`
     if (!resultado.portal) return [{ nivel: 'vermelho', texto: semResposta, desmarca: true }]
     const portal = resultado.portal

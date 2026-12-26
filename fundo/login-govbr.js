@@ -22,7 +22,8 @@ const gravarAnotacao = (idDaAba, anotacao) => filaDasAnotacoes(async () => {
 async function abaDeUmaBusca (idDaAba) {
   const [sicaf, ic, lista, esperas] = await Promise.all([lerTarefa(), lerTarefaIc(), lerTarefaGuardada(CHAVE_LISTA), lerEsperasIc()])
   return [sicaf && sicaf.idAbaSicaf === idDaAba && sicaf, ic && ic.idAba === idDaAba && ic, lista && lista.idAba === idDaAba && lista, esperas[idDaAba]]
-    .some(tarefa => tarefa && tarefa.cliqueiEntrar)
+    // v0.66.5: a consulta de habilitação que espera a vez para o segundo login também é dona da aba.
+    .some(tarefa => tarefa && (tarefa.cliqueiEntrar || (tarefa.habilitacao && tarefa.habilitacao.entrada === 'esperando')))
 }
 
 async function motivoParaNaoClicar (idDaAba) {

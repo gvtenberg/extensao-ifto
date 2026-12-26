@@ -10,11 +10,10 @@
   const { log, pedido } = inicio
   const mostrado = ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(pedido.documento)
   ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-receita', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' }).textContent = `Extensão IFTO: o CNPJ ${mostrado} já está no campo. Resolva o desafio (captcha) e clique em "Consultar". Não feche esta aba.`
-  const { entregarPagina } = ExtensaoIFTO.recadoFundo
+  const { entregarPagina, avisar } = ExtensaoIFTO.recadoFundo
 
-  const fim = Date.now() + (pedido.esperaMs || 300000)
   let digitou = false
-  while (Date.now() < fim) {
+  for (;;) { // v0.66.5: sem limite aqui; o fundo fecha a aba (página que não abre, "Pular")
     const comprovante = document.querySelector('app-cnpj-comprovante table.main-table')
     if (comprovante) {
       await esperar(1000) // a página termina de montar o comprovante
@@ -23,11 +22,9 @@
       return entregarPagina({ secoes, endereco: location.href })
     }
     const campo = document.querySelector('app-emissao-comprovante-inscricao input[type="text"]')
-    if (campo && !digitou && !campo.value) { ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado); digitou = true; log('CNPJ digitado; espero o captcha') }
+    if (campo && !digitou && !campo.value) { ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado); digitou = true; log('CNPJ digitado; espero o captcha'); avisar({ tipo: 'habilitacaoEspera', pessoa: true }) }
     await esperar(500)
   }
-  log.erro('passou do tempo de espera')
-  return entregarPagina({ erro: 'Passou do tempo de espera. Resolva o desafio (captcha) e clique em "Consultar" mais depressa, ou tente de novo.' })
 
   // Cada quadro do comprovante: título e linhas. A página repete o comprovante para a impressão (folhas 1/3, 2/3, 3/3):
   // vale a primeira vez de cada título. Os códigos de barras e QR não entram.

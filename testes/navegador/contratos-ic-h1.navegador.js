@@ -102,16 +102,7 @@ const CONTRATO_H = { id: '144271', processo: '23236.021491/2026-10', tipoLista: 
 // O processo foi salvo depois do fluxo e fechado na unidade (gravação _9DU5: "Reabrir Processo"); a gravação _8mki, do mesmo processo aberto, tem as ações do nó do processo ("Incluir Documento").
 const ACOES_ABERTO = (/^Nos\[0\]\.acoes = .*$/m.exec(fs.readFileSync(path.join(SALVOS, 'paginas-sei/SEI - 23236.021491_2026-10_files/controlador_8mki.html'), 'latin1')) || [''])[0]
 const SEM_ANEXO_E_FOLHA = [[/^Nos\[0\]\.acoes = .*$/m, () => ACOES_ABERTO], [/007\.921\.421/g, '007.921.42'], [/Anexo Instrumento de Cobran.{1,3}a[^"(<]*/g, 'Despacho 99 '], [/Folha de Encaminhamento/g, 'Despacho 98']]
-// copiarProcesso só troca o endereço da pasta quando o nome está sem codificar; esta página salva tem "%20": troca aqui (bug do ajudante, relatado).
-function copiaDoProcesso (sufixo, trocas) {
-  const copia = copiarProcesso(PROCESSO_H, sufixo, trocas)
-  const arq = path.join(SALVOS, copia.rel)
-  const velho = encodeURIComponent(path.basename(PROCESSO_H, '.html')).replace(/%2E/g, '.') + '_files'
-  const alvo = path.basename(copia.rel, '.html')
-  const html = fs.readFileSync(arq, 'latin1')
-  fs.writeFileSync(arq, html.split(encodeURI(path.basename(PROCESSO_H, '.html')) + '_files').join(encodeURI(alvo) + '_files').split(velho).join(encodeURIComponent(alvo) + '_files'), 'latin1')
-  return copia
-}
+const copiaDoProcesso = (sufixo, trocas) => copiarProcesso(PROCESSO_H, sufixo, trocas)
 // O SEI abre cada pasta da árvore por um pedido à parte (procedimento_paginar): a pasta II é a da página salva; a pasta I (notas e atestes) está em controlador_data.
 async function servirPastaII (r, copia) {
   const pasta = path.join(SALVOS, copia.rel.replace(/\.html$/, '_files'))
@@ -173,7 +164,8 @@ test('T431 (parte 1) – IC lê a nota com outro número no nome do SEI (7.921.4
     assert.equal(v['contratofaturasmesano[0][mesref]'], '11 - Novembro', q.texto)
     assert.equal(v['contratofaturasmesano[0][anoref]'], '2026', q.texto)
     assert.match(v.arquivo_do_instrumento_de_cobranca, /Nota_7921421\.pdf/, q.texto)
-    assert.ok(v.optante_simples !== undefined, 'sem o campo do optante')
+    assert.equal(String(v.optante_simples).trim(), 'Não', q.texto)
+    assert.match(q.texto, /Optante pelo Simples: não encontrei na Consulta nem na nota: pus "Não"/)
     assert.match(q.texto, /não consegui achar a nota pelo número do ateste \(7921421\)/, q.texto)
     assert.match(q.texto, /Nota fiscal N.: 007\.921\.42/, q.texto)
     assert.match(q.texto, /devolva o processo ao setor de origem para corrigir o Ateste/, q.texto)

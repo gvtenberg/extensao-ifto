@@ -29,7 +29,7 @@ test('prazo do SICAF: os relatórios que já vieram são aproveitados', async ()
   await rodar("iniciarHabilitacao({ cnpj, ids: ['sicaf-situacao'] }, aba)")
   await esperar()
   await rodar("lerTarefa().then(t => { t.pdfs[cnpj] = { arquivo: 'JVBERg==', nome: 'EMPRESA' }; return gravarTarefa(t) })")
-  await rodar('encerrarBuscaNoPrazo()')
+  await rodar('pararBusca(trabalho.busca, "prazo")')
   await esperar()
   assert.equal(rodar('trabalho.linhas[0].estado'), 'salvo')
 })
@@ -45,7 +45,7 @@ test('sem o CPF no SICAF, a linha da CGU por CPF fica com o motivo, sem arquivo'
   assert.equal(rodar('trabalho.arquivos.size'), 0)
 })
 
-test('"Tentar de novo" com falha só no Portal refaz o Portal e não mexe na CGU', async () => {
+test('"Tentar novamente" com falha só no Portal refaz o Portal e não mexe na CGU', async () => {
   const { rodar, feito, contexto } = carregar()
   contexto.cnpj = CNPJ; contexto.aba = ABA
   rodar("trabalho = novoTrabalho({ cnpj, ids: ['cgu-cnpj'] }, aba)")
@@ -97,13 +97,47 @@ test('consulta de habilitação: o fundo fica ligado até a janela fechar (os PD
   const { rodar, ligados } = comRelogios()
   await rodar("iniciarHabilitacao({ cnpj, ids: ['sicaf-situacao'] }, aba)")
   await esperar()
-  await rodar('encerrarBuscaNoPrazo()')
+  await rodar('pararBusca(trabalho.busca, "prazo")')
   await esperar()
   assert.equal(rodar('trabalho.fim'), true)
   assert.equal(ligados.size, 1)
   await rodar('cancelarHabilitacao()')
   await esperar()
   assert.equal(ligados.size, 0)
+})
+// v0.66.5 (spec consultas-em-paralelo, R9): só o trabalho da página tem limite; esperando a pessoa, não.
+test('CGU, Receita e Simples Nacional: 2 minutos para a página, sem limite para a pessoa', async () => {
+  for (const id of ['cgu-cnpj', 'receita', 'simples']) {
+    for (const chegou of [false, true]) {
+      const mundo = comRelogios()
+      const { rodar, contexto, prazos, memoria } = mundo
+      const parados = new Set()
+      Object.assign(contexto, { id, clearTimeout: numero => parados.add(numero), setTimeout: (funcao, ms) => { prazos.push({ funcao, ms }); return 'prazo ' + prazos.length } })
+      await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
+      await esperar()
+      assert.deepEqual(prazos.map(prazo => prazo.ms), [120000], id)
+      if (chegou) await rodar(id === 'simples' ? 'simplesPesquisei(cnpj)' : 'habilitacaoEspera({ pessoa: true }, { id: trabalho.passo.idAba })')
+      if (!parados.has('prazo 1')) await prazos[0].funcao()
+      await esperar()
+      assert.equal(rodar('trabalho.linhas[0].estado'), chegou ? 'andando' : 'erro', id)
+      assert.equal(Boolean(memoria.sicafTarefa), chegou && id === 'simples')
+    }
+  }
+})
+test('SICAF: o prazo só começa com o login feito, também quando a pesquisa falha', async () => {
+  for (const entrar of ['marcarPesquisa(cnpj)', "receberPdf({ cnpj, erro: 'não abriu', semConsulta: true }, { id: trabalho.busca && idDaAba })"]) {
+    const { rodar, contexto, prazos, memoria } = comRelogios()
+    await rodar("iniciarHabilitacao({ cnpj, ids: ['sicaf-situacao', 'cgu-cpf'] }, aba)")
+    await esperar()
+    assert.equal(prazos.length, 0)
+    contexto.idDaAba = memoria.sicafTarefa.idAbaSicaf
+    await rodar(entrar)
+    await esperar()
+    assert.deepEqual(prazos.map(prazo => prazo.ms), [15 * 60 * 1000])
+    await prazos[0].funcao()
+    await esperar()
+    assert.equal(rodar("linhaDe(trabalho, 'cgu-cpf').motivo"), 'Não consultado: o CPF vem do SICAF.')
+  }
 })
 test('prazos do e-mail no SICAF e do editor do Compras: o fundo fica ligado até o prazo tocar', async () => {
   const { rodar, ligados, prazos, feito } = comRelogios()
@@ -204,7 +238,7 @@ test('CNJ: site que não responde deixa a linha "Não feito" com o motivo', asyn
   semCpfNoConsole(r.feito.linhas)
 })
 
-test('CNJ: "Tentar de novo" não repete o aviso da linha (C7)', async () => {
+test('CNJ: "Tentar novamente" não repete o aviso da linha (C7)', async () => {
   let falhar = true
   const r = await consultarCnj((documento, tipo) => tipo === 'certidao' ? PDF : documento === soDigitos(CPF_B) && falhar ? '' : COM_REGISTRO, [CPF_A, CPF_B])
   assert.equal(r.linha.estado, 'erro')
@@ -326,7 +360,7 @@ test('CNJ: erro de um documento só não para os outros (C5)', async () => {
   assert.deepEqual([...r.rodar('trabalho.arquivos.keys()')], [`CNJ - CPF ${CPF_B}.pdf`])
 })
 
-test('CNJ: "Tentar de novo" com o site de volta consulta os CPFs e tira o link (C10)', async () => {
+test('CNJ: "Tentar novamente" com o site de volta consulta os CPFs e tira o link (C10)', async () => {
   let fora = true
   const r = await consultaPresa((documento, tipo) => fora ? { status: 503, texto: '' } : tipo === 'contagem' ? VAZIA : PDF)
   fora = false
@@ -405,4 +439,38 @@ test('CNJ pelo CNPJ: resposta estranha não pede certidão e o aviso do TCU fica
   assert.equal(r.linha('tcu').estado, 'salvo')
   assert.equal(r.pedidos.length, 1)
   assert.deepEqual(r.textos, [AVISO_CNJ.texto])
+})
+
+// v0.66.3: no Firefox a aba recém-criada já vem "complete", ainda em branco (sem endereço), e não aceita o script.
+test('CGU e Receita: a aba em branco do Firefox não é dada como falta de permissão', async () => {
+  for (const id of ['cgu-cnpj', 'receita']) {
+    const { rodar, contexto } = carregar()
+    Object.assign(contexto, { cnpj: CNPJ, aba: ABA, id })
+    contexto.browser.tabs.create = async () => ({ id: 101, status: 'complete' })
+    contexto.browser.scripting = { executeScript: async () => { throw new Error('Missing host permission for the tab') } }
+    await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
+    await esperar()
+    assert.equal(rodar('trabalho.linhas[0].estado'), 'andando', id + ': ' + rodar('trabalho.linhas[0].motivo'))
+    await rodar('cancelarHabilitacao()')
+  }
+})
+
+// v0.66.3: o navegador pode salvar fora de "Downloads"; a janela mostra a pasta onde o arquivo ficou de verdade.
+test('salvar mostra a pasta real do navegador', async () => {
+  const { rodar, contexto, disco } = carregar()
+  Object.assign(contexto, { cnpj: CNPJ, aba: ABA })
+  disco.aoGravar = item => { item.filename = '/casa/Área de Trabalho/Habilitação/10.742.006 X/TCU - CNPJ.pdf' }
+  rodar("trabalho = novoTrabalho({ cnpj, ids: ['tcu'] }, aba); guardarArquivo(trabalho, 'tcu', 'TCU - CNPJ.pdf', 'JVBERg=='); trabalho.fim = true")
+  const salvo = await rodar('salvarHabilitacao()')
+  assert.equal(salvo.onde, '/casa/Área de Trabalho/Habilitação/10.742.006 X')
+})
+// v0.66.7 (revisão de segurança): a página onde a janela está pode ler o texto.
+test('a pasta mostrada não leva o nome de usuário do computador', () => {
+  const { rodar, contexto } = carregar()
+  const pasta = filename => { contexto.item = { filename }; return rodar('pastaDoItem(item)') }
+  assert.equal(pasta('/home/fulano/Downloads/Habilitação/X/TCU.pdf'), 'Downloads/Habilitação/X')
+  assert.equal(pasta('/Users/fulano/Downloads/X/TCU.pdf'), 'Downloads/X')
+  assert.equal(pasta('C:\\Users\\fulano\\Downloads\\X\\TCU.pdf'), 'Downloads\\X')
+  assert.equal(pasta('/run/media/fulano/Disco/X/TCU.pdf'), 'Disco/X')
+  assert.equal(pasta('D:\\Licitação\\X\\TCU.pdf'), 'D:\\Licitação\\X')
 })

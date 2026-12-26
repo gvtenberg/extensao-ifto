@@ -4,7 +4,7 @@
 /* global chrome, document, getSelection, getComputedStyle */
 const fs = require('fs')
 
-const { menuDoCnpj, abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI } = require('./ajudantes.js')
+const { menuDoCnpj, abrirNavegador, abrirSei, abrirSeiPronto, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, reescrever, SEI } = require('./ajudantes.js')
 
 const ABERTO = 'paginas-sei/SEI - 23236.005567_2026-51.html' // processo aberto na GAC (nenhuma função na Automática)
 
@@ -91,8 +91,7 @@ const NA_DIRECAO = `document.addEventListener('DOMContentLoaded', () => {
 const FOLHA = '3678881' // Folha de Encaminhamento 281: feita no SEI, pode ser assinada
 const CONSULTA = '3678806' // Consulta Simples Nacional: PDF, só para ciência
 async function abrirNaDirecao (r) {
-  const pagina = await abrirSei(r, PASTAS)
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, PASTAS)
   return { pagina, arvore: pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url())) }
 }
 // Opções da extensão no menu do ícone de um documento, sem a etiqueta IFTO (o menu salvo vem repetido: só as visíveis).
@@ -160,10 +159,26 @@ async function blocoCom (r, doc) {
 // O "assinar" do SEI (acaoAssinar, acaoAssinaturaMultipla) só anota, no mundo da página.
 const anotarAssinar = pagina => pagina.evaluate(() => { window.cliques = []; window.acaoAssinar = id => window.cliques.push(id); window.acaoAssinaturaMultipla = () => window.cliques.push('varios') })
 
+// A árvore do processo do Despacho 3392797 mostra quem assinou, como o SEI: ids = um id de documento por assinatura (mudar a
+// lista = alguém assinou; vale na próxima leitura ou recarga da árvore).
+const ARVORE_DO_DESPACHO = 'paginas-sei/Despacho-3392797-arvore_files/controlador_drzH.html'
+async function arvoreComAssinaturas (r, ids = []) {
+  await r.contexto.route(url => (url.searchParams.get('salvo') || '') === ARVORE_DO_DESPACHO, rota => {
+    const acoes = [...new Set(ids)].map((id, i) => {
+      const quem = ids.filter(outro => outro === id).map((_, n) => `\\nPessoa ${n + 1}\\nCargo\\nUnidade\\n`).join('')
+      return `NosAcoes[${900 + i}] = new infraArvoreAcao("ASSINATURA","A${id}","${id}","#",null,"Assinado por:${quem}","svg/assinatura2.svg",true);`
+    })
+    const texto = reescrever(lerSalvo(ARVORE_DO_DESPACHO), ARVORE_DO_DESPACHO, new Set())
+    // Só o leitor da extensão usa estas linhas: num script à parte, para o do SEI não tropeçar nelas.
+    return rota.fulfill(respostaHtml(texto.replace('</body>', () => `<script type="text/plain">${acoes.join('\n')}</script></body>`)))
+  })
+  return ids
+}
+
 // Botões do painel da lista de assinaturas (shadow DOM).
 const botoesDaLista = pagina => pagina.evaluate(() => {
   const h = document.querySelector('[data-extensao-ifto="lista-assinaturas"]')
   return h ? [...h.shadowRoot.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()) : []
 })
 
-module.exports = { ABERTO, abrirDaExtensao, lerGuardado, marcada, gruposVisiveis, VERSAO_NOVA, selecionarCnpj, NOTAS_CGOC, clicarNaBarra, ARQUIVOS_FATURAS, cartoesDasNotas, PASTAS, NA_DIRECAO, FOLHA, CONSULTA, abrirNaDirecao, opcoesDoMenu, escolherNoMenu, retangulos, cobre, CAPA_ERRADA, ASSINADO, quadroDaArvore, abrirArvoreCom, pergunta, clicarNaPergunta, BLOCOS, DOCS_BLOCO, blocoCom, anotarAssinar, botoesDaLista, fs, menuDoCnpj, abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI }
+module.exports = { ABERTO, abrirDaExtensao, lerGuardado, marcada, gruposVisiveis, VERSAO_NOVA, selecionarCnpj, NOTAS_CGOC, clicarNaBarra, ARQUIVOS_FATURAS, cartoesDasNotas, PASTAS, NA_DIRECAO, FOLHA, CONSULTA, abrirNaDirecao, opcoesDoMenu, escolherNoMenu, retangulos, cobre, CAPA_ERRADA, ASSINADO, quadroDaArvore, abrirArvoreCom, pergunta, clicarNaPergunta, BLOCOS, DOCS_BLOCO, blocoCom, anotarAssinar, arvoreComAssinaturas, botoesDaLista, fs, menuDoCnpj, abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, hoje, comConsola, seiFalso, soltar, lerJanela, NOVO_EXTERNO, ESCOLHER, respostaHtml, lerSalvo, SEI }

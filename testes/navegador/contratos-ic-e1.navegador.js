@@ -6,6 +6,7 @@ const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, copiarProcesso, configurar, faltam, esperar, esperarJanela, naJanela, comConsola, SALVOS } = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const SEM_ANEXO_ORDEM = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo Outro '], [/Ordem Banc.{1,2}ria/g, 'Documento']]
 const SEM_ANEXO = [...SEM_ANEXO_ORDEM, [/Folha de Encaminhamento/g, 'Folha Outra']]
@@ -59,25 +60,37 @@ test('T510 – Fatura de telefone (CAMPUS_PALMAS): o resumo mostra "Valor R$ 330
 })
 
 const P511 = 'SEI - 23236.024751_2023-58'
-test('T511 – Abastecimento (NF 547022): valor bruto R$ 10.369,32; ateste de R$ 9.996,02 não gera o aviso "diferente do ateste"', { skip: faltam(pasta + P511 + '.html', pasta + 'ateste-3403068.html', 'notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf') }, async () => {
-  // O processo salvo não tem o ateste em HTML: usa-se o de outro processo (ateste-3403068) com o número e o valor trocados, só durante o teste.
-  const ateste = `ateste-e1-${process.pid}.html`
-  const origem = fs.readFileSync(path.join(SALVOS, pasta + 'ateste-3403068.html'), 'latin1')
-  const editado = origem.replace(/R\$ 334,12/g, 'R$ 9.996,02').replace(/Número da nota fiscal: 965/g, 'Número da nota fiscal: 547022')
-  assert.notEqual(editado, origem, 'não consegui montar o ateste de teste')
-  fs.writeFileSync(path.join(SALVOS, pasta + ateste), editado, 'latin1')
+const FALTA_511 = faltam(pasta + P511 + '.html', pasta + 'ateste-3403068.html', 'notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf')
+// O processo salvo não tem o ateste em HTML: usa-se o de outro processo (ateste-3403068) com o número e o valor trocados, só durante o teste.
+async function abastecimentoComAteste (valor) {
+  const ateste = `ateste-e1-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
+  const origem = fs.readFileSync(path.join(SALVOS, pasta + 'ateste-3403068.html'), 'utf8')
+  const editado = origem.replace(/R\$ 334,12/g, 'R$ ' + valor).replace('<strong>965 </strong>', '<strong>547022 </strong>')
+  assert.ok(editado.includes('R$ ' + valor) && editado.includes('<strong>547022 </strong>'), 'não consegui montar o ateste de teste')
+  gravarCopia(pasta + ateste, editado, 'utf8')
   try {
-    const { texto } = await resumoDaNota({
+    return (await resumoDaNota({
       arquivo: P511,
       processo: '23236.024751/2023-58',
       arquivos: { 'Nota fiscal nº 547022': 'notas-fiscais/NF_n__547022_Abastecimento_Outubro_2026.pdf', 'Ateste Fatura Serviços 3378442': pasta + ateste },
       // A nota 602341 (mais nova, sem arquivo) sai da lista; o ateste 3378442 passa a ser o último antes da nota.
       trocas: [...SEM_ANEXO, [/Nota fiscal n. 602341/g, 'Relatório 602341']],
       nota: '547022'
-    })
-    assert.equal(valorDoResumo(texto), 'R$ 10.369,32', texto)
-    assert.doesNotMatch(texto, /diferente do ateste/, texto)
-  } finally { fs.rmSync(path.join(SALVOS, pasta + ateste), { force: true }) }
+    })).texto
+  } finally { apagarCopia(pasta + ateste) }
+}
+test('T511 – Abastecimento (NF 547022): valor bruto R$ 10.369,32; ateste de R$ 9.996,02 não gera o aviso "diferente do ateste"', { skip: FALTA_511 }, async () => {
+  const texto = await abastecimentoComAteste('9.996,02')
+  assert.equal(valorDoResumo(texto), 'R$ 10.369,32', texto)
+  assert.doesNotMatch(texto, /diferente do ateste/, texto)
+  // v0.64.0: o ateste foi lido e R$ 9.996,02 é o valor líquido da nota: o aviso é outro, só para o setor corrigir o ateste.
+  assert.match(texto, /Atestada pelo valor líquido \(R\$ 9\.996,02\)/, texto)
+})
+
+test('T511 – Abastecimento com o ateste de outro valor (R$ 5.000,00, nem o bruto nem o líquido da nota): o aviso "diferente do ateste" aparece', { skip: FALTA_511 }, async () => {
+  const texto = await abastecimentoComAteste('5.000,00')
+  assert.equal(valorDoResumo(texto), 'R$ 10.369,32', texto)
+  assert.match(texto, /diferente do ateste/, 'o ateste não foi lido: ' + texto)
 })
 
 const P512 = 'SEI - 23236.012593_2024-74'
@@ -92,6 +105,13 @@ test('T513 – Boleto do CIEE: tipo "Boleto Bancário" e valor "R$ 782,10"', { s
   const { texto } = await resumoDaNota({ arquivo: P513, processo: '23236.010555/2024-87', arquivos: { 'Fatura nº 777 Boleto Nov/2026': 'notas-fiscais/boleto-ciee.pdf' }, trocas: [...SEM_ANEXO, [/Anexo Boleto - Nov\/2026/g, 'Fatura nº 777 Boleto Nov/2026']], nota: '777' })
   assert.equal(valorDoResumo(texto), 'R$ 782,10', texto)
   assert.match(texto, /Tipo: Boleto Bancário/, texto)
+  assert.match(texto, /Número: 109\/69033573-4/, texto)
+})
+
+test('T513 – Boleto do CIEE com o nome do processo ("Boleto - Nov/2026", sem número): tipo, número "109/69033573-4" e valor vêm do PDF', { skip: faltam(pasta + P513 + '.html', 'notas-fiscais/boleto-ciee.pdf') }, async () => {
+  // No processo o nome começa com "Anexo" (documento que não é nota): só essa palavra sai.
+  const { texto } = await resumoDaNota({ arquivo: P513, processo: '23236.010555/2024-87', arquivos: { 'Boleto - Nov/2026': 'notas-fiscais/boleto-ciee.pdf' }, trocas: [...SEM_ANEXO, [/Anexo Boleto - Nov\/2026/g, 'Boleto - Nov/2026']], nota: '?' })
+  assert.match(texto, /Tipo: Boleto Bancário .*Número: 109\/69033573-4 .*Valor: R\$ 782,10/, texto)
 })
 
 const P514 = 'SEI - 23236.003685_2025-44'

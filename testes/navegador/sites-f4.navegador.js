@@ -1,39 +1,9 @@
 // Grupo F (spec testes-no-navegador): valores das notas e do empenho (T529–T539) na janela das notas e no Instrumento de Cobrança.
 // Processo das duas faturas (copiado e editado, apagado no fim de cada teste); PDFs salvos de notas e de empenho.
-const fs = require('node:fs')
-const path = require('node:path')
 const test = require('node:test')
 const assert = require('node:assert')
-const DANFES = require('../dados/danfe-produtos.json')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, copiarProcesso, SALVOS, lerSalvo, respostaHtml, esquecerLeituras } = require('./ajudantes.js')
-
-const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
-const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
-const ARQUIVOS_FATURAS = {
-  'Ateste Fatura Serviços 3388648': ATESTE_FATURAS,
-  'Fatura nº 2094': 'notas-fiscais/Fatura_2094.pdf',
-  'Fatura nº 2126': 'notas-fiscais/Fatura_2126.pdf'
-}
-const EMPENHO_PDF = 'paginas-sei/NE_158336_2026NE000196_v002_47363565000105_20261029164339.pdf'
-const SEM_EMPENHO = faltam(DUAS_FATURAS, ATESTE_FATURAS, EMPENHO_PDF, ARQUIVOS_FATURAS['Fatura nº 2094'], ARQUIVOS_FATURAS['Fatura nº 2126'])
-
-// Cópia do processo em que o documento "Ordem Bancária … NF 2059" vira "Empenho 2026NE196" (PDF = nota de empenho salva) e o ateste
-// cita o empenho 2026NE196 para a fatura 2094. "notas" troca os PDFs das faturas.
-function processoComEmpenho (sufixo, { notas = {}, semEmpenho = false, numero = '196', pdf = EMPENHO_PDF, tambem = null } = {}) {
-  const trocas = [[/Ordem Banc.ria CORP TRAVEL - NF 2059 \(3365992\)/g, `Empenho 2026NE${numero} (3365992)`]]
-  // Segundo empenho no processo (o da nota, quando o ateste cita outro).
-  if (tambem) trocas.push([/Ordem Banc.ria CORP TRAVEL - NF 2058 \(3365994\)/g, `Empenho 2026NE${tambem.numero} (3365994)`])
-  const processo = copiarProcesso(DUAS_FATURAS, sufixo, trocas)
-  const copiaAteste = ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`)
-  const ateste = fs.readFileSync(path.join(SALVOS, ATESTE_FATURAS), 'latin1')
-  const editado = ateste.replace('1583362026NE000020', `2026NE000${numero}`).replace('1583362026NE000120', '2026NE000120')
-  assert.notEqual(editado, ateste, 'não achei o empenho do ateste')
-  fs.writeFileSync(path.join(SALVOS, copiaAteste), editado, 'latin1')
-  const arquivos = { ...ARQUIVOS_FATURAS, ...notas, 'Ateste Fatura Serviços 3388648': copiaAteste }
-  if (!semEmpenho) arquivos[`Empenho 2026NE${numero}`] = pdf
-  if (tambem) arquivos[`Empenho 2026NE${tambem.numero}`] = tambem.pdf
-  return { rel: processo.rel, arquivos, apagar: () => { processo.apagar(); fs.rmSync(path.join(SALVOS, copiaAteste), { force: true }) } }
-}
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, lerSalvo, respostaHtml, esquecerLeituras, fingirPermissao, esperarJanela, naJanela } = require('./ajudantes.js')
+const { SEM_EMPENHO, processoComEmpenho, danfeDeCameras, danfeDeRefeicoes } = require('./notas-comum.js')
 
 // Abre o processo, a janela das notas e devolve a janela (texto, avisos vermelhos e amarelos).
 async function janelaDasNotas (r, copia) {
@@ -92,33 +62,7 @@ test('T534 – Nota de valor maior que o empenho de material: aviso vermelho "ac
 })
 
 // ---------- Notas com a conta errada (T529, T530) ----------
-// PDF de uma página com cada trecho de texto na posição dada (x, y em pontos, Helvetica): refaz a tabela de produtos de uma DANFE
-// real (testes/dados/danfe-produtos.json) e acrescenta o cabeçalho que a extensão lê (CNPJ, valor total). Salvo em ferramentas-de-teste
-// durante o teste, com o nome pedido.
-function pdfPosicionado (trechos) {
-  const esc = t => t.replace(/[\\()]/g, c => '\\' + c).replace(/[^\x20-\x7e]/g, c => '\\' + c.charCodeAt(0).toString(8).padStart(3, '0'))
-  const conteudo = trechos.map(t => `BT /F1 ${t.tam || 6} Tf ${t.x} ${t.y} Td (${esc(t.t)}) Tj ET`).join('\n')
-  const objetos = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${Buffer.byteLength(conteudo, 'latin1')} >>\nstream\n${conteudo}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']
-  let pdf = '%PDF-1.4\n'
-  const posicoes = objetos.map((o, i) => { const p = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return p })
-  const xref = pdf.length
-  pdf += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n` + posicoes.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
-  return Buffer.from(pdf, 'latin1')
-}
-// DANFE "cameras" (1 item: 7 × R$ 285,00 = R$ 1.995,00) com o total do item e o total da nota que a pessoa quiser.
-function danfeDeCameras (nome, { totalItem = '1.995,00', totalNota = '1.995,00', empenho = '' } = {}) {
-  const itens = DANFES.cameras.map(i => ({ ...i, t: i.t === '1.995,00' && i.x > 0 ? totalItem : i.t }))
-  const trechos = itens.map(i => ({ t: i.t, x: i.x, y: i.y }))
-  trechos.push({ t: 'DANFE', x: 20, y: 800, tam: 10 }, { t: 'CNPJ 05.929.934/0001-26', x: 20, y: 780 }, { t: 'VALOR TOTAL DA NOTA', x: 300, y: 300 }, { t: totalNota, x: 450, y: 300 })
-  if (empenho) trechos.push({ t: 'Nota de Empenho: ' + empenho, x: 20, y: 760 })
-  const rel = `notas-fiscais/${nome}.pdf`
-  fs.writeFileSync(path.join(SALVOS, rel), pdfPosicionado(trechos))
-  return { rel, apagar: () => fs.rmSync(path.join(SALVOS, rel), { force: true }) }
-}
-
+const NOTAS_CERTAS = ['notas-fiscais/DANFE_16_10_A_15_11.pdf', 'notas-fiscais/NotaFiscal.pdf', 'notas-fiscais/Nota-2195.pdf']
 test('T529 – Nota com a conta dos itens errada: aviso vermelho com o item e com a soma, "Peça à empresa outra nota fiscal."; nota certa não mostra nada novo; dá para continuar', { skip: SEM_EMPENHO }, async () => {
   const contas = /Peça à empresa outra nota fiscal\./
   const errada = danfeDeCameras('f4-danfe-conta', { totalItem: '2.095,00', totalNota: '2.095,00' })
@@ -139,6 +83,31 @@ test('T529 – Nota com a conta dos itens errada: aviso vermelho com o item e co
     const tres = await janelaDasNotas(r, procs[2])
     assert.ok(![...tres.janela.vermelhos, ...tres.janela.amarelos].some(v => contas.test(v) || /itens somam|Item \d+:/.test(v)), 'aviso de conta numa nota certa: ' + JSON.stringify(tres.janela.vermelhos))
   } finally { await r.fechar(); procs.forEach(p => p.apagar()); [errada, soma, certa].forEach(n => n.apagar()) }
+})
+
+test('T529 – Só o segundo item da nota com a conta errada: um aviso só, o do "Item 2"; nas notas certas salvas, nada novo; depois do aviso, "Buscar SICAF e Simples" segue', { skip: SEM_EMPENHO || faltam(...NOTAS_CERTAS) }, async () => {
+  const contas = lista => lista.filter(v => /Peça à empresa outra nota fiscal|itens somam|Item \d+:/.test(v))
+  const errada = danfeDeRefeicoes('f4-danfe-item2', { totalItem2: '86.980,50', totalNota: '144.303,45' })
+  const procs = [errada.rel, ...NOTAS_CERTAS].map((nota, i) => processoComEmpenho('f4item' + i, { notas: { 'Fatura nº 2094': nota }, semEmpenho: true }))
+  const r = await abrirNavegador()
+  try {
+    for (const certa of procs.slice(1)) {
+      const { pag, janela } = await janelaDasNotas(r, certa)
+      assert.deepEqual(contas([...janela.vermelhos, ...janela.amarelos]), [], 'aviso de conta numa nota certa')
+      await pag.close()
+      await esquecerLeituras(r) // o mesmo número SEI com outro PDF
+    }
+    const { pag, janela } = await janelaDasNotas(r, procs[0])
+    assert.deepEqual(contas(janela.vermelhos), ['Item 2: 7.210 × R$ 12,05 = R$ 86.880,50, mas a nota diz R$ 86.980,50. Peça à empresa outra nota fiscal.'], comConsola(r, janela.vermelhos))
+    // Continuar: os vermelhos pedem a confirmação e a busca segue para a pergunta dos sites (aqui nenhum responde).
+    await fingirPermissao(r)
+    await naJanela(pag, { clicar: 'Buscar SICAF e Simples' })
+    for (const botao of ['Continuar mesmo assim', 'Sim, continuar mesmo assim']) {
+      const tem = j => Boolean(j && j.botoes.some(b => b.texto === botao))
+      if (tem(await esperarJanela(pag, tem, 15))) await naJanela(pag, { clicar: botao })
+    }
+    assert.match((await esperarJanela(pag, j => /não (está|estão) respondendo/.test(j.texto), 100))?.texto || '', /não (está|estão) respondendo/, comConsola(r, 'a busca não seguiu depois do aviso'))
+  } finally { await r.fechar(); procs.forEach(p => p.apagar()); errada.apagar() }
 })
 
 // Ateste 2094 cita o empenho 2026NE196 e a nota fiscal cita o 2026NE195 (os dois PDFs de empenho estão no processo).
@@ -206,6 +175,16 @@ test('Instrumento de Cobrança com a nota de empenho no processo: a janela mostr
     assert.ok(ic.vermelhos.includes('CNPJ diferente da nota de empenho: ateste 05.929.934/0001-26, empenho 47.363.565/0001-05.'), JSON.stringify(ic.vermelhos))
     assert.ok(r.consola.some(l => /lida Empenho 2026NE196/.test(l)), 'o empenho não foi lido')
     assert.deepEqual(r.pedidos.filter(p => p.metodo === 'POST' && p.acao !== 'procedimento_paginar'), [], 'gravou no SEI')
+  } finally { await r.fechar(); copia.apagar() }
+})
+
+test('T537 – Instrumento de Cobrança sem o PDF da nota de empenho no processo: aviso amarelo e o campo "Nº SEI do Empenho"', { skip: SEM_EMPENHO }, async () => {
+  const copia = processoComEmpenho('f4k', { semEmpenho: true, numero: '199' })
+  const r = await abrirNavegador()
+  try {
+    const ic = await icDaNota(r, copia, '2094')
+    assert.ok(ic.amarelos.some(a => a.includes('Não encontrei a nota de empenho no processo.')), comConsola(r, ic))
+    assert.match(ic.texto, /Nº SEI do Empenho/)
   } finally { await r.fechar(); copia.apagar() }
 })
 

@@ -77,6 +77,8 @@
   // do próprio SICAF, que ao receber o foco reescreve o campo um pouco depois e podia apagar o número (T271): espera,
   // escreve e confere; só pesquisa com o número certo. aoPesquisar() avisa o fundo antes do clique.
   async function pesquisarCnpj ({ campo, botao, cnpj, mensagemSeRecusar, aoPesquisar }) {
+    // v0.66.4: a marca semConsulta diz ao fundo que a página do SICAF não abriu a consulta (site fora do ar ou página mudada).
+    if (!campo || !botao) throw Object.assign(new Error('Não encontrei o campo CNPJ na página do SICAF.'), { semConsulta: true })
     const { esperar, soDigitos } = ExtensaoIFTO.ajudas
     const { formatarCnpj } = ExtensaoIFTO.sicaf
     campo.focus()

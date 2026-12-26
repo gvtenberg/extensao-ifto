@@ -51,7 +51,7 @@
     await enviar({ tipo: 'nivel1Resultado', cnpj, cpfs, arquivo })
   } catch (erro) {
     log.erro(erro.message)
-    await enviar({ tipo: 'nivel1Resultado', cnpj, erro: erro.message })
+    await enviar({ tipo: 'nivel1Resultado', cnpj, erro: erro.message, semConsulta: erro.semConsulta })
   } finally {
     globalThis.extensaoIftoNivel1Rodando = false
   }
@@ -64,7 +64,6 @@
     if (juridica && !juridica.checked) { juridica.click(); await esperar(1000) }
     const campo = document.querySelector('input[id$=":cnpjPesquisa"]')
     const botao = document.querySelector('button[id$=":btnPesquisar"]')
-    if (!campo || !botao) throw new Error('Não encontrei o campo CNPJ na página do SICAF.')
     await sicafRelatorio.pesquisarCnpj({
       campo,
       botao,

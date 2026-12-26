@@ -31,8 +31,11 @@
     if (!campo || !chave) { log('página sem o campo da chave: esperando'); return }
     if (!soSeVazio || !campo.value) ExtensaoIFTO.ajudas.escreverNoCampo(campo, chave)
     log(logCampo)
+    // v0.66.2: a pessoa vai resolver o desafio: o limite de tempo para aqui (fundo/busca-nota.js).
+    ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalEsperando' })
     if (semAviso) return
-    ExtensaoIFTO.avisoDoSite.criarAviso({ nome: nomeDoAviso, tipoParar: 'portalCancelar', titulo: janela ? janela.titulo : 'Conferência da nota', destaque: true }).textContent = janela ? janela.texto : textoDoAviso
+    const seguir = ExtensaoIFTO.ajudas.criarElemento('button', { type: 'button', className: 'acao', textContent: 'Seguir sem conferir', onclick: () => { seguir.disabled = true; ExtensaoIFTO.recadoFundo.avisar({ tipo: 'portalPular' }) } })
+    ExtensaoIFTO.avisoDoSite.criarAviso({ nome: nomeDoAviso, tipoParar: 'portalCancelar', titulo: janela ? janela.titulo : 'Conferência da nota', destaque: true, botao: seguir }).textContent = janela ? janela.texto : textoDoAviso
   }
 
   raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { portalNfePagina: { rodarNaPagina } })

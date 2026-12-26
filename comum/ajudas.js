@@ -52,6 +52,17 @@
   // milissegundos ou (v0.65.1) um AbortSignal: para quem precisa cancelar também.
   const aoAbortar = sinal => new Promise(resolve => { if (sinal.aborted) resolve(); else sinal.addEventListener('abort', () => resolve(), { once: true }) })
   const comPrazo = (promessa, limite) => Promise.race([promessa, (typeof limite === 'number' ? esperar(limite) : aoAbortar(limite)).then(() => null)])
+  // v0.66.2: pedido a um site com limite de tempo (cabeçalho e corpo). pedido(sinal) faz tudo e devolve o resultado; o sinal
+  // aborta o fetch (o content.fetch do Firefox não o aceita: só deixa de ser esperado). Passou do limite: erro com demorou: true.
+  const LIMITE_DO_SITE_MS = 120000
+  async function noLimite (quem, pedido, limite = LIMITE_DO_SITE_MS) {
+    const sinal = AbortSignal.timeout(limite)
+    const semResposta = () => Object.assign(new Error(`${quem} não respondeu.`), { demorou: true })
+    let feito
+    try { feito = await comPrazo(pedido(sinal).then(valor => ({ valor })), sinal) } catch (erro) { throw sinal.aborted ? semResposta() : erro }
+    if (!feito) throw semResposta()
+    return feito.valor
+  }
   // v0.57.2: espera até "teste()" devolver algo; olha a cada "passo" ms; null depois do "limite" (ms). Antes, um laço em cada tela.
   // continua() (opcional): quando devolve falso, para e devolve null (a janela foi fechada, a página mudou…).
   async function esperarAte (teste, { limite = 30000, passo = 300, continua = () => true } = {}) {
@@ -406,7 +417,7 @@
     return Object.fromEntries(Object.entries(guardados || {}).filter(([, d]) => d && agora - new Date(d.em) < validade))
   }
 
-  const api = { textoDoValorLiquido, numeroBr, recentes, criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, saldoEmTexto, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, semRepetirEmails, emFila, copiarTexto, extrairEmails, partesDaData, diaDoCalendario, dataDoDia, ultimaData, diaEHora, salvarNoNavegador, limitarPosicao, limparNome, moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
+  const api = { textoDoValorLiquido, numeroBr, recentes, criarAvisos, semNumeroNoFim, semNumeroSei, trocarTexto, vigiarPagina, centavos, valorDeCentavos, saldoEmTexto, paraBase64, deBase64, ehPdf, cnpjValido, formatarCnpj, esperarAte, semRepetir, semRepetirEmails, emFila, copiarTexto, extrairEmails, partesDaData, diaDoCalendario, dataDoDia, ultimaData, diaEHora, salvarNoNavegador, limitarPosicao, limparNome, moverNaLista, nossoNumeroDoBoleto, tirarZeros, semZeros, empenhoCurto, listaEmTexto, paragrafosDoHtml, temMarca, blocoDaMarca, tirarBlocoDaMarca, criarElemento, botaoDaLista, escreverNoCampo, decodificar, textoDoHtml, esperar, escapar, soDigitos, idDoDocumentoNoEndereco, numeroComMilhar, doisDigitos, semAcento, PALAVRAS_FRACAS, palavrasDoNome, acharEditor, esperarEditorSei, raizEditavel, ehTextoDoModelo, textoDoModelo, primeiroParagrafo, tirarDeTodas, comPrazo, noLimite, semInvisiveis, classeDe, noEditor, falhaNoEditor, vigiarEditor }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { ajudas: api })
 })(globalThis)

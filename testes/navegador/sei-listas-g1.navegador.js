@@ -1,18 +1,17 @@
 // Grupo G (etapa 5, parte 2): busca do SICAF pelas janelas do CNPJ e das notas (filial sem SICAF, SICAF que já está no processo).
 // Os sites de fora (SICAF, Simples, TCU) são servidos por este arquivo, como em sites-externos.navegador.js; nada sai do navegador.
 /* global chrome */
-const fs = require('fs')
-const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 
 // O Chromium do teste não dá as permissões opcionais dos sites: a cópia da extensão deste processo já vem com elas.
 //
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, SALVOS } = require('./ajudantes.js')
-const { menuDoCnpj } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso } = require('./ajudantes.js')
+const { menuDoCnpj, contratosPedido } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra, abrirProcesso } = require('./pecas-grupo-c.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const SICAF_VAZIO = 'pagina-compras/SICAF - Sistema de Cadastramento Unificado de Fornecedores2.html'
@@ -179,10 +178,10 @@ const NOTA_5971 = 'notas-fiscais/5971_IF_PALMAS_TO.pdf'
 const SEM_TELECOM = faltam(TELECOM, NOTA_5971)
 // Ateste de serviços da nota 5971 (página mínima, escrita na pasta de teste e apagada no fim).
 function atesteDaNota5971 () {
-  const copia = 'paginas-sei/ateste-g1-nota-5971.html'
+  const copia = nomeDaCopia('paginas-sei/ateste-g1-nota-5971.html')
   const html = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"></head><body><p>ateste de fatura de serviços</p><p>Atesto, para os devidos fins, que os serviços constantes na nota fiscal em anexo foram executados.</p><p>Contrato: 03/2025</p><p>Empresa: TELECOMUNICACOES BRASILIA LTDA</p><p>CNPJ: 18.843.645/0001-51</p><p>Número da nota fiscal: 5971 (3406270)</p><p>Valor da nota fiscal: R$ 1.708,00 (mil setecentos e oito reais)</p><p>Palmas, 30 de novembro de 2026.</p><p>Documento assinado eletronicamente por Servidor Exemplo, em 01/12/2026, às 10:00.</p></body></html>'
-  fs.writeFileSync(path.join(SALVOS, copia), html, 'latin1')
-  return { copia, apagar: () => fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+  gravarCopia(copia, html, 'latin1')
+  return { copia, apagar: () => apagarCopia(copia) }
 }
 // A Folha de Encaminhamento 296 também vira outro documento: a nota 5971 passa a ser a última, depois da última Folha.
 const SEM_IC_5971 = [['Anexo Instrumento de Cobrança NF nº 5971 (3409577)', 'Despacho Outro NF nº 5971 (3409577)'], ['Folha de Encaminhamento 296 (3409638)', 'Despacho 296 (3409638)']]
@@ -191,13 +190,11 @@ const ARQUIVOS_5971 = ateste => ({ 'Nota fiscal nº 5971 Novembro/2026': NOTA_59
 
 // PDFs de Sicaf e Consulta que já estão no processo (gravados na pasta de teste e apagados no fim).
 function pdfsDoProcesso () {
-  const dir = path.join(SALVOS, 'notas-fiscais')
-  const sicaf = 'notas-fiscais/g1-sicaf-telecom.pdf'
-  const consulta = 'notas-fiscais/g1-consulta-telecom.pdf'
-  fs.writeFileSync(path.join(SALVOS, sicaf), pdf(['Sistema de Cadastramento Unificado de Fornecedores - SICAF', 'Dados do Fornecedor', 'CNPJ: 18.843.645/0001-51 DUNS®: 1', 'Razão Social: TELECOMUNICACOES BRASILIA LTDA', 'Situação do Fornecedor: Credenciado']))
-  fs.writeFileSync(path.join(SALVOS, consulta), pdf(['Consulta Optantes', 'CNPJ: 18.843.645/0001-51', 'Nome empresarial: TELECOMUNICACOES BRASILIA LTDA', 'Situação no Simples Nacional: NÃO optante']))
-  assert.ok(fs.existsSync(dir))
-  return { sicaf, consulta, apagar: () => { for (const a of [sicaf, consulta]) fs.rmSync(path.join(SALVOS, a), { force: true }) } }
+  const sicaf = nomeDaCopia('notas-fiscais/g1-sicaf-telecom.pdf')
+  const consulta = nomeDaCopia('notas-fiscais/g1-consulta-telecom.pdf')
+  gravarCopia(sicaf, pdf(['Sistema de Cadastramento Unificado de Fornecedores - SICAF', 'Dados do Fornecedor', 'CNPJ: 18.843.645/0001-51 DUNS®: 1', 'Razão Social: TELECOMUNICACOES BRASILIA LTDA', 'Situação do Fornecedor: Credenciado']))
+  gravarCopia(consulta, pdf(['Consulta Optantes', 'CNPJ: 18.843.645/0001-51', 'Nome empresarial: TELECOMUNICACOES BRASILIA LTDA', 'Situação no Simples Nacional: NÃO optante']))
+  return { sicaf, consulta, apagar: () => apagarCopia(sicaf, consulta) }
 }
 const comSicafEConsulta = (ateste, pdfs) => ({ ...ARQUIVOS_5971(ateste), 'Sicaf TELECOMUNICACOES BRASILIA LTDA (3409574)': pdfs.sicaf, 'Consulta Simples Nacional TELECOMUNICACOES BRASILIA LTDA (3409575)': pdfs.consulta })
 const OPCOES_5971 = { incluirSicaf: 'automatica', instrumentoCobranca: true, contratosIc: [CONTRATO_TELECOM], copiaSicaf: false, copiaConsulta: false }
@@ -225,6 +222,7 @@ test('T335 – Processo com Sicaf e Consulta, sem Instrumento: marcar também "S
     ;({ janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br|Será incluído:/, 60000))
     assert.ok(janela, comConsola(r, janelas))
     if (!/Será incluído:/.test(janela.texto)) {
+      await contratosPedido(r)
       await clicarNaJanela(pag, 'Pular o Contratos.gov.br')
       ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000))
     }
@@ -267,6 +265,7 @@ async function incluirPelaJanela (r, ateste, pdfs, { sem, marcar, depois }) {
   ;({ janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br|Será incluído:/, 60000))
   assert.ok(janela, comConsola(r, janelas))
   if (!/Será incluído:/.test(janela.texto)) {
+    await contratosPedido(r)
     await clicarNaJanela(pag, 'Pular o Contratos.gov.br')
     ;({ janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000))
   }

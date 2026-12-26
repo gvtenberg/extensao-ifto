@@ -20,6 +20,8 @@ const CODIGO = PASTAS.flatMap(arquivos)
 const ler = rel => fs.readFileSync(path.join(RAIZ, rel), 'utf8')
 
 const SO_AQUI = [
+  // v0.66.2: limite de tempo de um pedido. Os da lista são anteriores e já dizem o próprio motivo.
+  { padrao: /AbortSignal\.timeout\(/, onde: ['comum/ajudas.js', 'fundo/busca-cnj.js', 'fundo/saldo-empenho.js', 'sites/contratos/saldo-empenho-menu.js', 'sites/sei/esconder-email.js', 'sites/sei/sei-pedidos.js'], use: 'ajudas.noLimite(quem, pedido, ms) (comum/ajudas.js)' },
   // v0.66.0: "dd/mm/aaaa" como número, para comparar datas.
   { padrao: /split\('\/'\)\.map\(Number\)/, onde: [], use: 'ajudas.diaDoCalendario (comum/ajudas.js)' },
   // v0.65.0 (spec folha-encaminhamento-material): o que vai na coluna do comprovante do SUAP.
@@ -44,7 +46,7 @@ const SO_AQUI = [
   // v0.60.21: posição dentro de uma lista.
   { padrao: /Math\.min\(Math\.max\([^\n]*posicao/i, onde: ['comum/ajudas.js'], use: 'ajudas.limitarPosicao (comum/ajudas.js)' },
   // v0.60.16: espera longa solta no fundo se perde quando o Firefox o desliga (30 s). Os da lista correm dentro de um pedido da página ou da consulta de habilitação, que já o mantêm ligado.
-  { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
+  { padrao: /setTimeout\(/, so: /^fundo\//, onde: ['fundo/base.js', 'fundo/busca-habilitacao.js', 'fundo/busca-nota.js', 'fundo/busca-sicaf.js', 'fundo/busca-tcu.js', 'fundo/copia-downloads.js', 'fundo/habilitacao-sicaf.js', 'fundo/habilitacao-frente.js'], use: 'prazoNoFundo ou comFundoLigado (fundo/base.js)' },
   { padrao: /manterAcordado|getPlatformInfo/, onde: ['comum/recado-fundo.js', 'fundo/base.js', 'fundo/fundo.js'], use: 'recadoFundo.pedir (páginas) ou comFundoLigado (fundo)' },
   // v0.60.4: saldo na tela, com o "não lido".
   { padrao: /'saldo não lido'/, onde: ['comum/ajudas.js'], use: 'ajudas.saldoEmTexto (comum/ajudas.js)' },
@@ -123,6 +125,7 @@ const SO_AQUI = [
   { padrao: /getOwnPropertyDescriptor\(HTMLInputElement/, onde: ['comum/ajudas.js'], use: 'ajudas.escreverNoCampo (comum/ajudas.js)' },
   { padrao: /recadoFalhou\) throw/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.pedirOuErro (comum/recado-fundo.js)' },
   { padrao: /tipo: 'habilitacaoPaginaPronta'/, onde: ['comum/recado-fundo.js'], use: 'recadoFundo.entregarPagina (comum/recado-fundo.js)' },
+  { padrao: /aberturas\.(add|size)/, onde: ['fundo/base.js'], use: 'anotarAbertura, depoisDeAbrir (fundo/base.js)' },
   { padrao: /ultimoPasso: Date\.now\(\)/, onde: ['fundo/base.js'], use: 'gravarTarefaGuardada (fundo/base.js)' },
   { padrao: /bp-field-name="\$\{\w+\}"\] span/, onde: ['comum/ic-contratos.js'], use: 'icContratos.cabecalhoDaPagina (comum/ic-contratos.js)' },
   // v0.57.0 (spec consulta-direta-saldo-empenho): a rota do saldo do empenho e a leitura estrita da resposta.

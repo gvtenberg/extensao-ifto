@@ -1,6 +1,6 @@
 # SerproID selected on every Gov.br login
 
-**Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
+**Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests · Decided while coding
 
 - **Status:** stages 1 and 2 coded (v0.64.1); waiting for the tests on the real Gov.br (T850 to T856), then move to `feitas/`
 - **Requested on:** 23/12/2026, planned 24/12/2026 · **Deadline or priority:** normal

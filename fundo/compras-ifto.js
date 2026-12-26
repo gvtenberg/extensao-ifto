@@ -41,7 +41,7 @@ async function abrirEditor ({ urlEditor, idDocumento, html }, abaSei) {
   const opcoesDaJanela = { url: endereco.href, type: 'popup', width: 1100, height: 820 }
   const janela = await navegador.windows.create({ ...opcoesDaJanela, focused: false }).catch(() => navegador.windows.create(opcoesDaJanela))
   const idAba = janela.tabs && janela.tabs[0] ? janela.tabs[0].id : null
-  const tarefa = { idAbaSei: abaSei.id, idJanela: janela.id, idAba, idDocumento: String(idDocumento || ''), html, estado: 'abrindo', inicio: Date.now() }
+  const tarefa = { idAbaSei: abaSei.id, idJanela: janela.id, idAba, idDocumento: String(idDocumento || ''), html, inicio: Date.now() }
   await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
   prazoNoFundo(async () => {
     const atual = await lerTarefaGuardada(CHAVE_EDITOR)
@@ -49,24 +49,47 @@ async function abrirEditor ({ urlEditor, idDocumento, html }, abaSei) {
   }, ESPERA_DO_EDITOR)
   return { ok: true }
 }
+// v0.66.7: roda na página do editor cada vez que ela termina de abrir: 'salvou' (recarregou depois do Salvar), 'escrevendo' (o
+// mesmo aviso outra vez, com o preenchimento já andando) ou 'comecar'. Antes, a segunda abertura valia sempre como "salvou".
+function situacaoDaPaginaDoEditor () {
+  if (globalThis.extensaoIftoComprasEscrevendo) return 'escrevendo'
+  const salvou = sessionStorage.getItem('extensaoIftoComprasSalvar')
+  sessionStorage.removeItem('extensaoIftoComprasSalvar')
+  if (salvou) return 'salvou'
+  globalThis.extensaoIftoComprasEscrevendo = true
+  return 'comecar'
+}
 navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (mudanca.status !== 'complete' || !aba.url || !/[?&]acao=editor_montar/.test(aba.url)) return
   const tarefa = await lerTarefaGuardada(CHAVE_EDITOR)
   if (!tarefa || (tarefa.idAba !== null && tarefa.idAba !== idDaAba)) return
-  // O editor antigo salva recarregando a página: se ela volta depois do Salvar, salvou.
-  if (tarefa.estado === 'salvando') { concluirEditor({ ok: true, salvou: 'recarregou' }, true); return }
-  tarefa.estado = 'salvando'
-  tarefa.idAba = idDaAba
-  await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
+  // O navegador não disse qual é a aba da janela: vale a primeira que abrir este documento.
+  if (tarefa.idAba === null) {
+    if (new URL(aba.url).searchParams.get('id_documento') !== tarefa.idDocumento) return
+    tarefa.idAba = idDaAba
+    await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
+  }
   // v0.55.1: segunda conferência: HTML com script ou evento nunca vai para o editor.
   if (/<\s*(script|iframe|object|embed)\b|<[^>]*\son[a-z]+\s*=/i.test(String(tarefa.html))) { concluirEditor({ ok: false, erro: 'O texto da peça tem conteúdo não permitido.' }, false); return }
+  let situacao
+  try {
+    const [execucao] = await navegador.scripting.executeScript({ target: { tabId: idDaAba }, world: 'MAIN', func: situacaoDaPaginaDoEditor })
+    situacao = execucao && execucao.result
+  } catch (erro) {
+    logFundo.erro('Compras: a página do editor não abriu; espero ela recarregar:', erro && erro.message)
+    return
+  }
+  // A pessoa pode ter fechado a janela "Incluindo" enquanto a página respondia.
+  const atual = await lerTarefaGuardada(CHAVE_EDITOR)
+  if (!atual || atual.inicio !== tarefa.inicio) return
+  if (situacao === 'salvou') { concluirEditor({ ok: true, salvou: 'recarregou' }, true); return }
+  if (situacao !== 'comecar') return
   try {
     const resultado = await rodarNoAlvo({ tabId: idDaAba })(globalThis.ExtensaoIFTO.editorPreencher, [tarefa.html])
-    // Sem resposta (página recarregando no Salvar do editor antigo): o próximo "complete" conclui.
+    // Sem resposta (página recarregando): o próximo "complete" conclui ou escreve novamente.
     if (!resultado.semResposta) concluirEditor(resultado, resultado.ok)
   } catch (erro) {
-    // Página recarregada no meio do Salvar (editor antigo): o próximo "complete" conclui.
-    logFundo('Compras: a página do editor recarregou no meio do Salvar:', erro && erro.message)
+    logFundo('Compras: a página do editor recarregou no meio do preenchimento:', erro && erro.message)
   }
 })
 // Fecha a janela do editor só quando deu certo (com erro, a pessoa vê o editor e termina à mão).

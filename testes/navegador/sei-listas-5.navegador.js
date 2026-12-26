@@ -1,5 +1,5 @@
 // Spec testes-no-navegador (etapa 5, parte 5): editor com opções desligadas e a pergunta "Assinar mesmo assim?".
-// Peças copiadas de sei-editor-3 e sei-listas-2 (aqueles arquivos não são editados).
+// Peças copiadas de sei-editor-3 (hoje em sei-editor-3-comum.js) e sei-listas-2 (aqueles arquivos não são editados).
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')

@@ -3,8 +3,8 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
-const path = require('path')
-const { abrirNavegador, abrirSei, processoAberto, faltam, comConsola, esperar, esperarEmQuadro, responderAcao, lerSalvo, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, processoAberto, faltam, comConsola, esperar, esperarEmQuadro, responderAcao, lerSalvo } = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/SEI - 23236.005567_2026-51.html'
 const DOCUMENTO = 'paginas-sei/SEI - 23236.005567_2026-51_files/controlador_data/controlador_Q75T.html'
@@ -22,9 +22,8 @@ const resultados = () => lerSalvo(PESQUISA).replace(/id_documento=3692013\b/g, '
 async function comLinks (preparar, fazer) {
   const r = await abrirNavegador()
   const falsa = `paginas-sei/falsa-links-${process.pid}.html`
-  const caminho = path.join(SALVOS, falsa)
   try {
-    fs.writeFileSync(caminho, lerSalvo(DOCUMENTO).replace('</body>', () => LINKS + '</body>'), 'latin1')
+    gravarCopia(falsa, lerSalvo(DOCUMENTO).replace('</body>', () => LINKS + '</body>'), 'latin1')
     await responderAcao(r, 'protocolo_pesquisar', () => lerSalvo(PESQUISA))
     await preparar(r)
     const pagina = await abrirSei(r, processoAberto(PROCESSO), { arquivos: { 'Minuta de contrato compras 3399534': falsa } })
@@ -35,7 +34,7 @@ async function comLinks (preparar, fazer) {
     await pagina.waitForTimeout(1500)
     await fazer(pagina, quadro.locator(`#popover-contentanchorImg${ID} [data-extensao-ifto="baixar-html"]`), r)
   } finally {
-    fs.rmSync(caminho, { force: true })
+    apagarCopia(falsa)
     await r.fechar()
   }
 }

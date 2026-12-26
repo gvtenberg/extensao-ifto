@@ -112,7 +112,8 @@
     if (parado()) return null
     passoDoReparo = trecho + ' substitutivo'
     try {
-      const resposta = await fetch(acao.el.href, { credentials: 'include' })
+      // v0.66.2: no limite, segue para a leitura da situação (o envio pode ter entrado); nunca envia outra vez.
+      const resposta = await globalThis.ExtensaoIFTO.ajudas.noLimite('O Contratos.gov.br', signal => fetch(acao.el.href, { credentials: 'include', signal }))
       log('conserto:', trecho, 'substitutivo · resposta do site', resposta.status)
     } catch (erro) { log.erro('conserto:', trecho, 'substitutivo falhou:', erro.message) }
     for (let leitura = 1; leitura <= 3 && !parado(); leitura++) {

@@ -1,11 +1,10 @@
 // Spec testes-no-navegador (etapa 5, grupo B, parte 1): lista de assinaturas (barra, "Assinar e próximo" com divergência,
 // data errada no Bloco), lista para a direção e o primeiro documento incluído do SICAF que abre.
 /* global chrome, Event */
-const fs = require('node:fs')
-const path = require('node:path')
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, esperar, esperarEmQuadro, faltam, comConsola, lerSalvo, respostaHtml, SALVOS, SEI, ate, documentoAberto, fingirPermissao, seiFalso } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, esperar, esperarEmQuadro, faltam, comConsola, lerSalvo, respostaHtml, SEI, ate, documentoAberto, fingirPermissao, seiFalso } = require('./ajudantes.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 const DESPACHO = 'paginas-sei/Despacho-3392797-arvore.html'
 const CAPA_ERRADA = 'paginas-sei/SEI_IFTO - 3392584 - Capa de Processo.htm'
@@ -178,8 +177,8 @@ test('T156 – Lista de assinaturas com documento de data errada: "Este document
 // T246, outras telas do cartão: "Assinar e próximo" da lista (na PAL/REI/IFTO) com o cargo da diretora-geral errado.
 // O documento é uma página mínima escrita na pasta de teste e apagada no fim.
 test('T246 – Lista de assinaturas na PAL/REI/IFTO com o cargo da diretora-geral errado: "Assinar e próximo" pergunta "Assinar mesmo assim?" com o cargo; "Não, corrigir antes" não assina', { skip: faltam(DESPACHO) }, async () => {
-  const copia = 'paginas-sei/cargo-errado-t246.html'
-  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  const copia = nomeDaCopia('paginas-sei/cargo-errado-t246.html')
+  gravarCopia(copia, '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
   const r = await abrirNavegador()
   try {
     await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
@@ -201,13 +200,13 @@ test('T246 – Lista de assinaturas na PAL/REI/IFTO com o cargo da diretora-gera
     await clicarNaPergunta(pagina, 'Não, corrigir antes')
     await pagina.waitForTimeout(600)
     assert.deepEqual(await quadro.evaluate(() => window.cliques), ['editar'], '"Não, corrigir antes" assinou ou não abriu o editor')
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(copia) }
 })
 
 // T246, botão "Assinar Documento" da árvore (processo aberto, sem a lista) com o cargo errado.
 test('T246 – Árvore na PAL/REI/IFTO com o cargo da diretora-geral errado: "Assinar Documento" pergunta "Assinar mesmo assim?" com o cargo; "Não, corrigir antes" não assina', { skip: faltam(DESPACHO) }, async () => {
-  const copia = 'paginas-sei/cargo-errado-arvore-t246.html'
-  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  const copia = nomeDaCopia('paginas-sei/cargo-errado-arvore-t246.html')
+  gravarCopia(copia, '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
   const r = await abrirNavegador()
   try {
     await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
@@ -225,13 +224,13 @@ test('T246 – Árvore na PAL/REI/IFTO com o cargo da diretora-geral errado: "As
     await clicarNaPergunta(pagina, 'Não, corrigir antes')
     await pagina.waitForTimeout(600)
     assert.deepEqual(await quadro.evaluate(() => window.cliques), ['editar'], '"Não, corrigir antes" assinou ou não abriu o editor')
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(copia) }
 })
 
 // T246, Bloco de assinatura (mesma tela do T156) na PAL/REI/IFTO com o cargo errado.
 test('T246 – Bloco de assinatura na PAL/REI/IFTO com o cargo da diretora-geral errado: a pergunta cita o cargo; "Não, corrigir antes" não assina', { skip: faltam(BLOCOS, DOCS_BLOCO) }, async () => {
-  const copia = 'paginas-sei/cargo-errado-bloco-t246.html'
-  fs.writeFileSync(path.join(SALVOS, copia), '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
+  const copia = nomeDaCopia('paginas-sei/cargo-errado-bloco-t246.html')
+  gravarCopia(copia, '<html><head><meta charset="utf-8"></head><body><p>Despacho</p><p>Maria Exemplo Souza</p><p>Diretora-geral do Campus Palmas</p></body></html>')
   const r = await abrirNavegador()
   try {
     await r.contexto.addInitScript(`document.addEventListener('DOMContentLoaded', () => { const c = window.top === window && document.getElementById('lnkInfraUnidade'); if (c) c.textContent = 'PAL/REI/IFTO' }, { once: true })`)
@@ -251,7 +250,7 @@ test('T246 – Bloco de assinatura na PAL/REI/IFTO com o cargo da diretora-geral
     await clicarNaPergunta(dentro, 'Não, corrigir antes')
     await dentro.waitForTimeout(400)
     assert.deepEqual(await dentro.evaluate(() => window.cliques), [], '"Não, corrigir antes" assinou')
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(copia) }
 })
 
 // ---------- Lista para a direção copiada e colada na Lista de assinaturas (T236) ----------

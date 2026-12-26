@@ -1,6 +1,6 @@
 // Grupo F (spec testes-no-navegador): editor do SEI com a extensão: aviso da formatação da AGU só onde vale (T294), "Corrigir timbre"
 // depois da divisão do fundo (T323) e diagnóstico do editor (T525). O editor salvo (CKEditor 5) monta de verdade; nada é salvo no SEI.
-// Peças do editor copiadas de sei-editor-5.navegador.js (valeria estar em ajudantes.js).
+// Peças do editor copiadas de sei-editor-5 (hoje em sei-editor-5-comum.js e sei-editor-1-comum.js) (valeria estar em ajudantes.js).
 /* global chrome */
 const test = require('node:test')
 const assert = require('node:assert')
@@ -50,7 +50,7 @@ async function esperarAviso (pagina, nome, vezes = 300) {
   await esperar(pagina, async () => { achado = (await avisos(pagina)).find(a => a.nome === nome); return achado }, vezes)
   return achado
 }
-// O documento "visto" (página salva do Edital) vira o texto do editor do Despacho, como em sei-editor-5.
+// O documento "visto" (página salva do Edital) vira o texto do editor do Despacho, como em sei-editor-5-comum.js.
 function comCorpo (rel) {
   const pagina = lerSalvo(rel)
   const ini = pagina.indexOf('<div class="conteudo"><div>') + '<div class="conteudo"><div>'.length
@@ -96,16 +96,22 @@ test('Diagnóstico do editor: linhas "formatação da AGU", "numeração das cai
   const id = String(variantes)
   assert.ok(await esperarAviso(pagina, 'formatacao-agu'))
   await clicarAviso(pagina, 'formatacao-agu')
-  await conferirDeNovo(id)
+  // A pessoa confirma no painel: as marcas saem do texto.
+  const removerMarcados = () => pagina.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="painel-revisao"]'); const b = h && h.shadowRoot.querySelector('button.acao.principal:not(:disabled)'); if (b) b.click(); return Boolean(b) })
+  assert.ok(await ate(removerMarcados, 10000), comConsola(r, 'o painel de revisão não abriu'))
   let linhas = []
+  assert.ok(await ate(async () => { linhas = await linhasDoDiagnostico(); return linhas.some(l => l.startsWith('formatação da AGU: marcas removidas:')) }, 20000), comConsola(r, linhas))
+  await conferirDeNovo(id)
   for (let i = 0; i < 20; i++) { linhas = await linhasDoDiagnostico(); if (linhas.some(l => l.startsWith('avisos do editor:'))) break; await pagina.waitForTimeout(1000) }
   for (const assunto of ['formatação da AGU', 'numeração das caixas', 'avisos do editor']) assert.ok(linhas.some(l => l.startsWith(assunto + ':')), `sem linha "${assunto}": ` + linhas.map(l => l.split(':')[0]).join(', '))
   assert.ok(r.consola.some(l => /^Extensão IFTO: .*editor/.test(l)), comConsola(r, 'sem linha "Extensão IFTO: … editor …"'))
-  // Só números e tamanhos: nenhum trecho do texto do Edital nas linhas.
-  const texto = semTagsDoEdital()
-  assert.ok(!linhas.join('\n').includes(texto), 'texto do documento no diagnóstico')
+  // Só números e tamanhos: nenhuma frase do Edital nas linhas nem no Console (o título fixo dos quadros da AGU é o nome da marca,
+  // escrito pela extensão).
+  const frases = frasesDoEdital().filter(f => !/^Justificativa Modificação Item/.test(f))
+  assert.ok(frases.length > 20, 'as frases do Edital não foram lidas: ' + frases.length)
+  assert.deepEqual(frases.filter(f => linhas.some(l => l.includes(f)) || r.consola.some(l => l.includes(f))), [], 'texto do documento no diagnóstico ou no Console: ' + [...linhas, ...r.consola].filter(l => frases.some(f => l.includes(f))).join(' | '))
 })
-const semTagsDoEdital = () => 'Justificativa Modificação Item(ns) texto'
+const frasesDoEdital = () => textoSalvo(EDITAL).split(/<\/(?:p|td|h\d|li)>/).map(t => t.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()).filter(t => t.length > 25)
 
 test('T323 – Editor depois da divisão do fundo: um botão da extensão ("Corrigir data") muda o texto do documento', { skip: FALTAM }, async () => {
   const pagina = await abrirEditor(r, DESPACHO)

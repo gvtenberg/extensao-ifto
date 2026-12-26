@@ -7,7 +7,7 @@ const assert = require('node:assert')
 // O Chromium do teste não dá as permissões opcionais: a cópia da extensão já vem com sites e "downloads" liberados.
 //
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, clicarAntesDaAba, contratosPedido, esperar, fingirPermissao, responderAcao, seiFalso, documentoAberto, esperarJanela, naJanela, lerJanela, lerSalvo, SALVOS } = require('./ajudantes.js')
 
 const botoesSei = pag => botoesDaBarra(pag)
 const clicarNaBarra = async (pag, padrao) => {
@@ -52,7 +52,8 @@ test('T384 – × em "Procurando no Contratos.gov.br" fecha a janela e a aba da 
     await esperar(pag, async () => (await botoesSei(pag)).some(b => /^Instrumento de Cobrança$/.test(b)), 100)
     await clicarNaBarra(pag, /^Instrumento de Cobrança$/)
     assert.ok(await esperarJanelaComTexto(pag, /Procurando no Contratos\.gov\.br o Instrumento de Cobrança da nota 1238/), comConsola(r, await janelas(pag)))
-    await esperar(pag, async () => abas.length > 0, 60)
+    await contratosPedido(r)
+    await esperar(pag, async () => abas.length > 0, 60) // o Playwright anuncia a aba um pouco depois do pedido dela
     assert.ok(abas.length >= 1, comConsola(r, 'a aba da busca não abriu'))
     const janelasAntes = (await janelas(pag)).filter(j => j.tipo === 'janela').length
     assert.ok(await clicarNoX(pag, 'janela'), 'sem × na janela')
@@ -70,6 +71,32 @@ test('T384 – × em "Procurando no Contratos.gov.br" fecha a janela e a aba da 
     assert.ok(await esperarJanelaComTexto(pag, /Procurando no Contratos\.gov\.br o Instrumento de Cobrança da nota 1238/, 100), comConsola(r, 'o botão não voltou a funcionar'))
   } finally { await r.fechar() }
 })
+
+// v0.66.6: o clique antes de a aba do site existir se perdia e a janela ficava na tela.
+for (const [nome, clicar] of [
+  ['×', pag => clicarNoX(pag, 'janela')],
+  ['"Pular o Contratos.gov.br"', pag => naJanela(pag, { clicar: 'Pular o Contratos.gov.br' })]
+]) {
+  test(`T956 – ${nome} em "Procurando no Contratos.gov.br" com a aba do site ainda abrindo: a janela sai e a aba fecha`, { skip: faltam(PROCESSO_IC, NOTA_1238) }, async () => {
+    const r = await abrirNavegador()
+    try {
+      await configurar(r, { instrumentoCobranca: true, contratosIc: [CONTRATO_SALVO] })
+      const pag = await abrirSei(r, PROCESSO_IC, { arquivos: { 'Nota fiscal n': NOTA_1238 } })
+      const abas = []
+      r.contexto.on('page', p => abas.push(p))
+      const procurando = async () => (await janelas(pag)).some(j => /Procurando no Contratos/.test(j.texto))
+      await esperar(pag, async () => (await botoesSei(pag)).some(b => /^Instrumento de Cobrança$/.test(b)), 100)
+      await clicarAntesDaAba(r, async () => {
+        await clicarNaBarra(pag, /^Instrumento de Cobrança$/)
+        assert.ok(await esperarJanelaComTexto(pag, /Procurando no Contratos\.gov\.br/), comConsola(r, await janelas(pag)))
+      }, () => clicar(pag))
+      await esperar(pag, async () => abas.length > 0 && abas.every(a => a.isClosed()) && !await procurando(), 100)
+      assert.ok(!await procurando(), comConsola(r, 'a janela não saiu'))
+      assert.equal(abas.length, 1, 'a aba da busca não abriu: o teste não vale')
+      assert.ok(abas[0].isClosed(), comConsola(r, 'a aba do site ficou aberta'))
+    } finally { await r.fechar() }
+  })
+}
 
 // ---------- T442: janelas do SICAF e do Instrumento de Cobrança com o quadro novo ----------
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -156,6 +183,7 @@ test('T442 – Janelas do SICAF e do Instrumento de Cobrança: borda verde fina,
     await clicarNaBarra(ic, /^Instrumento de Cobrança$/)
     assert.ok(await esperarJanelaComTexto(ic, /Procurando no Contratos\.gov\.br/), comConsola(r, await janelas(ic)))
     await conferirQuadro(r, ic, 'janela do Instrumento de Cobrança')
+    await contratosPedido(r)
     // Esc fecha a janela e para a busca (a aba do site fecha).
     await ic.keyboard.press('Escape')
     await esperar(ic, async () => !(await janelas(ic)).some(j => /Procurando no Contratos/.test(j.texto)), 40)
@@ -189,7 +217,8 @@ test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o proces
     const abas = []
     r.contexto.on('page', p => abas.push(p))
     await pag.evaluate(() => { const h = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop(); [...h.shadowRoot.querySelectorAll('button')].find(b => b.textContent.trim() === 'Abrir Contratos.gov.br').click() })
-    await esperar(pag, async () => abas.length > 0, 60)
+    await contratosPedido(r)
+    await esperar(pag, async () => abas.length > 0, 60) // o Playwright anuncia a aba um pouco depois do pedido dela
     assert.ok(abas.length > 0, comConsola(r, 'a aba do Contratos.gov.br não abriu'))
     const pendente = await r.fundo.evaluate(async () => (await chrome.storage.local.get('icProcessoPendente')).icProcessoPendente) // eslint-disable-line no-undef
     assert.ok(pendente && !pendente.empenho, 'busca por empenho: ' + JSON.stringify(pendente))
@@ -197,6 +226,49 @@ test('T464 – IC no Anexo vazio: a janela não pede o empenho, diz que o proces
   } finally { await r.fechar(); copia.apagar() }
 })
 
+// O contrato foi ligado ao processo e o Instrumento de Cobrança da nota foi salvo no site: o PDF chega à janela que já estava aberta.
+const CONTRATO_7679 = { id: '144270', processo: '23236.021489/2026-32', tipoLista: 'ALIMENTAÇÃO', contrato: '00046/2026', cnpj: '06.144.922/0001-59', fornecedor: 'ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS' }
+test('T464 – IC no Anexo vazio, depois de salvar no site: o PDF entra no 3424905, que ganha o número da nota e a empresa no nome, sem criar outro Anexo', { skip: faltam(P021489, ATESTE_7679, NOTA_7679) }, async () => {
+  const copia = copiaDoProcesso7679('e5s')
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })
+    await fingirPermissao(r)
+    await seiFalso(r, { processo: '3636010' })
+    // O Salvar do Alterar Documento Externo devolve o link do próprio documento alterado; um documento novo teria outro caminho (documento_receber).
+    await r.contexto.route(u => /acao=documento_alterar_recebido/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
+      const pedido = rota.request()
+      const campos = new URLSearchParams(pedido.postData() || '')
+      if (pedido.method() !== 'POST' || campos.get('hdnFlagDocumentoCadastro') !== '2') return rota.fallback()
+      r.salvos.push(Object.fromEntries(campos))
+      return rota.fulfill({ status: 200, contentType: 'text/html; charset=iso-8859-1', body: Buffer.from('<a href="controlador.php?acao=procedimento_visualizar&id_procedimento=3636010&id_documento=3705061">ok</a>', 'latin1') })
+    })
+    const pag = await abrirSei(r, copia.rel, { arquivos: { 'Nota fiscal 000.007.679': NOTA_7679, 'Ateste Fatura Materiais 3417412': ATESTE_7679 } })
+    await pag.waitForTimeout(3000)
+    await cnpjDoAteste7679(r)
+    assert.ok(await esperarJanela(pag, x => x.botoes.some(b => b.texto === 'Incluir')), comConsola(r, 'a janela do CNPJ não abriu'))
+    await naJanela(pag, { clicar: 'Incluir' })
+    await esperar(pag, async () => /Este processo ainda não tem contrato ligado/.test(await corpoDaJanela(pag)), 100)
+    await configurar(r, { contratosIc: [CONTRATO_7679] })
+    await esperar(pag, async () => /contrato salvo/.test(await corpoDaJanela(pag)), 60)
+    const pdf = fs.readFileSync(path.join(SALVOS, NOTA_7679)).toString('base64')
+    const entregue = await r.fundo.evaluate(async ([arquivo, contrato]) => {
+      const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' }) // eslint-disable-line no-undef
+      return chrome.tabs.sendMessage(aba.id, { tipo: 'icSalvo', processo: contrato.processo, contratoId: contrato.id, numero: '7679', ic: { arquivo, nomeDoArquivo: 'IC_7679.pdf', numero: '18/2026', situacao: 'Pendente', valor: 'R$ 2.691,80' } }, { frameId: 0 }) // eslint-disable-line no-undef
+    }, [pdf, CONTRATO_7679])
+    assert.ok(entregue && entregue.recebido, comConsola(r, 'o SEI não recebeu o recado: ' + JSON.stringify(entregue)))
+    await esperarJanelaComTexto(pag, /Instrumento de Cobrança nº 18\/2026/, 100)
+    const aviso = (await janelas(pag)).find(j => /Instrumento de Cobrança salvo/.test(j.texto)).texto
+    assert.match(aviso, /Nota 7679: Instrumento de Cobrança nº 18\/2026, Pendente, R\$ 2\.691,80 salvo no Contratos\.gov\.br; vai para o Anexo vazio Anexo Instrumento de Cobrança NF nº \? \(3424905\)/)
+    assert.deepEqual(r.salvos, [], 'o PDF entrou sem o clique')
+    await naJanela(pag, { clicar: 'Pôr o PDF no Anexo' })
+    await esperar(pag, async () => r.consola.some(l => /abrir o documento incluído: \{/.test(l)), 120)
+    assert.equal(r.salvos.length, 1, comConsola(r, 'um só documento alterado: ' + JSON.stringify(r.salvos)))
+    assert.match(r.salvos[0].txtNomeArvore, /7\.679 ASSOCIACAO DOS/, 'o nome do Anexo sem o número da nota ou a empresa')
+    assert.equal(r.enviados.length, 1, 'um PDF enviado: ' + r.enviados.join(', '))
+    assert.ok(r.salvos[0].hdnAnexos.includes(r.enviados[0]), 'o Anexo não recebeu o PDF: ' + r.salvos[0].hdnAnexos)
+  } finally { await r.fechar(); copia.apagar() }
+})
 
 // ---------- T418: PDF posto num Anexo vazio de pasta fechada abre sozinho ----------
 const P3626 = 'paginas-sei/SEI - 23236.023830_2025-11.html'

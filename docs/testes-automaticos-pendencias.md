@@ -1,6 +1,6 @@
 # Browser tests: what is left to fix (round of 06/12/2026)
 
-**Sections**: Status · Possible extension bugs · Tests that need a fix in the test · Files still missing · Manual only
+**Sections**: Status · Possible extension bugs · Saved pages re-saved on 06/12/2026 · Tests that need a fix in the test · Files still missing · Manual only
 
 State after the round that wrote about 120 new browser tests (7 + 4 agents, branch `testes/navegador-final`). Totals and test files: `docs/testes-automaticos.md`. Rule: a test is "automated" only when its `test('…')` name cites `Txxx –`; "parte do Txxx" does not count.
 
@@ -35,9 +35,9 @@ Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the car
 
 **Still weak (not done in this round):**
 
-- Instrumento de Cobrança: T354 (only UASG), T356 (needs the "Visualizar" pages of 9583/9584), T362 (only an expired session), T365 (second half), T373 (SEI side only), T403 and T430 (not the site search), T404 (`optante_simples` check), T421, T423 (the site fills quantity, unit value and country with scripts the saved pages do not have), T431 (Simples error part), T464 (last line needs the saved "Visualizar" page of the new Instrumento), T469 ("Cadastro preenchido" window).
-- Diagnostic and others: T386, T524, T525, T526, T530, T537, T539, T540.
-- Scenario built in the test instead of a real file: T420, T430 (substitute PDFs), T511 (temporary ateste), T513 (boleto renamed to "Fatura"), T529, T530 and T535 (synthetic PDFs), T439 (OB 3400572 simulated), T434 (copy of the two-faturas process; the real 23236.021489/2026-32 exists, see `outroArquivo`).
+- Instrumento de Cobrança: T423 (country only: the site itself already chooses "Não se aplica").
+- Scenario built in the test instead of a real file: T430 (no saved ateste and invoice that really differ), T511 (ateste 3378442 not saved), T529 and T530 (synthetic PDFs: no saved DANFE has a wrong item), T439 (OB 3400572 simulated).
+- Sensitive to load: T634 opens a heavy page; repeated 16 times at once it fails 12 (the page takes over 30 s), before and after v0.66.7. It passes in the complete run.
 - **Fixed (21/12/2026): saved process `SEI - 23236.021489_2026-32` was saved again** and the note 7600 is no longer in its tree script (`Nos[]`): the browser saves a lazy folder as page text only. T352, T396, T397/T398, T463, T464, T465 now use note 7679 (`ic-7679.js`, `NOTA_7679.pdf`, `Ateste-NOTA_7679.html`); card titles still say 7600. The code finds the selected document by its internal SEI id, not the protocol number. Failing before this work and not related to it: T373, T538, T73/T80.
 - Run in Chromium, not in the user's Chrome: T472, T473 (the cards already say "No Chrome"; the final check is manual).
 
@@ -54,7 +54,7 @@ Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the car
 
 **Done on 07/12/2026 (night), nothing missing:** T468 (process 021490 with folder I: the folder comes from `controlador_data/controlador_002_i5oA.html`; the card was old: the window says "Nota 4 → vai para o Anexo vazio 3400884"), T393 (cancel the duplication window), T356 (card rewritten for the process 021490; the old text spoke of NFS-e numbers 9583/9584 as if they were Instrumentos), T399 (b) (card text), T465 and T82 (flaky under load; T82's card exists only on GitHub: it says "sem aviso de notas", but the notice also shows in CGOC with "Sempre ligada").
 **Old copy of process 021490** (folder names `uEWh`): moved to `ferramentas-de-teste/_antigos/021490-nomes-uEWh/` after the user saved the process again (the folder names inside `_files` change on every save; `testes/sicaf.test.js` now points to `i5oA`). To undo: move the files back.
-- **Checked, nothing to save:** T391, T534, T371 (already automated); T353 (manual, reason in the map); T423 (service note part automated; the rest depends on the real site); T525 ("salvamento automático" does not run in the fake editor; the rest is automated); T386 (items b and c automated; item a, Compras IFTO ×, and b with an external document are not coded).
+- **Checked, nothing to save:** T391, T534, T371 (already automated); T353 (manual, reason in the map); T423 (service note part automated; the rest depends on the real site); T525 (automated, automatic saving included); T386 (all items automated).
 - **T397/T398 (real process):** done on the process 021489 base; the card process (C M S MATOS, 23236.019425/2022-48) is saved but its note is already covered.
 
 ## Manual only

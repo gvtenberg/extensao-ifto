@@ -186,15 +186,14 @@
   async function incluirExternos (lida, itens, { aoAvancar = () => {}, deveParar = () => false, incluidos = [], salvos = [] } = {}) {
     const regras = ExtensaoIFTO.documentosPagamento
     const sicaf = ExtensaoIFTO.sicaf
-    // Só é pedido se algum item for novo (v0.16.0: os em branco são alterados).
-    let pagina = null
+    let antes // ids da árvore antes do primeiro Salvar (v0.66.7)
 
     for (let posicao = 0; posicao < itens.length; posicao++) {
       if (deveParar()) return
       const { tipo, nomeArvore, arquivo, data, emBranco: existente } = itens[posicao]
       aoAvancar(posicao)
       if (existente) {
-        const doSei = await alterarExterno(existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf)
+        const doSei = await alterarExterno(existente, { tipo, nomeArvore, arquivo }, sicaf)
         // v0.43.2: com o link que o SEI devolve ao salvar, a árvore já abre neste documento (como no SEI).
         salvos.push({ ...(doSei && doSei.id === String(existente.id) ? { ...doSei, alterado: true } : { id: String(existente.id) }), pasta: existente.pasta })
         incluidos.push(tipo)
@@ -205,8 +204,7 @@
       // 1º: escolher o tipo (trocarSerie() do SEI), sempre a partir do formulário em branco.
       const escolhido = await escolherTipoDoExterno(lida, opcoes => regras.opcaoPeloNome(opcoes, tipo))
       if (!escolhido) throw new Error(`O tipo de documento "${tipo}" não aparece na lista do SEI.`)
-      const { opcao } = escolhido
-      pagina = escolhido.pagina
+      const { opcao, pagina } = escolhido
       const paginaDoTipo = lerHtml(pagina.html)
       const doTipo = paginaDoTipo.getElementById('frmDocumentoCadastro')
       // O tipo ficou se o SEI devolve o formulário com ele (no campo escondido ou marcado na lista).
@@ -225,15 +223,37 @@
       if (nomeArvore) novos.txtNomeArvore = nomeArvore
       // v0.36.4: tipo que exige o Número: avisa antes de enviar o arquivo (o SEI não salvaria).
       if (regras.numeroObrigatorio(pagina.html)) throw new Error(`O tipo "${tipo}" exige o campo "Número" no SEI, que a extensão ainda não preenche. Inclua esse documento por "Incluir Documento › Externo".`)
-      const htmlDoTipo = pagina.html
       if (arquivo) novos.hdnAnexos = await enviarArquivo(paginaDoTipo, pagina, arquivo, sicaf)
-      pagina = await enviar(doTipo, pagina.endereco, novos)
-      // Se o SEI devolve o formulário de novo, não salvou.
-      if (formularioDoExterno(pagina)) throw new Error(recusaDoSei(pagina, htmlDoTipo, novos, `o documento "${tipo}"`) || `O SEI não salvou o documento "${tipo}".`)
+      if (antes === undefined) antes = await ExtensaoIFTO.documentoNovo.idsNaArvore(lida)
       // v0.36.1: para abrir o primeiro documento no fim (a resposta traz o link da árvore com ele).
-      salvos.push(ExtensaoIFTO.sei.linkDaArvoreComDocumento(pagina.html))
+      const salvo = await salvarNovo(lida, antes, doTipo, pagina, novos, `o documento "${tipo}"`, 'incluiu o documento', tipo)
+      if (antes) antes.push(salvo.id)
+      salvos.push(salvo)
       incluidos.push(tipo)
     }
+  }
+
+  // v0.66.7: a tela de entrada ou a página de erro no lugar do que foi pedido: o motivo como erro (pararTudo: a sessão
+  // terminou), ou null. recusado: não gravou; doSei: página de erro, confira na árvore. Antes, essas páginas depois do Salvar contavam como documento incluído.
+  function erroNaResposta ({ html, endereco }) {
+    if (ExtensaoIFTO.documentoHtml.sessaoTerminou(html, endereco)) return Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true, recusado: true })
+    const mensagem = ExtensaoIFTO.documentosPagamento.mensagemDoSei(html)
+    return mensagem ? Object.assign(new Error(mensagem), { doSei: true }) : null
+  }
+  // v0.66.7 (usuário, 26/12/2026): Salvar de um externo novo, UMA vez. Sem a confirmação do SEI: procura na árvore.
+  // Devolve { id, link } (sem link quando veio da árvore); erro.duvida: não se sabe se entrou.
+  const salvarNovo = (lida, antes, formulario, pagina, novos, oQue, acao, tipo) => ExtensaoIFTO.documentoNovo.salvarOuProcurar(
+    async () => conferirSalvar(await enviar(formulario, pagina.endereco, novos), pagina.html, novos, oQue, acao), lida, antes, acao, tipo)
+  // A resposta do SEI ao Salvar de um documento externo: o link da árvore com ele, ou o erro. Página que a extensão não
+  // conhece: não sabe se salvou (erro.duvida).
+  function conferirSalvar (resposta, htmlAntes, enviados, oQue, acao) {
+    // Se o SEI devolve o formulário de novo, não salvou.
+    if (formularioDoExterno(resposta)) throw Object.assign(new Error(recusaDoSei(resposta, htmlAntes, enviados, oQue) || `O SEI não salvou ${oQue}.`), { recusado: true })
+    const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    const erro = doSei ? null : erroNaResposta(resposta)
+    if (erro) { console.warn(`Extensão IFTO: o SEI não salvou ${oQue}:`, erro.message); throw erro }
+    if (!doSei) { console.warn(`Extensão IFTO: página desconhecida depois do Salvar de ${oQue}:`, lerHtml(resposta.html).title || '(sem título)'); throw ExtensaoIFTO.documentoNovo.naoSei(acao) }
+    return doSei
   }
 
   // O SEI devolveu o formulário sem salvar: mostra no console o que veio (para achar a causa) e devolve a
@@ -254,31 +274,39 @@
   // v0.16.0: documento externo em branco que já está na árvore (Sicaf, Consulta, Anexo): abre "Alterar
   // Documento Externo" e salva só com o nome na árvore e o arquivo; o resto fica como está. Consulta em
   // branco sem nome nem arquivo: nada a mudar.
-  async function alterarExterno (existente, { tipo, nomeArvore, arquivo }, formularioDoExterno, regras, sicaf) {
+  async function alterarExterno (existente, { tipo, nomeArvore, arquivo }, sicaf) {
     if (!nomeArvore && !arquivo) return
     const pagina = await pedirAoSei(existente.linkAlterar)
     const paginaLida = lerHtml(pagina.html)
     const formulario = paginaLida.getElementById('frmDocumentoCadastro')
-    if (!formulario) throw new Error(`O SEI não abriu o ${tipo} em branco (${existente.sei}) para alterar.`)
+    if (!formulario) throw erroNaResposta(pagina) || new Error(`O SEI não abriu o ${tipo} em branco (${existente.sei}) para alterar.`)
     const novos = { hdnFlagDocumentoCadastro: '2' }
     if (nomeArvore) novos.txtNomeArvore = nomeArvore
     if (arquivo) {
-      const linha = await enviarArquivo(paginaLida, pagina, arquivo, sicaf)
-      const atual = valorDoCampo(formulario, '#hdnAnexos')
-      novos.hdnAnexos = atual ? atual + '¥' + linha : linha
+      // v0.66.7 (usuário, 26/12/2026): a tentativa anterior pode ter salvado antes de a internet cair; não repete o arquivo.
+      if (valorDoCampo(formulario, '#hdnAnexos')) throw new Error(`O documento ${existente.sei || existente.id} já tem um arquivo. Confira no processo.`)
+      novos.hdnAnexos = await enviarArquivo(paginaLida, pagina, arquivo, sicaf)
     }
-    const resposta = await enviar(formulario, pagina.endereco, novos)
-    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, novos, `o ${tipo} ${existente.sei}`) || `O SEI não salvou o ${tipo} ${existente.sei}.`)
-    const doSei = ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    const acao = `salvou o documento ${existente.sei || existente.id}`
+    const { resposta } = await ExtensaoIFTO.documentoNovo.salvarOuProcurar(async () => ({ resposta: await enviar(formulario, pagina.endereco, novos) }), null, null, acao)
+    let doSei = null
+    try { doSei = conferirSalvar(resposta, pagina.html, novos, `o ${tipo} ${existente.sei}`, acao) } catch (erro) {
+      if (erro.recusado || !await cadastroMudou(existente, novos)) throw erro
+    }
     console.log('Extensão IFTO: documento', existente.sei || existente.id, 'alterado; link da árvore na resposta do SEI:', doSei ? 'documento ' + doSei.id : 'nenhum')
     return doSei
   }
 
+  // v0.66.7: página de erro ou desconhecida depois do Salvar: o cadastro, lido outra vez, já tem o arquivo (ou o nome) enviado?
+  async function cadastroMudou (existente, { hdnAnexos, txtNomeArvore }) {
+    const pagina = await pedirAoSei(existente.linkAlterar, null, 'no-store').catch(() => null)
+    const agora = pagina && formularioDoExterno(pagina)
+    return Boolean(agora) && (hdnAnexos ? valorDoCampo(agora, '#hdnAnexos') !== '' : valorDoCampo(agora, '#txtNomeArvore') === txtNomeArvore)
+  }
+
   // v0.32.0: arquivo solto na página de um documento externo em branco: só anexa (tipo, data, acesso e nome
   // ficam como estão), pelo mesmo caminho do SICAF.
-  async function anexarAoExterno (existente, arquivo) {
-    await alterarExterno(existente, { tipo: 'documento', arquivo }, formularioDoExterno, ExtensaoIFTO.documentosPagamento, ExtensaoIFTO.sicaf)
-  }
+  const anexarAoExterno = (existente, arquivo) => alterarExterno(existente, { tipo: 'documento', arquivo }, ExtensaoIFTO.sicaf)
 
   // v0.14.0: arquivo do documento externo, como o "Anexar Arquivo..." do SEI (formulário frmAnexos, que o
   // SEI envia num quadro escondido). Devolve a linha do campo hdnAnexos para o Salvar.
@@ -293,7 +321,10 @@
     const destino = new URL(acao, pagina.endereco).href
     const resposta = await buscar(destino, { method: 'POST', body: dados }, TEMPO_LIMITE_ARQUIVO)
     if (!resposta.ok) throw new Error('O SEI não recebeu o arquivo (erro ' + resposta.status + ').')
-    const upload = sicaf.lerRespostaDoUpload(new TextDecoder('windows-1252').decode(await resposta.arrayBuffer()))
+    const html = new TextDecoder('windows-1252').decode(await resposta.arrayBuffer())
+    const erro = erroNaResposta({ html, endereco: resposta.url })
+    if (erro) throw erro
+    const upload = sicaf.lerRespostaDoUpload(html)
     if (upload.erro) throw new Error('O SEI não aceitou o arquivo: ' + upload.erro)
     return sicaf.linhaDoAnexo(upload, sicaf.lerUsuarioDoUpload(pagina.html))
   }
@@ -503,10 +534,10 @@
     const { pagina } = escolhido
     const doTipo = formularioDoExterno(pagina)
     if (!doTipo) throw new Error('O SEI não abriu o formulário do documento externo.')
-    const resposta = await enviar(doTipo, pagina.endereco, { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' })
-    if (formularioDoExterno(resposta)) throw new Error(recusaDoSei(resposta, pagina.html, copiar, 'a cópia do documento externo') || 'O SEI não salvou a cópia.')
+    const novos = { ...copiar, selSerie: copiar.hdnIdSerie, hdnAnexos: '', hdnFlagDocumentoCadastro: '2' }
+    const salvo = await salvarNovo(lida, await ExtensaoIFTO.documentoNovo.idsNaArvore(lida), doTipo, pagina, novos, 'a cópia do documento externo', 'criou a cópia', escolhido.opcao.texto)
     console.info('Extensão IFTO: duplicar documento externo: cópia salva pelo SEI.', JSON.stringify({ documento: documento.rotulo }))
-    return ExtensaoIFTO.sei.linkDaArvoreComDocumento(resposta.html)
+    return salvo
   }
 
   // v0.41.2 (usuário, 03/12/2026): abre à direita o "Alterar Registro de Documento Externo" do documento (o mesmo
@@ -567,12 +598,11 @@
         deveParar: () => andamento.parar || aberta.cancelada, // v0.55.1: × e Esc também param
         aoAvancar: posicao => { progresso.textContent = `Incluindo ${nomeDoItem(itens[posicao])} (${posicao + 1} de ${itens.length})…` }
       })
-    } catch (falha) {
-      erro = falha
-    }
+    } catch (falha) { erro = falha }
     if (incluidos.length) abrirIncluido(lida, salvos).catch(() => {})
+    else if (erro && erro.duvida) recarregarArvore() // para a pessoa conferir
     if (aberta.cancelada) { console.info('Extensão IFTO: inclusão parada ao fechar a janela.', JSON.stringify({ incluidos: incluidos.length, pedidos: itens.length })); return }
-    const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.ajudas.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : 'Nenhum documento foi incluído.'
+    const feitos = incluidos.length ? 'Incluídos: ' + ExtensaoIFTO.ajudas.listaEmTexto(itens.slice(0, incluidos.length).map(nomeDoItem)) + '.' : (erro && erro.duvida ? '' : 'Nenhum documento foi incluído.')
     // v0.36.1: deu tudo certo: a janela fecha e só aparece a mensagem que some sozinha.
     // v0.44.0 (spec folha-encaminhamento, etapa 4): Sicaf e Consulta incluídos na CGOC: último passo é a Folha de
     // Encaminhamento (a pessoa clica; nada é criado sozinho).
@@ -584,7 +614,7 @@
       const situacao = tudoIncluido ? ['verde', 'Pronto.'] : ['vermelho', erro ? erro.message : 'Inclusão parada.']
       return [
         criar('p', { className: 'aviso ' + situacao[0], textContent: situacao[1] }),
-        criar('p', { textContent: feitos }),
+        ...(feitos ? [criar('p', { textContent: feitos })] : []),
         ...[...avisos, ...extras].map(aviso => criar('p', { className: 'aviso amarelo', textContent: aviso }))
       ]
     }
@@ -763,5 +793,5 @@
     escondido.value = ExtensaoIFTO.duplicarDocumento.listaDoCampo(itens)
   }
 
-  ExtensaoIFTO.seiPedidos = { quadroDoDocumento, abrirNoQuadro, porLista, lerAtesteDoSei, leituraDoDocumento, comEndereco, alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, baixar, baixarArquivo, baixarPdf, lerHtml, valorDoCampo, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, criarCopiaDoExterno, abrirAlterarExterno, documentoADireita, abrirNaArvore, guardarPastas }
+  ExtensaoIFTO.seiPedidos = { quadroDoDocumento, abrirNoQuadro, porLista, lerAtesteDoSei, leituraDoDocumento, comEndereco, alterarSituacao, linkReabrirNaBarra, arvoreDoProcesso, esperarArvore, vigiarQuadros, pedirAoSei, erroNaResposta, baixar, baixarArquivo, baixarPdf, lerHtml, valorDoCampo, camposDoFormulario, enviar, incluirExternos, anexarAoExterno, tiposDoExterno, abrirIncluir, todosOsTiposDoIncluir, formularioDoTipo, incluirNaJanela, arvoreAberta, lerArvoreAtual, recarregarArvore, abrirDepoisDeAnexar, abrirIncluido, duplicarExterno, criarCopiaDoExterno, abrirAlterarExterno, documentoADireita, abrirNaArvore, guardarPastas }
 })()

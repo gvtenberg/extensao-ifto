@@ -213,6 +213,9 @@
     const achar = (tipo, lista = trecho) => lista.find(doc => tipoNaArvore(doc.rotulo) === tipo && nomesParecidos(selecao.nome, nomeDoDocumento(doc.rotulo))) || null
     return { sicaf: achar('sicaf', maisNovo ? [...trecho].reverse() : trecho), simples: achar('consulta'), tcu: achar('tcu') }
   }
+  // Consulta Consolidada do TCU da empresa (qualquer dos nomes dela) já no trecho. v0.55.3: só conta a que tem PDF; a em
+  // branco é preenchida, não impede a consulta.
+  const tcuNoTrecho = (documentos, nomes) => nomes.map(nome => jaTemNoTrecho(documentos, { nome }, { soComPdf: true }).tcu).find(Boolean) || null
   // v0.40.0 (etapa 3, D15): filial (fim diferente de 0001-xx) sem SICAF: o CNPJ da matriz; matriz ou CNPJ inválido = null.
   function matrizDaFilial (cnpj) {
     const numeros = soDigitos(cnpj)
@@ -228,7 +231,7 @@
     return notaDaArvore(documentos, doc)
   }
 
-  const api = { documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, matrizDaFilial, folhaQueLevouANota, notasForaDaFolha }
+  const api = { documentoDoEndereco, anexosDaNota, notaDaArvore, notasDaSelecao, notaPeloNumeroSei, jaTemNoTrecho, tcuNoTrecho, matrizDaFilial, folhaQueLevouANota, notasForaDaFolha }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else raiz.ExtensaoIFTO = Object.assign(raiz.ExtensaoIFTO || {}, { regrasSicafSelecao: api })
 })(globalThis)

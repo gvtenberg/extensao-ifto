@@ -11,7 +11,8 @@ const assert = require('node:assert')
 // O Chromium do teste não dá a permissão opcional do site: a cópia da extensão deste processo já vem com ela
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
-const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, abrirSeiPronto, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, lerJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { gravarCopia } = require('./copias.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
@@ -106,7 +107,7 @@ async function servirCadastro (r, { temUg = true } = {}) {
 }
 
 // Do botão do SEI até a aba do cadastro; devolve a aba.
-async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {}, vermelhos = false } = {}) {
+async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {}, vermelhos = false, antesDeAbrir = null } = {}) {
   await configurar(r, { instrumentoCobranca: true, contratosIc: [contrato], ...configuracao })
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
@@ -119,17 +120,22 @@ async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos
   assert.ok(j, comConsola(r, 'sem o botão "Abrir o cadastro"'))
   if (process.env.DEBUGIC) console.log('BOTOES', JSON.stringify(j.botoes))
   if (process.env.DEBUGIC) console.log('JANELA SEI', await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ')))
+  if (antesDeAbrir) await antesDeAbrir(pagina) // v0.66.7: a pessoa mexe na janela do SEI antes
   await naJanela(pagina, { clicar: 'Abrir o cadastro' })
   // v0.64.2: vermelhos = a nota do teste tem avisos vermelhos (um que não seja de CNPJ ou valor pede um clique a mais).
   if (vermelhos) {
     const pedido = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Continuar mesmo assim'), 15)
     assert.ok(pedido && pedido.botoes.some(b => b.texto === 'Continuar mesmo assim'), comConsola(r, 'os avisos vermelhos não pediram a confirmação'))
     await naJanela(pagina, { clicar: 'Continuar mesmo assim' })
+    // v0.66.7: vermelhos: 2 = há um de CNPJ ou valor, que pede mais um clique.
+    if (vermelhos === 2) await naJanela(pagina, { clicar: 'Sim, continuar mesmo assim' })
   }
-  // Notas que não batem com o ateste pedem um segundo clique.
-  const segunda = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo'), 15)
-  if (segunda && segunda.botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo')) await naJanela(pagina, { clicar: 'Abrir o cadastro assim mesmo' })
-  await esperar(pagina, async () => abas.some(a => /instrumento-cobranca\/create/.test(a.url())), 80)
+  // Notas que não batem com o ateste pedem um segundo clique; as outras abrem o cadastro direto.
+  const abriu = () => abas.some(a => /instrumento-cobranca\/create/.test(a.url()))
+  const pedeOutro = async () => ((await lerJanela(pagina)) || { botoes: [] }).botoes.some(b => b.texto === 'Abrir o cadastro assim mesmo')
+  await esperar(pagina, async () => abriu() || await pedeOutro(), 95)
+  if (!abriu() && await pedeOutro()) await naJanela(pagina, { clicar: 'Abrir o cadastro assim mesmo' })
+  await esperar(pagina, async () => abriu(), 80)
   const aba = abas.filter(a => /instrumento-cobranca\/create/.test(a.url())).pop()
   assert.ok(aba, comConsola(r, 'a aba do cadastro não abriu: ' + abas.map(a => a.url()).join(' , ')))
   return aba
@@ -138,7 +144,7 @@ const quadro = aba => aba.evaluate(() => {
   const h = document.querySelector('[data-extensao-ifto="preencher-ic"]')
   if (!h) return null
   const raiz = h.shadowRoot
-  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()), vermelhos: [...raiz.querySelectorAll('.aviso.vermelho')].map(a => a.textContent) }
+  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()), vermelhos: [...raiz.querySelectorAll('.aviso.vermelho, li.falta')].map(a => a.textContent) }
 }).catch(() => null)
 const esperarQuadro = async (aba, cond, vezes = 100) => { let q = null; for (let i = 0; i < vezes && !(q && cond(q)); i++) { await aba.waitForTimeout(200); q = await quadro(aba) } return q }
 
@@ -152,7 +158,7 @@ const SEM_ANEXO_E_FOLHA = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo
 // Ateste mínimo escrito só durante o teste (valor e empresa da nota usada no lugar da nota 7679).
 function escreverAteste (cnpj, numero, sei, valor) {
   const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
-  fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
+  gravarCopia(nome, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
   return nome
 }
 
@@ -177,7 +183,7 @@ const HM = 'notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf'
 // Ateste mínimo da nota 3626 (HM) com o empenho 2026NE174, escrito só durante o teste.
 function atesteHm () {
   const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
-  fs.writeFileSync(path.join(SALVOS, nome), '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA</p><p>CNPJ: 14.159.957/0006-02</p><p>Número da nota fiscal: 3.626 ( 3384844 )</p><p>Nota de Empenho: 2026NE174 ( 3615117 )</p><p>Valor da nota fiscal: R$ 914,60 (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>', 'utf8')
+  gravarCopia(nome, '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA</p><p>CNPJ: 14.159.957/0006-02</p><p>Número da nota fiscal: 3.626 ( 3384844 )</p><p>Nota de Empenho: 2026NE174 ( 3615117 )</p><p>Valor da nota fiscal: R$ 914,60 (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>', 'utf8')
   return nome
 }
 const textoDoHtml = rel => textoSalvo(rel).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/(p|div|tr|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ')
@@ -187,8 +193,7 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
   await configurar(r, { instrumentoCobranca: true, documentosCnpj: 'ic' })
   await fingirPermissao(r)
   await pastasDaArvoreCompleta(r, trocas)
-  const pagina = await abrirSei(r, P2195, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
-  await pagina.waitForTimeout(3000)
+  const pagina = await abrirSeiPronto(r, P2195, { arquivos: { [nomeAteste]: ateste, ...arquivos } })
   await r.fundo.evaluate(async ([cnpj, texto, id]) => {
     const achado = ExtensaoIFTO.sicaf.cnpjDaSelecao(cnpj) // eslint-disable-line no-undef
     const [aba] = await chrome.tabs.query({ url: '*://sei.ifto.edu.br/*' }) // eslint-disable-line no-undef
@@ -204,11 +209,11 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
 // Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
 const cadastroDeMaterialSemUg = r => materialNaLista(r, { temUg: false })
 // O mesmo caminho até a lista de contratos aberta; preparar() roda antes, com o site falso já no ar.
-async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf = HM } = {}) {
+async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf = HM, lista: paginaDaLista = LISTA_174 } = {}) {
   const ateste = atesteHm()
   await servirCadastro(r, { temUg })
   preparar()
-  r.estado.paginas['/gescon/contrato'] = LISTA_174
+  r.estado.paginas['/gescon/contrato'] = paginaDaLista
   r.estado.respostas.itens = [ITENS[0]]
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
@@ -291,8 +296,8 @@ const DOIS = [doCampus(1, `${ANO}NE000013`), doCampus(2, `${ANO}NE000116`)]
 const campusNe = (id, ano, numero, extra = '') => ({ id, descricao: `${ano}NE${String(numero).padStart(6, '0')} - (UG 158336${extra}) - 13.019.295/0002-70 - 15/01/${ano}` })
 // Abre o cadastro com o site falso preparado por `preparar(r)`; `usar({ r, aba, q })` roda com o cadastro já preenchido.
 // plano: campos a mais do plano que vai à página (ex.: tipoEmpenho).
-async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300, configuracao, plano, semFim = false }, usar) {
-  const r = await abrirNavegador()
+async function comCadastro ({ empenhos, doDocumento, preparar = () => {}, vezes = 300, configuracao, plano, semFim = false, pausasReais }, usar) {
+  const r = await abrirNavegador({ pausasReais })
   try {
     await servirCadastro(r, { temUg: true })
     r.estado.respostas.itens = [ITENS[0]]

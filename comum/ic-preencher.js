@@ -293,7 +293,7 @@
       if (conta.desconto > 0) return naoLeu(`produto ${posicao + 1}: tem desconto (${produto.desconto})`)
       // D7: quantidade × unitário = total do produto, em centavos.
       const totalCentavos = Math.round(conta.total / 100)
-      if (Math.round(vezes(conta.quantidade, conta.unitario)) !== totalCentavos) return naoLeu(`produto ${posicao + 1}: ${produto.quantidade} × ${produto.unitario} não dá ${produto.total}`)
+      if (Math.round(vezes(conta.quantidade, conta.unitario)) !== totalCentavos) return { ...naoLeu(`produto ${posicao + 1}: ${produto.quantidade} × ${produto.unitario} não dá ${produto.total}`), erro: 'a conta de um item da nota não fecha: preencha o item à mão' }
       contas.push({ ...conta, totalCentavos })
     }
     const soma = contas.reduce((total, conta) => total + conta.totalCentavos, 0)

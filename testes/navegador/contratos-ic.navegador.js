@@ -191,7 +191,7 @@ test('T329, T383 – SEI: botão só em processo com nota; sem contrato salvo a 
 // ---------- Lista de contratos (busca pelo CNPJ) ----------
 
 test('T351, T380, T383, T417, T448 – Lista de contratos: pesquisa o CNPJ, mostra o contrato, arrasta, "–" recolhe e × para a procura', { skip: faltam(LISTA_EMPENHO_105) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await configurar(r, { instrumentoCobranca: true })
     await servirContratos(r)
@@ -338,6 +338,38 @@ test('T407, T416 – Um só contrato do tipo Empenho da UG 158336: confere sozin
     const campos = new URLSearchParams(post.dados)
     assert.deepEqual([campos.get('unidades[]'), campos.get('save_action'), Boolean(campos.get('_token'))], ['9298', 'save_and_back', true], post.dados)
     assert.ok(r.consola.some(l => /unidade descentralizada: contrato \d+: tela de cadastro lida .* está na lista Unidade/.test(l)), comConsola(r, 'conferência depois do envio'))
+  } finally { await r.fechar() }
+})
+
+test('T931 – "Adicionar a UG 158336" com o site mudo depois do envio: "Tentar novamente" confere antes e não envia outra vez', { skip: faltam(LISTA_174, CADASTRO, PASTA + 'Adicionar unidades __ Contratos.gov.br.html') }, async () => {
+  require('./ajudantes.js').encurtarLimiteDosSites(3000)
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    r.paginasContratos[LISTA] = LISTA_174
+    let envios = 0
+    await r.contexto.route(u => /contratos\.comprasnet\.gov\.br$/.test(u.host) && /instrumento-cobranca\/create$|^\/api\/unidade$|contratounidadedescentralizada/.test(u.pathname), async rota => {
+      const caminho = new URL(rota.request().url()).pathname
+      if (/instrumento-cobranca/.test(caminho)) return rota.fulfill(respostaHtml(envios ? lerSalvo(CADASTRO) : lerSalvo(CADASTRO).replace(/<option value="9298">158336 - [^<]*<\/option>/, '')))
+      if (caminho === '/api/unidade') return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 9298, codigo: '158336' }] }) })
+      if (caminho.endsWith('/create')) return rota.fulfill(respostaHtml(lerSalvo(PASTA + 'Adicionar unidades __ Contratos.gov.br.html')))
+      // O site grava, mas a resposta não chega a tempo.
+      envios++
+      await new Promise(resolve => setTimeout(resolve, 20000).unref())
+      return rota.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }).catch(() => {})
+    })
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '14.159.957/0006-02', empenho: '2026NE174' })
+    const pagina = await abrirContratos(r, LISTA)
+    await esperarQuadro(pagina, 'lista-contratos', x => x.h2 === 'Falta a UG no contrato', 100)
+    await clicarNoQuadro(pagina, 'lista-contratos', 'Adicionar a UG 158336')
+    let q = await esperarQuadro(pagina, 'lista-contratos', x => x.botoes.includes('Tentar novamente'), 60)
+    assert.match(q ? q.texto : '', /Não consegui adicionar: o Contratos\.gov\.br não respondeu\. Confira no link acima\./, comConsola(r, q))
+    assert.equal(envios, 1)
+    await clicarNoQuadro(pagina, 'lista-contratos', 'Tentar novamente')
+    q = await esperarQuadro(pagina, 'lista-contratos', x => /Lendo a nota no SEI|Abrindo o cadastro|Não encontrei a aba do SEI/.test(x.texto), 100)
+    assert.ok(q, comConsola(r, 'não seguiu para o cadastro'))
+    assert.equal(envios, 1, 'enviou a UG duas vezes')
   } finally { await r.fechar() }
 })
 

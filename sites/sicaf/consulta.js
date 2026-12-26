@@ -11,11 +11,14 @@
   // v0.55.0 (spec consulta-habilitacao-licitacao, etapa 2): captura do PDF em sites/sicaf/relatorio.js (a mesma dos outros relatórios e do Nível I).
   const { sicafRelatorio } = globalThis.ExtensaoIFTO
   const { textoDosErros } = sicafRelatorio
+  // v0.55.0: depois de "Situação do Fornecedor", a mesma linha mostra os outros relatórios (links com estes finais de id).
+  // v0.66.3: aqui no começo; declarada depois do trecho que a usa, todo pedido com relatórios a mais falhava.
+  const LINK_DO_RELATORIO = { 'sicaf-ativas': 'relatorioOcorrenciasLink', 'sicaf-impeditivas': 'relatorioOcorrenciasImpeditivasLicitarVigenteLink', 'sicaf-indiretos': 'impedimentosIndiretosLink' }
 
   const pedido = await enviar({ tipo: 'sicafQualCnpj' })
   if (!pedido || pedido.fim || !pedido.cnpj) return
   const { cnpj } = pedido
-  mostrarAviso(pedido.soEntrada
+  mostrarAviso(pedido.soEmail
     ? 'Extensão IFTO: buscando o e-mail da empresa no SICAF. Não feche esta aba.'
     : `Extensão IFTO: buscando o SICAF do CNPJ ${regras.formatarCnpj(cnpj)} (${pedido.posicao + 1} de ${pedido.total}). Não feche esta aba.`)
 
@@ -62,7 +65,7 @@
     const relatorios = pedido.relatorios && pedido.relatorios.length ? await relatoriosExtras(pedido.relatorios) : undefined
     await enviar({ tipo: 'sicafPdf', cnpj, nome: linha.nome, arquivo: regras.paraBase64(bytes), relatorios })
   } catch (erro) {
-    await enviar({ tipo: 'sicafPdf', cnpj, erro: erro.message })
+    await enviar({ tipo: 'sicafPdf', cnpj, erro: erro.message, semConsulta: erro.semConsulta })
   } finally {
     globalThis.extensaoIftoSicafRodando = false
   }
@@ -71,9 +74,7 @@
   if (proximo && !proximo.fim) location.href = regras.URL_CONSULTA_SICAF
 
   // ---------- Partes ----------
-  // v0.55.0: depois de "Situação do Fornecedor", a mesma linha mostra os outros relatórios (links com estes finais de id).
-  // Cada um tem o seu resultado ou erro: um que falha não derruba os outros.
-  const LINK_DO_RELATORIO = { 'sicaf-ativas': 'relatorioOcorrenciasLink', 'sicaf-impeditivas': 'relatorioOcorrenciasImpeditivasLicitarVigenteLink', 'sicaf-indiretos': 'impedimentosIndiretosLink' }
+  // Cada relatório tem o seu resultado ou erro: um que falha não derruba os outros.
   async function relatoriosExtras (ids) {
     const resultados = {}
     for (const id of ids) {
@@ -116,7 +117,6 @@
     if (juridica && !juridica.checked) { juridica.click(); await esperar(1000) }
     const campo = document.getElementById('form:pesq:cnpjPesquisa')
     const botao = document.getElementById('form:pesq:botoesPesqPessoaId:btnPesquisar')
-    if (!campo || !botao) throw new Error('Não encontrei o campo CNPJ na página do SICAF.')
     // v0.37.0 (T271): o campo tem máscara do próprio SICAF, que ao receber o foco reescreve o campo um pouco
     // depois e podia apagar o número ("Campo CNPJ inválido" com o campo vazio). Espera a máscara, escreve e
     // confere; só pesquisa com o número certo no campo.

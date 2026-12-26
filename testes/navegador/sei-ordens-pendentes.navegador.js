@@ -8,6 +8,7 @@ const path = require('node:path')
 const { abrirNavegador, abrirSei, configurar, faltam, comConsola, hoje, seiFalso, esperar, SALVOS } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites, esperarJanelaComTexto, clicarNaJanelaComTexto } = require('./ajudantes-janelas.js')
 const { pastasDaArvoreCompleta } = require('./ic-e4-comum.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/SEI - 23236.000808_2025-95.html'
 const ARVORE = 'paginas-sei/SEI - 23236.000808_2025-95_files/controlador_28SO.html'
@@ -18,7 +19,7 @@ const SEM_OB_DA_2022_E_1543 = [['CORP TRAVEL - NF 2022', 'CORP TRAVEL - NF 9001'
 // Ateste mínimo: as notas que ele cita e o dia da assinatura.
 function escreverAteste (notas, data) {
   const nome = `paginas-sei/ateste-ob-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
-  fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><p>Empresa: CORP TRAVEL VIAGENS LTDA</p><p>Número da nota fiscal: ${notas}</p><p>Documento assinado eletronicamente por Maria Exemplo, Servidor, em ${data}.</p></body></html>`, 'utf8')
+  gravarCopia(nome, `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><p>Empresa: CORP TRAVEL VIAGENS LTDA</p><p>Número da nota fiscal: ${notas}</p><p>Documento assinado eletronicamente por Maria Exemplo, Servidor, em ${data}.</p></body></html>`, 'utf8')
   return nome
 }
 
@@ -49,7 +50,7 @@ async function abrir (r, atestes, trocas = SEM_OB_DA_2022_E_1543, falhaNaPasta =
   await clicarNaBarra(pagina, /^Ordens Bancárias$/)
   await esperarJanelaComTexto(pagina, /Ver notas sem Ordem Bancária/, 10000, janelasDosSites)
   await clicarNaJanelaComTexto(pagina, 'Ver notas sem Ordem Bancária', janelasDosSites)
-  return { pagina, apagar: () => escritos.forEach(arquivo => fs.rmSync(path.join(SALVOS, arquivo), { force: true })) }
+  return { pagina, apagar: () => apagarCopia(...escritos) }
 }
 
 const ATESTE_1543 = '2747850'
@@ -132,7 +133,7 @@ const FOLHA_290 = 'Folha de Encaminhamento 290 (3400150)'
 test('Folha de Encaminhamento: acha as notas da tabela pelos links, abrindo as pastas de trás para a frente, e avisa as que não estão na árvore', { skip: SEM_PAGINA || faltam(MODELO) }, async () => {
   const folha = `paginas-sei/folha-ob-${process.pid}.html`
   const html = DESTA_ARVORE.reduce((texto, [de, para]) => texto.replace(de, para), fs.readFileSync(path.join(SALVOS, MODELO), 'utf8'))
-  fs.writeFileSync(path.join(SALVOS, folha), html, 'utf8')
+  gravarCopia(folha, html, 'utf8')
   const r = await abrirNavegador()
   let apagar = () => {}
   try {
@@ -143,7 +144,7 @@ test('Folha de Encaminhamento: acha as notas da tabela pelos links, abrindo as p
     const janela = await procurar(aberto.pagina, r)
     assert.deepEqual((await linhas(aberto.pagina)).map(l => [l.titulo, l.marcada]), [['NF 2022 - CORP TRAVEL VIAGENS', true], ['NF 1543 - CORP TRAVEL VIAGENS', false]], comConsola(r, janela))
     assert.ok(janela.amarelos.includes('Não encontrei a nota 63 da Folha de Encaminhamento 290 na árvore.'), janela.amarelos.join(' | '))
-  } finally { apagar(); fs.rmSync(path.join(SALVOS, folha), { force: true }); await r.fechar() }
+  } finally { apagar(); apagarCopia(folha); await r.fechar() }
 })
 
 test('Folhas de Encaminhamento: "Mostrar mais antigas" abre uma pasta por vez até aparecer outra Folha', { skip: SEM_PAGINA }, async () => {

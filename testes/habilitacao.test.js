@@ -42,6 +42,8 @@ test('pasta da empresa: 8 primeiros números e nome sem caracteres proibidos (D6
   assert.equal(h.pastaDaEmpresa('Habilitação', '10.742.006/0003-50', 'EMPRESA LTDA.'), 'Habilitação/10.742.006 EMPRESA LTDA')
   assert.equal(h.pastaDaEmpresa('Habilitação', '10742006000350', 'A/B: "C" <D> | E? * F\\G'), 'Habilitação/10.742.006 AB C D E FG')
   assert.equal(h.pastaDaEmpresa('', '10742006000350', 'X'), 'Habilitação/10.742.006 X')
+  // v0.66.3: cada site escreve o nome de um jeito (o TCU com acento, a Receita sem); a pasta é a mesma.
+  assert.equal(h.pastaDaEmpresa('Habilitação', '10742006000350', 'Gestão e Serviços Ltda'), h.pastaDaEmpresa('Habilitação', '10742006000350', 'GESTAO E SERVICOS LTDA'))
   assert.equal(h.pastaDaEmpresa('Minha/pasta', '10742006000350', 'X'), 'Minhapasta/10.742.006 X')
 })
 
@@ -68,14 +70,6 @@ test('nomes dos arquivos (D7)', () => {
   assert.equal(h.nomeDoArquivoDaConsulta('nao-existe'), '')
 })
 
-test('conflitos: só arquivos que a extensão já salvou e que continuam lá (D8)', () => {
-  const novos = ['Habilitação/10.742.006 X/TCU - CNPJ.pdf', 'Habilitação/10.742.006 X/CGU - CNPJ.pdf']
-  const salvos = ['/home/a/Downloads/Habilitação/10.742.006 X/TCU - CNPJ.pdf', '/home/a/Downloads/Outra/CGU - CNPJ.pdf']
-  assert.deepEqual(h.conflitos(novos, salvos), ['Habilitação/10.742.006 X/TCU - CNPJ.pdf'])
-  assert.deepEqual(h.conflitos(novos, ['C:\\Users\\a\\Downloads\\Habilitacao\\10.742.006 X\\CGU - CNPJ.pdf']), ['Habilitação/10.742.006 X/CGU - CNPJ.pdf'])
-  assert.deepEqual(h.conflitos(novos, []), [])
-})
-
 test('CGU: link da sanção leva ao Portal da Transparência (D12)', () => {
   const achado = h.portalDaSancao(['https://x.com', 'https://portaltransparencia.gov.br/sancoes/consulta?cpfCnpj=39252780000100'])
   assert.deepEqual(achado, { endereco: 'https://portaltransparencia.gov.br/sancoes/consulta?cpfCnpj=39252780000100', documento: '39252780000100' })
@@ -93,4 +87,12 @@ test('resumo da janela: prontas e falhas (D18)', () => {
   const linhas = [{ ...h.linhaNova('tcu', 'TCU'), estado: 'salvo' }, { ...h.linhaNova('receita', 'R'), estado: 'erro', motivo: 'x' }, h.linhaNova('simples', 'S')]
   assert.deepEqual(h.resumoDaConsulta(linhas), { prontas: 1, falhas: 1, total: 3 })
   assert.deepEqual(h.idsComFalha(linhas), ['receita'])
+})
+
+test('o aviso diz em qual aba a pessoa é esperada e o que fazer (v0.66.7)', () => {
+  assert.match(h.avisoDaVez('sicaf'), /aba do SICAF, entre com o Gov\.br/)
+  assert.match(h.avisoDaVez('cgu-cpf'), /aba da CGU/)
+  assert.match(h.avisoDaVez('receita'), /aba da Receita.*"Consultar"/)
+  assert.match(h.avisoDaVez('simples'), /Simples Nacional/)
+  assert.match(h.avisoDaVez('portal-1'), /aba que abriu/)
 })

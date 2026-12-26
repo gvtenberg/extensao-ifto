@@ -771,6 +771,7 @@ test('linhas do item: motivos de não preencher (D3, D5, D6, D7)', () => {
   assert.match(ic.planoDosItens(comDesconto, '9,00', '10,00').motivo, /desconto/)
   const contaErrada = [{ quantidade: '2,00', unitario: '10,00', desconto: '0,00', total: '21,00' }]
   assert.match(ic.planoDosItens(contaErrada, '21,00', '10,00').motivo, /não dá/)
+  assert.equal(ic.planoDosItens(contaErrada, '21,00', '10,00').erro, 'a conta de um item da nota não fecha: preencha o item à mão')
   assert.deepEqual(ic.planoDosItens(produtos, '144.203,45', '').avisos, ['não li o valor unitário do contrato para comparar: confira se a nota não passa dele'])
 })
 

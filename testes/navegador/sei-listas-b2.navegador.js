@@ -5,45 +5,10 @@ const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, responderAcao, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, clicarNaJanela, comecarBusca, entregar } = require('./sei-listas-b-ajuda.js')
+const { usarNavegador, DESPACHO, ID_DESPACHO, servirEditor, enderecoDoEditor, seiSalvaEditor } = require('./sei-editor-2-comum.js')
 
-const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
-const FORMULARIO = 'paginas-sei/incluir-documento-restrito.html' // formulário de um documento do editor, com a lista de hipóteses legais
-const NUP_DO_PROCESSO = '23236.000808/2025-95'
-const TEXTO_DA_PECA = 'Texto da peca de teste para o corpo do documento'
-const peca = (fase, extra = {}) => ({ id: '1-' + fase, titulo: fase + ' – Pregão 90001/2026', fase, processo: '90001/2026', nup: NUP_DO_PROCESSO, html: `<p>${TEXTO_DA_PECA}</p>`, chegou: Date.now(), ...extra })
+const { DUAS_FATURAS, FORMULARIO, TEXTO_DA_PECA, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira } = require('./sei-incluir-comum.js')
 
-// SEI falso do "Incluir Documento" de documento do editor: lista de tipos, formulário e o Salvar (anotado em r.criados).
-// semLink: a resposta do Salvar não traz o endereço do documento criado.
-async function seiFalsoDoEditor (r, { semLink = false } = {}) {
-  r.criados = []
-  await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_gerar|documento_alterar)(&|$)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
-    const pedido = rota.request()
-    const acao = new URL(pedido.url()).searchParams.get('acao')
-    if (acao === 'documento_escolher_tipo') return rota.fulfill(respostaHtml(lerSalvo(pedido.method() === 'GET' ? ESCOLHER : FORMULARIO)))
-    const campos = Object.fromEntries(new URLSearchParams(pedido.postData() || ''))
-    r.criados.push(campos)
-    return rota.fulfill(respostaHtml(semLink ? 'ok' : `<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
-  })
-}
-
-async function abrirListaDePecas (r, pecas) {
-  await configurar(r, { comprasIfto: 'sempre' })
-  await r.fundo.evaluate(p => chrome.storage.local.set({ pecasCompras: p }), pecas)
-  const pagina = await abrirSei(r, DUAS_FATURAS)
-  const { achado, lista } = await esperarBotao(pagina, /peças? do Compras IFTO/)
-  assert.ok(achado, comConsola(r, 'barra: ' + lista.join(', ')))
-  await clicarNaBarra(pagina, /peças? do Compras IFTO/)
-  const { janela, janelas } = await esperarJanela(pagina, /Escolha a peça/)
-  assert.ok(janela, 'lista de peças não abriu: ' + JSON.stringify(janelas))
-  return pagina
-}
-// Espera a janela e, se ela não abrir, para aqui dizendo qual faltou.
-async function abriu (r, pagina, padrao, tempo) {
-  const { janela, janelas } = await esperarJanela(pagina, padrao, tempo)
-  assert.ok(janela, 'a janela não abriu: ' + padrao + ' ' + comConsola(r, janelas))
-}
-// Clica em "Incluir neste processo" da primeira peça da lista.
-const incluirPrimeira = pagina => pagina.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('button.pequeno')].find(b => b.textContent === 'Incluir neste processo').click())
 // Lê a janela de confirmação: tipo escolhido, hipóteses, prévia e avisos.
 const lerConfirmacao = pagina => pagina.evaluate(() => {
   const raiz = [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
@@ -162,6 +127,37 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
   } finally { await r.fechar() }
 })
 
+test('T386 – × em "Incluindo: …" com o editor ainda abrindo: a janela do editor fecha, nada é salvo no documento criado e a peça continua na lista', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    usarNavegador(r)
+    await seiFalsoDoEditor(r, { linkEditor: enderecoDoEditor(DESPACHO, ID_DESPACHO) })
+    await seiSalvaEditor()
+    await servirEditor(DESPACHO)
+    // A página do editor só chega depois do ×.
+    let soltarEditor
+    const solto = new Promise(resolve => { soltarEditor = resolve })
+    await r.contexto.route(u => u.searchParams.get('acao') === 'editor_montar', async rota => { await solto; await rota.fallback().catch(() => {}) })
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await incluirPrimeira(pagina)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
+    const abrindo = r.contexto.waitForEvent('page', { timeout: 30000 })
+    await clicarNaJanela(pagina, 'Criar e salvar')
+    const editor = await abrindo
+    await abriu(r, pagina, /Abrindo o editor do SEI/)
+    await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.fechar').click())
+    await pagina.waitForTimeout(500)
+    soltarEditor()
+    for (let i = 0; i < 40 && !editor.isClosed(); i++) await pagina.waitForTimeout(100)
+    assert.ok(editor.isClosed(), comConsola(r, 'a janela do editor ficou aberta'))
+    await pagina.waitForTimeout(3000)
+    assert.deepEqual(r.salvosEditor, [], 'o texto foi salvo depois do ×')
+    assert.equal(r.criados.length, 1, 'documento criado antes do ×')
+    const guardado = await r.fundo.evaluate(async () => ({ ...await chrome.storage.local.get(['pecasCompras', 'comprasTarefa']), ...await chrome.storage.session.get('comprasTarefa') }))
+    assert.deepEqual([guardado.pecasCompras.map(p => p.id), guardado.comprasTarefa || null], [['1-Termo de Referência'], null])
+  } finally { await r.fechar() }
+})
+
 // v0.60.14: o SEI não diz o número do criado e a árvore volta com um documento antigo de uma pasta que estava fechada.
 // O texto da peça é gravado no documento encontrado: o antigo nunca pode ser escolhido.
 const ARVORE_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs_files/controlador_b7R5.html'
@@ -215,7 +211,7 @@ const CNPJ_FATURAS = '05929934000126'
 const SEM_FATURAS = faltam(DUAS_FATURAS, ATESTE_FATURAS, ...Object.values(ARQUIVOS_FATURAS).slice(1))
 
 test('T173 – Notas sem SICAF: a busca e a inclusão seguem como antes; os PDFs do Sicaf e da Consulta chegam ao SEI e o botão Parar mostra "Parando…"', { skip: SEM_FATURAS }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await fingirPermissao(r)
     await seiFalso(r)

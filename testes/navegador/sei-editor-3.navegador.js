@@ -1,69 +1,14 @@
 // Spec testes-no-navegador, etapa 4 (editor do SEI, parte 3): avisos com (?), data, cabeçalho, linhas em branco.
-// O editor salvo (CKEditor 5) roda de verdade: o carregador do SEI pede os arquivos do editor pelos endereços
-// /infra_js/editor/…, servidos aqui da pasta _files da página salva.
-/* global getComputedStyle */
+// Peças em sei-editor-3-comum.js. Cada teste abre o seu navegador, e o comando roda um processo por teste: aqui, só
+// títulos escritos por inteiro (com um título montado em laço, o arquivo inteiro vira uma tarefa só).
+/* global CustomEvent, getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('fs')
-const path = require('path')
-const { abrirNavegador, configurar, faltam, SALVOS, SEI, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
+const { lerAvisos, esperarAviso, abrirEditor, clicarNoAviso, lerCabecalho, MINUTA_EDITAL, abrirComVazias, temEspaco, esperarEstado, ESPACO } = require('./sei-editor-3-comum.js')
 
 const DESPACHO = 'paginas-sei/Despacho-3392797-editor.html'
 const SOLICITACAO = 'paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm'
-const UNIDADE = '110001'
-
-// Abre o editor salvo. Sem os <script> salvos (o carregador do SEI os põe de novo: em dobro o CKEditor quebra).
-// trocar: [[texto, novo]] no HTML salvo (ex.: a data do documento). A unidade aberta é a CGOC (Campus Palmas).
-async function abrirEditor (r, rel, { trocar = [] } = {}) {
-  const pasta = rel.replace(/\.html?$/i, '_files')
-  const arquivos = fs.readdirSync(path.join(SALVOS, pasta))
-  await r.contexto.route(u => /^\/(infra_js|infra_css)\/editor\/|\/editor\/ck5\/dist\//.test(u.pathname), rota => {
-    const nome = path.basename(new URL(rota.request().url()).pathname)
-    // Chrome salva "ckeditor5.umd_XB2z.js"; Firefox, "ckeditor5.umd.js.download" ou o nome igual.
-    const achado = arquivos.find(f => f === nome || f === nome + '.download' || f.startsWith(nome.replace(/\.(js|css)$/, '') + '_'))
-    if (!achado) return rota.fulfill({ status: 404, body: '' })
-    return rota.fulfill({ status: 200, contentType: nome.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(path.join(SALVOS, pasta, achado)) })
-  })
-  await r.contexto.route(u => u.searchParams.get('acao') === 'editor_montar', rota => {
-    let html = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
-    html = html.replace(/<script[^>]*src="[^"]*_files\/[^"]*"[^>]*>\s*<\/script>/g, '')
-    html = html.replace(/(src|href)="([^"]*_files\/[^"]*)"/g, (t, a, v) => `${a}="/__salvo/${path.posix.dirname(rel)}/${v.split('/').map(encodeURIComponent).join('/')}"`)
-    for (const [de, para] of trocar) html = html.split(de).join(para)
-    return rota.fulfill({ status: 200, contentType: 'text/html', body: Buffer.from(html, 'latin1') })
-  })
-  await r.fundo.evaluate(u => chrome.storage.local.set({ unidadesSei: { [u]: 'CGOC/GAC/DAP/PAL/REI/IFTO' } }), UNIDADE) // eslint-disable-line no-undef
-  const pagina = await r.contexto.newPage()
-  pagina.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
-  const id = (rel.match(/(\d{7})/) || [])[1] || '1'
-  await pagina.goto(`${SEI}/sei/controlador.php?acao=editor_montar&id_documento=${id}&infra_unidade_atual=${UNIDADE}`, { waitUntil: 'load' })
-  return pagina
-}
-
-// Avisos da janela do editor: nome, texto, botão principal e se a explicação está à vista.
-const lerAvisos = pagina => pagina.evaluate(() => {
-  const h = document.querySelector('[data-extensao-ifto="avisos"]')
-  if (!h) return []
-  return [...h.shadowRoot.querySelectorAll('.aviso-item')].map(i => ({
-    nome: i.dataset.nome,
-    texto: i.querySelector('.corpo').textContent,
-    botao: (i.querySelector('.principal') || {}).textContent,
-    cinza: Boolean(i.querySelector('.principal.neutro')),
-    estado: (i.querySelector('.estado') || {}).textContent,
-    fraseVisivel: i.querySelector('.estado') ? i.querySelector('.estado').checkVisibility() : null,
-    resolvido: Boolean(i.dataset.resolvido),
-    // v0.56.4: a frase "✓ …" (.estado) fica sempre à vista; a explicação é o primeiro outro parágrafo.
-    explicacao: i.querySelector('.corpo p:not(.estado)') ? i.querySelector('.corpo p:not(.estado)').checkVisibility() : null
-  }))
-})
-const esperarAviso = async (pagina, nome, vezes = 120) => {
-  let avisos = []
-  await esperar(pagina, async () => (avisos = await lerAvisos(pagina)).some(a => a.nome === nome), vezes)
-  return avisos
-}
-const clicarNoAviso = (pagina, nome, seletor = '.principal') => pagina.evaluate(({ nome, seletor }) => {
-  const h = document.querySelector('[data-extensao-ifto="avisos"]')
-  h.shadowRoot.querySelector(`.aviso-item[data-nome="${nome}"] ${seletor}`).click()
-}, { nome, seletor })
 // Texto de uma seção do editor (div txaEditor_… com aria-label).
 const textoDaSecao = (pagina, rotulo) => pagina.evaluate(r => [...document.querySelectorAll('.ck-editor__editable')].filter(e => e.getAttribute('aria-label') === r).map(e => e.innerText).join('\n'), rotulo)
 
@@ -146,29 +91,6 @@ test('T408 – data de hoje com e sem zero é aceita; outro dia mostra "Corrigir
     assert.equal(data.trim(), `Palmas, ${porExtenso()}.`, comConsola(r, data))
   } finally { await r.fechar() }
 })
-
-const MINUTA_EDITAL = 'paginas-sei/SEI_IFTO - 3384558 - Minuta de Edital.html'
-// Cabeçalho do editor: linhas (parágrafos IFTO_Cabeçalho…), quantas em branco e se o brasão (imagem) está lá.
-const lerCabecalho = pagina => pagina.evaluate(() => {
-  const secao = [...document.querySelectorAll('.ck-editor__editable')].find(e => e.getAttribute('aria-label') === 'Cabeçalho')
-  const linhas = [...secao.querySelectorAll('p')].filter(p => /Cabe/.test(p.className))
-  const vazio = html => !/<img/i.test(html) && !html.replace(/<[^>]*>|&nbsp;|[\s\u00a0\u200b\u2060]/g, '')
-  // Linha em branco: parágrafo vazio ou pedaço vazio antes/entre <br> ("<br>Secretaria…" nesta Minuta).
-  const vazias = linhas.reduce((n, p) => n + (vazio(p.innerHTML) ? 1 : p.innerHTML.split(/<br[^>]*>/i).filter(vazio).length), 0)
-  return { brasao: Boolean(secao.querySelector('img')), vazias }
-})
-
-// Abre a Minuta e espera a remoção automática; devolve quantas linhas saíram.
-async function abrirComVazias (r) {
-  const pagina = await abrirEditor(r, MINUTA_EDITAL)
-  const avisos = await esperarAviso(pagina, 'cabecalho-vazias')
-  const aviso = avisos.find(a => a.nome === 'cabecalho-vazias')
-  assert.ok(aviso && aviso.botao === 'Desfazer' && aviso.cinza, comConsola(r, avisos.map(a => a.botao)))
-  // Esta Minuta salva tem 2 linhas em branco no cabeçalho (o teste manual põe 1).
-  const tiradas = Number((r.consola.join(' ').match(/linhas em branco tiradas do cabeçalho: (\d+)/) || [])[1])
-  assert.ok(tiradas >= 1, comConsola(r, tiradas))
-  return { pagina, tiradas }
-}
 // Clica em "Desfazer…" e confere que as linhas voltaram, sem gravar nada no SEI.
 async function desfazerVazias (r, pagina, tiradas) {
   // Como a pessoa: clica depois que a conferência terminou (aviso do cabeçalho na janela).
@@ -353,17 +275,6 @@ test('T319 – lista de estilos abre rolada até o estilo em uso, com ele marcad
     assert.ok(lista.posicao > 10 && lista.aVista, comConsola(r, lista))
   } finally { await r.fechar() }
 })
-
-// ---------- v0.56.4 (spec desfazer-refazer-correcao-automatica, etapa 1): Desfazer e Refazer das 2 correções automáticas ----------
-// Os títulos "Tx…" ganham o número de cartão (Tnnn) na hora do merge.
-const temEspaco = pagina => pagina.evaluate(() => { const e = window.infraEditor.editor; return e.model.document.getRootNames().some(n => e.getData({ rootName: n }).includes('extensao-ifto: espacamento')) })
-const esperarEstado = async (pagina, nome, frase, vezes = 100) => {
-  let achado = null
-  await esperar(pagina, async () => (achado = (await lerAvisos(pagina)).find(a => a.nome === nome && a.estado === frase)), vezes)
-  return achado
-}
-const ESPACO = { feito: '✓ Espaço entre seções ajustado.', desfeito: 'Espaço entre seções desfeito.' }
-const VAZIAS = { feito: '✓ Linhas em branco tiradas do cabeçalho.', desfeito: 'Linhas em branco de volta ao cabeçalho.' }
 // Estado de um aviso agora: botão, cor e se conta no número do ícone.
 const estadoDe = async (pagina, nome) => {
   const a = (await lerAvisos(pagina)).find(x => x.nome === nome)
@@ -456,40 +367,6 @@ test('T641 – espaço entre seções: Desfazer logo depois de uma mudança de e
     assert.equal((await estadoDe(pagina, 'espacamento')).estado, ESPACO.desfeito)
   } finally { await r.fechar() }
 })
-
-// Pede o clique de um aviso e espera a frase do estado novo.
-async function virar (pagina, nome, frase) {
-  await clicarNoAviso(pagina, nome)
-  const aviso = await esperarEstado(pagina, nome, frase)
-  assert.ok(aviso, `${nome}: esperava "${frase}": ` + JSON.stringify(await lerAvisos(pagina)))
-}
-
-for (const [titulo, ordem] of [['T642 – Minuta: as duas correções desfeitas e refeitas, espaço primeiro', ['espaco', 'vazias']], ['T643 – Minuta: as duas correções desfeitas e refeitas, cabeçalho primeiro', ['vazias', 'espaco']]]) {
-  test(titulo, { skip: faltam(MINUTA_EDITAL) }, async () => {
-    const r = await abrirNavegador()
-    try {
-      const { pagina, tiradas } = await abrirComVazias(r)
-      await esperarAviso(pagina, 'espacamento')
-      await esperar(pagina, async () => (await lerAvisos(pagina)).some(a => /guardar-unidade|conferir-cabecalho|linhas-em-branco/.test(a.nome)), 80)
-      await pagina.waitForTimeout(500)
-      const frases = { espaco: ['espacamento', ESPACO], vazias: ['cabecalho-vazias', VAZIAS] }
-      // espaço: no texto; vazias: as linhas em branco estão no cabeçalho (só depois do "Desfazer" delas).
-      const agora = { espaco: true, vazias: false }
-      const confere = async onde => {
-        assert.equal(await temEspaco(pagina), agora.espaco, `${onde}: espaço no texto`)
-        assert.equal((await lerCabecalho(pagina)).vazias, agora.vazias ? tiradas : 0, `${onde}: linhas em branco`)
-      }
-      await confere('ao abrir')
-      for (const quem of [...ordem, ...ordem]) {
-        const [nome, textos] = frases[quem]
-        const desfazendo = quem === 'espaco' ? agora.espaco : !agora.vazias
-        await virar(pagina, nome, desfazendo ? textos.desfeito : textos.feito)
-        agora[quem] = quem === 'espaco' ? !agora.espaco : !agora.vazias
-        await confere(`${quem} ${desfazendo ? 'desfeito' : 'refeito'}`)
-      }
-    } finally { await r.fechar() }
-  })
-}
 
 test('T644 – cabeçalho: se a pessoa mexeu no cabeçalho, o Desfazer explica o motivo e mantém o botão', { skip: faltam(MINUTA_EDITAL) }, async () => {
   const r = await abrirNavegador()

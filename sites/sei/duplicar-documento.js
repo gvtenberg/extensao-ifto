@@ -109,13 +109,10 @@
     const criados = [] // na ordem em que foram criados: { id, link, urlEditor, externo }
     let duvida = ''
     const resultado = await umPorVez(aberta, documentos, 'Duplicando', async documento => {
-      if (!documento.feitoNoSei) {
-        const salvo = await seiPedidos.criarCopiaDoExterno(lida, documento)
-        criados.push({ ...salvo, externo: true })
-        return
-      }
       if (duvida) throw new Error(`Não foi criado: antes, confira no processo a cópia de ${duvida}.`)
-      try { criados.push(await copiarDoSei(lida, documento)) } catch (erro) {
+      try {
+        criados.push(documento.feitoNoSei ? await copiarDoSei(lida, documento) : { ...await seiPedidos.criarCopiaDoExterno(lida, documento), externo: true })
+      } catch (erro) {
         if (erro.duvida) duvida = documento.rotulo
         throw erro
       }
@@ -159,21 +156,17 @@
       selHipoteseLegal: nivel === 'restrito' ? cadastro.hipotese : (temNulo('selHipoteseLegal') ? 'null' : undefined),
       selGrauSigilo: temNulo('selGrauSigilo') ? 'null' : undefined
     }
-    const arvoreAntes = await seiPedidos.lerArvoreAtual(lida)
-    if (!arvoreAntes) throw Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true })
-    const antes = arvoreAntes.documentos.map(doc => doc.id)
+    const antes = await documentoNovo.idsNaArvore(lida)
+    if (!antes) throw Object.assign(new Error('A sessão do SEI terminou.'), { pararTudo: true })
     let links = null
     try { links = (await documentoNovo.salvar(formulario, pagina.endereco, novos, tipo.nome)).links } catch (erro) {
       if (erro.recusado) throw erro
       log.erro('cópia enviada sem resposta:', erro && erro.message)
     }
     // Confere na árvore, sem enviar de novo.
-    let depois = []
-    try { depois = (await seiPedidos.lerArvoreAtual(lida)).documentos.map(doc => doc.id) } catch (erro) { log.erro('não consegui reler a árvore:', erro && erro.message) }
-    const novosNaArvore = sei.novosNaArvore(antes, depois)
-    const id = links && links.idDocumento && depois.includes(links.idDocumento) ? links.idDocumento : (novosNaArvore.length === 1 ? novosNaArvore[0] : '')
-    log('cópia de documento feito no SEI:', JSON.stringify({ documento: documento.rotulo, id, novosNaArvore: novosNaArvore.length, editor: Boolean(links && links.urlEditor) }))
-    if (!id) throw Object.assign(new Error('Não sei se o SEI criou a cópia. Confira no processo antes de tentar de novo.'), { duvida: true })
+    const id = await documentoNovo.novoNaArvore(lida, antes, { indicado: links && links.idDocumento, tipo: tipo.nome })
+    log('cópia de documento feito no SEI:', JSON.stringify({ documento: documento.rotulo, id, editor: Boolean(links && links.urlEditor) }))
+    if (!id) throw documentoNovo.naoSei('criou a cópia')
     return { id, urlEditor: links && links.urlEditor }
   }
 

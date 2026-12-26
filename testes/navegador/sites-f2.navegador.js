@@ -14,6 +14,9 @@ const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, se
 const { menuDoCnpj, diagnosticoComLinha, semDadosPessoais } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
+const { P021489, textoDoHtml, cnpjDoAteste, copiaDoProcesso7679 } = require('./ic-7679.js')
+const { pastasDaArvoreCompleta } = require('./ic-e4-comum.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -228,10 +231,10 @@ function processoComSicafETcu (sufixo, erro) {
     [/Ateste Fatura Servi.os 3388648/g, 'Consulta Consolidada TCU CORP TRAVEL VIAGENS E TURISMO (3388650)'],
     [/Fatura n. 2126 - 01-15\/11\/2026 \(3388605\)/g, 'Ateste Fatura Serviços 3388648'],
     [/Relat.rio SCDP 01-15\/11\/2026 \(3388606\)/g, 'Sicaf CORP TRAVEL VIAGENS E TURISMO CORPORATIVO (3388606)']])
-  const arqAteste = ATESTE.replace('VP6-.html', `VP6-${sufixo}.html`)
+  const arqAteste = nomeDaCopia(ATESTE.replace('VP6-.html', `VP6-${sufixo}.html`))
   const ateste = fs.readFileSync(path.join(SALVOS, ATESTE), 'latin1')
-  fs.writeFileSync(path.join(SALVOS, arqAteste), erro ? ateste.replace('CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA', erro) : ateste, 'latin1')
-  return { rel: copia.rel, arquivos: { 'Ateste Fatura Serviços 3388648': arqAteste }, apagar: () => { copia.apagar(); fs.rmSync(path.join(SALVOS, arqAteste), { force: true }) } }
+  gravarCopia(arqAteste, erro ? ateste.replace('CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA', erro) : ateste, 'latin1')
+  return { rel: copia.rel, arquivos: { 'Ateste Fatura Serviços 3388648': arqAteste }, apagar: () => { copia.apagar(); apagarCopia(arqAteste) } }
 }
 // Janela do CNPJ aberta pelo menu, com o ateste (id 3666734 nesta cópia) como documento aberto.
 async function janelaDoCnpjNoAteste (r, pag) {
@@ -244,6 +247,28 @@ async function janelaDoCnpjNoAteste (r, pag) {
   assert.ok(janela, comConsola(r, janelas))
   return janela
 }
+
+// O processo do cartão, com o ateste de verdade (3400591). A pasta I vem da árvore salva com todas as pastas.
+const ATESTE_3400591 = 'paginas-sei/ateste-sei-processo-sem-reconhecer-sicaf-consulta-tcu-no-processo.html'
+const ARVORE_COMPLETA = 'paginas-sei/SEI - 23236.021489_2026-32_files/controlador_86rS.html'
+test('T434 – Processo 23236.021489/2026-32, ateste 3400591 ("ASSOCIAO DOS AGRICULTORES…"): Sicaf 3400868 e Consulta TCU 3400869 da pasta I reconhecidos e desmarcados', { skip: faltam(P021489, ATESTE_3400591, ARVORE_COMPLETA) }, async () => {
+  assert.match(textoDoHtml(ATESTE_3400591), /ASSOCIAO DOS AGRICULTORES/, 'o ateste salvo não tem o nome errado')
+  const copia = copiaDoProcesso7679('f434c')
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { documentosCnpj: 'sicaf,simples,tcu', incluirSicaf: 'sempre' })
+    await pastasDaArvoreCompleta(r, [], ARVORE_COMPLETA)
+    const pag = await abrirSei(r, copia.rel, { arquivos: { 'Ateste Fatura Materiais 3400591': ATESTE_3400591 } })
+    await pag.waitForTimeout(2500)
+    await cnpjDoAteste(r, '06.144.922/0001-59', ATESTE_3400591, '3679399')
+    const { janela, janelas } = await esperarJanela(pag, /Incluir no processo:/, 15000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.match(janela.texto, /SICAF – já tem: Sicaf ASSOCIACAO DOS AGRICULTORES FAMILIARES E \(3400868\)/, comConsola(r, janela.texto))
+    assert.match(janela.texto, /Consulta TCU – já tem: Consulta Consolidada TCU ASSOCIACAO DOS AGRICULTORES \(3400869\)/, comConsola(r, janela.texto))
+    const marcadas = await pag.evaluate(() => [...[...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelectorAll('label')].filter(l => /já tem:/.test(l.textContent)).map(l => l.querySelector('input').checked))
+    assert.deepEqual(marcadas, [false, false], 'pede para inserir novamente')
+  } finally { await r.fechar(); copia.apagar() }
+})
 
 test('T434 – Sicaf e Consulta TCU achados no processo mesmo com o nome da empresa escrito errado no ateste; empresa diferente continua pedindo para incluir', { skip: FALTAM }, async () => {
   const errado = processoComSicafETcu('f434a', 'CORP TRAVEL VIAGEN E TURISMO CORPORATIVO LTDA')

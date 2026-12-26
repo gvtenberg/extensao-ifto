@@ -12,6 +12,13 @@ const path = require('path')
 const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
 const empacotar = require('../../scripts/empacotar-chrome.js')
+const { medirPaginas, cronometrar, anotarPausa, TROCA_DA_PAUSA } = require('./medir.js')
+const { trocarNaCopia, quebrar } = require('./copia-da-extensao.js')
+const { PAUSAS } = require('./pausas.js')
+const { marcarCopia, anotarUso, anotarUsoDoFundo } = require('./uso.js')
+const { guardarParaFalha } = require('./falhas.js')
+const { anotarCopia, nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
+const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
 
 const raiz = path.join(__dirname, '..', '..')
 const SALVOS = path.join(raiz, 'ferramentas-de-teste')
@@ -72,30 +79,55 @@ const LIMPAR_SOBRAS = `document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) if (a.name.startsWith('data-extensao-ifto')) e.removeAttribute(a.name) })
 }, { capture: true, once: true })`
 
-async function abrirNavegador () {
+// pausasReais: a extensão espera o tempo de verdade (testes/navegador/pausas.js diz quando é preciso).
+async function abrirNavegador ({ pausasReais = Boolean(process.env.PAUSAS_REAIS) } = {}) {
   // Pedidos do fundo da extensão (service worker) também passam pela rota do teste; e, se algo escapar,
   // o próprio Chromium não acha nenhum endereço (host-resolver-rules): nada chega aos sites reais.
   process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
   // Uma cópia por processo: arquivos de teste rodando ao mesmo tempo não apagam a cópia um do outro.
-  const pastaExtensao = path.join(raiz, 'web-ext-artifacts', 'teste-navegador', 'extensao-' + process.pid)
+  const pastaExtensao = pastaDaExtensao(process.pid)
   empacotar.montarPasta(pastaExtensao)
-  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'extensao-ifto-perfil-'))
-  const contexto = await chromium.launchPersistentContext(perfil, {
-    channel: 'chromium',
-    headless: true,
-    viewport: { width: 1400, height: 900 },
-    args: [`--disable-extensions-except=${pastaExtensao}`, `--load-extension=${pastaExtensao}`, '--host-resolver-rules=MAP * ~NOTFOUND']
-  })
-  const r = { contexto, pedidos: [], bloqueados: [], consola: [], soltos: new Map(), arquivos: new Map() }
+  if (process.env.MEDIR_PAUSAS) trocarNaCopia(pastaExtensao, ...TROCA_DA_PAUSA)
+  if (!pausasReais) for (const pausa of PAUSAS) trocarNaCopia(pastaExtensao, ...pausa)
+  quebrar(pastaExtensao)
+  marcarCopia(pastaExtensao)
+  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), prefixoDoPerfil(process.pid)))
+  let contexto
+  // Apaga as pastas mesmo quando abrir ou fechar falha.
+  const fechar = async () => { try { if (contexto) await cronometrar('fechar navegador', '-', () => contexto.close()) } finally { for (const p of [perfil, pastaExtensao]) apagar(p) } }
+  try {
+    return await cronometrar('abrir navegador', '-', async () => {
+      contexto = await abrirContexto(perfil, pastaExtensao)
+      medirPaginas(contexto.pages()[0])
+      return prepararNavegador(contexto, fechar)
+    })
+  } catch (erro) { await fechar().catch(() => {}); throw erro }
+}
+
+const abrirContexto = (perfil, pastaExtensao) => chromium.launchPersistentContext(perfil, {
+  channel: 'chromium',
+  headless: true,
+  viewport: { width: 1400, height: 900 },
+  args: [`--disable-extensions-except=${pastaExtensao}`, `--load-extension=${pastaExtensao}`, '--host-resolver-rules=MAP * ~NOTFOUND']
+})
+
+async function prepararNavegador (contexto, fechar) {
+  const r = { contexto, pedidos: [], bloqueados: [], consola: [], linhas: [], soltos: new Map(), arquivos: new Map() }
+  r.fechar = async () => { await guardarParaFalha(r, itensDaExtensao).catch(() => {}); await fechar() }
+  // r.linhas: tudo o que as páginas e o fundo escrevem no console (r.consola: só as linhas da extensão nas páginas do SEI).
+  contexto.on('console', m => { if (!anotarPausa(m.text()) && !anotarUso(m.text())) r.linhas.push(m.text()) })
   await contexto.addInitScript(LIMPAR_SOBRAS)
   await contexto.route('**/*', rota => responder(rota, r))
   let [fundo] = contexto.serviceWorkers()
   if (!fundo) fundo = await contexto.waitForEvent('serviceworker')
   r.fundo = fundo
   r.extensaoId = new URL(fundo.url()).host
-  // Ao instalar, o fundo grava as configurações padrão; esperar isso, senão ele apaga o que o teste mudou.
-  for (let i = 0; i < 50 && !(await fundo.evaluate(async () => Boolean((await chrome.storage.local.get('configuracoes')).configuracoes))); i++) await new Promise(resolve => setTimeout(resolve, 100))
-  await new Promise(resolve => setTimeout(resolve, 300))
+  // Ao instalar, o fundo grava as configurações padrão, e "documentosCnpj" é a última delas (fundo/fundo.js): esperar por ela,
+  // senão o fundo apaga o que o teste mudou.
+  const instalou = () => fundo.evaluate(async () => Boolean(((await chrome.storage.local.get('configuracoes')).configuracoes || {}).documentosCnpj))
+  if (!await ate(instalou, 20000)) throw new Error('a extensão não terminou de gravar as configurações da instalação')
+  await anotarUsoDoFundo(fundo)
+  await abasNascemEmBranco(r)
   // v0.54.0 (spec nota-imagem): os testes não abrem o Portal da NF-e (site de fora, com desafio); quem testa a conferência liga a opção. // v0.54.5: o OCR (lento) também fica desligado; quem testa o OCR liga a opção
   await fundo.evaluate(async () => { const { configuracoes = {} } = await chrome.storage.local.get('configuracoes'); await chrome.storage.local.set({ configuracoes: { ...configuracoes, debug: true, conferirNotaSite: 'desligada', lerNotaImagem: 'desligada', cargosPorUnidade: [{ unidade: 'PAL/REI/IFTO', nome: 'Maria Exemplo Souza', cargo: 'Diretora-Geral do Campus Palmas' }] } }) })
   // v0.64.0 (D6): antes do Instrumento de Cobrança o site oficial é consultado mesmo com a opção desligada. Nos testes, com
@@ -106,7 +138,6 @@ async function abrirNavegador () {
       ? deVerdade(...pedido)
       : { portal: { origem: 'portal', cartas: [] } }
   })
-  r.fechar = async () => { await contexto.close(); for (const p of [perfil, pastaExtensao]) fs.rmSync(p, { recursive: true, force: true }) }
   return r
 }
 
@@ -169,13 +200,14 @@ function idsNaArvore (rel, nome) {
 // (o que tem "infraArvoreNo") e devolve { rel, apagar }; apagar() remove a cópia. trocas: [[expressão, texto novo], …].
 function copiarProcesso (rel, sufixo, trocas) {
   const base = rel.replace(/\.html?$/i, '')
-  const novo = `${base}-${sufixo}`
+  const novo = nomeDaCopia(`${base}-${sufixo}.html`).slice(0, -5)
   const principal = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
   // O nome da pasta _files pode estar codificado no HTML (%20 no lugar de espaço): troca as três formas.
   const nomeBase = path.basename(base)
   const nomeNovo = path.basename(novo)
   const comPasta = [x => x, encodeURI, encodeURIComponent].reduce((texto, cod) => texto.split(cod(nomeBase) + '_files').join(cod(nomeNovo) + '_files'), principal)
-  fs.writeFileSync(path.join(SALVOS, novo + '.html'), comPasta, 'latin1')
+  anotarCopia(novo + '_files')
+  gravarCopia(novo + '.html', comPasta, 'latin1')
   const copiar = (de, para) => {
     for (const item of fs.readdirSync(de, { withFileTypes: true })) {
       if (item.isDirectory()) { fs.mkdirSync(path.join(para, item.name), { recursive: true }); copiar(path.join(de, item.name), path.join(para, item.name)) } else if (/\.html?$/i.test(item.name)) fs.copyFileSync(path.join(de, item.name), path.join(para, item.name))
@@ -191,8 +223,9 @@ function copiarProcesso (rel, sufixo, trocas) {
     const editado = trocas.reduce((texto, [de, para]) => texto.replace(de, para), html)
     if (editado !== html) { fs.writeFileSync(arquivo, editado, 'latin1'); mudou = true }
   }
-  if (!mudou) { fs.rmSync(path.join(SALVOS, novo + '.html'), { force: true }); fs.rmSync(path.join(SALVOS, novo + '_files'), { recursive: true, force: true }); throw new Error('copiarProcesso: nenhuma troca valeu na árvore salva') }
-  return { rel: novo + '.html', apagar: () => { for (const arq of [novo + '.html', novo + '_files']) fs.rmSync(path.join(SALVOS, arq), { recursive: true, force: true }) } }
+  const apagar = () => apagarCopia(novo + '.html', novo + '_files')
+  if (!mudou) { apagar(); throw new Error('copiarProcesso: nenhuma troca valeu na árvore salva') }
+  return { rel: novo + '.html', apagar }
 }
 
 // Páginas de processo salvas de novo (06/12/2026) vêm "fechadas" (sem "Incluir Documento"): a extensão não mostra o botão do CNPJ.
@@ -209,9 +242,7 @@ function processoAberto (rel) {
   html = html.replace(/(controlador_002_)[A-Za-z0-9]+(\.html)/, `$1${aberto[1]}$2`)
     .replace(/(id="ifrArvore"[^>]*?\ssrc=")[^"]*(")/, (t, a, b) => `${a}${encodeURI(nomePasta)}/controlador_${aberto[1]}.html${b}`)
   const novoRel = `${base}-aberto.html`
-  const tmp = path.join(SALVOS, `${novoRel}.${process.pid}.tmp`)
-  fs.writeFileSync(tmp, html, 'latin1')
-  fs.renameSync(tmp, path.join(SALVOS, novoRel))
+  fs.renameSync(path.join(SALVOS, gravarCopia(`${novoRel}.${process.pid}.tmp`, html, 'latin1')), path.join(SALVOS, novoRel))
   return novoRel
 }
 
@@ -231,6 +262,23 @@ async function abrirSei (r, rel, { acao = 'procedimento_trabalhar', arquivos = {
   const pagina = await r.contexto.newPage()
   pagina.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) })
   await pagina.goto(enderecoQuadro(rel, acao, html), { waitUntil: 'load' })
+  return pagina
+}
+
+// Abre um processo e espera a tela parar: ao abrir, o SEI carrega a área da direita duas vezes e termina no documento
+// (arvore_processar_html). Medido em 26/12/2026: até 0,3 s depois do "load". Não serve para telas sem a árvore.
+async function abrirSeiPronto (r, rel, opcoes) {
+  let voltas = 0
+  let parou = false
+  r.contexto.once('page', nova => nova.on('framenavigated', quadro => {
+    if (quadro.name() === 'ifrConteudoVisualizacao') { voltas++; parou = false }
+    if (quadro.name() === 'ifrVisualizacao') parou = voltas >= 2 && /acao=arvore_processar_html/.test(quadro.url())
+  }))
+  const pagina = await abrirSei(r, rel, opcoes)
+  const pronta = async () => parou &&
+    await pagina.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="barra"]'))) &&
+    await pagina.frame('ifrVisualizacao').evaluate(() => document.readyState === 'complete').catch(() => false)
+  if (!await ate(pronta, 20000)) throw new Error('o processo não terminou de abrir: ' + voltas + ' carga(s) da área da direita. ' + comConsola(r, rel))
   return pagina
 }
 
@@ -288,7 +336,7 @@ const esperar = async (pagina, condicao, vezes = 60) => { for (let i = 0; i < ve
 // Espera uma condição por até "tempo" ms, sem página (ex.: o SEI anima o fechamento do menu).
 async function ate (condicao, tempo = 1500) {
   const fim = Date.now() + tempo
-  while (Date.now() < fim) { if (await condicao()) return true; await new Promise(resolve => setTimeout(resolve, 100)) }
+  while (Date.now() < fim) { if (await condicao()) return true; await new Promise(resolve => setTimeout(resolve, 50)) }
   return false
 }
 // Página salva como texto latin1 (só trechos ASCII mudam); textoSalvo lê UTF-8 quando a página é UTF-8 ("±", "¥" das listas).
@@ -316,6 +364,9 @@ async function responderAcao (r, acao, responder) {
     await rota.fulfill({ status: 200, contentType: 'text/html; charset=iso-8859-1', body: Buffer.from(await responder(pedido), 'latin1') })
   })
 }
+
+// O que o SEI devolve ao Salvar um documento que já existia: o link da árvore com ele.
+const linkDoSalvo = pedido => `<a href="controlador.php?acao=procedimento_visualizar&id_procedimento=1&id_documento=${new URLSearchParams(pedido.postData()).get('hdnIdDocumento')}">ok</a>`
 
 // SEI falso para incluir documentos (Incluir Documento, enviar o arquivo, Salvar): cada resposta é uma página salva.
 // Grava cada Salvar em r.salvos e cada arquivo enviado em r.enviados; r.demora deixa o Salvar lento (dá tempo de "Parar").
@@ -425,6 +476,15 @@ function liberarPermissoesOpcionais (hosts) {
   }
 }
 
+// v0.66.2: limite dos pedidos aos sites (ajudas.noLimite, 2 minutos) mais curto na cópia da extensão deste processo.
+function encurtarLimiteDosSites (ms) {
+  const montarOriginal = empacotar.montarPasta
+  empacotar.montarPasta = destino => {
+    montarOriginal(destino)
+    trocarNaCopia(destino, 'comum/ajudas.js', 'LIMITE_DO_SITE_MS = 120000', 'LIMITE_DO_SITE_MS = ' + ms)
+  }
+}
+
 // Menu do botão direito "Incluir documentos deste CNPJ": o fundo leva o CNPJ para a aba do SEI (textoDoDocumento: texto do quadro).
 async function menuDoCnpj (r, texto, textoDoDocumento = '') {
   await r.fundo.evaluate(async ([texto, textoDoDocumento]) => {
@@ -514,7 +574,51 @@ const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-con
 const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
 const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
-module.exports = { esquecerLeituras, reescrever,
+// O Playwright nem sempre segura o primeiro endereço de uma aba nova (nunca, se ela nasce atrás): a aba iria para a rede, que é
+// bloqueada. Com isto ela nasce em branco e segue depois. Vale em todos os testes. A que a
+// extensão já abre em branco só espera: sem isso a do TCU às vezes caía numa página de erro (T954, 26/12/2026).
+async function abasNascemEmBranco (r) {
+  await r.fundo.evaluate(() => {
+    const criar = chrome.tabs.create.bind(chrome.tabs)
+    chrome.tabs.create = async dados => {
+      const aba = await criar({ ...dados, url: 'about:blank' })
+      await new Promise(resolve => setTimeout(resolve, 300))
+      if (dados.url && dados.url !== 'about:blank') await chrome.tabs.update(aba.id, { url: dados.url })
+      return aba
+    }
+    // O mesmo na janela própria (editor do Compras IFTO, 26/12/2026: abria numa página de erro).
+    const criarJanela = chrome.windows.create.bind(chrome.windows)
+    chrome.windows.create = async dados => {
+      const janela = await criarJanela({ ...dados, url: 'about:blank' })
+      await new Promise(resolve => setTimeout(resolve, 300))
+      if (dados.url) await chrome.tabs.update(janela.tabs[0].id, { url: dados.url })
+      return janela
+    }
+  })
+}
+
+// v0.66.6: a próxima aba só nasce depois do clique da pessoa. clicar() roda com o pedido da aba já feito e a aba ainda por abrir.
+async function clicarAntesDaAba (r, abrir, clicar) {
+  await r.fundo.evaluate(() => {
+    const criar = chrome.tabs.create
+    globalThis.abaPedida = false
+    const espera = new Promise(resolve => { globalThis.soltarAba = resolve })
+    chrome.tabs.create = async dados => { globalThis.abaPedida = true; await espera; return criar(dados) }
+  })
+  await abrir()
+  if (!await ate(() => r.fundo.evaluate(() => globalThis.abaPedida), 30000)) throw new Error(comConsola(r, 'a extensão não pediu a aba do site'))
+  await clicar()
+  // O clique chega ao fundo antes de a aba nascer.
+  if (!await ate(() => r.linhas.some(linha => /site ainda abrindo/.test(linha)), 10000)) throw new Error(comConsola(r, 'a extensão não anotou o clique'))
+  await r.fundo.evaluate(() => globalThis.soltarAba())
+}
+
+// A aba do Contratos.gov.br (bloqueado no teste) já pediu o endereço: a extensão conhece a aba.
+async function contratosPedido (r) {
+  if (!await ate(() => r.bloqueados.some(url => /^https:\/\/contratos\./.test(url)), 30000)) throw new Error('a aba do Contratos.gov.br não abriu. ' + comConsola(r, r.bloqueados.slice(-3)))
+}
+
+module.exports = { abrirSeiPronto, clicarAntesDaAba, contratosPedido, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,
@@ -544,7 +648,7 @@ module.exports = { esquecerLeituras, reescrever,
   textoSalvo,
   respostaHtml,
   abrirEndereco,
-  responderAcao,
+  responderAcao, linkDoSalvo,
   seiFalso,
   ESCOLHER,
   NOVO_EXTERNO,
@@ -556,6 +660,7 @@ module.exports = { esquecerLeituras, reescrever,
   naJanela,
   fingirPermissao,
   liberarPermissoesOpcionais,
+  encurtarLimiteDosSites,
   menuDoCnpj,
   copiado
 }

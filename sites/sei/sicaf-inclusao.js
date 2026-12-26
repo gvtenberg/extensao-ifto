@@ -23,6 +23,12 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       return criar('p', { className: 'apoio' }, ['A filial pode não ter SICAF próprio. ', botao])
     }
 
+    // v0.66.2: TCU que falhou ou foi pulado: consulta de novo só essas empresas e volta para a mesma janela.
+    function botaoDoTcu (fornecedores, pedido) {
+      const conferir = () => { if (janelaDoResultado) janelaDoResultado.fechar(); mostrarResultadoDoSicaf(fornecedores, { ...(pedido || {}), jaBuscado: true, repetirTcu: true }) }
+      return criar('p', {}, [criar('button', { type: 'button', className: 'acao', textContent: 'Consultar o TCU novamente', onclick: conferir })])
+    }
+
     // v0.60.0 (spec certidoes-sicaf): certidões vencidas do PDF recém-baixado. Fica fora de fornecedor.avisos para
     // não pedir o segundo clique nem desmarcar nada.
     function conferirCertidoes (fornecedor) {
@@ -55,6 +61,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       const querAnexo = pedido && pedido.oQue ? pedido.oQue.anexo : quais === 'tudo'
       // v0.40.0 (etapa 3): de volta da busca da matriz, nada é buscado de novo (notas, Instrumento, TCU).
       const jaBuscado = Boolean(pedido && pedido.jaBuscado)
+      const tcuJunto = (pedido && pedido.tcuJunto) || null
       if (querAnexo && !jaBuscado && lida && !(pedido && pedido.resultado) && !(pedido && pedido.oQue && pedido.oQue.notasEscolhidas)) {
         try {
           const analise = await analisar()
@@ -65,7 +72,10 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
           log.erro('não consegui ler as notas do processo:', erro.message)
         }
       }
-      if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await partes.ic.buscarIcs(fornecedores, lida.numero) === 'cancelado') return
+      if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await partes.ic.buscarIcs(fornecedores, lida.numero) === 'cancelado') {
+        if (tcuJunto) tcuJunto.parar()
+        return
+      }
       // v0.18.2: última conferência, com a árvore de agora: Sicaf ou Consulta que já está no processo com o
       // CNPJ deste fornecedor não é incluído de novo.
       const existentes = lida ? await jaNoProcesso(lida) : null
@@ -95,17 +105,18 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         fornecedor.consultaSemPdf = existentes && !novos.simples ? regras.doFornecedor(existentes.nomeados, 'consulta', fornecedor, existentes.cnpjsDosVizinhos) : null
         fornecedor.outraUnidade = [fornecedor.sicafSemPdf, fornecedor.consultaSemPdf].some(achado => achado && achado.outraUnidade)
         // v0.38.0: Consulta Consolidada TCU deste fornecedor já no trecho do processo (pelo nome na árvore).
-        const nomesDele = regras.nomesDoFornecedor(fornecedor)
-        // v0.55.3: só conta o que já tem PDF (como na janela do CNPJ); um TCU em branco é preenchido, não impede a consulta.
-        const tcuDoProcesso = lida ? nomesDele.map(nome => regras.jaTemNoTrecho(lida.documentos, { nome }, { soComPdf: true }).tcu).find(Boolean) : null
+        const tcuDoProcesso = lida ? regras.tcuNoTrecho(lida.documentos, regras.nomesDoFornecedor(fornecedor)) : null
         fornecedor.jaTemTcu = Boolean(tcuDoProcesso)
         if (tcuDoProcesso) log('TCU já no processo:', tcuDoProcesso.rotulo)
       }
       // v0.40.0 (etapa 2b do Instrumento de Cobrança, D43): Consulta Consolidada do TCU buscada no site (v0.55.3: numa aba do TCU).
       // v0.55.3: a consulta do TCU que não sai agora diz o motivo no console (marcada, já buscada, já no processo, outra unidade).
-      const paraTcu = pedido && pedido.oQue && pedido.oQue.tcu && !jaBuscado ? fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)) : []
+      const repetirTcu = Boolean(pedido && pedido.repetirTcu)
+      if (repetirTcu) pedido = { ...pedido, repetirTcu: false } // a busca da matriz reaproveita o pedido
+      const paraTcu = repetirTcu ? fornecedores.filter(fornecedor => fornecedor.tcuErro) : pedido && pedido.oQue && pedido.oQue.tcu && !jaBuscado ? fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)) : []
       log('TCU:', pedido && pedido.oQue && pedido.oQue.tcu ? 'marcado' : 'não marcado', '· já buscado:', jaBuscado, '· a consultar:', paraTcu.length, '· já no processo:', fornecedores.filter(fornecedor => fornecedor.jaTemTcu).length, '· outra unidade:', fornecedores.filter(fornecedor => fornecedor.outraUnidade).length)
-      if (paraTcu.length && await buscarTcu(paraTcu) === 'cancelado') return
+      // v0.66.5 (R13, R14): aproveita a consulta que correu junto com o SICAF; "novamente" sempre pede outra.
+      if (await buscarTcu(paraTcu, repetirTcu ? null : tcuJunto) === 'cancelado') return
       const naoLidos = existentes ? existentes.naoLidos : []
       // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
       // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.
@@ -156,8 +167,8 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
           fornecedor.pediuSimples ? linhaDaBusca('Simples Nacional', fornecedor.simplesErro, fornecedor.simplesSalvo, fornecedor.simplesBytes) : null,
           fornecedor.pediuTcu ? linhaDaBusca('TCU', fornecedor.tcuErro, false, fornecedor.tcuBytes) : null,
           ...(fornecedor.tcuAvisos || []).map(aviso => criar('p', { className: 'aviso ' + aviso.nivel }, [aviso.texto + ' ', ...(aviso.link ? [criar('a', { href: aviso.link, target: '_blank', rel: 'noopener', textContent: 'Consultar à mão' })] : [])])),
-          fornecedor.jaTemSicaf ? criar('p', { className: 'aviso verde', textContent: 'O Sicaf deste fornecedor já está no processo: não será incluído de novo.' }) : null,
-          fornecedor.jaTemConsulta ? criar('p', { className: 'aviso verde', textContent: 'A Consulta do Simples Nacional deste fornecedor já está no processo: não será incluída de novo.' }) : null,
+          fornecedor.jaTemSicaf ? criar('p', { className: 'aviso verde', textContent: 'O Sicaf desta empresa já está no processo.' }) : null,
+          fornecedor.jaTemConsulta ? criar('p', { className: 'aviso verde', textContent: 'A Consulta do Simples Nacional desta empresa já está no processo.' }) : null,
           ...linhasDasCertidoes(fornecedor.certidoesConferidas),
           fornecedor.outraUnidade ? criar('p', { className: 'aviso vermelho', textContent: `O ${fornecedor.sicafSemPdf && fornecedor.sicafSemPdf.outraUnidade ? 'Sicaf' : 'Consulta do Simples Nacional'} sem PDF desta empresa foi criado por outra unidade; só ela pode anexar o PDF. Nada será incluído para esta empresa.` }) : null,
           ...fornecedor.avisos.map(aviso => criar('p', { className: 'aviso ' + aviso.nivel, textContent: aviso.texto })),
@@ -166,6 +177,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
           doFornecedor.length ? criar('ul', {}, doFornecedor.map(item => { const li = criar('li', { textContent: textoDoItem(item) }); linhasDosItens.set(item, li); return li })) : null
         ])
       })
+      if (fornecedores.some(fornecedor => fornecedor.tcuErro)) cartoes.push(botaoDoTcu(fornecedores, pedido))
       // Sicaf ou Consulta do processo que não abriu: não dá para saber de quem é; a pessoa confere.
       // v0.37.0: o que foi contado pelo nome ganha um aviso próprio.
       const contados = naoLidos.filter(doc => existentes.peloNome.has(doc.id))
@@ -178,7 +190,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       // v0.41.2 (usuário, 03/12/2026): fechar a janela (×, Esc, Fechar ou Cancelar) para o Instrumento de Cobrança que ela abriu.
       const aoCancelar = () => { partes.ic.limparFila(); pedirAoFundo({ tipo: 'icCancelar' }) } // v0.53.0 (R6): a fila de cadastros acaba junto
       if (!lida) {
-        janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique de novo.' })], botoes: botoesDeFechar, aoCancelar })
+        janelaDoResultado = janela.abrir({ titulo: TITULOS[quais], conteudo: [...cartoes, criar('p', { className: 'apoio', textContent: 'Para incluir no SEI, abra o processo e clique novamente.' })], botoes: botoesDeFechar, aoCancelar })
         return
       }
       if (!itens.length) {

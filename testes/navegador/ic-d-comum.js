@@ -83,6 +83,26 @@ async function abrirProcessoIc (r, extra = {}, { semNota = '' } = {}) {
   return abrirSei(r, PROCESSO_IC, { arquivos: ARQUIVOS_IC })
 }
 
+// "Buscar" da barra → caixas da janela das notas (só o Instrumento de Cobrança) → botão de buscar.
+async function buscarSoIc (r, pag) {
+  const { achado, lista } = await esperarBotao(pag, /– Buscar$/, 40000)
+  assert.ok(achado, comConsola(r, lista))
+  await clicarNaBarra(pag, /– Buscar$/)
+  const { janela, janelas } = await esperarJanela(pag, /Incluir no processo:/)
+  assert.ok(janela, comConsola(r, janelas))
+  await pag.evaluate(() => {
+    const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
+    for (const l of raiz.querySelectorAll('label.escolha')) {
+      const c = l.querySelector('input')
+      if (c.checked !== /Instrumento de Cobrança/.test(l.textContent)) c.click()
+    }
+  })
+  await pag.waitForTimeout(200)
+  const botao = (await janelasAbertas(pag)).flatMap(j => j.botoes).find(b => /^Buscar /.test(b))
+  assert.ok(botao, 'sem o botão de buscar: ' + JSON.stringify(await janelasAbertas(pag)))
+  await clicarNaJanela(pag, botao)
+}
+
 const paginaDoContratos = r => r.contexto.pages().find(p => /contratos\.(sistema|comprasnet)\.gov\.br/.test(p.url()))
 // Texto do PDF de um link "Ver o PDF" (endereço blob: da própria página do SEI).
 const textoDoLink = async (pag, endereco) => {
@@ -93,6 +113,6 @@ const textoDoLink = async (pag, endereco) => {
 module.exports = {
   abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, comConsola, seiFalso, esperar,
   PROCESSO_IC, NOTA_1238, LISTA_TODOS, VISUALIZAR_1238, CONTRATO_SALVO, ARQUIVOS_IC, FALTAM,
-  limpar, listaFalsa, servirContratos, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, abrirProcessoIc,
+  limpar, listaFalsa, servirContratos, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, abrirProcessoIc, buscarSoIc,
   paginaDoContratos, textoDoLink
 }

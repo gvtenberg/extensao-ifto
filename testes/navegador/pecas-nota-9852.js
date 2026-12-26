@@ -7,4 +7,4 @@ const ARQ_9852 = { 'Nota fiscal nº 9.852': 'notas-fiscais/009852.pdf', 'Ateste 
 const sem = ids => ids.map(([nome, id]) => [`${nome} (${id})`, `Outro ${id}`])
 const SEM_9852 = sem([['Sicaf K.S. ARTIGOS ESPORTIVOS LTDA', '3400139'], ['Consulta Simples Nacional K.S. ARTIGOS ESPORTIVOS LTDA', '3400140'], ['Anexo Instrumento de Cobrança NF nº 9852 K.S. Artigos', '3400141'], ['Anexo Instrumento de Cobrança NF nº 9853 K.S. Artigos', '3400142'], ['Sicaf G A DA COSTA - ESPORTES LTDA', '3400143'], ['Consulta Simples Nacional G A DA COSTA - ESPORTES LTDA', '3400144'], ['Anexo Instrumento de Cobrança NF nº 4492 G A DA COSTA', '3400145'], ['Folha de Encaminhamento 289', '3400146']])
 
-module.exports = { NORMAL, CHAVE_9852, P17252, ARQ_9852, SEM_9852 }
+module.exports = { NORMAL, CHAVE_9852, P17252, ARQ_9852, SEM_9852, sem }

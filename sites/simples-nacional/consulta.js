@@ -68,11 +68,16 @@
     globalThis.ExtensaoIFTO.ajudas.escreverNoCampo(campo, pedido.cnpj)
     await enviar({ tipo: 'simplesPesquisei', cnpj: pedido.cnpj })
     botao.click()
+    // v0.66.5: na consulta de habilitação esta aba está atrás; vem para a frente quando precisa da pessoa.
+    let chamou = false
+    const chamarPessoa = () => { if (!chamou) { chamou = true; globalThis.ExtensaoIFTO.recadoFundo.avisar({ tipo: 'habilitacaoEspera', pessoa: true }) } }
     // Enquanto a página não muda: aviso da verificação; sem verificação e sem resposta, pede o clique.
     for (let segundos = 0; !saindo; segundos++) {
       await esperar(1000)
       if (saindo) return
-      if (verificacaoAberta()) aviso(titulo + ' Resolva a verificação para continuar.', true)
+      const verificacao = verificacaoAberta()
+      if (verificacao || segundos >= 10) chamarPessoa()
+      if (verificacao) aviso(titulo + ' Resolva a verificação para continuar.', true)
       else if (segundos >= 10) aviso(titulo + ' Se nada acontecer, clique em "Consultar".', true)
     }
   }

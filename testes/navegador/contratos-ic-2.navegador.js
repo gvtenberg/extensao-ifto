@@ -238,7 +238,7 @@ test('T575 – Tela de cadastro do Instrumento de Cobrança aberta sem nota da e
 const LISTA_105 = PASTA + 'contratos-pesquisa-empenho.html' // janela de minutas com os empenhos 2026NE000053 e 632
 
 test('T661 – Empenho fora da lista e da janela: a extensão abre as Minutas de empenho sozinha; o × antes disso para tudo', { skip: faltam(LISTA_105) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     await configurar(r, { instrumentoCobranca: true })
     await servirContratos(r)
@@ -294,6 +294,37 @@ test('T663 – Minutas de empenho sem o empenho da UG 158336: "Trocar UG/UASG" t
     assert.ok(r.consola.some(l => /depois da troca: pedida 158336 · cabeçalho do site mostra 158336/.test(l)), comConsola(r, q))
     // O empenho continua fora da lista e da janela: as minutas abrem de novo sozinhas.
     await pagina.waitForURL(/\/empenho\/minuta$/, { timeout: 30000 })
+  } finally { await r.fechar() }
+})
+
+test('T930 – "Trocar UG/UASG" com o site mudo: "não respondeu" e "Tentar novamente", na leitura e na troca', { skip: faltam(LISTA_105, MINUTAS, MUDAR_UG) }, async () => {
+  require('./ajudantes.js').encurtarLimiteDosSites(3000)
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true })
+    await servirContratos(r)
+    let trocou = false
+    const mudo = () => new Promise(resolve => setTimeout(() => resolve({ status: 200, contentType: 'text/html', body: '' }), 20000).unref())
+    r.paginasContratos[LISTA] = () => respostaHtml(lerSalvo(LISTA_105).replace('<b>158131</b>', trocou ? '<b>158336</b>' : '<b>158131</b>'))
+    r.paginasContratos[PAGINA_MINUTAS] = () => minutasCom('')
+    r.paginasContratos['/mudar-ug'] = mudo
+    r.paginasContratos['/mudaug'] = mudo
+    await guardarPendente(r, { processo: '23236.023830/2025-11', cnpj: '19.444.651/0001-07', empenho: '2026NE999' })
+    const pagina = await abrirContratos(r, PAGINA_MINUTAS)
+    await esperarQuadro(pagina, 'minutas-empenho', x => x.h2 === 'Empenho não encontrado', 120)
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Trocar UG/UASG')
+    const semResposta = x => /O Contratos\.gov\.br não respondeu\./.test(x.texto)
+    let q = await esperarQuadro(pagina, 'minutas-empenho', semResposta, 60)
+    assert.ok(q && q.botoes.includes('Tentar novamente') && q.botoes.includes('Procurar novamente'), comConsola(r, q))
+    // A leitura volta a funcionar; agora é a troca que não responde.
+    r.paginasContratos['/mudar-ug'] = MUDAR_UG
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Tentar novamente')
+    await esperarQuadro(pagina, 'minutas-empenho', x => /Trocando para a UASG 158336/.test(x.texto), 60)
+    q = await esperarQuadro(pagina, 'minutas-empenho', semResposta, 60)
+    assert.ok(q && q.botoes.includes('Tentar novamente'), comConsola(r, q))
+    r.paginasContratos['/mudaug'] = () => { trocou = true; return { status: 200, contentType: 'text/html', body: 'ok' } }
+    await clicarNoQuadro(pagina, 'minutas-empenho', 'Tentar novamente')
+    await pagina.waitForURL(/\/gescon\/contrato$/, { timeout: 30000 })
   } finally { await r.fechar() }
 })
 
@@ -373,7 +404,7 @@ test('T664 – Falhou de novo depois do conserto: para e diz o que fazer; sem a 
 })
 
 test('T664 – A situação não muda: um envio só, três leituras, e para', { skip: faltam(MINUTAS) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     const c = await prepararConserto(r, [])
     // A situação não muda: um envio só, três leituras, e para.
@@ -386,7 +417,7 @@ test('T664 – A situação não muda: um envio só, três leituras, e para', { 
 })
 
 test('T664 – × no meio do conserto: não cria e apaga os dados da nota', { skip: faltam(MINUTAS) }, async () => {
-  const r = await abrirNavegador()
+  const r = await abrirNavegador({ pausasReais: true })
   try {
     const c = await prepararConserto(r, ['Remover'])
     // × com o empenho já sem a marca (o "Definir" ainda sem resposta): não cria e apaga os dados da nota.

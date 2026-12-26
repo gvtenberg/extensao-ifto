@@ -3,6 +3,7 @@
 const { test, before, after } = require('node:test')
 const assert = require('node:assert')
 const { usarNavegador, DESPACHO, ID_DESPACHO, abrirEditor, avisos, clicarAviso, textoTodo, escrever, indicador, guardarAgora, botaoSalvar, seiSalvaEditor, FRASE, copiaGuardada, avisoCopia, escreverEGuardar, abrirNavegador, configurar, faltam, comConsola, esperar } = require('./sei-editor-2-comum.js')
+const { diagnosticoComLinha } = require('./ajudantes.js')
 let r
 before(async () => { r = await abrirNavegador(); usarNavegador(r) })
 after(async () => { if (r) await r.fechar() })
@@ -56,6 +57,27 @@ test('T192 T208 T211 T193 T209 T194 – cópia neste computador, restaurar, Salv
     const enviado = JSON.stringify(r.salvosEditor)
     assert.ok(enviado.includes(FRASE), comConsola(r, 'Salvar enviou ' + r.salvosEditor.length))
   } finally { await p.close() }
+})
+
+// Frases do documento (parágrafos com mais de 25 letras), como estão no editor.
+const frasesDoTexto = html => html.replace(/<style[\s\S]*?<\/style>/g, '').split(/<\/(?:p|td|h\d|li)>/).map(t => t.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()).filter(t => t.length > 25)
+test('T525 – Diagnóstico copiado depois do salvamento automático: linha "salvamento automático" e nenhuma frase do documento, nem no Console', { skip: faltam(DESPACHO) }, async () => {
+  await configurar(r, { salvamentoAutomatico: true, diagnostico: true })
+  await r.fundo.evaluate(id => chrome.storage.local.remove('salvamentoAutomatico:' + id), ID_DESPACHO)
+  const inicio = r.consola.length
+  const p = await abrirEditor(DESPACHO, ID_DESPACHO)
+  try {
+    await escreverEGuardar(p, FRASE)
+    const texto = await diagnosticoComLinha(r, /salvamento automático: cópia guardada/)
+    assert.match(texto, /^\d\d:\d\d:\d\d sei\.ifto\.edu\.br salvamento automático: cópia guardada/m, texto)
+    const consola = r.consola.slice(inicio)
+    const frases = frasesDoTexto(await textoTodo(p))
+    assert.ok(frases.length > 3 && frases.includes(FRASE), 'as frases do documento não foram lidas: ' + frases.length)
+    assert.deepEqual(frases.filter(f => texto.includes(f) || consola.some(l => l.includes(f))), [], 'texto do documento no diagnóstico ou no Console')
+  } finally {
+    await p.close()
+    await r.fundo.evaluate(id => chrome.storage.local.remove('salvamentoAutomatico:' + id), ID_DESPACHO)
+  }
 })
 
 test('T196 T195 T197 – cópia apagada ao salvar e ao descartar, ver diferenças, outra janela e versão salva depois', { skip: faltam(DESPACHO) }, async () => {

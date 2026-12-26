@@ -14,12 +14,15 @@
     // com a sessão do comprasnet; na própria página do comprasnet, o pedido sai dela.
     if (new URL(endereco).origin !== location.origin) {
       const resposta = await raiz.ExtensaoIFTO.recadoFundo.pedir({ tipo: 'contratosLer', endereco, opcoes }) // v0.44.0: comum/recado-fundo.js
-      if (!resposta || resposta.erro) throw new Error(resposta ? resposta.erro : 'o fundo da extensão não respondeu')
+      if (!resposta || resposta.erro) throw Object.assign(new Error(resposta ? resposta.erro : 'o fundo da extensão não respondeu'), { demorou: Boolean(resposta && resposta.demorou) })
       return resposta
     }
-    const resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', ...opcoes })
-    return { status: resposta.status, url: resposta.url, texto: await resposta.text() }
+    return raiz.ExtensaoIFTO.ajudas.noLimite('O Contratos.gov.br', async signal => {
+      const resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', signal, ...opcoes })
+      return { status: resposta.status, url: resposta.url, texto: await resposta.text() }
+    })
   }
+  const SEM_RESPOSTA = 'o Contratos.gov.br não respondeu' // o motivo vai para o console
   const ORIGEM = regras.ORIGEM_UNIDADES
 
   // D5 e D7: lê a tela de cadastro em segundo plano. tem: true/false; null = não consegui ver (motivo diz por quê).
@@ -27,13 +30,20 @@
     try {
       const pagina = await ler(regras.enderecoCadastroDireto(contratoId, origem))
       const tem = regras.unidadeNasOpcoes(pagina.texto)
-      const motivo = tem !== null ? '' : pediuEntrada(pagina.url) ? 'o site pediu para entrar de novo' : `a tela de cadastro veio sem a lista Unidade (resposta ${pagina.status})`
+      const motivo = tem !== null ? '' : pediuEntrada(pagina.url) ? 'o site pediu o login novamente' : `a tela de cadastro veio sem a lista Unidade (resposta ${pagina.status})`
       log(`contrato ${contratoId}: tela de cadastro lida (resposta ${pagina.status}); UASG ${UG} ${tem === null ? 'não conferida: ' + motivo : tem ? 'está na lista Unidade' : 'NÃO está na lista Unidade'}`)
       return { tem, motivo }
     } catch (erro) {
       avisar(`contrato ${contratoId}: não consegui ler a tela de cadastro:`, erro.message)
-      return { tem: null, motivo: 'o site não respondeu (' + erro.message + ')' }
+      return { tem: null, motivo: SEM_RESPOSTA }
     }
+  }
+
+  // v0.66.2: outra tentativa: o envio anterior pode ter entrado sem o site responder. Só envia se a UG ainda não está lá.
+  async function tentarNovamente (contratoId, origem) {
+    const { tem, motivo } = await verificar(contratoId, origem)
+    if (tem) return { ok: true }
+    return tem === false ? adicionar(contratoId, origem) : { ok: false, erro: motivo }
   }
 
   // D3, D4 e D5: busca o código da UASG no site, envia o formulário "Adicionar unidades" e confere de novo.
@@ -44,11 +54,11 @@
       try { dados = JSON.parse(busca.texto) } catch (erro) { /* resposta não é JSON (ex.: página de entrada) */ }
       const codigo = regras.codigoDaUnidade(dados, UG)
       log(`contrato ${contratoId}: busca da UASG ${UG} no site (resposta ${busca.status}); código do site: ${codigo || 'não encontrado'}`)
-      if (!codigo) return { ok: false, erro: pediuEntrada(busca.url) ? 'o site pediu para entrar de novo' : `a busca de unidades do site não trouxe a UASG ${UG} (resposta ${busca.status}). Nada foi enviado` }
+      if (!codigo) return { ok: false, erro: pediuEntrada(busca.url) ? 'o site pediu o login novamente' : `a busca de unidades do site não trouxe a UASG ${UG} (resposta ${busca.status}). Nada foi enviado` }
       const formulario = await ler(regras.enderecoNovaUnidade(contratoId, ORIGEM))
       const token = regras.tokenDoFormulario(formulario.texto)
       log(`contrato ${contratoId}: formulário "Adicionar unidades" lido (resposta ${formulario.status}); token ${token ? 'encontrado' : 'não encontrado'}`)
-      if (!token) return { ok: false, erro: pediuEntrada(formulario.url) ? 'o site pediu para entrar de novo' : `não consegui abrir o formulário de unidades do contrato (resposta ${formulario.status}). Nada foi enviado` }
+      if (!token) return { ok: false, erro: pediuEntrada(formulario.url) ? 'o site pediu o login novamente' : `não consegui abrir o formulário de unidades do contrato (resposta ${formulario.status}). Nada foi enviado` }
       const envio = await ler(regras.enderecoUnidades(contratoId, ORIGEM), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: regras.corpoNovaUnidade({ token, contratoId, codigo, origem: ORIGEM }) })
       const erros = regras.errosDoFormulario(envio.texto)
       log(`contrato ${contratoId}: unidade ${codigo} enviada (resposta ${envio.status}, o site foi para ${envio.url}); erros do site: ${erros.length ? erros.join(' | ') : 'nenhum'}`)
@@ -60,7 +70,7 @@
       return { ok: false, erro }
     } catch (erro) {
       avisar(`contrato ${contratoId}: o envio parou:`, erro.message)
-      return { ok: false, erro: 'o site não respondeu (' + erro.message + ')' }
+      return { ok: false, erro: SEM_RESPOSTA }
     }
   }
 
@@ -71,11 +81,13 @@
     const situacao = criar('p', { className: classeAviso, textContent: '' })
     situacao.hidden = true
     const botao = criar('button', { type: 'button', className: 'principal', textContent: `Adicionar a UG ${UG} a este contrato` })
+    let tentou = false
     botao.addEventListener('click', async () => {
       botao.disabled = true
       botao.textContent = 'Adicionando…'
       situacao.hidden = true
-      const resposta = await adicionar(contratoId, origem)
+      const resposta = await (tentou ? tentarNovamente : adicionar)(contratoId, origem)
+      tentou = true
       if (resposta.ok) {
         botao.textContent = `UG ${UG} adicionada e conferida`
         return aoAdicionar()
@@ -83,7 +95,7 @@
       situacao.textContent = `Não consegui adicionar: ${resposta.erro}. Confira no link acima.`
       situacao.hidden = false
       botao.disabled = false
-      botao.textContent = `Adicionar a UG ${UG} a este contrato`
+      botao.textContent = 'Tentar novamente'
     })
     return [
       criar('p', { className: classeAviso, textContent: texto || `A UASG ${UG} não é unidade descentralizada deste contrato, por isso não aparece na lista "Unidade" do cadastro.` }),

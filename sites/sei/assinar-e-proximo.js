@@ -12,8 +12,8 @@
   const CHAVE = 'listaAssinaturas'
   const { [CHAVE]: lista } = await navegador.storage.local.get(CHAVE)
   const pendente = lista && lista.pendente
-  if (!pendente || pendente.tipo !== 'assinar' || pendente.enviado) return
-  if (Date.now() - pendente.desde > 60 * 1000) { log('o pedido da lista tem mais de 1 minuto; não clico em Assinar.'); return }
+  if (!pendente || pendente.tipo !== 'assinar') return
+  if (!pendente.enviado && Date.now() - pendente.desde > 60 * 1000) { log('o pedido da lista tem mais de 1 minuto; não clico em Assinar.'); return }
 
   // v0.54.6 (revisão de segurança): se a janela é de outro documento que o do pedido, não clica em Assinar.
   // v0.55.1: sem id_documento no endereço, vale o campo da própria janela; assinatura de bloco não é deste pedido.
@@ -31,6 +31,18 @@
     await navegador.storage.local.set({ [CHAVE]: atual })
   }
 
+  // v0.66.7: a página voltou depois do envio (senha errada, erro do SEI). Quando assina, o SEI fecha esta janela; se ela
+  // continua aberta e com algo escrito, não assinou: o painel volta a esperar e "Assinar" não é clicado novamente.
+  if (pendente.enviado) {
+    setTimeout(async () => {
+      const { [CHAVE]: atual } = await navegador.storage.local.get(CHAVE)
+      if (!document.body?.innerText.trim() || !atual?.pendente?.enviado || atual.pendente.desde !== pendente.desde) return
+      log.erro('o SEI não assinou: a janela de assinatura continua aberta.')
+      Object.assign(atual.pendente, { enviado: false, jaTentou: true })
+      await navegador.storage.local.set({ [CHAVE]: atual })
+    }, 1500)
+  }
+
   // A pessoa assinou por conta própria (botão Assinar ou Enter na senha).
   document.addEventListener('click', evento => {
     if (evento.target.closest && evento.target.closest('#btnAssinar')) marcarEnviado()
@@ -38,6 +50,8 @@
   document.addEventListener('keydown', evento => {
     if (evento.key === 'Enter' && evento.target && evento.target.id === 'pwdSenha') marcarEnviado()
   }, true)
+
+  if (pendente.enviado || pendente.jaTentou) return // só a pessoa tenta novamente
 
   // Espera o Firefox preencher a senha e o SEI carregar o cargo (até 5 segundos).
   const inicio = Date.now()

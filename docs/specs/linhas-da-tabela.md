@@ -62,7 +62,7 @@ None open. Answers of 24/12/2026 (user):
 
 ## 6. Stages
 
-- [x] Stage 1 – Fields, insertion and setting (R1 to R7, R9 to R11). Browser test first, in `testes/navegador/`, with `paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm` (has a table), in `sei-editor-1.navegador.js`, which has `abrirEditor`; take the part of `abrirPropriedades` that puts the cursor in the table into a function used by both:
+- [x] Stage 1 – Fields, insertion and setting (R1 to R7, R9 to R11). Browser test first, in `testes/navegador/`, with `paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de empenho.htm` (has a table), in `sei-editor-1b.navegador.js` (`abrirEditor` is in `sei-editor-1-comum.js`); take the part of `abrirPropriedades` that puts the cursor in the table into a function used by both:
   - 5 rows below and 3 above land in the right place, with one Ctrl+Z each; without touching the field, 1 row. Two rows selected: above the first and below the last.
   - Rows below have the same style and cell attributes as those made by the SEI command alone. No cell of that table has a `tableCell…` attribute: first set a background colour and a border on the source row through the editor model.
   - The fields are inside the menu panel; with the focus in the field, the bar stays open and the cell stays selected; arrows do not close the menu; after inserting, the menu closes and the focus is in the text.

@@ -1,8 +1,6 @@
 // Spec testes-no-navegador (etapas 3, 6 e 7): inclusão no processo depois da busca (SICAF, Simples), Instrumento de Cobrança
 // no Contratos.gov.br e Folha de Encaminhamento. Sites de fora servidos por este arquivo (copiado de sites-externos).
 /* global Event */
-const fs = require('fs')
-const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 
@@ -13,6 +11,7 @@ require('./ajudantes.js').liberarPermissoesOpcionais()
 const { abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, responderAcao } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -329,10 +328,9 @@ test('T538 – Folha de Encaminhamento: sem a nota de empenho, aviso e campo do 
 // Antes a Folha tinha uma segunda busca própria, que abria os documentos "Empenho" e "Solicitação de nota de empenho" feitos no SEI.
 // Ateste feito aqui: cita o empenho 2026NE20, que está em outro processo. A linha mostra o número do ateste (a Folha usa o
 // link da última Folha se o empenho for o mesmo) e o campo pede o número SEI.
-const ATESTE_NE20 = 'paginas-sei/ateste-ne20-temporario.html'
-const SALVOS = path.join(__dirname, '..', '..', 'ferramentas-de-teste')
+const ATESTE_NE20 = nomeDaCopia('paginas-sei/ateste-ne20-temporario.html')
 test('Folha de Encaminhamento: empenho do ateste sem documento no processo: a linha mostra o número do ateste, o campo pede o número SEI e a Folha não abre outros documentos de empenho', { skip: faltam(FOLHA_PENDENTE, 'notas-fiscais/NOTA_1.pdf') }, async () => {
-  fs.writeFileSync(path.join(SALVOS, ATESTE_NE20), '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><p>Empresa: QUALIVIDROS DISTRIBUIDORA LTDA</p><p>Número da nota fiscal: 37.203 ( 3400675 )</p><p>Nota de Empenho: 2026NE20</p><p>Valor da nota fiscal: R$ 100,00 (cem reais)</p></body></html>')
+  gravarCopia(ATESTE_NE20, '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><p>Empresa: QUALIVIDROS DISTRIBUIDORA LTDA</p><p>Número da nota fiscal: 37.203 ( 3400675 )</p><p>Nota de Empenho: 2026NE20</p><p>Valor da nota fiscal: R$ 100,00 (cem reais)</p></body></html>')
   const r = await abrirNavegador()
   try {
     const pag = await abrirSei(r, FOLHA_PENDENTE, { arquivos: { 'Nota Fiscal 000.037.203 Qualividros': 'notas-fiscais/NOTA_1.pdf', 'Ateste Fatura Materiais 3400679': ATESTE_NE20 } })
@@ -347,7 +345,7 @@ test('Folha de Encaminhamento: empenho do ateste sem documento no processo: a li
     // Documentos da árvore com "empenho" no nome (nenhum é o 2026NE20): a busca do empenho não abre nenhum deles.
     const deEmpenho = /id_documento=(3647319|3647466|3647470|3647475|3647480|3678942|3681689|3681691)\b/
     assert.deepEqual(r.pedidos.filter(p => deEmpenho.test(p.url)).map(p => p.url), [], 'a Folha abriu documentos de empenho numa segunda busca')
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ATESTE_NE20), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(ATESTE_NE20) }
 })
 
 // ---------- Instrumento de Cobrança: botão do SEI com contrato salvo ----------

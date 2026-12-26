@@ -5,7 +5,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const path = require('path')
-const { abrirNavegador, abrirSei, processoAberto, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, respostaHtml, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, processoAberto, configurar, faltam, comConsola, esperar, responderAcao, lerSalvo, linkDoSalvo, respostaHtml, seiFalso, hoje, SALVOS, SEI } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra } = require('./pecas-grupo-c.js')
 
 const CONTROLE = 'paginas-sei/SEI - Controle de Processos.html'
@@ -52,7 +52,8 @@ async function pesquisaFalsa (r, mapa = PROCESSOS) {
   })
 }
 // O documento vazio 3400572 da NF 1301 criado pela própria unidade (110000225): a página salva é da CEF (110000228).
-const VAZIO_DA_UNIDADE = () => lerSalvo(VAZIO_CEF).replace(/(id="hdnIdUnidadeGeradoraProtocolo"[^>]*value=")110000228/, '$1110000225')
+// A página salva é a de Consultar; a extensão abre a de Alterar, que salva nela mesma.
+const VAZIO_DA_UNIDADE = () => lerSalvo(VAZIO_CEF).replaceAll('acao=documento_consultar_recebido', 'acao=documento_alterar_recebido').replace(/(id="hdnIdUnidadeGeradoraProtocolo"[^>]*value=")110000228/, '$1110000225')
 
 test('T439 – Ordens Bancárias: a OB 627 (NF 1299, já com OB no processo) nasce como documento novo, data de hoje, Nato-digital e Público', { skip: SEM_OBS || SEM_PAGINAS }, async () => {
   const r = await abrirNavegador()
@@ -60,7 +61,7 @@ test('T439 – Ordens Bancárias: a OB 627 (NF 1299, já com OB no processo) nas
     await configurar(r, { ordensBancarias: 'sempre' })
     await pesquisaFalsa(r)
     await seiFalso(r, { processo: 3636010 })
-    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : linkDoSalvo(p))
     const pagina = await abrirOrdens(r)
     await escolherObs(pagina, ['627'])
     await esperarJanela(pagina, /Começar \(1\)/, 30000)
@@ -89,7 +90,7 @@ test('T439 – Ordens Bancárias: a OB 670 (NF 1301) vai para o documento vazio 
     await configurar(r, { ordensBancarias: 'sempre' })
     await pesquisaFalsa(r)
     await seiFalso(r, { processo: 3636010 })
-    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : linkDoSalvo(p))
     const pagina = await abrirOrdens(r)
     await escolherObs(pagina, ['670'])
     await esperarJanela(pagina, /Começar \(1\)/, 30000)
@@ -116,7 +117,7 @@ test('T487 – "Incluir todas": abre cada processo sozinha, inclui e conclui; a 
     await seiFalso(r, { processo: 3636010 })
     r.concluidos = []
     await responderAcao(r, 'procedimento_concluir', p => { r.concluidos.push(new URL(p.url()).searchParams.get('id_procedimento')); return '<html><body></body></html>' })
-    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : linkDoSalvo(p))
     const pagina = await abrirOrdens(r)
     await escolherObs(pagina, ['627', '672'])
     await esperarJanela(pagina, /Incluir todas \(2\)/, 30000)
@@ -158,7 +159,7 @@ test('T457 – Ordem Bancária: "Reabrir e incluir" reabre o processo pelo SEI; 
     await r.contexto.route(u => new URL(u).searchParams.get('acao') === 'procedimento_visualizar', rota => rota.fulfill(respostaHtml(r.situacao === 'aberto' ? lerSalvo(ARVORE_ABERTA) : lerSalvo(ARVORE_FECHADA).replace("Nos[0].acoes = '", "Nos[0].acoes = '" + REABRIR)))) // a página salva só tem o link de reabrir numa variável do quadro da direita
     await responderAcao(r, 'procedimento_reabrir', () => { r.situacao = 'aberto'; return '<html><body></body></html>' })
     await responderAcao(r, 'procedimento_concluir', () => { r.situacao = 'fechado'; return '<html><body></body></html>' })
-    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : '')
+    await responderAcao(r, 'documento_alterar_recebido', p => p.method() === 'GET' ? VAZIO_DA_UNIDADE() : linkDoSalvo(p))
     const pagina = await abrirOrdens(r)
     pagina.on('dialog', d => d.accept())
     await escolherObs(pagina, ['627', '670'])

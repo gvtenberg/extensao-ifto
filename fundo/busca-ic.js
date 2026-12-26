@@ -289,11 +289,14 @@ async function lerContratosDoSite (recado) {
   let resposta
   let texto
   try {
-    resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: metodo, headers: cabecalhos, body: opcoes.body })
-    texto = await resposta.text()
+    // v0.66.2: menos que os 45 s que a página espera pelo fundo, para ela receber o motivo.
+    texto = await globalThis.ExtensaoIFTO.ajudas.noLimite('O Contratos.gov.br', async signal => {
+      resposta = await fetch(endereco, { credentials: 'include', cache: 'no-store', method: metodo, headers: cabecalhos, body: opcoes.body, signal })
+      return resposta.text()
+    }, 40000)
   } catch (erro) {
     logFundo.erro('unidade descentralizada: o pedido pelo fundo falhou:', metodo, endereco.split('?')[0], erro.message)
-    return { erro: 'não consegui falar com o Contratos.gov.br' }
+    return { erro: 'não consegui falar com o Contratos.gov.br', demorou: Boolean(erro.demorou) }
   }
   logFundo('unidade descentralizada: pedido pelo fundo', opcoes.method || 'GET', endereco.split('?')[0], '- resposta', resposta.status, '- o site foi para', resposta.url.split('?')[0])
   return { status: resposta.status, url: resposta.url, texto }

@@ -11,7 +11,7 @@
 /* global importScripts */
 if (typeof importScripts === 'function' && !(globalThis.ExtensaoIFTO && globalThis.ExtensaoIFTO.simplesNacional)) {
   importScripts('/comum/registro.js', '/comum/ajudas.js', '/comum/sei.js', '/comum/enviar-email.js', '/comum/minuta-edital.js', '/comum/conferir-documento.js', '/comum/dados-processo.js', '/comum/data-documento.js', '/comum/configuracoes.js', '/comum/todos-os-estilos.js', '/comum/espacamento-documento.js', '/comum/sicaf-cnpj.js', '/comum/sicaf-ateste.js', '/comum/sicaf-arvore.js', '/comum/sicaf-inclusao.js', '/comum/sicaf-selecao.js', '/comum/sicaf.js', '/comum/simples-nacional.js', '/comum/compras-ifto.js', '/comum/impressao.js', '/comum/ic-contratos.js', '/comum/chave-nota.js', '/comum/ic-nota.js', '/comum/portal-nfe.js', '/comum/ic-preencher.js', '/comum/saldo-empenho.js', '/comum/instrumento-cobranca.js', '/comum/leituras.js', '/comum/folha-regras.js', '/comum/folha-encaminhamento.js', '/comum/tcu.js', '/comum/cnj.js', '/comum/habilitacao.js', '/bibliotecas/pdf-lib/pdf-lib.min.js', '/comum/pdf-relatorio.js', '/comum/titulo-vertical.js', '/sites/sei/editor-preencher.js', '/sites/sei/editor-minuta.js')
-  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-cnj.js', '/fundo/busca-habilitacao.js', '/fundo/busca-email.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/saldo-empenho.js', '/fundo/titulo-vertical.js', '/fundo/login-govbr.js')
+  importScripts('/fundo/base.js', '/fundo/busca-sicaf.js', '/fundo/busca-simples.js', '/fundo/busca-ic.js', '/fundo/busca-tcu.js', '/fundo/busca-cnj.js', '/fundo/busca-habilitacao.js', '/fundo/habilitacao-sicaf.js', '/fundo/habilitacao-frente.js', '/fundo/busca-email.js', '/comum/xml-nfe.js', '/fundo/ocr-chrome.js', '/fundo/busca-nota.js', '/fundo/copia-downloads.js', '/fundo/compras-ifto.js', '/fundo/editor.js', '/fundo/folha.js', '/fundo/impressao.js', '/fundo/preencher-ic.js', '/fundo/saldo-empenho.js', '/fundo/titulo-vertical.js', '/fundo/login-govbr.js')
 }
 
 // ---------- Menu do botão direito ----------
@@ -69,7 +69,7 @@ function tratarRecado (recado, remetente) {
     // v0.63.0 (spec enviar-financeiro): os tipos de processo são lidos por uma aba do SEI.
     case 'buscarTiposDeProcesso': return entregarAUmaAbaDoSei({ tipo: 'lerTiposDeProcesso' }, { url: PAGINAS_DO_SEI, recentesPrimeiro: true }).then(aba => ({ ok: Boolean(aba) }))
     case 'abrirConfiguracoes': return abrirConfiguracoes(recado.grupo || 'sicaf')
-    case 'sicafBuscar': return iniciarBusca(recado.cnpjs || [], aba, recado.cnpjsSimples, recado.pular)
+    case 'sicafBuscar': return anotarAbertura(iniciarBusca(recado.cnpjs || [], aba, recado.cnpjsSimples, recado.pular)) // v0.66.6: fundo/base.js
     case 'sitesRespondem': return sitesRespondem(recado.sites || [])
     // v0.36.2: "Abrir o editor para corrigir" com o editor já aberto: avisa o editor daquele documento.
     case 'editorConferirDeNovo': return avisarEditores(recado)
@@ -80,13 +80,13 @@ function tratarRecado (recado, remetente) {
       : { ok: false, motivo: 'Falta permitir os downloads.' })
     // v0.61.0 (etapa 7): o editor da primeira cópia de "Duplicar vários": só abre a janela (não escreve nada).
     case 'abrirEditorDoSei': return abrirEditorDoSei(recado.url)
-    case 'sicafCancelar': return cancelarBuscaPelaPessoa()
+    case 'sicafCancelar': return depoisDeAbrir(cancelarBuscaPelaPessoa)
     // v0.60.0 (spec certidoes-sicaf): o e-mail da empresa no Nível I.
-    case 'emailSicaf': return buscarEmailNoSicaf(recado, aba)
+    case 'emailSicaf': return anotarAbertura(buscarEmailNoSicaf(recado, aba))
     case 'emailSicafEntrou': return emailEntrouNoSicaf(aba)
-    case 'emailSicafCancelar': return cancelarEmailNoSicaf(recado)
+    case 'emailSicafCancelar': return depoisDeAbrir(() => cancelarEmailNoSicaf(recado))
     case 'sicafAndamento': return lerTarefa().then(tarefa => regras.andamentoDaBusca(tarefa))
-    case 'sicafPular': return pularBusca()
+    case 'sicafPular': return depoisDeAbrir(pularBusca)
     case 'sicafQualCnpj': return qualCnpj(aba)
     case 'sicafPesquisei': return marcarPesquisa(recado.cnpj)
     case 'sicafPdf': return receberPdf(recado, aba)
@@ -94,10 +94,10 @@ function tratarRecado (recado, remetente) {
     case 'simplesPesquisei': return simplesPesquisei(recado.cnpj)
     case 'simplesResultado': return receberSimples(recado, aba)
     // v0.40.0 (spec instrumento-cobranca, etapa 2): PDF do Instrumento de Cobrança já cadastrado.
-    case 'icBuscar': return iniciarBuscaIc(recado.pedidos || [], aba, recado.aba)
+    case 'icBuscar': return anotarAbertura(iniciarBuscaIc(recado.pedidos || [], aba, recado.aba))
     case 'icQualBusca': return icQualBusca(aba)
     case 'icResultado': return receberIc(recado, aba)
-    case 'icAbrirLista': return abrirListaContratos(aba)
+    case 'icAbrirLista': return anotarAbertura(abrirListaContratos(aba))
     // v0.41.0 (etapas 4b e 4c): preencher o cadastro do Instrumento de Cobrança (nunca salva).
     case 'icPreencher': return preencherIc(remetente, recado)
     case 'icEsperar': return esperarSalvarIc(remetente, recado)
@@ -109,10 +109,10 @@ function tratarRecado (recado, remetente) {
     // v0.46.1 (usuário, 03/12/2026): recado periódico da página durante tarefas longas; o Firefox desliga o fundo após
     // ~30 s sem recados e a resposta do preenchimento se perdia ("Receiving end does not exist").
     case 'manterAcordado': return Promise.resolve({ ok: true })
-    case 'icAbrirCadastro': return abrirCadastroIcNumaAba(recado)
+    case 'icAbrirCadastro': return anotarAbertura(abrirCadastroIcNumaAba(recado))
     case 'icFecharAba': return fecharAbaIc(recado)
-    case 'icPular': return pularIc()
-    case 'icCancelar': return cancelarFluxoIc()
+    case 'icPular': return depoisDeAbrir(pularIc)
+    case 'icCancelar': return depoisDeAbrir(cancelarFluxoIc)
     case 'icContratoEmpenho': return levarContratoDoEmpenho(recado, aba)
     case 'icAndamento': return andamentoIc()
     case 'contratosLer': return lerContratosDoSite(recado)
@@ -126,23 +126,26 @@ function tratarRecado (recado, remetente) {
     case 'habilitacaoSalvar': return salvarHabilitacao(recado.acao, recado.numero)
     case 'habilitacaoArquivos': return Promise.resolve(arquivosDaHabilitacao(recado.nomes, recado.numero))
     case 'habilitacaoRepetir': return Promise.resolve(repetirHabilitacao(recado.ids, recado.numero))
+    case 'habilitacaoPular': return Promise.resolve(pularHabilitacao(recado.id, recado.numero))
     case 'habilitacaoCancelar': return cancelarHabilitacao(recado.numero)
     case 'habilitacaoQualPagina': return Promise.resolve(habilitacaoQualPagina(aba))
+    case 'habilitacaoEspera': return Promise.resolve(habilitacaoEspera(recado, aba))
     case 'habilitacaoPaginaPronta': return Promise.resolve(habilitacaoPaginaPronta(recado, aba))
     case 'nivel1QualCnpj': return nivel1QualCnpj(aba)
     case 'nivel1Pesquisei': return nivel1Pesquisei()
     case 'nivel1Resultado': return nivel1Resultado(recado, aba)
-    case 'tcuBuscar': return buscarTcu(recado.cnpjs || [])
-    case 'tcuCancelar': return cancelarTcu()
+    case 'tcuBuscar': return buscarTcu(recado.cnpjs || [], recado.id)
+    case 'tcuCancelar': return cancelarTcu(recado.id)
+    case 'tcuPular': return cancelarTcu(recado.id, true)
     // v0.54.0 (spec nota-imagem, etapa 3): conferência da NF-e no Portal da NF-e (aba, janela ou quadro aberto pela extensão).
     case 'portalConferir': return conferirNoPortalNaAba(recado.chave, aba, recado.onde)
     case 'portalPermissao': return navegador.permissions.contains({ origins: portalNfe.ORIGENS_PORTAL }).then(permitido => ({ permitido }))
     case 'portalQuadro': return porLeitorNoQuadro(aba)
-    case 'portalLido': case 'portalFalhou': case 'portalCancelar': return Promise.resolve(receberDoPortal(recado, aba))
+    case 'portalLido': case 'portalFalhou': case 'portalCancelar': case 'portalPular': case 'portalEsperando': return Promise.resolve(receberDoPortal(recado, aba))
     // v0.19.0 (spec compras-ifto-no-sei): peças do Compras IFTO e o editor do SEI.
     case 'comprasPeca': return receberPeca(recado.peca, remetente)
-    case 'comprasPreencher': return abrirEditor(recado, aba)
-    case 'comprasCancelar': return cancelarEditor()
+    case 'comprasPreencher': return anotarAbertura(abrirEditor(recado, aba))
+    case 'comprasCancelar': return depoisDeAbrir(cancelarEditor)
     // v0.43.0 (spec folha-encaminhamento, etapa 3): escrever a Folha nova na cópia aberta no editor (sem salvar).
     case 'folhaNoEditor': return folhaNoEditor(remetente)
     case 'comprasConfiguracoes': return abrirConfiguracoes('compras')

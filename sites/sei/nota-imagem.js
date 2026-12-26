@@ -60,7 +60,7 @@
   }
 
   // v0.54.0 (spec nota-imagem, etapa 3, D3, D10): a NF-e conferida no Portal da NF-e. Devolve { portal } (nota lida),
-  // { semPermissao }, { falhou } ou { cancelado } (a pessoa fechou a aba ou o aviso: para o fluxo). Só a leitura boa fica guardada.
+  // { semPermissao }, { falhou } (com pulado: "Seguir sem conferir") ou { cancelado } (a pessoa fechou a aba ou o aviso: para o fluxo). Só a leitura boa fica guardada.
   // v0.64.0 (D16): o site que falhou não é tentado de novo no mesmo fluxo; `novo` ("Conferir novamente") pergunta outra vez.
   async function conferirNotaNoPortal (doc, chave, { novo = false } = {}) {
     const id = chaveDoPortal(idDoDocumento(doc))
@@ -80,7 +80,8 @@
       if (pdfBase64) pdfsDoSite.set(idDoDocumento(doc), pdfBase64)
       await guardar(id, { portal: dados })
     }
-    if (resposta.falhou) semResposta.set(site, resposta)
+    // v0.66.2: "Seguir sem conferir" vale só para esta nota; a próxima pergunta ao site.
+    if (resposta.falhou && !resposta.pulado) semResposta.set(site, resposta)
     log('nota', idDoDocumento(doc), 'no Portal da NF-e:', resposta.portal ? 'lida' : resposta.semPermissao ? 'sem permissão' : resposta.cancelado ? 'cancelada pela pessoa' : resposta.falhou)
     return resposta
   }

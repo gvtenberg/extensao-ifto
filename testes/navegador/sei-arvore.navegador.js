@@ -5,7 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, configurar, itensDaExtensao, faltam, SALVOS, ate, responderAcao, copiado, lerSalvo, textoSalvo } = require('./ajudantes.js')
+const { abrirNavegador, abrirSeiPronto, configurar, itensDaExtensao, faltam, SALVOS, ate, responderAcao, copiado, lerSalvo, textoSalvo } = require('./ajudantes.js')
 
 const GAC = 'paginas-sei/SEI - 23236.005567_2026-51.html'
 
@@ -24,8 +24,7 @@ async function abrirComRede (r, rel, { config, unidade, acao } = {}) {
       if (campo) campo.textContent = u
     }, { once: true }), unidade)
   }
-  const pagina = await abrirSei(r, rel, { acao })
-  await pagina.waitForTimeout(2500)
+  const pagina = await abrirSeiPronto(r, rel, { acao })
   return { r, pagina, arvore: pagina.frames().find(q => /acao=procedimento_visualizar/.test(q.url())) }
 }
 
@@ -277,9 +276,9 @@ test('T240 – Processo com outra pessoa: pergunta; com Cancelar entra "Não atr
     assert.ok(await ate(async () => (await janelas(pagina)).includes(`Não atribuído: continua com ${quem.outra.nome}`), 5000), 'painel sem "Não atribuído": ' + await janelas(pagina) + console_(r))
     assert.ok(perguntas.some(p => p.includes(`está com ${quem.outra.nome}`)), 'não perguntou antes: ' + perguntas.join(' / '))
     assert.deepEqual((await lerLista(r)).itens.map(i => i.documento), ['3400095'], 'o documento não entrou')
-    await botaoDaJanela(pagina, 'Lista para a direção', 'Tentar de novo').click()
+    await botaoDaJanela(pagina, 'Lista para a direção', 'Tentar novamente').click()
     await pagina.waitForTimeout(1000)
-    assert.equal(perguntas.length, 2, '"Tentar de novo" não perguntou de novo: ' + perguntas.join(' / '))
+    assert.equal(perguntas.length, 2, '"Tentar novamente" não perguntou de novo: ' + perguntas.join(' / '))
     assert.deepEqual(estado.enviados, [], 'o SEI mudou')
   } finally { await r.fechar() }
 })
