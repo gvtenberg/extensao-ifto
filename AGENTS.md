@@ -50,7 +50,7 @@ Extension for **Firefox** and Chrome (free package, v0.5.0) that goes with the c
 
 - Before writing or reading manual tests (`TESTES-PENDENTES.md`, Portuguese, source of the GitHub cards): `docs/testes.md`. New number at the end, never reused; never change the title of a test already in master; never delete a test without "Passou" on the card.
 - **Browser test = the card's file** (06/12/2026): the saved file of its card's `F:` line. **Never ask for a file before reading "Files still missing" in `docs/testes-automaticos-pendencias.md` and running `procurar`** (07/12/2026).
-- **New SEI feature = browser test first** (05/12/2026): write it in `testes/navegador/`, then the manual card. Run browser tests with `npm run testar-navegador` (also for a few files: `-- name`), up to 12 at once; never one at a time. At every stage run `npm test` and `npm run conferir`; stop earlier only for a **critical** test. **Never test with screenshots** without the user's request. Full rules: `docs/testes.md`.
+- **New SEI feature = browser test first** (05/12/2026): write it in `testes/navegador/`, then the manual card. At every stage run `npm test`, `npm run conferir` and `npm run testar-navegador -- --mudados` (only the tests linked to the change; a few by name: `-- name`), up to 12 at once, never one at a time; the complete run (`npm run testar-navegador`) at the end of the improvement (26/12/2026); stop earlier only for a **critical** test. **Never test with screenshots** without the user's request. Full rules: `docs/testes.md`.
 
 ## Version and git
 
