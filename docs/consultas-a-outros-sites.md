@@ -31,6 +31,8 @@ Gaps against D16 that stage 8 covers: each invoice tries the site again after a 
 | E-mail of the company in SICAF ("Avisar a empresa") | 15 min (includes the login) | Reason in the window | "Pular o SICAF" | No |
 | TCU Consulta Consolidada | 60 s; after a failure of the site the other CNPJs are not tried | Error beside the company | "Pular o TCU"; × stops the whole flow | No |
 
+v0.66.5: in the invoices and CNPJ windows the TCU runs together with the SICAF and the Simples (line "TCU: consultando…"). Every end of the search without a result stops it; "Pular o SICAF" and "Pular o Simples Nacional" do not.
+
 ## Habilitação sites
 
 v0.66.5: lines of work at the same time (SICAF; TCU and CNJ, which need nobody; the sites with a captcha, one tab at a time). A failed line does not stop the others, has "Tentar novamente", and closing the window cancels everything. The TCU has one queue for the whole extension: a second query waits for the first.

@@ -2590,3 +2590,7 @@ E: Depois do login a tela sai do SICAF e a CGU aparece sem esperar os relatório
 ### T953 – O SICAF pede o login novamente no meio da consulta (v0.66.5) (Crítico)
 F: Marque tudo e consulte. Entre no SICAF e, com o captcha da CGU na tela, saia do Compras.gov.br em outra aba (menu do usuário, "Sair"). Resolva o captcha da CGU.
 E: Se o SICAF pedir o login, a aba dele aparece depois do captcha da CGU e antes do próximo. Você entra e os relatórios que faltavam ficam prontos. Se o SICAF terminar sem pedir o login, o teste não valeu: repita saindo mais cedo. Se falhar, copie as linhas "Extensão IFTO" do console.
+
+### T954 – O TCU é consultado junto com o SICAF nas notas e no CNPJ (v0.66.5)
+F: Na janela das notas ou do CNPJ, marque SICAF, Simples Nacional e Consulta TCU e busque. Em outra vez, clique em "Cancelar" enquanto aparece "TCU: consultando…".
+E: A janela da busca mostra "TCU: consultando…" e depois "TCU: pronto". No fim, a lista do que incluir já traz o PDF do TCU, sem abrir "Consultando o TCU" (ela só abre se o TCU ainda não terminou). Ao cancelar, a aba do TCU também fecha.

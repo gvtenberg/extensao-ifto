@@ -3,7 +3,7 @@
 // fornecedores a buscar. sicaf.js chama criar() com os nomes que esta parte usa; partes.inclusao é lida só na hora
 // da chamada.
 globalThis.ExtensaoIFTO.sicafBusca = {
-  criar ({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo }) {
+  criar ({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo, arvoreDoTrecho }) {
     const log = globalThis.ExtensaoIFTO.registro.criar('busca no SICAF (SEI)') // v0.49.0 (spec mensagens-console, etapa 5)
     const certidoes = globalThis.ExtensaoIFTO.sicafCertidoes
     // ---------- Busca no SICAF (v0.13.0) ----------
@@ -65,20 +65,28 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       const pular = await conferirSites(grupos, aberta, voltar)
       if (!pular || aberta.cancelada) { log('busca parada antes de começar (pessoa cancelou ou fechou)'); return }
       log('busca pedida ao fundo:', quais, '-', grupos.length, 'CNPJ(s)', pular.length ? '- pulando ' + pular.join(', ') : '')
-      pedidoAtual = { grupos, resultado, quais, voltar, oQue, ...extra }
+      const tcuJunto = oQue && oQue.tcu ? pedirTcuJunto(grupos, oQue) : null
+      pedidoAtual = { grupos, resultado, quais, voltar, oQue, tcuJunto, ...extra }
       janelaDaBusca = aberta
       const sites = { sicaf: 'O SICAF abre', simples: 'O Simples Nacional abre' }[quais] || 'O SICAF e o Simples Nacional abrem'
       const titulo = { sicaf: 'Buscando no SICAF:', simples: 'Consultando no Simples Nacional:' }[quais] || 'Buscando no SICAF e no Simples Nacional:'
       const daVez = criar('p', { className: 'apoio', textContent: 'Abrindo o site…' })
       const alerta = criar('p', { className: 'aviso amarelo', hidden: true })
+      const linhaDoTcu = criar('p', { className: 'apoio', hidden: true, textContent: 'TCU: consultando…' })
+      if (tcuJunto) {
+        tcuJunto.cnpjs.then(cnpjs => { linhaDoTcu.hidden = !cnpjs.length })
+        tcuJunto.resposta.then(({ resultados }) => { linhaDoTcu.textContent = Object.values(resultados).some(achado => achado.arquivo) ? 'TCU: pronto' : 'TCU: sem resultado' })
+      }
       aberta.trocarConteudo([
         criar('p', { textContent: titulo }),
         criar('ul', {}, grupos.map(grupo => criar('li', { textContent: regras.formatarCnpj(grupo.cnpj) + (grupo.nome ? ' – ' + grupo.nome : '') }))),
         daVez,
+        linhaDoTcu,
         alerta,
         criar('p', { className: 'apoio', textContent: `${sites} numa nova aba. Se pedirem, entre com Gov.br ou resolva a verificação. O resto é automático e, no fim, você volta para cá. Para parar, clique no × no canto da janela.` })
       ])
-      const esquecer = () => { pararVigia(); pedidoAtual = null; janelaDaBusca = null }
+      // v0.66.5 (R15): a busca que acaba sem resultado para também o TCU.
+      const esquecer = () => { pararVigia(); pedidoAtual = null; janelaDaBusca = null; if (tcuJunto) tcuJunto.parar() }
       // v0.42.1 (usuário, 03/12/2026): × ou Esc na janela da busca = cancelar: fecha a aba do site e apaga a tarefa do fundo.
       aberta.aoCancelar = () => { esquecer(); pedirAoFundo({ tipo: 'sicafCancelar' }) }
       const voltarOuFechar = voltar
@@ -199,27 +207,64 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       return link
     }
 
+    // v0.66.5 (spec consultas-em-paralelo, R12, R15): um pedido de TCU ao fundo, que pode ser parado. cnpjs: lista ou promessa
+    // dela. resposta nunca falha: { resultados, semPermissao }.
+    function pedirTcu (cnpjs) {
+      const id = `sei-${Date.now()}-${Math.random()}` // o fundo sabe qual consulta cancelar ou pular
+      const consulta = { cnpjs: Promise.resolve(cnpjs), acabou: false, parada: false }
+      consulta.parar = (pular = false) => {
+        if (consulta.acabou || consulta.parada) return
+        consulta.parada = true
+        pedirAoFundo(pular ? { tipo: 'tcuPular', id } : { tipo: 'tcuCancelar', id })
+      }
+      consulta.resposta = consulta.cnpjs.then(async lista => {
+        const veio = lista.length && !consulta.parada ? await pedirAoFundo({ tipo: 'tcuBuscar', id, cnpjs: lista }) : null
+        consulta.acabou = true
+        return { semPermissao: Boolean(veio && veio.semPermissao), resultados: { ...(veio && veio.resultados) } }
+      })
+      return consulta
+    }
+    // R13: junto com o SICAF e o Simples, só das empresas sem TCU no trecho do processo, pelos nomes que já se conhece.
+    function pedirTcuJunto (grupos, oQue) {
+      const semTcu = async () => {
+        try {
+          const lida = oQue.forcarTcu ? null : await arvoreDoTrecho()
+          return grupos.filter(grupo => !lida || !regras.tcuNoTrecho(lida.documentos, regras.nomesDoFornecedor(grupo))).map(grupo => grupo.cnpj)
+        } catch (erro) { log.erro('TCU junto com o SICAF: não li a árvore; consulto no fim:', erro && erro.message); return [] }
+      }
+      return pedirTcu(semTcu())
+    }
+
     // v0.40.0 (etapa 2b, D43): Consulta Consolidada do TCU de cada fornecedor, pedida ao fundo da extensão (que
     // consulta o site do TCU sem abrir aba). Cadastro fora do ar: o PDF entra assim mesmo, com aviso amarelo.
-    async function consultarTcu (fornecedores) {
-      if (!fornecedores.length) return
-      log('consultando o TCU:', fornecedores.length, 'CNPJ(s)')
-      // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
+    // v0.66.5 (R14): junto = a consulta que correu com o SICAF; a empresa que está nela não é pedida outra vez.
+    async function consultarTcu (fornecedores, junto = null) {
+      if (!fornecedores.length) { if (junto) junto.parar(); return }
+      const jaPedidos = junto ? await junto.cnpjs : []
+      const faltam = fornecedores.map(fornecedor => fornecedor.cnpj).filter(cnpj => !jaPedidos.includes(cnpj))
+      log('consultando o TCU:', fornecedores.length, 'CNPJ(s);', faltam.length, 'fora da consulta que correu com o SICAF')
       let pulou = false // v0.66.2: "Pular o TCU": segue com o que já veio
-      const id = `sei-${Date.now()}-${Math.random()}` // v0.66.5: o fundo sabe qual consulta cancelar ou pular
-      const aberta = janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => pedirAoFundo({ tipo: 'tcuCancelar', id }), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [{ texto: 'Pular o TCU', aoClicar: j => { pulou = true; j.botoes[0].disabled = true; pedirAoFundo({ tipo: 'tcuPular', id }) } }] })
-      const resposta = await pedirAoFundo({ tipo: 'tcuBuscar', id, cnpjs: fornecedores.map(fornecedor => fornecedor.cnpj) })
-      if (aberta.cancelada) return 'cancelado'
-      aberta.fechar()
+      let atual = junto
+      // v0.42.1 (usuário, 03/12/2026): × cancela a consulta (o fundo aborta os pedidos ao site) e o fluxo todo (devolve 'cancelado').
+      const aberta = junto && junto.acabou && !faltam.length ? null : janela.abrir({ titulo: 'Consultando o TCU', aoCancelar: () => atual.parar(), conteudo: [criar('p', { textContent: `Consultando a Consulta Consolidada do TCU de ${fornecedores.length === 1 ? '1 empresa' : fornecedores.length + ' empresas'} (de 3 a 10 segundos cada)…` }), criar('p', { className: 'apoio', textContent: 'Para parar, clique no × no canto da janela.' })], botoes: [{ texto: 'Pular o TCU', aoClicar: j => { pulou = true; j.botoes[0].disabled = true; atual.parar(true) } }] })
+      const resposta = junto ? await junto.resposta : { resultados: {} }
+      if (faltam.length && !pulou && !aberta.cancelada) {
+        atual = pedirTcu(faltam)
+        const outra = await atual.resposta
+        resposta.semPermissao = outra.semPermissao
+        Object.assign(resposta.resultados, outra.resultados)
+      }
+      if (aberta && aberta.cancelada) return 'cancelado'
+      if (aberta) aberta.fechar()
       for (const fornecedor of fornecedores) {
         fornecedor.pediuTcu = true
         fornecedor.tcuErro = ''
-        const achado = resposta && resposta.resultados ? resposta.resultados[fornecedor.cnpj] : null
+        const achado = resposta.resultados[fornecedor.cnpj]
         if (achado && achado.arquivo) {
           Object.assign(fornecedor, { temTcu: true, jaTemTcu: false, tcuBytes: regras.deBase64(achado.arquivo), tcuArquivo: achado.nomeDoArquivo, nomeNoTcu: achado.razaoSocial || '', tcuAvisos: achado.avisos || [] })
         } else {
           if (achado && achado.detalhe) log.erro('TCU: resposta do site:', achado.detalhe)
-          fornecedor.tcuErro = resposta && resposta.semPermissao
+          fornecedor.tcuErro = resposta.semPermissao
             ? 'A extensão não tem permissão para o site do TCU. Nas configurações, em "SICAF e Simples Nacional", clique em "Permitir acesso ao Compras.gov.br, ao Simples Nacional e ao TCU".'
             : (achado && achado.erro) || (pulou ? 'Você pulou esta consulta.' : 'O site do TCU não respondeu.')
         }

@@ -1,6 +1,6 @@
 # SICAF: search and adding to the SEI
 
-**Sections**: SICAF search · Adding to the SEI
+**Sections**: SICAF search · Adding to the SEI · TCU at the same time
 
 Continuation of `sicaf.md` (moved on 03/12/2026 to keep files small).
 
@@ -25,3 +25,7 @@ Continuation of `sicaf.md` (moved on 03/12/2026 to keep files small).
 - Later, a named Sicaf/Consulta without PDF leaves the invoice pending; the next search puts the PDF and the official name **into that same document**. Company: the CNPJ in the PDF of the neighbour (Consulta right after the Sicaf, Sicaf right before the Consulta), else the name. Created by another unit (no "Alterar"): red warning and nothing for that company. One before the last Folha: red bar notice "Sicaf sem PDF: <empresa>" (warning only; PDF attached by hand).
 - Same fields as the old one-click payment documents (`specs/feitas/documentos-pagamento.md`): today's date, Nato-digital, Público. "Nome na Árvore" takes at most **50 letters**: cut at the last whole word (rule for every external document in `sei.md`).
 - v0.37.0 (T259): a dragged file named `consultarSituacaoFornecedor_<CNPJ>_<date>.pdf` (the SICAF PDF) gets the type Sicaf and the CNPJ with mask as "Nome na Árvore".
+
+## TCU at the same time
+
+- (v0.66.5, spec `../specs/consultas-em-paralelo.md`) It starts with the SICAF and Simples search, for the companies without a TCU document with PDF after the last Folha. At the end the whole filter runs again with the names read in the SICAF: a company left out is dropped, one missing is asked then, and none is asked twice. "Consultar o TCU novamente" always asks again.

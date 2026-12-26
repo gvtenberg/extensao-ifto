@@ -61,6 +61,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       const querAnexo = pedido && pedido.oQue ? pedido.oQue.anexo : quais === 'tudo'
       // v0.40.0 (etapa 3): de volta da busca da matriz, nada é buscado de novo (notas, Instrumento, TCU).
       const jaBuscado = Boolean(pedido && pedido.jaBuscado)
+      const tcuJunto = (pedido && pedido.tcuJunto) || null
       if (querAnexo && !jaBuscado && lida && !(pedido && pedido.resultado) && !(pedido && pedido.oQue && pedido.oQue.notasEscolhidas)) {
         try {
           const analise = await analisar()
@@ -71,7 +72,10 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
           log.erro('não consegui ler as notas do processo:', erro.message)
         }
       }
-      if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await partes.ic.buscarIcs(fornecedores, lida.numero) === 'cancelado') return
+      if (!jaBuscado && pedido && pedido.oQue && pedido.oQue.anexo && comIc() && lida && await partes.ic.buscarIcs(fornecedores, lida.numero) === 'cancelado') {
+        if (tcuJunto) tcuJunto.parar()
+        return
+      }
       // v0.18.2: última conferência, com a árvore de agora: Sicaf ou Consulta que já está no processo com o
       // CNPJ deste fornecedor não é incluído de novo.
       const existentes = lida ? await jaNoProcesso(lida) : null
@@ -101,9 +105,7 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
         fornecedor.consultaSemPdf = existentes && !novos.simples ? regras.doFornecedor(existentes.nomeados, 'consulta', fornecedor, existentes.cnpjsDosVizinhos) : null
         fornecedor.outraUnidade = [fornecedor.sicafSemPdf, fornecedor.consultaSemPdf].some(achado => achado && achado.outraUnidade)
         // v0.38.0: Consulta Consolidada TCU deste fornecedor já no trecho do processo (pelo nome na árvore).
-        const nomesDele = regras.nomesDoFornecedor(fornecedor)
-        // v0.55.3: só conta o que já tem PDF (como na janela do CNPJ); um TCU em branco é preenchido, não impede a consulta.
-        const tcuDoProcesso = lida ? nomesDele.map(nome => regras.jaTemNoTrecho(lida.documentos, { nome }, { soComPdf: true }).tcu).find(Boolean) : null
+        const tcuDoProcesso = lida ? regras.tcuNoTrecho(lida.documentos, regras.nomesDoFornecedor(fornecedor)) : null
         fornecedor.jaTemTcu = Boolean(tcuDoProcesso)
         if (tcuDoProcesso) log('TCU já no processo:', tcuDoProcesso.rotulo)
       }
@@ -113,7 +115,8 @@ globalThis.ExtensaoIFTO.sicafInclusao = {
       if (repetirTcu) pedido = { ...pedido, repetirTcu: false } // a busca da matriz reaproveita o pedido
       const paraTcu = repetirTcu ? fornecedores.filter(fornecedor => fornecedor.tcuErro) : pedido && pedido.oQue && pedido.oQue.tcu && !jaBuscado ? fornecedores.filter(fornecedor => !fornecedor.outraUnidade && (!fornecedor.jaTemTcu || pedido.oQue.forcarTcu)) : []
       log('TCU:', pedido && pedido.oQue && pedido.oQue.tcu ? 'marcado' : 'não marcado', '· já buscado:', jaBuscado, '· a consultar:', paraTcu.length, '· já no processo:', fornecedores.filter(fornecedor => fornecedor.jaTemTcu).length, '· outra unidade:', fornecedores.filter(fornecedor => fornecedor.outraUnidade).length)
-      if (paraTcu.length && await buscarTcu(paraTcu) === 'cancelado') return
+      // v0.66.5 (R13, R14): aproveita a consulta que correu junto com o SICAF; "novamente" sempre pede outra.
+      if (await buscarTcu(paraTcu, repetirTcu ? null : tcuJunto) === 'cancelado') return
       const naoLidos = existentes ? existentes.naoLidos : []
       // v0.16.0: Sicaf, Consulta e Anexo em branco depois da última Folha são preenchidos em vez de criar outros.
       // v0.38.0: janela das notas: o que a pessoa marcou nas caixas.

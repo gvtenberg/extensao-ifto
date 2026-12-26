@@ -2,7 +2,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, abasNascemEmBranco } = require('./ajudantes.js')
 const { esperarJanela, clicarNaJanela } = require('./pecas-grupo-c.js')
 const { esperarBotao, clicarNaBarra } = require('./ajudantes-janelas.js')
 
@@ -22,17 +22,7 @@ test('T951 – A aba da Receita abre atrás, aparece quando precisa da pessoa e 
   try {
     await configurar(r, { consultarHabilitacao: 'sempre' })
     const pagina = await abrirSei(r, ABERTO)
-    // O Playwright não segura o primeiro endereço de uma aba que já nasce atrás: aqui ela nasce em branco e segue depois.
-    await r.fundo.evaluate(() => {
-      /* eslint-disable no-undef */
-      const criar = chrome.tabs.create.bind(chrome.tabs)
-      chrome.tabs.create = async dados => {
-        const aba = await criar({ ...dados, url: 'about:blank' })
-        await new Promise(resolve => setTimeout(resolve, 300))
-        await chrome.tabs.update(aba.id, { url: dados.url })
-        return aba
-      }
-    })
+    await abasNascemEmBranco(r)
     let aberta = null
     await r.contexto.route(u => /receita/.test(u.hostname), async rota => {
       if (rota.request().resourceType() !== 'document') return rota.fulfill({ status: 404, body: '' })

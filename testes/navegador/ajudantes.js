@@ -526,7 +526,20 @@ const pedeListaDeIc = (pedido, url) => pedido.method() === 'GET' && /^\/meus-con
 const validaChaveNfe = url => /\/validar\/chave-nfe\//.test(url.pathname)
 const campoDaChaveNfe = url => `<label for="input_chave_nfe">Chave NFE</label><input name="chave_nfe" id="input_chave_nfe" value="${url.pathname.split('/').pop()}" maxlength="50">`
 
-module.exports = { esquecerLeituras, reescrever,
+// O Playwright não segura o primeiro endereço de uma aba que já nasce atrás: com isto ela nasce em branco e segue depois.
+async function abasNascemEmBranco (r) {
+  await r.fundo.evaluate(() => {
+    const criar = chrome.tabs.create.bind(chrome.tabs)
+    chrome.tabs.create = async dados => {
+      const aba = await criar({ ...dados, url: 'about:blank' })
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await chrome.tabs.update(aba.id, { url: dados.url })
+      return aba
+    }
+  })
+}
+
+module.exports = { abasNascemEmBranco, esquecerLeituras, reescrever,
   LISTA_IC_VAZIA,
   pedeListaDeIc,
   validaChaveNfe,

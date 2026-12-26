@@ -115,7 +115,7 @@
   const pedirAoFundo = ExtensaoIFTO.recadoFundo.pedirOuNada
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 4): busca no SICAF, Simples e TCU em sicaf-busca.js.
-  partes.busca = ExtensaoIFTO.sicafBusca.criar({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo })
+  partes.busca = ExtensaoIFTO.sicafBusca.criar({ regras, simplesNacional, pdfTexto, janela, criar, partes, BUSCAR, pedirAoFundo, arvoreDoTrecho })
 
   // v0.44.0 (spec dividir-sicaf-sei, etapa 2): Instrumento de Cobrança já cadastrado e cadastro que falta em sicaf-ic.js.
   // textoDoDocumento é criado mais abaixo: vai embrulhado, lido só na hora da chamada.
