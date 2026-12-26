@@ -9,8 +9,10 @@ const assert = require('node:assert')
 // dele). Sem elas a extensão não põe scripts nas abas do SICAF e do Simples: a cópia da extensão deste processo já vem
 // com os sites e "downloads" liberados.
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, seiFalso, esperar, lerSalvo } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
+const { listaFalsa, LISTA_TODOS, VISUALIZAR_1238 } = require('./ic-d-comum.js')
+const e4 = require('./ic-e4-comum.js') // o cadastro do Contratos.gov.br com os scripts do site
 const pdfTexto = require('../../comum/pdf-texto.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -55,7 +57,7 @@ const SCRIPT_SIMPLES = `document.addEventListener('click', e => {
   setTimeout(() => { document.getElementById('maisInfoComplementar').innerHTML = '<p>Opções pelo Simples Nacional em Períodos Anteriores: Não Existem</p>' }, 300)
 })`
 
-// Serve SICAF, Simples Nacional e TCU. s: { falhasSicaf, simplesErro, foraDoAr: ['sicaf'|'simples'], demoraTcu, pdfSicaf }.
+// Serve SICAF, Simples Nacional e TCU. s: { falhasSicaf, simplesErro, foraDoAr: ['sicaf'|'simples'], demoraTcu, pdfSicaf, optante (a consulta diz que a empresa é optante) }.
 // Cada pedido fica em s.pedidos ({ site, metodo, caminho }).
 async function sitesFalsos (r, s = {}) {
   s.pedidos = []
@@ -84,7 +86,9 @@ async function sitesFalsos (r, s = {}) {
       if (s.simplesErro) return rota.fulfill(pagina(limpar(textoSalvo(SIMPLES_ERRO))))
       const digitado = new URLSearchParams(corpo).get('Cnpj') || ''
       const html = textoSalvo(SIMPLES_RESULTADO).replace(/14\.159\.957\/0001-90/g, CNPJ_F).replace(/HM COMERCIO IMPORTACAO E EXPORTACAO LTDA\./g, NOME).replace(/value="\d*" id="hdnCnpj"/, `value="${digitado}" id="hdnCnpj"`)
-      return rota.fulfill(pagina(comScript(limpar(html), SCRIPT_SIMPLES)))
+      const resultado = s.optante ? html.replace(/N[ÃA]O optante pelo Simples Nacional/g, 'Optante pelo Simples Nacional desde 01/01/2020') : html
+      if (s.optante) assert.notEqual(resultado, html, 'a página salva mudou: sem "NÃO optante pelo Simples Nacional"')
+      return rota.fulfill(pagina(comScript(limpar(resultado), SCRIPT_SIMPLES)))
     }
     if (s.demoraTcu) await new Promise(resolve => setTimeout(resolve, s.demoraTcu))
     if (/application\/pdf/.test(pedido.headers().accept || '')) return rota.fulfill({ status: 200, contentType: 'application/pdf', body: s.pdfTcu }).catch(() => {})
@@ -123,8 +127,9 @@ async function comecarBusca (r, caixas, padraoBotao = /^Buscar /) {
 }
 const TODAS = { SICAF: true, 'Simples Nacional': true, 'Consulta TCU': false, 'Instrumento de Cobrança': true }
 
+const semAcento = t => t.replace(/[^ -~]/g, '?')
+
 // ---------- T373: o Instrumento de Cobrança salvo chega com a janela "Incluir no processo" aberta ----------
-// A parte do cadastro no Contratos.gov.br (sem o aviso do Simples) fica no teste de leitura do cadastro; aqui vale o lado do SEI.
 const CONTRATO_FATURAS = { id: '777001', processo: '23236.000808/2025-95', tipoLista: 'PRESTAÇÃO DE SERVIÇOS', contrato: '00001/2026', cnpj: CNPJ_F, fornecedor: NOME }
 test('T373 – Com a janela "Incluir no processo" aberta, o Instrumento de Cobrança salvo não abre outra janela: ganha o aviso verde "Instrumento de Cobrança nº … salvo", o Anexo da nota diz "(com o PDF)" e entram Sicaf, Consulta e um Anexo por nota (o da nota com o PDF)', { skip: FALTAM }, async () => {
   const r = await abrirNavegador()
@@ -161,4 +166,97 @@ test('T373 – Com a janela "Incluir no processo" aberta, o Instrumento de Cobra
     assert.equal(r.enviados.length, 3, 'três PDFs enviados: ' + r.enviados.join(', '))
   } finally { await r.fechar() }
 })
-const semAcento = t => t.replace(/[^ -~]/g, '?')
+
+// O Contratos.gov.br do contrato das faturas: a lista salva (a nota 1238 dela vira a 2094) só tem a nota depois de r.salvouNoSite.
+const LISTA_IC = `/meus-contratos/${CONTRATO_FATURAS.id}/instrumento-cobranca`
+async function contratosDasFaturas (r) {
+  await e4.servirCadastro(r)
+  r.estado.respostas.itens = [e4.ITENS[0]]
+  r.estado.paginas[LISTA_IC] = () => listaFalsa(r.salvouNoSite ? '' : ' 1238 ').replace(/144270/g, CONTRATO_FATURAS.id).replace(/\b1238\b/g, '2094')
+  r.estado.paginas[LISTA_IC + '/2532566/show'] = () => limpar(lerSalvo(VISUALIZAR_1238))
+}
+const abaDoCadastro = async (r, pag) => {
+  const achar = () => r.contexto.pages().find(p => p.url().includes(LISTA_IC + '/create'))
+  await esperar(pag, async () => Boolean(achar()), 400)
+  assert.ok(achar(), comConsola(r, r.contexto.pages().map(p => p.url())))
+  return achar()
+}
+const FALTAM_IC = FALTAM || faltam(e4.CADASTRO, LISTA_TODOS, VISUALIZAR_1238)
+const janelasDoSei = async pag => (await janelasAbertas(pag)).filter(j => j.tipo === 'janela')
+
+test('T373 – Os três documentos de uma vez, do pedido ao SEI: o cadastro usa a Consulta que a busca acabou de fazer (optante "Sim", sem aviso); depois de salvar no site, a janela aberta ganha o PDF e entram Sicaf, Consulta e um só Anexo da nota', { skip: FALTAM_IC }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true, copiaSicaf: false, copiaConsulta: false, contratosIc: [CONTRATO_FATURAS] })
+    await sitesFalsos(r, { optante: true })
+    await contratosDasFaturas(r)
+    await seiFalso(r)
+    const pag = await comecarBusca(r, TODAS)
+    const aba = await abaDoCadastro(r, pag)
+    const q = await e4.esperarFim(aba)
+    assert.match(q && q.texto, /Cadastro preenchido \(não salvo\)/, comConsola(r, q))
+    assert.doesNotMatch(q.texto, /Consulta do Simples Nacional|não encontrei na Consulta/, 'aviso da Consulta: ' + q.texto)
+    const campos = await e4.valores(aba)
+    assert.deepEqual([campos.numero, String(campos.optante_simples).trim()], ['2094', 'Sim'], comConsola(r, 'cadastro'))
+    const { janela, janelas } = await esperarJanela(pag, /Será incluído:/, 60000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(!janela.itens.some(i => /Fatura nº 2\.094.*\(com o PDF\)/.test(i)), 'o PDF antes de salvar: ' + janela.itens.join(' | '))
+    const antes = (await janelasDoSei(pag)).length
+    // A pessoa salva: o site volta à lista do contrato, agora com o Instrumento da nota.
+    r.salvouNoSite = true
+    await aba.goto('https://contratos.sistema.gov.br' + LISTA_IC)
+    const com = (await esperarJanela(pag, /Instrumento de Cobrança nº \S+ salvo no Contratos\.gov\.br/, 60000)).janela
+    assert.ok(com, comConsola(r, await janelasAbertas(pag)))
+    assert.equal((await janelasDoSei(pag)).length, antes, 'abriu outra janela')
+    assert.ok(com.itens.some(i => /Instrumento de Cobrança Fatura nº 2\.094.*\(com o PDF\)/.test(i)), 'o Anexo da nota não ganhou o PDF: ' + com.itens.join(' | '))
+    await clicarNaJanela(pag, com.botoes.find(b => /^Incluir no processo/.test(b)))
+    const pronto = await esperarJanela(pag, /Pronto\. Incluídos/, 60000)
+    assert.ok(pronto.janela, comConsola(r, pronto.janelas))
+    assert.deepEqual(r.salvos.map(s => [semAcento(s.txtNomeArvore), Boolean(s.hdnAnexos)]), [['EMPRESA DAS FATURAS LTDA', true], ['Simples Nacional EMPRESA DAS FATURAS LTDA', true], [semAcento('Instrumento de Cobrança Fatura nº 2.094'), true], [semAcento('Instrumento de Cobrança Fatura nº 2.126'), false]], comConsola(r, 'documentos incluídos'))
+  } finally { await r.fechar() }
+})
+
+// ---------- T365 (segunda metade): a janela que ainda tem SICAF e Simples para incluir ----------
+test('T365 – Contrato salvo com SICAF e Simples a incluir: ao clicar em "Procurar a nota no contrato", o cadastro abre preenchido e a janela continua aberta, com o aviso da nota atualizado', { skip: FALTAM_IC }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: true, copiaSicaf: false, copiaConsulta: false, contratosIc: [] })
+    await sitesFalsos(r)
+    await contratosDasFaturas(r)
+    await seiFalso(r)
+    const pag = await comecarBusca(r, TODAS)
+    const { janela, janelas } = await esperarJanela(pag, /Este processo ainda não tem contrato ligado.*Será incluído:/, 60000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.ok(janela.botoes.includes('Abrir Contratos.gov.br'), janela.botoes.join(', '))
+    // O contrato salvo no quadro "Salvar este contrato?" do site: é o que ele grava.
+    await configurar(r, { contratosIc: [CONTRATO_FATURAS] })
+    const mudou = await esperarJanela(pag, /Nota 2094: contrato salvo\./, 10000)
+    assert.ok(mudou.janela && mudou.janela.botoes.includes('Procurar a nota no contrato'), comConsola(r, mudou.janelas))
+    await clicarNaJanela(pag, 'Procurar a nota no contrato')
+    const aba = await abaDoCadastro(r, pag)
+    const q = await e4.esperarFim(aba)
+    assert.match(q && q.texto, /Cadastro preenchido \(não salvo\)/, comConsola(r, q))
+    assert.equal((await e4.valores(aba)).numero, '2094')
+    const depois = await esperarJanela(pag, /Nota 2094: ainda não tinha Instrumento de Cobrança\. Abri o cadastro no Contratos\.gov\.br, já preenchido: confira lá e salve\./, 20000)
+    assert.ok(depois.janela, comConsola(r, depois.janelas))
+    assert.doesNotMatch(depois.janela.texto, /Nota 2094: contrato salvo/, 'o aviso antigo ficou')
+    assert.match(depois.janela.texto, /Será incluído:/, 'a janela perdeu o SICAF e o Simples: ' + depois.janela.texto)
+    assert.ok(depois.janela.botoes.some(b => /^Incluir no processo/.test(b)), depois.janela.botoes.join(', '))
+    assert.ok(!depois.janelas.some(j => /Procurando no Contratos\.gov\.br/.test(j.texto)), 'a janela da busca não fechou')
+  } finally { await r.fechar() }
+})
+
+// ---------- T431 (a parte do erro do Simples Nacional) ----------
+test('T431 (parte 2) – Erro no site do Simples Nacional: a mensagem do site aparece uma vez só, sem o "×" na frente', { skip: FALTAM || faltam(SIMPLES_ERRO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { instrumentoCobranca: false })
+    await sitesFalsos(r, { simplesErro: true })
+    const pag = await comecarBusca(r, { SICAF: false, 'Simples Nacional': true, 'Consulta TCU': false, 'Instrumento de Cobrança': false })
+    const { janela, janelas } = await esperarJanela(pag, /Ocorreu um erro ao tentar consultar o CNPJ/, 25000)
+    assert.ok(janela, comConsola(r, janelas))
+    assert.equal(janela.texto.split('Ocorreu um erro ao tentar consultar o CNPJ').length - 1, 1, 'mensagem repetida: ' + janela.texto)
+    const [aviso] = janela.vermelhos.filter(a => /Ocorreu um erro/.test(a))
+    assert.match(aviso || '', /^Simples Nacional: o site está com problema e não fez a consulta \(ele respondeu: "Ocorreu um erro ao tentar consultar o CNPJ\."\)/, comConsola(r, janela.vermelhos))
+  } finally { await r.fechar() }
+})

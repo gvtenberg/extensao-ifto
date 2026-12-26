@@ -52,7 +52,7 @@ Each stage's tests go to `TESTES-PENDENTES.md` (numbers T…, in Portuguese).
 ## 8. Notes of the coding (02/12/2026)
 
 - The fill runs in the page's own world (jQuery/select2/flatpickr of the site), started by the background (`fundo/preencher-ic.js`), the same way as the SEI editor helpers. Each field reports ok/missing; a missing one gets a red border.
-- The saved choice of the item (D37) and of the empenho (F7) is learned by watching the lists (the site's select2 only warns jQuery) and kept in the saved contract (`itemIc`, `empenhoIc`).
+- The item the person chooses (D37) is kept in the saved contract (`itemIc`). The site clears the list as soon as it adds the item to the table, so `ic-pagina.js` listens to the site's select2 and tells the window with the event `extensao-ifto-ic-item` (v0.66.7). The empenho is not kept (v0.41.2).
 - Unknown until the first real test: the item row appearing after "Itens do histórico"; the Subelemento list (native or searched); the masks of the money fields. The code reports instead of guessing.
 - NF-e Série goes without leading zeros; a period crossing months uses its end month (warning); no period on the invoice = competência, then emission month (warning).
 - Stage 4e (03/12/2026): pure checks in `comum/instrumento-cobranca.js` (`mesmoValor` in cents, `quantidadeEhUm`, `problemasAoSalvar`); the site's own value and quantity of the item row are read 1.5 s after the row appears, then overwritten with a yellow notice. The confirmation on "Criar" is a `submit` listener in the capture phase (`sites/contratos/instrumento-cobranca-preencher.js`), `window.confirm`; each group (item, Referência, Empenho) is summed and compared with the invoice. Unknown until the real test: the masks of the item's money fields.

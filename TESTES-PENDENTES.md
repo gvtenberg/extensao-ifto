@@ -749,7 +749,7 @@ F: Confira a aba "Dados básicos", o campo "Arquivo do Instrumento de Cobrança"
 E: O PDF da nota está no campo Arquivo; Repactuação "Não"; Referência e Empenho certos. Diga no cartão o que ficou errado ou em branco.
 ### T354 – Instrumento de Cobrança: item, empenho, UASG e outros modelos (v0.41.0) (Crítico)
 F: Com um contrato que tem mais de um item no histórico (ou mais de um empenho), repita o teste e escolha você o item/empenho que a extensão deixou em vermelho; depois abra de novo com outra nota do mesmo contrato.
-E: Na segunda vez a extensão já usa o item e o empenho que você escolheu na primeira.
+E: Na segunda vez a extensão já usa o item que você escolheu na primeira (o empenho não fica guardado: um contrato pode ter vários).
 F: Troque a unidade do site para outra UASG e clique de novo no botão do SEI; repita com uma NF-e (DANFE) e uma Fatura.
 E: Com a UASG trocada, o quadro diz "Não preenchi o cadastro" e pede para trocar a unidade. Na NF-e entram Número, Série e Chave (sem espaços); na Fatura, o Tipo "Fatura".
 ### T356 – Depois de salvar o Instrumento de Cobrança, o PDF vai para o Anexo vazio (v0.41.1) (Crítico)

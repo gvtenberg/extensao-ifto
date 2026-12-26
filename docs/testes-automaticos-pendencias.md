@@ -35,8 +35,9 @@ Round `testes-fracos-corrigir` (06/12/2026). Each test was compared with the car
 
 **Still weak (not done in this round):**
 
-- Instrumento de Cobrança: T354 (only UASG), T356 (needs the "Visualizar" pages of 9583/9584), T362 (only an expired session), T365 (second half), T373 (SEI side only), T403 and T430 (not the site search), T421, T423 (country only: the site itself already chooses "Não se aplica"), T431 (Simples error part), T464 (last line needs the saved "Visualizar" page of the new Instrumento).
-- Scenario built in the test instead of a real file: T420, T430 (substitute PDFs), T511 (temporary ateste), T513 (boleto renamed to "Fatura"), T529 and T530 (synthetic PDFs: no saved DANFE has a wrong item), T439 (OB 3400572 simulated).
+- Instrumento de Cobrança: T423 (country only: the site itself already chooses "Não se aplica").
+- Scenario built in the test instead of a real file: T430 (no saved ateste and invoice that really differ), T511 (ateste 3378442 not saved), T529 and T530 (synthetic PDFs: no saved DANFE has a wrong item), T439 (OB 3400572 simulated).
+- Sensitive to load: T634 opens a heavy page; repeated 16 times at once it fails 12 (the page takes over 30 s), before and after v0.66.7. It passes in the complete run.
 - **Fixed (21/12/2026): saved process `SEI - 23236.021489_2026-32` was saved again** and the note 7600 is no longer in its tree script (`Nos[]`): the browser saves a lazy folder as page text only. T352, T396, T397/T398, T463, T464, T465 now use note 7679 (`ic-7679.js`, `NOTA_7679.pdf`, `Ateste-NOTA_7679.html`); card titles still say 7600. The code finds the selected document by its internal SEI id, not the protocol number. Failing before this work and not related to it: T373, T538, T73/T80.
 - Run in Chromium, not in the user's Chrome: T472, T473 (the cards already say "No Chrome"; the final check is manual).
 

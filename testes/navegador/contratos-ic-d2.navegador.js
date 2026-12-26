@@ -1,7 +1,8 @@
 // Spec testes-no-navegador (etapa 6, grupo D): Instrumento de Cobrança, cadastro no Contratos.gov.br (abrir sem salvar).
 const test = require('node:test')
 const assert = require('node:assert')
-const { abrirNavegador, configurar, CONTRATO_SALVO, lerSalvo, respostaHtml, comConsola, esperar, FALTAM, faltam, abrirProcessoIc, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, limpar } = require('./ic-d-comum.js')
+const { abrirNavegador, configurar, CONTRATO_SALVO, lerSalvo, respostaHtml, comConsola, esperar, FALTAM, faltam, abrirProcessoIc, esperarBotao, clicarNaBarra, janelasAbertas, esperarJanela, clicarNaJanela, limpar, buscarSoIc } = require('./ic-d-comum.js')
+const e4 = require('./ic-e4-comum.js') // o cadastro com os scripts do site (o preenchimento chega ao fim)
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const CRIAR = '/meus-contratos/144270/instrumento-cobranca/create'
@@ -13,25 +14,6 @@ function servirCadastro (r) {
   r.paginasContratos[CRIAR] = () => respostaHtml(limpar(lerSalvo(CADASTRO)))
 }
 
-// "Buscar" da barra → caixas da janela das notas (só o Instrumento de Cobrança) → botão de buscar.
-async function buscarSoIc (r, pag) {
-  const { achado, lista } = await esperarBotao(pag, /– Buscar$/, 40000)
-  assert.ok(achado, comConsola(r, lista))
-  await clicarNaBarra(pag, /– Buscar$/)
-  const { janela, janelas } = await esperarJanela(pag, /Incluir no processo:/)
-  assert.ok(janela, comConsola(r, janelas))
-  await pag.evaluate(() => {
-    const raiz = document.querySelector('[data-extensao-ifto="janela"]').shadowRoot
-    for (const l of raiz.querySelectorAll('label.escolha')) {
-      const c = l.querySelector('input')
-      if (c.checked !== /Instrumento de Cobrança/.test(l.textContent)) c.click()
-    }
-  })
-  await pag.waitForTimeout(200)
-  const botao = (await janelasAbertas(pag)).flatMap(j => j.botoes).find(b => /^Buscar /.test(b))
-  assert.ok(botao, 'sem o botão de buscar: ' + JSON.stringify(await janelasAbertas(pag)))
-  await clicarNaJanela(pag, botao)
-}
 const digitados = r => r.pedidosContratos.map(p => (/__pesquisou\?q=(.*)$/.exec(p.url) || [])[1]).filter(q => q !== undefined)
 
 test('T355 – Nota sem Instrumento de Cobrança: a extensão digita o número na caixa "Pesquisar...", e a mesma aba (sem fechar) vira a tela de cadastro; nota que já tem Instrumento de Cobrança: acha pela pesquisa, põe o PDF no Anexo e não abre cadastro', { skip: FALTAM_CADASTRO }, async () => {
@@ -83,7 +65,67 @@ test('T354 – Com a UASG do site diferente da do contrato salvo, o quadro diz "
     for (let i = 0; i < 160 && !(quadro && /Não preenchi/.test(quadro.texto)); i++) { quadro = (await janelasAbertas(aba)).find(j => j.tipo === 'preencher-ic'); await aba.waitForTimeout(250) }
     assert.match(quadro && quadro.texto, /Não preenchi o cadastro/, comConsola(r, quadro))
     assert.match(quadro.texto, /UASG 999999.*Troque a unidade no site/)
+    const campos = await e4.valores(aba)
+    for (const nome of ['numero', 'emissao']) assert.equal(campos[nome], '', `preencheu "${nome}" com a unidade errada`)
   } finally { await r.fechar() }
+})
+
+test('T354 – Contrato com mais de um item: a primeira nota deixa o item em vermelho; o item que a pessoa escolhe fica guardado e a próxima nota do contrato já vem com ele', { skip: e4.FALTA }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await e4.servirCadastro(r) // dois itens no histórico
+    const primeira = await e4.abrirCadastro(r)
+    const q = await e4.esperarFim(primeira)
+    assert.match(q && q.texto, /Falta \(campos com borda vermelha\):.*Itens do histórico: há mais de um item: escolha o certo/, comConsola(r, q))
+    assert.equal(await primeira.evaluate(() => { const el = document.querySelector('[name="contratoitem_id"]'); return el.closest('[bp-field-wrapper]').style.outlineStyle }), 'solid', 'o item sem a borda vermelha')
+    // A pessoa abre a lista do site e clica no segundo item: o site põe a linha dele na tabela e limpa a escolha na hora.
+    const [, item] = e4.ITENS
+    const nome = item.descricao_itens_para_inst_cobranca
+    const postos = [] // itens que entraram na tabela do cadastro
+    r.contexto.on('request', p => { const id = /carregarItensGrid/.test(p.url()) && new URL(p.url()).searchParams.get('saldohistoricoitem_id'); if (id) postos.push(id) })
+    await primeira.evaluate(() => window.jQuery('[name="contratoitem_id"]').select2('open'))
+    await primeira.locator('.select2-results__option', { hasText: nome }).dispatchEvent('mouseup')
+    await esperar(primeira, async () => postos.length > 0)
+    assert.deepEqual(postos, [String(item.id)], 'o site não pôs o item escolhido na tabela')
+    const salvo = () => r.fundo.evaluate(async () => (await chrome.storage.local.get('configuracoes')).configuracoes.contratosIc[0]) // eslint-disable-line no-undef
+    await esperar(primeira, async () => Boolean((await salvo()).itemIc))
+    assert.equal((await salvo()).itemIc, nome, comConsola(r, 'a escolha não ficou guardada'))
+    const contrato = await salvo()
+    for (const p of r.contexto.pages().slice(1)) await p.close()
+    // Outra nota do mesmo contrato.
+    postos.length = 0
+    const segunda = await e4.abrirCadastro(r, { contrato })
+    const fim = await e4.esperarFim(segunda)
+    assert.doesNotMatch(fim && fim.texto, /há mais de um item/, comConsola(r, fim))
+    assert.deepEqual(postos, [String(item.id)], comConsola(r, 'não usou o item escolhido antes'))
+  } finally { await r.fechar() }
+})
+
+// Abre o cadastro da nota pela cópia de um processo salvo sem o Anexo do Instrumento de Cobrança; devolve os campos da tela.
+async function camposDoCadastro ({ processo, numero, arquivos, nota, vermelhos }) {
+  const copia = e4.copiarProcesso(processo, 'd2-' + process.pid, [...e4.SEM_ANEXO_E_FOLHA, [/Ordem Banc.{1,2}ria/g, 'Documento']])
+  const r = await abrirNavegador()
+  try {
+    await e4.servirCadastro(r)
+    r.estado.respostas.itens = [e4.ITENS[0]]
+    const aba = await e4.abrirCadastro(r, { rel: copia.rel, contrato: { ...e4.CONTRATO, processo: numero }, arquivos, nota, vermelhos })
+    const q = await e4.esperarFim(aba)
+    assert.match(q && q.texto, /Cadastro preenchido \(não salvo\)/, comConsola(r, q))
+    assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
+    return await e4.valores(aba)
+  } finally { await r.fechar(); copia.apagar() }
+}
+const NOTA_7679 = 'notas-fiscais/NOTA_7679.pdf'
+test('T354 – NF-e (DANFE): no cadastro do site entram Número, Série e Chave de 44 números sem espaços', { skip: faltam(e4.P021489, e4.ATESTE_7679, NOTA_7679, CADASTRO) }, async () => {
+  const v = await camposDoCadastro({ processo: e4.P021489, numero: '23236.021489/2026-32', arquivos: { 'Nota fiscal 000.007.679': NOTA_7679, 'Ateste Fatura Materiais 3417412': e4.ATESTE_7679 }, nota: '7679' })
+  assert.deepEqual([v.tipo_de_instrumento_de_cobranca_id, v.numero, v.serie, v.chave_nfe].map(x => String(x).trim()), ['Nota Fiscal Eletrônica', '7679', '1', '17261206144922000159550010000076791000076805'])
+})
+
+const P012601 = 'paginas-sei/SEI - 23236.012601_2024-82.html'
+const FATURA_AGUA = 'notas-fiscais/fatura-agua-28942859.pdf'
+test('T354 – Fatura: no cadastro do site o Tipo de Instrumento de Cobrança é "Fatura"', { skip: faltam(P012601, FATURA_AGUA, CADASTRO) }, async () => {
+  const v = await camposDoCadastro({ processo: P012601, numero: '23236.012601/2024-82', arquivos: { 'Fatura nº 28942859': FATURA_AGUA }, nota: '28942859', vermelhos: true }) // a conta de água não traz o CNPJ do campus
+  assert.deepEqual([v.tipo_de_instrumento_de_cobranca_id, v.numero].map(x => String(x).trim()), ['Fatura', '28942859'])
 })
 
 // Processo sem contrato salvo: "Buscar" → aviso "Abrir Contratos.gov.br" → (a pessoa salva o contrato no site: imitado
@@ -127,6 +169,6 @@ test('T365 – Contrato salvo: o aviso diz "contrato salvo" e o botão vira "Pro
     await clicarNaJanela(pag, 'Procurar a nota no contrato')
     const { janela, janelas } = await esperarJanela(pag, /Procurando no Contratos\.gov\.br/, 30000)
     assert.ok(janela, comConsola(r, janelas))
-    assert.ok(!janelas.some(j => /Incluir documentos/.test(j.texto)), 'a janela antiga continuou aberta')
+    assert.equal(janelas.filter(j => j.tipo === 'janela').length, 1, 'a janela antiga continuou aberta: ' + janelas.map(j => j.texto.slice(0, 80)).join(' | '))
   } finally { await r.fechar() }
 })
