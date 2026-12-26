@@ -5,7 +5,9 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, botoesDaBarra, SALVOS, ate, responderAcao, comConsola, copiarDiagnostico, semDadosPessoais } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, faltam, botoesDaBarra, SALVOS, ate, responderAcao, comConsola, copiarDiagnostico, diagnosticoComLinha, semDadosPessoais, textoSalvo, fingirPermissao, NOVO_EXTERNO } = require('./ajudantes.js')
+const { DOCS_BLOCO, CAPA_ERRADA, blocoCom, anotarAssinar, pergunta } = require('./sei-listas-2-comum.js')
+const { esperarBotao, clicarNaBarra: clicarNaBarraB, esperarJanela: esperarJanelaB, comecarBusca } = require('./sei-listas-b-ajuda.js')
 
 const PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11.html'
 const ARVORE_PASTAS = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gTSC.html'
@@ -62,26 +64,83 @@ test('Diagnóstico das outras telas: versão e navegador, linhas "Arrastar arqui
   } finally { await r.fechar() }
 })
 
+// Fecha a barra (linha "barra da extensão") e começa a lista pelo botão dela, mesmo escondido.
+async function fecharBarraEComecarLista (pagina) {
+  await ate(async () => (await botoesDaBarra(pagina)).includes('Lista de assinaturas'), 15000)
+  await pagina.evaluate(() => { const r = document.querySelector('[data-extensao-ifto="barra"]').shadowRoot; r.querySelector('.topo button:last-child').click(); [...r.querySelectorAll('.botoes button')].find(b => b.textContent.trim() === 'Lista de assinaturas').click() })
+  await ate(async () => pagina.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="lista-assinaturas"]'))), 5000)
+  await pagina.waitForTimeout(300)
+  await pagina.evaluate(() => {
+    const raiz = document.querySelector('[data-extensao-ifto="lista-assinaturas"]').shadowRoot
+    const c = raiz.querySelector('textarea'); c.value = '23236.000808/2025-95 - 3365992 a 3388648'; c.dispatchEvent(new Event('input'))
+    ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Conferir e começar').click()
+  })
+}
+
 test('Diagnóstico da lista de assinaturas e da barra (parte do T526: sem assinar, sem documento externo novo, sem busca no SICAF)', { skip: faltam(DUAS_FATURAS) }, async () => {
   const r = await abrirNavegador()
   try {
     await configurar(r, { listaAssinaturas: 'sempre', diagnostico: true })
     const pagina = await abrirSei(r, DUAS_FATURAS)
-    await ate(async () => (await botoesDaBarra(pagina)).includes('Lista de assinaturas'), 15000)
-    // Fecha a barra (linha "barra da extensão") e usa o botão da lista mesmo escondido.
-    await pagina.evaluate(() => { const r = document.querySelector('[data-extensao-ifto="barra"]').shadowRoot; r.querySelector('.topo button:last-child').click(); [...r.querySelectorAll('.botoes button')].find(b => b.textContent.trim() === 'Lista de assinaturas').click() })
-    await ate(async () => pagina.evaluate(() => Boolean(document.querySelector('[data-extensao-ifto="lista-assinaturas"]'))), 5000)
-    await pagina.waitForTimeout(300)
-    await pagina.evaluate(() => {
-      const raiz = document.querySelector('[data-extensao-ifto="lista-assinaturas"]').shadowRoot
-      const c = raiz.querySelector('textarea'); c.value = '23236.000808/2025-95 - 3365992 a 3388648'; c.dispatchEvent(new Event('input'))
-      ;[...raiz.querySelectorAll('button')].find(b => b.textContent === 'Conferir e começar').click()
-    })
+    await fecharBarraEComecarLista(pagina)
     let texto = ''
     for (let i = 0; i < 15 && !/barra da extensão:/.test(texto); i++) { texto = await copiarDiagnostico(r); await pagina.waitForTimeout(300) }
     assert.match(texto, /^\S+ \S+ lista de assinaturas: /m, 'sem linha da lista: ' + texto.slice(0, 600))
     assert.match(texto, /barra da extensão: /)
     assert.ok(semDadosPessoais(texto))
+  } finally { await r.fechar() }
+})
+
+// Nomes de pessoas das páginas usadas (quem assinou o ateste e quem está na janela de assinatura), lidos na hora.
+const nomesDe = rel => { const html = textoSalvo(rel); return [...html.matchAll(/assinado eletronicamente por\s*(?:<[^>]*>)*\s*([^<,]{8,})/gi), ...html.matchAll(/id="txtUsuario"[^>]*value="([^"]{8,})"/g)].map(m => m[1].trim()) }
+const semNomes = (texto, nomes) => { assert.ok(nomes.length, 'nenhum nome lido das páginas: o teste não vale'); assert.deepEqual(nomes.filter(n => texto.toLowerCase().includes(n.toLowerCase())), [], 'nome de pessoa no diagnóstico') }
+
+const ASSINAR = 'paginas-sei/SEI_IFTO - 3388682 - Ateste Fatura Serviços_files/controlador_OuJc.htm'
+test('T526 – Assinar pela lista, documento externo novo, bloco de assinatura, busca no SICAF e barra fechada: cada um com a sua linha no diagnóstico e no Console, sem senha, CPF nem nomes', { skip: faltam(DUAS_FATURAS, ...Object.values(ARQ), ASSINAR, NOVO_EXTERNO, DOCS_BLOCO, CAPA_ERRADA) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { listaAssinaturas: 'sempre', diagnostico: true })
+    await fingirPermissao(r)
+    // Documento externo novo com um arquivo que tem o nome de uma pessoa.
+    const novo = await abrirSei(r, NOVO_EXTERNO, { acao: 'documento_receber' })
+    await novo.waitForTimeout(1500)
+    await novo.setInputFiles('#filArquivo', { name: 'Fatura 123 Maria Exemplo Souza.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
+    await novo.waitForTimeout(500)
+    await novo.close()
+    // Bloco de assinatura: os documentos são conferidos ao clicar em assinar.
+    await blocoCom(r, CAPA_ERRADA)
+    const bloco = await abrirSei(r, DOCS_BLOCO, { acao: 'rel_bloco_protocolo_listar' })
+    await bloco.waitForTimeout(1500)
+    await anotarAssinar(bloco)
+    await bloco.locator('a[onclick*="acaoAssinar(\'3533633-173213\')"]').first().click()
+    assert.ok(await ate(async () => Boolean(await pergunta(bloco)), 8000), comConsola(r, 'o bloco não perguntou'))
+    await bloco.close()
+    // Busca no SICAF e no Simples (os sites não respondem no teste: "Tentar assim mesmo").
+    const pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: ARQ })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarraB(pagina, /– Buscar$/)
+    const { janela } = await esperarJanelaB(pagina, /Buscar SICAF e Simples/)
+    assert.ok(janela, comConsola(r, 'a janela das notas não abriu'))
+    await comecarBusca(r, pagina, janela.botoes.find(b => /^Buscar SICAF e Simples/.test(b)))
+    await pagina.close()
+    // Lista de assinaturas, barra fechada e a janela de assinatura do SEI com a senha preenchida.
+    const lista = await abrirSei(r, DUAS_FATURAS)
+    await fecharBarraEComecarLista(lista)
+    assert.ok(await ate(() => r.fundo.evaluate(async () => Boolean((await chrome.storage.local.get('listaAssinaturas')).listaAssinaturas)), 8000), 'a lista não começou')
+    await lista.close()
+    await r.fundo.evaluate(async () => { const { listaAssinaturas: l } = await chrome.storage.local.get('listaAssinaturas'); await chrome.storage.local.set({ listaAssinaturas: { ...l, pendente: { tipo: 'assinar', desde: Date.now() } } }) })
+    const assinar = await abrirSei(r, ASSINAR, { acao: 'documento_assinar' })
+    await assinar.fill('#pwdSenha', 'senha-de-teste')
+    assert.ok(await ate(() => r.pedidos.some(q => q.metodo === 'POST' && q.acao === 'documento_assinar'), 12000), comConsola(r, 'não assinou'))
+
+    const texto = await diagnosticoComLinha(r, /assinar e próximo: /)
+    for (const assunto of ['lista de assinaturas', 'barra da extensão', 'busca no SICAF \\(SEI\\)']) assert.match(texto, new RegExp(`^\\d\\d:\\d\\d:\\d\\d sei\\.ifto\\.edu\\.br ${assunto}: `, 'm'), `sem a linha "${assunto}": ` + texto)
+    for (const assunto of ['documento externo', 'assinar e próximo', 'bloco de assinatura']) assert.ok(r.consola.some(l => l.startsWith(`Extensão IFTO: ${assunto}: `)), comConsola(r, `sem a linha "${assunto}" no Console`))
+    const tudo = texto + '\n' + r.consola.join('\n')
+    // A linha fixa "campo de senha: trocado por um campo comum" só tem o nome da função.
+    assert.ok(semDadosPessoais(tudo.replaceAll('campo de senha: trocado', '')), 'senha ou CPF')
+    assert.ok(!tudo.includes('senha-de-teste'), 'a senha apareceu')
+    semNomes(tudo, ['Maria Exemplo Souza', ...nomesDe(ARQ['Ateste Fatura Serviços 3388648']), ...nomesDe(ASSINAR)])
   } finally { await r.fechar() }
 })
 
@@ -120,6 +179,26 @@ test('Diagnóstico da lista da direção (parte do T524: linha "lista da direç�
     assert.match(texto, /lista da direção: adicionando 1 documento\(s\) do processo 23236\.023830\/2025-11/, texto)
     assert.match(texto, /documento aberto: /)
     assert.ok(semDadosPessoais(texto))
+  } finally { await r.fechar() }
+})
+
+test('T524 – Documento não assinado aberto e nota lida: "documento aberto" e "leitura de PDF" no diagnóstico, sem número de documento, e nenhum nome de pessoa', { skip: faltam(DUAS_FATURAS, ...Object.values(ARQ), CAPA_ERRADA) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { diagnostico: true })
+    const documento = await abrirSei(r, CAPA_ERRADA, { acao: 'documento_visualizar' })
+    await documento.waitForTimeout(1500)
+    await documento.close()
+    const pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: ARQ })
+    await esperarBotao(pagina, /– Buscar$/)
+    await clicarNaBarraB(pagina, /– Buscar$/)
+    assert.ok((await esperarJanelaB(pagina, /Buscar SICAF e Simples/)).janela, comConsola(r, 'a janela das notas não abriu'))
+    const texto = await diagnosticoComLinha(r, /leitura de PDF: PDF lido/)
+    const linhas = texto.split('\n').filter(l => /^\d\d:\d\d:\d\d \S+ (documento aberto|leitura de PDF): /.test(l))
+    for (const assunto of ['documento aberto', 'leitura de PDF']) assert.ok(linhas.some(l => l.includes(` ${assunto}: `)), `sem a linha "${assunto}": ` + texto)
+    assert.deepEqual(linhas.filter(l => /\b\d{7}\b/.test(l)), [], 'número de documento na linha')
+    assert.ok(semDadosPessoais(texto), 'senha ou CPF')
+    semNomes(texto, nomesDe(ARQ['Ateste Fatura Serviços 3388648']))
   } finally { await r.fechar() }
 })
 

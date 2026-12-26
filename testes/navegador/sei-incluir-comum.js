@@ -90,8 +90,8 @@ const TEXTO_DA_PECA = 'Texto da peca de teste para o corpo do documento'
 const peca = (fase, extra = {}) => ({ id: '1-' + fase, titulo: fase + ' – Pregão 90001/2026', fase, processo: '90001/2026', nup: NUP_DO_PROCESSO, html: `<p>${TEXTO_DA_PECA}</p>`, chegou: Date.now(), ...extra })
 
 // SEI falso do "Incluir Documento" de documento do editor: lista de tipos, formulário e o Salvar (anotado em r.criados).
-// semLink: a resposta do Salvar não traz o endereço do documento criado.
-async function seiFalsoDoEditor (r, { semLink = false } = {}) {
+// semLink: a resposta do Salvar não traz o endereço do documento criado. linkEditor: ela traz também o do editor.
+async function seiFalsoDoEditor (r, { semLink = false, linkEditor = '' } = {}) {
   r.criados = []
   await r.contexto.route(u => /acao=(documento_escolher_tipo|documento_gerar|documento_alterar)(&|$)/.test(u.search) && !u.searchParams.get('salvo'), async rota => {
     const pedido = rota.request()
@@ -99,7 +99,7 @@ async function seiFalsoDoEditor (r, { semLink = false } = {}) {
     if (acao === 'documento_escolher_tipo') return rota.fulfill(respostaHtml(lerSalvo(pedido.method() === 'GET' ? ESCOLHER : FORMULARIO)))
     const campos = Object.fromEntries(new URLSearchParams(pedido.postData() || ''))
     r.criados.push(campos)
-    return rota.fulfill(respostaHtml(semLink ? 'ok' : `<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>`))
+    return rota.fulfill(respostaHtml(semLink ? 'ok' : `<a href="controlador.php?acao=documento_visualizar&id_procedimento=2855478&id_documento=9100${r.criados.length}">ok</a>` + (linkEditor && `<a href="${linkEditor}">Editar</a>`)))
   })
 }
 

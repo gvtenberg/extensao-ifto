@@ -5,6 +5,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, configurar, faltam, fingirPermissao, seiFalso, hoje, comConsola, lerSalvo, responderAcao, respostaHtml, ESCOLHER, esperarJanela: esperarJanelaPor } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanela, clicarNaJanela, comecarBusca, entregar } = require('./sei-listas-b-ajuda.js')
+const { usarNavegador, DESPACHO, ID_DESPACHO, servirEditor, enderecoDoEditor, seiSalvaEditor } = require('./sei-editor-2-comum.js')
 
 const { DUAS_FATURAS, FORMULARIO, TEXTO_DA_PECA, peca, seiFalsoDoEditor, abrirListaDePecas, abriu, incluirPrimeira } = require('./sei-incluir-comum.js')
 
@@ -123,6 +124,37 @@ test('T102 – Peça já incluída hoje: aviso amarelo de documento repetido e s
     await clicarNaJanela(pagina, 'Criar e salvar')
     for (let i = 0; i < 40 && r.criados.length < 2; i++) await pagina.waitForTimeout(250)
     assert.equal(r.criados.length, 2, 'criou depois de marcar "Criar mesmo assim"')
+  } finally { await r.fechar() }
+})
+
+test('T386 – × em "Incluindo: …" com o editor ainda abrindo: a janela do editor fecha, nada é salvo no documento criado e a peça continua na lista', { skip: faltam(DUAS_FATURAS, FORMULARIO, ESCOLHER, DESPACHO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    usarNavegador(r)
+    await seiFalsoDoEditor(r, { linkEditor: enderecoDoEditor(DESPACHO, ID_DESPACHO) })
+    await seiSalvaEditor()
+    await servirEditor(DESPACHO)
+    // A página do editor só chega depois do ×.
+    let soltarEditor
+    const solto = new Promise(resolve => { soltarEditor = resolve })
+    await r.contexto.route(u => u.searchParams.get('acao') === 'editor_montar', async rota => { await solto; await rota.fallback().catch(() => {}) })
+    const pagina = await abrirListaDePecas(r, [peca('Termo de Referência')])
+    await incluirPrimeira(pagina)
+    await abriu(r, pagina, /Tipo de documento no SEI/)
+    const abrindo = r.contexto.waitForEvent('page', { timeout: 30000 })
+    await clicarNaJanela(pagina, 'Criar e salvar')
+    const editor = await abrindo
+    await abriu(r, pagina, /Abrindo o editor do SEI/)
+    await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.fechar').click())
+    await pagina.waitForTimeout(500)
+    soltarEditor()
+    for (let i = 0; i < 40 && !editor.isClosed(); i++) await pagina.waitForTimeout(100)
+    assert.ok(editor.isClosed(), comConsola(r, 'a janela do editor ficou aberta'))
+    await pagina.waitForTimeout(3000)
+    assert.deepEqual(r.salvosEditor, [], 'o texto foi salvo depois do ×')
+    assert.equal(r.criados.length, 1, 'documento criado antes do ×')
+    const guardado = await r.fundo.evaluate(async () => ({ ...await chrome.storage.local.get(['pecasCompras', 'comprasTarefa']), ...await chrome.storage.session.get('comprasTarefa') }))
+    assert.deepEqual([guardado.pecasCompras.map(p => p.id), guardado.comprasTarefa || null], [['1-Termo de Referência'], null])
   } finally { await r.fechar() }
 })
 

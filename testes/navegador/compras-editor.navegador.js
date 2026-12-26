@@ -129,3 +129,17 @@ test('T957 – O editor que recarrega a página ao salvar conta como salvo, e o 
   assert.deepEqual([resultado.ok, resultado.salvou], [true, 'recarregou'], comConsola(r, resultado))
   assert.equal(r.salvosEditor.length, 1)
 })
+
+test('T525 – Console com a linha "Extensão IFTO: editor, …" da parte que roda dentro da página do editor, sem o texto da peça nem o do documento', pular, async () => {
+  let doDocumento = []
+  // Lê o texto do documento quando o editor monta, antes de a janela fechar.
+  const { resultado } = await preencher(TEXTO, async editor => {
+    editor.on('console', m => { if (/^Extensão IFTO/.test(m.text())) r.consola.push(m.text()) })
+    await editor.waitForFunction(() => window.infraEditor?.editor?.model)
+    doDocumento = Object.values(await secoes(editor)).flatMap(html => html.split('</p>')).map(semTags).filter(frase => frase.length > 25)
+  })
+  assert.equal(resultado.ok, true, comConsola(r, resultado))
+  assert.ok(r.consola.some(l => l.startsWith('Extensão IFTO: editor, Compras: ')), comConsola(r, 'sem a linha'))
+  assert.ok(doDocumento.length > 2, 'o texto do documento não foi lido')
+  assert.deepEqual(['Peça do teste', '10 cadeiras', ...doDocumento].filter(frase => r.consola.some(l => l.includes(frase))), [], 'texto do documento no Console')
+})

@@ -107,7 +107,7 @@ async function servirCadastro (r, { temUg = true } = {}) {
 }
 
 // Do botão do SEI até a aba do cadastro; devolve a aba.
-async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {}, vermelhos = false } = {}) {
+async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos = { 'Nota fiscal n': NOTA }, nota = '', configuracao = {}, vermelhos = false, antesDeAbrir = null } = {}) {
   await configurar(r, { instrumentoCobranca: true, contratosIc: [contrato], ...configuracao })
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
@@ -120,12 +120,15 @@ async function abrirCadastro (r, { rel = PROCESSO, contrato = CONTRATO, arquivos
   assert.ok(j, comConsola(r, 'sem o botão "Abrir o cadastro"'))
   if (process.env.DEBUGIC) console.log('BOTOES', JSON.stringify(j.botoes))
   if (process.env.DEBUGIC) console.log('JANELA SEI', await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot.querySelector('.corpo').innerText.replace(/\s+/g, ' ')))
+  if (antesDeAbrir) await antesDeAbrir(pagina) // v0.66.7: a pessoa mexe na janela do SEI antes
   await naJanela(pagina, { clicar: 'Abrir o cadastro' })
   // v0.64.2: vermelhos = a nota do teste tem avisos vermelhos (um que não seja de CNPJ ou valor pede um clique a mais).
   if (vermelhos) {
     const pedido = await esperarJanela(pagina, x => x.botoes.some(b => b.texto === 'Continuar mesmo assim'), 15)
     assert.ok(pedido && pedido.botoes.some(b => b.texto === 'Continuar mesmo assim'), comConsola(r, 'os avisos vermelhos não pediram a confirmação'))
     await naJanela(pagina, { clicar: 'Continuar mesmo assim' })
+    // v0.66.7: vermelhos: 2 = há um de CNPJ ou valor, que pede mais um clique.
+    if (vermelhos === 2) await naJanela(pagina, { clicar: 'Sim, continuar mesmo assim' })
   }
   // Notas que não batem com o ateste pedem um segundo clique; as outras abrem o cadastro direto.
   const abriu = () => abas.some(a => /instrumento-cobranca\/create/.test(a.url()))
@@ -141,7 +144,7 @@ const quadro = aba => aba.evaluate(() => {
   const h = document.querySelector('[data-extensao-ifto="preencher-ic"]')
   if (!h) return null
   const raiz = h.shadowRoot
-  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()), vermelhos: [...raiz.querySelectorAll('.aviso.vermelho')].map(a => a.textContent) }
+  return { texto: raiz.querySelector('.janela').innerText.replace(/\s+/g, ' '), botoes: [...raiz.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), links: [...raiz.querySelectorAll('a')].map(a => a.textContent.trim()), vermelhos: [...raiz.querySelectorAll('.aviso.vermelho, li.falta')].map(a => a.textContent) }
 }).catch(() => null)
 const esperarQuadro = async (aba, cond, vezes = 100) => { let q = null; for (let i = 0; i < vezes && !(q && cond(q)); i++) { await aba.waitForTimeout(200); q = await quadro(aba) } return q }
 
@@ -206,11 +209,11 @@ async function pedirIcDeMaterial (r, { cnpj, ateste, idAteste, nomeAteste, arqui
 // Nota de material do processo 23236.023830/2025-11 → lista pelo empenho → cadastro; devolve a aba do cadastro.
 const cadastroDeMaterialSemUg = r => materialNaLista(r, { temUg: false })
 // O mesmo caminho até a lista de contratos aberta; preparar() roda antes, com o site falso já no ar.
-async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf = HM } = {}) {
+async function materialNaLista (r, { temUg = true, preparar = () => {}, notaPdf = HM, lista: paginaDaLista = LISTA_174 } = {}) {
   const ateste = atesteHm()
   await servirCadastro(r, { temUg })
   preparar()
-  r.estado.paginas['/gescon/contrato'] = LISTA_174
+  r.estado.paginas['/gescon/contrato'] = paginaDaLista
   r.estado.respostas.itens = [ITENS[0]]
   const abas = []
   r.contexto.on('page', p => { abas.push(p); p.on('console', m => { if (/Extens[aã]o IFTO/i.test(m.text())) r.consola.push(m.text()) }) })
