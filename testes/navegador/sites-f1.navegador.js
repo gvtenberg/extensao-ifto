@@ -14,7 +14,8 @@ const FOLHA_PENDENTE = 'paginas-sei/processo-folha-pendente.html'
 const PROCESSO_NOVO = 'paginas-sei/Novo-processo-sei.html'
 
 // ---------- T470: processo novo ----------
-test('T470 – Iniciar Processo: "Público" já vem marcado e aparece o aviso amarelo para conferir antes de salvar', { skip: faltam(PROCESSO_NOVO) }, async () => {
+// O T217 conferia o mesmo, na mesma página: ficou só este (26/12/2026).
+test('T217 T470 – Iniciar Processo: "Público" já vem marcado e aparece o aviso amarelo para conferir antes de salvar', { skip: faltam(PROCESSO_NOVO) }, async () => {
   const r = await abrirNavegador()
   try {
     const pagina = await abrirSei(r, PROCESSO_NOVO, { acao: 'procedimento_gerar_relacionado' })

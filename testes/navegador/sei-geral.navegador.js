@@ -16,7 +16,6 @@ const SEM_NOTAS_CGOC = 'paginas-sei/SEI - 23236.019425_2022-48-aberto-cgoc.html'
 // Quadro da direita do processo (arvore_visualizar): a árvore salva pede esse quadro pelo endereço real.
 const PROCESSO = 'paginas-sei/SEI - 23236.012523_2026-88_files/controlador_002_uiXL.html'
 const EDITAL_NOVO = 'paginas-sei/pagina-sei-adicionar-edital-gabinete.html'
-const PROCESSO_NOVO = 'paginas-sei/Novo-processo-sei.html'
 const SEI = 'https://sei.ifto.edu.br'
 
 const detalhes = r => ' Console: ' + r.consola.join(' | ')
@@ -219,13 +218,4 @@ test('T113 – Documento interno novo já vem com Público marcado, com aviso, s
   assert.deepEqual(nivel, ['optPublico'], 'nível de acesso marcado.' + detalhes(r))
   assert.ok(aviso && /Público/.test(aviso.texto), 'sem o aviso da extensão: ' + JSON.stringify(aviso))
   assert.deepEqual(gravou, [], 'a extensão salvou algo')
-})
-
-test('T217 – Processo novo já vem Público, com aviso para conferir', {
-  skip: faltam(PROCESSO_NOVO)
-}, async () => {
-  const { nivel, aviso, gravou, r } = await formularioNovo(PROCESSO_NOVO, 'procedimento_gerar_relacionado')
-  assert.deepEqual(nivel, ['optPublico'], 'nível de acesso marcado.' + detalhes(r))
-  assert.deepEqual(gravou, [], 'a extensão salvou algo')
-  assert.ok(aviso && /confira/i.test(aviso.texto), 'sem o aviso para conferir antes de salvar: ' + JSON.stringify(aviso))
 })
