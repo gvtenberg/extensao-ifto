@@ -127,7 +127,9 @@ test('T933 – "Seguir sem conferir" no aviso da página do site', { skip: falta
   const { r, pagina } = await buscar('aba', FORMULARIO)
   try {
     const site = await esperar(() => r.contexto.pages().find(p => /nfe\.fazenda\.gov\.br/.test(p.url())))
+    // O botão fecha a própria aba: às vezes ela some antes de o Playwright confirmar o clique (26/12/2026).
     await site.locator('[data-extensao-ifto="portal-nfe"] button', { hasText: 'Seguir sem conferir' }).click({ timeout: 30000 })
+      .catch(erro => { if (!site.isClosed()) throw erro })
     await conferirSeguiu(r, pagina)
   } finally { await r.fechar() }
 })
