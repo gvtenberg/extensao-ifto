@@ -25,7 +25,9 @@ function arquivosDosTestes () {
         ultimos = []
         return undefined
       }
-      return Object.assign(embrulho, modulo, { test: embrulho, it: embrulho })
+      // Sem isto, o before de cada arquivo abria um navegador de verdade, cortado no fim: 14 pastas vazias em /tmp a cada npm test.
+      const nada = () => {}
+      return Object.assign(embrulho, modulo, { test: embrulho, it: embrulho, before: nada, after: nada, beforeEach: nada, afterEach: nada })
     }
     if (/ajudantes\.js$/.test(String(pedido)) && modulo && modulo.faltam && !modulo.faltam.__gravando) {
       const real = modulo.faltam

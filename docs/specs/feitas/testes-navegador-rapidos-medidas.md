@@ -163,5 +163,6 @@ Alone: 0.44 s with the extension, 0.36 s without its page files. So the extensio
 
 - About 43 s less (8%). The goal of 300 s was not reached and cannot be with this computer: the processor is at its limit, so less waiting makes the other tests of the same moment slower. The shorter pauses save only 5 to 9 s of the run.
 - The main gain is another: two tests that failed now and then (T933 and T394) were fixed, and so were the weak points of six others that showed up while the waits were being changed (table above). A failure now says why.
+- Empty profile folders in `/tmp`, cause found: `scripts/arquivos-dos-testes.js` (part of `npm test`) loaded the test files and their `before` opened 14 browsers. Fixed.
 - Not joined (user, 26/12/2026): T481 and T296, T480 and T143, T64 and T478. No new search was made: the one of 25/12/2026 compared all the tests.
 - Fixed waits left: 947 s added up in a run. With the processor full, taking them out gives little.
