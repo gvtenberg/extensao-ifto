@@ -28,4 +28,4 @@ Continuation of `sicaf.md` (moved on 03/12/2026 to keep files small).
 
 ## TCU at the same time
 
-- (v0.66.5, spec `../specs/consultas-em-paralelo.md`) It starts with the SICAF and Simples search, for the companies without a TCU document with PDF after the last Folha. At the end the whole filter runs again with the names read in the SICAF: a company left out is dropped, one missing is asked then, and none is asked twice. "Consultar o TCU novamente" always asks again.
+- (v0.66.5, spec `../specs/feitas/consultas-em-paralelo.md`) It starts with the SICAF and Simples search, for the companies without a TCU document with PDF after the last Folha. At the end the whole filter runs again with the names read in the SICAF: a company left out is dropped, one missing is asked then, and none is asked twice. "Consultar o TCU novamente" always asks again.

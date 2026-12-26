@@ -6,7 +6,7 @@ Other rules of the check: D1–D20 in `../specs/consulta-habilitacao-licitacao-r
 
 ## Checks at the same time
 
-v0.66.5, spec `../specs/consultas-em-paralelo.md`.
+v0.66.5, spec `../specs/feitas/consultas-em-paralelo.md`.
 
 - Each line of work catches its own errors; the files are saved only after all have ended, always in the order of the list.
 - "Pular" shows only on a running line, and never touches another line: the message carries the check and the line. Any SICAF line, or a CPF line while the SICAF reads the CPF, skips the whole SICAF.

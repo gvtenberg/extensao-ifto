@@ -12,8 +12,7 @@ Ideas for later, one line each: `ideias.md`, `ideias-gerais.md` (lines marked **
 
 ## Status: planned, still to code
 
-- **Site checks in parallel (`specs/consultas-em-paralelo.md`, planned 25/12/2026):** being coded in v0.66.5 (one commit per stage; the stages done are ticked in the spec). Stage 7 (SICAF reports in parallel after the login) stays not done and not planned.
-- **Faster browser tests (`specs/testes-navegador-rapidos.md`):** 10 stages, none coded; from 522 s, goal about 300 s (stage 3 says if it is reachable). All decisions answered, spec reviewed, adjusted to v0.66.5 on 25/12/2026. Commits on the round branch; not coded while `specs/consultas-em-paralelo.md` is being coded.
+- **Faster browser tests (`specs/testes-navegador-rapidos.md`):** 10 stages, none coded; from 522 s, goal about 300 s (stage 3 says if it is reachable). All decisions answered, spec reviewed, adjusted to v0.66.5 on 25/12/2026. Commits on the round branch; free to code: `specs/feitas/consultas-em-paralelo.md` is coded.
 - **Situation names in the Contratos.gov.br apropriação (`specs/nomes-situacoes-apropriacao.md`, v0.56.0, planned 18/12/2026, 4 stages):** stages 1–3 coded in v0.56.0 (waiting for the manual tests); stage 4 (Observação in Dados Básicos) waits for the text (D5); stage 5 (company names of the NP/DD codes in the "Como deseja apropriar?" window) coded in v0.56.1, waiting for the manual tests.
 - **Bugs of 07/12/2026, seen in v0.54.0 (`specs/bugs-compras-ic-descentralizar.md`, planned 07/12/2026, 3 stages):** contract list with no way out when no contract is clearly from UG 158336 (stages 1 and 2 coded in v0.54.6, T574–T576, wait for the user's tests; T576 asks for the copied diagnostic text, stage 3 is planned from it); IC not filled and unit window missing: console lines first, the user repeats with "Copiar diagnóstico", then the fix (stages 2–3).
 - **Image-only invoices, stage 6 (`specs/nota-imagem.md`, D13):** DANFE products by OCR; try on the samples and code only if the reading is good, otherwise record why and close.
@@ -23,6 +22,7 @@ Ideas for later, one line each: `ideias.md`, `ideias-gerais.md` (lines marked **
 
 ## Status: coded, waiting for the user's tests
 
+- **Site checks in parallel (`specs/feitas/consultas-em-paralelo.md`):** stages 1 to 6 coded in v0.66.5, waiting for T949 to T954 (T951, T952 and T953 critical, on the real sites). Stage 7 (SICAF reports in parallel after the login) not done and not planned.
 - **Repeated files in "Consultar habilitação" (`specs/feitas/salvar-habilitacao.md`):** both stages coded in v0.66.4, waiting for T944 to T948.
 - **Small SEI improvements (`specs/melhorias-pequenas-sei.md`):** all 9 stages coded in v0.60.21 and v0.61.0, waiting for T733 to T754 and T765 to T768 on the real SEI (then the spec goes to `feitas/`).
 - **SerproID selected on every Gov.br login (`specs/serproid-sempre.md`):** coded in v0.64.1, waiting for T850 to T856 on the real site.
