@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed again. Start from the current round branch, without waiting for the merge. It may take turns with `consultas-em-paralelo.md`, stage by stage, never at the same time (R12)
+- **Status:** ready to code. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed again. Commits go on the current round branch, without waiting for the merge. Not coded while `consultas-em-paralelo.md` is being coded (user, 25/12/2026; R12)
 - **Requested on:** 25/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none, in every stage: `manifest.json` does not change, no line in `historico.md`, commits `test: …` or `chore: …`, with the prefix `vX.Y.Z: ` of the `manifest.json` of that moment while it is ahead of `master` (the hook asks for it) (only `testes/`, `scripts/` and docs change)
 
@@ -40,10 +40,10 @@ All answered by the user on 25/12/2026.
 - R6 – After changing a test of type R5, break the extension on purpose with `QUEBRAR` (technical file) and see the test fail. Never edit the extension files for this. In the 6 files that do not use `abrirNavegador` (technical file, "Tools") this is not possible: keep their waits, except the DANFSe one (technical file, "New tests").
 - R7 – The number of checks (`assert`) and of tests that passed does not go down, except in a join approved in D3. **A skipped test does not count as passed**: the numbers of passed and skipped are the same before and after each batch.
 - R8 – One complete run at the end of each stage that changes how tests run (stages 3 to 9), three at stage 7 and at the end of the work, with no one else running tests (`pgrep -af testar-navegador` shows nothing). Stages 1 and 2: only the tests of the stage and a few files.
-- R9 – Own branch from the round branch, joined back at the end of each stage, in the open folder when no other agent uses it. In a worktree, link `node_modules` and `ferramentas-de-teste` first: without the saved pages the tests skip and the run looks green. Commit with explicit paths, never `git add -A` (the links appear in `git status`). Before deleting a worktree, run the cleaning of the command in it once: its lists of copies are lost with it.
+- R9 – Commit on the round branch, in the open folder. Only if a worktree is needed: own branch, created again from the round branch at each stage. In a worktree, link `node_modules` and `ferramentas-de-teste` first: without the saved pages the tests skip and the run looks green. Commit with explicit paths, never `git add -A` (the links appear in `git status`). Before deleting a worktree, run the cleaning of the command in it once: its lists of copies are lost with it.
 - R10 – A run leaves nothing useless behind, and what still helps to find the cause of a failure is never erased: technical file, "Cleaning and failures".
 - R11 – Pauses of the extension (D2) are shortened only by an explicit list: technical file, "Pauses".
-- R12 – Before each stage: `git status` clean and the other spec's stage committed. While a stage of this spec runs, no other chat codes or runs tests in the folder. New tests that entered since the last stage follow the rules of this spec.
+- R12 – Before each stage: `git status` clean and no other spec being coded. While a stage of this spec runs, no other chat codes or runs tests in the folder. New tests that entered since the last stage follow the rules of this spec.
 
 ## 5. What changes
 
