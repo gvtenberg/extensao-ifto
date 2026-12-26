@@ -226,3 +226,41 @@ test('T949 – "Pular" numa consulta que está rodando', { skip: faltam(ABERTO) 
     assert.ok(!fim.botoes.some(b => b.texto === 'Pular'))
   } finally { await r.fechar() }
 })
+// v0.66.7 (revisão das telas): o que a pessoa faz agora, o botão do SICAF e a gravação que falha sem refazer a consulta.
+test('T960 – "Consultar habilitação": aviso do login do SICAF, "Pular o SICAF" e "Salvar novamente"', { skip: faltam(ABERTO) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    await configurar(r, { consultarHabilitacao: 'sempre' })
+    await r.fundo.evaluate(() => {
+      /* eslint-disable no-undef, no-global-assign */
+      pedidoDePermissao = () => ({ origins: [] })
+      // O SICAF espera o login até a pessoa pular; o TCU chega na hora.
+      passoSicaf = (t, ids) => comPular(t, ids, sinal => new Promise(resolver => {
+        comecar(t, ids)
+        t.frente.vez = novoPedido('')
+        sinal.addEventListener('abort', () => { t.frente.vez = null; falharTodas(t, ids, PULOU); resolver() })
+      }))
+      passoTcu = async t => { globalThis.consultasDoTcu = (globalThis.consultasDoTcu || 0) + 1; comecar(t, ['tcu']); guardarArquivo(t, 'tcu', 'TCU - CNPJ.pdf', 'JVBERg=='); marcarLinha(t, 'tcu', 'salvo') }
+      globalThis.gravacoes = 0
+      gravarOlhandoODisco = async () => { await new Promise(resolver => setTimeout(resolver, 2000)); return ++globalThis.gravacoes === 1 ? { ok: false, motivo: 'disco cheio' } : { ok: true, id: 1, onde: 'Downloads/Habilitação', nomeMudado: '' } }
+    })
+    const pagina = await consultarCom(r, ['sicaf-situacao', 'sicaf-ativas', 'tcu'])
+    const esperando = await verJanela(r, pagina, /Na aba do SICAF, entre com o Gov\.br, se o site pedir\.[\s\S]*SICAF – Situação do Fornecedor/)
+    assert.equal(esperando.botoes.filter(b => b.texto === 'Pular o SICAF').length, 2, JSON.stringify(esperando.botoes))
+    // O foco do teclado não se perde quando as linhas são redesenhadas.
+    const raiz = () => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].pop().shadowRoot
+    await pagina.evaluate(`(${raiz})().querySelectorAll('.pular')[1].focus()`)
+    await r.fundo.evaluate(() => { trabalho.nomes.receita = 'EMPRESA DE TESTE' })
+    await verJanela(r, pagina, /EMPRESA DE TESTE/)
+    assert.equal(await pagina.evaluate(`(${raiz})().activeElement.dataset.id`), 'sicaf-ativas')
+    await clicarNaJanela(pagina, 'Pular o SICAF')
+    await verJanela(r, pagina, /Salvando…/)
+    const falhou = await verJanela(r, pagina, /Não consegui salvar: TCU - CNPJ\.pdf\.[\s\S]*SICAF – Situação do Fornecedor/)
+    assert.ok(falhou.botoes.some(b => b.texto === 'Salvar novamente'), JSON.stringify(falhou.botoes))
+    await clicarNaJanela(pagina, 'Salvar novamente')
+    const salvou = await verJanela(r, pagina, /Salvo em Downloads\/Habilitação\./)
+    assert.doesNotMatch(salvou.texto, /Não consegui salvar/)
+    assert.ok(!salvou.botoes.some(b => b.texto === 'Salvar novamente'))
+    assert.equal(await r.fundo.evaluate(() => globalThis.consultasDoTcu), 1, 'a consulta foi refeita')
+  } finally { await r.fechar() }
+})

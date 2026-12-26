@@ -209,7 +209,7 @@ test('sessão perdida outra vez: o SICAF acaba com o que veio', async () => {
   await abriu(nosRelatorios, SEM_SESSAO)
   await doSicaf(nosRelatorios, 'marcarPesquisa(cnpj)')
   await abriu(nosRelatorios, SEM_SESSAO)
-  assert.equal(nosRelatorios.linha('sicaf-situacao').motivo, 'O SICAF pediu a entrada outra vez.')
+  assert.equal(nosRelatorios.linha('sicaf-situacao').motivo, 'O SICAF pediu o login novamente.')
   assert.equal(nosRelatorios.linha('cgu-cpf').motivo, 'Não consultado: o CPF vem do SICAF.')
   assert.equal(tarefaDe(nosRelatorios), undefined)
 

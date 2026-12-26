@@ -9,7 +9,7 @@
   `
 
   // Site em outra aba ou janela (v0.66.2): a janela do SEI deixa seguir ou parar mesmo quando o site nem abre.
-  const textoDaEspera = (numero, onde) => `Confira a nota${numero ? ' ' + numero : ''} no site que abriu em outra ${onde === 'janela' ? 'janela' : 'aba'}.`
+  const textoDaEspera = (numero, onde) => `${numero ? `Nota ${numero}: resolva` : 'Resolva'} o desafio (captcha) no site que abriu em outra ${onde === 'janela' ? 'janela' : 'aba'}.`
 
   function abrirJanelaDoSite (chave, onde) {
     const { criarElemento } = ExtensaoIFTO.ajudas

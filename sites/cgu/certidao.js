@@ -4,7 +4,7 @@
 // os links de sanção (CEIS, CNEP). O script nunca tenta resolver o captcha.
 (async function () {
   const ExtensaoIFTO = globalThis.ExtensaoIFTO
-  const { habilitacao, ajudas: { esperar } } = ExtensaoIFTO
+  const { habilitacao, ajudas: { esperar, esperarAte } } = ExtensaoIFTO
   const inicio = await ExtensaoIFTO.habilitacaoPagina.comecarPagina('habilitação, CGU', 'extensaoIftoCguRodando', true)
   if (!inicio) return
   const { log, pedido } = inicio
@@ -51,11 +51,11 @@
       const nome = nomeConsultado()
       // v0.55.1: o resultado tem de ser do documento pedido.
       const lido = documentoConsultado()
-      if (lido && lido !== ExtensaoIFTO.ajudas.soDigitos(documento)) return entregarPagina({ erro: 'A CGU mostrou outro documento. Tente de novo.' })
+      if (lido && lido !== ExtensaoIFTO.ajudas.soDigitos(documento)) return entregarPagina({ erro: 'A CGU mostrou outro documento. Tente novamente.' })
       const links = [...document.querySelectorAll('.grupo-linha a[href]')].map(link => link.href)
       log('resultado na página; links de sanção:', links.length)
       botaoRelatorio.click()
-      for (let vez = 0; vez < 120 && !pdf; vez++) await esperar(500)
+      await esperarAte(() => pdf, { limite: 60000, passo: 500 })
       if (!pdf) { log.erro('o PDF do relatório não chegou em 60 segundos'); return entregarPagina({ erro: 'A CGU não entregou o PDF do relatório.' }) }
       return entregarPagina({ arquivo: pdf, nome, links })
     }
@@ -105,14 +105,13 @@
   async function preencher (campo) {
     // v0.66.3: o site só consulta com uma certidão marcada; com mais de uma na lista, nenhuma vem marcada.
     const certidoes = () => [...document.querySelectorAll('table input[type="checkbox"]')]
-    for (let vez = 0; vez < 20 && !certidoes().length; vez++) await esperar(500)
+    await esperarAte(() => certidoes().length, { limite: 10000, passo: 500 })
     for (const caixa of certidoes()) if (!caixa.checked) caixa.click()
     ExtensaoIFTO.ajudas.escreverNoCampo(campo, mostrado)
     await esperar(500)
     const adicionar = document.querySelector('button[title="Adicionar CPF/CNPJ"]')
     if (adicionar) { adicionar.click(); await esperar(500) }
-    let consultar = document.getElementById('consultar')
-    for (let vez = 0; vez < 20 && !consultar; vez++) { await esperar(500); consultar = document.getElementById('consultar') }
+    const consultar = await esperarAte(() => document.getElementById('consultar'), { limite: 10000, passo: 500 })
     if (!consultar) { log.erro('botão Consultar não encontrado'); return }
     log('documento digitado; clicando em Consultar')
     consultar.click()

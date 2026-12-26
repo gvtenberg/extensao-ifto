@@ -22,7 +22,7 @@
       return { status: resposta.status, url: resposta.url, texto: await resposta.text() }
     })
   }
-  const semResposta = erro => erro.demorou ? 'o Contratos.gov.br não respondeu' : 'o site não respondeu (' + erro.message + ')'
+  const SEM_RESPOSTA = 'o Contratos.gov.br não respondeu' // o motivo vai para o console
   const ORIGEM = regras.ORIGEM_UNIDADES
 
   // D5 e D7: lê a tela de cadastro em segundo plano. tem: true/false; null = não consegui ver (motivo diz por quê).
@@ -30,12 +30,12 @@
     try {
       const pagina = await ler(regras.enderecoCadastroDireto(contratoId, origem))
       const tem = regras.unidadeNasOpcoes(pagina.texto)
-      const motivo = tem !== null ? '' : pediuEntrada(pagina.url) ? 'o site pediu para entrar de novo' : `a tela de cadastro veio sem a lista Unidade (resposta ${pagina.status})`
+      const motivo = tem !== null ? '' : pediuEntrada(pagina.url) ? 'o site pediu o login novamente' : `a tela de cadastro veio sem a lista Unidade (resposta ${pagina.status})`
       log(`contrato ${contratoId}: tela de cadastro lida (resposta ${pagina.status}); UASG ${UG} ${tem === null ? 'não conferida: ' + motivo : tem ? 'está na lista Unidade' : 'NÃO está na lista Unidade'}`)
       return { tem, motivo }
     } catch (erro) {
       avisar(`contrato ${contratoId}: não consegui ler a tela de cadastro:`, erro.message)
-      return { tem: null, motivo: semResposta(erro) }
+      return { tem: null, motivo: SEM_RESPOSTA }
     }
   }
 
@@ -54,11 +54,11 @@
       try { dados = JSON.parse(busca.texto) } catch (erro) { /* resposta não é JSON (ex.: página de entrada) */ }
       const codigo = regras.codigoDaUnidade(dados, UG)
       log(`contrato ${contratoId}: busca da UASG ${UG} no site (resposta ${busca.status}); código do site: ${codigo || 'não encontrado'}`)
-      if (!codigo) return { ok: false, erro: pediuEntrada(busca.url) ? 'o site pediu para entrar de novo' : `a busca de unidades do site não trouxe a UASG ${UG} (resposta ${busca.status}). Nada foi enviado` }
+      if (!codigo) return { ok: false, erro: pediuEntrada(busca.url) ? 'o site pediu o login novamente' : `a busca de unidades do site não trouxe a UASG ${UG} (resposta ${busca.status}). Nada foi enviado` }
       const formulario = await ler(regras.enderecoNovaUnidade(contratoId, ORIGEM))
       const token = regras.tokenDoFormulario(formulario.texto)
       log(`contrato ${contratoId}: formulário "Adicionar unidades" lido (resposta ${formulario.status}); token ${token ? 'encontrado' : 'não encontrado'}`)
-      if (!token) return { ok: false, erro: pediuEntrada(formulario.url) ? 'o site pediu para entrar de novo' : `não consegui abrir o formulário de unidades do contrato (resposta ${formulario.status}). Nada foi enviado` }
+      if (!token) return { ok: false, erro: pediuEntrada(formulario.url) ? 'o site pediu o login novamente' : `não consegui abrir o formulário de unidades do contrato (resposta ${formulario.status}). Nada foi enviado` }
       const envio = await ler(regras.enderecoUnidades(contratoId, ORIGEM), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: regras.corpoNovaUnidade({ token, contratoId, codigo, origem: ORIGEM }) })
       const erros = regras.errosDoFormulario(envio.texto)
       log(`contrato ${contratoId}: unidade ${codigo} enviada (resposta ${envio.status}, o site foi para ${envio.url}); erros do site: ${erros.length ? erros.join(' | ') : 'nenhum'}`)
@@ -70,7 +70,7 @@
       return { ok: false, erro }
     } catch (erro) {
       avisar(`contrato ${contratoId}: o envio parou:`, erro.message)
-      return { ok: false, erro: semResposta(erro) }
+      return { ok: false, erro: SEM_RESPOSTA }
     }
   }
 

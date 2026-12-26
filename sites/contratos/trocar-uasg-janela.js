@@ -79,6 +79,7 @@
       } catch (erro) {
         if (!erro.demorou) return trocarPelaPagina(opcao.uasg, 'a troca falhou: ' + erro.message)
         log.erro('troca em segundo plano: o site não respondeu no limite')
+        await navegador.storage.local.remove('trocaUasgPendente') // v0.66.7: quem desiste aqui não tem a UASG trocada depois
         return mostrarSemResposta(() => trocar(pagina, opcao, atual))
       }
       if (q.parado) return

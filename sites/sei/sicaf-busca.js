@@ -47,6 +47,13 @@ globalThis.ExtensaoIFTO.sicafBusca = {
     }
 
     // v0.40.0 (etapa 3, D15): extra = { matrizDe } na busca da matriz de uma filial sem SICAF.
+    // v0.66.7: "pronto" só com o PDF de todas as empresas.
+    function textoDoTcu (achados) {
+      const prontos = achados.filter(achado => achado.arquivo).length
+      if (!prontos) return 'TCU: sem resultado'
+      return prontos === achados.length ? 'TCU: pronto' : `TCU: ${prontos} de ${achados.length} empresas`
+    }
+
     async function buscarNoSicaf (grupos, resultado, aberta, quais, voltar, oQue = null, extra = {}) {
       const permissao = await pedirAoFundo({ tipo: 'sicafPermissao' })
       if (!permissao || !permissao.permitido) {
@@ -72,10 +79,10 @@ globalThis.ExtensaoIFTO.sicafBusca = {
       const titulo = { sicaf: 'Buscando no SICAF:', simples: 'Consultando no Simples Nacional:' }[quais] || 'Buscando no SICAF e no Simples Nacional:'
       const daVez = criar('p', { className: 'apoio', textContent: 'Abrindo o site…' })
       const alerta = criar('p', { className: 'aviso amarelo', hidden: true })
-      const linhaDoTcu = criar('p', { className: 'apoio', hidden: true, textContent: 'TCU: consultando…' })
+      const linhaDoTcu = criar('p', { className: 'apoio', role: 'status', hidden: true, textContent: 'TCU: consultando…' })
       if (tcuJunto) {
         tcuJunto.cnpjs.then(cnpjs => { linhaDoTcu.hidden = !cnpjs.length })
-        tcuJunto.resposta.then(({ resultados }) => { linhaDoTcu.textContent = Object.values(resultados).some(achado => achado.arquivo) ? 'TCU: pronto' : 'TCU: sem resultado' })
+        tcuJunto.resposta.then(({ resultados }) => { linhaDoTcu.textContent = textoDoTcu(Object.values(resultados)) })
       }
       aberta.trocarConteudo([
         criar('p', { textContent: titulo }),
@@ -111,7 +118,7 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         if (!pedidoAtual || janelaDaBusca !== aberta) return
         if (!andamento || !andamento.ativa) {
           // O resultado pode estar a caminho; sem ele depois de uns segundos, a busca parou.
-          if (++semBusca >= 4) pararComAviso('A busca parou sem trazer o resultado. Tente de novo.')
+          if (++semBusca >= 4) pararComAviso('A busca parou sem trazer o resultado. Tente novamente.')
           return
         }
         semBusca = 0
@@ -131,8 +138,8 @@ globalThis.ExtensaoIFTO.sicafBusca = {
         cnpjsSimples: grupos.filter(grupo => grupo.precisaSimples).map(grupo => grupo.cnpj),
         pular
       })
-      if (resposta && resposta.ocupado) pararComAviso('Há outra busca no SICAF em andamento. Termine e tente de novo.')
-      else if (!resposta || resposta.erro) pararComAviso('Não consegui abrir a busca' + (resposta && resposta.erro ? ': ' + resposta.erro : '. Tente de novo.'))
+      if (resposta && resposta.ocupado) pararComAviso('Há outra busca no SICAF em andamento. Termine-a e tente novamente.')
+      else if (!resposta || resposta.erro) pararComAviso('Não consegui abrir a busca' + (resposta && resposta.erro ? ': ' + resposta.erro : '. Tente novamente.'))
     }
 
     // PDFs que voltaram do SICAF: confere o CNPJ dentro do PDF e mostra cada fornecedor.

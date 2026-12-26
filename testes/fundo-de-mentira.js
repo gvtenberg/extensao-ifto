@@ -32,7 +32,7 @@ function discoDeMentira (feito, { espaco = '' } = {}) {
       await disco.aoGravar(item)
       return id
     },
-    search: async ({ id, filenameRegex }) => disco.itens.filter(item => (id === undefined || item.id === id) && (!filenameRegex || new RegExp(filenameRegex).test(item.filename))).map(item => ({ ...item })),
+    search: async ({ id }) => disco.itens.filter(item => id === undefined || item.id === id).map(item => ({ ...item })),
     removeFile: async id => { if (disco.naoApagar) throw new Error('arquivo em uso'); disco.apagados.push(achar(id).filename); disco.arquivos.delete(achar(id).filename) },
     erase: async ({ id }) => { disco.itens = disco.itens.filter(item => id !== undefined && item.id !== id) },
     cancel: async id => { disco.cancelados.push(id); if (achar(id).state === 'in_progress') achar(id).state = 'interrupted' }

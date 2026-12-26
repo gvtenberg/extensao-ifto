@@ -15,8 +15,6 @@
     'https://solucoes.receita.fazenda.gov.br/*',
     'https://www.cnj.jus.br/*'
   ])
-  // D18: espera máxima pelo captcha (CGU, Receita, Simples) antes de passar para a próxima verificação.
-  // v0.66.2: 15 minutos (eram 5): a aba não pode fechar enquanto a pessoa resolve o captcha.
 
   // D4: uma linha por documento. "marcada": já vem marcada; "site": quem faz; "porCpf": uma consulta por CPF.
   const VERIFICACOES = Object.freeze([
@@ -149,6 +147,15 @@
     if (daLinha.some(arquivo => arquivo.deixado)) return 'Não salvo'
     return daLinha.length && daLinha.every(arquivo => arquivo.salvo) ? 'Salvo' : TEXTO_DO_ESTADO.salvo
   }
+  const PULOU = 'Você pulou esta consulta.'
+  // v0.66.7: o que a pessoa faz agora, conforme o site que está esperando por ela ('sicaf' ou a linha).
+  function avisoDaVez (naVez) {
+    if (naVez === 'sicaf') return 'Na aba do SICAF, entre com o Gov.br, se o site pedir.'
+    if (naVez === 'receita') return 'Na aba da Receita, resolva o desafio (captcha) e clique em "Consultar".'
+    if (naVez === 'simples') return 'Na aba do Simples Nacional, se aparecer um desafio (captcha), resolva-o e clique em "Consultar".'
+    if (/^cgu/.test(naVez)) return 'Na aba da CGU, se aparecer um desafio (captcha), resolva-o.'
+    return 'Veja a aba que abriu: o site pode estar esperando por você.'
+  }
   function resumoDaConsulta (linhas) {
     const conta = estado => (linhas || []).filter(linha => linha.estado === estado).length
     return { prontas: conta('salvo'), falhas: conta('erro'), total: (linhas || []).length }
@@ -160,7 +167,7 @@
   const api = {
     ORIGENS_HABILITACAO, VERIFICACOES,
     porId, idsMarcadosAoAbrir, emOrdem, precisaDeCpf, cpfValido, formatarCpf, cpfParaConsole, cpfsDoNivel1,
-    pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, nomeMudado, situacaoDaLinha,
+    pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, nomeMudado, situacaoDaLinha, avisoDaVez, PULOU,
     tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumoDaConsulta, sancoesIncompletas, idsComFalha, validar
   }
   if (ehNode) module.exports = api

@@ -41,7 +41,7 @@ async function abrirEditor ({ urlEditor, idDocumento, html }, abaSei) {
   const opcoesDaJanela = { url: endereco.href, type: 'popup', width: 1100, height: 820 }
   const janela = await navegador.windows.create({ ...opcoesDaJanela, focused: false }).catch(() => navegador.windows.create(opcoesDaJanela))
   const idAba = janela.tabs && janela.tabs[0] ? janela.tabs[0].id : null
-  const tarefa = { idAbaSei: abaSei.id, idJanela: janela.id, idAba, idDocumento: String(idDocumento || ''), html, estado: 'abrindo', inicio: Date.now() }
+  const tarefa = { idAbaSei: abaSei.id, idJanela: janela.id, idAba, idDocumento: String(idDocumento || ''), html, inicio: Date.now() }
   await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
   prazoNoFundo(async () => {
     const atual = await lerTarefaGuardada(CHAVE_EDITOR)
@@ -63,6 +63,12 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
   if (mudanca.status !== 'complete' || !aba.url || !/[?&]acao=editor_montar/.test(aba.url)) return
   const tarefa = await lerTarefaGuardada(CHAVE_EDITOR)
   if (!tarefa || (tarefa.idAba !== null && tarefa.idAba !== idDaAba)) return
+  // O navegador não disse qual é a aba da janela: vale a primeira que abrir este documento.
+  if (tarefa.idAba === null) {
+    if (new URL(aba.url).searchParams.get('id_documento') !== tarefa.idDocumento) return
+    tarefa.idAba = idDaAba
+    await gravarTarefaGuardada(CHAVE_EDITOR, tarefa)
+  }
   // v0.55.1: segunda conferência: HTML com script ou evento nunca vai para o editor.
   if (/<\s*(script|iframe|object|embed)\b|<[^>]*\son[a-z]+\s*=/i.test(String(tarefa.html))) { concluirEditor({ ok: false, erro: 'O texto da peça tem conteúdo não permitido.' }, false); return }
   let situacao

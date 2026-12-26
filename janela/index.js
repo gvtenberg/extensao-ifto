@@ -85,7 +85,7 @@
         return resposta.ok ? atualizacao.lerRelease(await resposta.json()) : null
       }, 20000)
       if (!release) {
-        mostrarAviso('pendencia', 'Ainda não há versão para instalar. Tente de novo mais tarde.')
+        mostrarAviso('pendencia', 'Ainda não há versão para instalar. Tente mais tarde.')
       } else if (atualizacao.compararVersoes(release.versao, versaoInstalada) > 0) {
         paginaDaVersao = release.pagina || atualizacao.ENDERECO_PAGINA_ULTIMA_VERSAO
         botaoPagina.textContent = `Abrir a página da versão ${release.versao}`
@@ -95,7 +95,7 @@
         mostrarAviso('sucesso', `Você já tem a versão mais nova (${versaoInstalada}).`)
       }
     } catch (erro) {
-      mostrarAviso('pendencia', 'Não foi possível procurar atualização. Confira a internet e tente de novo.')
+      mostrarAviso('pendencia', 'Não foi possível procurar atualização. Confira a internet e tente novamente.')
     }
     botaoProcurar.disabled = false
   })

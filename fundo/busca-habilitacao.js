@@ -6,11 +6,10 @@
 const hab = globalThis.ExtensaoIFTO.habilitacao
 const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação')
 
-const LIMITE_SICAF_MS = 15 * 60 * 1000 // na consulta de habilitação, contado depois do login
 const LIMITE_SITE_MS = 2 * 60 * 1000 // v0.66.5 (R9): só o trabalho da página; esperando a pessoa não há limite
-const SUBSTITUIDA = 'Esta consulta foi substituída por outra. Faça a consulta de novo.'
+const SUBSTITUIDA = 'Outra consulta substituiu esta. Consulte novamente.'
 const SEM_PERMISSAO = 'Falta a permissão de acesso. Abra as configurações da extensão.'
-const PULOU = 'Você pulou esta consulta.'
+const { PULOU } = hab
 // Regras e janela, também na página do pregão (sem o aviso de andamento).
 const ARQUIVOS_HABILITACAO = ['comum/registro.js', 'comum/recado-fundo.js', 'comum/ajudas.js', 'comum/sei.js', 'comum/sicaf-cnpj.js', 'comum/habilitacao.js', 'comum/janela-movel.js', 'comum/quadro.js']
 // Arquivos injetados nas páginas dos sites (CGU, Receita, Portal): as ajudas, o aviso de andamento e a regra.
@@ -48,7 +47,7 @@ function novoTrabalho (recado, aba) {
     pulos: new Map(), // linha que está rodando -> o AbortController do "Pular" dela (R8)
     controle: new AbortController(), // fechar a janela aborta o pedido em andamento ao CNJ (C9)
     cnjForaDoAr: '', // o motivo, quando o site do CNJ cai: os outros documentos não são pedidos nesta consulta (C10)
-    cancelado: false, fim: false, rodando: false, pasta: '', onde: '', copias: [] // copias: "(1)" que o navegador não apagou
+    cancelado: false, fim: false, pasta: '', onde: '', copias: [] // copias: "(1)" que o navegador não apagou
   }
 }
 
@@ -107,7 +106,6 @@ const falharTodas = (t, ids, motivo) => { for (const id of ids) marcarLinha(t, i
 // roda sem ninguém (TCU e CNJ), as abas em que a pessoa resolve captcha, uma por vez, e o Simples, que usa a busca do
 // SICAF. Cada uma cuida dos próprios erros e marca só as próprias linhas; o fim (e o salvar) vem depois de todas.
 async function rodarFila (t, ids, portais = []) {
-  t.rodando = true
   t.fim = false
   t.cnjForaDoAr = ''
   const sicaf = ids.filter(id => (hab.porId(id) || {}).site === 'sicaf')
@@ -138,7 +136,6 @@ async function rodarFila (t, ids, portais = []) {
     if (ids.includes('simples') && !t.cancelado) await passoSimples(t)
   })
   await Promise.all([doSicaf, semNinguem, naFrente, doSimples])
-  t.rodando = false
   t.fim = true
   logHab('fila terminada:', JSON.stringify(hab.resumoDaConsulta(t.linhas)))
 }
@@ -150,7 +147,7 @@ async function linhaDeTrabalho (t, ids, fazer) {
     logHab.erro('uma parte da fila parou por erro:', erro && erro.message)
     for (const linha of t.linhas) {
       const daParte = ids.includes(linha.id) || ids.includes(linha.origem)
-      if (daParte && (linha.estado === 'andando' || linha.estado === 'espera')) marcarLinha(t, linha.id, 'erro', 'A consulta parou por um erro. Tente de novo.')
+      if (daParte && (linha.estado === 'andando' || linha.estado === 'espera')) marcarLinha(t, linha.id, 'erro', 'A consulta parou por um erro. Tente novamente.')
     }
   }
 }
@@ -201,7 +198,7 @@ function emAba (t, site, linha, { url, dados, sinal }) {
     }
     passo.encerrar = encerrar
     sinal.addEventListener('abort', () => encerrar({ erro: PULOU }))
-    passo.relogio = setTimeout(() => encerrar({ erro: 'Passou do tempo de espera (' + Math.round(LIMITE_SITE_MS / 60000) + ' minutos).' }), LIMITE_SITE_MS)
+    passo.relogio = setTimeout(() => encerrar({ erro: 'O site não respondeu a tempo.' }), LIMITE_SITE_MS)
     t.passo = passo
     navegador.tabs.create({ url, ...aoLadoDe({ windowId: t.windowId, index: t.indiceDaAba }), active: false }).then(aba => {
       if (t.passo !== passo) { fecharAba(aba.id); return }
@@ -210,7 +207,7 @@ function emAba (t, site, linha, { url, dados, sinal }) {
       // v0.66.3: no Firefox a aba nova já vem "complete", ainda em branco (sem endereço): entrar nela falha, e o
       // site de verdade avisa depois (onUpdated).
       if (aba.status === 'complete' && /^https?:/.test(aba.url || '')) injetarDoPasso(passo)
-    }, erro => encerrar({ erro: 'Não consegui abrir o site: ' + (erro && erro.message) }))
+    }, erro => { logHab.erro('não abri a aba do site', site + ':', erro && erro.message); encerrar({ erro: 'Não consegui abrir o site.' }) })
   })
 }
 async function injetarDoPasso (passo) {
@@ -297,7 +294,7 @@ async function documentosDaLinha (t, id, sinal, consultar) {
 // CGU (D12): o link da sanção leva ao Portal (D13).
 function passoCgu (t, ids) {
   return umDocumentoPorVez(t, ids, async (id, documento, nome, sinal) => {
-    const r = await emAba(t, 'cgu', id, { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento }, sinal })
+    const r = await emAba(t, 'cgu', id, { url: SITES_DE_ABA.cgu.url, dados: { documento }, sinal })
     if (r.erro || !r.arquivo) return r.erro || 'A CGU não devolveu o PDF.'
     if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
     guardarArquivo(t, id, nome, r.arquivo)
@@ -340,7 +337,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao, sinalDaCgu) {
   // origem e sancao: o "Tentar novamente" refaz só o Portal.
   Object.assign(linhaDe(t, id), { estado: 'andando', motivo: '', origem: idDaLinhaCgu, sancao })
   // v0.66.5 (R8): pular a CGU para também o Portal que ela abriu; pular o Portal não mexe na CGU.
-  const r = await comPular(t, [id], sinal => emAba(t, 'portal', id, { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, sinal: sinalDaCgu ? AbortSignal.any([sinalDaCgu, sinal]) : sinal }))
+  const r = await comPular(t, [id], sinal => emAba(t, 'portal', id, { url: sancao.endereco, dados: { documento: sancao.documento }, sinal: sinalDaCgu ? AbortSignal.any([sinalDaCgu, sinal]) : sinal }))
   if (r.erro) return marcarLinha(t, id, 'erro', r.erro)
   if (r.tabela && hab.sancoesIncompletas(r.info, r.tabela.linhas.length)) {
     r.info += ' - ATENÇÃO: este arquivo tem só as sanções da primeira página.'
@@ -353,7 +350,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao, sinalDaCgu) {
 // Receita (D16): a pessoa resolve o captcha e clica em Consultar; a extensão monta o PDF da página do comprovante.
 async function passoReceita (t) {
   comecar(t, ['receita'])
-  const r = await comPular(t, ['receita'], sinal => emAba(t, 'receita', 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, sinal }))
+  const r = await comPular(t, ['receita'], sinal => emAba(t, 'receita', 'receita', { url: SITES_DE_ABA.receita.url, dados: { documento: t.cnpj }, sinal }))
   if (r.erro) return marcarLinha(t, 'receita', 'erro', r.erro)
   const dados = hab.dadosDoComprovante(r.secoes)
   if (dados.nome) t.nomes.receita = dados.nome
@@ -375,7 +372,7 @@ function estadoDaHabilitacao (numero) {
   const t = trabalho
   if (!t || deOutraConsulta(numero)) return { ativo: false }
   const nome = hab.nomeDaEmpresa(t.nomes)
-  return { ativo: true, fim: t.fim, naVez: t.frente.vez ? t.frente.vez.linha : '', linhas: t.linhas.map(linha => ({ ...linha, podePular: podePular(t, linha) })), empresa: nome, avisos: naOrdemDaLista(t, t.avisos, aviso => aviso.idDaLinha), cpfs: t.cpfs.length, arquivos: arquivosEmOrdem(t).map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, idDaLinha: a.idDaLinha, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
+  return { ativo: true, fim: t.fim, naVez: t.frente.vez ? t.frente.vez.linha || 'sicaf' : '', linhas: t.linhas.map(linha => ({ ...linha, podePular: podePular(t, linha) })), empresa: nome, avisos: naOrdemDaLista(t, t.avisos, aviso => aviso.idDaLinha), arquivos: arquivosEmOrdem(t).map(([nomeDoArquivo, a]) => ({ nome: nomeDoArquivo, salvo: a.situacao === 'salvo', deixado: a.situacao === 'deixado' })) }
 }
 
 // D6 e spec salvar-habilitacao: salva na pasta da empresa. Sem acao, salva o que falta; o arquivo que já estava na pasta tem

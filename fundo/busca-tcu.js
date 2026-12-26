@@ -5,13 +5,14 @@ const tcu = globalThis.ExtensaoIFTO.tcu
 // v0.66.5 (spec consultas-em-paralelo, R12): uma consulta por vez em toda a extensão; a segunda espera. Cada uma tem o
 // seu número (criado por quem pede), a sua aba e o seu "cancelada": uma janela não para a consulta da outra.
 const filaTcu = globalThis.ExtensaoIFTO.ajudas.emFila()
-const consultasTcu = new Map() // número -> { idAba, cancelada }
+const consultasTcu = new Map() // número -> { idAba, cancelada, comecou, fila }
 // v0.42.1 (usuário, 03/12/2026): × na janela "Consultando o TCU" fecha a aba e para a consulta.
 // v0.66.2: também o "Pular o TCU": buscarTcu devolve o que já veio. Na fila, a cancelada nunca abre aba.
 function cancelarTcu (id, pulou = false) {
   const consulta = consultasTcu.get(id)
   if (!consulta) return { ok: true }
   consulta.cancelada = true
+  if (!consulta.comecou) consulta.fila.abort()
   fecharAba(consulta.idAba)
   logFundo('TCU: consulta', pulou ? 'pulada' : 'cancelada', 'pela pessoa.')
   return { ok: true }
@@ -98,14 +99,16 @@ async function consultarNaAba (consulta, cnpj) {
 
 // aoComecar(): chamada quando chega a vez desta consulta (até lá ela está na fila).
 async function buscarTcu (cnpjs, id, aoComecar) {
-  const consulta = { idAba: null, cancelada: false }
+  const consulta = { idAba: null, cancelada: false, comecou: false, fila: new AbortController() }
   consultasTcu.set(id, consulta)
+  // v0.66.7: "Pular o TCU" na fila responde na hora, sem esperar a consulta da outra janela.
   try {
-    return await filaTcu(() => {
+    return await globalThis.ExtensaoIFTO.ajudas.comPrazo(filaTcu(() => {
       if (consulta.cancelada) return { resultados: {} }
+      consulta.comecou = true // daqui em diante, parada, devolve o que já veio
       if (aoComecar) aoComecar()
       return consultarCnpjs(consulta, cnpjs)
-    })
+    }), consulta.fila.signal) || { resultados: {} }
   } finally {
     consultasTcu.delete(id)
   }
@@ -121,7 +124,7 @@ async function consultarCnpjs (consulta, cnpjs) {
     let foraDoAr = false // v0.66.2: o site falhou numa empresa: não espera de novo em cada uma das outras
     for (const cnpj of lista) {
       if (consulta.cancelada) break
-      if (foraDoAr) { resultados[cnpj] = { erro: 'Não consultado: o site do TCU falhou na empresa anterior.' }; continue }
+      if (foraDoAr) { resultados[cnpj] = { erro: 'Não consultado: o site do TCU não está respondendo.' }; continue }
       try {
         const lido = await consultarNaAba(consulta, cnpj)
         if (consulta.cancelada && (lido.semResposta || lido.naoJson)) break
@@ -142,7 +145,8 @@ async function consultarCnpjs (consulta, cnpjs) {
       }
     }
   } catch (erro) {
-    for (const cnpj of lista) resultados[cnpj] = { erro: 'Não consegui abrir o site do TCU: ' + (erro && erro.message) }
+    logFundo.erro('TCU: não consegui abrir o site:', erro && erro.message)
+    for (const cnpj of lista) resultados[cnpj] = { erro: 'Não consegui abrir o site do TCU.' }
   } finally {
     fecharAba(consulta.idAba)
   }

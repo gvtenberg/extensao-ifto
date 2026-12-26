@@ -4,7 +4,7 @@ const logHabSicaf = globalThis.ExtensaoIFTO.registro.criar('SICAF e Simples na c
 // v0.66.4 (spec salvar-habilitacao, R9, R10): sem afirmar a causa (site fora do ar ou página mudada); ela fica no console.
 const SICAF_NAO_ABRIU = 'O SICAF não abriu a consulta.'
 const CPF_NAO_VEIO = 'Não consultado: o CPF vem do SICAF.'
-const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine e tente de novo.'
+const SICAF_OCUPADO = 'Há outra busca no SICAF em andamento. Termine-a e tente novamente.'
 const SICAF_SEM_PDF = { prazo: 'O SICAF não terminou a tempo.', pulou: PULOU, semSessao: PEDIU_ENTRADA_OUTRA_VEZ }
 
 // Começa a busca e espera o fim. Devolve { recusa } (não começou) ou { tarefa, como } (como: '', 'prazo', 'pulou', 'semSessao', 'cancelou').

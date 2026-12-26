@@ -118,7 +118,7 @@ test('T933 – "Seguir sem conferir" na janela do SEI, com o site que nem abre',
   try {
     const caixa = pagina.locator(JANELA_DO_SITE)
     await caixa.locator('.corpo').waitFor({ timeout: 30000 })
-    assert.match(await caixa.locator('.corpo').textContent(), /Confira a nota 9852 no site que abriu em outra aba\./)
+    assert.match(await caixa.locator('.corpo').textContent(), /Nota 9852: resolva o desafio \(captcha\) no site que abriu em outra aba\./)
     assert.ok(await esperar(() => r.portal.length > 0), comConsola(r, 'o Portal não abriu'))
     // A aba do site está na frente: o clique vai direto no botão.
     await caixa.locator('button', { hasText: 'Seguir sem conferir' }).evaluate(botao => botao.click())

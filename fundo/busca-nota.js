@@ -49,7 +49,9 @@ async function abrirConferencia (chave, aba, via, pedidoOnde) {
   } catch (erro) {
     conferenciaDoPortal = null
     logPortal.erro('não abri o site da nota:', erro && erro.message)
-    return { falhou: 'Não consegui abrir o site da nota.' }
+    // v0.66.7: a pessoa já tinha parado ou seguido: não tenta o outro site.
+    if (reserva.clique && reserva.clique.tipo === 'portalCancelar') return { cancelado: true }
+    return { falhou: 'Não consegui abrir o site da nota.', pulado: Boolean(reserva.clique) }
   }
   logPortal(noQuadro ? 'quadro dentro do SEI' : onde === 'janela' ? 'janela pequena' : 'aba', 'do', via === 'meudanfe' ? 'meudanfe' : 'Portal', 'aberta para a chave de', String(chave).length, 'números')
   return new Promise(resolver => {

@@ -44,7 +44,7 @@ test('e-mail no SICAF: sem sessão volta à entrada uma vez; na segunda, termina
   assert.equal(await rodar('lerTarefa().then(voltarAEntrada)'), true)
   assert.equal(memoria.sicafTarefa.fase, 'sicaf')
   assert.equal(await rodar('lerTarefa().then(voltarAEntrada)'), false)
-  assert.match(entregue(feito)[0].erro, /entrada/)
+  assert.match(entregue(feito)[0].erro, /login novamente/)
 })
 
 test('e-mail no SICAF: o prazo de um pedido antigo não encerra o novo; cancelar avisa a janela', async () => {

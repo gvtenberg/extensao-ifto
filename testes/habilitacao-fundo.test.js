@@ -464,3 +464,13 @@ test('salvar mostra a pasta real do navegador', async () => {
   const salvo = await rodar('salvarHabilitacao()')
   assert.equal(salvo.onde, '/casa/Área de Trabalho/Habilitação/10.742.006 X')
 })
+// v0.66.7 (revisão de segurança): a página onde a janela está pode ler o texto.
+test('a pasta mostrada não leva o nome de usuário do computador', () => {
+  const { rodar, contexto } = carregar()
+  const pasta = filename => { contexto.item = { filename }; return rodar('pastaDoItem(item)') }
+  assert.equal(pasta('/home/fulano/Downloads/Habilitação/X/TCU.pdf'), 'Downloads/Habilitação/X')
+  assert.equal(pasta('/Users/fulano/Downloads/X/TCU.pdf'), 'Downloads/X')
+  assert.equal(pasta('C:\\Users\\fulano\\Downloads\\X\\TCU.pdf'), 'Downloads\\X')
+  assert.equal(pasta('/run/media/fulano/Disco/X/TCU.pdf'), 'Disco/X')
+  assert.equal(pasta('D:\\Licitação\\X\\TCU.pdf'), 'D:\\Licitação\\X')
+})

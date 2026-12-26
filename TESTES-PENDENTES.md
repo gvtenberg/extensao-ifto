@@ -2612,3 +2612,9 @@ E: A aba do site abre e fecha sozinha, e a janela não fica parada. Se ficar, co
 ### T957 – O texto do Compras IFTO é escrito e salvo no documento do SEI (v0.66.7) (Crítico)
 F: Em um processo de teste no SEI, crie um documento com o texto de uma peça do Compras IFTO. Repita e, assim que a janela do editor abrir, aperte F5 nela.
 E: Nas duas vezes o documento fica com o texto da peça, uma única vez, e a janela do editor fecha sozinha. Se aparecer "Pronto" e o documento estiver sem o texto, copie as linhas "Extensão IFTO" do console.
+
+## Janela "Consultar habilitação" mais clara (v0.66.7)
+
+### T960 – A janela diz qual aba espera você e deixa salvar novamente (v0.66.7)
+F: Em "Consultar habilitação", marque tudo e consulte. Sem entrar no SICAF, volte à aba do SEI. Depois entre, vá até a CGU pedir o captcha e volte ao SEI outra vez.
+E: Acima das linhas aparece qual aba espera você e o que fazer: primeiro a do SICAF (entrar com o Gov.br), depois a da CGU (captcha). Nas linhas do SICAF o botão é "Pular o SICAF". No fim aparece "Salvo em" com a pasta, sem o nome de usuário do computador.

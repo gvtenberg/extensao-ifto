@@ -110,7 +110,7 @@ test('fechar durante a primeira gravação: a cópia sai e os outros não são s
   const m = terminada({ antigos: [TCU] })
   m.disco.aoGravar = () => m.rodar('cancelarHabilitacao(trabalho.numero)')
   const r = await m.salvar()
-  assert.match(r.erro, /substituída/)
+  assert.match(r.erro, /substituiu esta/)
   assert.deepEqual(m.disco.nomes(), [TCU])
 })
 
@@ -127,7 +127,7 @@ test('outra consulta começada durante a gravação: a janela antiga recebe o av
   m.disco.aoGravar = () => { m.disco.aoGravar = () => {}; return m.rodar("iniciarHabilitacao({ cnpj, ids: ['receita'] }, aba)") }
   const r = await m.salvar()
   await esperar()
-  assert.match(r.erro, /substituída por outra/)
+  assert.match(r.erro, /substituiu esta/)
   assert.deepEqual(m.disco.nomes(), [TCU])
 })
 

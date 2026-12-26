@@ -13,7 +13,7 @@ test('TCU: depois da primeira falha do site, as outras empresas não esperam', a
   const { resultados } = await rodar(`buscarTcu(['${CNPJ}', '${OUTRO}'])`)
   assert.deepEqual([...contexto.consultados], [CNPJ])
   assert.equal(resultados[CNPJ].erro, 'O site do TCU não respondeu.')
-  assert.equal(resultados[OUTRO].erro, 'Não consultado: o site do TCU falhou na empresa anterior.')
+  assert.equal(resultados[OUTRO].erro, 'Não consultado: o site do TCU não está respondendo.')
 })
 
 test('TCU: resposta ruim de uma empresa só não impede as outras', async () => {

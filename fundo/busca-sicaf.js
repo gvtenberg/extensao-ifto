@@ -55,6 +55,7 @@ async function iniciarBusca (cnpjs, abaSei, cnpjsSimples, pular, extra) {
     logSicaf('sites pulados a pedido da pessoa:', pular)
     regras.pularAntes(tarefa, pular)
     if (!tarefa.faltam.length && !tarefa.simplesFaltam.length) {
+      await comecarTarefa(tarefa)
       await terminar(tarefa)
       return { ok: true, faltam: 0 }
     }
@@ -145,7 +146,7 @@ async function fecharAbaDaBusca (tarefa) {
 navegador.tabs.onRemoved.addListener(async idDaAba => {
   const tarefa = await lerTarefa()
   if (!tarefa) return
-  if (idDaAba === tarefa.idAbaSei) { logSicaf.erro('a aba do SEI foi fechada; busca esquecida'); return esquecerTarefa(tarefa) }
+  if (idDaAba === tarefa.idAbaSei) { logSicaf.erro('a aba do SEI foi fechada; busca esquecida'); await esquecerTarefa(tarefa); if (tarefa.habilitacao) await fecharAba(tarefa.idAbaSicaf); return }
   if (idDaAba !== tarefa.idAbaSicaf) return
   logSicaf.erro('a aba da busca foi fechada antes do fim (fase', tarefa.fase + ')')
   tarefa.idAbaSicaf = null
@@ -183,8 +184,9 @@ navegador.tabs.onUpdated.addListener(async (idDaAba, mudanca, aba) => {
 // entrada, ainda preparando a sessão.
 const entrandoPelaArea = (idDaAba, pagina) => pagina === 'sicafPublico' && Date.now() - (saiuDaArea.get(idDaAba) || 0) < 60000
 // Entrada do zero, quando a sessão se perdeu no meio da busca.
+const LIMITE_SICAF_MS = 15 * 60 * 1000 // da busca inteira; na consulta de habilitação, contado depois do login
 const ENTRADA_DO_ZERO = { fase: 'sicaf', foiAoLogin: false, cliqueiEntrar: false, idasAreaDeTrabalho: 0, nivel1Pesquisado: false }
-const PEDIU_ENTRADA_OUTRA_VEZ = 'O SICAF pediu a entrada outra vez.'
+const PEDIU_ENTRADA_OUTRA_VEZ = 'O SICAF pediu o login novamente.'
 
 async function tratarPaginaDoCompras (idDaAba, pagina, tarefa) {
   // v0.55.0 (D9): no Nível I, só a página dele recebe o script (busca-habilitacao.js); as outras são ignoradas.
@@ -317,7 +319,8 @@ async function terminar (tarefa) {
     return habilitacaoSicafTerminou(tarefa)
   }
   logSicaf('busca terminada: PDFs do SICAF', Object.keys(tarefa.pdfs || {}).length, '; consultas do Simples', Object.keys(tarefa.consultas || {}).length, '; erros', Object.keys(tarefa.erros || {}).length + Object.keys(tarefa.simplesErros || {}).length)
-  await esquecerTarefa(tarefa)
+  // v0.66.7: "×" enquanto o último PDF era guardado: a busca já parou e não entrega nada.
+  if (!await esquecerTarefa(tarefa)) return
   // v0.18.5: com algum CNPJ sem PDF (site fora do ar, pulado), a aba aberta pela extensão é fechada.
   // v0.21.6 (pedido do usuário em 18/11/2026): fechada também quando deu tudo certo (SICAF e Simples).
   await fecharAbaDaBusca(tarefa)

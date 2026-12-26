@@ -69,6 +69,9 @@ async function extensaoIftoPreencherESalvar (html) {
   // 5. Salvar (nunca Assinar). Vigia os pedidos que a página faz e as mensagens (alert) do SEI.
   const avisos = []
   const perguntas = []
+  // v0.66.7: só com esta anotação uma página que recarrega quer dizer que salvou (fundo/compras-ifto.js).
+  const anotarClique = () => sessionStorage.setItem('extensaoIftoComprasSalvar', '1')
+  const esquecerClique = () => sessionStorage.removeItem('extensaoIftoComprasSalvar')
   const pedidos = { comecados: 0, terminados: 0, falhas: [] }
   const alertaOriginal = window.alert
   const confirmaOriginal = window.confirm
@@ -76,7 +79,7 @@ async function extensaoIftoPreencherESalvar (html) {
   const buscaOriginal = window.fetch
   window.alert = mensagem => { avisos.push(String(mensagem)) }
   // Pergunta do SEI durante o salvar: responde "não" e mostra a pergunta à pessoa.
-  window.confirm = mensagem => { perguntas.push(String(mensagem)); console.warn('Extensão IFTO: pergunta do SEI respondida com "não" durante o salvamento:', String(mensagem)); return false }
+  window.confirm = mensagem => { esquecerClique(); perguntas.push(String(mensagem)); console.warn('Extensão IFTO: pergunta do SEI respondida com "não" durante o salvamento:', String(mensagem)); return false }
   XMLHttpRequest.prototype.send = function (...argumentos) {
     pedidos.comecados++
     this.addEventListener('loadend', () => { pedidos.terminados++; if (this.status && this.status >= 400) pedidos.falhas.push(this.status) })
@@ -97,8 +100,6 @@ async function extensaoIftoPreencherESalvar (html) {
     window.fetch = buscaOriginal
   }
 
-  // v0.66.7: só depois deste ponto uma página que recarrega quer dizer que salvou (fundo/compras-ifto.js).
-  const anotarClique = () => sessionStorage.setItem('extensaoIftoComprasSalvar', '1')
   try {
     const instancia = ck4 && ck4.find(item => item.name === corpo.nome)
     if (instancia && instancia.getCommand && instancia.getCommand('save')) {

@@ -41,7 +41,7 @@ test('T951 – A aba da Receita abre atrás, aparece quando precisa da pessoa e 
     const receita = await novaAba
     assert.match(await ate(() => abaNaTela(r), 'solucoes.receita.fazenda.gov.br'), /receita/, comConsola(r, 'a aba não veio para a frente'))
     assert.match(aberta, /sei\.ifto/, 'a aba abriu na frente')
-    const { janela } = await esperarJanela(pagina, /Na aba que abriu/)
+    const { janela } = await esperarJanela(pagina, /Na aba da Receita, resolva o desafio/)
     assert.ok(janela, 'sem o aviso do captcha')
     // A pessoa resolveu: a página troca o formulário pelo comprovante.
     await receita.evaluate(html => { document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML }, limpar(textoSalvo(COMPROVANTE)))

@@ -170,7 +170,7 @@ test('T775 – janela: marcas, endereços, área, cópias, e-mail digitado e ár
 test('T776 – e-mails já enviados: enviado, só interno e que não abre', pular, async () => {
   const [email1, email2] = [1, 2].map(n => nomeDaCopia(`teste-envio-email-${n}.html`))
   const emails = {
-    [email1]: paginaDoEmail('vendas@newline.com.br', ['Empenho_3339676_NE_158336_2026NE000231_v002_31731853000127_20260928105828.pdf'], '28/09/2026'),
+    [email1]: paginaDoEmail('vendas@empresa-de-teste.com.br', ['Empenho_3339676_NE_158336_2026NE000231_v002_31731853000127_20260928105828.pdf'], '28/09/2026'),
     [email2]: paginaDoEmail('almoxarifado.palmas@ifto.edu.br', ['Empenho_2_2026NE000232.pdf'], '29/09/2026')
   }
   for (const [nome, corpo] of Object.entries(emails)) gravarCopia(nome, corpo)

@@ -10,6 +10,8 @@ async function rodarCgu ({ aoConsultar, escondidos = [] }) {
   const passos = []
   const entregues = []
   const pagina = { tela: 'inicio', ente: false, esperas: 0, marcada: false }
+  const esperar = async () => { if (++pagina.esperas > 60) throw new Error('fim do teste') }
+  const esperarAte = async teste => { for (let vez = 0; vez < 20; vez++) { const achado = await teste(); if (achado) return achado; await esperar() } return null }
   const botao = (nome, fazer) => ({ click () { passos.push(nome); if (fazer) fazer() } })
   const contexto = {
     console: { log () {}, info () {}, warn () {}, error () {} },
@@ -33,7 +35,7 @@ async function rodarCgu ({ aoConsultar, escondidos = [] }) {
     },
     ExtensaoIFTO: {
       habilitacao: { formatarCpf: texto => texto, cpfParaConsole: texto => texto },
-      ajudas: { esperar: async () => { if (++pagina.esperas > 60) throw new Error('fim do teste') }, soDigitos: texto => texto.replace(/\D/g, ''), escreverNoCampo: () => passos.push('cnpj') },
+      ajudas: { esperar, esperarAte, soDigitos: texto => texto.replace(/\D/g, ''), escreverNoCampo: () => passos.push('cnpj') },
       regrasSicafCnpj: { formatarCnpj: texto => texto },
       habilitacaoPagina: { comecarPagina: async () => ({ log: Object.assign(() => {}, { erro () {} }), pedido: { documento: '10742006000350' } }) },
       avisoDoSite: { criarAviso: () => ({}) },

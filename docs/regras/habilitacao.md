@@ -9,7 +9,10 @@ Other rules of the check: D1–D20 in `../specs/consulta-habilitacao-licitacao-r
 v0.66.5, spec `../specs/feitas/consultas-em-paralelo.md`.
 
 - Each line of work catches its own errors; the files are saved only after all have ended, always in the order of the list.
-- "Pular" shows only on a running line, and never touches another line: the message carries the check and the line. Any SICAF line, or a CPF line while the SICAF reads the CPF, skips the whole SICAF.
+- "Pular" shows only on a running line, and never touches another line: the message carries the check and the line. Any SICAF line, or a CPF line while the SICAF reads the CPF, skips the whole SICAF; on the SICAF lines the button says "Pular o SICAF".
+- While a site waits for the person, a notice above the lines says which tab and what to do (`avisoDaVez` in `comum/habilitacao.js`), the SICAF login included.
+- A PDF that was not saved gets "Salvar novamente": only the saving is done again, never the checks (and their captchas).
+- The folder shown never includes the computer's user name (`pastaDoItem`): the page where the window is open can read the text.
 - A skipped line says "Você pulou esta consulta."; files that came stay. A skipped CNJ is not "site down".
 - No time limit closes a tab while the person may be typing the login or solving a captcha. The limit counts only the work of the page, and stops when the page tells the background it needs the person.
 - Tabs open behind and one at a time comes to the front, only when it needs the person. The SICAF opens in front, because it may ask for the login, and goes behind when the login is over (its first search); the captcha sites start there. The screen goes back to the SEI only if the site's tab was on the screen.

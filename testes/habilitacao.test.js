@@ -88,3 +88,11 @@ test('resumo da janela: prontas e falhas (D18)', () => {
   assert.deepEqual(h.resumoDaConsulta(linhas), { prontas: 1, falhas: 1, total: 3 })
   assert.deepEqual(h.idsComFalha(linhas), ['receita'])
 })
+
+test('o aviso diz em qual aba a pessoa é esperada e o que fazer (v0.66.7)', () => {
+  assert.match(h.avisoDaVez('sicaf'), /aba do SICAF, entre com o Gov\.br/)
+  assert.match(h.avisoDaVez('cgu-cpf'), /aba da CGU/)
+  assert.match(h.avisoDaVez('receita'), /aba da Receita.*"Consultar"/)
+  assert.match(h.avisoDaVez('simples'), /Simples Nacional/)
+  assert.match(h.avisoDaVez('portal-1'), /aba que abriu/)
+})

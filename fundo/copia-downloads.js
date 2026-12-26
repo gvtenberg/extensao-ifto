@@ -21,7 +21,8 @@ async function itemDoDownload (id) {
   }
 }
 // v0.66.3: a pasta onde o navegador gravou de verdade (ele pode não usar "Downloads"); '' se não der para saber.
-const pastaDoItem = item => String((item && item.filename) || '').replace(/[\\/][^\\/]*$/, '')
+// v0.66.7: sem o começo com o nome de usuário do computador: a página onde a janela está pode ler o texto.
+const pastaDoItem = item => String((item && item.filename) || '').replace(/[\\/][^\\/]*$/, '').replace(/^(?:[a-z]:\\Users|\/home|\/Users|(?:\/run)?\/media)[\\/][^\\/]+[\\/]/i, '')
 // Chrome: endereço "data" grande pode ser recusado. Acima disto, o "blob" é feito na página escondida.
 const MAIOR_EM_DATA = 1500000
 // Espera o navegador terminar: '' se gravou; senão o motivo que ele deu.

@@ -311,8 +311,9 @@
         conferido = regras.contemTrecho(texto, regras.trechoParaConferir(seiPedidos.lerHtml(html).body.textContent))
       } catch (erro) { conferido = null }
     }
-    if (conferido === false) {
-      mostrarFim([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas não encontrei o texto da peça nele depois de salvar. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
+    // v0.66.7: página recarregada não prova que salvou; sem conferir no SEI, a peça fica na lista.
+    if (conferido === false || (conferido === null && resultado.salvou === 'recarregou')) {
+      mostrarFim([criar('p', { className: 'aviso amarelo', textContent: `Documento criado: ${nome}, mas ${conferido === false ? 'não encontrei o texto da peça nele depois de salvar' : 'não consegui conferir se o texto foi salvo'}. Abra o documento na árvore e confira. A peça continua na lista.` }), sobreOEditor])
       abrirCriado()
       return
     }

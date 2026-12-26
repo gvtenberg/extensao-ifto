@@ -43,6 +43,7 @@ async function largarPessoa (t, pedido) {
   if (eraAVez) frente.vez = frente.fila.shift() || null
   const proxima = eraAVez && frente.vez
   const naTela = pedido.fechada || (pedido.idAba != null && await abaNaTela(pedido.idAba))
+  if (proxima && frente.vez !== proxima) return // v0.66.7: ela acabou enquanto isso e já passou a vez
   if (proxima) await darVez(t, proxima)
   else if (naTela) await trazerAbaParaFrente(frente.vez ? frente.vez.idAba : t.idAbaSei)
 }
