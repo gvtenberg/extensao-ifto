@@ -6,8 +6,8 @@
 const hab = globalThis.ExtensaoIFTO.habilitacao
 const logHab = globalThis.ExtensaoIFTO.registro.criar('consulta de habilitação')
 
-const LIMITE_SICAF_MS = 15 * 60 * 1000 // pode pedir o login da pessoa no Compras.gov.br
-const LIMITE_PORTAL_MS = 2 * 60 * 1000
+const LIMITE_SICAF_MS = 15 * 60 * 1000 // na consulta de habilitação, contado depois do login
+const LIMITE_SITE_MS = 2 * 60 * 1000 // v0.66.5 (R9): só o trabalho da página; esperando a pessoa não há limite
 const SUBSTITUIDA = 'Esta consulta foi substituída por outra. Faça a consulta de novo.'
 const SEM_PERMISSAO = 'Falta a permissão de acesso. Abra as configurações da extensão.'
 const PULOU = 'Você pulou esta consulta.'
@@ -230,7 +230,16 @@ navegador.tabs.onRemoved.addListener(idDaAba => {
 function habilitacaoQualPagina (aba) {
   const passo = trabalho && trabalho.passo
   if (!passo || !aba || passo.idAba !== aba.id) return { fim: true }
-  return { ...passo.dados, esperaMs: hab.ESPERA_CAPTCHA_MS }
+  return passo.dados
+}
+// v0.66.5 (R9): a página fez a parte dela (CGU: "Consultar" ou captcha na tela; Receita: CNPJ digitado). Daqui em diante
+// só o resultado ou a pessoa encerra.
+function habilitacaoEspera (aba) {
+  const passo = trabalho && trabalho.passo
+  if (!passo || !aba || passo.idAba !== aba.id) return { ok: false }
+  clearTimeout(passo.relogio)
+  logHab('a página', passo.site, 'fez a parte dela; sem limite de tempo')
+  return { ok: true }
 }
 function habilitacaoPaginaPronta (recado, aba) {
   const passo = trabalho && trabalho.passo
@@ -278,7 +287,7 @@ async function documentosDaLinha (t, id, sinal, consultar) {
 // CGU (D12): o link da sanção leva ao Portal (D13).
 function passoCgu (t, ids) {
   return umDocumentoPorVez(t, ids, async (id, documento, nome, sinal) => {
-    const r = await emAba(t, 'cgu', { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000, sinal })
+    const r = await emAba(t, 'cgu', { url: SITES_DE_ABA.cgu.url, dados: { site: 'cgu', documento }, limiteMs: LIMITE_SITE_MS, sinal })
     if (r.erro || !r.arquivo) return r.erro || 'A CGU não devolveu o PDF.'
     if (r.nome) t.nomes.cgu = t.nomes.cgu || r.nome
     guardarArquivo(t, id, nome, r.arquivo)
@@ -321,7 +330,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao, sinalDaCgu) {
   // origem e sancao: o "Tentar novamente" refaz só o Portal.
   Object.assign(linhaDe(t, id), { estado: 'andando', motivo: '', origem: idDaLinhaCgu, sancao })
   // v0.66.5 (R8): pular a CGU para também o Portal que ela abriu; pular o Portal não mexe na CGU.
-  const r = await comPular(t, [id], sinal => emAba(t, 'portal', { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, limiteMs: LIMITE_PORTAL_MS, sinal: sinalDaCgu ? AbortSignal.any([sinalDaCgu, sinal]) : sinal }))
+  const r = await comPular(t, [id], sinal => emAba(t, 'portal', { url: sancao.endereco, dados: { site: 'portal', documento: sancao.documento }, limiteMs: LIMITE_SITE_MS, sinal: sinalDaCgu ? AbortSignal.any([sinalDaCgu, sinal]) : sinal }))
   if (r.erro) return marcarLinha(t, id, 'erro', r.erro)
   if (r.tabela && hab.sancoesIncompletas(r.info, r.tabela.linhas.length)) {
     r.info += ' - ATENÇÃO: este arquivo tem só as sanções da primeira página.'
@@ -334,7 +343,7 @@ async function passoPortal (t, idDaLinhaCgu, sancao, sinalDaCgu) {
 // Receita (D16): a pessoa resolve o captcha e clica em Consultar; a extensão monta o PDF da página do comprovante.
 async function passoReceita (t) {
   comecar(t, ['receita'])
-  const r = await comPular(t, ['receita'], sinal => emAba(t, 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, limiteMs: hab.ESPERA_CAPTCHA_MS + 60000, sinal }))
+  const r = await comPular(t, ['receita'], sinal => emAba(t, 'receita', { url: SITES_DE_ABA.receita.url, dados: { site: 'receita', documento: t.cnpj }, limiteMs: LIMITE_SITE_MS, sinal }))
   if (r.erro) return marcarLinha(t, 'receita', 'erro', r.erro)
   const dados = hab.dadosDoComprovante(r.secoes)
   if (dados.nome) t.nomes.receita = dados.nome

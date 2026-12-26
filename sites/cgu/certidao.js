@@ -13,7 +13,7 @@
   const mostrado = ehCpf ? habilitacao.formatarCpf(documento) : ExtensaoIFTO.regrasSicafCnpj.formatarCnpj(documento)
   const aviso = ExtensaoIFTO.avisoDoSite.criarAviso({ nome: 'aviso-cgu', tipoParar: 'habilitacaoCancelar', titulo: 'Consulta de habilitação' })
   const dizer = texto => { aviso.textContent = texto }
-  const { entregarPagina } = ExtensaoIFTO.recadoFundo
+  const { entregarPagina, avisar } = ExtensaoIFTO.recadoFundo
 
   let pdf = ''
   window.addEventListener('message', evento => {
@@ -22,13 +22,15 @@
     if (recebido.startsWith('JVBERi')) pdf = recebido // só o que começa como PDF
   })
 
-  const fim = Date.now() + pedido.esperaMs
+  // v0.66.5 (spec consultas-em-paralelo, R9): sem limite aqui; o fundo fecha a aba se a página não chegar ao "Consultar".
+  let esperando = false
+  const esperarPessoa = () => { if (!esperando) { esperando = true; avisar({ tipo: 'habilitacaoEspera' }) } }
   let digitou = false
   let clicouRelatorio = false
   let passouPelaEntrada = false
   let voltouDoLogin = false
   dizer(`Extensão IFTO: consultando ${ehCpf ? 'o CPF' : 'o CNPJ'} ${ehCpf ? habilitacao.cpfParaConsole(documento) : mostrado} na CGU. Quando aparecer o desafio (captcha), resolva-o. Não feche esta aba.`)
-  while (Date.now() < fim) {
+  for (;;) {
     // v0.66.3: o site vai para a tela de login quando recusa um pedido dele. Volta à página inicial uma vez (usuário:
     // uma nova tentativa costuma passar); na segunda, não há o que esperar.
     if (location.pathname === '/signin') {
@@ -40,7 +42,7 @@
       log.erro('o site foi para a tela de login; a consulta não foi feita')
       return entregarPagina({ erro: 'A CGU pediu login e não fez a consulta.' })
     }
-    captchaEmPortugues()
+    if (captchaEmPortugues()) esperarPessoa()
     const botaoRelatorio = document.querySelector('button[id^="btnEmitirCertidao_"]')
     if (botaoRelatorio && !clicouRelatorio) {
       clicouRelatorio = true
@@ -66,11 +68,9 @@
     if (campo && !digitou && !botaoRelatorio) { digitou = true; await preencher(campo) } // uma vez só
     await esperar(500)
   }
-  log.erro('passou do tempo de espera do resultado')
-  return entregarPagina({ erro: 'Passou do tempo de espera. Resolva o desafio (captcha) mais depressa ou tente de novo.' })
 
   // v0.66.3 (usuário): o captcha da CGU vem no idioma do navegador; a extensão escolhe português e clica em "Apply".
-  // Ele pode estar num quadro escondido da página (shadow root), por isso a procura entra neles.
+  // Ele pode estar num quadro escondido da página (shadow root), por isso a procura entra neles. true = há captcha na tela.
   function captchaEmPortugues (raiz = document) {
     const lista = raiz.querySelector('#amzn-captcha-lang-select')
     if (lista && lista.value !== 'pt') {
@@ -79,10 +79,12 @@
       const aplicar = raiz.querySelector('.amzn-captcha-lang-apply')
       if (aplicar) { log('captcha em outro idioma; mudo para português'); aplicar.click() }
     }
+    let achou = Boolean(lista)
     for (const elemento of raiz.querySelectorAll('*')) {
       const dentro = elemento.openOrClosedShadowRoot || (globalThis.chrome && globalThis.chrome.dom ? globalThis.chrome.dom.openOrClosedShadowRoot(elemento) : elemento.shadowRoot)
-      if (dentro) captchaEmPortugues(dentro)
+      if (dentro && captchaEmPortugues(dentro)) achou = true
     }
+    return achou
   }
 
   // "Consultado: NOME CPF/CNPJ: número" da página do resultado.
@@ -113,5 +115,6 @@
     if (!consultar) { log.erro('botão Consultar não encontrado'); return }
     log('documento digitado; clicando em Consultar')
     consultar.click()
+    esperarPessoa()
   }
 })()

@@ -11,6 +11,7 @@ v0.66.5, spec `../specs/consultas-em-paralelo.md`.
 - Each line of work catches its own errors; the files are saved only after all have ended, always in the order of the list.
 - "Pular" shows only on a running line, and never touches another line: the message carries the check and the line. Any SICAF line, or a CPF line while the SICAF reads the CPF, skips the whole SICAF.
 - A skipped line says "Você pulou esta consulta."; files that came stay. A skipped CNJ is not "site down".
+- No time limit closes a tab while the person may be typing the login or solving a captcha. The limit counts only the work of the page, and stops when the page tells the background it needs the person.
 
 ## CNJ
 
@@ -31,5 +32,5 @@ v0.66.4, spec `../specs/feitas/salvar-habilitacao.md`.
 
 ## SICAF that does not open
 
-- The messages never state the cause (site down or page changed): "O SICAF não abriu a consulta." in the SICAF lines; "Não consultado: o CPF vem do SICAF." in the lines that need the CPF, when the Nível I gave no answer. The technical reason goes to the console.
+- The messages never state the cause (site down or page changed): "O SICAF não abriu a consulta." in the SICAF lines (down before the login: no limit, the person clicks "Pular"); "Não consultado: o CPF vem do SICAF." in the lines that need the CPF, when the Nível I gave no answer. The technical reason goes to the console.
 - A more exact reason stays: no permission, SICAF busy, time over, CNPJ not found, one report that failed alone, no CPF shown.

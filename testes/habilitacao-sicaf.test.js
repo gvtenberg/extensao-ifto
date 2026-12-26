@@ -34,19 +34,15 @@ test('SICAF que não abre a consulta: as quatro linhas e as do CPF dizem o que h
   assert.ok(m.feito.linhas.some(linha => linha.includes(SEM_CAMPO)), 'o motivo técnico fica no console')
 })
 
-test('Nível I que não abre a tempo e prazo do SICAF: o CPF não veio', async () => {
-  const m = await noSicaf()
-  const prazos = []
-  m.contexto.setTimeout = funcao => { prazos.push(funcao); return 0 }
-  await m.receber({ arquivo: 'JVBERg==', relatorios: {} })
-  for (const tocar of prazos) tocar()
-  await m.pronto
-  assert.deepEqual(m.motivos(DO_CPF), todas(DO_CPF, SEM_CPF))
-  const prazo = await noSicaf()
-  await prazo.rodar('pararBusca(trabalho.busca, "prazo")')
-  await prazo.pronto
-  assert.deepEqual(prazo.motivos(SICAF), todas(SICAF, 'O SICAF não terminou a tempo.'))
-  assert.deepEqual(prazo.motivos(DO_CPF), todas(DO_CPF, SEM_CPF))
+test('prazo do SICAF, nos relatórios e no Nível I: o CPF não veio e o que chegou fica', async () => {
+  for (const noNivel1 of [false, true]) {
+    const m = await noSicaf()
+    if (noNivel1) await m.receber({ arquivo: 'JVBERg==', relatorios: {} })
+    await m.rodar('pararBusca(trabalho.busca, "prazo")')
+    await m.pronto
+    assert.equal(m.motivos(SICAF)[0], noNivel1 ? '' : 'O SICAF não terminou a tempo.')
+    assert.deepEqual(m.motivos(DO_CPF), todas(DO_CPF, SEM_CPF))
+  }
 })
 
 test('motivos mais exatos ficam como estão', async () => {

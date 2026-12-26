@@ -256,6 +256,7 @@ async function marcarPesquisa (cnpj) {
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.faltam[tarefa.posicao] !== cnpj) return { ok: false }
   tarefa.pesquisado = true
+  habilitacaoEntrou(tarefa)
   await gravarTarefa(tarefa)
   return { ok: true }
 }
@@ -264,6 +265,7 @@ async function marcarPesquisa (cnpj) {
 async function receberPdf (recado, aba) {
   const tarefa = await lerTarefa()
   if (!tarefa || !aba || aba.id !== tarefa.idAbaSicaf || tarefa.faltam[tarefa.posicao] !== recado.cnpj) return { fim: true }
+  habilitacaoEntrou(tarefa)
   logSicaf(recado.arquivo ? 'PDF do SICAF recebido' : 'SICAF sem PDF', 'do CNPJ', recado.cnpj, recado.arquivo ? '' : '- ' + (recado.erro || 'sem motivo'))
   if (recado.arquivo) {
     const nomeDoArquivo = regras.nomeDoPdfSicaf(recado.cnpj)

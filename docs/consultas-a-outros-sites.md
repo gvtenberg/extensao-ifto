@@ -37,10 +37,10 @@ v0.66.5: lines of work at the same time (SICAF; TCU and CNJ, which need nobody; 
 
 | Query | Limit | Stuck? |
 | --- | --- | --- |
-| SICAF reports and Nível I | 15 min (Nível I page: 2 min) | Wait |
-| Simples Nacional | 15 min | Wait |
-| CGU and Receita (the person solves the challenge) | 15 min + 1 | Wait; closing the site's tab skips it |
-| Portal da Transparência | 2 min | Wait |
+| SICAF reports and Nível I | none until the login is over; then 15 min for both | No ("Pular") |
+| Simples Nacional | 2 min until "Consultar"; then none | No ("Pular") |
+| CGU and Receita (the person solves the challenge) | 2 min until the page asks for the person; then none | No ("Pular"; closing the site's tab also ends it) |
+| Portal da Transparência | 2 min | No ("Pular") |
 
 ## Contratos.gov.br
 
@@ -71,7 +71,7 @@ The Google Spreadsheet is not read by any code yet.
 
 - **Contratos.gov.br:** every request that had no limit now has one (`ajudas.noLimite`), with "O Contratos.gov.br não respondeu". "Trocar UG/UASG" and "Adicionar a UG" have "Tentar novamente"; the second try of "Adicionar a UG" first checks if the UG is already there, so it is never sent twice. "Remover/Definir substitutivo" is never sent again by itself: after the limit the window reads the state, as before.
 - **Invoice site:** "Seguir sem conferir" on the site and in a SEI window (it works even when the site does not open). Only for that invoice, which stays unticked with a red warning.
-- **No limit while the person is acting (user, 25/12/2026):** a time limit never closes a site where the person may be typing the login or solving a captcha. Invoice sites: the 2 minutes count only until the form with the challenge opens; then only the person ends it. "Avisar a empresa" (SICAF, asks for the login): 15 minutes (was 2) and "Pular o SICAF". "Consultar habilitação": 15 minutes for CGU, Receita and Simples Nacional (was 5). The new limits of this version are only on requests in the background.
+- **No limit while the person is acting (user, 25/12/2026):** a time limit never closes a site where the person may be typing the login or solving a captcha. Invoice sites: the 2 minutes count only until the form with the challenge opens; then only the person ends it. "Avisar a empresa" (SICAF, asks for the login): 15 minutes (was 2) and "Pular o SICAF". "Consultar habilitação": 15 minutes for CGU, Receita and Simples Nacional (was 5); none since v0.66.5. The new limits of this version are only on requests in the background.
 - **TCU:** "Pular o TCU", "Consultar o TCU novamente" in the result window, and no wait for the other companies after the site fails once.
 - **DANFSe file, meudanfe PDF and "Procurar atualização":** 20 s.
 

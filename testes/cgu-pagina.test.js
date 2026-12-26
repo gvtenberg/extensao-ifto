@@ -33,19 +33,19 @@ async function rodarCgu ({ aoConsultar, escondidos = [] }) {
     },
     ExtensaoIFTO: {
       habilitacao: { formatarCpf: texto => texto, cpfParaConsole: texto => texto },
-      ajudas: { esperar: async () => { pagina.esperas++ }, soDigitos: texto => texto.replace(/\D/g, ''), escreverNoCampo: () => passos.push('cnpj') },
+      ajudas: { esperar: async () => { if (++pagina.esperas > 60) throw new Error('fim do teste') }, soDigitos: texto => texto.replace(/\D/g, ''), escreverNoCampo: () => passos.push('cnpj') },
       regrasSicafCnpj: { formatarCnpj: texto => texto },
-      habilitacaoPagina: { comecarPagina: async () => ({ log: Object.assign(() => {}, { erro () {} }), pedido: { documento: '10742006000350', esperaMs: 1000 } }) },
+      habilitacaoPagina: { comecarPagina: async () => ({ log: Object.assign(() => {}, { erro () {} }), pedido: { documento: '10742006000350' } }) },
       avisoDoSite: { criarAviso: () => ({}) },
-      recadoFundo: { entregarPagina: resultado => entregues.push(resultado) }
+      recadoFundo: { entregarPagina: resultado => entregues.push(resultado), avisar: recado => passos.push(recado.tipo) }
     }
   }
   contexto.globalThis = contexto
   vm.createContext(contexto)
-  await vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sites', 'cgu', 'certidao.js'), 'utf8'), contexto)
+  await vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sites', 'cgu', 'certidao.js'), 'utf8'), contexto).catch(erro => { if (erro.message !== 'fim do teste') throw erro })
   return { passos, entregues }
 }
-const INICIO = ['entes', 'ente privado', 'certidão', 'cnpj', 'consultar']
+const INICIO = ['entes', 'ente privado', 'certidão', 'cnpj', 'consultar', 'habilitacaoEspera']
 
 test('CGU: entra pela página inicial, marca "Ente Privado" e a certidão, digita e consulta', async () => {
   const { passos } = await rodarCgu({ aoConsultar () {} })

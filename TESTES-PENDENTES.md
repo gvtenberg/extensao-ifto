@@ -2516,7 +2516,7 @@ F: Sem ter entrado no Compras.gov.br, clique em "Avisar a empresa" e demore mais
 E: A aba continua aberta durante o login e o e-mail da empresa é lido no fim. O botão "Pular o SICAF" segue sem ele. Se falhar: copie as linhas "Extensão IFTO: e-mail no SICAF".
 
 ### T936 – "Consultar habilitação" espera 15 minutos pelo captcha (v0.66.2)
-F: Em "Consultar habilitação", marque a Receita e o Simples Nacional. Em cada site, espere mais de 6 minutos antes de resolver o captcha.
+F: (Mudou na v0.66.5.) Em "Consultar habilitação", marque a Receita e o Simples Nacional. Em cada site, espere mais de 20 minutos antes de resolver o captcha.
 E: As abas continuam abertas e os dois PDFs ficam prontos. Se falhar: copie as linhas "Extensão IFTO: consulta de habilitação".
 
 ## SICAF na consulta de habilitação (v0.66.3)
@@ -2566,8 +2566,8 @@ F: Abra o PDF do TCU que está na pasta e deixe-o aberto. Consulte o TCU da mesm
 E: "Substituir" deixa só o PDF novo; se o computador não permitir trocar o arquivo aberto, a janela diz "Não consegui salvar". "Manter os dois" deixa o antigo e o "(1)".
 
 ### T948 – SICAF fora do ar em "Consultar habilitação" (v0.66.4)
-F: Com o SICAF fora do ar, consulte uma empresa com tudo marcado. Este teste só dá para fazer quando o site cair.
-E: As linhas do SICAF mostram "O SICAF não abriu a consulta." ou "O SICAF não terminou a tempo.". A CGU (CPF) e o CNJ (CPF) mostram "Não consultado: o CPF vem do SICAF.". As outras consultas seguem e ficam "Salvo".
+F: (Mudou na v0.66.5.) Com o SICAF fora do ar, consulte uma empresa com tudo marcado. Se ele nem chegar a pedir o login, clique em "Pular" numa linha dele. Este teste só dá para fazer quando o site cair.
+E: As linhas do SICAF mostram "O SICAF não abriu a consulta.", "O SICAF não terminou a tempo." ou "Você pulou esta consulta.". A CGU (CPF) e o CNJ (CPF) mostram "Não consultado: o CPF vem do SICAF.". As outras consultas seguem e ficam "Salvo".
 
 ## Consultas ao mesmo tempo em "Consultar habilitação" (v0.66.5)
 

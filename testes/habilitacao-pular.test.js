@@ -113,6 +113,7 @@ test('o prazo de uma busca antiga não encerra a nova', async () => {
   Object.assign(m.contexto, { cnpj: CNPJ, aba: ABA, setTimeout: funcao => { prazos.push(funcao); return prazos.length } })
   await m.rodar("iniciarHabilitacao({ cnpj, ids: ['sicaf-situacao'] }, aba)")
   await esperar()
+  await m.rodar('marcarPesquisa(cnpj)')
   await m.rodar("pularHabilitacao('sicaf-situacao', trabalho.numero)")
   await esperar()
   m.rodar("repetirHabilitacao(['sicaf-situacao'], trabalho.numero)")

@@ -105,16 +105,38 @@ test('consulta de habilitação: o fundo fica ligado até a janela fechar (os PD
   await esperar()
   assert.equal(ligados.size, 0)
 })
-// v0.66.2: a pessoa pode estar resolvendo o captcha; o fundo só fecha a aba depois do prazo da própria página.
-test('CGU, Receita e Simples Nacional esperam 15 minutos pelo captcha', async () => {
-  const quinze = 15 * 60 * 1000
-  for (const [id, ms] of [['cgu-cnpj', quinze + 60000], ['receita', quinze + 60000], ['simples', quinze]]) {
-    const { rodar, contexto, prazos } = comRelogios()
-    contexto.id = id
-    await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
+// v0.66.5 (spec consultas-em-paralelo, R9): só o trabalho da página tem limite; esperando a pessoa, não.
+test('CGU, Receita e Simples Nacional: 2 minutos para a página, sem limite para a pessoa', async () => {
+  for (const id of ['cgu-cnpj', 'receita', 'simples']) {
+    for (const chegou of [false, true]) {
+      const mundo = comRelogios()
+      const { rodar, contexto, prazos, memoria } = mundo
+      const parados = new Set()
+      Object.assign(contexto, { id, clearTimeout: numero => parados.add(numero), setTimeout: (funcao, ms) => { prazos.push({ funcao, ms }); return 'prazo ' + prazos.length } })
+      await rodar('iniciarHabilitacao({ cnpj, ids: [id] }, aba)')
+      await esperar()
+      assert.deepEqual(prazos.map(prazo => prazo.ms), [120000], id)
+      if (chegou) await rodar(id === 'simples' ? 'simplesPesquisei(cnpj)' : 'habilitacaoEspera({ id: trabalho.passo.idAba })')
+      if (!parados.has('prazo 1')) await prazos[0].funcao()
+      await esperar()
+      assert.equal(rodar('trabalho.linhas[0].estado'), chegou ? 'andando' : 'erro', id)
+      assert.equal(Boolean(memoria.sicafTarefa), chegou && id === 'simples')
+    }
+  }
+})
+test('SICAF: o prazo só começa com o login feito, também quando a pesquisa falha', async () => {
+  for (const entrar of ['marcarPesquisa(cnpj)', "receberPdf({ cnpj, erro: 'não abriu', semConsulta: true }, { id: trabalho.busca && idDaAba })"]) {
+    const { rodar, contexto, prazos, memoria } = comRelogios()
+    await rodar("iniciarHabilitacao({ cnpj, ids: ['sicaf-situacao', 'cgu-cpf'] }, aba)")
     await esperar()
-    assert.ok(prazos.some(prazo => prazo.ms === ms), `${id}: ${prazos.map(prazo => prazo.ms)}`)
-    if (id !== 'simples') assert.equal(rodar('habilitacaoQualPagina({ id: trabalho.passo.idAba }).esperaMs'), quinze)
+    assert.equal(prazos.length, 0)
+    contexto.idDaAba = memoria.sicafTarefa.idAbaSicaf
+    await rodar(entrar)
+    await esperar()
+    assert.deepEqual(prazos.map(prazo => prazo.ms), [15 * 60 * 1000])
+    await prazos[0].funcao()
+    await esperar()
+    assert.equal(rodar("linhaDe(trabalho, 'cgu-cpf').motivo"), 'Não consultado: o CPF vem do SICAF.')
   }
 })
 test('prazos do e-mail no SICAF e do editor do Compras: o fundo fica ligado até o prazo tocar', async () => {

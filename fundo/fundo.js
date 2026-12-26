@@ -129,6 +129,7 @@ function tratarRecado (recado, remetente) {
     case 'habilitacaoPular': return Promise.resolve(pularHabilitacao(recado.id, recado.numero))
     case 'habilitacaoCancelar': return cancelarHabilitacao(recado.numero)
     case 'habilitacaoQualPagina': return Promise.resolve(habilitacaoQualPagina(aba))
+    case 'habilitacaoEspera': return Promise.resolve(habilitacaoEspera(aba))
     case 'habilitacaoPaginaPronta': return Promise.resolve(habilitacaoPaginaPronta(recado, aba))
     case 'nivel1QualCnpj': return nivel1QualCnpj(aba)
     case 'nivel1Pesquisei': return nivel1Pesquisei()

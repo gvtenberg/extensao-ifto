@@ -26,6 +26,7 @@ async function simplesPesquisei (cnpj) {
   const tarefa = await lerTarefa()
   if (!tarefa || tarefa.fase !== 'simples') return { ok: false }
   tarefa.simplesPesquisado = true
+  habilitacaoPediuAoSimples(tarefa)
   await gravarTarefa(tarefa)
   return { ok: true }
 }

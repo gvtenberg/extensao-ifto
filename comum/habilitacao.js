@@ -17,7 +17,6 @@
   ])
   // D18: espera máxima pelo captcha (CGU, Receita, Simples) antes de passar para a próxima verificação.
   // v0.66.2: 15 minutos (eram 5): a aba não pode fechar enquanto a pessoa resolve o captcha.
-  const ESPERA_CAPTCHA_MS = 15 * 60 * 1000
 
   // D4: uma linha por documento. "marcada": já vem marcada; "site": quem faz; "porCpf": uma consulta por CPF.
   const VERIFICACOES = Object.freeze([
@@ -159,7 +158,7 @@
   const validar = cnpj => ({ cnpj: soDigitos(cnpj), valido: cnpjValido(cnpj) })
 
   const api = {
-    ORIGENS_HABILITACAO, ESPERA_CAPTCHA_MS, VERIFICACOES,
+    ORIGENS_HABILITACAO, VERIFICACOES,
     porId, idsMarcadosAoAbrir, emOrdem, precisaDeCpf, cpfValido, formatarCpf, cpfParaConsole, cpfsDoNivel1,
     pastaDaEmpresa, nomeDoArquivoDaConsulta, nomeDaEmpresa, nomeMudado, situacaoDaLinha,
     tipoNoSei, nomeParaArvore, ehPaginaDeSelecao, portalDaSancao, enderecoDoPortal, nomeDoPortal, dadosDoComprovante, linhaNova, resumoDaConsulta, sancoesIncompletas, idsComFalha, validar
