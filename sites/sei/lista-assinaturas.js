@@ -375,10 +375,22 @@
   // Firefox já preencheu a senha e marca "enviado". Quando o SEI recarrega a árvore ou o documento depois
   // disso, a assinatura (ou a ciência) foi feita: marca o item e abre o próximo. Senha errada ou janela
   // fechada: a árvore não recarrega e o painel continua esperando (dá para cancelar a espera).
+  // v0.66.7: o documento aberto à direita é outro que o do item (a pesquisa falhou ou o SEI ainda está abrindo).
+  function outroDocumentoAberto ({ documento }, idAberto) {
+    const aberto = idAberto && seiPedidos.arvoreAberta()?.documentos.find(doc => doc.id === idAberto)
+    const numero = aberto ? regras.numeroDoRotulo(aberto.rotulo) : ''
+    return Boolean(documento && numero && numero !== documento)
+  }
   async function agirEAvancar (tipo) {
     log('clicando em', tipo === 'ciencia' ? 'Ciência' : 'Assinar Documento', '- item', estado.posicao + 1)
     // v0.54.6 (revisão de segurança): guarda o documento mostrado agora; a janela de assinatura só é clicada se for o mesmo.
     const documento = seiPedidos.documentoADireita() // sem documento (null): vale só o tempo
+    if (outroDocumentoAberto(estado.itens[estado.posicao], documento)) {
+      log.erro('o documento aberto não é o do item; não clico no botão do SEI.')
+      aviso = 'O documento aberto não é o deste item. Espere ele abrir ou clique em "Abrir de novo".'
+      desenhar()
+      return
+    }
     estado.pendente = { tipo, posicao: estado.posicao, desde: Date.now(), enviado: tipo === 'ciencia', documento }
     await gravarEstado()
     // v0.55.1: cancelar a ciência e clicar em outro documento não marca o item como feito.
@@ -403,6 +415,16 @@
     }
     if (!pendente.enviado) return
     delete estado.pendente
+    // v0.66.7: depois de assinar, o SEI recarrega o mesmo documento. Outro à direita: foi a pessoa que saiu dele
+    // (sessão terminada, conexão que caiu), e não dá para saber se assinou.
+    const aberto = seiPedidos.documentoADireita()
+    if (pendente.tipo === 'assinar' && pendente.documento && aberto && aberto !== pendente.documento) {
+      log.erro('outro documento foi aberto antes de o SEI confirmar a assinatura.')
+      aviso = 'Não consegui conferir se este documento foi assinado. Clique em "Abrir de novo" e confira.'
+      await gravarEstado()
+      desenhar()
+      return
+    }
     await feitoEProximo()
   }
   // A árvore e o documento ficam em quadros da página principal; o SEI os recarrega depois de assinar.

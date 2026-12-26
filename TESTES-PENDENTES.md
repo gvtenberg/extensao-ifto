@@ -2624,3 +2624,9 @@ E: Acima das linhas aparece qual aba espera você e o que fazer: primeiro a do S
 ### T958 – A sessão do SEI termina antes de incluir: nada aparece como incluído (v0.66.7) (Crítico)
 F: Em um processo de teste, arraste um PDF para a árvore e deixe a janela de incluir aberta. Em outra aba do SEI, clique em "Sair". Volte e confirme a inclusão.
 E: A janela mostra "A sessão do SEI terminou." e "Nenhum documento foi incluído.", sem "Pronto". Entre no SEI novamente e confira que o documento não está no processo.
+
+## Falhas do SEI ao assinar (v0.66.7)
+
+### T959 – "Assinar e próximo": a senha errada não marca o item, e a certa assina e avança (v0.66.7) (Crítico)
+F: Na lista de assinaturas, clique em "Assinar e próximo" em um documento que você precisa assinar. Digite uma senha errada. Depois digite a certa na mesma janela.
+E: Com a senha errada, o item continua sem ✓ e a extensão não tenta assinar sozinha. Com a certa, o SEI assina, o item ganha ✓ e o próximo documento abre.

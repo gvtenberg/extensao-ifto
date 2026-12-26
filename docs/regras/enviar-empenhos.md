@@ -21,6 +21,7 @@ Rules of the button (v0.62.0). Code: `comum/envio-empenho.js` (rules), `comum/at
 - The button goes to the next ticked company still to send, in the order of the list. To skip a company, untick it; to send again, tick it.
 - While an SEI e-mail window is open, no other one opens.
 - That window closed: the extension reads the tree again and looks only at the e-mails that were not there when the window opened. One of them has the empenhos of the company attached: "Enviado". None: "Não enviado", and the company stays in the list. Tree or e-mail not read: "Não consegui conferir o envio", never "Não enviado".
+- Trying again after "Não enviado" or "Não consegui conferir o envio" (v0.66.7): on the click, the e-mails that arrived since the first try are read; one with the empenhos of the company: "Enviado", and no other e-mail window opens.
 - If the end of the SEI window cannot be noticed, the button "Continuar" does the same check on the click.
 
 ## Folders searched (D10)

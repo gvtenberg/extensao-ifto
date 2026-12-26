@@ -124,7 +124,14 @@
       if (tela.aberta.cancelada) return
       if (!atual) return tela.dizer(outroProcesso(tela.lida) ? avisoDeOutroProcesso(tela.lida) : 'A sessão do SEI terminou. Entre novamente.')
       if (semEmail) return tela.dizer('Esta unidade não tem e-mail cadastrado no SEI.')
-      const antes = new Set([...tela.dados.lida.documentos, ...atual.documentos].map(outro => outro.id))
+      // v0.66.7: o envio anterior que não apareceu (SEI lento ou sem resposta) pode ter chegado depois: não abre outro igual.
+      const anterior = tela.tentativas?.get(chaveDoItem(item))
+      const mesmoEnvio = anterior && notas.every(nota => anterior.notas.some(outra => outra.numero === nota.numero))
+      if (mesmoEnvio && await situacaoDoEnvio(tela, anterior, atual) === 'Enviado') {
+        anotarSituacao(tela, item, notas, 'Enviado')
+        return tela.dizer('')
+      }
+      const antes = mesmoEnvio ? anterior.antes : new Set([...tela.dados.lida.documentos, ...atual.documentos].map(outro => outro.id))
       const aberto = await emailEmpresa.abrirTelaDoEmail(endereco, {
         documento: String(doc.id), destinatarios: email.destinatarios, semEmpresa: false, assunto: email.assunto, texto: email.texto, anexos: email.anexos
       })
@@ -147,9 +154,9 @@
   }
 
   // 'Enviado' | 'Não enviado' | 'Não consegui conferir o envio'. Só os e-mails que não estavam quando a tela abriu.
-  async function situacaoDoEnvio (tela, { notas, antes }) {
+  async function situacaoDoEnvio (tela, { notas, antes }, lida = null) {
     try {
-      const atual = await seiPedidos.lerArvoreAtual(tela.lida)
+      const atual = lida || await seiPedidos.lerArvoreAtual(tela.lida)
       if (!atual) throw new Error('não li a árvore do processo')
       const novos = atual.documentos.filter(doc => doc.email && !antes.has(doc.id))
       const documentos = [...atual.documentos, ...tela.dados.lida.documentos]
@@ -167,6 +174,15 @@
     }
   }
 
+  function anotarSituacao (tela, item, notas, situacao) {
+    tela.situacoes.set(chaveDoItem(item), situacao)
+    tela.tentativas?.delete(chaveDoItem(item))
+    // Enviado sai das marcadas; para enviar novamente, a pessoa marca.
+    if (situacao !== 'Enviado') return
+    const { cnpj } = item.bloco.empresa
+    for (const chave of item.cobranca ? notas.map(nota => `atraso:${cnpj}:${nota.numero}`) : [`empresa:${cnpj}`]) tela.escolhas.set(chave, false)
+  }
+
   // A tela do SEI fechou (ou a pessoa clicou em "Continuar").
   async function conferir (tela) {
     const aberto = tela.aberto
@@ -176,12 +192,8 @@
     const situacao = await situacaoDoEnvio(tela, aberto)
     if (tela.aberta.cancelada) return
     tela.aberto = null
-    tela.situacoes.set(chaveDoItem(aberto.item), situacao)
-    // Enviado sai das marcadas; para enviar novamente, a pessoa marca.
-    if (situacao === 'Enviado') {
-      const { cnpj } = aberto.item.bloco.empresa
-      for (const chave of aberto.item.cobranca ? aberto.notas.map(nota => `atraso:${cnpj}:${nota.numero}`) : [`empresa:${cnpj}`]) tela.escolhas.set(chave, false)
-    }
+    anotarSituacao(tela, aberto.item, aberto.notas, situacao)
+    if (situacao !== 'Enviado') (tela.tentativas ||= new Map()).set(chaveDoItem(aberto.item), aberto)
     if (situacao !== 'Não enviado') tela.abertas = (tela.abertas || 0) + 1
     log('situação depois de fechar:', situacao)
     tela.montar()
