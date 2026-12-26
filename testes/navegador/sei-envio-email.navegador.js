@@ -7,6 +7,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const { faltam, comConsola, reescrever, SALVOS } = require('./ajudantes.js')
 const comum = require('./envio-comum.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { ARQUIVOS, EMAIL, servirTelaDoEmail, abrirProcesso, abrirJanela, esperarEnvio, clicarNoEnvio, texto, servirReleitura, abrirTela, campos, prontoParaAbrir } = comum
 
 const pular = { skip: faltam(...ARQUIVOS, EMAIL) }
@@ -124,11 +125,10 @@ test('T913 – dispensa: sem o e-mail enviado, "A enviar" e tudo marcado; com el
   let n = 0
   const comLinks = bytes.toString('latin1').replace(/(&nbsp;){4}([^<\r\n]+\.pdf)<br \/>/g, (_, __, nome) => `<a href="controlador.php?acao=documento_download_anexo&id_anexo=88000${n++}">${nome}</a><br />`)
   assert.equal(n, 3)
-  const nomeDaCopia = 'teste-envio-email-dispensa.html'
-  const copia = path.join(SALVOS, nomeDaCopia)
-  fs.writeFileSync(copia, comLinks, 'latin1')
+  const copia = nomeDaCopia('teste-envio-email-dispensa.html')
+  gravarCopia(copia, comLinks, 'latin1')
   try {
-    ;({ r, pagina } = await abrirProcesso({ processo: comum.DISPENSA, arquivos: { [E_MAIL_ENVIADO]: nomeDaCopia } }))
+    ;({ r, pagina } = await abrirProcesso({ processo: comum.DISPENSA, arquivos: { [E_MAIL_ENVIADO]: copia } }))
     try {
       await abrirJanela(r, pagina)
       const j = await esperarEnvio(r, pagina)
@@ -136,5 +136,5 @@ test('T913 – dispensa: sem o e-mail enviado, "A enviar" e tudo marcado; com el
       assert.match(j.texto, /Enviado em 19\/10\/2026/)
       assert.equal(j.campos['empresa:68022608000150'], false)
     } finally { await r.fechar() }
-  } finally { fs.rmSync(copia, { force: true }) }
+  } finally { apagarCopia(copia) }
 })

@@ -43,9 +43,6 @@ test('T520 – OB arrastada: a da NF com documento vazio vai para o vazio (sem N
   try {
     // Cópia do processo em que a NF 1299 não tem OB (o documento passa a ser da NF 1200); apagada no fim.
     copia = copiarProcesso(PROCESSO, 'ob-sem-1299', [[/C M S MATOS - NF 1299 \(3366159\)/g, 'C M S MATOS - NF 1200 (3366159)']])
-    // A página salva cita a pasta pelo nome com %20: a cópia passa a citar a pasta dela.
-    const html = fs.readFileSync(path.join(SALVOS, copia.rel), 'latin1').split('SEI%20-%2023236.019425_2022-48-aberto-cgoc_files').join('SEI%20-%2023236.019425_2022-48-aberto-cgoc-ob-sem-1299_files')
-    fs.writeFileSync(path.join(SALVOS, copia.rel), html, 'latin1')
     const { pagina, janela } = await arrastar(r, [{ rel: obPdf('670') }, { rel: obPdf('627') }], { rel: copia.rel })
     assert.ok(janela && janela.cartoes.length === 2, comConsola(r, janela))
     const [vazio, novo] = janela.cartoes

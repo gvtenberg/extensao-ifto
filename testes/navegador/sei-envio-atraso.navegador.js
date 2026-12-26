@@ -1,12 +1,11 @@
 // v0.66.0 (spec enviar-empenhos-fornecedores, etapa 9): entregas atrasadas, no processo da dispensa sem a nota fiscal
 // nem o ateste (nenhum processo salvo tem empenho atrasado). "Hoje" é 15/12/2026; as respostas e cobranças são inventadas.
 /* global chrome */
-const fs = require('fs')
-const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
-const { faltam, comConsola, abrirNavegador, configurar, SALVOS } = require('./ajudantes.js')
+const { faltam, comConsola, abrirNavegador, configurar } = require('./ajudantes.js')
 const comum = require('./envio-comum.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 const { DISPENSA, no, noDeEmail, paginaDoEmail, abrirProcesso, abrirJanela, esperarEnvio, clicarNoEnvio, mudarNoEnvio, fixarHoje, arquivoDoNumero, EMAIL, servirTelaDoEmail, servirReleitura, abrirTela, campos, prontoParaAbrir } = comum
 
 const pular = { skip: faltam(...DISPENSA.arquivos) }
@@ -29,7 +28,7 @@ const ENVIADO = paginaDoEmail(EMAIL_DO_FORNECEDOR, ['Empenho_3356474_2026NE00018
 // com o número do processo do teste (rodam ao mesmo tempo) e apagados no fim.
 async function comProcesso ({ trocas = SEM_NOTA, arquivos = {}, emails = {}, ...opcoes }, fazer) {
   const criados = Object.entries({ [ID_EMAIL]: ENVIADO, ...emails }).map(([id, conteudo]) => [id, `teste-atraso-${process.pid}-${id}.html`, conteudo])
-  for (const [, nome, conteudo] of criados) fs.writeFileSync(path.join(SALVOS, nome), conteudo, 'latin1')
+  for (const [, nome, conteudo] of criados) gravarCopia(nome, conteudo, 'latin1')
   try {
     const dosEmails = Object.fromEntries(criados.map(([id, nome]) => [id, nome]))
     const { r, pagina } = await abrirProcesso({ processo: DISPENSA, trocas, arquivos: { ...dosEmails, ...arquivos }, ...opcoes })
@@ -45,7 +44,7 @@ async function comProcesso ({ trocas = SEM_NOTA, arquivos = {}, emails = {}, ...
       await fazer(r, pagina)
       SEM_GRAVAR(r)
     } finally { await r.fechar() }
-  } finally { for (const [, nome] of criados) fs.rmSync(path.join(SALVOS, nome), { force: true }) }
+  } finally { apagarCopia(...criados.map(([, nome]) => nome)) }
 }
 const abrir = async (r, pagina) => { await abrirJanela(r, pagina); return esperarEnvio(r, pagina) }
 

@@ -3,7 +3,8 @@
 const test = require('node:test')
 const assert = require('node:assert')
 const { listaFalsa, limpar, LISTA_TODOS, VISUALIZAR_1238, clicarNaJanela, esperarJanela } = require('./ic-d-comum.js')
-const { SEM_UG, materialNaLista, esperarFim, abrirNavegador, faltam, lerSalvo, comConsola, esperar, SALVOS, fs, path } = require('./ic-e4-comum.js')
+const { SEM_UG, materialNaLista, esperarFim, abrirNavegador, faltam, lerSalvo, comConsola, esperar } = require('./ic-e4-comum.js')
+const { apagarCopia } = require('./copias.js')
 
 const CONTRATO = '1086787' // 2026NE000174 da HM na lista de contratos salva
 const LISTA_IC = `/meus-contratos/${CONTRATO}/instrumento-cobranca`
@@ -24,7 +25,7 @@ async function comMaterial (paginas, usar) {
     assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
   } finally {
     await r.fechar()
-    if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true })
+    apagarCopia(ateste)
   }
 }
 

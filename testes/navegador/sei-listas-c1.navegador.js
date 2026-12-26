@@ -7,6 +7,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, fingirPermissao, SALVOS } = require('./ajudantes.js')
 const { janelasAbertas, esperarJanela, clicarNaJanela, esperarBotao, clicarNaBarra, abrirProcesso, documentoADireita, selecionarCnpj } = require('./pecas-grupo-c.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 // ---------- Processo das duas faturas da CORP TRAVEL (23236.000808/2025-95) ----------
 const FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
@@ -55,12 +56,12 @@ test('T400, T401 – Faturas da CORP TRAVEL: lista "Nota 2094" e "Nota 2126" sem
 
 // Cópia do ateste das duas faturas com troca de texto (apagada no fim), como em sei-sicaf.navegador.js (T528).
 function atesteCom (sufixo, trocas) {
-  const copia = ATESTE.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`)
+  const copia = nomeDaCopia(ATESTE.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`))
   const html = fs.readFileSync(path.join(SALVOS, ATESTE), 'latin1')
   const editado = trocas.reduce((t, [de, para]) => t.replace(de, para), html)
   assert.notEqual(editado, html, 'não achei onde trocar no ateste salvo')
-  fs.writeFileSync(path.join(SALVOS, copia), editado, 'latin1')
-  return { copia, apagar: () => fs.rmSync(path.join(SALVOS, copia), { force: true }) }
+  gravarCopia(copia, editado, 'latin1')
+  return { copia, apagar: () => apagarCopia(copia) }
 }
 const CNPJ_DO_ATESTE = '05.929.934/0001-26'
 const OUTRO_CNPJ = '06.144.922/0001-59'

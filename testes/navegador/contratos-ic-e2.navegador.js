@@ -4,12 +4,11 @@
 // que está salva (controlador_gwo5.html). O CNPJ é "selecionado" pelo mesmo caminho do menu do botão direito.
 // Nada é gravado: só se lê a janela e o recado que a extensão guardaria para a lista do Contratos.gov.br.
 /* global ExtensaoIFTO, levarParaOSei, chrome */
-const fs = require('fs')
-const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 /* global Event */
-const { abrirNavegador, abrirSei, configurar, faltam, esperar, esperarJanela, naJanela, responderAcao, fingirPermissao, comConsola, textoSalvo, lerSalvo, SALVOS } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, configurar, faltam, esperar, esperarJanela, naJanela, responderAcao, fingirPermissao, comConsola, textoSalvo, lerSalvo } = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/SEI - 23236.023830_2025-11.html'
 const ARVORE = 'paginas-sei/SEI - 23236.023830_2025-11_files/controlador_gwo5.html'
@@ -83,7 +82,7 @@ test('T420 – Ateste com duas notas: cada nota procura o seu empenho (2195 → 
 function escreverAteste (empresa, cnpj, notas) {
   const nome = `paginas-sei/ateste-e2-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
   const linhas = notas.map(n => `<p>Número da nota fiscal: ${n.numero} ( ${n.sei} )</p>${n.empenho ? `<p>Nota de Empenho: ${n.empenho}</p>` : ''}<p>Valor da nota fiscal: ${n.valor} (valor por extenso)</p>`).join('')
-  fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Atesto, para os devidos fins, que os materiais constantes na nota fiscal em anexo foram recebidos.</p><p>Empresa: ${empresa}</p><p>CNPJ: ${cnpj}</p>${linhas}<p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
+  gravarCopia(nome, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Atesto, para os devidos fins, que os materiais constantes na nota fiscal em anexo foram recebidos.</p><p>Empresa: ${empresa}</p><p>CNPJ: ${cnpj}</p>${linhas}<p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
   return nome
 }
 test('T403 – CNPJ do ateste de materiais: a nota 3626 procura o empenho 2026NE174 (não o CNPJ) no Contratos.gov.br', { skip: FALTA || faltam(HM) }, async () => {
@@ -100,7 +99,7 @@ test('T403 – CNPJ do ateste de materiais: a nota 3626 procura o empenho 2026NE
     const p = await pendente(r)
     assert.equal(p && p.empenho, '2026NE174')
     assert.equal(p.material, true)
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(ateste) }
 })
 
 // Variante da nota 3626 (HM): ateste com ou sem empenho e a nota fiscal (PDF) que o SEI devolveria.
@@ -110,7 +109,7 @@ async function nota3626 ({ r, empenhoNoAteste, pdf }) {
   try {
     const pagina = await pedirIc({ r, cnpj: '14.159.957/0006-02', ateste, idAteste: '3662771', nomeAteste: 'Ateste Fatura Materiais 3384848', arquivos: { 'Nota fiscal nº 3.626': pdf }, trocas: SEM_ANEXO_3626 })
     return pagina
-  } finally { fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { apagarCopia(ateste) }
 }
 
 test('T421 – Ateste e nota de material sem empenho: a janela pede o empenho; formato errado = aviso vermelho e nada abre; formato certo procura esse empenho', { skip: FALTA || faltam('notas-fiscais/DANFE_16_10_A_15_11.pdf') }, async () => {

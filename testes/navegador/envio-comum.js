@@ -7,6 +7,7 @@ const sei = require('../../comum/sei.js')
 const { extrairEmails } = require('../../comum/ajudas.js')
 const { abrirNavegador, abrirSei, copiarProcesso, configurar, lerSalvo, reescrever, responderAcao, respostaHtml, SALVOS } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra } = require('./ajudantes-janelas.js')
+const { gravarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/SEI - 23236.025580_2026-27.html'
 const ARVORE = 'paginas-sei/SEI - 23236.025580_2026-27_files/controlador_VHvd.html'
@@ -77,7 +78,7 @@ async function abrirProcesso ({ processo = ATAS, unidade = UNIDADE, trocas = [],
   const r = await abrirNavegador()
   const copia = copiarProcesso(processo.processo, `${prefixo}-${process.pid}-${Date.now()}`, [[/$/, '\n<!-- teste -->'], ...trocas])
   const principal = path.join(SALVOS, copia.rel)
-  fs.writeFileSync(principal, fs.readFileSync(principal, 'latin1').replace(/CGOC\/GAC\/DAP\/PAL\/REI\/IFTO(?=<\/a>)/g, unidade), 'latin1')
+  gravarCopia(copia.rel, fs.readFileSync(principal, 'latin1').replace(/CGOC\/GAC\/DAP\/PAL\/REI\/IFTO(?=<\/a>)/g, unidade), 'latin1')
   if (configuracoes) await configurar(r, configuracoes)
   const respostas = pastas || Object.fromEntries(Object.entries(processo.pastas).map(([numero, arquivo]) => [numero, () => lerSalvo(arquivo)]))
   await r.contexto.route(url => new URL(url).searchParams.get('acao') === 'procedimento_paginar', async rota => {

@@ -3,6 +3,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const { abrirNavegador, abrirSei, processoAberto, configurar, faltam, comConsola, esperarEmQuadro } = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const PROCESSO = 'paginas-sei/SEI - 23236.005567_2026-51.html'
 // Termo de Referência feito no SEI, com um link para o número do próprio processo e 25 comentários.
@@ -48,8 +49,7 @@ test('T740 – Baixar em HTML: sessão terminada ou página que não é de docum
     const r = await abrirNavegador()
     try {
       const falsa = `paginas-sei/falsa-baixar-${process.pid}.html`
-      const caminho = require('path').join(require('./ajudantes.js').SALVOS, falsa)
-      fs.writeFileSync(caminho, resposta)
+      gravarCopia(falsa, resposta)
       try {
         const { pagina, quadro } = await abrirMenu(r, ID, { 'Minuta de contrato compras 3399534': falsa })
         let baixou = false
@@ -59,7 +59,7 @@ test('T740 – Baixar em HTML: sessão terminada ou página que não é de docum
         const janela = await pagina.evaluate(() => [...document.querySelectorAll('[data-extensao-ifto="janela"]')].map(j => j.shadowRoot.textContent).join(' '))
         assert.ok(janela.includes(motivo), comConsola(r, janela))
         assert.equal(baixou, false)
-      } finally { fs.rmSync(caminho, { force: true }) }
+      } finally { apagarCopia(falsa) }
     } finally { await r.fechar() }
   }
 })

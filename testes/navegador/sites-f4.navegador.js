@@ -6,6 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const DANFES = require('../dados/danfe-produtos.json')
 const { abrirNavegador, abrirSei, botoesDaBarra, configurar, faltam, comConsola, copiarProcesso, SALVOS, lerSalvo, respostaHtml, esquecerLeituras } = require('./ajudantes.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -24,15 +25,15 @@ function processoComEmpenho (sufixo, { notas = {}, semEmpenho = false, numero = 
   // Segundo empenho no processo (o da nota, quando o ateste cita outro).
   if (tambem) trocas.push([/Ordem Banc.ria CORP TRAVEL - NF 2058 \(3365994\)/g, `Empenho 2026NE${tambem.numero} (3365994)`])
   const processo = copiarProcesso(DUAS_FATURAS, sufixo, trocas)
-  const copiaAteste = ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`)
+  const copiaAteste = nomeDaCopia(ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`))
   const ateste = fs.readFileSync(path.join(SALVOS, ATESTE_FATURAS), 'latin1')
   const editado = ateste.replace('1583362026NE000020', `2026NE000${numero}`).replace('1583362026NE000120', '2026NE000120')
   assert.notEqual(editado, ateste, 'não achei o empenho do ateste')
-  fs.writeFileSync(path.join(SALVOS, copiaAteste), editado, 'latin1')
+  gravarCopia(copiaAteste, editado, 'latin1')
   const arquivos = { ...ARQUIVOS_FATURAS, ...notas, 'Ateste Fatura Serviços 3388648': copiaAteste }
   if (!semEmpenho) arquivos[`Empenho 2026NE${numero}`] = pdf
   if (tambem) arquivos[`Empenho 2026NE${tambem.numero}`] = tambem.pdf
-  return { rel: processo.rel, arquivos, apagar: () => { processo.apagar(); fs.rmSync(path.join(SALVOS, copiaAteste), { force: true }) } }
+  return { rel: processo.rel, arquivos, apagar: () => { processo.apagar(); apagarCopia(copiaAteste) } }
 }
 
 // Abre o processo, a janela das notas e devolve a janela (texto, avisos vermelhos e amarelos).
@@ -114,9 +115,9 @@ function danfeDeCameras (nome, { totalItem = '1.995,00', totalNota = '1.995,00',
   const trechos = itens.map(i => ({ t: i.t, x: i.x, y: i.y }))
   trechos.push({ t: 'DANFE', x: 20, y: 800, tam: 10 }, { t: 'CNPJ 05.929.934/0001-26', x: 20, y: 780 }, { t: 'VALOR TOTAL DA NOTA', x: 300, y: 300 }, { t: totalNota, x: 450, y: 300 })
   if (empenho) trechos.push({ t: 'Nota de Empenho: ' + empenho, x: 20, y: 760 })
-  const rel = `notas-fiscais/${nome}.pdf`
-  fs.writeFileSync(path.join(SALVOS, rel), pdfPosicionado(trechos))
-  return { rel, apagar: () => fs.rmSync(path.join(SALVOS, rel), { force: true }) }
+  const rel = nomeDaCopia(`notas-fiscais/${nome}.pdf`)
+  gravarCopia(rel, pdfPosicionado(trechos))
+  return { rel, apagar: () => apagarCopia(rel) }
 }
 
 test('T529 – Nota com a conta dos itens errada: aviso vermelho com o item e com a soma, "Peça à empresa outra nota fiscal."; nota certa não mostra nada novo; dá para continuar', { skip: SEM_EMPENHO }, async () => {

@@ -6,6 +6,7 @@ const assert = require('node:assert')
 const { abrirNavegador, abrirSei, copiarProcesso, configurar, itensDaExtensao, faltam, fingirPermissao } = require('./ajudantes.js')
 const { menuDoCnpj } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 // O usuário salvou o processo com o ateste aberto: o documento em si é o quadro interno.
@@ -143,11 +144,11 @@ test('T528 – Ateste com 2 notas e um valor só: aviso vermelho uma vez na jane
   const fs = require('node:fs')
   const path = require('node:path')
   const original = path.join(__dirname, '..', '..', 'ferramentas-de-teste', ATESTE_FATURAS)
-  const copia = ATESTE_FATURAS.replace('controlador_VP6-.html', 'controlador_VP6-um-valor.html')
+  const copia = nomeDaCopia(ATESTE_FATURAS.replace('controlador_VP6-.html', 'controlador_VP6-um-valor.html'))
   const html = fs.readFileSync(original, 'latin1')
   const editado = html.replace(/(Número da FATURA:<\/strong>&nbsp;<strong>\s*&nbsp;2094&nbsp;<\/strong><\/p>)/, '$1<p>Valor: R$ 1.000,00</p>')
   assert.notEqual(editado, html, 'não achei onde pôr o valor no ateste salvo')
-  fs.writeFileSync(path.join(__dirname, '..', '..', 'ferramentas-de-teste', copia), editado, 'latin1')
+  gravarCopia(copia, editado, 'latin1')
   const r = await abrirNavegador()
   try {
     const pagina = await abrirSei(r, DUAS_FATURAS, { arquivos: { ...ARQUIVOS_FATURAS, 'Ateste Fatura Serviços 3388648': copia } })
@@ -160,7 +161,7 @@ test('T528 – Ateste com 2 notas e um valor só: aviso vermelho uma vez na jane
     assert.ok(janela.botoes.some(b => /Buscar SICAF e Simples/.test(b)), 'o aviso vermelho não bloqueia: ' + janela.botoes.join(', '))
   } finally {
     await r.fechar()
-    fs.rmSync(path.join(__dirname, '..', '..', 'ferramentas-de-teste', copia), { force: true })
+    apagarCopia(copia)
   }
 })
 
@@ -174,15 +175,15 @@ function processoComEmpenho (sufixo, { atesteCom = '2026NE000196' } = {}) {
   const path = require('node:path')
   const salvos = path.join(__dirname, '..', '..', 'ferramentas-de-teste')
   const processo = copiarProcesso(DUAS_FATURAS, sufixo, [[/Ordem Banc.ria CORP TRAVEL - NF 2059 \(3365992\)/g, 'Empenho 2026NE196 (3365992)']])
-  const copiaAteste = ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`)
+  const copiaAteste = nomeDaCopia(ATESTE_FATURAS.replace('controlador_VP6-.html', `controlador_VP6-${sufixo}.html`))
   const ateste = fs.readFileSync(path.join(salvos, ATESTE_FATURAS), 'latin1')
   const atesteEditado = ateste.replace('1583362026NE000020', atesteCom).replace('1583362026NE000120', '2026NE000120')
   assert.notEqual(atesteEditado, ateste, 'não achei o empenho do ateste')
-  fs.writeFileSync(path.join(salvos, copiaAteste), atesteEditado, 'latin1')
+  gravarCopia(copiaAteste, atesteEditado, 'latin1')
   return {
     rel: processo.rel,
     arquivos: { ...ARQUIVOS_FATURAS, 'Ateste Fatura Serviços 3388648': copiaAteste, 'Empenho 2026NE196': EMPENHO_PDF },
-    apagar: () => { processo.apagar(); fs.rmSync(path.join(salvos, copiaAteste), { force: true }) }
+    apagar: () => { processo.apagar(); apagarCopia(copiaAteste) }
   }
 }
 

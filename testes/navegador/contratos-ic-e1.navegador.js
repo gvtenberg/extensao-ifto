@@ -6,6 +6,7 @@ const path = require('path')
 const test = require('node:test')
 const assert = require('node:assert')
 const { abrirNavegador, abrirSei, copiarProcesso, configurar, faltam, esperar, esperarJanela, naJanela, comConsola, SALVOS } = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const SEM_ANEXO_ORDEM = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo Outro '], [/Ordem Banc.{1,2}ria/g, 'Documento']]
 const SEM_ANEXO = [...SEM_ANEXO_ORDEM, [/Folha de Encaminhamento/g, 'Folha Outra']]
@@ -65,7 +66,7 @@ test('T511 – Abastecimento (NF 547022): valor bruto R$ 10.369,32; ateste de R$
   const origem = fs.readFileSync(path.join(SALVOS, pasta + 'ateste-3403068.html'), 'latin1')
   const editado = origem.replace(/R\$ 334,12/g, 'R$ 9.996,02').replace(/Número da nota fiscal: 965/g, 'Número da nota fiscal: 547022')
   assert.notEqual(editado, origem, 'não consegui montar o ateste de teste')
-  fs.writeFileSync(path.join(SALVOS, pasta + ateste), editado, 'latin1')
+  gravarCopia(pasta + ateste, editado, 'latin1')
   try {
     const { texto } = await resumoDaNota({
       arquivo: P511,
@@ -77,7 +78,7 @@ test('T511 – Abastecimento (NF 547022): valor bruto R$ 10.369,32; ateste de R$
     })
     assert.equal(valorDoResumo(texto), 'R$ 10.369,32', texto)
     assert.doesNotMatch(texto, /diferente do ateste/, texto)
-  } finally { fs.rmSync(path.join(SALVOS, pasta + ateste), { force: true }) }
+  } finally { apagarCopia(pasta + ateste) }
 })
 
 const P512 = 'SEI - 23236.012593_2024-74'

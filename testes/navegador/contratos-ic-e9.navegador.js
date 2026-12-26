@@ -1,7 +1,8 @@
 // Cadastro do Instrumento de Cobrança no Contratos.gov.br falso (peças em ic-e4-comum.js).
 const test = require('node:test')
 const assert = require('node:assert')
-const { CADASTRO, CONTRATO, ITENS, servirCadastro, abrirCadastro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, LISTA_174, HM, atesteHm, corpoDaJanela, pedirIcDeMaterial, abrirNavegador, copiarProcesso, faltam, comConsola, esperar, SALVOS, fs, path } = require('./ic-e4-comum.js')
+const { CADASTRO, CONTRATO, ITENS, servirCadastro, abrirCadastro, esperarQuadro, esperarFim, valores, P021489, ATESTE_7679, SEM_ANEXO_E_FOLHA, escreverAteste, P2195, ARVORE_2195, LISTA_174, HM, atesteHm, corpoDaJanela, pedirIcDeMaterial, abrirNavegador, copiarProcesso, faltam, comConsola, esperar } = require('./ic-e4-comum.js')
+const { apagarCopia } = require('./copias.js')
 test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do DANFE" com as contas): a aba Itens tem 2 linhas (2859 × 20,05 e 7210 × 12,05, País "Não se aplica"), soma R$ 144.203,45; janela com "Item: 2 linha(s)" e o aviso do valor unitário menor; nada é salvo', { skip: faltam(P021489, ATESTE_7679, 'notas-fiscais/DANFE_16_10_A_15_11.pdf', CADASTRO) }, async () => {
   // O processo 021489 (de contrato) serve de base: a nota dele é trocada pelo DANFE de 2 produtos e o ateste (escrito só durante o teste) combina com ele.
   const copia = copiarProcesso(P021489, 'e4-' + process.pid, [...SEM_ANEXO_E_FOLHA, [/000\.007\.679/g, '000.001.301']])
@@ -23,7 +24,7 @@ test('T397, T398 – Nota com 2 produtos (o console diz "2 produto(s) lido(s) do
     assert.match(q.texto, /Item: 2 linha\(s\), uma por produto da nota/, q.texto)
     assert.match(q.texto, /valor unitário da nota \(R\$ 12,05\) menor que o do contrato/, q.texto)
     assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
-  } finally { await r.fechar(); copia.apagar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { await r.fechar(); copia.apagar(); apagarCopia(ateste) }
 })
 
 test('T396, T466, T469 – Cadastro da nota 7600 (NOTA_12): número 7600, série 1 e valor 15.974,15; preenche até o fim; o quadro aparece desde o início no canto esquerdo de baixo', { skip: faltam(P021489, ATESTE_7679, 'notas-fiscais/NOTA_7679.pdf', CADASTRO) }, async () => {
@@ -83,5 +84,5 @@ test('T387 – Nota de material com contrato do tipo Empenho: o aviso fala do em
     assert.equal(v['contratofaturasitem[1][valortotal_faturado]'], undefined, 'mais de uma linha')
     assert.ok(r.consola.some(l => /nota de material 3626: 0 produto\(s\) lido\(s\) do DANFE; contrato do tipo Empenho \(uma linha, como antes\)/.test(l)), comConsola(r, 'linha do contrato do tipo Empenho'))
     assert.deepEqual(r.enviados.filter(e => e.metodo === 'POST'), [], 'gravou no site')
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(ateste) }
 })

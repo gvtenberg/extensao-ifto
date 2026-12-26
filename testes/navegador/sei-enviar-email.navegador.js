@@ -5,6 +5,7 @@ const assert = require('node:assert')
 const fs = require('node:fs')
 const path = require('node:path')
 const { abrirNavegador, abrirSei, faltam, configurar, responderAcao, SALVOS } = require('./ajudantes.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const COM = 'paginas-sei/SEI - Enviar Documento por Correio Eletrônico-emails-selecionados.html'
 const SEM = 'paginas-sei/SEI - Enviar Documento por Correio Eletrônico-unidade-sem-email-cadastrado.html'
@@ -110,14 +111,14 @@ test('E-mail do SEI: janela aberta à mão (dados de outro documento) fica vazia
 test('E-mail do SEI: sem o Sicaf anexado, avisa para anexar pela lupa', { skip: faltam(COM_SICAF) }, async () => {
   const semAnexo = `paginas-sei/_email-sem-sicaf-${process.pid}.html`
   const pasta = fs.readFileSync(path.join(SALVOS, COM_SICAF), 'latin1')
-  fs.writeFileSync(path.join(SALVOS, semAnexo), pasta.replace(/(<select id="selDocumentos"[^>]*>)[\s\S]*?<\/select>/, '$1</select>').replace(/(id="hdnDocumentos"[^>]*value=")[^"]*"/, '$1"'), 'latin1')
+  gravarCopia(semAnexo, pasta.replace(/(<select id="selDocumentos"[^>]*>)[\s\S]*?<\/select>/, '$1</select>').replace(/(id="hdnDocumentos"[^>]*value=")[^"]*"/, '$1"'), 'latin1')
   const r = await abrirNavegador()
   try {
     await deixar(r, { ...ENTREGA, documento: idDoSicaf() })
     const pagina = await abrirSei(r, semAnexo, { acao: 'documento_enviar_email' })
     await pagina.waitForTimeout(5000)
     assert.equal((await campos(pagina)).semSicaf, true, msg(r))
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, semAnexo), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(semAnexo) }
 })
 
 // Ícone de e-mail da barra da árvore: some nas unidades sem e-mail e volta na hora ao desligar a opção.

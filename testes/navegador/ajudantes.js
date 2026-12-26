@@ -12,6 +12,7 @@ const path = require('path')
 const { isUtf8 } = require('buffer')
 const { chromium } = require('playwright')
 const empacotar = require('../../scripts/empacotar-chrome.js')
+const { anotarCopia, nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 const { pastaDaExtensao, prefixoDoPerfil, apagar } = require('../../scripts/limpeza-dos-testes.js')
 
 const raiz = path.join(__dirname, '..', '..')
@@ -180,13 +181,14 @@ function idsNaArvore (rel, nome) {
 // (o que tem "infraArvoreNo") e devolve { rel, apagar }; apagar() remove a cópia. trocas: [[expressão, texto novo], …].
 function copiarProcesso (rel, sufixo, trocas) {
   const base = rel.replace(/\.html?$/i, '')
-  const novo = `${base}-${sufixo}`
+  const novo = nomeDaCopia(`${base}-${sufixo}.html`).slice(0, -5)
   const principal = fs.readFileSync(path.join(SALVOS, rel), 'latin1')
   // O nome da pasta _files pode estar codificado no HTML (%20 no lugar de espaço): troca as três formas.
   const nomeBase = path.basename(base)
   const nomeNovo = path.basename(novo)
   const comPasta = [x => x, encodeURI, encodeURIComponent].reduce((texto, cod) => texto.split(cod(nomeBase) + '_files').join(cod(nomeNovo) + '_files'), principal)
-  fs.writeFileSync(path.join(SALVOS, novo + '.html'), comPasta, 'latin1')
+  anotarCopia(novo + '_files')
+  gravarCopia(novo + '.html', comPasta, 'latin1')
   const copiar = (de, para) => {
     for (const item of fs.readdirSync(de, { withFileTypes: true })) {
       if (item.isDirectory()) { fs.mkdirSync(path.join(para, item.name), { recursive: true }); copiar(path.join(de, item.name), path.join(para, item.name)) } else if (/\.html?$/i.test(item.name)) fs.copyFileSync(path.join(de, item.name), path.join(para, item.name))
@@ -202,8 +204,9 @@ function copiarProcesso (rel, sufixo, trocas) {
     const editado = trocas.reduce((texto, [de, para]) => texto.replace(de, para), html)
     if (editado !== html) { fs.writeFileSync(arquivo, editado, 'latin1'); mudou = true }
   }
-  if (!mudou) { fs.rmSync(path.join(SALVOS, novo + '.html'), { force: true }); fs.rmSync(path.join(SALVOS, novo + '_files'), { recursive: true, force: true }); throw new Error('copiarProcesso: nenhuma troca valeu na árvore salva') }
-  return { rel: novo + '.html', apagar: () => { for (const arq of [novo + '.html', novo + '_files']) fs.rmSync(path.join(SALVOS, arq), { recursive: true, force: true }) } }
+  const apagar = () => apagarCopia(novo + '.html', novo + '_files')
+  if (!mudou) { apagar(); throw new Error('copiarProcesso: nenhuma troca valeu na árvore salva') }
+  return { rel: novo + '.html', apagar }
 }
 
 // Páginas de processo salvas de novo (06/12/2026) vêm "fechadas" (sem "Incluir Documento"): a extensão não mostra o botão do CNPJ.
@@ -220,9 +223,7 @@ function processoAberto (rel) {
   html = html.replace(/(controlador_002_)[A-Za-z0-9]+(\.html)/, `$1${aberto[1]}$2`)
     .replace(/(id="ifrArvore"[^>]*?\ssrc=")[^"]*(")/, (t, a, b) => `${a}${encodeURI(nomePasta)}/controlador_${aberto[1]}.html${b}`)
   const novoRel = `${base}-aberto.html`
-  const tmp = path.join(SALVOS, `${novoRel}.${process.pid}.tmp`)
-  fs.writeFileSync(tmp, html, 'latin1')
-  fs.renameSync(tmp, path.join(SALVOS, novoRel))
+  fs.renameSync(path.join(SALVOS, gravarCopia(`${novoRel}.${process.pid}.tmp`, html, 'latin1')), path.join(SALVOS, novoRel))
   return novoRel
 }
 

@@ -12,6 +12,7 @@ const assert = require('node:assert')
 // (só do Contratos.gov.br, para o SEI continuar a oferecer "Abrir o cadastro").
 require('./ajudantes.js').liberarPermissoesOpcionais(['https://contratos.sistema.gov.br/*', 'https://contratos.comprasnet.gov.br/*'])
 const { LISTA_IC_VAZIA, pedeListaDeIc, validaChaveNfe, campoDaChaveNfe, textoSalvo, fingirPermissao, responderAcao, abrirNavegador, abrirSei, copiarProcesso, botoesDaBarra, configurar, faltam, lerSalvo, respostaHtml, esperarJanela, naJanela, comConsola, esperar, SALVOS } = require('./ajudantes.js')
+const { gravarCopia } = require('./copias.js')
 
 const CADASTRO = 'paginas-contratos-instrumento-cobranca/Adicionar Instrumentos de cobrança __ Contratos.gov.br.html'
 const UNIDADES = 'paginas-contratos-ic-2026-12/Adicionar unidades __ Contratos.gov.br.html'
@@ -152,7 +153,7 @@ const SEM_ANEXO_E_FOLHA = [[/Anexo Instrumento de Cobran.{1,2}a[^"(<]*/g, 'Anexo
 // Ateste mínimo escrito só durante o teste (valor e empresa da nota usada no lugar da nota 7679).
 function escreverAteste (cnpj, numero, sei, valor) {
   const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
-  fs.writeFileSync(path.join(SALVOS, nome), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
+  gravarCopia(nome, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: ASSOCIACAO DOS AGRICULTORES FAMILIARES E AGROINDUSTRIAIS</p><p>CNPJ: ${cnpj}</p><p>Número da nota fiscal: ${numero} ( ${sei} )</p><p>Valor da nota fiscal: ${valor} (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>`, 'utf8')
   return nome
 }
 
@@ -177,7 +178,7 @@ const HM = 'notas-fiscais/nota-fiscal-hm-processo-23236.023830_2025-1.pdf'
 // Ateste mínimo da nota 3626 (HM) com o empenho 2026NE174, escrito só durante o teste.
 function atesteHm () {
   const nome = `paginas-sei/ateste-e4-${process.pid}-${Math.random().toString(36).slice(2, 6)}.html`
-  fs.writeFileSync(path.join(SALVOS, nome), '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA</p><p>CNPJ: 14.159.957/0006-02</p><p>Número da nota fiscal: 3.626 ( 3384844 )</p><p>Nota de Empenho: 2026NE174 ( 3615117 )</p><p>Valor da nota fiscal: R$ 914,60 (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>', 'utf8')
+  gravarCopia(nome, '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ateste</title></head><body><p>ateste de fatura de materiais</p><p>Empresa: HM COMERCIO IMPORTACAO E EXPORTACAO LTDA</p><p>CNPJ: 14.159.957/0006-02</p><p>Número da nota fiscal: 3.626 ( 3384844 )</p><p>Nota de Empenho: 2026NE174 ( 3615117 )</p><p>Valor da nota fiscal: R$ 914,60 (valor por extenso)</p><p>Palmas, 17 de novembro de 2026.</p></body></html>', 'utf8')
   return nome
 }
 const textoDoHtml = rel => textoSalvo(rel).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/(p|div|tr|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ')

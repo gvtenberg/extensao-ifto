@@ -4,7 +4,8 @@
 const test = require('node:test')
 const assert = require('node:assert')
 require('./ajudantes.js').liberarPermissoesOpcionais()
-const { servirPortal, NOTA_9750, PORTAL, CHAVE_9750, portalCom, SEM_UG, materialNaLista, esperarFim, valores, abrirNavegador, faltam, comConsola, esperar, SALVOS, fs, path } = require('./ic-e4-comum.js')
+const { servirPortal, NOTA_9750, PORTAL, CHAVE_9750, portalCom, SEM_UG, materialNaLista, esperarFim, valores, abrirNavegador, faltam, comConsola, esperar } = require('./ic-e4-comum.js')
+const { apagarCopia } = require('./copias.js')
 
 const SEM = SEM_UG.skip || faltam(NOTA_9750, PORTAL)
 const urls = r => r.contexto.pages().map(p => p.url())
@@ -19,7 +20,7 @@ async function comNotaEmImagem (responderPortal, usar) {
     await usar({ r, ...aberto })
   } finally {
     await r.fechar()
-    if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true })
+    apagarCopia(ateste)
   }
 }
 

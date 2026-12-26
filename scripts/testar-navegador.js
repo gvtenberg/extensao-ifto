@@ -5,6 +5,7 @@
 // Uso: npm run testar-navegador                        (todos)
 //      npm run testar-navegador -- contratos-ic T664   (só os arquivos ou testes com um desses textos no nome)
 // Para escolher quantos ao mesmo tempo: TESTES_PARALELOS=4 npm run testar-navegador
+// Repetir os testes escolhidos, todos juntos, com a conta de cada um: npm run testar-navegador -- --repetir=12 T664
 // Tudo o que uma rodada grava fica em /tmp/extensao-ifto-testes-<processo> e é apagado no fim, também com Ctrl+C ou com o
 // terminal fechado; o que sobrou de uma rodada morta é apagado no começo da seguinte (scripts/limpeza-dos-testes.js).
 const os = require('os')
@@ -35,6 +36,25 @@ function nomesDosTestes (codigo) {
 function tarefas (arquivos, filtros = []) {
   const serve = (arquivo, nome) => !filtros.length || filtros.some(f => (path.basename(arquivo) + ' ' + nome).includes(f))
   return arquivos.flatMap(({ arquivo, codigo }) => (nomesDosTestes(codigo) || ['']).map(nome => ({ arquivo, nome }))).filter(t => serve(t.arquivo, t.nome)).sort((a, b) => Boolean(a.nome) - Boolean(b.nome))
+}
+
+// ['--repetir=12', 'T664'] → { repetir: 12, filtros: ['T664'] }; opção que não existe é erro (não vira nome de teste).
+function lerArgumentos (args) {
+  const filtros = args.filter(a => !a.startsWith('--'))
+  const opcoes = args.filter(a => a.startsWith('--'))
+  const m = opcoes.map(o => /^--repetir=([1-9]\d*)$/.exec(o))
+  if (m.length > 1 || m.includes(null)) throw new Error('Opção que não existe: ' + opcoes.join(' '))
+  if (m.length && !filtros.length) throw new Error('--repetir pede o nome dos testes.')
+  return { repetir: m.length ? Number(m[0][1]) : 1, filtros }
+}
+// Conta de cada teste repetido. resultados: [{ tarefa, conta: [passou, falhou, todo, pulado] }].
+function contaPorTarefa (resultados) {
+  const contas = new Map()
+  for (const { tarefa, conta } of resultados) {
+    const nome = `${tarefa.nome || 'arquivo inteiro'} [${path.basename(tarefa.arquivo)}]`
+    contas.set(nome, (contas.get(nome) || [0, 0, 0, 0]).map((n, i) => n + conta[i]))
+  }
+  return [...contas].map(([nome, [passou, falhou, , pulado]]) => `${nome}: ${passou} passaram, ${falhou} falharam, ${pulado} pulados`)
 }
 
 const abertos = new Map() // processo do teste → promessa do fim dele
@@ -83,7 +103,9 @@ async function principal () {
   const porRam = Math.floor((ramLivreGB() - 1.5) / 0.4)
   const paralelos = Number(process.env.TESTES_PARALELOS) || Math.max(2, Math.min(12, porCpu, porRam))
   const arquivos = fs.readdirSync(PASTA).filter(f => f.endsWith('.navegador.js')).map(f => ({ arquivo: PASTA + f, codigo: fs.readFileSync(PASTA + f, 'utf8') }))
-  const fila = tarefas(arquivos, process.argv.slice(2))
+  const { repetir, filtros } = lerArgumentos(process.argv.slice(2))
+  const escolhidas = tarefas(arquivos, filtros)
+  const fila = Array.from({ length: repetir }, () => escolhidas).flat()
   if (!fila.length) { console.error('Nenhum teste com esse nome.'); process.exit(1) }
   limpeza.apagarSobras()
   const rodada = limpeza.pastaDaRodada(process.pid)
@@ -105,22 +127,30 @@ async function principal () {
   console.log(`Extensão IFTO: testes no navegador, ${paralelos} ao mesmo tempo (CPU ${porCpu}, RAM ${porRam})`)
   const inicio = Date.now()
   const total = [0, 0, 0, 0]
+  const resultados = []
   let numero = 0
   await Promise.all(Array.from({ length: paralelos }, async () => {
     for (let tarefa = fila.shift(); tarefa; tarefa = fila.shift()) {
       const pasta = path.join(rodada, 't' + ++numero)
       const resultado = await rodar(tarefa, pasta, rodada)
       if (interrompido) return
-      const texto = somar(total, tarefa, resultado)
+      const conta = [0, 0, 0, 0]
+      const texto = somar(conta, tarefa, resultado)
+      conta.forEach((n, i) => { total[i] += n })
+      resultados.push({ tarefa, conta })
       limpeza.apagar(pasta)
       if (texto) console.log(texto)
     }
   }))
   if (interrompido) return // quem termina é a interrupção
+  if (repetir > 1) {
+    console.log(contaPorTarefa(resultados).join('\n'))
+    if (Math.min(paralelos, repetir * escolhidas.length) < 12) console.log(`Só ${Math.min(paralelos, repetir * escolhidas.length)} ao mesmo tempo: não vale como teste sob carga.`)
+  }
   console.log(`Total: ${total[0]} passaram, ${total[1]} falharam, ${total[2]} todo, ${total[3]} pulados em ${Math.round((Date.now() - inicio) / 1000)} s`)
   await apagarRodada(rodada)
   process.exit(total[1] ? 1 : 0)
 }
 
-module.exports = { nomesDosTestes, tarefas, somar }
-if (require.main === module) principal()
+module.exports = { nomesDosTestes, tarefas, somar, lerArgumentos, contaPorTarefa }
+if (require.main === module) principal().catch(erro => { console.error(erro.message); process.exit(1) })

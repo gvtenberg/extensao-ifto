@@ -6,6 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { abrirNavegador, abrirSei, comConsola, esperarJanela, naJanela, copiarProcesso, seiFalso, responderAcao, lerSalvo, SALVOS } = require('./ajudantes.js')
 const { PDFDocument, StandardFonts } = require('../../bibliotecas/pdf-lib/pdf-lib.min.js')
+const { gravarCopia, apagarCopia } = require('./copias.js')
 
 const CNPJ = '11222333000181'
 const EMPRESA = 'EMPRESA EXEMPLO COMERCIO LTDA'
@@ -44,8 +45,7 @@ async function avisar ({ nome, html, trocas, anexos = {}, preparar, arvoreDepois
   const gravados = []
   const gravar = (sufixo, conteudo, formato) => {
     const rel = `paginas-sei/_certidoes-${process.pid}-${sufixo}`
-    fs.writeFileSync(path.join(SALVOS, rel), conteudo, formato)
-    gravados.push(rel)
+    gravados.push(gravarCopia(rel, conteudo, formato))
     return rel
   }
   const pagina1 = gravar('documento.html', html, 'latin1')
@@ -78,7 +78,7 @@ async function avisar ({ nome, html, trocas, anexos = {}, preparar, arvoreDepois
   } finally {
     await r.fechar()
     copia.apagar()
-    for (const rel of gravados) fs.rmSync(path.join(SALVOS, rel), { force: true })
+    apagarCopia(...gravados)
   }
 }
 

@@ -14,6 +14,7 @@ const { abrirNavegador, abrirSei, configurar, faltam, textoSalvo, comConsola, se
 const { menuDoCnpj, diagnosticoComLinha, semDadosPessoais } = require('./ajudantes.js')
 const { esperarBotao, clicarNaBarra, janelasDosSites: janelasAbertas, esperarJanelaComTexto, clicarNaJanelaComTexto, marcarCaixas } = require('./ajudantes-janelas.js')
 const pdfTexto = require('../../comum/pdf-texto.js')
+const { nomeDaCopia, gravarCopia, apagarCopia } = require('./copias.js')
 
 const DUAS_FATURAS = 'paginas-sei/processo-duas-faturas-extensao-2-sicafs.html'
 const ATESTE_FATURAS = 'paginas-sei/ateste-SEI - 23236.000808_2025-95_files/controlador_data/controlador_VP6-.html'
@@ -228,10 +229,10 @@ function processoComSicafETcu (sufixo, erro) {
     [/Ateste Fatura Servi.os 3388648/g, 'Consulta Consolidada TCU CORP TRAVEL VIAGENS E TURISMO (3388650)'],
     [/Fatura n. 2126 - 01-15\/11\/2026 \(3388605\)/g, 'Ateste Fatura Serviços 3388648'],
     [/Relat.rio SCDP 01-15\/11\/2026 \(3388606\)/g, 'Sicaf CORP TRAVEL VIAGENS E TURISMO CORPORATIVO (3388606)']])
-  const arqAteste = ATESTE.replace('VP6-.html', `VP6-${sufixo}.html`)
+  const arqAteste = nomeDaCopia(ATESTE.replace('VP6-.html', `VP6-${sufixo}.html`))
   const ateste = fs.readFileSync(path.join(SALVOS, ATESTE), 'latin1')
-  fs.writeFileSync(path.join(SALVOS, arqAteste), erro ? ateste.replace('CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA', erro) : ateste, 'latin1')
-  return { rel: copia.rel, arquivos: { 'Ateste Fatura Serviços 3388648': arqAteste }, apagar: () => { copia.apagar(); fs.rmSync(path.join(SALVOS, arqAteste), { force: true }) } }
+  gravarCopia(arqAteste, erro ? ateste.replace('CORP TRAVEL VIAGENS E TURISMO CORPORATIVO LTDA', erro) : ateste, 'latin1')
+  return { rel: copia.rel, arquivos: { 'Ateste Fatura Serviços 3388648': arqAteste }, apagar: () => { copia.apagar(); apagarCopia(arqAteste) } }
 }
 // Janela do CNPJ aberta pelo menu, com o ateste (id 3666734 nesta cópia) como documento aberto.
 async function janelaDoCnpjNoAteste (r, pag) {

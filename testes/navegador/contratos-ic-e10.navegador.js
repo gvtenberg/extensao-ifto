@@ -1,7 +1,8 @@
 // Cadastro do Instrumento de Cobrança no Contratos.gov.br falso (peças em ic-e4-comum.js).
 const test = require('node:test')
 const assert = require('node:assert')
-const { CADASTRO, ITENS, GRADE, servirCadastro, esperarFim, valores, P2195, ARVORE_2195, ATESTE_2195, IMG, LISTA_174, HM, atesteHm, pedirIcDeMaterial, cadastroDeMaterialSemUg, SEM_UG, janelaDaLista, esperarAvisoDaUg, listaComTresContratos, abrirNavegador, faltam, lerSalvo, comConsola, esperar, SALVOS, fs, path } = require('./ic-e4-comum.js')
+const { CADASTRO, ITENS, GRADE, servirCadastro, esperarFim, valores, P2195, ARVORE_2195, ATESTE_2195, IMG, LISTA_174, HM, atesteHm, pedirIcDeMaterial, cadastroDeMaterialSemUg, SEM_UG, janelaDaLista, esperarAvisoDaUg, listaComTresContratos, abrirNavegador, faltam, lerSalvo, comConsola, esperar } = require('./ic-e4-comum.js')
+const { apagarCopia } = require('./copias.js')
 test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicionar" envia a UG 9298, depois a extensão abre o cadastro e o preenche, com a unidade na lista', SEM_UG, async () => {
   const r = await abrirNavegador()
   let ateste
@@ -29,7 +30,7 @@ test('T406 – Contrato sem a UG 158336: aviso vermelho, link e botão; "Adicion
     assert.match(f.texto, /Cadastro preenchido \(não salvo\)/, f.texto)
     assert.match((await valores(aba)).tipolistafatura_id, /fornecimento de bens/i, f.texto)
     assert.ok(r.consola.some(l => /unidade descentralizada: .*9298/.test(l)) && r.consola.some(l => /está na lista Unidade/.test(l)), comConsola(r, 'linhas do console'))
-  } finally { await r.fechar(); if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(ateste) }
 })
 
 test('T406 – "×" no aviso da UG: a janela some e a extensão não faz mais nada (nada preenchido, nada enviado)', SEM_UG, async () => {
@@ -45,7 +46,7 @@ test('T406 – "×" no aviso da UG: a janela some e a extensão não faz mais na
     assert.equal(await janelaDaLista(aba), null, 'a janela continuou aberta')
     assert.deepEqual(r.enviados, [], 'enviou ao site')
     assert.ok(!r.consola.some(l => /preenchimento do Instrumento de Cobrança levou/.test(l)), comConsola(r, 'preencheu depois de fechar'))
-  } finally { await r.fechar(); if (ateste) fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(ateste) }
 })
 
 test('T422 – Nota de material em PDF só com imagem (nota 2195): aviso no console; cadastro com valor do ateste, quantidade e valor unitário do site (aviso amarelo), país para escolher, datas em vermelho; nada é salvo', { skip: faltam(P2195, ARVORE_2195, ATESTE_2195, IMG, LISTA_174, CADASTRO) }, async () => {
@@ -107,5 +108,5 @@ test('T414 – Contrato do tipo Empenho: a lista mostra a coluna da unidade; só
     await lista.evaluate(() => { const h = document.querySelector('[data-extensao-ifto="lista-contratos"]'); [...h.shadowRoot.querySelectorAll('button')].find(b => /Mostrar contratos de outras unidades/.test(b.textContent)).click() })
     await esperar(lista, async () => (await botoes()).some(t => /UG 158131/.test(t)), 50)
     assert.ok((await botoes()).some(t => /^Empenho 2026NE000174.*UG 158131/.test(t)), comConsola(r, 'botão da outra unidade: ' + (await botoes()).join(' | ')))
-  } finally { await r.fechar(); fs.rmSync(path.join(SALVOS, ateste), { force: true }) }
+  } finally { await r.fechar(); apagarCopia(ateste) }
 })
