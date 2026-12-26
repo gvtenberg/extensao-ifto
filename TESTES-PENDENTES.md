@@ -2594,3 +2594,9 @@ E: Se o SICAF pedir o login, a aba dele aparece depois do captcha da CGU e antes
 ### T954 – O TCU é consultado junto com o SICAF nas notas e no CNPJ (v0.66.5)
 F: Na janela das notas ou do CNPJ, marque SICAF, Simples Nacional e Consulta TCU e busque. Em outra vez, clique em "Cancelar" enquanto aparece "TCU: consultando…".
 E: A janela da busca mostra "TCU: consultando…" e depois "TCU: pronto". No fim, a lista do que incluir já traz o PDF do TCU, sem abrir "Consultando o TCU" (ela só abre se o TCU ainda não terminou). Ao cancelar, a aba do TCU também fecha.
+
+## Testes do navegador (v0.66.5)
+
+### T955 – Rodada completa dos testes do navegador (v0.66.5)
+F: No VS Code, abra **Terminal > New Terminal**, digite `npm run testar-navegador` e espere sem usar o computador para outra coisa pesada.
+E: Termina em cerca de 8 minutos com "0 falharam" na linha "Total".

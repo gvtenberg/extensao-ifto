@@ -2,7 +2,7 @@
 
 **Sections**: 1. Goal · 2. Out of scope · 3. Decisions to confirm · 4. Decided rules · 5. What changes · 6. Stages · 7. Manual tests
 
-- **Status:** stages 1 to 8 and the new tests of stage 9 coded on 26/12/2026; where to continue: end of the measurements file. Reviewed three times on 25/12/2026, then adjusted the same day to v0.66.5 (new tests) and reviewed twice more. Commits go on the current round branch, without waiting for the merge. `feitas/consultas-em-paralelo.md`, which had to come first (user, 25/12/2026; R12), is coded
+- **Status:** done on 26/12/2026: complete run from 516 s to about 473 s (the goal of 300 s is not possible with this processor) and two unstable tests fixed (T933, T394). Results: `testes-navegador-rapidos-medidas.md`, "Final result"
 - **Requested on:** 25/12/2026 · **Deadline or priority:** normal
 - **Planned version:** none, in every stage: `manifest.json` does not change, no line in `historico.md`, commits `test: …` or `chore: …`, with the prefix `vX.Y.Z: ` of the `manifest.json` of that moment while it is ahead of `master` (the hook asks for it) (only `testes/`, `scripts/` and docs change)
 
@@ -63,11 +63,11 @@ Each stage reads this file and only the section it names of the technical file, 
 - [x] Stage 6 – `abrirNavegador`: the fixed 300 ms becomes a sure sign, `documentosCnpj` present in the settings (last write on install, `fundo/fundo.js`). Expected gain about 13 s. Test: one complete run.
 - [x] Stage 7 – Pauses of the extension ("Pauses"), chosen from the table of stage 3. Under 10 s of gain in the whole run: skip the stage and tell the user. Test: three complete runs and one with `PAUSAS_REAIS=1`.
 - [x] Stage 8 (measured; nothing changed) – Opening saved pages: measure in the browser the requests per page, the scripts of the saved page, the frames, and `load` against `domcontentloaded`. Write the numbers and propose; change nothing that gains less than 20 s of the run. Test: R3 on a group of each site.
-- [ ] Stage 9 – Always: the tests of "New tests" (technical file). Then the fixed waits, only if stages 6 to 8 did not reach the goal: the 20 tests with most seconds of fixed waits in the table of stage 3 (R1 to R7). At most 5 batches per conversation. Table in the measurements file: file, changed, kept with the reason, where to continue. All of them would cost about 5 hours of runs (estimate) for at most 49 s.
-- [ ] Stage 10 – List of tests that check the same thing, shown to the user (D3); join the approved ones. Final numbers in `docs/testes.md`, with the rule "wait for a condition, not for a time" for new tests.
+- [x] Stage 9 – Always: the tests of "New tests" (technical file). Then the fixed waits, only if stages 6 to 8 did not reach the goal: the 20 tests with most seconds of fixed waits in the table of stage 3 (R1 to R7). At most 5 batches per conversation. Table in the measurements file: file, changed, kept with the reason, where to continue. All of them would cost about 5 hours of runs (estimate) for at most 49 s.
+- [x] Stage 10 (only T217 joined, to T470) – List of tests that check the same thing, shown to the user (D3); join the approved ones. Final numbers in `docs/testes.md`, with the rule "wait for a condition, not for a time" for new tests.
 
 Stop after any stage that reaches about 300 s; ask the user whether to do the rest ("New tests", in stage 9, is done anyway).
 
 ## 7. Manual tests
 
-One card at the end (Portuguese, `TESTES-PENDENTES.md`): the user runs `npm run testar-navegador` and sees the total time and no failure.
+T955. One card at the end (Portuguese, `TESTES-PENDENTES.md`): the user runs `npm run testar-navegador` and sees the total time and no failure.

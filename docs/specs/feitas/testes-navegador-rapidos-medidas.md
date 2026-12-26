@@ -1,6 +1,6 @@
 # Faster browser tests: measurements
 
-**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8) · Fixed waits and form filling (stage 9) · Where to continue (stages 9 and 10)
+**Sections**: What was measured · Counted again with v0.66.2 · Counted again with v0.66.5 · Complete measurement (stage 3) · Unstable tests (stage 5) · Pauses (stage 7) · Opening pages (stage 8) · Fixed waits and form filling (stage 9) · Final result
 
 Part of `testes-navegador-rapidos.md`. Stage 3 adds the complete measurement and the expected gain of each stage here.
 
@@ -115,7 +115,18 @@ Process page `SEI - 23236.023830_2025-11.html`, 26/12/2026. Alone it opens in ab
 | Chromium options: shared memory, one renderer, one raster thread, no GPU process | 3.6 to 3.8 s |
 | Same page **without the extension** | **0.9 s** |
 
-The requests and the test helpers are not the cause: the extension itself takes about 2.5 of the 3.5 s (its scripts in each frame). Changing it is out of this spec. Waiting for `domcontentloaded` only moves the wait to the next line. Without images the gain is at most 24 s of the run, but the size of what is on the screen changes, and tests measure it. Nothing was changed.
+**Corrected on 26/12/2026:** the 0.9 s of the last row was not a fair comparison (its script was not kept; probable reason: another browser, as Playwright uses the light Chromium when no extension is asked). Measured again, 36 openings each, 12 at once, same browser:
+
+| Extension in the test copy | Median |
+| --- | --- |
+| Whole | 3.4 s |
+| Without the reader of bar codes (`zxing`, 328 KB) | 3.6 s |
+| Without the 93 files of the top page | 3.5 s |
+| Without the files of the frames | 3.4 s |
+| No page file at all | 3.1 s |
+| No extension at all | 3.0 s |
+
+Alone: 0.44 s with the extension, 0.36 s without its page files. So the extension costs about 0.3 of the 3.4 s, and the reason of the slow opening is the processor: 6 at once open in 1.7 s, 8 in 2.2 s, 12 in 3.5 s, always about 3.5 pages per second. In a complete run the processor stays at 94% to 98%. Browser options tried without gain: no GPU, one process for all sites, no animation, smaller scale. Nothing was changed.
 
 ## Fixed waits and form filling (stage 9)
 
@@ -140,11 +151,17 @@ The requests and the test helpers are not the cause: the extension itself takes 
 | T414 | the box was read before its content existed | reads only when it is ready |
 | T804 | the new tab stayed blank for more than 15 s; probable cause: Playwright missed its first address (not proved) | every tab starts blank (`abasNascemEmBranco`, now in all tests) |
 
-## Where to continue (stages 9 and 10)
+## Final result
 
-- New tests: done. T930, T931, T932 and `portal-nfse` passed 24 repetitions; `site-da-nota` passed 12, the 24 are missing. T934 and the DANFSe one failed when the extension was broken on purpose, as they must.
-- **Unstable test found (first thing to do):** `site-da-nota` with `--repetir=24`, stopped before the end (26/12/2026), failed at least twice on `Seguir sem conferir` (T933, notice on the page of the site): the click ends with "Target page, context or browser has been closed". Cause not checked. The two failures are in `web-ext-artifacts/falhas-navegador/` (`2026-12-26-003220` and `-003222`): do not erase before finding it.
-- Fixed waits, nothing changed yet. Five groups chosen, all of them a wait after opening a process: `ic-e4-comum.js:192`, `contratos-ic-e2:49`, `sei-arvore:28`, `sei-listas-2-comum.js:95`, `sei-documento-externo:132`. Sign to wait for: the second console line "vigiando o quadro ifrVisualizacao" of that page (SEI changes the right frame once after opening). Expected gain: 5 to 8 s of the run. R3 before and after.
-- Tests that look alike (stage 10), waiting for the user: T217 and T470 (same page, same three checks: T217 can go); T481 and the first half of T296 (another document); T480 and T143 (another document); T64 and T478 (another unit). Joining all of them gains about 3 s of the run.
-- After that: three complete runs and one with `PAUSAS_REAIS=1` (none was made with the final list of pauses of stage 7), final numbers, manual card, spec to `feitas/`.
-- The final reply must bring (user, 26/12/2026): the gains of this spec; other improvements worth making in the project (first one: the scripts of the extension take about 2.5 of the 3.5 s a process page needs with 12 at once); and which test rules are worth saving for `sistema-orcamento-ifto` or any other system.
+26/12/2026, 12 at once, nothing else running tests:
+
+| Run | Before (stage 3) | End |
+| --- | --- | --- |
+| Complete | 516 and 517 s, 632 passed | 472, 472 and 476 s, 631 passed (T217 joined to T470), none failed |
+| `PAUSAS_REAIS=1` | - | 481 s, none failed |
+| 10 at once | - | 495 s, none failed: 12 stays |
+
+- About 43 s less (8%). The goal of 300 s was not reached and cannot be with this computer: the processor is at its limit, so less waiting makes the other tests of the same moment slower. The shorter pauses save only 5 to 9 s of the run.
+- The main gain is another: two tests that failed now and then (T933 and T394) were fixed, and so were the weak points of six others that showed up while the waits were being changed (table above). A failure now says why.
+- Not joined (user, 26/12/2026): T481 and T296, T480 and T143, T64 and T478. No new search was made: the one of 25/12/2026 compared all the tests.
+- Fixed waits left: 947 s added up in a run. With the processor full, taking them out gives little.
