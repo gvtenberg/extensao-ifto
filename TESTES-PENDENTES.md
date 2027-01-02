@@ -1419,6 +1419,10 @@ E: "Trocar UG/UASG" tem a mesma cor e o mesmo formato de "Procurar novamente".
 F: Abra Configurações > Execução Financeira sem mexer na opção. Clique em "Permitir no Contratos.gov.br", se o botão aparecer, e abra o contratos.comprasnet.gov.br.
 E: A opção está marcada e a janelinha aparece no site.
 
+### T961 – Nome de quem assinou pode ser selecionado no documento externo em HTML (v0.66.8)
+F: No processo 23236.016496/2023-70, abra o documento externo Termo de Referência (HTML). No fim dele, selecione com o mouse o nome de quem assinou e copie (Ctrl+C).
+E: O nome fica selecionado e é copiado, como nos documentos feitos no SEI.
+
 ## Ordens Bancárias: arrastar para a árvore (v0.48.0)
 
 ### T520 – Ordem Bancária arrastada para a árvore: documento vazio da mesma NF e documento novo (v0.48.0) (Crítico)
@@ -2630,9 +2634,3 @@ E: A janela mostra "A sessão do SEI terminou." e "Nenhum documento foi incluíd
 ### T959 – "Assinar e próximo": a senha errada não marca o item, e a certa assina e avança (v0.66.7) (Crítico)
 F: Na lista de assinaturas, clique em "Assinar e próximo" em um documento que você precisa assinar. Digite uma senha errada. Depois digite a certa na mesma janela.
 E: Com a senha errada, o item continua sem ✓ e a extensão não tenta assinar sozinha. Com a certa, o SEI assina, o item ganha ✓ e o próximo documento abre.
-
-## Copiar o nome de quem assinou em documento externo (v0.66.8)
-
-### T961 – Nome de quem assinou pode ser selecionado no documento externo em HTML (v0.66.8)
-F: No processo 23236.016496/2023-70, abra o documento externo Termo de Referência (HTML). No fim dele, selecione com o mouse o nome de quem assinou e copie (Ctrl+C).
-E: O nome fica selecionado e é copiado, como nos documentos feitos no SEI.
