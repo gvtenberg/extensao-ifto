@@ -6,7 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const { abrirNavegador, abrirSei, ate, textoSalvo, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml } = require('./ajudantes.js')
+const { abrirNavegador, abrirSei, ate, textoSalvo, configurar, faltam, SALVOS, SEI, comConsola, esperar, lerSalvo, respostaHtml, porExtenso } = require('./ajudantes.js')
 
 const DESPACHO = 'paginas-sei/Tela-edicao-documento-SEI.html' // Despacho 3384977, CGOC, partes grudadas
 const PASTA_EDITOR = 'paginas-sei/Despacho-3392797-editor_files'
@@ -122,5 +122,5 @@ test('T323 – Editor depois da divisão do fundo: um botão da extensão ("Corr
   await pagina.waitForTimeout(1500)
   const depois = await pagina.evaluate(() => Object.values(Object.fromEntries(window.infraEditor.editor.model.document.getRootNames().map(n => [n, window.infraEditor.editor.getData({ rootName: n })]))).join(''))
   assert.notEqual(antes, depois, 'o botão não mudou o documento')
-  assert.match(depois, /06 de dezembro de 2026|\d\d de \w+ de 20\d\d/)
+  assert.ok(depois.includes(porExtenso()), 'a data de hoje não entrou no documento')
 })
