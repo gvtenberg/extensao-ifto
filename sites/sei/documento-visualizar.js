@@ -6,22 +6,6 @@
   const configuracoes = await config.lerConfiguracoes()
   const log = globalThis.ExtensaoIFTO.registro.criar('documento aberto') // v0.49.0 (spec mensagens-console, etapa 3)
 
-  // v0.26.1 (D15): no SEI 5 a caixa "Documento assinado eletronicamente por …" vem com unselectable="on" e
-  // user-select:none, e não dá para copiar o nome de quem assinou. A extensão só libera a seleção nesta
-  // página: nada é gravado no SEI e o PDF do SEI não muda.
-  if (configuracoes.copiarAssinaturas) {
-    const MARCA = 'data-extensao-ifto-selecionavel'
-    const estilo = document.createElement('style')
-    // !important na folha vence o user-select:none escrito no próprio elemento (sem !important).
-    estilo.textContent = `[${MARCA}], [${MARCA}] * { -moz-user-select: text !important; -webkit-user-select: text !important; user-select: text !important; }`
-    document.head.append(estilo)
-    for (const caixa of document.querySelectorAll('[unselectable="on"]')) {
-      if (!/assinado eletronicamente/i.test(caixa.textContent)) continue
-      caixa.removeAttribute('unselectable')
-      caixa.setAttribute(MARCA, '')
-    }
-  }
-
   // v0.26.2: número do processo errado num documento ainda não assinado: aviso com o botão que abre o
   // editor (a correção é só no editor). Documento assinado nunca é tocado.
   // v0.26.5: e o cabeçalho e o rodapé (unidades do Campus Palmas), numa caixa embaixo, à esquerda.

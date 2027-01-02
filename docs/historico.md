@@ -4,6 +4,7 @@ One or two lines per version, with the date (dd/mm/yyyy), newest first. Full det
 
 **When adding a version:** the full text goes to `historico/v0.NN.md` of its middle number (new file when it starts) and only one or two short lines here.
 
+- v0.66.8 (01/01/2027): the names of the signers can also be selected in a SEI document saved as HTML and included as an external document; see `historico/v0.66.md`.
 - v0.66.7 (26/12/2026): fix: Compras IFTO said the text was saved in the SEI document when nothing had been saved; see `historico/v0.66.md`.
 - v0.66.6 (26/12/2026): fix: "×", "Pular" and "Seguir sem conferir" clicked while the site tab was still opening were ignored; see `historico/v0.66.md`.
 - v0.66.5 (25/12/2026): site checks of "Consultar habilitação" and of the invoices at the same time (spec `consultas-em-paralelo`); see `historico/v0.66.md`.
