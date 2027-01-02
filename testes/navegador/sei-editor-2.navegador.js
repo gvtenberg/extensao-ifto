@@ -2,7 +2,8 @@
 /* global infraEditor */
 const { test, before, after } = require('node:test')
 const assert = require('node:assert')
-const { usarNavegador, DESPACHO, ID_DESPACHO, guardadoNoSei, abrirEditor, avisos, janelaAvisos, clicarAviso, clicarNaJanela, conteudo, textoTodo, seiSalvaEditor, listaDeEstilos, DESPACHO_T266, clicarSalvar, abrirNavegador, configurar, faltam, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo } = require('./sei-editor-2-comum.js')
+const { usarNavegador, DESPACHO, ID_DESPACHO, guardadoNoSei, abrirEditor, avisos, janelaAvisos, clicarAviso, clicarNaJanela, conteudo, textoTodo, seiSalvaEditor, listaDeEstilos, DESPACHO_T266, clicarSalvar, abrirNavegador, configurar, faltam, comConsola, esperar, cicloDeCorrigir, exigirCiclo } = require('./sei-editor-2-comum.js')
+const { porExtenso } = require('./ajudantes.js')
 let r
 before(async () => { r = await abrirNavegador(); usarNavegador(r) })
 after(async () => { if (r) await r.fechar() })
@@ -103,9 +104,7 @@ test('T228 – "Corrigir data" troca só a data do fim pela de hoje', { skip: fa
     assert.ok(aviso && /19 de novembro de 2026/.test(aviso.texto), comConsola(r, await avisos(p)))
     const antes = await textoTodo(p)
     await clicarAviso(p, 'data-documento', 'Corrigir')
-    const [d, m, a] = hoje().split('/')
-    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-    const nova = `${d} de ${meses[m - 1]} de ${a}`
+    const nova = porExtenso()
     await esperar(p, async () => /Data corrigida|Não consegui/.test((await avisos(p)).find(a => a.nome === 'data-documento').texto), 40)
     const fim = (await avisos(p)).find(a => a.nome === 'data-documento')
     const depois = await textoTodo(p)

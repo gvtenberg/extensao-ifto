@@ -4,7 +4,7 @@
 /* global CustomEvent, getComputedStyle */
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { abrirNavegador, configurar, faltam, comConsola, esperar, hoje, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
+const { abrirNavegador, configurar, faltam, comConsola, esperar, hoje, porExtenso, cicloDeCorrigir, exigirCiclo } = require('./ajudantes.js')
 const { lerAvisos, esperarAviso, abrirEditor, clicarNoAviso, lerCabecalho, MINUTA_EDITAL, abrirComVazias, temEspaco, esperarEstado, ESPACO } = require('./sei-editor-3-comum.js')
 
 const DESPACHO = 'paginas-sei/Despacho-3392797-editor.html'
@@ -12,9 +12,6 @@ const SOLICITACAO = 'paginas-sei/SEI_IFTO - 3399442 - Solicitação de nota de e
 // Texto de uma seção do editor (div txaEditor_… com aria-label).
 const textoDaSecao = (pagina, rotulo) => pagina.evaluate(r => [...document.querySelectorAll('.ck-editor__editable')].filter(e => e.getAttribute('aria-label') === r).map(e => e.innerText).join('\n'), rotulo)
 
-// Data por extenso como o SEI escreve ("05 de dezembro de 2026"); dia: outro número de dia, se dado.
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-const porExtenso = (dia = hoje().slice(0, 2)) => { const [, mes, ano] = hoje().split('/'); return `${dia} de ${MESES[mes - 1]} de ${ano}` }
 // Texto posto no HTML salvo (lido como latin1): fora do ASCII vai como entidade HTML ("março").
 const emHtml = texto => texto.replace(/[^\x20-\x7e]/g, c => `&#${c.charCodeAt(0)};`)
 const DATA_SALVA = 'Palmas, 19 de novembro de 2026.'
@@ -75,7 +72,8 @@ test('T408 – data de hoje com e sem zero é aceita; outro dia mostra "Corrigir
   const r = await abrirNavegador()
   try {
     const dia = hoje().slice(0, 2)
-    for (const escrito of [dia, String(Number(dia))]) {
+    // No dia 1 valem "01" e "1º" ("1" sozinho está fora do padrão); nos outros, com e sem zero.
+    for (const escrito of [dia, dia === '01' ? '1º' : String(Number(dia))]) {
       const pagina = await abrirEditor(r, DESPACHO, { trocar: [[DATA_SALVA, emHtml(`Palmas, ${porExtenso(escrito)}.`)]] })
       const avisos = await avisosProntos(pagina)
       assert.ok(avisos.length && !avisos.some(a => a.nome === 'data-documento'), comConsola(r, { escrito, avisos: avisos.map(a => a.botao) }))

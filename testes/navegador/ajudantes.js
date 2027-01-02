@@ -329,6 +329,9 @@ const esquecerLeituras = r => r.fundo.evaluate(() => chrome.storage.local.remove
 // ---------- Peças comuns dos arquivos de teste (etapa 3: estavam copiadas em vários arquivos) ----------
 
 const hoje = () => { const d = new Date(); const dois = n => String(n).padStart(2, '0'); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}` }
+// Data de hoje por extenso, como a extensão escreve: "1º de janeiro de 2027", "05 de dezembro de 2026"; dia: outro dia escrito, se dado.
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const porExtenso = (dia = hoje().slice(0, 2).replace(/^01$/, '1º')) => { const [, mes, ano] = hoje().split('/'); return `${dia} de ${MESES[mes - 1]} de ${ano}` }
 // Mensagem de erro com as linhas "Extensão IFTO:" do console.
 const comConsola = (r, x) => JSON.stringify(x) + ' Console: ' + r.consola.join(' | ')
 // Espera uma condição (até vezes × 150 ms).
@@ -641,6 +644,7 @@ module.exports = { abrirSeiPronto, clicarAntesDaAba, contratosPedido, esquecerLe
   SALVOS,
   SEI,
   hoje,
+  porExtenso,
   comConsola,
   esperar,
   ate,

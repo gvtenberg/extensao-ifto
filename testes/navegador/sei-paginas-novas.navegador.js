@@ -8,12 +8,14 @@ const { abrirNavegador, abrirSei, abrirSeiPronto, configurar, botoesDaBarra, fal
 
 // O documento em si (quadro interno salvo): na página inteira o script do SEI deixa o quadro em branco.
 const ASSINADO = 'paginas-sei/documento-assinado-sem-extensao_files/controlador_data/controlador_B27S.html'
+// v0.66.8: documento do SEI salvo em HTML e incluído como documento externo.
+const EXTERNO_HTML = 'paginas-sei/Termo_de_ReferA_ncia_1__3378468_.html'
 
 // Dá dois cliques no nome de quem assinou e devolve o texto selecionado (vazio quando o SEI não deixa selecionar).
-async function selecionarAssinante (r, config) {
+async function selecionarAssinante (r, { config, arquivo = ASSINADO, acao = 'documento_visualizar' } = {}) {
   if (config) await configurar(r, config)
-  const quadro = await abrirSei(r, ASSINADO, { acao: 'documento_visualizar' })
-  await quadro.waitForTimeout(1500)
+  const quadro = await abrirSei(r, arquivo, { acao })
+  await ate(() => quadro.locator('[data-extensao-ifto-selecionavel]').count(), 1500)
   const nome = quadro.locator('[unselectable] b, [data-extensao-ifto-selecionavel] b').first()
   await nome.dblclick()
   return quadro.evaluate(() => window.getSelection().toString().trim())
@@ -26,11 +28,19 @@ test('T132 – Nome de quem assinou pode ser selecionado; com a opção desligad
   } finally { await r.fechar() }
   const r2 = await abrirNavegador()
   try {
-    assert.equal(await selecionarAssinante(r2, { copiarAssinaturas: false }), '', 'opção desligada, mas o nome foi selecionado')
+    assert.equal(await selecionarAssinante(r2, { config: { copiarAssinaturas: false } }), '', 'opção desligada, mas o nome foi selecionado')
   } finally { await r2.fechar() }
 })
 
 // Processo 23236.010366/2024-12 na CGOC: o ateste 3403068 diz R$ 334,12 e a nota 965 (PDF) diz R$ 344,12.
+test('T961 – Nome de quem assinou pode ser selecionado no documento externo em HTML', { skip: faltam(EXTERNO_HTML) }, async () => {
+  const r = await abrirNavegador()
+  try {
+    const nome = await selecionarAssinante(r, { arquivo: EXTERNO_HTML, acao: 'documento_download_anexo' })
+    assert.ok(nome.length > 0, 'o nome não ficou selecionado' + comConsola(r, ''))
+  } finally { await r.fechar() }
+})
+
 const VALOR_DIFERENTE = 'paginas-sei/SEI - 23236.010366_2024-12.html'
 const ATESTE_965 = 'paginas-sei/ateste-3403068.html'
 const NOTA_965 = 'notas-fiscais/nota-965.pdf'
